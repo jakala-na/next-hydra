@@ -1,7 +1,7 @@
 import {
   generateMetadataHandler,
   ProductDetailPage,
-} from "@repo/commerce/product/product-detail";
+} from "@repo/commerce-core/product/product-detail";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import { ProductDetailSkeleton } from "@repo/design-system/components/commerce/blocks/product-detail-skeleton";
 import { hasLocale, setRequestLocale } from "@repo/i18n";

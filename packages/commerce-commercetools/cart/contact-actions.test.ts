@@ -1,4 +1,4 @@
-import { CheckoutContact } from "@repo/commerce/domain/checkout";
+import { CheckoutContact } from "@repo/commerce-core/domain/checkout";
 import { Effect, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 

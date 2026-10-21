@@ -463,6 +463,51 @@
         "policyUnavailable": "De beschikbaarheid van de checkout kon niet worden gecontroleerd.",
         "generic": "De checkout kan pas doorgaan als dit probleem is opgelost."
       }
+    },
+    "customerAccount": {
+      "title": "My account",
+      "description": "Manage your personal details and saved addresses.",
+      "label": "Personal account",
+      "registrationTitle": "Create your personal account",
+      "registrationDescription": "Your account is ready to shop as soon as you save your details. Company approval is not required.",
+      "register": "Create account",
+      "signIn": "Sign in or create an account",
+      "signInDescription": "Use your email to sign in or create an account, then complete your personal details.",
+      "companyRegistration": "Register a company instead",
+      "customerRegistration": "Create a personal account",
+      "profileTitle": "Personal details",
+      "saveProfile": "Save details",
+      "addressesTitle": "Saved addresses",
+      "noAddresses": "You have no saved addresses yet.",
+      "addAddress": "Add an address",
+      "saveAddress": "Save address",
+      "saved": "Saved successfully.",
+      "saving": "Saving...",
+      "emailRequired": "Add an email address to your sign-in account before continuing.",
+      "errors": {
+        "invalidInput": "Please review your details and complete all required fields.",
+        "unauthenticated": "Sign in before saving your details.",
+        "emailRequired": "Add an email address to your sign-in account before continuing.",
+        "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
+        "unavailable": "We could not save your details right now. Please try again.",
+        "addressOutcomeUnknown": "We could not confirm whether the address was saved. Refresh your account before trying again.",
+        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again."
+      }
+    },
+    "commercetoolsCheckout": {
+      "title": "Afrekenen",
+      "start": "Doorgaan naar afrekenen",
+      "starting": "Laden…",
+      "startFailed": "Afrekenen kon niet worden gestart. Vernieuw de pagina en controleer je winkelwagen en account.",
+      "sessionOutcomeUnknown": "De sessie kon niet worden bevestigd. Vernieuw deze pagina voordat je een nieuwe sessie start.",
+      "checkoutFailed": "Afrekenen kon niet doorgaan. Vernieuw deze pagina om dezelfde checkout te hervatten.",
+      "orderReceived": "Bestelling ontvangen",
+      "orderNumber": "Bestelling {number}",
+      "confirmed": "Betaling bevestigd.",
+      "pending": "De betalingsbevestiging is in behandeling. Vernieuw deze pagina om opnieuw te controleren.",
+      "failed": "Betaling mislukt. Neem contact op met de klantenservice over deze bestelling.",
+      "refresh": "Afrekenen vernieuwen",
+      "returnFailed": "De terugkeer van de betaling kon niet worden hervat. Neem contact op met de klantenservice voordat je een nieuwe betaling start."
     }
   }
 }

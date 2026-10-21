@@ -622,7 +622,7 @@
             {
               "cwd": "packages/cms-drupal",
               "section": "dependencies",
-              "name": "@repo/commerce",
+              "name": "@repo/commerce-core",
               "specifier": "workspace:*"
             }
           ]

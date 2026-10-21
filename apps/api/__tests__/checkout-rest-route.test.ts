@@ -9,40 +9,45 @@ import {
   AccessTokenVerifier,
   VerifiedAccessToken,
 } from "@repo/auth/access-token";
+import { companyCommerceContextLayer } from "@repo/commerce-b2b/commerce-context";
+import { companyAddressBookLayerMemory } from "@repo/commerce-b2b/testing/address-book";
+import { makeExplicitPurchasingCommerceContextLayer } from "@repo/commerce-b2c/commerce-context/purchasing-context";
+import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
+import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
 import {
   AddressBookEntry,
   AddressBookEntryNotFound,
   AddressBookReference,
   normalizeAddressTypes,
-} from "@repo/commerce/domain/address-book";
+} from "@repo/commerce-core/domain/address-book";
 import {
   CartId,
   LineItemId,
   ProductId,
   Sku,
   VariantId,
-} from "@repo/commerce/domain/cart";
+} from "@repo/commerce-core/domain/cart";
 import {
   CartProviderFailure,
   CartShippingOptionsRefreshRequired,
   CartWriteOutcomeUnknown,
-} from "@repo/commerce/domain/cart-errors";
+} from "@repo/commerce-core/domain/cart-errors";
 import type {
   CartPolicyViolation,
   CartSnapshot,
-} from "@repo/commerce/domain/cart-snapshot";
+} from "@repo/commerce-core/domain/cart-snapshot";
 import {
   CheckoutMutationProviderFailure,
   CheckoutProviderFailure,
   CountryCode,
-} from "@repo/commerce/domain/checkout";
+} from "@repo/commerce-core/domain/checkout";
 import type {
   CartOnlyCheckoutDeliveryDetailsInput,
   CheckoutContact,
   CheckoutContactInput,
   CheckoutDeliveryDetails,
   CheckoutDeliveryDetailsInput,
-} from "@repo/commerce/domain/checkout";
+} from "@repo/commerce-core/domain/checkout";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
@@ -50,49 +55,47 @@ import {
   CommerceBusinessUnitMembership,
   CommerceCustomerId,
   CommerceCustomerProfile,
-} from "@repo/commerce/domain/commerce-account";
-import { AuthUserId } from "@repo/commerce/domain/commerce-request-context";
-import type { CustomerCommercePrincipal } from "@repo/commerce/domain/commerce-request-context";
+} from "@repo/commerce-core/domain/commerce-account";
+import { AuthUserId } from "@repo/commerce-core/domain/commerce-request-context";
+import type { CustomerCommercePrincipal } from "@repo/commerce-core/domain/commerce-request-context";
 import {
   DeliveryGroupReference,
   DeliveryPlanQuoteReference,
   DeliveryPlanReference,
   ShippingOptionReference,
-} from "@repo/commerce/domain/delivery-plan";
+} from "@repo/commerce-core/domain/delivery-plan";
 import type {
   DeliveryPlanQuote,
   DeliveryPlanSelection,
   SelectedDeliveryPlan,
-} from "@repo/commerce/domain/delivery-plan";
+} from "@repo/commerce-core/domain/delivery-plan";
 import {
   OrderId,
   OrderPlacementOutcomeUnknown,
   OrderPlacementRejected,
   orderNumberForCart,
-} from "@repo/commerce/domain/order";
-import type { ProviderFailureReason } from "@repo/commerce/domain/provider-failure";
+} from "@repo/commerce-core/domain/order";
+import type { ProviderFailureReason } from "@repo/commerce-core/domain/provider-failure";
 import {
   ANONYMOUS_CART_COOKIE_NAME,
   encodeAnonymousCartCookie,
   makeAnonymousCartCookie,
-} from "@repo/commerce/lib/cart/utils/anonymous-cart-cookies";
-import { CheckoutPolicies } from "@repo/commerce/lib/checkout/checkout-policy";
-import { ProductDiscovery } from "@repo/commerce/product";
-import { makeCommerceApp } from "@repo/commerce/runtime/make-commerce-app";
-import { AddressBook } from "@repo/commerce/services/address-book";
-import { CartPolicies } from "@repo/commerce/services/cart-policies";
-import type { SaveCartShippingOptionsFailure } from "@repo/commerce/services/carts";
-import { Carts } from "@repo/commerce/services/carts";
+} from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import { ProductDiscovery } from "@repo/commerce-core/product";
+import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import { AddressBook } from "@repo/commerce-core/services/address-book";
+import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
+import type { SaveCartShippingOptionsFailure } from "@repo/commerce-core/services/carts";
+import { Carts } from "@repo/commerce-core/services/carts";
 import {
   CommerceAccountUnavailable,
   CommerceAccounts,
   CommerceCustomerIdNotFound,
-} from "@repo/commerce/services/commerce-accounts";
-import { CommerceCompanyMemberships } from "@repo/commerce/services/commerce-company-memberships";
-import { CommerceContext } from "@repo/commerce/services/commerce-context";
-import { DeliveryPlanning } from "@repo/commerce/services/delivery-planning";
-import { Orders } from "@repo/commerce/services/orders";
-import { CommerceLocale, Store, StoreKey } from "@repo/commerce/store";
+} from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { DeliveryPlanning } from "@repo/commerce-core/services/delivery-planning";
+import { Orders } from "@repo/commerce-core/services/orders";
+import { CommerceLocale, Store, StoreKey } from "@repo/commerce-core/store";
 import type { CurrencyCode, Locale } from "@repo/i18n/types";
 import {
   CardBrand,
@@ -117,6 +120,9 @@ import type {
 } from "@repo/payments";
 import { Context, Effect, Layer, Option, Redacted } from "effect";
 import { describe, expect, test } from "vitest";
+
+const purchasingCommerceContextLayer =
+  makeExplicitPurchasingCommerceContextLayer(companyCommerceContextLayer);
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -650,6 +656,7 @@ const makeCheckoutLayer = (
       },
       createAnonymous: () => Effect.die("not used"),
       createForBusinessUnit: () => Effect.die("not used"),
+      createForCustomer: () => Effect.die("not used"),
       findActiveForBusinessUnit: ({ store }) => {
         onCurrentCartRead?.();
         if (getCurrentFailure !== undefined) {
@@ -661,6 +668,12 @@ const makeCheckoutLayer = (
             : []
         );
       },
+      findActiveForCustomer: ({ customerId }) =>
+        Effect.succeed(
+          activeCart === undefined
+            ? []
+            : [{ ...forAnonymous(activeCart), customerId }]
+        ),
       findById: ({ id, store }) => {
         onCurrentCartRead?.();
         if (getCurrentFailure !== undefined) {
@@ -791,7 +804,16 @@ const makeAddressBookLayer = (
       const commerceContext = yield* CommerceContext;
       const withPrincipal = <A, E>(
         effect: (principal: CustomerCommercePrincipal) => Effect.Effect<A, E>
-      ) => commerceContext.customerPrincipal().pipe(Effect.flatMap(effect));
+      ) =>
+        commerceContext
+          .customerPrincipal()
+          .pipe(
+            Effect.flatMap((principal) =>
+              principal._tag === "CustomerCommercePrincipal"
+                ? effect(principal)
+                : Effect.die("This fixture requires a company buyer")
+            )
+          );
 
       return AddressBook.of({
         get: (reference) =>
@@ -989,32 +1011,34 @@ const makeTestCommerceApp = (
     AddressBook,
     never,
     CommerceContext
-  > = AddressBook.layerMemory(),
+  > = companyAddressBookLayerMemory(),
   checkoutPaymentsLayer: Layer.Layer<CheckoutPayments> = CheckoutPayments.unavailableLayer,
   ordersLayer: Layer.Layer<Orders> = Orders.layerMemory()
 ) =>
-  makeCommerceApp({
+  makeCheckoutApp({
     addressBookLayer,
-    cartPoliciesLayer: Layer.effect(CartPolicies, CartPolicies).pipe(
-      Layer.provide(layer)
-    ),
-    cartsLayer: Layer.effect(Carts, Carts).pipe(Layer.provide(layer)),
     checkoutPaymentsLayer,
     checkoutPoliciesLayer: Layer.effect(
       CheckoutPolicies,
       CheckoutPolicies
     ).pipe(Layer.provide(layer)),
-    commerceAccountsLayer: Layer.effect(
-      CommerceAccounts,
-      CommerceAccounts
-    ).pipe(Layer.provide(layer)),
-    commerceCompanyMembershipsLayer: CommerceCompanyMemberships.layerMemory,
+    commerce: makeCommerceBaseApp({
+      cartPoliciesLayer: Layer.effect(CartPolicies, CartPolicies).pipe(
+        Layer.provide(layer)
+      ),
+      cartsLayer: Layer.effect(Carts, Carts).pipe(Layer.provide(layer)),
+      commerceAccountsLayer: Layer.effect(
+        CommerceAccounts,
+        CommerceAccounts
+      ).pipe(Layer.provide(layer)),
+      commerceContextLayer: purchasingCommerceContextLayer,
+      productDiscoveryLayer: ProductDiscovery.testLayer(),
+    }),
     deliveryPlanningLayer: Layer.effect(
       DeliveryPlanning,
       DeliveryPlanning
     ).pipe(Layer.provide(layer)),
     ordersLayer,
-    productDiscoveryLayer: ProductDiscovery.testLayer(),
   });
 
 const makeAuthenticationLayer = (layer: Layer.Layer<any, any>) =>
@@ -1028,7 +1052,7 @@ const makeHandler = async (
     AddressBook,
     never,
     CommerceContext
-  > = AddressBook.layerMemory(),
+  > = companyAddressBookLayerMemory(),
   checkoutPaymentsLayer: Layer.Layer<CheckoutPayments> = CheckoutPayments.unavailableLayer,
   ordersLayer: Layer.Layer<Orders> = Orders.layerMemory()
 ) => {
@@ -1047,6 +1071,156 @@ const makeHandler = async (
 const emptyContext = () => Context.empty();
 
 describe("Checkout REST API", () => {
+  const b2cHeaders = {
+    authorization: "Bearer valid-token",
+    "x-context-purchasing-context": "personal",
+  };
+  const b2cLayer = (currentCart: CartSnapshot) =>
+    Layer.mergeAll(
+      makeCheckoutLayer({ deliveryPlanQuote }),
+      CommerceAccounts.layerMemoryFrom({
+        customerProfiles: [customerProfile],
+        customers: [
+          {
+            authUserId: AuthUserId.make("auth-user-1"),
+            customerId: customerProfile.customerId,
+          },
+        ],
+      }),
+      Carts.layerMemory({
+        carts: [{ ...currentCart, customerId: customerProfile.customerId }],
+      })
+    );
+
+  test("personal checkout resolves Customer Profile without company membership", async () => {
+    const { handler, dispose } = await makeHandler(b2cLayer(cart()));
+    try {
+      const response = await handler(
+        saveContactRequest(
+          saveContactPayload({ contact: { source: "customerProfile" } }),
+          b2cHeaders
+        ),
+        emptyContext()
+      );
+      const body = await response.json();
+      expect(response.status).toBe(HTTP_OK);
+      expect(body.scope).toStrictEqual({
+        channel: "storefrontPersonal",
+        locale: "en-US",
+      });
+      expect(body.details.contact.buyerContact.email).toBe(
+        "profile@example.com"
+      );
+      expect(JSON.stringify(body)).not.toContain("customerId");
+    } finally {
+      await dispose();
+    }
+  });
+
+  test("personal checkout copies an address owned by the authenticated Customer", async () => {
+    const reference = AddressBookReference.make("personal-home");
+    const entry = new AddressBookEntry({
+      address: manualDeliveryDetails.shippingAddress,
+      defaultBilling: false,
+      defaultShipping: false,
+      reference,
+      types: ["shipping"],
+    });
+    const customerAddresses = Layer.effect(
+      AddressBook,
+      Effect.gen(function* () {
+        const context = yield* CommerceContext;
+        return AddressBook.of({
+          get: (requestedReference) => {
+            expect(context.principal).toMatchObject({
+              _tag: "B2CPurchasingPrincipal",
+              customerId: customerProfile.customerId,
+            });
+            expect(context.principal).not.toHaveProperty("businessUnitId");
+            expect(requestedReference).toBe(reference);
+            return Effect.succeed(entry);
+          },
+          list: () => Effect.succeed([entry]),
+          save: () => Effect.die("not used"),
+        });
+      })
+    );
+    const { handler, dispose } = await makeHandler(
+      b2cLayer(cart()),
+      customerAddresses
+    );
+    try {
+      const response = await handler(
+        saveDeliveryDetailsRequest(
+          saveDeliveryDetailsPayload({
+            deliveryDetails: {
+              addressBookReference: reference,
+              type: "addressBook",
+            },
+          }),
+          b2cHeaders
+        ),
+        emptyContext()
+      );
+      const body = await response.json();
+      expect(response.status).toBe(HTTP_OK);
+      expect(body.scope.channel).toBe("storefrontPersonal");
+      expect(body.details.deliveryDetails).toStrictEqual({
+        addressBookReference: reference,
+        shippingAddress: entry.address,
+        source: "addressBook",
+      });
+    } finally {
+      await dispose();
+    }
+  });
+
+  test("personal checkout places and replays an Order through the shared API", async () => {
+    const { handler, dispose } = await makeHandler(
+      b2cLayer(orderReadyCart()),
+      companyAddressBookLayerMemory(),
+      makeCheckoutPaymentsLayer()
+    );
+    const b2cOrderRequest = () => {
+      const original = placeOrderRequest();
+      const headers = new Headers(original.headers);
+      for (const [name, value] of Object.entries(b2cHeaders)) {
+        headers.set(name, value);
+      }
+      return new Request(original, { headers });
+    };
+    try {
+      const first = await handler(b2cOrderRequest(), emptyContext());
+      const replay = await handler(b2cOrderRequest(), emptyContext());
+      expect(first.status).toBe(HTTP_OK);
+      expect(replay.status).toBe(HTTP_OK);
+      const body = await first.json();
+      expect(body).toMatchObject({
+        _tag: "Placed",
+        paymentStatus: "confirmed",
+      });
+      await expect(replay.json()).resolves.toStrictEqual(body);
+    } finally {
+      await dispose();
+    }
+  });
+
+  test("rejects contradictory personal and company selectors", async () => {
+    const { handler, dispose } = await makeHandler(b2cLayer(cart()));
+    try {
+      const response = await handler(
+        request({
+          ...b2cHeaders,
+          "x-context-business-unit-id": "company-1",
+        }),
+        emptyContext()
+      );
+      expect(response.status).toBe(400);
+    } finally {
+      await dispose();
+    }
+  });
+
   test("GET /checkout/current reads current checkout state through CheckoutSession", async () => {
     const { dispose, handler } = await makeHandler(makeCheckoutLayer());
 
@@ -1125,7 +1299,7 @@ describe("Checkout REST API", () => {
         currentCart: paymentReadyCart(),
         deliveryPlanQuote,
       }),
-      AddressBook.layerMemory(),
+      companyAddressBookLayerMemory(),
       makeCheckoutPaymentsLayer()
     );
 
@@ -1156,7 +1330,7 @@ describe("Checkout REST API", () => {
     };
     const { dispose, handler } = await makeHandler(
       makeCheckoutLayer({ currentCart: cartBeforeShipping, deliveryPlanQuote }),
-      AddressBook.layerMemory(),
+      companyAddressBookLayerMemory(),
       makeCheckoutPaymentsLayer({
         onPrepare: () => {
           prepareCalled = true;
@@ -1196,7 +1370,7 @@ describe("Checkout REST API", () => {
         currentCart: paymentReadyCart(),
         deliveryPlanQuote,
       }),
-      AddressBook.layerMemory(),
+      companyAddressBookLayerMemory(),
       makeCheckoutPaymentsLayer({
         onSave: (input) => {
           received = input;
@@ -1247,7 +1421,7 @@ describe("Checkout REST API", () => {
         currentCart: paymentReadyCart(),
         deliveryPlanQuote,
       }),
-      AddressBook.layerMemory(),
+      companyAddressBookLayerMemory(),
       makeCheckoutPaymentsLayer({
         saveFailure: new PaymentMethodUnavailable({
           method: "card",
@@ -1291,7 +1465,7 @@ describe("Checkout REST API", () => {
           operation: "savePaymentOptions",
         }),
       }),
-      AddressBook.layerMemory(),
+      companyAddressBookLayerMemory(),
       makeCheckoutPaymentsLayer()
     );
 
@@ -1325,7 +1499,7 @@ describe("Checkout REST API", () => {
         currentCart: paymentReadyCart(),
         deliveryPlanQuote,
       }),
-      AddressBook.layerMemory(),
+      companyAddressBookLayerMemory(),
       makeCheckoutPaymentsLayer({
         saveFailure: new PaymentProviderFailure({
           operation: "cardPayment.save",
@@ -3019,7 +3193,7 @@ describe("Checkout REST API", () => {
     });
     const { dispose, handler } = await makeHandler(
       layer,
-      AddressBook.layerMemory(),
+      companyAddressBookLayerMemory(),
       payments
     );
 
@@ -3080,7 +3254,7 @@ describe("Checkout REST API", () => {
     });
     const { dispose, handler } = await makeHandler(
       layer,
-      AddressBook.layerMemory(),
+      companyAddressBookLayerMemory(),
       payments
     );
 
@@ -3132,7 +3306,7 @@ describe("Checkout REST API", () => {
         currentCart: orderReadyCart(),
         deliveryPlanQuote,
       }),
-      AddressBook.layerMemory(),
+      companyAddressBookLayerMemory(),
       payments,
       rejectedOrders
     );
@@ -3169,7 +3343,7 @@ describe("Checkout REST API", () => {
         currentCart: orderReadyCart(),
         deliveryPlanQuote,
       }),
-      AddressBook.layerMemory(),
+      companyAddressBookLayerMemory(),
       payments
     );
 
@@ -3233,7 +3407,7 @@ describe("Checkout REST API", () => {
         currentCart: orderReadyCart(),
         deliveryPlanQuote,
       }),
-      AddressBook.layerMemory(),
+      companyAddressBookLayerMemory(),
       payments,
       recoveringOrders
     );
@@ -3263,7 +3437,7 @@ describe("Checkout REST API", () => {
         currentCart: orderReadyCart(),
         deliveryPlanQuote,
       }),
-      AddressBook.layerMemory(),
+      companyAddressBookLayerMemory(),
       makeCheckoutPaymentsLayer()
     );
 

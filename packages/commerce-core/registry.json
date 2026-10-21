@@ -1,0 +1,603 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "commerce-core",
+      "type": "registry:item",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/core",
+          "kind": "package",
+          "providerSlots": { "auth": "required" },
+          "providerDependencies": [
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "slot": "commerce"
+            },
+            { "cwd": "apps/web", "section": "dependencies", "slot": "auth" },
+            { "cwd": "apps/cli", "slot": "commerce", "section": "dependencies" }
+          ],
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "name": "@repo/actions",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/web",
+              "name": "@repo/auth-contract",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/web",
+              "name": "@repo/commerce-core",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/web",
+              "name": "lucide-react",
+              "specifier": "^0.511.0",
+              "section": "dependencies"
+            }
+          ],
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-core/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/env.ts",
+              "slot": "environment",
+              "module": "@repo/next-config/keys",
+              "export": "keys",
+              "as": "core",
+              "order": 21
+            },
+            {
+              "target": "apps/web/next.config.ts",
+              "slot": "configuration",
+              "module": "@repo/commerce-provider/next-config",
+              "export": "withCommerce",
+              "order": 10
+            },
+            {
+              "target": "apps/web/env.ts",
+              "slot": "environment",
+              "module": "@repo/commerce-provider/keys",
+              "export": "keys",
+              "as": "commerce",
+              "order": 20
+            },
+            {
+              "target": "apps/web/app/[locale]/layout.tsx",
+              "slot": "commerce",
+              "module": "@/components/layout/commerce-provider",
+              "export": "CommerceProvider"
+            },
+            {
+              "target": "apps/web/app/[locale]/layout.tsx",
+              "slot": "cart",
+              "module": "@/components/layout/header-cart",
+              "export": "HeaderCart"
+            },
+            {
+              "target": "apps/web/next.config.ts",
+              "slot": "configuration",
+              "module": "./lib/commerce-config",
+              "export": "withCommerceRuntime",
+              "order": 0
+            },
+            {
+              "target": "apps/web/components/layout/account-links.ts",
+              "slot": "links",
+              "module": "./commerce-account-links",
+              "export": "commerceAccountLinks",
+              "order": 0
+            },
+            {
+              "target": "apps/cli/src/program.ts",
+              "slot": "commands",
+              "module": "@repo/commerce-provider/cli",
+              "export": "createCommerceCommand",
+              "order": 20
+            }
+          ]
+        }
+      },
+      "title": "Commerce storefront core",
+      "description": "Shared commerce schemas, capabilities, catalog and cart UI, shopping programs and Next.js integration.",
+      "registryDependencies": [
+        "auth-contract",
+        "commerce-design-system",
+        "commerce-web"
+      ],
+      "files": [
+        {
+          "path": "bindings.test.ts",
+          "target": "~/packages/commerce-core/bindings.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "bindings.ts",
+          "target": "~/packages/commerce-core/bindings.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/action-result.test.ts",
+          "target": "~/packages/commerce-core/cart/action-result.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/action-result.ts",
+          "target": "~/packages/commerce-core/cart/action-result.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/actions.ts",
+          "target": "~/packages/commerce-core/cart/actions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/add-to-cart.test.ts",
+          "target": "~/packages/commerce-core/cart/add-to-cart.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/add-to-cart.ts",
+          "target": "~/packages/commerce-core/cart/add-to-cart.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/boundaries.test.tsx",
+          "target": "~/packages/commerce-core/cart/boundaries.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/cart-button.tsx",
+          "target": "~/packages/commerce-core/cart/cart-button.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/cart-context.tsx",
+          "target": "~/packages/commerce-core/cart/cart-context.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/cart-flyout.tsx",
+          "target": "~/packages/commerce-core/cart/cart-flyout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/cart-provider.tsx",
+          "target": "~/packages/commerce-core/cart/cart-provider.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/cart-view.test.tsx",
+          "target": "~/packages/commerce-core/cart/cart-view.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/change-cart-items-quantity.ts",
+          "target": "~/packages/commerce-core/cart/change-cart-items-quantity.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/failure-policy.ts",
+          "target": "~/packages/commerce-core/cart/failure-policy.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/index.ts",
+          "target": "~/packages/commerce-core/cart/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/procedures.ts",
+          "target": "~/packages/commerce-core/cart/procedures.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/public-state.test.ts",
+          "target": "~/packages/commerce-core/cart/public-state.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/public-state.ts",
+          "target": "~/packages/commerce-core/cart/public-state.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/remove-cart-item.ts",
+          "target": "~/packages/commerce-core/cart/remove-cart-item.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/commerce-context-observation.tsx",
+          "target": "~/packages/commerce-core/commerce-context/commerce-context-observation.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/purchasing-context-cookie.ts",
+          "target": "~/packages/commerce-core/commerce-context/purchasing-context-cookie.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "CONTEXT.md",
+          "target": "~/packages/commerce-core/CONTEXT.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/address-book.ts",
+          "target": "~/packages/commerce-core/domain/address-book.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/address.ts",
+          "target": "~/packages/commerce-core/domain/address.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/cart-errors.ts",
+          "target": "~/packages/commerce-core/domain/cart-errors.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/cart-snapshot.ts",
+          "target": "~/packages/commerce-core/domain/cart-snapshot.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/cart.ts",
+          "target": "~/packages/commerce-core/domain/cart.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/checkout-state.ts",
+          "target": "~/packages/commerce-core/domain/checkout-state.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/checkout.ts",
+          "target": "~/packages/commerce-core/domain/checkout.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/commerce-account.ts",
+          "target": "~/packages/commerce-core/domain/commerce-account.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/commerce-request-context.ts",
+          "target": "~/packages/commerce-core/domain/commerce-request-context.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/delivery-plan.ts",
+          "target": "~/packages/commerce-core/domain/delivery-plan.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/money.ts",
+          "target": "~/packages/commerce-core/domain/money.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/order.ts",
+          "target": "~/packages/commerce-core/domain/order.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/provider-failure.ts",
+          "target": "~/packages/commerce-core/domain/provider-failure.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/checkout-expectations.test.ts",
+          "target": "~/packages/commerce-core/e2e/checkout-expectations.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/checkout-expectations.ts",
+          "target": "~/packages/commerce-core/e2e/checkout-expectations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/drivers/cart.driver.ts",
+          "target": "~/packages/commerce-core/e2e/drivers/cart.driver.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/drivers/money.driver.ts",
+          "target": "~/packages/commerce-core/e2e/drivers/money.driver.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/shipping-options-test-control.ts",
+          "target": "~/packages/commerce-core/e2e/shipping-options-test-control.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/address-book-api.ts",
+          "target": "~/packages/commerce-core/http/address-book-api.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/commerce-request.ts",
+          "target": "~/packages/commerce-core/http/commerce-request.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "index.ts",
+          "target": "~/packages/commerce-core/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cart/utils/anonymous-cart-cookies.test.ts",
+          "target": "~/packages/commerce-core/lib/cart/utils/anonymous-cart-cookies.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cart/utils/anonymous-cart-cookies.ts",
+          "target": "~/packages/commerce-core/lib/cart/utils/anonymous-cart-cookies.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/checkout/address-equality.ts",
+          "target": "~/packages/commerce-core/lib/checkout/address-equality.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/checkout/delivery-details-equality.ts",
+          "target": "~/packages/commerce-core/lib/checkout/delivery-details-equality.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/checkout/delivery-plan-equality.ts",
+          "target": "~/packages/commerce-core/lib/checkout/delivery-plan-equality.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/checkout/request-context.test.ts",
+          "target": "~/packages/commerce-core/lib/checkout/request-context.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/checkout/request-context.ts",
+          "target": "~/packages/commerce-core/lib/checkout/request-context.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/current-cart/cookie.ts",
+          "target": "~/packages/commerce-core/lib/current-cart/cookie.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/packages/commerce-core/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/attributes.ts",
+          "target": "~/packages/commerce-core/product/attributes.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/catalog-runtime.test.ts",
+          "target": "~/packages/commerce-core/product/catalog-runtime.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/catalog-runtime.ts",
+          "target": "~/packages/commerce-core/product/catalog-runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/generated/attributes.ts",
+          "target": "~/packages/commerce-core/product/generated/attributes.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/identity.ts",
+          "target": "~/packages/commerce-core/product/identity.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/image.ts",
+          "target": "~/packages/commerce-core/product/image.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/index.ts",
+          "target": "~/packages/commerce-core/product/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/model.ts",
+          "target": "~/packages/commerce-core/product/model.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/presentation.test.ts",
+          "target": "~/packages/commerce-core/product/presentation.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/presentation.ts",
+          "target": "~/packages/commerce-core/product/presentation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/product-collection.tsx",
+          "target": "~/packages/commerce-core/product/product-collection.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/product-detail-client.tsx",
+          "target": "~/packages/commerce-core/product/product-detail-client.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/product-detail.tsx",
+          "target": "~/packages/commerce-core/product/product-detail.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/product-discovery.test.ts",
+          "target": "~/packages/commerce-core/product/product-discovery.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/product-discovery.ts",
+          "target": "~/packages/commerce-core/product/product-discovery.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/product.test.ts",
+          "target": "~/packages/commerce-core/product/product.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/commerce-core/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "runtime/bindings.ts",
+          "target": "~/packages/commerce-core/runtime/bindings.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "runtime/commerce-request.test.ts",
+          "target": "~/packages/commerce-core/runtime/commerce-request.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "runtime/commerce-request.ts",
+          "target": "~/packages/commerce-core/runtime/commerce-request.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "runtime/header-layer.ts",
+          "target": "~/packages/commerce-core/runtime/header-layer.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "runtime/header-runtime.ts",
+          "target": "~/packages/commerce-core/runtime/header-runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "runtime/make-commerce-base-app.test.ts",
+          "target": "~/packages/commerce-core/runtime/make-commerce-base-app.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "runtime/make-commerce-base-app.ts",
+          "target": "~/packages/commerce-core/runtime/make-commerce-base-app.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/address-book.ts",
+          "target": "~/packages/commerce-core/services/address-book.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/cart-policies.test.ts",
+          "target": "~/packages/commerce-core/services/cart-policies.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/cart-policies.ts",
+          "target": "~/packages/commerce-core/services/cart-policies.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/carts.test.ts",
+          "target": "~/packages/commerce-core/services/carts.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/carts.ts",
+          "target": "~/packages/commerce-core/services/carts.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/commerce-accounts.test.ts",
+          "target": "~/packages/commerce-core/services/commerce-accounts.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/commerce-accounts.ts",
+          "target": "~/packages/commerce-core/services/commerce-accounts.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/commerce-company-memberships.ts",
+          "target": "~/packages/commerce-core/services/commerce-company-memberships.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/commerce-context.ts",
+          "target": "~/packages/commerce-core/services/commerce-context.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/current-cart.ts",
+          "target": "~/packages/commerce-core/services/current-cart.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/customer-profiles.ts",
+          "target": "~/packages/commerce-core/services/customer-profiles.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/delivery-planning.test.ts",
+          "target": "~/packages/commerce-core/services/delivery-planning.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/delivery-planning.ts",
+          "target": "~/packages/commerce-core/services/delivery-planning.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/orders.ts",
+          "target": "~/packages/commerce-core/services/orders.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "store/index.ts",
+          "target": "~/packages/commerce-core/store/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "store/store.test.ts",
+          "target": "~/packages/commerce-core/store/store.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/packages/commerce-core/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vitest.config.ts",
+          "target": "~/packages/commerce-core/vitest.config.ts",
+          "type": "registry:file"
+        }
+      ]
+    }
+  ]
+}

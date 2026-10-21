@@ -1,15 +1,18 @@
 import { ActionClient, ActionMiddleware } from "@repo/actions";
 import type { EmptyActionContext } from "@repo/actions";
-import { StoreKey } from "@repo/commerce/store";
-import { ErrorIssue, makeInputInvalid } from "@repo/errors";
-import { makeUnexpected } from "@repo/errors/http";
-import type { Locale } from "@repo/i18n/types";
-import { DuplicateRegistrationEmail, RegistrationId } from "@repo/registration";
-import type { RegistrationFormTranslator } from "@repo/registration";
+import { StoreKey } from "@repo/commerce-core/store";
+import {
+  DuplicateRegistrationEmail,
+  RegistrationId,
+} from "@repo/company-registration";
+import type { RegistrationFormTranslator } from "@repo/company-registration";
 import {
   RegistrationApiErrorFailure,
   RegistrationApiValidationErrorFailure,
-} from "@repo/registration/public-errors";
+} from "@repo/company-registration/public-errors";
+import { ErrorIssue, makeInputInvalid } from "@repo/errors";
+import { makeUnexpected } from "@repo/errors/http";
+import type { Locale } from "@repo/i18n/types";
 import { Effect, Layer, ManagedRuntime, Schema } from "effect";
 import { HttpClientError, HttpClientRequest } from "effect/unstable/http";
 import { describe, expect, it } from "vitest";

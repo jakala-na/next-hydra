@@ -1,16 +1,16 @@
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import type { analytics as posthogAnalytics } from "@repo/analytics/posthog/server";
-import { log } from "@repo/observability/log";
 import {
   AuthUserId,
   Email,
   PersonName,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import type {
   CompanyMemberInvitationId,
   RegistrationId,
-} from "@repo/registration/domain/identity";
-import type { RegistrationInvitationEvent } from "@repo/registration/services/registration-workflow";
+} from "@repo/company-registration/domain/identity";
+import type { RegistrationInvitationEvent } from "@repo/company-registration/services/registration-workflow";
+import { log } from "@repo/observability/log";
 import { Option, Schema } from "effect";
 import type { NextRequest } from "next/server";
 

@@ -3,12 +3,12 @@ import {
   RegistrationWorkflowInvitationResumeOutcomeUnknown,
   RegistrationWorkflowResumeOutcomeUnknown,
   RegistrationWorkflowStartUnavailable,
-} from "@repo/registration";
-import type { RegistrationId } from "@repo/registration/domain/identity";
+} from "@repo/company-registration";
+import type { RegistrationId } from "@repo/company-registration/domain/identity";
 import type {
   RegistrationInvitationEvent,
   RegistrationReviewWorkflowDecision,
-} from "@repo/registration/services/registration-workflow";
+} from "@repo/company-registration/services/registration-workflow";
 import { Effect, Layer, Schema } from "effect";
 import { HookNotFoundError, WorkflowRuntimeError } from "workflow/errors";
 

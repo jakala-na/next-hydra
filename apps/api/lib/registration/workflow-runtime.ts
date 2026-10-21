@@ -2,12 +2,12 @@ import { registrationQueriesLayer } from "@repo/commerce-provider/registration";
 import {
   resumeRegistrationInvitationForInvitation as resumeRegistrationInvitationForInvitationProgram,
   resumeRegistrationInvitationForRegistration as resumeRegistrationInvitationForRegistrationProgram,
-} from "@repo/registration";
+} from "@repo/company-registration";
 import type {
   InvitationId,
   RegistrationId,
-} from "@repo/registration/domain/identity";
-import type { RegistrationInvitationEvent } from "@repo/registration/services/registration-workflow";
+} from "@repo/company-registration/domain/identity";
+import type { RegistrationInvitationEvent } from "@repo/company-registration/services/registration-workflow";
 import { Layer, ManagedRuntime } from "effect";
 import { start } from "workflow/api";
 
@@ -38,12 +38,11 @@ export const registrationWorkflowLayer = registrationWorkflowLayerFrom({
     ]),
 });
 
-export const registrationInvitationLayer =
-  Layer.mergeAll(
-    registrationWorkflowLayer,
-    registrationRepositoryLayer,
-    registrationQueriesLayer({ container: REGISTRATION_CONTAINER })
-  );
+export const registrationInvitationLayer = Layer.mergeAll(
+  registrationWorkflowLayer,
+  registrationRepositoryLayer,
+  registrationQueriesLayer({ container: REGISTRATION_CONTAINER })
+);
 
 const registrationInvitationRuntime = ManagedRuntime.make(
   registrationInvitationLayer

@@ -23,19 +23,25 @@
     "./testing": "./testing/index.ts",
     "./config": "./config/index.ts",
     "./keys": "./keys.ts",
-    "./cli": "./cli/index.ts"
+    "./cli": "./cli/index.ts",
+    "./checkout/client": "./checkout/client.ts",
+    "./checkout/bindings": "./checkout/bindings.ts",
+    "./checkout/keys": "./checkout/keys.ts",
+    "./checkout/schema": "./checkout/schema.ts",
+    "./checkout/programs": "./checkout/programs.ts",
+    "./checkout/checkout-page": "./checkout/checkout-page.tsx",
+    "./checkout/order-confirmation-page": "./checkout/order-confirmation-page.tsx"
   },
   "dependencies": {
     "@commercetools/platform-sdk": "^8.16.0",
     "@commercetools/ts-client": "^4.2.1",
     "@gql.tada/cli-utils": "^1.6.3",
-    "@repo/commerce": "workspace:*",
     "@repo/cli-core": "workspace:*",
     "@repo/errors": "workspace:*",
     "@repo/i18n": "workspace:*",
     "@repo/observability": "workspace:*",
     "@repo/payments": "workspace:*",
-    "@repo/registration": "workspace:*",
+    "@repo/company-registration": "workspace:*",
     "@repo/versioned-store": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
     "@urql/core": "^5.1.2",
@@ -46,7 +52,11 @@
     "server-only": "catalog:",
     "urql": "^4.2.2",
     "wonka": "^6.3.5",
-    "zod": "^3.25.28"
+    "zod": "^3.25.28",
+    "@repo/commerce-core": "workspace:*",
+    "@repo/actions": "workspace:*",
+    "@repo/design-system": "workspace:*",
+    "react": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
@@ -57,7 +67,8 @@
     "effect": "catalog:",
     "next": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "@types/react": "catalog:"
   },
   "peerDependencies": {
     "effect": "catalog:"

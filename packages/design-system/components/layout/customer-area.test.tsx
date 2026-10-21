@@ -41,8 +41,8 @@ const containsProps = (
 describe(CustomerArea, () => {
   it("renders the active task and marks future tasks as unavailable", () => {
     const area = CustomerArea({
+      accountLabel: "Hydra Brewery",
       children: <p>Account management</p>,
-      companyLabel: "Hydra Brewery",
       description: "Manage your company.",
       navigation: [
         { current: true, href: "/en-US/account", label: "Users" },

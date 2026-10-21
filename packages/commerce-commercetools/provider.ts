@@ -12,6 +12,7 @@ export { ordersLayer } from "./orders";
 export { deliveryPlanningLayer } from "./delivery-planning";
 export { commercetoolsClientsLayer } from "./client/layers";
 export {
+  customerProfilesLayer,
   commerceAccountsLayer,
   commerceCompanyMembershipsLayer,
 } from "./commerce-accounts";

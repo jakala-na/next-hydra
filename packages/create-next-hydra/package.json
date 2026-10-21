@@ -54,7 +54,8 @@
     "typecheck": "tsc6 --noEmit -p tsconfig.json && tsc6 -p tsconfig.tests.json",
     "workspace:test": "node dist/test-reference-workspace.js",
     "workspace:lint": "node dist/lint-workspaces.js",
-    "lint:staged": "pnpm run build && node dist/lint-workspaces.js --staged"
+    "lint:staged": "pnpm run build && node dist/lint-workspaces.js --staged",
+    "boundaries": "node --experimental-transform-types src/check-commerce-boundaries.ts"
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",

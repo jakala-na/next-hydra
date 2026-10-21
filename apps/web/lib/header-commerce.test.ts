@@ -1,23 +1,24 @@
 import { ActionClient, ActionMiddleware } from "@repo/actions";
 import type { EmptyActionContext } from "@repo/actions";
-import { makeCartProcedures } from "@repo/commerce/cart/procedures";
-import { getBusinessUnitIdFromCookieValue } from "@repo/commerce/commerce-context/business-unit-cookie";
-import { canSelectBusinessUnit } from "@repo/commerce/commerce-context/can-select-business-unit";
+import { companyCommerceContextLayer } from "@repo/commerce-b2b/commerce-context";
+import { getBusinessUnitIdFromCookieValue } from "@repo/commerce-b2b/commerce-context/business-unit-cookie";
+import { canSelectBusinessUnit } from "@repo/commerce-b2b/commerce-context/can-select-business-unit";
+import { makeCartProcedures } from "@repo/commerce-core/cart/procedures";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
   CommerceBusinessUnitLabel,
   CommerceBusinessUnitMembership,
   CommerceCustomerId,
-} from "@repo/commerce/domain/commerce-account";
-import { AuthUserId } from "@repo/commerce/domain/commerce-request-context";
-import { makeHeaderCommerceLayer } from "@repo/commerce/runtime/header-layer";
-import { CartPolicies } from "@repo/commerce/services/cart-policies";
-import { Carts } from "@repo/commerce/services/carts";
-import { CommerceAccounts } from "@repo/commerce/services/commerce-accounts";
-import { CommerceContext } from "@repo/commerce/services/commerce-context";
-import { CurrentCart } from "@repo/commerce/services/current-cart";
-import { StoreKey } from "@repo/commerce/store";
+} from "@repo/commerce-core/domain/commerce-account";
+import { AuthUserId } from "@repo/commerce-core/domain/commerce-request-context";
+import { makeHeaderCommerceLayer } from "@repo/commerce-core/runtime/header-layer";
+import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
+import { Carts } from "@repo/commerce-core/services/carts";
+import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { CurrentCart } from "@repo/commerce-core/services/current-cart";
+import { StoreKey } from "@repo/commerce-core/store";
 import type { Locale } from "@repo/i18n/types";
 import { Effect, Layer, ManagedRuntime, Option } from "effect";
 import { describe, expect, it } from "vitest";
@@ -60,7 +61,7 @@ function testHeader(userId?: string, businessUnitId?: string) {
     makeCommerceRequest("en-US", cookieStore, userId).pipe(
       Effect.orDie,
       Effect.map((request) =>
-        makeHeaderCommerceLayer(request).pipe(
+        makeHeaderCommerceLayer(request, companyCommerceContextLayer).pipe(
           Layer.provideMerge(accounts),
           Layer.provide(Carts.layerMemory()),
           Layer.provide(CartPolicies.layer)

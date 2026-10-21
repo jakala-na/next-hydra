@@ -1,0 +1,8 @@
+{
+  "providers": {
+    "cms": "contentstack",
+    "auth": "workos",
+    "commerce": "commercetools"
+  },
+  "addOns": ["commerce-commercetools-checkout"]
+}

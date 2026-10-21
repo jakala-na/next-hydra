@@ -1,4 +1,4 @@
-import { ProductAttributesSchemaByProductType } from "@repo/commerce/product";
+import { ProductAttributesSchemaByProductType } from "@repo/commerce-core/product";
 import type { Locale } from "@repo/i18n/types";
 import { Effect, Option, Schema } from "effect";
 

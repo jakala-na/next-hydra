@@ -41,7 +41,6 @@ const vitest = {
 const generatedPatterns = [
   "packages/cms-contentstack/gql/*",
   "packages/cms-drupal/gql/*",
-  "packages/commerce/gql/*",
   "packages/commerce-commercetools/gql/*",
   "apps/email/.react-email/",
 ];
@@ -69,6 +68,18 @@ export const commerceImportBoundaryConfig = {
     ),
   },
   overrides: [
+    {
+      files: ["packages/commerce-commercetools/checkout/**/*.{ts,tsx}"],
+      rules: {
+        "no-restricted-imports": restrictedCommerceImports(
+          [
+            ...commerceProviderPatterns,
+            "!@repo/commerce-commercetools/checkout/bindings",
+          ],
+          "Provider checkout adapters may import their application-selected runtime binding."
+        ),
+      },
+    },
     {
       files: ["apps/web/env.ts", "apps/cli/env.ts"],
       rules: {
@@ -137,7 +148,13 @@ export const commerceImportBoundaryConfig = {
       },
     },
     {
-      files: ["packages/commerce/**"],
+      files: [
+        "packages/commerce-core/**",
+        "packages/commerce-core/**",
+        "packages/commerce-b2b/**",
+        "packages/commerce-b2c/**",
+        "packages/commerce-checkout/**",
+      ],
       rules: {
         "no-restricted-imports": restrictedCommerceImports(
           [

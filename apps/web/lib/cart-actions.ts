@@ -2,4 +2,4 @@ export {
   addToCart,
   changeCartItemsQuantity,
   removeCartItem,
-} from "./commerce-actions";
+} from "@repo/commerce-core/cart/actions";

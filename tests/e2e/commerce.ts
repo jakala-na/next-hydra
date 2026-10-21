@@ -9,6 +9,11 @@ import type {
   adminAuthTestControlLayer as AdminAuthTestControlLayer,
   authTestControlLayer as AuthTestControlLayer,
 } from "@repo/auth/testing";
+import type { BusinessUnitLookup } from "@repo/commerce-b2b/e2e/business-unit-lookup";
+import type { CardPaymentEntryDriver } from "@repo/commerce-checkout/e2e/card-payment-entry-driver";
+import { CheckoutScenario } from "@repo/commerce-checkout/e2e/checkout-scenario";
+import type { CheckoutScenarioOptions } from "@repo/commerce-checkout/e2e/checkout-scenario";
+import { ShippingOptionsTestControl } from "@repo/commerce-core/e2e/shipping-options-test-control";
 import type { commerceAccountsLayer as CommerceAccountsLayer } from "@repo/commerce-provider/commerce-accounts";
 import type { commercetoolsClientsLayer as CommercetoolsClientsLayer } from "@repo/commerce-provider/provider";
 import type {
@@ -19,11 +24,16 @@ import type {
   makeCommercetoolsPaymentTestControl as MakeCommercetoolsPaymentTestControl,
   shippingOptionsTestControlLayer as ShippingOptionsTestControlLayer,
 } from "@repo/commerce-provider/testing";
-import type { BusinessUnitLookup } from "@repo/commerce/e2e/business-unit-lookup";
-import type { CardPaymentEntryDriver } from "@repo/commerce/e2e/card-payment-entry-driver";
-import { CheckoutScenario } from "@repo/commerce/e2e/checkout-scenario";
-import type { CheckoutScenarioOptions } from "@repo/commerce/e2e/checkout-scenario";
-import { ShippingOptionsTestControl } from "@repo/commerce/e2e/shipping-options-test-control";
+import type { RegistrationTestData } from "@repo/company-registration/e2e/fixtures";
+import {
+  provisionScenarioCompany,
+  provisionScenarioCompanyMember,
+} from "@repo/company-registration/e2e/provisioning";
+import { RegistrationContext } from "@repo/company-registration/e2e/registration-context";
+import type { RegistrationContextOptions } from "@repo/company-registration/e2e/registration-context";
+import { createRegistrationScenario } from "@repo/company-registration/e2e/registration-scenario";
+import type { RegistrationScenario } from "@repo/company-registration/e2e/registration-scenario";
+import { CompanyInvitationPolicy } from "@repo/company-registration/services/company-invitation-policy";
 import {
   e2eApplicationUrlsFromEnvironment,
   test as base,
@@ -33,16 +43,6 @@ import type {
   makeStripeCardPaymentsTestControl as MakeStripeCardPaymentsTestControl,
   StripeCardPaymentEntryDriver as StripeCardPaymentEntryDriverType,
 } from "@repo/payments-stripe/testing";
-import type { RegistrationTestData } from "@repo/registration/e2e/fixtures";
-import {
-  provisionScenarioCompany,
-  provisionScenarioCompanyMember,
-} from "@repo/registration/e2e/provisioning";
-import { RegistrationContext } from "@repo/registration/e2e/registration-context";
-import type { RegistrationContextOptions } from "@repo/registration/e2e/registration-context";
-import { createRegistrationScenario } from "@repo/registration/e2e/registration-scenario";
-import type { RegistrationScenario } from "@repo/registration/e2e/registration-scenario";
-import { CompanyInvitationPolicy } from "@repo/registration/services/company-invitation-policy";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import { createJiti } from "jiti";
 
@@ -406,7 +406,7 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
     { scope: "worker" },
   ],
   registration: async ({ e2eServices, registrationTestData }, provide) => {
-    const { StoreKey } = await import("@repo/commerce/store");
+    const { StoreKey } = await import("@repo/commerce-core/store");
     const registration = new RegistrationContext({
       auth: e2eServices.customerAuth,
       deleteCommerceAccount: e2eServices.deleteCommerceAccount,

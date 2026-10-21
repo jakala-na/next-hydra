@@ -1,14 +1,22 @@
-import "server-only";
 import { identityUsersLayer } from "@repo/auth/identity-users";
 import {
   companyMemberIdentityProjectionLayer,
   companyMemberInvitationsLayer as authCompanyMemberInvitationsLayer,
 } from "@repo/auth/invitations";
+import { authSessionAdapterLayer } from "@repo/auth/server";
+import "server-only";
+import { companyCommerceContextLayer } from "@repo/commerce-b2b/commerce-context";
+import { makePurchasingCommerceContextLayer } from "@repo/commerce-b2c/commerce-context/purchasing-context";
+import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
+import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
+import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
 import {
   addressBookLayer,
   cartsLayer,
   commercetoolsClientsLayer,
   commerceAccountsLayer,
+  customerProfilesLayer,
   commerceCompanyMembershipsLayer,
   deliveryPlanningLayer,
   ordersLayer,
@@ -18,17 +26,14 @@ import {
   DEFAULT_COMPANY_MEMBER_INVITATION_CONTAINER,
   versionedKeyValueStoreLayer,
 } from "@repo/commerce-provider/versioned-store";
-import { CheckoutPolicies } from "@repo/commerce/lib/checkout/checkout-policy";
-import { makeCommerceApp } from "@repo/commerce/runtime/make-commerce-app";
-import { CartPolicies } from "@repo/commerce/services/cart-policies";
-import { sentryEffectTelemetryLayer } from "@repo/observability/effect";
-import { commercetoolsStripeCheckoutPaymentsLayer } from "@repo/payments-stripe/server/commercetools";
 import {
   CompanyInvitationPolicy,
   CompanyMemberInvitationRecords,
   companyMemberRemovalRecordsLayerStorage,
   customerAccountMembersLayer,
-} from "@repo/registration";
+} from "@repo/company-registration";
+import { sentryEffectTelemetryLayer } from "@repo/observability/effect";
+import { commercetoolsStripeCheckoutPaymentsLayer } from "@repo/payments-stripe/server/commercetools";
 import { Config, Effect, Layer, ManagedRuntime } from "effect";
 
 import { currentAuthLayer } from "./current-auth";
@@ -36,28 +41,35 @@ import { nextRequestApiLayer } from "./next-request";
 import { nextServerLayer } from "./next-server";
 
 const commerceAccounts = Layer.orDie(commerceAccountsLayer);
+const purchasingCommerceContextLayer = makePurchasingCommerceContextLayer(
+  companyCommerceContextLayer
+);
 
 const checkoutPaymentsLayer = Layer.orDie(
   commercetoolsStripeCheckoutPaymentsLayer
 );
 
-export const CommerceApp = makeCommerceApp({
-  addressBookLayer: Layer.orDie(addressBookLayer),
+const commerce = makeCommerceBaseApp({
   cartPoliciesLayer: CartPolicies.layer,
   cartsLayer: Layer.orDie(
     cartsLayer.pipe(Layer.provide(commercetoolsClientsLayer))
   ),
+  commerceAccountsLayer: commerceAccounts,
+  commerceContextLayer: purchasingCommerceContextLayer,
+  productDiscoveryLayer: Layer.orDie(productDiscoveryLayer),
+});
+
+export const CommerceApp = makeCheckoutApp({
+  addressBookLayer: Layer.orDie(addressBookLayer),
   checkoutPaymentsLayer,
   checkoutPoliciesLayer: CheckoutPolicies.layer,
-  commerceAccountsLayer: commerceAccounts,
-  commerceCompanyMembershipsLayer: Layer.orDie(commerceCompanyMembershipsLayer),
+  commerce,
   deliveryPlanningLayer: Layer.orDie(
     deliveryPlanningLayer.pipe(Layer.provide(commercetoolsClientsLayer))
   ),
   ordersLayer: Layer.orDie(
     ordersLayer.pipe(Layer.provide(commercetoolsClientsLayer))
   ),
-  productDiscoveryLayer: Layer.orDie(productDiscoveryLayer),
 });
 
 const companyMemberInvitationRecordsLayer = Layer.unwrap(
@@ -99,6 +111,9 @@ const customerAccountMembers = customerAccountMembersLayer.pipe(
 
 export const appLayer = Layer.mergeAll(
   CommerceApp.layer,
+  Layer.orDie(customerProfilesLayer),
+  authSessionAdapterLayer,
+  Layer.orDie(commerceCompanyMembershipsLayer),
   Layer.orDie(companyMemberRemovalRecordsLayer),
   customerAccountMembers,
   currentAuthLayer,

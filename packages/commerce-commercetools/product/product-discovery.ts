@@ -1,10 +1,9 @@
-import { CustomerCommercePrincipal } from "@repo/commerce/domain/commerce-request-context";
 import {
   ProductDiscovery,
   ProductDiscoveryFailure,
-} from "@repo/commerce/product";
-import type { ProductCard, ProductDetail } from "@repo/commerce/product";
-import { CommerceContext } from "@repo/commerce/services/commerce-context";
+} from "@repo/commerce-core/product";
+import type { ProductCard, ProductDetail } from "@repo/commerce-core/product";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { Effect, Layer, Option } from "effect";
 
 import { selectEligibleVariants } from "./catalog";
@@ -19,7 +18,7 @@ const productDiscoveryImplementationLayer = Layer.effect(
 
     const resolveProductContext = client.resolveProductContext({
       customerId:
-        commerceContext.principal instanceof CustomerCommercePrincipal
+        commerceContext.principal._tag !== "AnonymousCommercePrincipal"
           ? commerceContext.principal.customerId
           : undefined,
       locale: commerceContext.store.locale,

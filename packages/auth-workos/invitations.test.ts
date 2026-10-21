@@ -3,7 +3,7 @@ import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identit
 import {
   CompanyActor,
   registrationSystemActor,
-} from "@repo/registration/domain/actors";
+} from "@repo/company-registration/domain/actors";
 import {
   AcceptedAuthIdentity,
   AuthUserId,
@@ -13,12 +13,12 @@ import {
   InvitationId,
   PersonName,
   RegistrationId,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import {
   CompanyMemberIntent,
   RegistrationApprovalIntent,
-} from "@repo/registration/domain/invitations";
-import type { InvitationExpired } from "@repo/registration/services/invitations";
+} from "@repo/company-registration/domain/invitations";
+import type { InvitationExpired } from "@repo/company-registration/services/invitations";
 import {
   CompanyMemberInvitations,
   InvitationConflict,
@@ -27,9 +27,9 @@ import {
   InvitationNotFound,
   InvitationProviderFailure,
   RegistrationInvitations,
-} from "@repo/registration/services/invitations";
-import { RegistrationInvitationIssueAttempt } from "@repo/registration/services/registration-invitation-issue-attempts";
-import type { RegistrationInvitationIssueAttemptsService } from "@repo/registration/services/registration-invitation-issue-attempts";
+} from "@repo/company-registration/services/invitations";
+import { RegistrationInvitationIssueAttempt } from "@repo/company-registration/services/registration-invitation-issue-attempts";
+import type { RegistrationInvitationIssueAttemptsService } from "@repo/company-registration/services/registration-invitation-issue-attempts";
 import {
   BadRequestException,
   NotFoundException,

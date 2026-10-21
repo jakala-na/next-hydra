@@ -2,8 +2,8 @@ import {
   DEFAULT_REGISTRATION_CONTAINER,
   versionedKeyValueStoreLayer,
 } from "@repo/commerce-provider/versioned-store";
-import { RegistrationInvitationIssueAttempts } from "@repo/registration/services/registration-invitation-issue-attempts";
-import { Registrations } from "@repo/registration/services/registrations";
+import { RegistrationInvitationIssueAttempts } from "@repo/company-registration/services/registration-invitation-issue-attempts";
+import { Registrations } from "@repo/company-registration/services/registrations";
 import { Layer } from "effect";
 
 export const REGISTRATION_CONTAINER =

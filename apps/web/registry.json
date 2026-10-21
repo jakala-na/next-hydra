@@ -398,15 +398,96 @@
       },
       "files": [
         {
-          "path": "lib/header-commerce.test.ts",
-          "target": "~/apps/web/lib/header-commerce.test.ts",
+          "path": "app/[locale]/product/[slug]/page.tsx",
+          "target": "~/apps/web/app/[locale]/product/[slug]/page.tsx",
           "type": "registry:file"
         },
         {
-          "path": "app/[locale]/account/page.tsx",
-          "target": "~/apps/web/app/[locale]/account/page.tsx",
+          "path": "lib/actions.ts",
+          "target": "~/apps/web/lib/actions.ts",
           "type": "registry:file"
         },
+        {
+          "path": "lib/commerce-request.ts",
+          "target": "~/apps/web/lib/commerce-request.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/current-auth-api.ts",
+          "target": "~/apps/web/lib/current-auth-api.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/current-auth.test.ts",
+          "target": "~/apps/web/lib/current-auth.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/current-auth.ts",
+          "target": "~/apps/web/lib/current-auth.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/next-request.ts",
+          "target": "~/apps/web/lib/next-request.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/next-server.test.ts",
+          "target": "~/apps/web/lib/next-server.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/next-server.ts",
+          "target": "~/apps/web/lib/next-server.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/session-actions.ts",
+          "target": "~/apps/web/lib/session-actions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/layout/commerce-provider.tsx",
+          "target": "~/apps/web/components/layout/commerce-provider.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/layout/header-cart.tsx",
+          "target": "~/apps/web/components/layout/header-cart.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cart-actions.ts",
+          "target": "~/apps/web/lib/cart-actions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cart-links.ts",
+          "target": "~/apps/web/lib/cart-links.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-checkout-web",
+      "type": "registry:item",
+      "title": "Custom checkout web integration",
+      "registryDependencies": ["commerce-checkout"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/checkout/web",
+          "kind": "recipe",
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-checkout/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            }
+          ]
+        }
+      },
+      "files": [
         {
           "path": "app/[locale]/checkout/error.tsx",
           "target": "~/apps/web/app/[locale]/checkout/error.tsx",
@@ -428,28 +509,23 @@
           "type": "registry:file"
         },
         {
-          "path": "app/[locale]/product/[slug]/page.tsx",
-          "target": "~/apps/web/app/[locale]/product/[slug]/page.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/[locale]/register/awaiting-approval/page.tsx",
-          "target": "~/apps/web/app/[locale]/register/awaiting-approval/page.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/[locale]/register/page.tsx",
-          "target": "~/apps/web/app/[locale]/register/page.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/actions.ts",
-          "target": "~/apps/web/lib/actions.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "lib/app-runtime.ts",
           "target": "~/apps/web/lib/app-runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/commerce-runtime.test.ts",
+          "target": "~/apps/web/lib/commerce-runtime.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/header-commerce.test.ts",
+          "target": "~/apps/web/lib/header-commerce.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "app/[locale]/account/page.tsx",
+          "target": "~/apps/web/app/[locale]/account/page.tsx",
           "type": "registry:file"
         },
         {
@@ -488,53 +564,46 @@
           "type": "registry:file"
         },
         {
-          "path": "lib/commerce-request.ts",
-          "target": "~/apps/web/lib/commerce-request.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/commerce-runtime.test.ts",
-          "target": "~/apps/web/lib/commerce-runtime.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "lib/commerce-runtime.ts",
           "target": "~/apps/web/lib/commerce-runtime.ts",
           "type": "registry:file"
         },
         {
-          "path": "lib/current-auth-api.ts",
-          "target": "~/apps/web/lib/current-auth-api.ts",
+          "path": "components/layout/header-business-unit.tsx",
+          "target": "~/apps/web/components/layout/header-business-unit.tsx",
           "type": "registry:file"
         },
         {
-          "path": "lib/current-auth.test.ts",
-          "target": "~/apps/web/lib/current-auth.test.ts",
+          "path": "lib/commerce-request-input.ts",
+          "target": "~/apps/web/lib/commerce-request-input.ts",
           "type": "registry:file"
         },
         {
-          "path": "lib/current-auth.ts",
-          "target": "~/apps/web/lib/current-auth.ts",
+          "path": "lib/commerce-config.ts",
+          "target": "~/apps/web/lib/commerce-config.ts",
           "type": "registry:file"
         },
         {
-          "path": "lib/next-request-api.ts",
-          "target": "~/apps/web/lib/next-request-api.ts",
+          "path": "components/layout/commerce-account-links.ts",
+          "target": "~/apps/web/components/layout/commerce-account-links.ts",
           "type": "registry:file"
-        },
+        }
+      ]
+    },
+    {
+      "name": "commerce-registration-company-web-bindings",
+      "type": "registry:item",
+      "title": "Company registration application bindings",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/registration/company/web-bindings",
+          "kind": "recipe"
+        }
+      },
+      "files": [
         {
-          "path": "lib/next-request.ts",
-          "target": "~/apps/web/lib/next-request.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/next-server.test.ts",
-          "target": "~/apps/web/lib/next-server.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/next-server.ts",
-          "target": "~/apps/web/lib/next-server.ts",
+          "path": "app/[locale]/register/awaiting-approval/page.tsx",
+          "target": "~/apps/web/app/[locale]/register/awaiting-approval/page.tsx",
           "type": "registry:file"
         },
         {
@@ -565,51 +634,6 @@
         {
           "path": "lib/registration-rest-client.ts",
           "target": "~/apps/web/lib/registration-rest-client.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/session-actions.ts",
-          "target": "~/apps/web/lib/session-actions.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/layout/commerce-provider.tsx",
-          "target": "~/apps/web/components/layout/commerce-provider.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/layout/header-business-unit.tsx",
-          "target": "~/apps/web/components/layout/header-business-unit.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/layout/header-cart.tsx",
-          "target": "~/apps/web/components/layout/header-cart.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/cart-actions.ts",
-          "target": "~/apps/web/lib/cart-actions.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/cart-links.ts",
-          "target": "~/apps/web/lib/cart-links.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/commerce-request-input.ts",
-          "target": "~/apps/web/lib/commerce-request-input.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/commerce-config.ts",
-          "target": "~/apps/web/lib/commerce-config.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/layout/commerce-account-links.ts",
-          "target": "~/apps/web/components/layout/commerce-account-links.ts",
           "type": "registry:file"
         }
       ]

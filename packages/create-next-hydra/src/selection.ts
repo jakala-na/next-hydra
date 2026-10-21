@@ -62,6 +62,7 @@ const Metadata = Schema.Struct({
   conditionalDependencies: Schema.optionalKey(
     Schema.Array(
       Schema.Struct({
+        excludeAddOns: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
         items: Schema.NonEmptyArray(Schema.NonEmptyString),
         providers: Schema.NonEmptyArray(
           Schema.Literals(["auth", "cms", "commerce"])
@@ -459,12 +460,14 @@ export const resolveSelection = Effect.fn("Composition.resolveSelection")(
 
 export const selectedConditionalDependencies = (
   metadata: typeof Metadata.Type | undefined,
-  selection: Selection
+  selection: Selection,
+  selectedAddOnIds: ReadonlySet<string> = new Set(selection.addOns)
 ) =>
   (metadata?.conditionalDependencies ?? []).flatMap((dependency) =>
     dependency.providers.every(
       (slot) => selection.providers[slot] !== undefined
-    )
+    ) &&
+    !(dependency.excludeAddOns ?? []).some((id) => selectedAddOnIds.has(id))
       ? dependency.items
       : []
   );
@@ -482,6 +485,12 @@ export const selectRegistryItems = Effect.fn("Composition.selectRegistryItems")(
     const selection = yield* resolveSelection(
       { items, metadataByName, references },
       request
+    );
+    const selectedAddOnIds = new Set(
+      selection.addOns.map(
+        (reference) =>
+          metadataByName.get(references.get(reference) ?? "")?.id ?? reference
+      )
     );
     for (const [slot, reference] of Object.entries(selection.providers)) {
       const metadata = metadataByName.get(references.get(reference) ?? "");
@@ -547,7 +556,8 @@ export const selectRegistryItems = Effect.fn("Composition.selectRegistryItems")(
       }
       for (const recipeReference of selectedConditionalDependencies(
         metadata,
-        selection
+        selection,
+        selectedAddOnIds
       )) {
         const target = metadataByName.get(
           references.get(recipeReference) ?? ""

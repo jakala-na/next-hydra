@@ -1,9 +1,9 @@
 import "server-only";
-import { RegistrationId } from "@repo/registration";
-import type { ApproveRegistrationInput } from "@repo/registration/components/admin/registration-view-models";
-import { RegistrationDecisionRequest } from "@repo/registration/http/registration-api";
-import { registrationDecisionOutcomeUnknown } from "@repo/registration/public-errors";
-import type { RegistrationDecisionPublicError } from "@repo/registration/public-errors";
+import { RegistrationId } from "@repo/company-registration";
+import type { ApproveRegistrationInput } from "@repo/company-registration/components/admin/registration-view-models";
+import { RegistrationDecisionRequest } from "@repo/company-registration/http/registration-api";
+import { registrationDecisionOutcomeUnknown } from "@repo/company-registration/public-errors";
+import type { RegistrationDecisionPublicError } from "@repo/company-registration/public-errors";
 import { Effect } from "effect";
 
 import type { RegistrationHttpApiClient } from "./registration-rest-client";

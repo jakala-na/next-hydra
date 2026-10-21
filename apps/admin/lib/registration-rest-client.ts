@@ -1,5 +1,5 @@
 import "server-only";
-import { RegistrationHttpApi } from "@repo/registration/http/registration-api";
+import { RegistrationHttpApi } from "@repo/company-registration/http/registration-api";
 import { Context, Effect, Layer } from "effect";
 import {
   FetchHttpClient,

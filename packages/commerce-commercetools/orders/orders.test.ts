@@ -3,19 +3,20 @@ import type {
   ByProjectKeyRequestBuilder,
   OrderFromCartDraft,
 } from "@commercetools/platform-sdk";
-import { CartId } from "@repo/commerce/domain/cart";
+import { CartId } from "@repo/commerce-core/domain/cart";
 import {
   StorefrontAnonymousCheckoutScope,
   StorefrontCustomerCheckoutScope,
-} from "@repo/commerce/domain/checkout";
+  StorefrontB2CCheckoutScope,
+} from "@repo/commerce-core/domain/checkout";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
   CommerceCustomerId,
-} from "@repo/commerce/domain/commerce-account";
-import { OrderId } from "@repo/commerce/domain/order";
-import { Orders } from "@repo/commerce/services/orders";
-import { CommerceLocale } from "@repo/commerce/store";
+} from "@repo/commerce-core/domain/commerce-account";
+import { OrderId } from "@repo/commerce-core/domain/order";
+import { Orders } from "@repo/commerce-core/services/orders";
+import { CommerceLocale, StoreKey } from "@repo/commerce-core/store";
 import { PaymentReference } from "@repo/payments";
 import { Effect, Option } from "effect";
 import { describe, expect, it } from "vitest";
@@ -63,10 +64,12 @@ const notFound = () =>
 
 const apiRootFrom = ({
   createOrder = () => Promise.resolve({ body: order }),
+  cartOverrides = {},
   findOrderById = notFound,
   findOrder = notFound,
 }: {
   readonly createOrder?: () => Promise<object>;
+  readonly cartOverrides?: object;
   readonly findOrderById?: () => Promise<object>;
   readonly findOrder?: () => Promise<object>;
 } = {}) => {
@@ -74,7 +77,10 @@ const apiRootFrom = ({
   const apiRoot = {
     carts: () => ({
       withId: () => ({
-        get: () => ({ execute: () => Promise.resolve({ body: cart }) }),
+        get: () => ({
+          execute: () =>
+            Promise.resolve({ body: { ...cart, ...cartOverrides } }),
+        }),
       }),
     }),
     orders: () => ({
@@ -310,4 +316,59 @@ describe("Commercetools Orders", () => {
 
     expect(Option.isNone(result)).toBeTruthy();
   });
+});
+
+describe("personal Order authority", () => {
+  const scope = new StorefrontB2CCheckoutScope({
+    channel: "storefrontPersonal",
+    customerId: CommerceCustomerId.make("personal-customer"),
+    locale: CommerceLocale.make("en-US"),
+    storeKey: StoreKey.make("personal-store"),
+  });
+  const b2cOrder = {
+    ...order,
+    customerId: "personal-customer",
+    store: { key: "personal-store" },
+  };
+
+  it("places an Order using a personal Customer cart", async () => {
+    const { apiRoot } = apiRootFrom({
+      cartOverrides: {
+        customerId: "personal-customer",
+        store: { key: "personal-store" },
+      },
+      createOrder: () => Promise.resolve({ body: b2cOrder }),
+    });
+    const result = await Effect.runPromise(
+      Orders.pipe(
+        Effect.flatMap((orders) =>
+          orders.place({ cartId, paymentReference, totalPrice, scope })
+        ),
+        Effect.provide(ordersLayerFrom(apiRoot))
+      )
+    );
+    expect(result.cartId).toBe(cartId);
+  });
+
+  it.each([
+    { ...b2cOrder, customerId: "other" },
+    { ...b2cOrder, store: { key: "other" } },
+    { ...b2cOrder, businessUnit: { key: "company" } },
+  ])(
+    "does not expose a B2C Order outside its Customer, Store and purchasing context: %#",
+    async (foreignOrder) => {
+      const { apiRoot } = apiRootFrom({
+        findOrderById: () => Promise.resolve({ body: foreignOrder }),
+      });
+      const result = await Effect.runPromise(
+        Orders.pipe(
+          Effect.flatMap((orders) =>
+            orders.findById({ id: OrderId.make(order.id), scope })
+          ),
+          Effect.provide(ordersLayerFrom(apiRoot))
+        )
+      );
+      expect(Option.isNone(result)).toBeTruthy();
+    }
+  );
 });

@@ -1,13 +1,13 @@
 import { ActionClient, ActionMiddleware } from "@repo/actions";
 import type { EmptyActionContext } from "@repo/actions";
 import { NextServer } from "@repo/actions/next-server";
-import { RegistrationId } from "@repo/registration";
+import { RegistrationId } from "@repo/company-registration";
 import {
   RegistrationDecisionOutcomeUnknownFailure,
   RegistrationApiErrorFailure,
   PublicRegistrationConcurrentModificationFailure,
   PublicRegistrationNotFoundFailure,
-} from "@repo/registration/public-errors";
+} from "@repo/company-registration/public-errors";
 import { Effect, Layer, ManagedRuntime, Redacted } from "effect";
 import { describe, expect, it } from "vitest";
 

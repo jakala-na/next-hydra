@@ -1,13 +1,13 @@
 import type {
   CartLineItemSummaryAttribute,
   ProductTypeKey,
-} from "@repo/commerce/domain/cart-snapshot";
+} from "@repo/commerce-core/domain/cart-snapshot";
 import type {
   CheckoutDetails,
   ShippingAddress,
-} from "@repo/commerce/domain/checkout";
-import type { CommerceBusinessUnitId } from "@repo/commerce/domain/commerce-account";
-import type { CurrencyCode } from "@repo/commerce/domain/money";
+} from "@repo/commerce-core/domain/checkout";
+import type { CommerceBusinessUnitId } from "@repo/commerce-core/domain/commerce-account";
+import type { CurrencyCode } from "@repo/commerce-core/domain/money";
 
 export type CommercetoolsAddress = {
   readonly additionalStreetInfo?: string | null;

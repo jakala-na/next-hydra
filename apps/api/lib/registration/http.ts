@@ -4,13 +4,11 @@ import type {
   AccessTokenVerificationFailure,
   VerifiedAccessToken,
 } from "@repo/auth/access-token";
-import type { CommerceAccounts } from "@repo/commerce/services/commerce-accounts";
-import { CommerceLocale, resolveStore } from "@repo/commerce/store";
-import { makeSchemaErrorIssues } from "@repo/errors";
-import { unexpectedHttpErrorsLayer } from "@repo/errors/http";
-import { registrationReviewerActorFromIdentityUser } from "@repo/registration/domain/actors";
-import { AuthUserId } from "@repo/registration/domain/identity";
-import type { RegistrationId } from "@repo/registration/domain/identity";
+import type { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
+import { registrationReviewerActorFromIdentityUser } from "@repo/company-registration/domain/actors";
+import { AuthUserId } from "@repo/company-registration/domain/identity";
+import type { RegistrationId } from "@repo/company-registration/domain/identity";
 import {
   CreateRegistrationResponse,
   ListRegistrationsResponse,
@@ -31,12 +29,12 @@ import {
   toRegistrationQueryApiError,
   toRegistrationReadApiError,
   toRegistrationTransitionApiError,
-} from "@repo/registration/http/registration-api";
-import { submitRegistrationForReview } from "@repo/registration/programs/registration-intake";
-import type { RegistrationEligibilityProviderError } from "@repo/registration/programs/registration-intake";
-import { revokeRegistrationInvitation } from "@repo/registration/programs/registration-onboarding";
-import { acceptRegistrationReviewDecision } from "@repo/registration/programs/registration-review";
-import type { AcceptRegistrationReviewDecisionInput } from "@repo/registration/programs/registration-review";
+} from "@repo/company-registration/http/registration-api";
+import { submitRegistrationForReview } from "@repo/company-registration/programs/registration-intake";
+import type { RegistrationEligibilityProviderError } from "@repo/company-registration/programs/registration-intake";
+import { revokeRegistrationInvitation } from "@repo/company-registration/programs/registration-onboarding";
+import { acceptRegistrationReviewDecision } from "@repo/company-registration/programs/registration-review";
+import type { AcceptRegistrationReviewDecisionInput } from "@repo/company-registration/programs/registration-review";
 import {
   projectRegistrationIntakeValidation,
   registrationAuthenticationUnavailable,
@@ -45,27 +43,29 @@ import {
   registrationForbidden,
   registrationUnavailable,
   registrationUnauthorized,
-} from "@repo/registration/public-errors";
-import type { CompanyMemberIdentityProjection } from "@repo/registration/services/company-member-identity-projection";
+} from "@repo/company-registration/public-errors";
+import type { CompanyMemberIdentityProjection } from "@repo/company-registration/services/company-member-identity-projection";
 import {
   IdentityUsers,
   isRecoverableIdentityUserLookupFailure,
-} from "@repo/registration/services/identity-users";
+} from "@repo/company-registration/services/identity-users";
 import type {
   CompanyMemberInvitations,
   InvitationDeliveries,
   RegistrationInvitations,
-} from "@repo/registration/services/invitations";
-import type { RegistrationMarketPolicy } from "@repo/registration/services/registration-market-policy";
-import { RegistrationQueries } from "@repo/registration/services/registration-queries";
+} from "@repo/company-registration/services/invitations";
+import type { RegistrationMarketPolicy } from "@repo/company-registration/services/registration-market-policy";
+import { RegistrationQueries } from "@repo/company-registration/services/registration-queries";
 import type {
   ListRegistrationsInput,
   RegistrationQueryFailure,
-} from "@repo/registration/services/registration-queries";
-import type { RegistrationWorkflow } from "@repo/registration/services/registration-workflow";
-import { Registrations } from "@repo/registration/services/registrations";
-import type { RegistrationPersistenceFailure } from "@repo/registration/services/registrations";
-import type { VatValidator } from "@repo/registration/services/vat-validator";
+} from "@repo/company-registration/services/registration-queries";
+import type { RegistrationWorkflow } from "@repo/company-registration/services/registration-workflow";
+import { Registrations } from "@repo/company-registration/services/registrations";
+import type { RegistrationPersistenceFailure } from "@repo/company-registration/services/registrations";
+import type { VatValidator } from "@repo/company-registration/services/vat-validator";
+import { makeSchemaErrorIssues } from "@repo/errors";
+import { unexpectedHttpErrorsLayer } from "@repo/errors/http";
 import { Cause, Effect, Layer, Option, Redacted } from "effect";
 import type { Config } from "effect";
 import {

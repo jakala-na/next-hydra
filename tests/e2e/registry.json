@@ -142,7 +142,7 @@
             },
             {
               "cwd": "tests/e2e",
-              "name": "@repo/commerce",
+              "name": "@repo/commerce-core",
               "specifier": "workspace:*",
               "section": "devDependencies"
             },
@@ -154,7 +154,7 @@
             },
             {
               "cwd": "tests/e2e",
-              "name": "@repo/registration",
+              "name": "@repo/company-registration",
               "specifier": "workspace:*",
               "section": "devDependencies"
             },
@@ -167,6 +167,18 @@
             {
               "cwd": "tests/e2e",
               "name": "api",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/commerce-checkout",
               "specifier": "workspace:*",
               "section": "devDependencies"
             }

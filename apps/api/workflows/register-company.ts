@@ -13,17 +13,17 @@ import {
   RegistrationId,
   RegistrationReviewWorkflowDecision,
   rejectRegistration,
-} from "@repo/registration";
+} from "@repo/company-registration";
 import {
   AcceptedAuthIdentity,
   AuthUserId,
   Email,
   InvitationId,
   PersonName,
-} from "@repo/registration/domain/identity";
-import { toRegistrationDetailResponse } from "@repo/registration/http/registration-api";
-import type { RegistrationDetailResponse } from "@repo/registration/http/registration-api";
-import { registrationReviewerActorFromWorkflow } from "@repo/registration/programs/registration-review";
+} from "@repo/company-registration/domain/identity";
+import { toRegistrationDetailResponse } from "@repo/company-registration/http/registration-api";
+import type { RegistrationDetailResponse } from "@repo/company-registration/http/registration-api";
+import { registrationReviewerActorFromWorkflow } from "@repo/company-registration/programs/registration-review";
 import { Effect, Redacted, Schema } from "effect";
 import { defineHook, sleep } from "workflow";
 

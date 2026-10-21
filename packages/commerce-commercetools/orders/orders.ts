@@ -4,21 +4,21 @@ import type {
   Order,
   OrderFromCartDraft,
 } from "@commercetools/platform-sdk";
-import { CartId } from "@repo/commerce/domain/cart";
-import type { OrderRecord } from "@repo/commerce/domain/order";
+import { CartId } from "@repo/commerce-core/domain/cart";
+import type { OrderRecord } from "@repo/commerce-core/domain/order";
 import {
   OrderId,
   OrderPlacementOutcomeUnknown,
   OrderPlacementRejected,
   OrderProviderFailure,
   orderNumberForCart,
-} from "@repo/commerce/domain/order";
-import { Orders } from "@repo/commerce/services/orders";
+} from "@repo/commerce-core/domain/order";
+import { Orders } from "@repo/commerce-core/services/orders";
 import type {
   FindOrderByIdInput,
   FindOrderInput,
   PlaceOrderInput,
-} from "@repo/commerce/services/orders";
+} from "@repo/commerce-core/services/orders";
 import { PaymentReference } from "@repo/payments";
 import { Effect, Layer, Option, Schema } from "effect";
 
@@ -56,6 +56,12 @@ const hasOrderAuthority = (order: Order, input: FindOrderInput) => {
   if (input.scope.channel === "storefrontAnonymous") {
     return input.scope.anonymousCartId === input.cartId;
   }
+  if (input.scope.channel === "storefrontPersonal")
+    return (
+      order.customerId === input.scope.customerId &&
+      order.businessUnit === undefined &&
+      order.store?.key === input.scope.storeKey
+    );
   return (
     order.businessUnit?.key === input.scope.businessUnitKey &&
     order.customerId === input.scope.customerId
@@ -73,6 +79,12 @@ const hasOrderIdAuthority = (order: Order, input: FindOrderByIdInput) => {
       input.anonymousAccess.cartId === cartId
     );
   }
+  if (input.scope.channel === "storefrontPersonal")
+    return (
+      order.customerId === input.scope.customerId &&
+      order.businessUnit === undefined &&
+      order.store?.key === input.scope.storeKey
+    );
   return (
     order.businessUnit?.key === input.scope.businessUnitKey &&
     order.customerId === input.scope.customerId
@@ -154,12 +166,25 @@ const findOrderById = (
     )
   );
 
-const hasCartAuthority = (cart: Cart, input: PlaceOrderInput) =>
-  input.scope.channel === "storefrontAnonymous"
-    ? input.scope.anonymousCartId === input.cartId &&
+const hasCartAuthority = (cart: Cart, input: PlaceOrderInput) => {
+  if (input.scope.channel === "storefrontAnonymous") {
+    return (
+      input.scope.anonymousCartId === input.cartId &&
       cart.customerId === undefined
-    : cart.businessUnit?.key === input.scope.businessUnitKey &&
-      cart.customerId === input.scope.customerId;
+    );
+  }
+  if (input.scope.channel === "storefrontPersonal") {
+    return (
+      cart.customerId === input.scope.customerId &&
+      cart.businessUnit === undefined &&
+      cart.store?.key === input.scope.storeKey
+    );
+  }
+  return (
+    cart.businessUnit?.key === input.scope.businessUnitKey &&
+    cart.customerId === input.scope.customerId
+  );
+};
 
 const requireOrderableCart = (
   cart: Cart,

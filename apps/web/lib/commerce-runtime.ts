@@ -1,15 +1,18 @@
-import "server-only";
 import type { NextServer } from "@repo/actions/next-server";
+import type { AuthSessionAdapter } from "@repo/auth-contract/session";
+import { CompanyMemberRemovalRecords } from "@repo/commerce-b2b/services/company-member-removal-records";
+import "server-only";
+import { CustomerAccountMembers } from "@repo/commerce-b2b/services/customer-account-members";
 /* oxlint-disable promise/prefer-await-to-callbacks, promise/prefer-await-to-then -- Effect combinators use callback APIs to transform Effect values. */
 import type {
   CommerceRequestProvisionError,
   CommerceRequestLayerServices,
   CommerceRequestServices,
   CommerceStableServices,
-} from "@repo/commerce/runtime/make-commerce-app";
-import { CommerceAccountUnavailable } from "@repo/commerce/services/commerce-accounts";
-import { CompanyMemberRemovalRecords } from "@repo/commerce/services/company-member-removal-records";
-import { CustomerAccountMembers } from "@repo/commerce/services/customer-account-members";
+} from "@repo/commerce-checkout/runtime";
+import { CommerceAccountUnavailable } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceCompanyMemberships } from "@repo/commerce-core/services/commerce-company-memberships";
+import type { CustomerProfiles } from "@repo/commerce-core/services/customer-profiles";
 import { toError } from "@repo/errors/boundary";
 import type { Locale } from "@repo/i18n/types";
 import { Effect, Layer, Schema } from "effect";
@@ -22,6 +25,7 @@ import type { CurrentAuth } from "./current-auth-api";
 import type { NextRequestApi } from "./next-request";
 
 export { CommerceApp } from "./app-runtime";
+export { Actions } from "./actions";
 export {
   makeCommerceRequest,
   makeNextCommerceRequest,
@@ -30,6 +34,9 @@ export {
 
 type CommerceRuntimeServices =
   | CommerceStableServices
+  | AuthSessionAdapter
+  | CustomerProfiles
+  | CommerceCompanyMemberships
   | CompanyMemberRemovalRecords
   | CustomerAccountMembers
   | CurrentAuth
@@ -56,6 +63,7 @@ const provide =
       E,
       | CommerceRequestServices
       | CommerceStableServices
+      | CommerceCompanyMemberships
       | CompanyMemberRemovalRecords
       | CustomerAccountMembers
     >
@@ -65,11 +73,13 @@ const provide =
     CommerceRuntimeServices
   > =>
     Effect.gen(function* () {
+      const companyMemberships = yield* CommerceCompanyMemberships;
       const customerAccountMembers = yield* CustomerAccountMembers;
       const companyMemberRemovalRecords = yield* CompanyMemberRemovalRecords;
       const request = yield* nextCommerceRequest(locale, options);
 
       return yield* program.pipe(
+        Effect.provideService(CommerceCompanyMemberships, companyMemberships),
         Effect.provideService(CustomerAccountMembers, customerAccountMembers),
         Effect.provideService(
           CompanyMemberRemovalRecords,
@@ -115,6 +125,7 @@ export const CommerceActions = Actions.provide(
 
 export const NextCommerce = {
   provide,
+  provideAddressBook: CommerceApp.provideAddressBook,
   runPromise: async <A, E>(
     program: Effect.Effect<A, E, CommerceRuntimeServices>
   ) =>

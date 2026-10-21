@@ -7,7 +7,7 @@
       "type": "registry:item",
       "title": "Next Hydra Clerk Auth provider",
       "description": "Installs the Clerk Auth provider package and component-backed authentication routes.",
-      "docs": "Configure separate Clerk applications for the customer web app and admin app. The admin app uses its own Clerk credentials and host-only cookies; the API uses ADMIN_CLERK_* credentials to verify reviewer tokens and resolve reviewer identities from that admin application. Configure CLERK_AUTHORIZED_PARTIES for the customer origin and ADMIN_CLERK_AUTHORIZED_PARTIES for the admin origin. Do not configure the admin subdomain as a Clerk satellite of the customer application. Run `pnpm --filter cli cli auth provision --api-url https://api.example.com --output clerk-webhook.env` once with the customer CLERK_SECRET_KEY to create the customer webhook and signing-secret file. Alternatively, use `--store vercel` with repeated `--environment production|preview|preview:<branch>|<custom-environment>` selectors. The provider selects its required apps, and preflight checks each linked `apps/web` or `apps/api` Vercel project. The provider endpoint remains create-only and an exact managed endpoint can only be read on rerun to recover its secret. Vercel variables are create-only by default; operators may pass `--overwrite` to upsert only the exact provider manifest in the selected targets. Registration approvals issue application invitations that redirect to /accept-invitation, where Clerk's SignUp component consumes the invitation ticket.",
+      "docs": "Configure the Clerk credentials and customer sign-in callbacks described by packages/auth-clerk. Additional company registration and administration setup is documented by the optional commerce integration recipe.",
       "registryDependencies": ["auth-contract", "auth-web"],
       "meta": {
         "nextHydra": {
@@ -19,7 +19,11 @@
             "sourcePath": "packages/auth-clerk"
           },
           "conditionalDependencies": [
-            { "providers": ["commerce"], "items": ["auth-clerk-commerce"] }
+            {
+              "providers": ["commerce"],
+              "items": ["auth-clerk-commerce"],
+              "excludeAddOns": ["next-hydra/add-on/commercetools-checkout"]
+            }
           ]
         }
       },
@@ -187,7 +191,7 @@
           "packages": [
             {
               "cwd": "packages/auth-clerk",
-              "name": "@repo/registration",
+              "name": "@repo/company-registration",
               "specifier": "workspace:*",
               "section": "dependencies"
             }
@@ -247,7 +251,8 @@
           "type": "registry:file"
         }
       ],
-      "registryDependencies": ["auth-clerk-admin"]
+      "registryDependencies": ["auth-clerk-admin"],
+      "docs": "Configure separate Clerk applications for the customer web app and admin app. The admin app uses its own Clerk credentials and host-only cookies; the API uses ADMIN_CLERK_* credentials to verify reviewer tokens and resolve reviewer identities from that admin application. Configure CLERK_AUTHORIZED_PARTIES for the customer origin and ADMIN_CLERK_AUTHORIZED_PARTIES for the admin origin. Do not configure the admin subdomain as a Clerk satellite of the customer application. Run `pnpm --filter cli cli auth provision --api-url https://api.example.com --output clerk-webhook.env` once with the customer CLERK_SECRET_KEY to create the customer webhook and signing-secret file. Alternatively, use `--store vercel` with repeated `--environment production|preview|preview:<branch>|<custom-environment>` selectors. The provider selects its required apps, and preflight checks each linked `apps/web` or `apps/api` Vercel project. The provider endpoint remains create-only and an exact managed endpoint can only be read on rerun to recover its secret. Vercel variables are create-only by default; operators may pass `--overwrite` to upsert only the exact provider manifest in the selected targets. Registration approvals issue application invitations that redirect to /accept-invitation, where Clerk's SignUp component consumes the invitation ticket."
     },
     {
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",

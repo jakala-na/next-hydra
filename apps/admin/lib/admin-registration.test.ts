@@ -1,5 +1,5 @@
-import { RegistrationId } from "@repo/registration";
-import { RegistrationDecisionOutcomeUnknown } from "@repo/registration/public-errors";
+import { RegistrationId } from "@repo/company-registration";
+import { RegistrationDecisionOutcomeUnknown } from "@repo/company-registration/public-errors";
 import { Effect, Schema } from "effect";
 import { HttpClientError, HttpClientRequest } from "effect/unstable/http";
 import { describe, expect, it } from "vitest";

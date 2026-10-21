@@ -34,11 +34,6 @@
           "type": "registry:file"
         },
         {
-          "path": "__tests__/checkout-rest-route.test.ts",
-          "target": "~/apps/api/__tests__/checkout-rest-route.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "__tests__/health.test.ts",
           "target": "~/apps/api/__tests__/health.test.ts",
           "type": "registry:file"
@@ -66,11 +61,6 @@
         {
           "path": "app/address-book/route.ts",
           "target": "~/apps/api/app/address-book/route.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/checkout/[[...rest]]/route.ts",
-          "target": "~/apps/api/app/checkout/[[...rest]]/route.ts",
           "type": "registry:file"
         },
         {
@@ -146,21 +136,6 @@
         {
           "path": "lib/auth/runtime.ts",
           "target": "~/apps/api/lib/auth/runtime.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/checkout/http.ts",
-          "target": "~/apps/api/lib/checkout/http.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/checkout/runtime.ts",
-          "target": "~/apps/api/lib/checkout/runtime.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/commerce/runtime.ts",
-          "target": "~/apps/api/lib/commerce/runtime.ts",
           "type": "registry:file"
         },
         {
@@ -256,6 +231,45 @@
         {
           "path": "workflows/register-company.ts",
           "target": "~/apps/api/workflows/register-company.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-checkout-api",
+      "type": "registry:item",
+      "title": "Custom checkout api integration",
+      "registryDependencies": ["commerce-checkout"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/checkout/api",
+          "kind": "recipe"
+        }
+      },
+      "files": [
+        {
+          "path": "__tests__/checkout-rest-route.test.ts",
+          "target": "~/apps/api/__tests__/checkout-rest-route.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "app/checkout/[[...rest]]/route.ts",
+          "target": "~/apps/api/app/checkout/[[...rest]]/route.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/checkout/http.ts",
+          "target": "~/apps/api/lib/checkout/http.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/checkout/runtime.ts",
+          "target": "~/apps/api/lib/checkout/runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/commerce/runtime.ts",
+          "target": "~/apps/api/lib/commerce/runtime.ts",
           "type": "registry:file"
         }
       ]

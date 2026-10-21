@@ -7,7 +7,7 @@
       "type": "registry:item",
       "title": "Next Hydra WorkOS Auth provider",
       "description": "Installs the WorkOS AuthKit provider package.",
-      "docs": "Configure separate WorkOS projects for the customer web app and admin app. Keep each session cookie host-only by leaving WORKOS_COOKIE_DOMAIN unset. The admin app uses its own generic WORKOS_* credentials, while the API uses ADMIN_WORKOS_API_KEY and ADMIN_WORKOS_CLIENT_ID to verify reviewer tokens and resolve reviewer identities from the admin project. Run `pnpm --filter cli cli auth provision --api-url https://api.example.com --output workos-webhook.env` once with the customer WORKOS_API_KEY to create the customer webhook and signing-secret file. Alternatively, use `--store vercel` with repeated `--environment production|preview|preview:<branch>|<custom-environment>` selectors. The provider selects its required apps, and preflight checks each linked `apps/web` or `apps/api` Vercel project. The provider endpoint remains create-only and an exact endpoint can only be read on rerun to recover its secret. Vercel variables are create-only by default; operators may pass `--overwrite` to upsert only the exact provider manifest in the selected targets.",
+      "docs": "Configure the WorkOS credentials and customer sign-in callbacks described by packages/auth-workos. Additional company registration and administration setup is documented by the optional commerce integration recipe.",
       "registryDependencies": ["auth-contract", "auth-web"],
       "meta": {
         "nextHydra": {
@@ -19,7 +19,11 @@
             "sourcePath": "packages/auth-workos"
           },
           "conditionalDependencies": [
-            { "providers": ["commerce"], "items": ["auth-workos-commerce"] }
+            {
+              "providers": ["commerce"],
+              "items": ["auth-workos-commerce"],
+              "excludeAddOns": ["next-hydra/add-on/commercetools-checkout"]
+            }
           ]
         }
       },
@@ -187,7 +191,7 @@
           "packages": [
             {
               "cwd": "packages/auth-workos",
-              "name": "@repo/registration",
+              "name": "@repo/company-registration",
               "specifier": "workspace:*",
               "section": "dependencies"
             }
@@ -237,7 +241,8 @@
           "type": "registry:file"
         }
       ],
-      "registryDependencies": ["auth-workos-admin"]
+      "registryDependencies": ["auth-workos-admin"],
+      "docs": "Configure separate WorkOS projects for the customer web app and admin app. Keep each session cookie host-only by leaving WORKOS_COOKIE_DOMAIN unset. The admin app uses its own generic WORKOS_* credentials, while the API uses ADMIN_WORKOS_API_KEY and ADMIN_WORKOS_CLIENT_ID to verify reviewer tokens and resolve reviewer identities from the admin project. Run `pnpm --filter cli cli auth provision --api-url https://api.example.com --output workos-webhook.env` once with the customer WORKOS_API_KEY to create the customer webhook and signing-secret file. Alternatively, use `--store vercel` with repeated `--environment production|preview|preview:<branch>|<custom-environment>` selectors. The provider selects its required apps, and preflight checks each linked `apps/web` or `apps/api` Vercel project. The provider endpoint remains create-only and an exact endpoint can only be read on rerun to recover its secret. Vercel variables are create-only by default; operators may pass `--overwrite` to upsert only the exact provider manifest in the selected targets."
     },
     {
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",

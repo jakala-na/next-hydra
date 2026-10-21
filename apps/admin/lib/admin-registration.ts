@@ -1,15 +1,15 @@
 import "server-only";
-import { toError } from "@repo/errors/boundary";
-import { RegistrationId } from "@repo/registration";
+import { RegistrationId } from "@repo/company-registration";
 import type {
   RegistrationDetailStatus,
   RegistrationDetailView,
-} from "@repo/registration/components/admin/registration-view-models";
+} from "@repo/company-registration/components/admin/registration-view-models";
 import {
   ListRegistrationsQuery,
   PublicRegistrationNotFound,
-} from "@repo/registration/http/registration-api";
-import type { RegistrationDetailResponse } from "@repo/registration/http/registration-api";
+} from "@repo/company-registration/http/registration-api";
+import type { RegistrationDetailResponse } from "@repo/company-registration/http/registration-api";
+import { toError } from "@repo/errors/boundary";
 import { Effect, Schema } from "effect";
 
 import {

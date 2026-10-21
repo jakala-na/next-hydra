@@ -1,6 +1,6 @@
 # Web composition
 
-One shared web application is maintained and materialized. CMS is required. Auth is optional. Commerce requires Auth and installs the entire existing Commerce package; guest checkout is still a runtime journey, not a separate Auth-free installation.
+One shared web application is maintained and materialized. CMS is required. Auth is optional. Commerce requires Auth and installs the selected Commerce packages; guest checkout is still a runtime journey, not a separate Auth-free installation.
 
 The source checkout owns modules, templates and registry metadata. Named development workspaces exercise selections without changing that checkout. Both initial scaffolding and `compose` resolve the same implicit `app-web` registry item. There is no public app/profile selector and no separate content-only, site-shell, or catalog application.
 
@@ -10,7 +10,7 @@ The source checkout owns modules, templates and registry metadata. Named develop
 | --- | --- |
 | Web | CMS routes, document/layout, environment and Next configuration templates |
 | Auth provider | Provider implementation and sign-in routes; `auth-web` adds account controls, provider wrapper, proxy and keys |
-| Commerce | Whole core package; `commerce-web` installs product, checkout, confirmation, account and registration routes and the full runtime |
+| Commerce | `commerce-web` installs shared catalog, cart and account wiring; checkout and registration recipes own their routes |
 | Commerce | `commerce-api` installs Checkout, Address Book and Registration; `commerce-admin` installs registration review |
 | CMS + Commerce | `cms-contentstack-commerce` or `cms-drupal-commerce` connects the selected CMS to core Commerce through provider-local product-collection mapping and CMS recipe/schema integration |
 | Navigation search | Header search independent of Commerce |
@@ -18,7 +18,23 @@ The source checkout owns modules, templates and registry metadata. Named develop
 
 `commerce-web`, `commerce-api` and `commerce-admin` are composition recipes installed as registry dependencies of Commerce, not selectable portions of Commerce. API source is copied directly and needs no composition template.
 
-Checkout remains ordinary source in `app/[locale]/checkout/page.tsx`, delegating to `@repo/commerce/checkout`. It is copied byte-for-byte into the selected workspace. It is never assembled from fragments.
+Checkout remains ordinary source in `app/[locale]/checkout/page.tsx`, delegating to `@repo/commerce-checkout/checkout`. It is copied byte-for-byte into the selected workspace. It is never assembled from fragments.
+
+## Registration recipes
+
+Company and customer registration have separate schemas, forms and workflows. `@repo/company-registration` owns company access requests and approval; `@repo/commerce-b2c/registration` owns customer account setup. The application selects authentication and commerce Layers. Customer account adapters and actions are package-owned; existing company action bindings remain in the application.
+
+| Recipe | Ownership |
+| --- | --- |
+| `commerce-registration-company-web` | `/register` bound directly to the package page, existing company actions and `/register/awaiting-approval` |
+| `commerce-registration-personal-web` | `/register/personal` bound to the package-owned customer registration page |
+| `commerce-registration-blended-web` | Selects both recipes, supplies links between the forms and selects customer signup for the header |
+
+Both entry routes are materialized from `packages/commerce-core/registry/templates/registration-page.tsx.template`. Package-owned recipes bind package page/adapter exports to its `registration` slot. The company recipe supplies the existing submit action; the customer registration recipe supplies the selected authentication readers. The optional `alternative` slot supplies package-owned navigation. Fields, validation, actions and workflow coordination remain in their owning packages, except existing company application bindings retained by this change. There are no duplicate canonical route implementations under `app/`; use composition provenance to locate the template and its recipe bindings.
+
+Customer registration coordination is also package-owned: `@repo/commerce-b2c/registration/programs` saves the Customer, then resolves its Customer-owned address-book context and saves the initial address. The feature-owned actions and procedures in `@repo/commerce-b2c/registration` and `@repo/commerce-b2c/customer-account` obtain trusted identity, map failures, persist the purchasing-context cookie after success and expose server actions. The application binds these adapters through `@repo/commerce-b2c/bindings`, using the same explicit runtime-alias mechanism as company purchasing and custom checkout. Registration uses the address-book request binding without initializing cart/checkout services.
+
+The default Commercetools storefront assembly selects the blended recipe. Splitting these recipes does not by itself introduce a new public B2C-only storefront selector.
 
 ## Shared files
 
@@ -48,3 +64,11 @@ Before application tests or browser verification, require `compose <name> --chec
 Run `pnpm dev` inside the output, or `pnpm --filter web dev` for web alone. When overriding the dev server's hostname, use `localhost`: binding explicitly to `127.0.0.1` can cause default-locale rewrites to cross origins and redirect back to themselves.
 
 New files created in an ignored output are reported by `compose --check` and are never deleted or automatically adopted. Reconcile them into canonical source and registry ownership before discarding that output. Locally modified composed files block refresh until reconciled. `registry:sync` refreshes complete package inventories; app recipes such as `commerce-web` keep explicit ownership. Run registry checks, composition tests, and a fresh copied scaffold after changing ownership or templates.
+
+## Blended purchasing accounts
+
+The application selects the account UI from the resolved commerce principal. `/account` keeps the company account for company purchasing and supplies the B2C profile/address UI for B2C purchasing. `/register` remains company registration; `/register/personal` supplies customer account setup. Account controls link new shoppers to the customer registration path, with a company-registration link alongside it. Authentication identity and email are read server-side; form data cannot select a Customer or Business Unit. Applications bind Core's `CustomerProfiles` capability to the selected commerce provider and continue to choose providers at their composition roots.
+
+Customer account presentation belongs to `@repo/commerce-b2c/customer-account`; the B2C purchasing extension belongs to `@repo/commerce-b2c/commerce-context/purchasing-context`. The combined recipe supplies the B2B selection and integration tests with a recipe-owned B2B test dependency; the B2C package has no dependency on company registration. The application supplies the company context resolver. The thin `/account` route validates locale, supplies authentication readers and binds the company account page to the customer account page's fallback slot. There is no separate runtime workflow for combining the two domains. Shared request/cookie capability types live in `@repo/actions/next-request`; the application retains its existing concrete Next request Layer.
+
+The `commerce-commercetools-checkout` Add-on selects provider-owned Complete Checkout as a complete B2C alternative. Provider recipe templates replace the existing runtime/configuration/request bindings and account/checkout routes. They compose Commerce Core, B2C context, provider single-shipping carts, address book and the Checkout Sessions API. The provider owns the SDK UI, session Action and verified receipt. This assembly does not install `commerce-checkout`, its REST proxy, company administration or the Stripe bridge. The application's role remains explicit provider composition; no workflow implementation is added to the app.

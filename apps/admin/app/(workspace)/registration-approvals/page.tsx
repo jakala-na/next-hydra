@@ -1,3 +1,11 @@
+import type { RegistrationDetailView } from "@repo/company-registration";
+import { RegistrationDecisionSheet } from "@repo/company-registration/components/admin/registration-decision-sheet";
+import {
+  registrationStatusFilters,
+  registrationStatusLabels,
+} from "@repo/company-registration/components/admin/registration-lifecycle";
+import { RegistrationStatusBadge } from "@repo/company-registration/components/admin/registration-status-badge";
+import type { RegistrationDetailStatus } from "@repo/company-registration/components/admin/registration-view-models";
 import { Button } from "@repo/design-system/components/ui/button";
 import {
   Card,
@@ -22,14 +30,6 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/design-system/components/ui/table";
-import type { RegistrationDetailView } from "@repo/registration";
-import { RegistrationDecisionSheet } from "@repo/registration/components/admin/registration-decision-sheet";
-import {
-  registrationStatusFilters,
-  registrationStatusLabels,
-} from "@repo/registration/components/admin/registration-lifecycle";
-import { RegistrationStatusBadge } from "@repo/registration/components/admin/registration-status-badge";
-import type { RegistrationDetailStatus } from "@repo/registration/components/admin/registration-view-models";
 
 import {
   ADMIN_REGISTRATION_DECIDE_PERMISSION,

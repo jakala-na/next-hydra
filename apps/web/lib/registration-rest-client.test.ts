@@ -1,7 +1,7 @@
-import { StoreKey } from "@repo/commerce/store";
-import { RegistrationId } from "@repo/registration";
-import { CreateRegistrationRequest } from "@repo/registration/http/registration-api";
-import { RegistrationApiErrorFailure } from "@repo/registration/public-errors";
+import { StoreKey } from "@repo/commerce-core/store";
+import { RegistrationId } from "@repo/company-registration";
+import { CreateRegistrationRequest } from "@repo/company-registration/http/registration-api";
+import { RegistrationApiErrorFailure } from "@repo/company-registration/public-errors";
 import { Effect, Schema } from "effect";
 import { FetchHttpClient } from "effect/unstable/http";
 import { describe, expect, it } from "vitest";

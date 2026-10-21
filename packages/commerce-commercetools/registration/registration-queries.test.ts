@@ -1,8 +1,8 @@
 import type { ByProjectKeyRequestBuilder } from "@commercetools/platform-sdk";
 import { describe, expect, it } from "@effect/vitest";
-import { StoreKey } from "@repo/commerce/store";
-import { RegistrationReviewerActor } from "@repo/registration/domain/actors";
-import { ApprovedDecision } from "@repo/registration/domain/approval";
+import { StoreKey } from "@repo/commerce-core/store";
+import { RegistrationReviewerActor } from "@repo/company-registration/domain/actors";
+import { ApprovedDecision } from "@repo/company-registration/domain/approval";
 import {
   AddressLine,
   AuthUserId,
@@ -14,19 +14,19 @@ import {
   PersonName,
   PostalCode,
   RegistrationId,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import {
   ApprovedRegistration,
   AwaitingApprovalRegistration,
   CompanyAddress,
   CompanyRegistrationDetails,
   Registration,
-} from "@repo/registration/domain/registration";
+} from "@repo/company-registration/domain/registration";
 import {
   RegistrationQueries,
   RegistrationQueryFailure,
   RegistrationQueryInvalidCursor,
-} from "@repo/registration/services/registration-queries";
+} from "@repo/company-registration/services/registration-queries";
 import { Effect, Redacted, Schema } from "effect";
 import { beforeEach, vi } from "vitest";
 

@@ -24,6 +24,11 @@
           "type": "registry:file"
         },
         {
+          "path": "packages/design-system/components/commerce/blocks/product-detail.test.tsx",
+          "target": "~/packages/design-system/components/commerce/blocks/product-detail.test.tsx",
+          "type": "registry:file"
+        },
+        {
           "path": "packages/design-system/components/commerce/blocks/product-detail.tsx",
           "target": "~/packages/design-system/components/commerce/blocks/product-detail.tsx",
           "type": "registry:file"
@@ -46,11 +51,6 @@
         {
           "path": "packages/design-system/components/commerce/product-card.tsx",
           "target": "~/packages/design-system/components/commerce/product-card.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "packages/design-system/components/commerce/providers/cart-context.tsx",
-          "target": "~/packages/design-system/components/commerce/providers/cart-context.tsx",
           "type": "registry:file"
         },
         {
@@ -114,9 +114,13 @@
     "packages/cms-drupal/registry.json",
     "packages/commerce-commercetools/registry.json",
     "apps/drupal/registry.json",
-    "packages/commerce/registry.json",
     "apps/admin/registry.json",
     "apps/cli/registry.json",
-    "tests/e2e/registry.json"
+    "tests/e2e/registry.json",
+    "packages/commerce-core/registry.json",
+    "packages/commerce-b2b/registry.json",
+    "packages/commerce-b2c/registry.json",
+    "packages/commerce-checkout/registry.json",
+    "packages/company-registration/registry.json"
   ]
 }

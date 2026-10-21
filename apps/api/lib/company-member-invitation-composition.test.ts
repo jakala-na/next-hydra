@@ -1,6 +1,6 @@
 /* oxlint-disable anti-slop/no-chained-type-assertions, anti-slop/no-module-mocking, anti-slop/require-safety-comment-for-type-assertion, typescript/no-unsafe-type-assertion -- This generated-application composition test replaces external persistence and Commerce while retaining the selected auth projection, application runtime, durable invitation repository, and provider-specific acceptance entry point. */
-import type { AddAssociateInput } from "@repo/commerce/services/commerce-accounts";
-import type { CompanyMemberIdentityProjection as CompanyMemberIdentityProjectionService } from "@repo/registration";
+import type { AddAssociateInput } from "@repo/commerce-core/services/commerce-accounts";
+import type { CompanyMemberIdentityProjection as CompanyMemberIdentityProjectionService } from "@repo/company-registration";
 import type { VersionedKeyValueStore } from "@repo/versioned-store";
 import { describe, expect, it, vi } from "vitest";
 
@@ -74,7 +74,7 @@ const harness = vi.hoisted<CompositionHarness>(() => ({
 vi.mock(import("@repo/auth/invitations"), async (importOriginal) => {
   const actual = await importOriginal();
   const { CompanyMemberIdentityProjection } =
-    await import("@repo/registration");
+    await import("@repo/company-registration");
   const { Layer } = await import("effect");
   const selected = actual as typeof actual & {
     readonly makeClerkCompanyMemberIdentityProjection?: (api: {
@@ -117,9 +117,9 @@ vi.mock(import("@repo/auth/invitations"), async (importOriginal) => {
 
 vi.mock(import("@repo/commerce-provider/commerce-accounts"), async () => {
   const { CommerceAssociateMembership, CommerceCustomerId } =
-    await import("@repo/commerce/domain/commerce-account");
+    await import("@repo/commerce-core/domain/commerce-account");
   const { CommerceAccounts } =
-    await import("@repo/commerce/services/commerce-accounts");
+    await import("@repo/commerce-core/services/commerce-accounts");
   const { Effect, Layer } = await import("effect");
 
   return {
@@ -180,7 +180,7 @@ vi.mock(import("./registration/workflow-runtime"), async () => {
     RegistrationQueries,
     Registrations,
     RegistrationWorkflow,
-  } = await import("@repo/registration");
+  } = await import("@repo/company-registration");
   const { Effect, Layer } = await import("effect");
 
   return {
@@ -212,9 +212,9 @@ describe("generated company-member invitation acceptance composition", () => {
       InvitationId,
       PendingCompanyMemberInvitation,
       PersonName,
-    } = await import("@repo/registration");
+    } = await import("@repo/company-registration");
     const { CommerceBusinessUnitId } =
-      await import("@repo/commerce/domain/commerce-account");
+      await import("@repo/commerce-core/domain/commerce-account");
     const { VersionedKeyValueStore } = await import("@repo/versioned-store");
     const { Effect, Layer, ManagedRuntime, Redacted } = await import("effect");
     const {

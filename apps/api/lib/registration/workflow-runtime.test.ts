@@ -2,15 +2,15 @@ import {
   RegistrationWorkflow,
   RegistrationWorkflowInvitationResumeOutcomeUnknown,
   RegistrationWorkflowStartUnavailable,
-} from "@repo/registration";
+} from "@repo/company-registration";
 import {
   AuthUserId,
   Email,
   InvitationId,
   PersonName,
   RegistrationId,
-} from "@repo/registration/domain/identity";
-import type { RegistrationInvitationEvent } from "@repo/registration/services/registration-workflow";
+} from "@repo/company-registration/domain/identity";
+import type { RegistrationInvitationEvent } from "@repo/company-registration/services/registration-workflow";
 import { Cause, Effect, ManagedRuntime } from "effect";
 import { describe, expect, test } from "vitest";
 import { HookNotFoundError, WorkflowRuntimeError } from "workflow/errors";

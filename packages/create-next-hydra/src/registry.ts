@@ -121,7 +121,13 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
         )
       : undefined;
   const pending = "reference" in request ? [request.reference] : [];
+  const selectedAddOnIds = new Set<string>();
   if (selection) {
+    // Resolve explicit add-ons before evaluating default recipe exclusions.
+    for (const reference of selection.addOns) {
+      const { index, name } = yield* acquire(reference);
+      selectedAddOnIds.add(index.metadataByName.get(name)?.id ?? reference);
+    }
     pending.push(
       "app-web",
       ...Object.values(selection.providers),
@@ -140,7 +146,13 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
     pending.push(...(item?.registryDependencies ?? []));
     const metadata = index.metadataByName.get(name);
     if (selection) {
-      pending.push(...selectedConditionalDependencies(metadata, selection));
+      pending.push(
+        ...selectedConditionalDependencies(
+          metadata,
+          selection,
+          selectedAddOnIds
+        )
+      );
     }
   }
   return { external, observed, references, registry };

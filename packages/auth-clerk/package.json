@@ -16,7 +16,7 @@
     "@repo/errors": "workspace:*",
     "@repo/i18n": "workspace:*",
     "@repo/observability": "workspace:*",
-    "@repo/registration": "workspace:*",
+    "@repo/company-registration": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
     "next-themes": "^0.4.6",
     "react": "catalog:",

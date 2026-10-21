@@ -5,7 +5,7 @@ import { forbidden, redirect } from "next/navigation";
 export {
   REGISTRATION_DECIDE_PERMISSION as ADMIN_REGISTRATION_DECIDE_PERMISSION,
   REGISTRATION_READ_PERMISSION as ADMIN_REGISTRATION_READ_PERMISSION,
-} from "@repo/registration/http/registration-api";
+} from "@repo/company-registration/http/registration-api";
 
 export async function requireAdminPermission(permission: string) {
   const session = await withAuth();

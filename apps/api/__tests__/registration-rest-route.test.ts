@@ -6,67 +6,67 @@ import {
   VerifiedAccessToken,
   authPermissionsFrom,
 } from "@repo/auth/access-token";
-import { CommerceCustomerId } from "@repo/commerce/domain/commerce-account";
+import { CommerceCustomerId } from "@repo/commerce-core/domain/commerce-account";
 import {
   CommerceAccountUnavailable,
   CommerceAccounts,
   CommerceCustomerIdNotFound,
-} from "@repo/commerce/services/commerce-accounts";
-import { StoreKey } from "@repo/commerce/store";
-import { RegistrationReviewerActor } from "@repo/registration/domain/actors";
-import { ApprovedDecision } from "@repo/registration/domain/approval";
+} from "@repo/commerce-core/services/commerce-accounts";
+import { StoreKey } from "@repo/commerce-core/store";
+import { RegistrationReviewerActor } from "@repo/company-registration/domain/actors";
+import { ApprovedDecision } from "@repo/company-registration/domain/approval";
 import {
   AuthUserId,
   CountryCode,
   Email,
   InvitationId,
   RegistrationId,
-} from "@repo/registration/domain/identity";
-import type { IdentityUserProfile } from "@repo/registration/domain/identity";
-import { RevokedInvitation } from "@repo/registration/domain/invitations";
+} from "@repo/company-registration/domain/identity";
+import type { IdentityUserProfile } from "@repo/company-registration/domain/identity";
+import { RevokedInvitation } from "@repo/company-registration/domain/invitations";
 import {
   ApprovalProcessingRegistration,
   ApprovedRegistration,
   AwaitingApprovalRegistration,
-} from "@repo/registration/domain/registration";
-import type { Registration } from "@repo/registration/domain/registration";
+} from "@repo/company-registration/domain/registration";
+import type { Registration } from "@repo/company-registration/domain/registration";
 import {
   CreateRegistrationResponse,
   CreateRegistrationRequest,
   toCompanyRegistrationDetails,
-} from "@repo/registration/http/registration-api";
-import { CompanyMemberIdentityProjection } from "@repo/registration/services/company-member-identity-projection";
+} from "@repo/company-registration/http/registration-api";
+import { CompanyMemberIdentityProjection } from "@repo/company-registration/services/company-member-identity-projection";
 import {
   IdentityUserLookupFailure,
   IdentityUserNotFound,
   IdentityUsers,
-} from "@repo/registration/services/identity-users";
+} from "@repo/company-registration/services/identity-users";
 import {
   InvitationConflict,
   InvitationExpired,
   InvitationNotFound,
   invitationCapabilitiesLayerMemory,
   RegistrationInvitations,
-} from "@repo/registration/services/invitations";
-import { RegistrationMarketPolicy } from "@repo/registration/services/registration-market-policy";
+} from "@repo/company-registration/services/invitations";
+import { RegistrationMarketPolicy } from "@repo/company-registration/services/registration-market-policy";
 import {
   listRegistrationRecords,
   RegistrationQueries,
   RegistrationQueryFailure,
-} from "@repo/registration/services/registration-queries";
+} from "@repo/company-registration/services/registration-queries";
 import {
   RegistrationWorkflow,
   RegistrationWorkflowInvitationResumeOutcomeUnknown,
   RegistrationWorkflowResumeOutcomeUnknown,
   RegistrationWorkflowStartUnavailable,
-} from "@repo/registration/services/registration-workflow";
+} from "@repo/company-registration/services/registration-workflow";
 import {
   RegistrationNotFound,
   RegistrationOnboardingTransitionConflict,
   Registrations,
   RegistrationTransitionConflict,
-} from "@repo/registration/services/registrations";
-import { VatValidator } from "@repo/registration/services/vat-validator";
+} from "@repo/company-registration/services/registrations";
+import { VatValidator } from "@repo/company-registration/services/vat-validator";
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 

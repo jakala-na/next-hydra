@@ -1,9 +1,9 @@
-import { AuthUserId, Email } from "@repo/registration/domain/identity";
+import { AuthUserId, Email } from "@repo/company-registration/domain/identity";
 import {
   IdentityUserLookupFailure,
   IdentityUserNotFound,
   IdentityUsers,
-} from "@repo/registration/services/identity-users";
+} from "@repo/company-registration/services/identity-users";
 import {
   NotFoundException,
   RateLimitExceededException,

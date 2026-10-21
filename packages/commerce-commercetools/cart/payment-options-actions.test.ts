@@ -1,4 +1,4 @@
-import { CountryCode } from "@repo/commerce/domain/checkout";
+import { CountryCode } from "@repo/commerce-core/domain/checkout";
 import {
   PaymentAttemptReference,
   PaymentConfirmationReference,

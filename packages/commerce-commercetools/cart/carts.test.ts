@@ -1,25 +1,32 @@
-import type { ByProjectKeyRequestBuilder } from "@commercetools/platform-sdk";
+import type {
+  CartDraft,
+  ByProjectKeyRequestBuilder,
+} from "@commercetools/platform-sdk";
 import { describe, expect, it } from "@effect/vitest";
 import {
   CartId,
   LineItemId,
   ProductId,
   VariantId,
-} from "@repo/commerce/domain/cart";
-import { CountryCode } from "@repo/commerce/domain/checkout";
+} from "@repo/commerce-core/domain/cart";
+import { CountryCode } from "@repo/commerce-core/domain/checkout";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
   CommerceCustomerId,
-} from "@repo/commerce/domain/commerce-account";
+} from "@repo/commerce-core/domain/commerce-account";
+import { AnonymousCommercePrincipal } from "@repo/commerce-core/domain/commerce-request-context";
 import {
   DeliveryGroupReference,
   DeliveryPlanQuoteReference,
   DeliveryPlanReference,
   ShippingOptionReference,
-} from "@repo/commerce/domain/delivery-plan";
-import { Carts } from "@repo/commerce/services/carts";
-import { CommerceLocale, Store, StoreKey } from "@repo/commerce/store";
+} from "@repo/commerce-core/domain/delivery-plan";
+import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
+import { Carts } from "@repo/commerce-core/services/carts";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { CurrentCart } from "@repo/commerce-core/services/current-cart";
+import { CommerceLocale, Store, StoreKey } from "@repo/commerce-core/store";
 import type { Client } from "@urql/core";
 import { Cause, Effect, Exit, Layer, Option } from "effect";
 
@@ -29,7 +36,7 @@ import {
   deliveryAddressKeyFor,
   shippingKeyFor,
 } from "../delivery-planning/references";
-import { cartsLayer } from "./carts";
+import { cartsLayer, checkoutCartsLayer } from "./carts";
 
 type ScriptedResponse = {
   readonly data?: unknown;
@@ -52,7 +59,10 @@ type RecordedCall = {
 const operationName = (document: GraphqlDocument): string =>
   document.definitions?.[0]?.name?.value ?? "unknown";
 
-const makeScriptedClients = (apiRoot?: ByProjectKeyRequestBuilder) => {
+const makeScriptedClients = (
+  apiRoot?: ByProjectKeyRequestBuilder,
+  selectedLayer = cartsLayer
+) => {
   const queues = new Map<string, ScriptedResponse[]>();
   const sticky = new Map<string, ScriptedResponse>();
   const calls: RecordedCall[] = [];
@@ -94,9 +104,11 @@ const makeScriptedClients = (apiRoot?: ByProjectKeyRequestBuilder) => {
   } as unknown as Pick<Client, "mutation" | "query">;
   // SAFETY: These cases exercise only the GraphQL client; the associate REST root is never called.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, anti-slop/no-chained-type-assertions
-  const unusedApiRoot = {} as ByProjectKeyRequestBuilder;
+  const unusedApiRoot = {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The fake implements only the SDK calls consumed by this test.
+  } as ByProjectKeyRequestBuilder;
 
-  const layer = cartsLayer.pipe(
+  const layer = selectedLayer.pipe(
     Layer.provide(
       Layer.mergeAll(
         CommercetoolsGraphQLClient.testLayer(graphqlClient),
@@ -677,33 +689,39 @@ describe("findById", () => {
     }
   );
 
-  it.effect("ignores a Cart whose expanded Payment is not linked", () => {
-    const clients = makeScriptedClients();
-    clients.on(
-      "CartById",
-      cartByIdData({
-        ...rawActiveCart,
-        billingAddress: rawPaymentBillingAddress,
-        paymentInfo: {
-          paymentRefs: [{ id: "another-payment" }],
-          payments: [rawPreparedCardPayment],
-        },
-      })
-    );
+  it.effect(
+    "keeps shopping carts readable when expanded Payments are not linked",
+    () => {
+      const clients = makeScriptedClients();
+      clients.on(
+        "CartById",
+        cartByIdData({
+          ...rawActiveCart,
+          billingAddress: rawPaymentBillingAddress,
+          paymentInfo: {
+            paymentRefs: [{ id: "another-payment" }],
+            payments: [rawPreparedCardPayment],
+          },
+        })
+      );
 
-    return Effect.gen(function* () {
-      const carts = yield* Carts;
-      const found = yield* carts.findById({
-        id: CartId.make("cart-1"),
-        store,
-      });
+      return Effect.gen(function* () {
+        const carts = yield* Carts;
+        const found = yield* carts.findById({
+          id: CartId.make("cart-1"),
+          store,
+        });
 
-      expect(Option.isNone(found)).toBeTruthy();
-    }).pipe(Effect.provide(clients.layer));
-  });
+        expect(found).toMatchObject({ _tag: "Some", value: { id: "cart-1" } });
+        if (Option.isSome(found)) {
+          expect(found.value.checkoutDetails.preparedPayment).toBeUndefined();
+        }
+      }).pipe(Effect.provide(clients.layer));
+    }
+  );
 
   it.effect(
-    "ignores a Cart with linked Payments but no prepared Payment",
+    "keeps provider-managed Payments readable without a custom prepared Payment",
     () => {
       const clients = makeScriptedClients();
       clients.on(
@@ -721,7 +739,10 @@ describe("findById", () => {
           store,
         });
 
-        expect(Option.isNone(found)).toBeTruthy();
+        expect(found).toMatchObject({ _tag: "Some", value: { id: "cart-1" } });
+        if (Option.isSome(found)) {
+          expect(found.value.checkoutDetails.preparedPayment).toBeUndefined();
+        }
       }).pipe(Effect.provide(clients.layer));
     }
   );
@@ -1199,4 +1220,262 @@ describe("versioned write conflict policy", () => {
       }).pipe(Effect.provide(clients.layer));
     }
   );
+});
+
+describe("personal Cart authority", () => {
+  const customerId = CommerceCustomerId.make("personal-customer");
+  it.effect(
+    "finds personal carts scoped to Customer and Store without a Business Unit",
+    () => {
+      const clients = makeScriptedClients();
+      clients.on("GetActiveCartsForCustomer", {
+        data: { carts: { results: [{ ...rawActiveCart, customerId }] } },
+      });
+      return Effect.gen(function* () {
+        const carts = yield* Carts;
+        expect(
+          yield* carts.findActiveForCustomer({ customerId, store })
+        ).toMatchObject([{ customerId, id: "cart-1" }]);
+        expect(
+          clients.callsFor("GetActiveCartsForCustomer")[0]?.variables
+        ).toMatchObject({
+          where:
+            'cartState="Active" and store(key="us-store") and customerId="personal-customer" and businessUnit is not defined',
+        });
+      }).pipe(Effect.provide(clients.layer));
+    }
+  );
+  for (const wrongCart of [
+    { ...rawActiveCart, customerId: "other-customer" },
+    { ...rawActiveCart, businessUnit: { id: "company-1" }, customerId },
+    { ...rawActiveCart, customerId, store: { key: "other-store" } },
+  ]) {
+    it.effect(
+      `rejects a personal mutation against ${JSON.stringify(wrongCart.customerId === customerId ? (wrongCart.businessUnit ?? wrongCart.store) : wrongCart.customerId)}`,
+      () => {
+        const clients = makeScriptedClients();
+        clients.on("CartById", cartByIdData(wrongCart));
+        return Effect.gen(function* () {
+          const carts = yield* Carts;
+          const failure = yield* Effect.flip(
+            carts.removeLineItem({
+              lineItemId: LineItemId.make("line-1"),
+              target: {
+                _tag: "CustomerCartTarget",
+                customerId,
+                id: CartId.make("cart-1"),
+                store,
+              },
+            })
+          );
+          expect(failure._tag).toBe("CartAccessDenied");
+        }).pipe(Effect.provide(clients.layer));
+      }
+    );
+  }
+  it.effect(
+    "does not let an anonymous cart cookie claim a personal cart",
+    () => {
+      const clients = makeScriptedClients();
+      clients.on("CartById", cartByIdData({ ...rawActiveCart, customerId }));
+      return Effect.gen(function* () {
+        const carts = yield* Carts;
+        expect(
+          yield* Effect.flip(
+            carts.findById({ id: CartId.make("cart-1"), store })
+          )
+        ).toMatchObject({ _tag: "CartAccessDenied" });
+      }).pipe(Effect.provide(clients.layer));
+    }
+  );
+});
+
+it.effect(
+  "creates a personal Cart with Customer and Store ownership and no company",
+  () => {
+    let submitted: CartDraft | undefined;
+    // SAFETY: This contract double implements the only REST operation consumed by createForCustomer; reads use the scripted GraphQL client.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, anti-slop/no-chained-type-assertions
+    const apiRoot = {
+      carts: () => ({
+        post: ({ body }: { readonly body: CartDraft }) => {
+          submitted = body;
+          return {
+            // oxlint-disable-next-line require-await -- This SDK test double returns an asynchronous fixture without external I/O.
+            execute: async () => ({ body: { id: "personal-created" } }),
+          };
+        },
+      }),
+    } as unknown as ByProjectKeyRequestBuilder;
+    const clients = makeScriptedClients(apiRoot);
+    clients.on(
+      "CartById",
+      cartByIdData({
+        ...rawActiveCart,
+        customerId: "personal-customer",
+        id: "personal-created",
+      })
+    );
+    return Effect.gen(function* () {
+      const carts = yield* Carts;
+      const result = yield* carts.createForCustomer({
+        customerId: CommerceCustomerId.make("personal-customer"),
+        store,
+      });
+      expect(result).toMatchObject({
+        customerId: "personal-customer",
+        id: "personal-created",
+      });
+      expect(submitted).toStrictEqual({
+        currency: "USD",
+        customerId: "personal-customer",
+        shippingMode: "Multiple",
+        store: { key: "us-store", typeId: "store" },
+      });
+    }).pipe(Effect.provide(clients.layer));
+  }
+);
+
+for (const shippingMode of ["Single", "Multiple"] as const) {
+  it.effect(
+    `reads ${shippingMode} shipping carts without exposing provider shipping mode`,
+    () => {
+      const clients = makeScriptedClients();
+      clients.on("CartById", cartByIdData({ ...rawActiveCart, shippingMode }));
+      return Effect.gen(function* () {
+        const carts = yield* Carts;
+        const cart = yield* carts.findById({
+          id: CartId.make("cart-1"),
+          store,
+        });
+        expect(cart).toMatchObject({ _tag: "Some", value: { id: "cart-1" } });
+        if (Option.isSome(cart)) {
+          expect(cart.value).not.toHaveProperty("shippingMode");
+        }
+      }).pipe(Effect.provide(clients.layer));
+    }
+  );
+}
+
+for (const [shippingMode, selectedLayer] of [
+  ["Single", checkoutCartsLayer],
+  ["Multiple", cartsLayer],
+] as const) {
+  it.effect(
+    `the checkout recipe creates ${shippingMode} shipping carts internally`,
+    () => {
+      const clients = makeScriptedClients(undefined, selectedLayer);
+      clients.on("CreateCart", {
+        data: { createCart: { ...rawActiveCart, shippingMode } },
+      });
+      return Effect.gen(function* () {
+        const carts = yield* Carts;
+        yield* carts.createAnonymous({ store });
+        expect(clients.callsFor("CreateCart")[0]?.variables).toMatchObject({
+          shippingMode,
+        });
+      }).pipe(Effect.provide(clients.layer));
+    }
+  );
+}
+
+const unusedContext = () => Effect.die(new Error("Unexpected context call"));
+
+describe("completed guest cart lifecycle", () => {
+  it.effect(
+    "clears an ordered guest cart and creates a fresh Single cart on the next Add to Cart",
+    () => {
+      const clients = makeScriptedClients(undefined, checkoutCartsLayer);
+      const freshCart = {
+        ...rawActiveCart,
+        id: "new-cart",
+        shippingMode: "Single",
+      };
+      clients.on(
+        "CartById",
+        cartByIdData({
+          ...rawActiveCart,
+          cartState: "Ordered",
+          shippingMode: "Single",
+        }),
+        cartByIdData(freshCart)
+      );
+      clients.on("CreateCart", { data: { createCart: freshCart } });
+      clients.on("ProviderCartDistributionChannel", distributionChannelData);
+      clients.on(
+        "AddItemToCart",
+        updateCartData({
+          ...rawCartWithLineItem,
+          id: "new-cart",
+          shippingMode: "Single",
+        })
+      );
+      const cookies: string[] = [];
+      const layer = CurrentCart.layer({
+        clear: () =>
+          Effect.sync(() => {
+            cookies.push("clear");
+          }),
+        set: (id) =>
+          Effect.sync(() => {
+            cookies.push(id);
+          }),
+      }).pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            clients.layer,
+            CartPolicies.layerEmpty,
+            Layer.succeed(
+              CommerceContext,
+              CommerceContext.of({
+                customerPrincipal: unusedContext,
+                customerProfile: unusedContext,
+                principal: new AnonymousCommercePrincipal({
+                  anonymousCartId: CartId.make("cart-1"),
+                }),
+                store,
+              })
+            )
+          )
+        )
+      );
+      return Effect.gen(function* () {
+        const result = yield* CurrentCart.addItem({
+          productId: ProductId.make("product-1"),
+          quantity: 1,
+          variantId: VariantId.make("3"),
+        });
+        expect(result.cart.id).toBe("new-cart");
+        expect(cookies).toEqual(["clear", "new-cart"]);
+        expect(clients.callsFor("CreateCart")[0]?.variables).toMatchObject({
+          shippingMode: "Single",
+        });
+        expect(clients.callsFor("AddItemToCart")[0]?.variables).toMatchObject({
+          id: "new-cart",
+        });
+      }).pipe(Effect.provide(layer));
+    }
+  );
+
+  for (const foreign of [
+    { ...rawActiveCart, cartState: "Ordered", customerId: "customer" },
+    { ...rawActiveCart, cartState: "Ordered", store: { key: "other-store" } },
+    { ...rawBusinessUnitCart, cartState: "Ordered" },
+  ]) {
+    it.effect(
+      "still rejects an ordered cart owned by another buyer or store",
+      () => {
+        const clients = makeScriptedClients();
+        clients.on("CartById", cartByIdData(foreign));
+        return Effect.gen(function* () {
+          const carts = yield* Carts;
+          expect(
+            yield* carts
+              .findById({ id: CartId.make("cart-1"), store })
+              .pipe(Effect.flip)
+          ).toHaveProperty("_tag", "CartAccessDenied");
+        }).pipe(Effect.provide(clients.layer));
+      }
+    );
+  }
 });

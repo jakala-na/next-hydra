@@ -1,6 +1,5 @@
 "use client";
 
-import { useCart } from "@repo/design-system/components/commerce/providers/cart-context";
 import { Button } from "@repo/design-system/components/ui/button";
 import {
   Sheet,
@@ -8,47 +7,49 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@repo/design-system/components/ui/sheet";
-import { useFormatter, useTranslations } from "@repo/i18n";
+import { useTranslations } from "@repo/i18n";
 import { Minus, Plus, ShoppingBag, X } from "lucide-react";
-import type { Route } from "next";
 import Image from "next/image";
-import Link from "next/link";
+import type { ReactNode } from "react";
 
-// SAFETY: Locale routing resolves this temporary destination at runtime while the generated Route union cannot represent it yet.
-const PRODUCTS_ROUTE = "/products" as Route;
-// SAFETY: Locale routing resolves this Checkout destination at runtime while the generated Route union requires a locale-prefixed path.
-const CHECKOUT_ROUTE = "/checkout" as Route;
+export interface CartFlyoutItem {
+  readonly id: string;
+  readonly name: string;
+  readonly image: string;
+  readonly quantity: number;
+  readonly totalPrice: ReactNode;
+  readonly summary?: ReactNode;
+}
 
-export type CartFlyoutLinks = {
-  readonly checkoutHref?: Route | null;
-  readonly productsHref?: Route | null;
-};
+export interface CartFlyoutProps {
+  readonly items: readonly CartFlyoutItem[];
+  readonly totalItems: number;
+  readonly subtotal: ReactNode;
+  readonly total: ReactNode;
+  readonly isOpen: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onRemove: (id: string) => void;
+  readonly onQuantityChange: (id: string, quantity: number) => void;
+  readonly actions?: ReactNode;
+  readonly emptyAction?: ReactNode;
+}
 
 export function CartFlyout({
-  checkoutHref = CHECKOUT_ROUTE,
-  productsHref = PRODUCTS_ROUTE,
-}: CartFlyoutLinks = {}) {
-  const {
-    items,
-    totalItems,
-    totalPrice,
-    removeItem,
-    updateQuantity,
-    isOpen,
-    closeCart,
-    currencyCode,
-  } = useCart();
-
-  const format = useFormatter();
+  items,
+  totalItems,
+  subtotal,
+  total,
+  isOpen,
+  onOpenChange,
+  onRemove,
+  onQuantityChange,
+  actions,
+  emptyAction,
+}: CartFlyoutProps) {
   const t = useTranslations("web.cart");
 
-  const formatPrice = (price: number) =>
-    format.number(price, "wholeMoneyWithCurrency", {
-      currency: currencyCode,
-    });
-
   return (
-    <Sheet open={isOpen} onOpenChange={closeCart}>
+    <Sheet open={isOpen} onOpenChange={onOpenChange}>
       <SheetContent className="flex w-full flex-col gap-6 p-6 sm:max-w-lg">
         <SheetHeader className="p-0">
           <SheetTitle className="flex items-center gap-2">
@@ -64,13 +65,7 @@ export function CartFlyout({
             <p className="mb-6 text-muted-foreground">
               {t("empty.description")}
             </p>
-            {productsHref && (
-              <Button onClick={closeCart} asChild>
-                <Link href={productsHref}>
-                  {t("empty.actions.browseProducts")}
-                </Link>
-              </Button>
-            )}
+            {emptyAction}
           </div>
         ) : (
           <>
@@ -96,10 +91,10 @@ export function CartFlyout({
                         <h4 className="font-semibold leading-tight">
                           {item.name}
                         </h4>
-                        {item.summaryAttribute === undefined ? null : (
+                        {item.summary === undefined ||
+                        item.summary === null ? null : (
                           <p className="text-muted-foreground text-sm">
-                            {item.summaryAttribute.label}:{" "}
-                            {item.summaryAttribute.value}
+                            {item.summary}
                           </p>
                         )}
                       </div>
@@ -108,7 +103,7 @@ export function CartFlyout({
                         size="icon"
                         className="h-8 w-8 shrink-0"
                         onClick={() => {
-                          void removeItem(item.id);
+                          onRemove(item.id);
                         }}
                       >
                         <X className="h-4 w-4" />
@@ -122,7 +117,7 @@ export function CartFlyout({
                           size="icon"
                           className="h-8 w-8 bg-transparent"
                           onClick={() => {
-                            void updateQuantity(item.id, item.quantity - 1);
+                            onQuantityChange(item.id, item.quantity - 1);
                           }}
                         >
                           <Minus className="h-3 w-3" />
@@ -135,15 +130,13 @@ export function CartFlyout({
                           size="icon"
                           className="h-8 w-8 bg-transparent"
                           onClick={() => {
-                            void updateQuantity(item.id, item.quantity + 1);
+                            onQuantityChange(item.id, item.quantity + 1);
                           }}
                         >
                           <Plus className="h-3 w-3" />
                         </Button>
                       </div>
-                      <p className="font-bold">
-                        {formatPrice(item.price * item.quantity)}
-                      </p>
+                      <p className="font-bold">{item.totalPrice}</p>
                     </div>
                   </div>
                 </div>
@@ -156,14 +149,7 @@ export function CartFlyout({
                   <span className="text-muted-foreground">
                     {t("summary.subtotal.label")}
                   </span>
-                  <span
-                    className="font-medium"
-                    data-commerce-money="cart-subtotal"
-                    data-currency={currencyCode}
-                    data-minor-amount={Math.round(totalPrice * 100)}
-                  >
-                    {formatPrice(totalPrice)}
-                  </span>
+                  <span className="font-medium">{subtotal}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">
@@ -175,26 +161,11 @@ export function CartFlyout({
                 </div>
                 <div className="flex justify-between border-t pt-2 font-bold text-lg">
                   <span>{t("summary.total.label")}</span>
-                  <span>{formatPrice(totalPrice)}</span>
+                  <span>{total}</span>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                {checkoutHref && (
-                  <Button className="h-12 w-full" size="lg" asChild>
-                    <Link href={checkoutHref} onClick={closeCart}>
-                      {t("actions.checkout")}
-                    </Link>
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  className="w-full bg-transparent"
-                  onClick={closeCart}
-                >
-                  {t("actions.continueShopping")}
-                </Button>
-              </div>
+              <div className="space-y-2">{actions}</div>
 
               <p className="text-center text-muted-foreground text-xs">
                 {t("summary.taxesAndShippingNotice")}

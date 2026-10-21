@@ -125,7 +125,7 @@ export class NetTermsPaymentMethod extends Context.Service<
           NetTermsPaymentMethodEligibility,
           PaymentProviderFailure
         > =>
-          input.buyer.type === "guest"
+          input.buyer.type !== "company"
             ? Effect.succeed({
                 _tag: "Ineligible" as const,
                 reason: "notApplicable" as const,
@@ -154,7 +154,7 @@ export class NetTermsPaymentMethod extends Context.Service<
       const save = Effect.fn("NetTermsPaymentMethod.save")(
         (input: SaveNetTermsPaymentMethodInput) =>
           Effect.gen(function* () {
-            if (input.buyer.type === "guest") {
+            if (input.buyer.type !== "company") {
               return yield* new PaymentMethodUnavailable({
                 method: "netTerms",
                 reason: "notEligible",

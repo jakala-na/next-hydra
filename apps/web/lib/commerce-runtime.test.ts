@@ -1,47 +1,52 @@
 import { ActionClient, ActionMiddleware } from "@repo/actions";
 import type { EmptyActionContext } from "@repo/actions";
+import { NextRequestApi } from "@repo/actions/next-request";
+import { companyCommerceContextLayer } from "@repo/commerce-b2b/commerce-context";
+import { companyAddressBookLayerMemory } from "@repo/commerce-b2b/testing/address-book";
+import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
+import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
+import type { CommerceRequestServices } from "@repo/commerce-checkout/runtime";
 /* oxlint-disable promise/prefer-await-to-callbacks, promise/prefer-await-to-then -- Effect combinators use callback APIs to transform Effect values. */
-import { makeCartProcedures } from "@repo/commerce/cart/procedures";
+import { makeCartProcedures } from "@repo/commerce-core/cart/procedures";
 import {
   PositiveCartQuantity,
   ProductId,
   VariantId,
-} from "@repo/commerce/domain/cart";
+} from "@repo/commerce-core/domain/cart";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
   CommerceBusinessUnitLabel,
   CommerceBusinessUnitMembership,
   CommerceCustomerId,
-} from "@repo/commerce/domain/commerce-account";
-import { AuthUserId } from "@repo/commerce/domain/commerce-request-context";
-import { decodeAnonymousCartCookie } from "@repo/commerce/lib/cart/utils/anonymous-cart-cookies";
-import { CheckoutPolicies } from "@repo/commerce/lib/checkout/checkout-policy";
-import { ProductDiscovery } from "@repo/commerce/product";
-import { makeCommerceApp } from "@repo/commerce/runtime/make-commerce-app";
-import type { CommerceRequestServices } from "@repo/commerce/runtime/make-commerce-app";
-import { AddressBook } from "@repo/commerce/services/address-book";
-import { CartPolicies } from "@repo/commerce/services/cart-policies";
-import { Carts } from "@repo/commerce/services/carts";
+} from "@repo/commerce-core/domain/commerce-account";
+import { AuthUserId } from "@repo/commerce-core/domain/commerce-request-context";
+import { decodeAnonymousCartCookie } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import { ProductDiscovery } from "@repo/commerce-core/product";
+import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
+import { Carts } from "@repo/commerce-core/services/carts";
 import {
   CommerceAccountUnavailable,
   CommerceAccounts,
-} from "@repo/commerce/services/commerce-accounts";
-import { CommerceCompanyMemberships } from "@repo/commerce/services/commerce-company-memberships";
-import { CommerceContext } from "@repo/commerce/services/commerce-context";
-import { CurrentCart } from "@repo/commerce/services/current-cart";
-import { DeliveryPlanning } from "@repo/commerce/services/delivery-planning";
-import { Orders } from "@repo/commerce/services/orders";
-import { StoreKey } from "@repo/commerce/store";
+} from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceCompanyMemberships } from "@repo/commerce-core/services/commerce-company-memberships";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { CurrentCart } from "@repo/commerce-core/services/current-cart";
+import { DeliveryPlanning } from "@repo/commerce-core/services/delivery-planning";
+import { Orders } from "@repo/commerce-core/services/orders";
+import { StoreKey } from "@repo/commerce-core/store";
 import type { Locale } from "@repo/i18n/types";
 import { CheckoutPayments } from "@repo/payments";
 import { Effect, Layer, Logger, ManagedRuntime, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { makeNextCommerceRequest } from "./commerce-request";
+import {
+  makeCommerceRequest,
+  makeNextCommerceRequest,
+} from "./commerce-request";
 import type { CurrentAuthSnapshot } from "./current-auth-api";
 import { CurrentAuth } from "./current-auth-api";
-import { NextRequestApi } from "./next-request-api";
 
 const authUserId = AuthUserId.make("auth-user-1");
 const customerId = CommerceCustomerId.make("customer-1");
@@ -72,35 +77,37 @@ const makeTestCommerceApp = (options?: {
     customers: [{ authUserId, customerId }],
   });
 
-  return makeCommerceApp({
-    addressBookLayer: AddressBook.layerMemory(),
-    cartPoliciesLayer: CartPolicies.layer,
-    cartsLayer: Carts.layerMemory(),
+  return makeCheckoutApp({
+    addressBookLayer: companyAddressBookLayerMemory(),
     checkoutPaymentsLayer: CheckoutPayments.unavailableLayer,
     checkoutPoliciesLayer: CheckoutPolicies.layer,
-    commerceAccountsLayer: Layer.effect(
-      CommerceAccounts,
-      CommerceAccounts.pipe(
-        Effect.map((accounts) =>
-          CommerceAccounts.of({
-            ...accounts,
-            getCustomerIdByAuthUserId: (requestedAuthUserId) =>
-              options?.commerceAccountFailure === undefined
-                ? accounts.getCustomerIdByAuthUserId(requestedAuthUserId)
-                : Effect.fail(
-                    new CommerceAccountUnavailable({
-                      cause: options.commerceAccountFailure,
-                      message: "Failed to resolve Commerce account",
-                    })
-                  ),
-          })
+    commerce: makeCommerceBaseApp({
+      cartPoliciesLayer: CartPolicies.layer,
+      cartsLayer: Carts.layerMemory(),
+      commerceAccountsLayer: Layer.effect(
+        CommerceAccounts,
+        CommerceAccounts.pipe(
+          Effect.map((accounts) =>
+            CommerceAccounts.of({
+              ...accounts,
+              getCustomerIdByAuthUserId: (requestedAuthUserId) =>
+                options?.commerceAccountFailure === undefined
+                  ? accounts.getCustomerIdByAuthUserId(requestedAuthUserId)
+                  : Effect.fail(
+                      new CommerceAccountUnavailable({
+                        cause: options.commerceAccountFailure,
+                        message: "Failed to resolve Commerce account",
+                      })
+                    ),
+            })
+          )
         )
-      )
-    ).pipe(Layer.provide(memoryAccountsLayer)),
-    commerceCompanyMembershipsLayer: CommerceCompanyMemberships.layerMemory,
+      ).pipe(Layer.provide(memoryAccountsLayer)),
+      commerceContextLayer: companyCommerceContextLayer,
+      productDiscoveryLayer: ProductDiscovery.testLayer(),
+    }),
     deliveryPlanningLayer: DeliveryPlanning.emptyLayer,
     ordersLayer: Orders.layerMemory(),
-    productDiscoveryLayer: ProductDiscovery.testLayer(),
   });
 };
 
@@ -141,6 +148,7 @@ const makeHarness = (options?: {
   const runtime = ManagedRuntime.make(
     Layer.mergeAll(
       commerceApp.layer,
+      CommerceCompanyMemberships.layerMemory,
       Layer.succeed(CurrentAuth, {
         snapshot: Effect.succeed(session),
       }),
@@ -216,7 +224,7 @@ describe("Next Commerce request adapter", () => {
     cookies.set("business-unit-id", "business-unit-2");
 
     const principal = await runPromise(
-      CommerceContext.customerPrincipal().pipe(provide("en-US"))
+      CommerceContext.companyPrincipal().pipe(provide("en-US"))
     );
 
     expect(principal.authUserId).toBe("auth-user-1");
@@ -341,5 +349,28 @@ describe("Next Commerce request adapter", () => {
       )
     ).resolves.toStrictEqual({ _tag: "Failure", failure: "invalid-request" });
     expect(logOutput.join(" ")).toContain("Failed to resolve Commerce account");
+  });
+});
+
+describe("personal request selection", () => {
+  it("uses personal purchasing while retaining the previous company cookie", async () => {
+    const cookies = {
+      delete: () => {
+        throw new Error("No cookie writes during reads");
+      },
+      get: (name: string) => ({
+        value: name === "purchasing-context" ? "personal" : "company-1",
+      }),
+      set: () => {
+        throw new Error("No cookie writes during reads");
+      },
+    };
+    const request = await Effect.runPromise(
+      makeCommerceRequest("en-US", cookies, authUserId)
+    );
+    expect(request.context).toMatchObject({
+      _tag: "B2CPurchasingContextRequest",
+      authUserId,
+    });
   });
 });

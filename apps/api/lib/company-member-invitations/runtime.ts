@@ -8,7 +8,7 @@ import {
   acceptCompanyMemberInvitation,
   dispatchInvitationLifecycleEvent,
   CompanyMemberInvitationRecords,
-} from "@repo/registration";
+} from "@repo/company-registration";
 import type {
   AuthUserId,
   CompanyMemberInvitationId,
@@ -16,7 +16,7 @@ import type {
   InvitationId,
   InvitationLifecycleEventType,
   PersonName,
-} from "@repo/registration";
+} from "@repo/company-registration";
 import { Config, Effect, Layer, ManagedRuntime } from "effect";
 
 import { registrationInvitationLayer } from "@/lib/registration/workflow-runtime";

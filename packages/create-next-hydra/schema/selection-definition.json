@@ -342,6 +342,13 @@
                   "type": "string",
                   "minLength": 1
                 }
+              },
+              "excludeAddOns": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
               }
             }
           }

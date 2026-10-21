@@ -6,29 +6,29 @@ import {
   AccessTokenVerifier,
   VerifiedAccessToken,
 } from "@repo/auth/access-token";
-import { CountryCode } from "@repo/commerce/domain/address";
+import { CountryCode } from "@repo/commerce-core/domain/address";
 import {
   AddressBookAccessDenied,
   AddressBookEntry,
   AddressBookProviderFailure,
   AddressBookReference,
-} from "@repo/commerce/domain/address-book";
+} from "@repo/commerce-core/domain/address-book";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
   CommerceBusinessUnitLabel,
   CommerceBusinessUnitMembership,
   CommerceCustomerId,
-} from "@repo/commerce/domain/commerce-account";
+} from "@repo/commerce-core/domain/commerce-account";
 import {
   AuthUserId,
   CommerceRequestContextNotFound,
-} from "@repo/commerce/domain/commerce-request-context";
-import type { CustomerCommercePrincipal } from "@repo/commerce/domain/commerce-request-context";
-import { AddressBook } from "@repo/commerce/services/address-book";
-import { CommerceAccounts } from "@repo/commerce/services/commerce-accounts";
-import { CommerceContext } from "@repo/commerce/services/commerce-context";
-import { StoreKey } from "@repo/commerce/store";
+} from "@repo/commerce-core/domain/commerce-request-context";
+import type { CustomerCommercePrincipal } from "@repo/commerce-core/domain/commerce-request-context";
+import { AddressBook } from "@repo/commerce-core/services/address-book";
+import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { StoreKey } from "@repo/commerce-core/store";
 import { Context, Effect, Layer } from "effect";
 import { describe, expect, test } from "vitest";
 
@@ -86,7 +86,15 @@ const makeAddressBookLayer = (
       return AddressBook.of({
         get: () => Effect.die("not used"),
         list: () =>
-          commerceContext.customerPrincipal().pipe(Effect.flatMap(list)),
+          commerceContext
+            .customerPrincipal()
+            .pipe(
+              Effect.flatMap((principal) =>
+                principal._tag === "CustomerCommercePrincipal"
+                  ? list(principal)
+                  : Effect.die("This fixture requires a company buyer")
+              )
+            ),
         save: () => Effect.die("not used"),
       });
     })
@@ -139,6 +147,42 @@ const makeHandler = (
 const emptyContext = () => Context.empty();
 
 describe("Address Book REST API", () => {
+  test("personal context supplies only the verified Customer authority to the Address Book", async () => {
+    const customerAddressBook = Layer.effect(
+      AddressBook,
+      Effect.gen(function* () {
+        const context = yield* CommerceContext;
+        return AddressBook.of({
+          get: () => Effect.die("not used"),
+          list: () => {
+            expect(context.principal).toMatchObject({
+              _tag: "B2CPurchasingPrincipal",
+              customerId,
+              authUserId,
+            });
+            expect(context.principal).not.toHaveProperty("businessUnitId");
+            return Effect.succeed([entry]);
+          },
+          save: () => Effect.die("not used"),
+        });
+      })
+    );
+    const { handler, dispose } = makeHandler(customerAddressBook);
+    try {
+      const response = await handler(
+        addressBookRequest({
+          authorization: "Bearer valid-token",
+          "x-context-purchasing-context": "personal",
+        }),
+        emptyContext()
+      );
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual([entry]);
+    } finally {
+      await dispose();
+    }
+  });
+
   test("GET /address-book returns entries for the verified Business Unit principal", async () => {
     let listedPrincipal: CustomerCommercePrincipal | undefined;
     const { dispose, handler } = makeHandler(

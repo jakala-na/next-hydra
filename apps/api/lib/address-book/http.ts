@@ -1,8 +1,11 @@
 import { AccessTokenVerifier } from "@repo/auth/access-token";
+import { companyCommerceContextLayer } from "@repo/commerce-b2b/commerce-context";
+import { makeExplicitPurchasingCommerceContextLayer } from "@repo/commerce-b2c/commerce-context/purchasing-context";
 import {
   AuthUserId,
   CustomerCommerceContextRequest,
-} from "@repo/commerce/domain/commerce-request-context";
+  B2CPurchasingContextRequest,
+} from "@repo/commerce-core/domain/commerce-request-context";
 import {
   AddressBookAccessMiddleware,
   AddressBookHttpApi,
@@ -11,12 +14,12 @@ import {
   makeAddressBookApiError,
   makeAddressBookApiForbidden,
   makeAddressBookApiUnauthorized,
-} from "@repo/commerce/http/address-book-api";
-import { CommerceRequestHeaders } from "@repo/commerce/http/commerce-request";
-import { AddressBook } from "@repo/commerce/services/address-book";
-import { CommerceAccounts } from "@repo/commerce/services/commerce-accounts";
-import { CommerceContext } from "@repo/commerce/services/commerce-context";
-import { resolveStore } from "@repo/commerce/store";
+} from "@repo/commerce-core/http/address-book-api";
+import { CommerceRequestHeaders } from "@repo/commerce-core/http/commerce-request";
+import { AddressBook } from "@repo/commerce-core/services/address-book";
+import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import type { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { resolveStore } from "@repo/commerce-core/store";
 import {
   ErrorIssue,
   makeInputInvalid,
@@ -33,6 +36,9 @@ import {
 import { HttpApiBuilder, HttpApiMiddleware } from "effect/unstable/httpapi";
 
 import { parseBearerAuthorization } from "../auth/bearer-token";
+
+const purchasingCommerceContextLayer =
+  makeExplicitPurchasingCommerceContextLayer(companyCommerceContextLayer);
 
 type CommerceAuthenticationLayer = Layer.Layer<
   AccessTokenVerifier,
@@ -114,13 +120,15 @@ const getAddressBookRequestHeaders = Effect.gen(
       return yield* Effect.fail(toAddressBookBadRequest());
     }
 
-    const requestHeaders =
-      businessUnitId === undefined
-        ? { "x-context-locale": locale }
-        : {
-            "x-context-locale": locale,
-            "x-context-business-unit-id": businessUnitId,
-          };
+    const purchasingContext = request.headers["x-context-purchasing-context"];
+    if (purchasingContext === "personal" && businessUnitId !== undefined) {
+      return yield* Effect.fail(toAddressBookBadRequest());
+    }
+    const requestHeaders = {
+      "x-context-business-unit-id": businessUnitId,
+      "x-context-locale": locale,
+      "x-context-purchasing-context": purchasingContext,
+    };
     return yield* Schema.decodeUnknownEffect(CommerceRequestHeaders)(
       requestHeaders
     ).pipe(Effect.mapError(toAddressBookBadRequest));
@@ -135,6 +143,9 @@ const makeAddressBookContextRequest = (
     authUserId,
     store: resolveStore({ locale: headers["x-context-locale"] }),
   };
+  if (headers["x-context-purchasing-context"] === "personal") {
+    return new B2CPurchasingContextRequest(request);
+  }
   const businessUnitId = headers["x-context-business-unit-id"];
   return businessUnitId === undefined
     ? new CustomerCommerceContextRequest(request)
@@ -190,7 +201,9 @@ const addressBookAccessMiddlewareLayer = (
             return yield* httpEffect.pipe(
               Effect.provide(
                 addressBookLayer.pipe(
-                  Layer.provideMerge(CommerceContext.layer(contextRequest)),
+                  Layer.provideMerge(
+                    purchasingCommerceContextLayer(contextRequest)
+                  ),
                   Layer.provide(accountsLayer)
                 )
               ),

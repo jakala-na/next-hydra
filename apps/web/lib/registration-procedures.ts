@@ -1,21 +1,21 @@
 import { normalizeActionSchemaIssuePath } from "@repo/actions";
 import type { ActionClient, ActionSchemaIssuePath } from "@repo/actions";
-import { ErrorIssue } from "@repo/errors";
 import {
   RegistrationFormInputSchema,
   RegistrationFormIssuePath,
   RegistrationFormMessageKey,
   RegistrationFormSuccess,
-} from "@repo/registration";
+} from "@repo/company-registration";
 import type {
   RegistrationFormInput,
   RegistrationFormTranslator,
-} from "@repo/registration";
-import { CreateRegistrationRequest } from "@repo/registration/http/registration-api";
+} from "@repo/company-registration";
+import { CreateRegistrationRequest } from "@repo/company-registration/http/registration-api";
 import {
   registrationSubmissionOutcomeUnknown,
   RegistrationSubmissionPublicError,
-} from "@repo/registration/public-errors";
+} from "@repo/company-registration/public-errors";
+import { ErrorIssue } from "@repo/errors";
 import { Effect, Schema, SchemaIssue } from "effect";
 
 import type { WebActionContext } from "./actions";

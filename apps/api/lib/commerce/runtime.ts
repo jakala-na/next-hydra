@@ -1,16 +1,18 @@
+import { companyCommerceContextLayer } from "@repo/commerce-b2b/commerce-context";
+import { makeExplicitPurchasingCommerceContextLayer } from "@repo/commerce-b2c/commerce-context/purchasing-context";
+import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
+import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
+import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
 import {
   addressBookLayer,
   cartsLayer,
   commercetoolsClientsLayer,
   commerceAccountsLayer,
-  commerceCompanyMembershipsLayer,
   deliveryPlanningLayer,
   ordersLayer,
   productDiscoveryLayer,
 } from "@repo/commerce-provider/provider";
-import { CheckoutPolicies } from "@repo/commerce/lib/checkout/checkout-policy";
-import { makeCommerceApp } from "@repo/commerce/runtime/make-commerce-app";
-import { CartPolicies } from "@repo/commerce/services/cart-policies";
 import { commercetoolsStripeCheckoutPaymentsLayer } from "@repo/payments-stripe/server/commercetools";
 import { Layer } from "effect";
 
@@ -18,17 +20,23 @@ const checkoutPaymentsLayer = Layer.orDie(
   commercetoolsStripeCheckoutPaymentsLayer
 );
 
-export const commerceApp = makeCommerceApp({
-  addressBookLayer,
+const commerce = makeCommerceBaseApp({
   cartPoliciesLayer: CartPolicies.layer,
   cartsLayer: cartsLayer.pipe(Layer.provide(commercetoolsClientsLayer)),
+  commerceAccountsLayer,
+  commerceContextLayer: makeExplicitPurchasingCommerceContextLayer(
+    companyCommerceContextLayer
+  ),
+  productDiscoveryLayer,
+});
+
+export const commerceApp = makeCheckoutApp({
+  addressBookLayer,
   checkoutPaymentsLayer,
   checkoutPoliciesLayer: CheckoutPolicies.layer,
-  commerceAccountsLayer,
-  commerceCompanyMembershipsLayer,
+  commerce,
   deliveryPlanningLayer: deliveryPlanningLayer.pipe(
     Layer.provide(commercetoolsClientsLayer)
   ),
   ordersLayer: ordersLayer.pipe(Layer.provide(commercetoolsClientsLayer)),
-  productDiscoveryLayer,
 });

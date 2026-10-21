@@ -7,14 +7,20 @@
       "@repo/auth/*": ["./*"],
       "@repo/cms": ["../../apps/web/node_modules/@repo/cms"],
       "@repo/cms/*": ["../../apps/web/node_modules/@repo/cms/*"],
-      "@repo/commerce/runtime": ["../../apps/web/lib/commerce-runtime.ts"],
+      "@repo/commerce-core/bindings": [
+        "../../apps/web/lib/commerce-runtime.ts"
+      ],
       "@repo/commerce-provider": [
         "../../apps/web/node_modules/@repo/commerce-provider"
       ],
       "@repo/commerce-provider/*": [
         "../../apps/web/node_modules/@repo/commerce-provider/*"
       ],
-      "@repo/*": ["../*"]
+      "@repo/*": ["../*"],
+      "@repo/commerce-b2b/bindings": ["../../apps/web/lib/commerce-runtime.ts"],
+      "@repo/commerce-checkout/bindings": [
+        "../../apps/web/lib/commerce-runtime.ts"
+      ]
     }
   },
   "include": [

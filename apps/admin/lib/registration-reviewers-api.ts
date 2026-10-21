@@ -1,13 +1,13 @@
 import type {
   ApproveRegistrationInput,
   RegistrationDecisionSuccess,
-} from "@repo/registration/components/admin/registration-view-models";
-import { REGISTRATION_DECIDE_PERMISSION } from "@repo/registration/http/registration-api";
-import type { RegistrationDecisionPublicError } from "@repo/registration/public-errors";
+} from "@repo/company-registration/components/admin/registration-view-models";
+import { REGISTRATION_DECIDE_PERMISSION } from "@repo/company-registration/http/registration-api";
+import type { RegistrationDecisionPublicError } from "@repo/company-registration/public-errors";
 import {
   registrationForbidden,
   registrationUnauthorized,
-} from "@repo/registration/public-errors";
+} from "@repo/company-registration/public-errors";
 import { Context, Effect, Layer, Redacted } from "effect";
 
 import type { CurrentAuthSnapshot } from "./current-auth-api";

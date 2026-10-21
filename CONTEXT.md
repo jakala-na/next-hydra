@@ -1,6 +1,6 @@
-# Registration
+# Company Registration
 
-The Registration context describes how a company asks for access and how that request moves through approval, rejection, and onboarding.
+The Company Registration context describes how a company asks for access and how that request moves through approval, rejection, and onboarding.
 
 ## Language
 

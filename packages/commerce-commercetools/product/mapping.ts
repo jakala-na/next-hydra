@@ -2,8 +2,8 @@ import {
   ProductCard,
   ProductDetail,
   ProductTypeKey,
-} from "@repo/commerce/product";
-import type { CommerceLocale } from "@repo/commerce/store";
+} from "@repo/commerce-core/product";
+import type { CommerceLocale } from "@repo/commerce-core/store";
 import { Effect, Option, Schema } from "effect";
 
 import { productAttributesReader } from "../product-attributes";

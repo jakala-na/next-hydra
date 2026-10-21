@@ -1,17 +1,19 @@
 import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { clerkClient } from "@clerk/nextjs/server";
 import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
-import { hasTransientTransportCode } from "@repo/errors/transport";
-import { Email, InvitationId } from "@repo/registration/domain/identity";
+import {
+  Email,
+  InvitationId,
+} from "@repo/company-registration/domain/identity";
 import {
   AcceptedInvitation,
   InvitationDelivery,
   PendingInvitation,
   RevokedInvitation,
-} from "@repo/registration/domain/invitations";
-import { sameCompanyRoles } from "@repo/registration/domain/roles";
-import { CompanyMemberIdentityProjection } from "@repo/registration/services/company-member-identity-projection";
-import type { ProjectCompanyMembershipIdentityInput } from "@repo/registration/services/company-member-identity-projection";
+} from "@repo/company-registration/domain/invitations";
+import { sameCompanyRoles } from "@repo/company-registration/domain/roles";
+import { CompanyMemberIdentityProjection } from "@repo/company-registration/services/company-member-identity-projection";
+import type { ProjectCompanyMembershipIdentityInput } from "@repo/company-registration/services/company-member-identity-projection";
 import {
   CompanyMemberInvitations,
   InvitationConflict,
@@ -21,16 +23,17 @@ import {
   InvitationNotFound,
   InvitationProviderFailure,
   RegistrationInvitations,
-} from "@repo/registration/services/invitations";
+} from "@repo/company-registration/services/invitations";
 import type {
   CompanyMemberInvitationIssueInput,
   CompanyMemberInvitationRevocationInput,
   RegistrationInvitationAcceptanceInput,
   RegistrationInvitationIssueInput,
   RegistrationInvitationRevocationInput,
-} from "@repo/registration/services/invitations";
-import { RegistrationInvitationIssueAttempts } from "@repo/registration/services/registration-invitation-issue-attempts";
-import type { RegistrationInvitationIssueAttemptsService } from "@repo/registration/services/registration-invitation-issue-attempts";
+} from "@repo/company-registration/services/invitations";
+import { RegistrationInvitationIssueAttempts } from "@repo/company-registration/services/registration-invitation-issue-attempts";
+import type { RegistrationInvitationIssueAttemptsService } from "@repo/company-registration/services/registration-invitation-issue-attempts";
+import { hasTransientTransportCode } from "@repo/errors/transport";
 import {
   Config,
   Context,

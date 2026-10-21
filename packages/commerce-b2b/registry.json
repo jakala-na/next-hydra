@@ -1,0 +1,188 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "commerce-b2b",
+      "type": "registry:item",
+      "title": "Company purchasing",
+      "description": "Business Unit buying context and company member management.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2b",
+          "kind": "package",
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-b2b/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "bindings.ts",
+          "target": "~/packages/commerce-b2b/bindings.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context.test.ts",
+          "target": "~/packages/commerce-b2b/commerce-context.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context.ts",
+          "target": "~/packages/commerce-b2b/commerce-context.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/business-unit-cookie.test.ts",
+          "target": "~/packages/commerce-b2b/commerce-context/business-unit-cookie.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/business-unit-cookie.ts",
+          "target": "~/packages/commerce-b2b/commerce-context/business-unit-cookie.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/business-unit-switcher.tsx",
+          "target": "~/packages/commerce-b2b/commerce-context/business-unit-switcher.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/can-select-business-unit.ts",
+          "target": "~/packages/commerce-b2b/commerce-context/can-select-business-unit.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/index.ts",
+          "target": "~/packages/commerce-b2b/commerce-context/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/action-contract.ts",
+          "target": "~/packages/commerce-b2b/customer-account/action-contract.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/actions.ts",
+          "target": "~/packages/commerce-b2b/customer-account/actions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/boundaries.test.ts",
+          "target": "~/packages/commerce-b2b/customer-account/boundaries.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-member-invitation-form.test.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/company-member-invitation-form.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-member-invitation-form.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/company-member-invitation-form.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-members-management.test.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/company-members-management.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-members-management.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/company-members-management.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/customer-account-page.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/customer-account-page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/index.ts",
+          "target": "~/packages/commerce-b2b/customer-account/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/procedures.ts",
+          "target": "~/packages/commerce-b2b/customer-account/procedures.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/programs.test.ts",
+          "target": "~/packages/commerce-b2b/customer-account/programs.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/programs.ts",
+          "target": "~/packages/commerce-b2b/customer-account/programs.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/business-unit-lookup.ts",
+          "target": "~/packages/commerce-b2b/e2e/business-unit-lookup.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/company-switcher.steps.ts",
+          "target": "~/packages/commerce-b2b/e2e/company-switcher.steps.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "index.ts",
+          "target": "~/packages/commerce-b2b/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/packages/commerce-b2b/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/commerce-b2b/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/company-member-removal-records.ts",
+          "target": "~/packages/commerce-b2b/services/company-member-removal-records.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/customer-account-members.ts",
+          "target": "~/packages/commerce-b2b/services/customer-account-members.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/address-book.test.ts",
+          "target": "~/packages/commerce-b2b/testing/address-book.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/address-book.ts",
+          "target": "~/packages/commerce-b2b/testing/address-book.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/current-cart.test.ts",
+          "target": "~/packages/commerce-b2b/testing/current-cart.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/packages/commerce-b2b/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vitest.config.ts",
+          "target": "~/packages/commerce-b2b/vitest.config.ts",
+          "type": "registry:file"
+        }
+      ],
+      "registryDependencies": ["auth-contract", "commerce-core"]
+    }
+  ]
+}

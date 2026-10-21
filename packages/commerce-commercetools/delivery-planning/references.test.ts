@@ -2,7 +2,7 @@ import {
   DeliveryGroupReference,
   DeliveryPlanQuoteReference,
   DeliveryPlanReference,
-} from "@repo/commerce/domain/delivery-plan";
+} from "@repo/commerce-core/domain/delivery-plan";
 import { describe, expect, it } from "vitest";
 
 import {

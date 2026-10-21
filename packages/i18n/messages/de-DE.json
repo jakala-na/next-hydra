@@ -463,6 +463,51 @@
         "policyUnavailable": "Die Checkout-Verfügbarkeit konnte nicht geprüft werden.",
         "generic": "Der Checkout kann erst fortgesetzt werden, wenn dieses Problem behoben ist."
       }
+    },
+    "customerAccount": {
+      "title": "My account",
+      "description": "Manage your personal details and saved addresses.",
+      "label": "Personal account",
+      "registrationTitle": "Create your personal account",
+      "registrationDescription": "Your account is ready to shop as soon as you save your details. Company approval is not required.",
+      "register": "Create account",
+      "signIn": "Sign in or create an account",
+      "signInDescription": "Use your email to sign in or create an account, then complete your personal details.",
+      "companyRegistration": "Register a company instead",
+      "customerRegistration": "Create a personal account",
+      "profileTitle": "Personal details",
+      "saveProfile": "Save details",
+      "addressesTitle": "Saved addresses",
+      "noAddresses": "You have no saved addresses yet.",
+      "addAddress": "Add an address",
+      "saveAddress": "Save address",
+      "saved": "Saved successfully.",
+      "saving": "Saving...",
+      "emailRequired": "Add an email address to your sign-in account before continuing.",
+      "errors": {
+        "invalidInput": "Please review your details and complete all required fields.",
+        "unauthenticated": "Sign in before saving your details.",
+        "emailRequired": "Add an email address to your sign-in account before continuing.",
+        "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
+        "unavailable": "We could not save your details right now. Please try again.",
+        "addressOutcomeUnknown": "We could not confirm whether the address was saved. Refresh your account before trying again.",
+        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again."
+      }
+    },
+    "commercetoolsCheckout": {
+      "title": "Kasse",
+      "start": "Zur Kasse",
+      "starting": "Kasse wird geladen…",
+      "startFailed": "Die Kasse konnte nicht gestartet werden. Laden Sie die Seite neu und prüfen Sie Warenkorb und Konto.",
+      "sessionOutcomeUnknown": "Die Sitzung konnte nicht bestätigt werden. Laden Sie die Seite neu, bevor Sie eine neue Sitzung starten.",
+      "checkoutFailed": "Der Checkout konnte nicht fortgesetzt werden. Aktualisieren Sie diese Seite, um denselben Checkout fortzusetzen.",
+      "orderReceived": "Bestellung erhalten",
+      "orderNumber": "Bestellung {number}",
+      "confirmed": "Zahlung bestätigt.",
+      "pending": "Die Zahlungsbestätigung steht aus. Laden Sie diese Seite erneut.",
+      "failed": "Zahlung fehlgeschlagen. Kontaktieren Sie den Support zu dieser Bestellung.",
+      "refresh": "Kasse neu laden",
+      "returnFailed": "Die Rückkehr von der Zahlung konnte nicht fortgesetzt werden. Kontaktieren Sie den Support, bevor Sie eine weitere Zahlung starten."
     }
   }
 }

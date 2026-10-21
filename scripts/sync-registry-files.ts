@@ -11,6 +11,31 @@ const checkOnly = process.argv.includes("--check");
 const managedSourceDirectory = "registry";
 const manifests = [
   {
+    item: "company-registration",
+    manifest: "packages/company-registration/registry.json",
+    sourceRoot: "packages/company-registration",
+  },
+  {
+    item: "commerce-checkout",
+    manifest: "packages/commerce-checkout/registry.json",
+    sourceRoot: "packages/commerce-checkout",
+  },
+  {
+    item: "commerce-b2c",
+    manifest: "packages/commerce-b2c/registry.json",
+    sourceRoot: "packages/commerce-b2c",
+  },
+  {
+    item: "commerce-b2b",
+    manifest: "packages/commerce-b2b/registry.json",
+    sourceRoot: "packages/commerce-b2b",
+  },
+  {
+    item: "commerce-core",
+    manifest: "packages/commerce-core/registry.json",
+    sourceRoot: "packages/commerce-core",
+  },
+  {
     item: "workspace-e2e",
     manifest: "tests/e2e/registry.json",
     sourceRoot: "tests/e2e",
@@ -24,11 +49,6 @@ const manifests = [
     item: "workspace-cli",
     manifest: "apps/cli/registry.json",
     sourceRoot: "apps/cli",
-  },
-  {
-    item: "commerce",
-    manifest: "packages/commerce/registry.json",
-    sourceRoot: "packages/commerce",
   },
   {
     item: "commerce-api",
@@ -122,6 +142,20 @@ const declaredAssetSources = new Set(
   })
 );
 
+// Shared templates may be referenced by a recipe outside their source package.
+const declaredTemplateSources = new Set(
+  [
+    ...manifests.map(({ manifest }) => manifest),
+    "apps/web/registry.json",
+  ].flatMap((manifest) =>
+    readSourceRegistry(manifest).items.flatMap(
+      (item) =>
+        item.meta?.composition?.templates?.map((template) => template.source) ??
+        []
+    )
+  )
+);
+
 // Registry overlays own their materialized app and test files.
 // Do not also claim their source-checkout counterparts as baseline files.
 const managedSourceCopies = new Set(
@@ -143,13 +177,6 @@ function sourceFiles(
   registry: SourceRegistry,
   baseItemName: string
 ) {
-  const compositionAuthoringSources = new Set(
-    registry.items.flatMap(
-      (item) =>
-        item.meta?.composition?.templates?.map((template) => template.source) ??
-        []
-    )
-  );
   const renderedTargets = new Set(
     registry.items.flatMap(
       (item) =>
@@ -181,7 +208,7 @@ function sourceFiles(
     .filter((file) => !file.startsWith(`${sourceRoot}/prototypes/`))
     // Composition authoring inputs produce ordinary targets; they are not
     // themselves installed into customer workspaces.
-    .filter((file) => !compositionAuthoringSources.has(file))
+    .filter((file) => !declaredTemplateSources.has(file))
     .filter((file) => !renderedTargets.has(file))
     // A colocated manifest may assign exact source files to secondary items.
     .filter((file) => !secondaryItemSources.has(file));

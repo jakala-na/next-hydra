@@ -4,7 +4,7 @@ import type {
   SaveCheckoutDeliveryDetailsActionError,
   SaveCheckoutPaymentOptionsActionError,
   SaveCheckoutShippingOptionsActionError,
-} from "@repo/commerce/checkout";
+} from "@repo/commerce-checkout/checkout";
 
 type RevalidationResult<Error extends { readonly _tag: string }> =
   | { readonly _tag: "Success" }

@@ -3,20 +3,20 @@ import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
   CommerceCustomerId,
-} from "@repo/commerce/domain/commerce-account";
+} from "@repo/commerce-core/domain/commerce-account";
 import {
   AnonymousCommercePrincipal,
   AuthUserId,
   CustomerCommercePrincipal,
-} from "@repo/commerce/domain/commerce-request-context";
+} from "@repo/commerce-core/domain/commerce-request-context";
 import {
   CategoryId,
   ListProductCardsInput,
   ProductDiscovery,
   ProductSlug,
-} from "@repo/commerce/product";
-import { CommerceContext } from "@repo/commerce/services/commerce-context";
-import { CommerceLocale, resolveStore } from "@repo/commerce/store";
+} from "@repo/commerce-core/product";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
 import { Effect, Layer } from "effect";
 import { beforeEach, vi } from "vitest";
 

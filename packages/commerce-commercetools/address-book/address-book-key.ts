@@ -1,5 +1,5 @@
-import { AddressBookReference } from "@repo/commerce/domain/address-book";
-import type { AddressBookReference as AddressBookReferenceValue } from "@repo/commerce/domain/address-book";
+import { AddressBookReference } from "@repo/commerce-core/domain/address-book";
+import type { AddressBookReference as AddressBookReferenceValue } from "@repo/commerce-core/domain/address-book";
 import { Option, Schema } from "effect";
 
 const ADDRESS_KEY_PREFIX = "address-book-";

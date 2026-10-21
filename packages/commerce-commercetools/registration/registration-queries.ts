@@ -3,16 +3,16 @@ import type {
   AuthUserId,
   InvitationId,
   RedactedEmail,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import {
   Registration as RegistrationSchema,
   registrationBlocksEmail,
   RegistrationStatus,
-} from "@repo/registration/domain/registration";
+} from "@repo/company-registration/domain/registration";
 import type {
   Registration,
   RegistrationStatus as RegistrationStatusType,
-} from "@repo/registration/domain/registration";
+} from "@repo/company-registration/domain/registration";
 import {
   encodeRegistrationQueryCursor,
   normalizeRegistrationQuerySort,
@@ -21,14 +21,14 @@ import {
   RegistrationQueries,
   RegistrationQueryFailure,
   registrationQueryCursorFromRecord,
-} from "@repo/registration/services/registration-queries";
+} from "@repo/company-registration/services/registration-queries";
 import type {
   ListRegistrationsInput,
   RegistrationQueryCursor,
   RegistrationQueryRecord,
   RegistrationQuerySortDirection,
   RegistrationQuerySortField,
-} from "@repo/registration/services/registration-queries";
+} from "@repo/company-registration/services/registration-queries";
 import { decodeJsonString } from "@repo/versioned-store";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
 

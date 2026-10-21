@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
-import { StoreKey } from "@repo/commerce/store";
-import { RegistrationReviewerActor } from "@repo/registration/domain/actors";
-import { RejectedDecision } from "@repo/registration/domain/approval";
+import { StoreKey } from "@repo/commerce-core/store";
+import { RegistrationReviewerActor } from "@repo/company-registration/domain/actors";
+import { RejectedDecision } from "@repo/company-registration/domain/approval";
 import {
   AddressLine,
   AuthUserId,
@@ -12,15 +12,15 @@ import {
   PersonName,
   PostalCode,
   RegistrationId,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import {
   AwaitingApprovalRegistration,
   CompanyAddress,
   CompanyRegistrationDetails,
   RejectedRegistration,
-} from "@repo/registration/domain/registration";
-import type { RegistrationQueryRecord } from "@repo/registration/services/registration-queries";
-import { RegistrationQueries } from "@repo/registration/services/registration-queries";
+} from "@repo/company-registration/domain/registration";
+import type { RegistrationQueryRecord } from "@repo/company-registration/services/registration-queries";
+import { RegistrationQueries } from "@repo/company-registration/services/registration-queries";
 import { Effect, Redacted } from "effect";
 import { afterAll, beforeAll } from "vitest";
 

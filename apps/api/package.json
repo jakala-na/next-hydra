@@ -18,7 +18,6 @@
   },
   "dependencies": {
     "@repo/auth": "workspace:@repo/auth-workos@*",
-    "@repo/commerce": "workspace:*",
     "@repo/commerce-provider": "workspace:@repo/commerce-commercetools@*",
     "@repo/design-system": "workspace:*",
     "@repo/email": "workspace:*",
@@ -27,7 +26,7 @@
     "@repo/observability": "workspace:*",
     "@repo/payments": "workspace:*",
     "@repo/payments-stripe": "workspace:*",
-    "@repo/registration": "workspace:*",
+    "@repo/company-registration": "workspace:*",
     "@repo/testing": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
     "effect": "catalog:",
@@ -39,7 +38,11 @@
     "svix": "^1.66.0",
     "vitest": "catalog:",
     "workflow": "4.8.0",
-    "zod": "^3.25.28"
+    "zod": "^3.25.28",
+    "@repo/commerce-b2c": "workspace:*",
+    "@repo/commerce-core": "workspace:*",
+    "@repo/commerce-b2b": "workspace:*",
+    "@repo/commerce-checkout": "workspace:*"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

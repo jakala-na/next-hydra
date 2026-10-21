@@ -1,13 +1,13 @@
-import { CheckoutOrderConfirmationPage } from "@repo/commerce/checkout";
-import { OrderId } from "@repo/commerce/domain/order";
+import { CheckoutOrderConfirmationPage } from "@repo/commerce-checkout/checkout";
 import {
   ANONYMOUS_ORDER_ACCESS_COOKIE_NAME,
   decodeAnonymousOrderAccessCookie,
-} from "@repo/commerce/lib/order/utils/anonymous-order-access-cookie";
+} from "@repo/commerce-checkout/lib/order/utils/anonymous-order-access-cookie";
 import {
   ORDER_PLACEMENT_RECOVERY_COOKIE_NAME,
   decodeOrderPlacementRecoveryCookie,
-} from "@repo/commerce/lib/order/utils/order-placement-recovery-cookie";
+} from "@repo/commerce-checkout/lib/order/utils/order-placement-recovery-cookie";
+import { OrderId } from "@repo/commerce-core/domain/order";
 import { hasLocale, setRequestLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import { Option, Schema } from "effect";

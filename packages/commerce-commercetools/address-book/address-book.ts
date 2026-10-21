@@ -1,6 +1,8 @@
 import type {
   BusinessUnit,
   BusinessUnitUpdateAction,
+  Customer,
+  CustomerUpdateAction,
   ByProjectKeyRequestBuilder,
   Address as CommercetoolsAddress,
 } from "@commercetools/platform-sdk";
@@ -11,17 +13,17 @@ import {
   AddressBookProviderFailure,
   AddressBookWriteOutcomeUnknown,
   normalizeAddressTypes,
-} from "@repo/commerce/domain/address-book";
+} from "@repo/commerce-core/domain/address-book";
 import type {
   AddressBookOperation,
   AddressBookReference,
   AddressType,
   SaveAddressBookEntryInput,
-} from "@repo/commerce/domain/address-book";
-import type { CustomerCommercePrincipal } from "@repo/commerce/domain/commerce-request-context";
-import type { ProviderFailureReason } from "@repo/commerce/domain/provider-failure";
-import { AddressBook } from "@repo/commerce/services/address-book";
-import { CommerceContext } from "@repo/commerce/services/commerce-context";
+} from "@repo/commerce-core/domain/address-book";
+import type { AuthenticatedCommercePrincipal } from "@repo/commerce-core/domain/commerce-request-context";
+import type { ProviderFailureReason } from "@repo/commerce-core/domain/provider-failure";
+import { AddressBook } from "@repo/commerce-core/services/address-book";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { Effect, Layer, Option, Schema } from "effect";
 
 import { commercetoolsClientsLayer } from "../client/layers";
@@ -47,12 +49,15 @@ const CommercetoolsError = Schema.Struct({
   statusCode: Schema.optional(Schema.Number),
 });
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- SDK transport rejections are decoded by the status-code schema at this boundary.
 const decodeCommercetoolsError = (error: unknown) =>
   Option.getOrUndefined(Schema.decodeUnknownOption(CommercetoolsError)(error));
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- SDK transport rejections are decoded by the status-code schema at this boundary.
 const errorStatusCode = (error: unknown) =>
   decodeCommercetoolsError(error)?.statusCode;
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- SDK transport rejections are decoded by the status-code schema at this boundary.
 const isAccessDenied = (error: unknown) => {
   const statusCode = errorStatusCode(error);
   return (
@@ -61,6 +66,7 @@ const isAccessDenied = (error: unknown) => {
   );
 };
 
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- SDK transport rejections are decoded by the status-code schema at this boundary.
 const isAmbiguousWriteFailure = (error: unknown) => {
   const statusCode = errorStatusCode(error);
   return (
@@ -72,7 +78,7 @@ const isAmbiguousWriteFailure = (error: unknown) => {
 
 const accessDenied = (operation: AddressBookOperation) =>
   new AddressBookAccessDenied({
-    message: "Buyer cannot access the Business Unit Address Book",
+    message: "Buyer cannot access this Address Book",
     operation,
   });
 
@@ -80,7 +86,7 @@ const providerFailure = (
   operation: AddressBookOperation,
   cause: unknown,
   reason: ProviderFailureReason,
-  message = `Failed to ${operation} Business Unit Address Book`
+  message = `Failed to ${operation} Address Book`
 ) => new AddressBookProviderFailure({ cause, message, operation, reason });
 
 const writeOutcomeUnknown = (reference: AddressBookReference, cause: unknown) =>
@@ -90,21 +96,26 @@ const writeOutcomeUnknown = (reference: AddressBookReference, cause: unknown) =>
     reference,
   });
 
-const businessUnitRequest = (
-  apiRoot: ByProjectKeyRequestBuilder,
-  principal: CustomerCommercePrincipal
-) =>
-  apiRoot
-    .asAssociate()
-    .withAssociateIdValue({
-      associateId: String(principal.customerId),
-    })
-    .businessUnits()
-    .withKey({ key: String(principal.businessUnitKey) });
+type AddressOwner = BusinessUnit | Customer;
+type AddressUpdateAction = BusinessUnitUpdateAction & CustomerUpdateAction;
 
-const readBusinessUnit = (
+const addressOwnerRequest = (
   apiRoot: ByProjectKeyRequestBuilder,
-  principal: CustomerCommercePrincipal,
+  principal: AuthenticatedCommercePrincipal
+) =>
+  principal._tag === "B2CPurchasingPrincipal"
+    ? apiRoot.customers().withId({ ID: String(principal.customerId) })
+    : apiRoot
+        .asAssociate()
+        .withAssociateIdValue({
+          associateId: String(principal.customerId),
+        })
+        .businessUnits()
+        .withKey({ key: String(principal.businessUnitKey) });
+
+const readAddressOwner = (
+  apiRoot: ByProjectKeyRequestBuilder,
+  principal: AuthenticatedCommercePrincipal,
   operation: AddressBookOperation
 ) =>
   Effect.tryPromise({
@@ -117,7 +128,7 @@ const readBusinessUnit = (
             commercetoolsProviderFailureReason(cause)
           ),
     try: async () => {
-      const response = await businessUnitRequest(apiRoot, principal)
+      const response = await addressOwnerRequest(apiRoot, principal)
         .get()
         .execute();
       return response.body;
@@ -125,7 +136,7 @@ const readBusinessUnit = (
   });
 
 const addressTypes = (
-  businessUnit: BusinessUnit,
+  businessUnit: AddressOwner,
   addressId: string
 ): readonly AddressType[] => {
   const types: AddressType[] = [];
@@ -144,7 +155,7 @@ const addressTypes = (
 };
 
 const toAddressBookEntry = (
-  businessUnit: BusinessUnit,
+  businessUnit: AddressOwner,
   address: CommercetoolsAddress,
   reference: AddressBookReference,
   operation: AddressBookOperation
@@ -170,14 +181,14 @@ const toAddressBookEntry = (
         operation,
         cause,
         "invalidData",
-        "Business Unit contains an invalid Address Book entry"
+        "Account contains an invalid Address Book entry"
       )
     )
   );
 };
 
 const findAddress = (
-  businessUnit: BusinessUnit,
+  businessUnit: AddressOwner,
   reference: AddressBookReference
 ) =>
   businessUnit.addresses.find(
@@ -185,13 +196,13 @@ const findAddress = (
   );
 
 const hasAddressType = (
-  businessUnit: BusinessUnit,
+  businessUnit: AddressOwner,
   address: CommercetoolsAddress
 ) =>
   address.id !== undefined && addressTypes(businessUnit, address.id).length > 0;
 
 const getEntry = (
-  businessUnit: BusinessUnit,
+  businessUnit: AddressOwner,
   reference: AddressBookReference,
   operation: AddressBookOperation
 ) =>
@@ -214,7 +225,7 @@ const getEntry = (
   });
 
 const listEntries = (
-  businessUnit: BusinessUnit,
+  businessUnit: AddressOwner,
   operation: AddressBookOperation
 ) =>
   Effect.forEach(
@@ -233,7 +244,7 @@ const listEntries = (
         address,
         reference,
         operation
-      ).pipe(Effect.map((entry) => entry as AddressBookEntry | undefined));
+      ).pipe(Effect.map((entry): AddressBookEntry | undefined => entry));
     },
     { concurrency: "unbounded" }
   ).pipe(
@@ -253,27 +264,19 @@ class CommercetoolsAddressBookWriteFailure {
 
 const updateActions = (
   input: SaveAddressBookEntryInput
-): BusinessUnitUpdateAction[] => {
+): AddressUpdateAction[] => {
   const addressKey = toCommercetoolsAddressKey(input.reference);
   const types = normalizeAddressTypes(input.types, input);
-  const actions: BusinessUnitUpdateAction[] = [
-    {
-      action: "addAddress",
-      address: {
-        key: addressKey,
-        streetName: input.address.addressLine1,
-        ...(input.address.addressLine2 === undefined
-          ? {}
-          : { additionalStreetInfo: input.address.addressLine2 }),
-        postalCode: input.address.postalCode,
-        city: input.address.city,
-        ...(input.address.region === undefined
-          ? {}
-          : { region: input.address.region }),
-        country: input.address.country,
-      },
-    },
-  ];
+  const address = {
+    key: addressKey,
+    streetName: input.address.addressLine1,
+    additionalStreetInfo: input.address.addressLine2,
+    postalCode: input.address.postalCode,
+    city: input.address.city,
+    country: input.address.country,
+    region: input.address.region,
+  };
+  const actions: AddressUpdateAction[] = [{ action: "addAddress", address }];
 
   if (types.includes("shipping")) {
     actions.push({ action: "addShippingAddressId", addressKey });
@@ -291,16 +294,16 @@ const updateActions = (
   return actions;
 };
 
-const writeBusinessUnit = (
+const writeAddressOwner = (
   apiRoot: ByProjectKeyRequestBuilder,
-  principal: CustomerCommercePrincipal,
-  businessUnit: BusinessUnit,
+  principal: AuthenticatedCommercePrincipal,
+  businessUnit: AddressOwner,
   input: SaveAddressBookEntryInput
 ) =>
   Effect.tryPromise({
     catch: (cause) => new CommercetoolsAddressBookWriteFailure(cause),
     try: async () => {
-      const response = await businessUnitRequest(apiRoot, principal)
+      const response = await addressOwnerRequest(apiRoot, principal)
         .post({
           body: {
             actions: updateActions(input),
@@ -313,7 +316,7 @@ const writeBusinessUnit = (
   });
 
 const entryFromSuccessfulWrite = (
-  businessUnit: BusinessUnit,
+  businessUnit: AddressOwner,
   reference: AddressBookReference
 ) => {
   const saved = findAddress(businessUnit, reference);
@@ -331,8 +334,8 @@ const entryFromSuccessfulWrite = (
 
 const saveAbsentEntry = (
   apiRoot: ByProjectKeyRequestBuilder,
-  principal: CustomerCommercePrincipal,
-  businessUnit: BusinessUnit,
+  principal: AuthenticatedCommercePrincipal,
+  businessUnit: AddressOwner,
   input: SaveAddressBookEntryInput,
   retriesRemaining: number
 ): Effect.Effect<
@@ -343,7 +346,7 @@ const saveAbsentEntry = (
 > =>
   Effect.gen(function* () {
     const writeResult = yield* Effect.result(
-      writeBusinessUnit(apiRoot, principal, businessUnit, input)
+      writeAddressOwner(apiRoot, principal, businessUnit, input)
     );
 
     if (writeResult._tag === "Success") {
@@ -365,7 +368,7 @@ const saveAbsentEntry = (
       );
     }
 
-    const reconciled = yield* readBusinessUnit(apiRoot, principal, "save").pipe(
+    const reconciled = yield* readAddressOwner(apiRoot, principal, "save").pipe(
       Effect.mapError((reconciliationFailure) =>
         writeOutcomeUnknown(input.reference, reconciliationFailure)
       )
@@ -402,17 +405,20 @@ const addressBookImplementationLayer = Layer.effect(
   AddressBook,
   Effect.gen(function* () {
     const commerceContext = yield* CommerceContext;
+    const authenticatedPrincipal = CommerceContext.customerPrincipal().pipe(
+      Effect.provideService(CommerceContext, commerceContext)
+    );
     const { apiRoot } = yield* CommercetoolsRestClient;
 
     return AddressBook.of({
       get: Effect.fn("CommercetoolsAddressBook.get")(function* (reference) {
-        const principal = yield* commerceContext.customerPrincipal();
-        const businessUnit = yield* readBusinessUnit(apiRoot, principal, "get");
+        const principal = yield* authenticatedPrincipal;
+        const businessUnit = yield* readAddressOwner(apiRoot, principal, "get");
         return yield* getEntry(businessUnit, reference, "get");
       }),
       list: Effect.fn("CommercetoolsAddressBook.list")(function* () {
-        const principal = yield* commerceContext.customerPrincipal();
-        const businessUnit = yield* readBusinessUnit(
+        const principal = yield* authenticatedPrincipal;
+        const businessUnit = yield* readAddressOwner(
           apiRoot,
           principal,
           "list"
@@ -420,8 +426,8 @@ const addressBookImplementationLayer = Layer.effect(
         return yield* listEntries(businessUnit, "list");
       }),
       save: Effect.fn("CommercetoolsAddressBook.save")(function* (input) {
-        const principal = yield* commerceContext.customerPrincipal();
-        const current = yield* readBusinessUnit(apiRoot, principal, "save");
+        const principal = yield* authenticatedPrincipal;
+        const current = yield* readAddressOwner(apiRoot, principal, "save");
         const existing = findAddress(current, input.reference);
 
         if (existing) {

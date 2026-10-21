@@ -17,7 +17,7 @@ const CUSTOM_FIELD_OUTPUT_DIRECTORY = fileURLToPath(
   new URL("../../custom-fields/generated", import.meta.url)
 );
 const CORE_PRODUCT_ATTRIBUTE_OUTPUT_DIRECTORY = fileURLToPath(
-  new URL("../../../commerce/product/generated", import.meta.url)
+  new URL("../../../commerce-core/product/generated", import.meta.url)
 );
 
 export const createTypesCommand = () => {

@@ -4,6 +4,7 @@ import type {
   AccessTokenVerificationFailure,
   VerifiedAccessToken,
 } from "@repo/auth/access-token";
+import { CheckoutSession } from "@repo/commerce-checkout/checkout-session";
 import {
   makeCheckoutAuthenticationUnavailable,
   makeCheckoutUnauthenticated,
@@ -15,40 +16,40 @@ import {
   projectSaveCheckoutDeliveryDetailsFailure,
   projectSaveCheckoutPaymentOptionsFailure,
   projectSaveCheckoutShippingOptionsFailure,
-} from "@repo/commerce/checkout/public-errors";
-import { CartId } from "@repo/commerce/domain/cart";
-import { currentCartOperationFailure } from "@repo/commerce/domain/cart-errors";
-import {
-  AnonymousCommerceContextRequest,
-  AuthUserId,
-  CustomerCommerceContextRequest,
-} from "@repo/commerce/domain/commerce-request-context";
+} from "@repo/commerce-checkout/checkout/public-errors";
 import {
   CheckoutHttpApi,
   CheckoutSchemaErrorMiddleware,
   CheckoutSessionMiddleware,
-} from "@repo/commerce/http/checkout-api";
-import { checkoutApiErrorMessage } from "@repo/commerce/http/checkout-api-messages";
+} from "@repo/commerce-checkout/http/checkout-api";
+import { checkoutApiErrorMessage } from "@repo/commerce-checkout/http/checkout-api-messages";
 import {
   toCheckoutApiSnapshot,
   toCheckoutApiPaymentOptionsSnapshot,
   toCheckoutApiState,
-} from "@repo/commerce/http/checkout-api-state";
-import { CommerceRequestHeaders } from "@repo/commerce/http/commerce-request";
+} from "@repo/commerce-checkout/http/checkout-api-state";
+import type {
+  CommerceApplication,
+  CommerceRequestProvisionError,
+  CommerceStableServices,
+} from "@repo/commerce-checkout/runtime";
+import { CartId } from "@repo/commerce-core/domain/cart";
+import { currentCartOperationFailure } from "@repo/commerce-core/domain/cart-errors";
+import {
+  AnonymousCommerceContextRequest,
+  AuthUserId,
+  CustomerCommerceContextRequest,
+  B2CPurchasingContextRequest,
+} from "@repo/commerce-core/domain/commerce-request-context";
+import { CommerceRequestHeaders } from "@repo/commerce-core/http/commerce-request";
 import {
   ANONYMOUS_CART_COOKIE_NAME,
   encodeAnonymousCartCookie,
   getAnonymousCartIdFromCookieValue,
   makeAnonymousCartCookie,
-} from "@repo/commerce/lib/cart/utils/anonymous-cart-cookies";
-import { CheckoutSession } from "@repo/commerce/lib/checkout/checkout-session";
-import type { CommerceRequestInput } from "@repo/commerce/runtime/commerce-request";
-import type {
-  CommerceApplication,
-  CommerceRequestProvisionError,
-  CommerceStableServices,
-} from "@repo/commerce/runtime/make-commerce-app";
-import { resolveStore } from "@repo/commerce/store";
+} from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import type { CommerceRequestInput } from "@repo/commerce-core/runtime/commerce-request";
+import { resolveStore } from "@repo/commerce-core/store";
 import {
   ErrorIssue,
   makeInputInvalid,
@@ -130,9 +131,17 @@ const getCheckoutRequestHeadersFromRequest = Effect.gen(
       return yield* Effect.fail(toCheckoutBadRequest());
     }
 
+    const purchasingContext = getHeader(
+      request.headers,
+      "x-context-purchasing-context"
+    );
+    if (purchasingContext === "personal" && businessUnitId !== undefined) {
+      return yield* Effect.fail(toCheckoutBadRequest(locale));
+    }
     return yield* Schema.decodeUnknownEffect(CommerceRequestHeaders)({
       "x-context-business-unit-id": businessUnitId,
       "x-context-locale": locale,
+      "x-context-purchasing-context": purchasingContext,
     }).pipe(Effect.mapError((cause) => toCheckoutBadRequest(locale, cause)));
   }
 );
@@ -235,11 +244,14 @@ const makeHttpCommerceRequest = (
 
     if (authUserId !== null) {
       return {
-        context: new CustomerCommerceContextRequest({
-          authUserId,
-          businessUnitId: headers["x-context-business-unit-id"],
-          store,
-        }),
+        context:
+          headers["x-context-purchasing-context"] === "personal"
+            ? new B2CPurchasingContextRequest({ authUserId, store })
+            : new CustomerCommerceContextRequest({
+                authUserId,
+                businessUnitId: headers["x-context-business-unit-id"],
+                store,
+              }),
         currentCartCookie: {
           clear: () => Effect.void,
           set: () => Effect.void,

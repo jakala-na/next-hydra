@@ -1,4 +1,4 @@
-import { CategoryId } from "@repo/commerce/product";
+import { CategoryId } from "@repo/commerce-core/product";
 import { Option, Schema } from "effect";
 
 /** Contentstack custom field containing Commerce category references. */

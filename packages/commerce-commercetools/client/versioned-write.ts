@@ -1,4 +1,4 @@
-import type { ProviderFailureReason } from "@repo/commerce/domain/provider-failure";
+import type { ProviderFailureReason } from "@repo/commerce-core/domain/provider-failure";
 import { hasTransientTransportCode } from "@repo/errors/transport";
 import { Effect, Option, Schema } from "effect";
 

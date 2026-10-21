@@ -1,7 +1,7 @@
-import type { CommerceCustomerId } from "@repo/commerce/domain/commerce-account";
-import type { CurrencyCode } from "@repo/commerce/domain/money";
-import type { CategoryId, ProductSlug } from "@repo/commerce/product";
-import type { CommerceLocale, StoreKey } from "@repo/commerce/store";
+import type { CommerceCustomerId } from "@repo/commerce-core/domain/commerce-account";
+import type { CurrencyCode } from "@repo/commerce-core/domain/money";
+import type { CategoryId, ProductSlug } from "@repo/commerce-core/product";
+import type { CommerceLocale, StoreKey } from "@repo/commerce-core/store";
 import { Context, Effect, Layer, Schema } from "effect";
 
 export class CommercetoolsProductRequestFailure extends Schema.TaggedError<CommercetoolsProductRequestFailure>()(

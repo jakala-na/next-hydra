@@ -1,11 +1,11 @@
-import { log } from "@repo/observability/log";
 import {
   AuthUserId,
   Email,
   InvitationId,
   PersonName,
-} from "@repo/registration/domain/identity";
-import type { InvitationLifecycleEvent } from "@repo/registration/domain/invitations";
+} from "@repo/company-registration/domain/identity";
+import type { InvitationLifecycleEvent } from "@repo/company-registration/domain/invitations";
+import { log } from "@repo/observability/log";
 import { WorkOS } from "@workos-inc/node";
 import { DateTime } from "effect";
 

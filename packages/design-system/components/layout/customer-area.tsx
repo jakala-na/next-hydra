@@ -14,7 +14,7 @@ export interface CustomerAreaNavigationItem {
 export interface CustomerAreaProps {
   readonly children: ReactNode;
   readonly className?: string;
-  readonly companyLabel: string;
+  readonly accountLabel: string;
   readonly description: string;
   readonly navigation: readonly CustomerAreaNavigationItem[];
   readonly title: string;
@@ -23,7 +23,7 @@ export interface CustomerAreaProps {
 export const CustomerArea = ({
   children,
   className,
-  companyLabel,
+  accountLabel,
   description,
   navigation,
   title,
@@ -32,7 +32,7 @@ export const CustomerArea = ({
     className={cn("mx-auto w-full max-w-6xl px-4 py-8 sm:py-12", className)}
   >
     <header className="mb-8 grid gap-2">
-      <p className="font-medium text-primary text-sm">{companyLabel}</p>
+      <p className="font-medium text-primary text-sm">{accountLabel}</p>
       <h1 className="font-semibold text-3xl tracking-tight">{title}</h1>
       <p className="max-w-2xl text-muted-foreground">{description}</p>
     </header>

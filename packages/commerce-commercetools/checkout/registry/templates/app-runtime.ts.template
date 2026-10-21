@@ -1,0 +1,56 @@
+{{imports}}
+import "server-only";
+import { authSessionAdapterLayer } from "@repo/auth/server";
+import { b2cPurchasingContextLayer } from "@repo/commerce-b2c/commerce-context";
+import { checkoutCartsLayer } from "@repo/commerce-provider/cart";
+import { checkoutClientLive } from "@repo/commerce-provider/checkout/client";
+import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
+import {
+  addressBookLayer,
+  commercetoolsClientsLayer,
+  commerceAccountsLayer,
+  customerProfilesLayer,
+  productDiscoveryLayer,
+} from "@repo/commerce-provider/provider";
+import { sentryEffectTelemetryLayer } from "@repo/observability/effect";
+import { Effect, Layer, ManagedRuntime } from "effect";
+import type { CommerceContextRequest } from "@repo/commerce-core/domain/commerce-request-context";
+import type { CommerceRequestInput } from "@repo/commerce-core/runtime/commerce-request";
+
+import { currentAuthLayer } from "./current-auth";
+import { nextRequestApiLayer } from "./next-request";
+import { nextServerLayer } from "./next-server";
+
+const commerce = makeCommerceBaseApp({
+  cartPoliciesLayer: CartPolicies.layer,
+  cartsLayer: Layer.orDie(checkoutCartsLayer.pipe(Layer.provide(commercetoolsClientsLayer))),
+  commerceAccountsLayer: Layer.orDie(commerceAccountsLayer),
+  commerceContextLayer: b2cPurchasingContextLayer,
+  productDiscoveryLayer: Layer.orDie(productDiscoveryLayer),
+});
+
+const requestLayer = (request: CommerceRequestInput) => Layer.merge(
+  commerce.requestLayer(request),
+  Layer.orDie(addressBookLayer).pipe(Layer.provideMerge(commerce.contextLayer(request.context)))
+);
+
+export const CommerceApp = {
+  ...commerce,
+  requestLayer,
+  provideAddressBook: (request: CommerceContextRequest) => Effect.provide(
+    Layer.orDie(addressBookLayer).pipe(Layer.provideMerge(commerce.contextLayer(request)))
+  ),
+};
+
+export const appLayer = Layer.mergeAll(
+  commerce.layer,
+  Layer.orDie(checkoutClientLive),
+  Layer.orDie(customerProfilesLayer),
+  authSessionAdapterLayer,
+  currentAuthLayer,
+  nextRequestApiLayer,
+  nextServerLayer,
+  sentryEffectTelemetryLayer
+);
+export const AppRuntime = ManagedRuntime.make(appLayer);

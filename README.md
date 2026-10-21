@@ -26,7 +26,9 @@ Business domains are packages that model core product capabilities and workflows
 - `@repo/cms`: the stable CMS dependency name selected by the consuming app.
 - `@repo/cms-contentstack`: Contentstack GraphQL client, content block rendering, draft mode routes, and live preview wiring.
 - `@repo/cms-drupal`: Drupal OAuth, authenticated GraphQL transport, schema generation, and draft preview integration scaffold.
-- `@repo/commerce`: provider-neutral commerce domain models and service contracts.
+- `@repo/commerce-core`: provider-neutral schemas and capabilities, shared catalog/cart UI, shopping programs and Next.js bindings.
+- `@repo/commerce-b2b` and `@repo/commerce-b2c`: optional company and personal buying contexts.
+- `@repo/commerce-checkout`: complete application-managed checkout.
 - `@repo/commerce-provider`: the selected Commerce implementation used by applications.
 - `@repo/auth`: the selected Auth implementation used by applications.
 - `@repo/auth-workos`: WorkOS auth routes, provider, middleware proxy, and server helpers.

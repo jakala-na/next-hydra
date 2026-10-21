@@ -1,15 +1,16 @@
+/* oxlint-disable unicorn/no-array-method-this-argument -- Effect.forEach takes an iterable and callback; these are not Array thisArg calls. */
 import type {
   ByProjectKeyRequestBuilder,
   CartUpdateAction,
 } from "@commercetools/platform-sdk";
-import type { AddressBookReference } from "@repo/commerce/domain/address-book";
+import type { AddressBookReference } from "@repo/commerce-core/domain/address-book";
 import {
   CartId,
   LineItemId,
   ProductId,
   Sku,
   VariantId,
-} from "@repo/commerce/domain/cart";
+} from "@repo/commerce-core/domain/cart";
 import {
   CartAccessDenied,
   CartLineItemNotFound,
@@ -20,37 +21,43 @@ import {
   CartShippingSelectionUnavailable,
   CartWriteConflict,
   CartWriteOutcomeUnknown,
-} from "@repo/commerce/domain/cart-errors";
-import type { CartOperation } from "@repo/commerce/domain/cart-errors";
+} from "@repo/commerce-core/domain/cart-errors";
+import type { CartOperation } from "@repo/commerce-core/domain/cart-errors";
 import {
   CartLineItemSummaryAttribute,
   CartSnapshot,
   ProductTypeKey as CartProductTypeKey,
-} from "@repo/commerce/domain/cart-snapshot";
-import type { CartTarget } from "@repo/commerce/domain/cart-snapshot";
+} from "@repo/commerce-core/domain/cart-snapshot";
+import type { CartTarget } from "@repo/commerce-core/domain/cart-snapshot";
 import {
   ShippingAddress,
   StorefrontAnonymousCheckoutScope,
   StorefrontCustomerCheckoutScope,
-} from "@repo/commerce/domain/checkout";
+  StorefrontB2CCheckoutScope,
+} from "@repo/commerce-core/domain/checkout";
 import type {
   CheckoutDeliveryDetails,
   CheckoutDetails,
-} from "@repo/commerce/domain/checkout";
-import { CommerceBusinessUnitId } from "@repo/commerce/domain/commerce-account";
+} from "@repo/commerce-core/domain/checkout";
+import {
+  CommerceCustomerId,
+  CommerceBusinessUnitId,
+} from "@repo/commerce-core/domain/commerce-account";
 import type {
   DeliveryPlanQuoteReference,
   DeliveryPlanReference,
   SelectedDeliveryGroup,
   SelectedDeliveryPlan,
-} from "@repo/commerce/domain/delivery-plan";
-import { CurrencyCode } from "@repo/commerce/domain/money";
-import { Carts } from "@repo/commerce/services/carts";
+} from "@repo/commerce-core/domain/delivery-plan";
+import { CurrencyCode } from "@repo/commerce-core/domain/money";
+import { Carts } from "@repo/commerce-core/services/carts";
 import type {
   AddCartItem,
   ClearCartPaymentOptions,
   CreateAnonymousCart,
   CreateBusinessUnitCart,
+  CreateCustomerCart,
+  FindActiveCartsForCustomer,
   FindActiveCartsForBusinessUnit,
   FindCartById,
   RemoveCartLineItem,
@@ -59,8 +66,8 @@ import type {
   SaveCartPaymentOptions,
   SaveCartShippingOptions,
   SetCartLineItemQuantity,
-} from "@repo/commerce/services/carts";
-import { StoreKey } from "@repo/commerce/store";
+} from "@repo/commerce-core/services/carts";
+import { StoreKey } from "@repo/commerce-core/store";
 import type { Locale } from "@repo/i18n/types";
 import {
   cardPreparationReferenceFor,
@@ -128,6 +135,7 @@ import {
   CartDistributionChannelQuery,
   GetActiveCartForBusinessUnitAsAssociateQuery,
   GetCartByIdQuery,
+  GetActiveCartsForCustomerQuery,
 } from "./graphql/queries";
 import {
   buildSavePaymentOptionsActions,
@@ -179,6 +187,7 @@ type CartProductAttributeDefinition = {
 };
 
 type CartSnapshotCandidate = {
+  readonly customerId?: CommerceCustomerId;
   readonly buyingContext?: {
     readonly businessUnitId: CommerceBusinessUnitId;
   };
@@ -321,7 +330,7 @@ const failedShippingWrite = (
 };
 
 const failedCreate = (
-  operation: "createAnonymous" | "createForBusinessUnit",
+  operation: "createAnonymous" | "createForBusinessUnit" | "createForCustomer",
   cause: unknown
 ): Effect.Effect<never, CartAccessDenied | CartWriteOutcomeUnknown> => {
   const providerCause = commercetoolsFailureCause(cause);
@@ -867,23 +876,29 @@ const toCommercetoolsCart = (
     );
     const payments: CommercetoolsPayment[] = (
       parsedData.paymentInfo?.payments ?? []
-    ).map((payment) => ({
-      amountPlanned: {
-        centAmount: payment.amountPlanned.centAmount,
-        currencyCode: decodeCurrencyCode(payment.amountPlanned.currencyCode),
-      },
-      custom:
-        payment.custom === null
-          ? null
-          : {
-              customFieldsRaw: payment.custom.customFieldsRaw,
-              type: payment.custom.type,
-            },
-      id: payment.id,
-      interfaceId: payment.interfaceId,
-      key: payment.key,
-      paymentMethodInfo: payment.paymentMethodInfo,
-    }));
+    )
+      .filter((payment) =>
+        parsedData.paymentInfo?.paymentRefs.some(
+          (reference) => reference.id === payment.id
+        )
+      )
+      .map((payment) => ({
+        amountPlanned: {
+          centAmount: payment.amountPlanned.centAmount,
+          currencyCode: decodeCurrencyCode(payment.amountPlanned.currencyCode),
+        },
+        custom:
+          payment.custom === null
+            ? null
+            : {
+                customFieldsRaw: payment.custom.customFieldsRaw,
+                type: payment.custom.type,
+              },
+        id: payment.id,
+        interfaceId: payment.interfaceId,
+        key: payment.key,
+        paymentMethodInfo: payment.paymentMethodInfo,
+      }));
     const preparedPayment =
       payments.length === 1 && payments[0] !== undefined
         ? Option.getOrUndefined(
@@ -911,6 +926,7 @@ const toCommercetoolsCart = (
       ...parsedData,
       billingAddress,
       checkoutDetails: checkoutDetailsWithShipping,
+      customerId: parsedData.customerId ?? undefined,
       itemShippingAddresses,
       lineItems,
       paymentIds:
@@ -985,6 +1001,9 @@ export const toCart = (
     totalLineItemQuantity: cart.totalLineItemQuantity,
     totalPrice: cart.totalPrice,
   };
+  if (cart.customerId !== undefined) {
+    value.customerId = CommerceCustomerId.make(cart.customerId);
+  }
   if (cart.businessUnitId !== undefined) {
     value.buyingContext = { businessUnitId: cart.businessUnitId };
   }
@@ -1001,20 +1020,30 @@ export const toCart = (
 // Cart ownership
 // ---------------------------------------------------------------------------
 
-const targetScope = (target: CartTarget) =>
-  target._tag === "AnonymousCartTarget"
-    ? new StorefrontAnonymousCheckoutScope({
-        anonymousCartId: target.id,
-        channel: "storefrontAnonymous",
-        locale: target.store.locale,
-      })
-    : new StorefrontCustomerCheckoutScope({
-        businessUnitId: target.businessUnitId,
-        businessUnitKey: target.businessUnitKey,
-        channel: "storefrontCustomer",
-        customerId: target.customerId,
-        locale: target.store.locale,
-      });
+const targetScope = (target: CartTarget) => {
+  if (target._tag === "AnonymousCartTarget") {
+    return new StorefrontAnonymousCheckoutScope({
+      anonymousCartId: target.id,
+      channel: "storefrontAnonymous",
+      locale: target.store.locale,
+    });
+  }
+  if (target._tag === "CustomerCartTarget") {
+    return new StorefrontB2CCheckoutScope({
+      channel: "storefrontPersonal",
+      customerId: target.customerId,
+      locale: target.store.locale,
+      storeKey: target.store.storeKey,
+    });
+  }
+  return new StorefrontCustomerCheckoutScope({
+    businessUnitId: target.businessUnitId,
+    businessUnitKey: target.businessUnitKey,
+    channel: "storefrontCustomer",
+    customerId: target.customerId,
+    locale: target.store.locale,
+  });
+};
 
 const targetOwnsCart = (target: CartTarget, cart: CommercetoolsCart) => {
   if (
@@ -1024,34 +1053,22 @@ const targetOwnsCart = (target: CartTarget, cart: CommercetoolsCart) => {
     return false;
   }
 
-  return target._tag === "AnonymousCartTarget"
-    ? cart.businessUnitId === undefined && cart.customerId === undefined
-    : cart.businessUnitId === target.businessUnitId &&
-        (cart.customerId === undefined ||
-          cart.customerId === target.customerId);
+  if (target._tag === "AnonymousCartTarget") {
+    return cart.businessUnitId === undefined && cart.customerId === undefined;
+  }
+  if (target._tag === "CustomerCartTarget") {
+    return (
+      cart.businessUnitId === undefined && cart.customerId === target.customerId
+    );
+  }
+  return (
+    cart.businessUnitId === target.businessUnitId &&
+    (cart.customerId === undefined || cart.customerId === target.customerId)
+  );
 };
 
 const activeCartForStorePredicate = (storeKey: string) =>
   `cartState="Active" and store(key=${JSON.stringify(storeKey)})`;
-
-const canRepresentCheckoutCart = (cart: CommercetoolsCart) => {
-  if (cart.shippingMode !== "Multiple") {
-    return false;
-  }
-
-  const paymentIds = cart.paymentIds ?? [];
-  const payments = cart.payments ?? [];
-  if (paymentIds.length === 0) {
-    return payments.length === 0;
-  }
-
-  return (
-    paymentIds.length === 1 &&
-    payments.length === 1 &&
-    paymentIds[0] === payments[0]?.id &&
-    cart.checkoutDetails?.preparedPayment?.paymentReference === paymentIds[0]
-  );
-};
 
 // ---------------------------------------------------------------------------
 // Provider write plumbing
@@ -1164,419 +1181,596 @@ const executeCartUpdate = async (
 // Layer
 // ---------------------------------------------------------------------------
 
-export const cartsLayer = Layer.effect(
-  Carts,
-  Effect.gen(function* () {
-    const client: GraphqlClient = yield* CommercetoolsGraphQLClient;
-    const { apiRoot } = yield* CommercetoolsRestClient;
+const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
+  Layer.effect(
+    Carts,
+    Effect.gen(function* () {
+      const client: GraphqlClient = yield* CommercetoolsGraphQLClient;
+      const { apiRoot } = yield* CommercetoolsRestClient;
 
-    const readRequest = <A>(
-      operation: CartOperation,
-      request: () => PromiseLike<A>
-    ): Effect.Effect<A, CartProviderFailure> =>
-      Effect.tryPromise({
-        catch: (cause) => providerFailure(operation, cause, "unavailable"),
-        try: async () => await request(),
+      const readRequest = <A>(
+        operation: CartOperation,
+        request: () => PromiseLike<A>
+      ): Effect.Effect<A, CartProviderFailure> =>
+        Effect.tryPromise({
+          catch: (cause) => providerFailure(operation, cause, "unavailable"),
+          try: async () => await request(),
+        });
+
+      const readCart = Effect.fn("Carts.readCart")(function* (
+        cartId: CartId,
+        locale: Locale,
+        operation: CartOperation
+      ) {
+        const result = yield* readRequest(operation, () =>
+          client.query(GetCartByIdQuery, { id: String(cartId), locale })
+        );
+
+        if (result.error !== undefined) {
+          return yield* failedRead(operation, cartId, result.error);
+        }
+
+        if (result.data === undefined) {
+          return yield* dieOnContractViolation(
+            "Commercetools returned no data while finding a Cart"
+          );
+        }
+
+        if (result.data.cart === null) {
+          return yield* new CartNotFound({ cartId, operation });
+        }
+
+        const cart = yield* decodeCommercetoolsCart(
+          result.data.cart,
+          locale,
+          operation
+        );
+
+        return cart;
       });
 
-    const readCart = Effect.fn("Carts.readCart")(function* (
-      cartId: CartId,
-      locale: Locale,
-      operation: CartOperation
-    ) {
-      const result = yield* readRequest(operation, () =>
-        client.query(GetCartByIdQuery, { id: String(cartId), locale })
-      );
+      const loadTargetCart = Effect.fn("Carts.loadTargetCart")(function* (
+        target: CartTarget,
+        operation: CartOperation
+      ) {
+        const cart = yield* readCart(target.id, target.store.locale, operation);
 
-      if (result.error !== undefined) {
-        return yield* failedRead(operation, cartId, result.error);
-      }
+        if (!targetOwnsCart(target, cart)) {
+          return yield* accessDenied(operation, target.id);
+        }
 
-      if (result.data === undefined) {
-        return yield* dieOnContractViolation(
-          "Commercetools returned no data while finding a Cart"
-        );
-      }
+        return cart;
+      });
 
-      if (result.data.cart === null) {
-        return yield* new CartNotFound({ cartId, operation });
-      }
-
-      const cart = yield* decodeCommercetoolsCart(
-        result.data.cart,
-        locale,
-        operation
-      );
-      if (!canRepresentCheckoutCart(cart)) {
-        return yield* new CartNotFound({ cartId, operation });
-      }
-
-      return cart;
-    });
-
-    const loadTargetCart = Effect.fn("Carts.loadTargetCart")(function* (
-      target: CartTarget,
-      operation: CartOperation
-    ) {
-      const cart = yield* readCart(target.id, target.store.locale, operation);
-
-      if (!targetOwnsCart(target, cart)) {
-        return yield* accessDenied(operation, target.id);
-      }
-
-      return cart;
-    });
-
-    const standardCartWrite = {
-      anonymous: {
-        message: "Failed to update Cart",
-        operation: "cart.update",
-      },
-      associate: {
-        message: "Failed to update Cart as associate",
-        operation: "cart.updateAsAssociate",
-      },
-    } as const;
-    const shippingCartWrite = {
-      anonymous: {
-        message: "Failed to save Shipping Options",
-        operation: "cart.saveShippingOptions",
-      },
-      associate: {
-        message: "Failed to save Shipping Options as associate",
-        operation: "cart.saveShippingOptionsAsAssociate",
-      },
-    } as const;
-
-    const writeTargetCart = <Failure>({
-      actions,
-      profile,
-      projectFailure,
-      retryConcurrentModification,
-      target,
-      version,
-    }: {
-      readonly actions: CartUpdateAction[];
-      readonly profile: {
-        readonly associate: {
-          readonly message: string;
-          readonly operation: string;
-        };
-        readonly anonymous: {
-          readonly message: string;
-          readonly operation: string;
-        };
-      };
-      readonly projectFailure: (
-        cause: unknown
-      ) => Effect.Effect<never, Failure>;
-      readonly retryConcurrentModification: boolean;
-      readonly target: CartTarget;
-      readonly version: number;
-    }): Effect.Effect<void, Failure> =>
-      retryVersionedWrite({
-        attempt: (current) => {
-          const scope = targetScope(current.target);
-          const write =
-            scope.channel === "storefrontCustomer"
-              ? profile.associate
-              : profile.anonymous;
-          return commercetoolsRequest(write.message, async () => {
-            if (scope.channel === "storefrontCustomer") {
-              return await executeCartUpdateAsAssociate(apiRoot, {
-                actions: current.actions,
-                cartId: String(current.target.id),
-                scope,
-                version: current.version,
-              });
-            }
-            return await executeCartUpdate(apiRoot, {
-              actions: current.actions,
-              cartId: String(current.target.id),
-              version: current.version,
-            });
-          }).pipe(Effect.asVoid);
+      const standardCartWrite = {
+        anonymous: {
+          message: "Failed to update Cart",
+          operation: "cart.update",
         },
-        input: { actions, target, version },
-        operation:
-          targetScope(target).channel === "storefrontCustomer"
-            ? profile.associate.operation
-            : profile.anonymous.operation,
-        resolveConflict: (conflict, current) =>
-          Effect.succeed(
-            retryConcurrentModification &&
-              canRetryCartUpdateWithCurrentVersion(current.actions)
-              ? new RetryVersionedWrite({
-                  ...current,
-                  version: conflict.currentVersion,
-                })
-              : new PreserveVersionedWriteConflict()
-          ),
-      }).pipe(Effect.catch(projectFailure));
+        associate: {
+          message: "Failed to update Cart as associate",
+          operation: "cart.updateAsAssociate",
+        },
+      } as const;
+      const shippingCartWrite = {
+        anonymous: {
+          message: "Failed to save Shipping Options",
+          operation: "cart.saveShippingOptions",
+        },
+        associate: {
+          message: "Failed to save Shipping Options as associate",
+          operation: "cart.saveShippingOptionsAsAssociate",
+        },
+      } as const;
 
-    const updateTargetCartAndReload = Effect.fn(
-      "Carts.updateTargetCartAndReload"
-    )(function* (
-      operation: CartOperation,
-      target: CartTarget,
-      actions: CartUpdateAction[],
-      version: number
-    ) {
-      yield* writeTargetCart({
+      const writeTargetCart = <Failure>({
         actions,
-        profile: standardCartWrite,
-        projectFailure: (cause) => failedWrite(operation, target.id, cause),
-        retryConcurrentModification: false,
+        profile,
+        projectFailure,
+        retryConcurrentModification,
         target,
         version,
-      });
-      return yield* loadTargetCart(target, operation);
-    });
+      }: {
+        readonly actions: CartUpdateAction[];
+        readonly profile: {
+          readonly associate: {
+            readonly message: string;
+            readonly operation: string;
+          };
+          readonly anonymous: {
+            readonly message: string;
+            readonly operation: string;
+          };
+        };
+        readonly projectFailure: (
+          cause: unknown
+        ) => Effect.Effect<never, Failure>;
+        readonly retryConcurrentModification: boolean;
+        readonly target: CartTarget;
+        readonly version: number;
+      }): Effect.Effect<void, Failure> =>
+        retryVersionedWrite({
+          attempt: (current) => {
+            const scope = targetScope(current.target);
+            const write =
+              scope.channel === "storefrontCustomer"
+                ? profile.associate
+                : profile.anonymous;
+            return commercetoolsRequest(write.message, async () => {
+              if (scope.channel === "storefrontCustomer") {
+                return await executeCartUpdateAsAssociate(apiRoot, {
+                  actions: current.actions,
+                  cartId: String(current.target.id),
+                  scope,
+                  version: current.version,
+                });
+              }
+              return await executeCartUpdate(apiRoot, {
+                actions: current.actions,
+                cartId: String(current.target.id),
+                version: current.version,
+              });
+            }).pipe(Effect.asVoid);
+          },
+          input: { actions, target, version },
+          operation:
+            targetScope(target).channel === "storefrontCustomer"
+              ? profile.associate.operation
+              : profile.anonymous.operation,
+          resolveConflict: (conflict, current) =>
+            Effect.succeed(
+              retryConcurrentModification &&
+                canRetryCartUpdateWithCurrentVersion(current.actions)
+                ? new RetryVersionedWrite({
+                    ...current,
+                    version: conflict.currentVersion,
+                  })
+                : new PreserveVersionedWriteConflict()
+            ),
+        }).pipe(Effect.catch(projectFailure));
 
-    const findById = Effect.fn("Carts.findById")(function* (
-      input: FindCartById
-    ) {
-      const found = yield* readCart(
-        input.id,
-        input.store.locale,
-        "findById"
-      ).pipe(
-        Effect.map(Option.some),
-        Effect.catchTag("CartNotFound", () =>
-          Effect.succeed(Option.none<CommercetoolsCart>())
-        )
-      );
-
-      if (Option.isNone(found)) {
-        return Option.none<CartSnapshot>();
-      }
-
-      const cart = found.value;
-
-      if (
-        cart.cartState !== "Active" ||
-        cart.store?.key !== input.store.storeKey ||
-        cart.businessUnitId !== undefined ||
-        cart.customerId !== undefined
+      const updateTargetCartAndReload = Effect.fn(
+        "Carts.updateTargetCartAndReload"
+      )(function* (
+        operation: CartOperation,
+        target: CartTarget,
+        actions: CartUpdateAction[],
+        version: number
       ) {
-        return yield* accessDenied("findById", input.id);
-      }
+        yield* writeTargetCart({
+          actions,
+          profile: standardCartWrite,
+          projectFailure: (cause) => failedWrite(operation, target.id, cause),
+          retryConcurrentModification: false,
+          target,
+          version,
+        });
+        return yield* loadTargetCart(target, operation);
+      });
 
-      return Option.some(yield* toCart(cart, "findById"));
-    });
-
-    const findActiveForBusinessUnit = Effect.fn(
-      "Carts.findActiveForBusinessUnit"
-    )(function* (input: FindActiveCartsForBusinessUnit) {
-      const operation: CartOperation = "findActiveForBusinessUnit";
-      const result = yield* readRequest(operation, () =>
-        client.query(GetActiveCartForBusinessUnitAsAssociateQuery, {
-          associateId: input.customerId,
-          businessUnitKey: input.businessUnitKey,
-          locale: input.store.locale,
-          where: activeCartForStorePredicate(input.store.storeKey),
-        })
-      );
-
-      if (result.error !== undefined) {
-        return yield* failedRead(operation, undefined, result.error);
-      }
-
-      if (result.data === undefined) {
-        return yield* dieOnContractViolation(
-          "Commercetools returned no data while finding active Carts"
+      const findById = Effect.fn("Carts.findById")(function* (
+        input: FindCartById
+      ) {
+        const found = yield* readCart(
+          input.id,
+          input.store.locale,
+          "findById"
+        ).pipe(
+          Effect.map(Option.some),
+          Effect.catchTag("CartNotFound", () =>
+            Effect.succeed(Option.none<CommercetoolsCart>())
+          )
         );
-      }
 
-      const carts = yield* Effect.forEach(
-        // oxlint-disable-next-line unicorn/no-array-method-this-argument -- This is Effect.forEach's iterable argument, not Array#forEach's thisArg.
-        result.data.asAssociate.carts.results,
-        (cart) => decodeCommercetoolsCart(cart, input.store.locale, operation)
+        if (Option.isNone(found)) {
+          return Option.none<CartSnapshot>();
+        }
+
+        const cart = found.value;
+
+        if (
+          cart.store?.key !== input.store.storeKey ||
+          cart.businessUnitId !== undefined ||
+          cart.customerId !== undefined
+        ) {
+          return yield* accessDenied("findById", input.id);
+        }
+
+        // An owned completed cart is no longer a current cart. CurrentCart clears
+        // its cookie and creates a fresh cart on the next mutation.
+        if (cart.cartState !== "Active") {
+          return Option.none<CartSnapshot>();
+        }
+
+        return Option.some(yield* toCart(cart, "findById"));
+      });
+
+      const findActiveForCustomer = Effect.fn("Carts.findActiveForCustomer")(
+        function* (input: FindActiveCartsForCustomer) {
+          const operation = "findActiveForCustomer" as const;
+          const result = yield* readRequest(operation, () =>
+            client.query(GetActiveCartsForCustomerQuery, {
+              locale: input.store.locale,
+              where: `${activeCartForStorePredicate(input.store.storeKey)} and customerId=${JSON.stringify(input.customerId)} and businessUnit is not defined`,
+            })
+          );
+          if (result.error !== undefined) {
+            return yield* failedRead(operation, undefined, result.error);
+          }
+          if (result.data === undefined) {
+            return yield* dieOnContractViolation(
+              "Commercetools returned no data while finding personal Carts"
+            );
+          }
+          // oxlint-disable-next-line unicorn/no-array-method-this-argument -- This is Effect.forEach's iterable argument, not Array#forEach's thisArg.
+          const carts = yield* Effect.forEach(
+            result.data.carts.results,
+            (cart) =>
+              decodeCommercetoolsCart(cart, input.store.locale, operation)
+          );
+          return yield* Effect.forEach(
+            carts,
+            (
+              cart
+            ): Effect.Effect<
+              CartSnapshot,
+              CartAccessDenied | CartProviderFailure
+            > => {
+              const target: CartTarget = {
+                _tag: "CustomerCartTarget",
+                customerId: input.customerId,
+                id: CartId.make(cart.id),
+                store: input.store,
+              };
+              return targetOwnsCart(target, cart)
+                ? toCart(cart, operation)
+                : accessDenied(operation, target.id);
+            }
+          );
+        }
       );
-      return yield* Effect.forEach(
-        carts.filter(canRepresentCheckoutCart),
-        (cart) => toCart(cart, operation)
-      );
-    });
 
-    const createAnonymous = Effect.fn("Carts.createAnonymous")(function* (
-      input: CreateAnonymousCart
-    ) {
-      const operation = "createAnonymous" as const;
-      const result = yield* Effect.tryPromise({
-        catch: (cause) => cause,
-        try: async () =>
-          await client.mutation(CreateCartMutation, {
-            currency: input.store.currency,
-            locale: input.store.locale,
-            storeKey: input.store.storeKey,
-          }),
-      }).pipe(Effect.catch((error) => failedCreate(operation, error)));
-
-      if (result.error !== undefined) {
-        return yield* failedMutation(operation, undefined, result.error);
-      }
-
-      if (!result.data?.createCart) {
-        return yield* missingCartData(operation);
-      }
-
-      const cart = yield* decodeCommercetoolsCart(
-        result.data.createCart,
-        input.store.locale,
-        operation
-      );
-      return yield* toCart(cart, operation);
-    });
-
-    const createForBusinessUnit = Effect.fn("Carts.createForBusinessUnit")(
-      function* (input: CreateBusinessUnitCart) {
-        const operation = "createForBusinessUnit" as const;
+      const createForCustomer = Effect.fn("Carts.createForCustomer")(function* (
+        input: CreateCustomerCart
+      ) {
+        const operation = "createForCustomer" as const;
         const response = yield* commercetoolsRequest(
-          "Failed to create Cart as associate",
+          "Failed to create personal Cart",
           async () =>
             await apiRoot
-              .asAssociate()
-              .withAssociateIdValue({ associateId: String(input.customerId) })
-              .inBusinessUnitKeyWithBusinessUnitKeyValue({
-                businessUnitKey: String(input.businessUnitKey),
-              })
               .carts()
               .post({
                 body: {
                   currency: input.store.currency,
                   customerId: String(input.customerId),
-                  shippingMode: "Multiple",
+                  shippingMode,
                   store: { key: String(input.store.storeKey), typeId: "store" },
                 },
               })
               .execute()
         ).pipe(Effect.catch((error) => failedCreate(operation, error)));
-
-        const cartId = CartId.make(response.body.id);
         const cart = yield* readCart(
-          cartId,
+          CartId.make(response.body.id),
           input.store.locale,
           operation
         ).pipe(
           Effect.catch(() =>
-            Effect.fail(writeOutcomeUnknown(operation, cartId))
+            Effect.fail(
+              writeOutcomeUnknown(operation, CartId.make(response.body.id))
+            )
           )
         );
-
+        const target: CartTarget = {
+          _tag: "CustomerCartTarget",
+          customerId: input.customerId,
+          id: CartId.make(cart.id),
+          store: input.store,
+        };
+        if (!targetOwnsCart(target, cart)) {
+          return yield* accessDenied(operation, target.id);
+        }
         return yield* toCart(cart, operation);
-      }
-    );
+      });
 
-    const addItem = Effect.fn("Carts.addItem")(function* (input: AddCartItem) {
-      const operation: CartOperation = "addItem";
-      const variantId = Number(input.variantId);
+      const findActiveForBusinessUnit = Effect.fn(
+        "Carts.findActiveForBusinessUnit"
+      )(function* (input: FindActiveCartsForBusinessUnit) {
+        const operation: CartOperation = "findActiveForBusinessUnit";
+        const result = yield* readRequest(operation, () =>
+          client.query(GetActiveCartForBusinessUnitAsAssociateQuery, {
+            associateId: input.customerId,
+            businessUnitKey: input.businessUnitKey,
+            locale: input.store.locale,
+            where: activeCartForStorePredicate(input.store.storeKey),
+          })
+        );
 
-      if (!Number.isSafeInteger(variantId) || variantId <= 0) {
-        return yield* new CartMerchandiseUnavailable({
-          productId: input.productId,
-          variantId: input.variantId,
-        });
-      }
+        if (result.error !== undefined) {
+          return yield* failedRead(operation, undefined, result.error);
+        }
 
-      const cart = yield* loadTargetCart(input.target, operation);
+        if (result.data === undefined) {
+          return yield* dieOnContractViolation(
+            "Commercetools returned no data while finding active Carts"
+          );
+        }
 
-      const store = yield* readRequest(operation, () =>
-        client.query(CartDistributionChannelQuery, {
-          storeKey: input.target.store.storeKey,
-        })
+        const carts = yield* Effect.forEach(
+          // oxlint-disable-next-line unicorn/no-array-method-this-argument -- This is Effect.forEach's iterable argument, not Array#forEach's thisArg.
+          result.data.asAssociate.carts.results,
+          (cart) => decodeCommercetoolsCart(cart, input.store.locale, operation)
+        );
+        return yield* Effect.forEach(carts, (cart) => toCart(cart, operation));
+      });
+
+      const createAnonymous = Effect.fn("Carts.createAnonymous")(function* (
+        input: CreateAnonymousCart
+      ) {
+        const operation = "createAnonymous" as const;
+        const result = yield* Effect.tryPromise({
+          catch: (cause) => cause,
+          try: async () =>
+            await client.mutation(CreateCartMutation, {
+              currency: input.store.currency,
+              locale: input.store.locale,
+              shippingMode,
+              storeKey: input.store.storeKey,
+            }),
+        }).pipe(Effect.catch((error) => failedCreate(operation, error)));
+
+        if (result.error !== undefined) {
+          return yield* failedMutation(operation, undefined, result.error);
+        }
+
+        if (!result.data?.createCart) {
+          return yield* missingCartData(operation);
+        }
+
+        const cart = yield* decodeCommercetoolsCart(
+          result.data.createCart,
+          input.store.locale,
+          operation
+        );
+        return yield* toCart(cart, operation);
+      });
+
+      const createForBusinessUnit = Effect.fn("Carts.createForBusinessUnit")(
+        function* (input: CreateBusinessUnitCart) {
+          const operation = "createForBusinessUnit" as const;
+          const response = yield* commercetoolsRequest(
+            "Failed to create Cart as associate",
+            async () =>
+              await apiRoot
+                .asAssociate()
+                .withAssociateIdValue({ associateId: String(input.customerId) })
+                .inBusinessUnitKeyWithBusinessUnitKeyValue({
+                  businessUnitKey: String(input.businessUnitKey),
+                })
+                .carts()
+                .post({
+                  body: {
+                    currency: input.store.currency,
+                    customerId: String(input.customerId),
+                    shippingMode,
+                    store: {
+                      key: String(input.store.storeKey),
+                      typeId: "store",
+                    },
+                  },
+                })
+                .execute()
+          ).pipe(Effect.catch((error) => failedCreate(operation, error)));
+
+          const cartId = CartId.make(response.body.id);
+          const cart = yield* readCart(
+            cartId,
+            input.store.locale,
+            operation
+          ).pipe(
+            Effect.catch(() =>
+              Effect.fail(writeOutcomeUnknown(operation, cartId))
+            )
+          );
+
+          return yield* toCart(cart, operation);
+        }
       );
 
-      if (store.error !== undefined) {
-        return yield* failedRead(operation, input.target.id, store.error);
-      }
+      const addItem = Effect.fn("Carts.addItem")(function* (
+        input: AddCartItem
+      ) {
+        const operation: CartOperation = "addItem";
+        const variantId = Number(input.variantId);
 
-      const distributionChannelKey =
-        store.data?.store?.distributionChannels[0]?.key;
-
-      if (distributionChannelKey === undefined) {
-        return yield* dieOnContractViolation(
-          `Commercetools Store ${String(input.target.store.storeKey)} has no distribution channel`
-        );
-      }
-
-      const clearActions = [
-        ...clearSelectedDeliveryPlanActions(cart),
-        ...clearSelectedPaymentActions(cart),
-      ];
-      if (clearActions.length > 0) {
-        const actions: CartUpdateAction[] = [
-          ...clearActions,
-          {
-            action: "addLineItem",
-            distributionChannel: {
-              key: distributionChannelKey,
-              typeId: "channel",
-            },
-            productId: String(input.productId),
-            quantity: input.quantity,
-            variantId,
-          },
-        ];
-        const refreshed = yield* updateTargetCartAndReload(
-          operation,
-          input.target,
-          actions,
-          cart.version
-        );
-        return yield* toCart(refreshed, operation);
-      }
-
-      const result = yield* executeVersionedGraphqlWrite({
-        execute: (current) => client.mutation(AddItemToCartMutation, current),
-        input: {
-          distributionChannelKey,
-          id: cart.id,
-          locale: input.target.store.locale,
-          productId: String(input.productId),
-          quantity: input.quantity,
-          variantId,
-          version: cart.version,
-        },
-        operation: "cart.addLineItem",
-        resolveConflict: (conflict, current) =>
-          retryWithProviderVersion(conflict.currentVersion, current),
-      }).pipe(
-        Effect.catch((error) => failedWrite(operation, input.target.id, error))
-      );
-
-      if (result.error !== undefined) {
-        if (
-          hasCommercetoolsErrorCode(
-            result.error,
-            "InvalidInput",
-            "MatchingPriceNotFound"
-          )
-        ) {
+        if (!Number.isSafeInteger(variantId) || variantId <= 0) {
           return yield* new CartMerchandiseUnavailable({
             productId: input.productId,
             variantId: input.variantId,
           });
         }
 
-        return yield* failedMutation(operation, input.target.id, result.error);
-      }
+        const cart = yield* loadTargetCart(input.target, operation);
 
-      if (!result.data?.updateCart) {
-        return yield* missingCartData(operation, input.target.id);
-      }
+        const store = yield* readRequest(operation, () =>
+          client.query(CartDistributionChannelQuery, {
+            storeKey: input.target.store.storeKey,
+          })
+        );
 
-      const updatedCart = yield* decodeCommercetoolsCart(
-        result.data.updateCart,
-        input.target.store.locale,
-        operation
+        if (store.error !== undefined) {
+          return yield* failedRead(operation, input.target.id, store.error);
+        }
+
+        const distributionChannelKey =
+          store.data?.store?.distributionChannels[0]?.key;
+
+        if (distributionChannelKey === undefined) {
+          return yield* dieOnContractViolation(
+            `Commercetools Store ${String(input.target.store.storeKey)} has no distribution channel`
+          );
+        }
+
+        const clearActions = [
+          ...clearSelectedDeliveryPlanActions(cart),
+          ...clearSelectedPaymentActions(cart),
+        ];
+        if (clearActions.length > 0) {
+          const actions: CartUpdateAction[] = [
+            ...clearActions,
+            {
+              action: "addLineItem",
+              distributionChannel: {
+                key: distributionChannelKey,
+                typeId: "channel",
+              },
+              productId: String(input.productId),
+              quantity: input.quantity,
+              variantId,
+            },
+          ];
+          const refreshed = yield* updateTargetCartAndReload(
+            operation,
+            input.target,
+            actions,
+            cart.version
+          );
+          return yield* toCart(refreshed, operation);
+        }
+
+        const result = yield* executeVersionedGraphqlWrite({
+          execute: (current) => client.mutation(AddItemToCartMutation, current),
+          input: {
+            distributionChannelKey,
+            id: cart.id,
+            locale: input.target.store.locale,
+            productId: String(input.productId),
+            quantity: input.quantity,
+            variantId,
+            version: cart.version,
+          },
+          operation: "cart.addLineItem",
+          resolveConflict: (conflict, current) =>
+            retryWithProviderVersion(conflict.currentVersion, current),
+        }).pipe(
+          Effect.catch((error) =>
+            failedWrite(operation, input.target.id, error)
+          )
+        );
+
+        if (result.error !== undefined) {
+          if (
+            hasCommercetoolsErrorCode(
+              result.error,
+              "InvalidInput",
+              "MatchingPriceNotFound"
+            )
+          ) {
+            return yield* new CartMerchandiseUnavailable({
+              productId: input.productId,
+              variantId: input.variantId,
+            });
+          }
+
+          return yield* failedMutation(
+            operation,
+            input.target.id,
+            result.error
+          );
+        }
+
+        if (!result.data?.updateCart) {
+          return yield* missingCartData(operation, input.target.id);
+        }
+
+        const updatedCart = yield* decodeCommercetoolsCart(
+          result.data.updateCart,
+          input.target.store.locale,
+          operation
+        );
+        return yield* toCart(updatedCart, operation);
+      });
+
+      const setLineItemQuantity = Effect.fn("Carts.setLineItemQuantity")(
+        function* (input: SetCartLineItemQuantity) {
+          const operation: CartOperation = "setLineItemQuantity";
+          const cart = yield* loadTargetCart(input.target, operation);
+
+          if (
+            !cart.lineItems.some((lineItem) => lineItem.id === input.lineItemId)
+          ) {
+            return yield* new CartLineItemNotFound({
+              cartId: input.target.id,
+              lineItemId: input.lineItemId,
+              operation,
+            });
+          }
+
+          const clearActions = [
+            ...clearSelectedDeliveryPlanActions(cart),
+            ...clearSelectedPaymentActions(cart),
+          ];
+          if (clearActions.length > 0) {
+            const actions: CartUpdateAction[] = [
+              ...clearActions,
+              {
+                action: "changeLineItemQuantity",
+                lineItemId: String(input.lineItemId),
+                quantity: input.quantity,
+              },
+            ];
+            const refreshed = yield* updateTargetCartAndReload(
+              operation,
+              input.target,
+              actions,
+              cart.version
+            );
+            return yield* toCart(refreshed, operation);
+          }
+
+          const result = yield* executeVersionedGraphqlWrite({
+            execute: (current) =>
+              client.mutation(ChangeItemsQuantityMutation, current),
+            input: {
+              id: cart.id,
+              lineItemId: String(input.lineItemId),
+              locale: input.target.store.locale,
+              quantity: input.quantity,
+              version: cart.version,
+            },
+            operation: "cart.changeLineItemQuantity",
+            resolveConflict: (conflict, current) =>
+              retryWithProviderVersion(conflict.currentVersion, current),
+          }).pipe(
+            Effect.catch((error) =>
+              failedWrite(operation, input.target.id, error)
+            )
+          );
+
+          if (result.error !== undefined) {
+            return yield* failedMutation(
+              operation,
+              input.target.id,
+              result.error
+            );
+          }
+
+          if (!result.data?.updateCart) {
+            return yield* missingCartData(operation, input.target.id);
+          }
+
+          const updatedCart = yield* decodeCommercetoolsCart(
+            result.data.updateCart,
+            input.target.store.locale,
+            operation
+          );
+          return yield* toCart(updatedCart, operation);
+        }
       );
-      return yield* toCart(updatedCart, operation);
-    });
 
-    const setLineItemQuantity = Effect.fn("Carts.setLineItemQuantity")(
-      function* (input: SetCartLineItemQuantity) {
-        const operation: CartOperation = "setLineItemQuantity";
+      const removeLineItem = Effect.fn("Carts.removeLineItem")(function* (
+        input: RemoveCartLineItem
+      ) {
+        const operation: CartOperation = "removeLineItem";
         const cart = yield* loadTargetCart(input.target, operation);
 
         if (
@@ -1597,9 +1791,8 @@ export const cartsLayer = Layer.effect(
           const actions: CartUpdateAction[] = [
             ...clearActions,
             {
-              action: "changeLineItemQuantity",
+              action: "removeLineItem",
               lineItemId: String(input.lineItemId),
-              quantity: input.quantity,
             },
           ];
           const refreshed = yield* updateTargetCartAndReload(
@@ -1613,15 +1806,14 @@ export const cartsLayer = Layer.effect(
 
         const result = yield* executeVersionedGraphqlWrite({
           execute: (current) =>
-            client.mutation(ChangeItemsQuantityMutation, current),
+            client.mutation(RemoveItemFromCartMutation, current),
           input: {
             id: cart.id,
             lineItemId: String(input.lineItemId),
             locale: input.target.store.locale,
-            quantity: input.quantity,
             version: cart.version,
           },
-          operation: "cart.changeLineItemQuantity",
+          operation: "cart.removeLineItem",
           resolveConflict: (conflict, current) =>
             retryWithProviderVersion(conflict.currentVersion, current),
         }).pipe(
@@ -1648,246 +1840,68 @@ export const cartsLayer = Layer.effect(
           operation
         );
         return yield* toCart(updatedCart, operation);
-      }
-    );
+      });
 
-    const removeLineItem = Effect.fn("Carts.removeLineItem")(function* (
-      input: RemoveCartLineItem
-    ) {
-      const operation: CartOperation = "removeLineItem";
-      const cart = yield* loadTargetCart(input.target, operation);
+      const writeCheckoutContact = (
+        cart: CommercetoolsCart,
+        input: SaveCartContact,
+        retryConcurrentModification: boolean
+      ) =>
+        Effect.gen(function* () {
+          const operation: CartOperation = "saveContact";
+          const scope = targetScope(input.target);
+          const customFieldsUpdate = buildSaveCheckoutContactUpdate(
+            cart,
+            input.contact
+          );
 
-      if (
-        !cart.lineItems.some((lineItem) => lineItem.id === input.lineItemId)
-      ) {
-        return yield* new CartLineItemNotFound({
-          cartId: input.target.id,
-          lineItemId: input.lineItemId,
-          operation,
-        });
-      }
+          if (scope.channel === "storefrontCustomer") {
+            const customFieldActions =
+              yield* customFieldsUpdate.toRestUpdateActions();
+            const restActions: CartUpdateAction[] = [
+              {
+                action: "setCustomerEmail",
+                email: input.contact.buyerContact.email,
+              },
+              ...customFieldActions,
+            ];
 
-      const clearActions = [
-        ...clearSelectedDeliveryPlanActions(cart),
-        ...clearSelectedPaymentActions(cart),
-      ];
-      if (clearActions.length > 0) {
-        const actions: CartUpdateAction[] = [
-          ...clearActions,
-          {
-            action: "removeLineItem",
-            lineItemId: String(input.lineItemId),
-          },
-        ];
-        const refreshed = yield* updateTargetCartAndReload(
-          operation,
-          input.target,
-          actions,
-          cart.version
-        );
-        return yield* toCart(refreshed, operation);
-      }
+            return yield* writeTargetCart({
+              actions: restActions,
+              profile: standardCartWrite,
+              projectFailure: (cause) =>
+                failedWrite(operation, input.target.id, cause),
+              retryConcurrentModification,
+              target: input.target,
+              version: cart.version,
+            });
+          }
 
-      const result = yield* executeVersionedGraphqlWrite({
-        execute: (current) =>
-          client.mutation(RemoveItemFromCartMutation, current),
-        input: {
-          id: cart.id,
-          lineItemId: String(input.lineItemId),
-          locale: input.target.store.locale,
-          version: cart.version,
-        },
-        operation: "cart.removeLineItem",
-        resolveConflict: (conflict, current) =>
-          retryWithProviderVersion(conflict.currentVersion, current),
-      }).pipe(
-        Effect.catch((error) => failedWrite(operation, input.target.id, error))
-      );
-
-      if (result.error !== undefined) {
-        return yield* failedMutation(operation, input.target.id, result.error);
-      }
-
-      if (!result.data?.updateCart) {
-        return yield* missingCartData(operation, input.target.id);
-      }
-
-      const updatedCart = yield* decodeCommercetoolsCart(
-        result.data.updateCart,
-        input.target.store.locale,
-        operation
-      );
-      return yield* toCart(updatedCart, operation);
-    });
-
-    const writeCheckoutContact = (
-      cart: CommercetoolsCart,
-      input: SaveCartContact,
-      retryConcurrentModification: boolean
-    ) =>
-      Effect.gen(function* () {
-        const operation: CartOperation = "saveContact";
-        const scope = targetScope(input.target);
-        const customFieldsUpdate = buildSaveCheckoutContactUpdate(
-          cart,
-          input.contact
-        );
-
-        if (scope.channel === "storefrontCustomer") {
           const customFieldActions =
-            yield* customFieldsUpdate.toRestUpdateActions();
-          const restActions: CartUpdateAction[] = [
+            yield* customFieldsUpdate.toGraphqlUpdateActions();
+          const actions = [
             {
-              action: "setCustomerEmail",
-              email: input.contact.buyerContact.email,
+              setCustomerEmail: {
+                email: input.contact.buyerContact.email,
+              },
             },
             ...customFieldActions,
           ];
-
-          return yield* writeTargetCart({
-            actions: restActions,
-            profile: standardCartWrite,
-            projectFailure: (cause) =>
-              failedWrite(operation, input.target.id, cause),
-            retryConcurrentModification,
-            target: input.target,
-            version: cart.version,
-          });
-        }
-
-        const customFieldActions =
-          yield* customFieldsUpdate.toGraphqlUpdateActions();
-        const actions = [
-          {
-            setCustomerEmail: {
-              email: input.contact.buyerContact.email,
-            },
-          },
-          ...customFieldActions,
-        ];
-        const result = yield* executeVersionedGraphqlWrite({
-          execute: (current) =>
-            client.mutation(SaveCheckoutContactMutation, current),
-          input: {
-            actions,
-            id: cart.id,
-            locale: input.target.store.locale,
-            version: cart.version,
-          },
-          operation: "checkout.contact.save",
-          resolveConflict: (conflict, current) =>
-            retryConcurrentModification &&
-            cart.custom?.type?.key === ORDER_CUSTOM_TYPE_KEY
-              ? retryWithProviderVersion(conflict.currentVersion, current)
-              : Effect.succeed(new PreserveVersionedWriteConflict()),
-        }).pipe(
-          Effect.catch((error) =>
-            failedWrite(operation, input.target.id, error)
-          )
-        );
-
-        if (result.error !== undefined) {
-          return yield* failedMutation(
-            operation,
-            input.target.id,
-            result.error
-          );
-        }
-
-        if (!result.data?.updateCart) {
-          return yield* missingCartData(operation, input.target.id);
-        }
-      });
-
-    const saveContact = Effect.fn("Carts.saveContact")(function* (
-      input: SaveCartContact
-    ) {
-      const operation: CartOperation = "saveContact";
-      let cart = yield* loadTargetCart(input.target, operation);
-
-      if (hasPersistedCheckoutContact(cart, input.contact)) {
-        return yield* toCart(cart, operation);
-      }
-
-      let result = yield* Effect.result(
-        writeCheckoutContact(cart, input, true)
-      );
-
-      if (
-        result._tag === "Failure" &&
-        result.failure._tag === "CartWriteConflict"
-      ) {
-        // A Cart that already carries the Order custom type cannot resolve the
-        // conflict by re-reading: the competing write owns the same field.
-        if (cart.custom?.type?.key === ORDER_CUSTOM_TYPE_KEY) {
-          return yield* new CartWriteConflict({
-            cartId: input.target.id,
-            operation,
-          });
-        }
-
-        cart = yield* loadTargetCart(input.target, operation);
-
-        if (hasPersistedCheckoutContact(cart, input.contact)) {
-          return yield* toCart(cart, operation);
-        }
-
-        result = yield* Effect.result(writeCheckoutContact(cart, input, false));
-      }
-
-      if (result._tag === "Failure") {
-        return yield* result.failure;
-      }
-
-      const refreshed = yield* loadTargetCart(input.target, operation);
-      return yield* toCart(refreshed, operation);
-    });
-
-    const saveDeliveryDetails = Effect.fn("Carts.saveDeliveryDetails")(
-      function* (input: SaveCartDeliveryDetails) {
-        const operation: CartOperation = "saveDeliveryDetails";
-        const cart = yield* loadTargetCart(input.target, operation);
-        const scope = targetScope(input.target);
-        const clearActions = [
-          ...clearSelectedDeliveryPlanActions(cart),
-          ...clearSelectedPaymentActions(cart),
-        ];
-        const customFieldsUpdate = buildSaveCheckoutDeliveryDetailsUpdate(
-          cart,
-          input.deliveryDetails
-        );
-
-        const useRestUpdate =
-          scope.channel === "storefrontCustomer" || clearActions.length > 0;
-        if (useRestUpdate) {
-          const customFieldActions =
-            yield* customFieldsUpdate.toRestUpdateActions();
-          yield* writeTargetCart({
-            actions: [...clearActions, ...customFieldActions],
-            profile: standardCartWrite,
-            projectFailure: (cause) =>
-              failedWrite(operation, input.target.id, cause),
-            retryConcurrentModification:
-              scope.channel === "storefrontCustomer" &&
-              clearActions.length === 0,
-            target: input.target,
-            version: cart.version,
-          });
-        } else {
-          const customFieldActions =
-            yield* customFieldsUpdate.toGraphqlUpdateActions();
           const result = yield* executeVersionedGraphqlWrite({
             execute: (current) =>
-              client.mutation(SaveCheckoutDeliveryDetailsMutation, current),
+              client.mutation(SaveCheckoutContactMutation, current),
             input: {
-              actions: customFieldActions,
+              actions,
               id: cart.id,
               locale: input.target.store.locale,
               version: cart.version,
             },
-            operation: "checkout.deliveryDetails.save",
+            operation: "checkout.contact.save",
             resolveConflict: (conflict, current) =>
-              retryWithProviderVersion(conflict.currentVersion, current),
+              retryConcurrentModification &&
+              cart.custom?.type?.key === ORDER_CUSTOM_TYPE_KEY
+                ? retryWithProviderVersion(conflict.currentVersion, current)
+                : Effect.succeed(new PreserveVersionedWriteConflict()),
           }).pipe(
             Effect.catch((error) =>
               failedWrite(operation, input.target.id, error)
@@ -1905,77 +1919,169 @@ export const cartsLayer = Layer.effect(
           if (!result.data?.updateCart) {
             return yield* missingCartData(operation, input.target.id);
           }
+        });
+
+      const saveContact = Effect.fn("Carts.saveContact")(function* (
+        input: SaveCartContact
+      ) {
+        const operation: CartOperation = "saveContact";
+        let cart = yield* loadTargetCart(input.target, operation);
+
+        if (hasPersistedCheckoutContact(cart, input.contact)) {
+          return yield* toCart(cart, operation);
+        }
+
+        let result = yield* Effect.result(
+          writeCheckoutContact(cart, input, true)
+        );
+
+        if (
+          result._tag === "Failure" &&
+          result.failure._tag === "CartWriteConflict"
+        ) {
+          // A Cart that already carries the Order custom type cannot resolve the
+          // conflict by re-reading: the competing write owns the same field.
+          if (cart.custom?.type?.key === ORDER_CUSTOM_TYPE_KEY) {
+            return yield* new CartWriteConflict({
+              cartId: input.target.id,
+              operation,
+            });
+          }
+
+          cart = yield* loadTargetCart(input.target, operation);
+
+          if (hasPersistedCheckoutContact(cart, input.contact)) {
+            return yield* toCart(cart, operation);
+          }
+
+          result = yield* Effect.result(
+            writeCheckoutContact(cart, input, false)
+          );
+        }
+
+        if (result._tag === "Failure") {
+          return yield* result.failure;
         }
 
         const refreshed = yield* loadTargetCart(input.target, operation);
         return yield* toCart(refreshed, operation);
-      }
-    );
-
-    const saveShippingOptions = Effect.fn("Carts.saveShippingOptions")(
-      function* (input: SaveCartShippingOptions) {
-        const operation: CartOperation = "saveShippingOptions";
-        const cart = yield* loadTargetCart(input.target, operation);
-
-        const actions = [
-          ...clearSelectedPaymentActions(cart),
-          ...buildSaveShippingOptionsActions(cart, input.selectedDeliveryPlan),
-        ];
-        yield* writeTargetCart({
-          actions,
-          profile: shippingCartWrite,
-          projectFailure: (cause) =>
-            failedShippingWrite(input.target.id, cause),
-          retryConcurrentModification: false,
-          target: input.target,
-          version: cart.version,
-        });
-
-        return yield* loadTargetCart(input.target, operation).pipe(
-          Effect.flatMap((refreshed) => toCart(refreshed, operation)),
-          Effect.mapError(
-            () =>
-              new CartShippingOptionsRefreshRequired({
-                cartId: input.target.id,
-                operation,
-              })
-          )
-        );
-      }
-    );
-
-    const savePaymentOptions = Effect.fn("Carts.savePaymentOptions")(function* (
-      input: SaveCartPaymentOptions
-    ) {
-      const operation: CartOperation = "savePaymentOptions";
-      const cart = yield* loadTargetCart(input.target, operation);
-      const actions = buildSavePaymentOptionsActions(
-        cart,
-        input.preparedPayment
-      );
-
-      yield* writeTargetCart({
-        actions: [...actions],
-        profile: standardCartWrite,
-        projectFailure: (cause) =>
-          failedWrite(operation, input.target.id, cause),
-        retryConcurrentModification: false,
-        target: input.target,
-        version: cart.version,
       });
 
-      const refreshed = yield* loadTargetCart(input.target, operation);
-      return yield* toCart(refreshed, operation);
-    });
+      const saveDeliveryDetails = Effect.fn("Carts.saveDeliveryDetails")(
+        function* (input: SaveCartDeliveryDetails) {
+          const operation: CartOperation = "saveDeliveryDetails";
+          const cart = yield* loadTargetCart(input.target, operation);
+          const scope = targetScope(input.target);
+          const clearActions = [
+            ...clearSelectedDeliveryPlanActions(cart),
+            ...clearSelectedPaymentActions(cart),
+          ];
+          const customFieldsUpdate = buildSaveCheckoutDeliveryDetailsUpdate(
+            cart,
+            input.deliveryDetails
+          );
 
-    const clearPaymentOptions = Effect.fn("Carts.clearPaymentOptions")(
-      function* (input: ClearCartPaymentOptions) {
-        const operation: CartOperation = "clearPaymentOptions";
-        const cart = yield* loadTargetCart(input.target, operation);
-        const actions = clearSelectedPaymentActions(cart);
-        if (actions.length > 0) {
+          const useRestUpdate =
+            scope.channel === "storefrontCustomer" || clearActions.length > 0;
+          if (useRestUpdate) {
+            const customFieldActions =
+              yield* customFieldsUpdate.toRestUpdateActions();
+            yield* writeTargetCart({
+              actions: [...clearActions, ...customFieldActions],
+              profile: standardCartWrite,
+              projectFailure: (cause) =>
+                failedWrite(operation, input.target.id, cause),
+              retryConcurrentModification:
+                scope.channel === "storefrontCustomer" &&
+                clearActions.length === 0,
+              target: input.target,
+              version: cart.version,
+            });
+          } else {
+            const customFieldActions =
+              yield* customFieldsUpdate.toGraphqlUpdateActions();
+            const result = yield* executeVersionedGraphqlWrite({
+              execute: (current) =>
+                client.mutation(SaveCheckoutDeliveryDetailsMutation, current),
+              input: {
+                actions: customFieldActions,
+                id: cart.id,
+                locale: input.target.store.locale,
+                version: cart.version,
+              },
+              operation: "checkout.deliveryDetails.save",
+              resolveConflict: (conflict, current) =>
+                retryWithProviderVersion(conflict.currentVersion, current),
+            }).pipe(
+              Effect.catch((error) =>
+                failedWrite(operation, input.target.id, error)
+              )
+            );
+
+            if (result.error !== undefined) {
+              return yield* failedMutation(
+                operation,
+                input.target.id,
+                result.error
+              );
+            }
+
+            if (!result.data?.updateCart) {
+              return yield* missingCartData(operation, input.target.id);
+            }
+          }
+
+          const refreshed = yield* loadTargetCart(input.target, operation);
+          return yield* toCart(refreshed, operation);
+        }
+      );
+
+      const saveShippingOptions = Effect.fn("Carts.saveShippingOptions")(
+        function* (input: SaveCartShippingOptions) {
+          const operation: CartOperation = "saveShippingOptions";
+          const cart = yield* loadTargetCart(input.target, operation);
+
+          const actions = [
+            ...clearSelectedPaymentActions(cart),
+            ...buildSaveShippingOptionsActions(
+              cart,
+              input.selectedDeliveryPlan
+            ),
+          ];
           yield* writeTargetCart({
             actions,
+            profile: shippingCartWrite,
+            projectFailure: (cause) =>
+              failedShippingWrite(input.target.id, cause),
+            retryConcurrentModification: false,
+            target: input.target,
+            version: cart.version,
+          });
+
+          return yield* loadTargetCart(input.target, operation).pipe(
+            Effect.flatMap((refreshed) => toCart(refreshed, operation)),
+            Effect.mapError(
+              () =>
+                new CartShippingOptionsRefreshRequired({
+                  cartId: input.target.id,
+                  operation,
+                })
+            )
+          );
+        }
+      );
+
+      const savePaymentOptions = Effect.fn("Carts.savePaymentOptions")(
+        function* (input: SaveCartPaymentOptions) {
+          const operation: CartOperation = "savePaymentOptions";
+          const cart = yield* loadTargetCart(input.target, operation);
+          const actions = buildSavePaymentOptionsActions(
+            cart,
+            input.preparedPayment
+          );
+
+          yield* writeTargetCart({
+            actions: [...actions],
             profile: standardCartWrite,
             projectFailure: (cause) =>
               failedWrite(operation, input.target.id, cause),
@@ -1983,25 +2089,52 @@ export const cartsLayer = Layer.effect(
             target: input.target,
             version: cart.version,
           });
-        }
-        const refreshed = yield* loadTargetCart(input.target, operation);
-        return yield* toCart(refreshed, operation);
-      }
-    );
 
-    return Carts.of({
-      addItem,
-      clearPaymentOptions,
-      createAnonymous,
-      createForBusinessUnit,
-      findActiveForBusinessUnit,
-      findById,
-      removeLineItem,
-      saveContact,
-      saveDeliveryDetails,
-      savePaymentOptions,
-      saveShippingOptions,
-      setLineItemQuantity,
-    });
-  })
-);
+          const refreshed = yield* loadTargetCart(input.target, operation);
+          return yield* toCart(refreshed, operation);
+        }
+      );
+
+      const clearPaymentOptions = Effect.fn("Carts.clearPaymentOptions")(
+        function* (input: ClearCartPaymentOptions) {
+          const operation: CartOperation = "clearPaymentOptions";
+          const cart = yield* loadTargetCart(input.target, operation);
+          const actions = clearSelectedPaymentActions(cart);
+          if (actions.length > 0) {
+            yield* writeTargetCart({
+              actions,
+              profile: standardCartWrite,
+              projectFailure: (cause) =>
+                failedWrite(operation, input.target.id, cause),
+              retryConcurrentModification: false,
+              target: input.target,
+              version: cart.version,
+            });
+          }
+          const refreshed = yield* loadTargetCart(input.target, operation);
+          return yield* toCart(refreshed, operation);
+        }
+      );
+
+      return Carts.of({
+        addItem,
+        clearPaymentOptions,
+        createAnonymous,
+        createForBusinessUnit,
+        createForCustomer,
+        findActiveForBusinessUnit,
+        findActiveForCustomer,
+        findById,
+        removeLineItem,
+        saveContact,
+        saveDeliveryDetails,
+        savePaymentOptions,
+        saveShippingOptions,
+        setLineItemQuantity,
+      });
+    })
+  );
+
+/** Provider configuration selected by the application checkout recipe. */
+export const cartsLayer = cartsLayerFor("Multiple");
+export const checkoutCartsLayer = cartsLayerFor("Single");
