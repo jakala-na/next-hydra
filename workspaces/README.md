@@ -5,7 +5,7 @@ The architecture and its ownership boundaries are recorded in [ADR-0010: Compose
 These named definitions, their `.gitignore` files, optional READMEs and app-local Vercel settings are source-controlled. Their materialized apps, packages, dependencies, local state and credentials are not. The same folders serve development and deployment. For local development after cloning, install the composition tooling, then initialize one workspace or all four:
 
 ```sh
-pnpm --filter 'next-hydra...' --filter 'create-next-hydra...' install --frozen-lockfile
+node scripts/install-composition-tooling.ts
 pnpm --filter create-next-hydra compose cms-contentstack --copy-env
 pnpm --filter create-next-hydra compose --all --copy-env
 pnpm --dir workspaces/cms-contentstack dev
@@ -15,10 +15,10 @@ The same command updates an existing workspace. All application files are physic
 
 | Name | Selection | Web hostname |
 | --- | --- | --- |
-| cms-contentstack | Contentstack | web.cms-contentstack.localhost |
+| cms-contentstack | Contentstack, navigation search | web.cms-contentstack.localhost |
 | cms-drupal | Drupal | web.cms-drupal.localhost |
-| storefront-contentstack | Contentstack, WorkOS, commercetools, navigation search | web.storefront-contentstack.localhost |
-| storefront-drupal | Drupal, WorkOS, commercetools, navigation search | web.storefront-drupal.localhost |
+| storefront-contentstack | Contentstack, WorkOS, commercetools, Algolia search | web.storefront-contentstack.localhost |
+| storefront-drupal | Drupal, WorkOS, commercetools, Algolia search | web.storefront-drupal.localhost |
 
 These four demonstrations explicitly set `"demo": { "architecture": true }` in their definitions to retain architecture overlays, including in production builds. Omit that setting (or set it to `false`) for clean named output. Customer creation always produces clean source: composition removes the demo JSX, imports, toolbar, stylesheet and package dependency. No runtime environment switch or customer-side preprocessing is required. See the [annotation contract](../packages/demo-architecture/README.md) when editing demo boundaries.
 
@@ -26,7 +26,9 @@ The folder name determines the stable Portless name for each installed Next app:
 
 Do **not** commit generated `package.json` files to customize these names. Composition names apps that explicitly declare Portless configuration and includes the source checkout's pinned Portless dependency. It preserves package-owned build, test, typecheck, start and development commands; external apps without Portless configuration keep their scripts unchanged. Copied customer output also keeps Portless, using the sanitized customer project name for its hosts. The four definitions need no host or port settings. Names must be DNS labels (1–63 lowercase letters, numbers and hyphens; no leading/trailing hyphen). Optional `development.port` fixes the internal web port, with API/admin on the next two ports; normally Portless allocates these automatically. `pnpm run dev:app` in an app bypasses Portless when troubleshooting.
 
-The existing Portless environment adapter derives sibling app URLs and local auth callbacks from the actual `PORTLESS_URL`, preserving worktree prefixes, scheme and proxy port. It changes the process environment, not copied credential files. `PORTLESS_AUTO_ENV=0` keeps explicit URLs for mixed local/remote development. Remote authentication callback allowlists still need configuration; copying credentials does not update provider dashboards. Portless may require a one-time local proxy/certificate setup before the first dev run. Drupal's backend remains governed by its own DDEV configuration, not these Next-app hostnames.
+The existing Portless environment adapter derives sibling app URLs and local auth callbacks from the actual `PORTLESS_URL`, preserving worktree prefixes, scheme and proxy port. It changes the process environment, not copied credential files. `PORTLESS_AUTO_ENV=0` keeps explicit URLs for mixed local/remote development. Remote authentication callback allowlists still need configuration; copying credentials does not update provider dashboards. Portless may require a one-time local proxy/certificate setup before the first dev run.
+
+DDEV uses the workspace name directly, so `storefront-drupal` runs at `https://storefront-drupal.ddev.site:8443`. Composition scopes the selected app's `.ddev/config.yaml` and matching URLs in generated files, including environment examples. Existing private environment files and databases are untouched; update `DRUPAL_BASE_URL` yourself. For an existing DDEV installation, changing the name does not migrate its database: back it up before switching, or keep the old project and install a separate new site. A local DDEV name override takes precedence. Only one DDEV app per workspace is supported. The Drupal `dev:web` command still uses frontend port 3001, so these names isolate backends but do not enable simultaneous `dev:web` sessions.
 
 ## Author and refresh
 
@@ -45,6 +47,20 @@ pnpm --filter create-next-hydra compose storefront-drupal --explain packages/cms
 Refresh prepares the actual registry composition in isolation, preflights all owned files, then applies changes. Template-only edits do not reinstall dependencies. Changed dependency inputs or missing `node_modules` require an install; `--no-install` leaves that work pending, and `--offline` uses the local pnpm store. Watch serializes the same refresh and installation operation for each source change. Run the application's dev server separately. External CMS/search provisioning is a separate operation, never an initialization/update side effect.
 
 `--explain <workspace-relative-file>` is read-only: it shows the selected registry owner, absolute canonical source/template path, and the source to edit before refreshing. It also works before initialization. Applied state retains this provenance, and conflict reports include the edit location. The watcher tracks additions, edits, renames and deletions in selected source trees, along with registry files, templates and dependency inputs. It excludes dependencies, caches, ignored output and local environment files. New registry-owned files still require registration; watching does not infer ownership.
+
+### Files managed by other tools
+
+List exact workspace-relative files in a definition's `preserve` array:
+
+```json
+"preserve": ["apps/drupal/composer.json", "apps/drupal/composer.lock"]
+```
+
+Compose seeds missing files once from the selected composition, then leaves their contents and deliberate deletions alone. Existing files are retained, including edits to files previously managed by Compose. They are excluded from freshness checks and subsequent composition snapshots; recipe source files remain synchronized.
+
+Removing a path resumes synchronization only when its local contents match the current composed output. Otherwise Compose reports a conflict for you to reconcile. If the file is no longer selected, it is left in place as an ordinary local file.
+
+This is a named-workspace setting, not registry metadata. Drupal definitions preserve their Composer files so native recipe installation can update dependencies. If you preserve a pnpm installation input, Compose skips automatic installation; run `pnpm install` in that workspace yourself. Git visibility is separate: new ignore files expose preserved paths; existing `.gitignore` files are never rewritten. Add allow rules there if you want to commit those files. Do not put credentials in `preserve`; runtime environment files already have their own handling.
 
 ### Inspect workspace changes
 
@@ -70,7 +86,7 @@ For agent-driven editing, use the known canonical path or search source first. W
 
 These snapshots are local inspection history, not a backup of unregistered work. They are never included in newly scaffolded projects. `--check` still answers whether the current definition and source require refresh; `--diff` answers what changed locally since the last composition snapshot.
 
-`--check` reports stale output, missing workspace ignore files, modified/deleted managed files, collisions at intended output paths and pending dependency installation, and exits nonzero if any need attention. Unrelated local files do not make a workspace stale. `--diff` can list eligible unowned files as informational; its exclusions are not a requirement for refresh. `--all` processes each named definition independently and reports failures without preventing the others from updating. Definitions must be direct children of `workspaces/` and visible to Git (tracked or new); explicitly ignored definitions and nested scratch definitions are not discovered.
+`--check` reports stale output, missing workspace ignore files, modified/deleted managed files and collisions at intended output paths, and exits nonzero if any need attention. It does not inspect package-manager configuration or installed dependencies. Unrelated local files do not make a workspace stale. `--diff` can list eligible unowned files as informational; its exclusions are not a requirement for refresh. `--all` processes each named definition independently and reports failures without preventing the others from updating. Definitions must be direct children of `workspaces/` and visible to Git (tracked or new); explicitly ignored definitions and nested scratch definitions are not discovered.
 
 ### Freshness before application verification
 
@@ -79,7 +95,7 @@ These checks answer different questions:
 | Command | What it establishes |
 | --- | --- |
 | `compose <name> --explain <file>` | Which canonical source or template owns an application file. |
-| `compose <name> --check` | Whether the selected workspace needs refresh, reconciliation or dependency installation against the current definition and source. This is the application freshness gate. |
+| `compose <name> --check` | Whether composed files need refresh or reconciliation against the current definition and source. This checks file freshness, not dependency installation. |
 | `compose <name> --diff` | Which workspace files changed locally since the last composition snapshot. It prints diagnostics and patches; a successful exit or an empty diff does not certify source freshness. |
 
 After editing canonical source, refresh the workspace and check immediately before running application tests or inspecting its browser UI. For example, from the repository root:
@@ -92,11 +108,13 @@ pnpm --dir workspaces/storefront-contentstack --filter web test
 
 If refresh or check reports local changes, inspect `compose storefront-contentstack --diff` and use the source mappings to reconcile them before retrying. Preserve unregistered work. A clean snapshot diff can coexist with stale application copies when only canonical source changed. Newly added source files must also be covered by registry ownership; use `pnpm registry:check` when changing that inventory.
 
-Application commands do not refresh source. Refresh explicitly or run `compose <name> --watch` separately. Wait for an in-progress refresh to finish before checking; a lock failure is not a passing check. A watcher can report conflicts or pending installation, so its presence does not replace the gate. `--no-install` is only appropriate when the workspace dependencies are already current.
+Application commands do not refresh source. Refresh explicitly or run `compose <name> --watch` separately. Wait for an in-progress refresh to finish before checking; a lock failure is not a passing check. A watcher can report conflicts, so its presence does not replace the gate. Use `--no-install` to manage installation yourself, and run pnpm in the workspace when needed. A passing Check does not establish dependency readiness.
 
 Passing the gate describes files on disk. Confirm the resolved server URL belongs to that workspace and allow development compilation to finish. Restart or rebuild when needed for configuration, dependency or runtime changes. If relevant source or output changes during verification, refresh and repeat affected checks; a previous pass does not cover later edits. See the [E2E guide](../docs/agents/e2e.md#freshness-before-application-verification) for the browser-suite workflow and the limits of current enforcement.
 
 ## Run and verify the composition
+
+Search is optional for CMS sites and required for Commerce. `cms-search-contentstack` and `cms-search-drupal` exercise Content-only Search; the storefront workspaces add Product search. Search's collection/card registries, provider strategy and CLI contribution are composed from the same selection. Without Commerce, Product pages, cards, connector transformations, type generation and pricing credentials are omitted. Drupal's Algolia recipe is likewise installed only with Search.
 
 Packages own their environment schemas in `keys.ts`; applications aggregate the selected packages' validators in `env.ts`. The Commerce API's `next.config.ts` imports `env.ts`, validating Auth (including admin and webhook settings), Commerce, Email, Payments and registration settings when Next loads the application configuration. Provider aliases determine which credentials are required: a WorkOS composition does not require Clerk credentials. Lazy service validation provides additional checks when services initialize; there is no separate environment-validation startup hook.
 
@@ -131,7 +149,7 @@ Development, deployment and scaffolded workspaces use the same Turbo task config
 
 ## Lint verification
 
-`pnpm lint` checks source and rendered code using all named definitions. The commit hook formats staged files, then runs `pnpm --filter create-next-hydra lint:staged`. For a focused check after building the CLI:
+`pnpm lint` checks source and rendered code using all named definitions. The commit hook validates test-environment scripts and formats staged files; composition-aware lint runs in CI for affected workspaces. For a focused check after building the CLI:
 
 ```sh
 node packages/create-next-hydra/dist/lint-workspaces.js packages/cms-contentstack/components/component-renderer.tsx
@@ -192,7 +210,7 @@ Set Root Directory and enable access to files outside it in Vercel. Use Node 24 
 
 The app's committed configuration explicitly selects Next.js and provides:
 
-1. **Install Command:** from the repository root, install only the `next-hydra...` and `create-next-hydra...` dependency closures, compose that workspace, and install its selected dependency graph.
+1. **Install Command:** from the repository root, run `scripts/install-composition-tooling.ts`, compose that workspace, and install its selected dependency graph. The helper normally installs only the `next-hydra...` and `create-next-hydra...` dependency closures with a frozen lockfile. If pnpm reports `ERR_PNPM_UNEXPECTED_STORE` for restored dependencies, it retries a full frozen source install so pnpm can rebuild the dependency links. Other failures stop the deployment.
 2. **Build Command:** run `turbo run build --filter=<app>` from the composed workspace, using Turbo's default cache behavior.
 3. **Output Directory:** `.next`, directly beneath this app. No parent-relative output redirection or canonical-app stand-in is needed.
 
@@ -206,7 +224,7 @@ Each deployment composes its selected workspace, then runs ordinary Turbo tasks 
 
 ```sh
 # Install Command, starting in workspaces/storefront-contentstack/apps/api
-cd ../../../.. && pnpm --filter 'next-hydra...' --filter 'create-next-hydra...' install --frozen-lockfile && pnpm --filter create-next-hydra compose storefront-contentstack
+cd ../../../.. && node scripts/install-composition-tooling.ts && pnpm --filter create-next-hydra compose storefront-contentstack
 
 # Build Command, starting in that same app directory
 cd ../.. && pnpm exec turbo run build --filter=api
@@ -216,7 +234,7 @@ Turbo hashes materialized files, the selected package graph and build-affecting 
 
 Composition and installation reconciliation still run before the application build. Turbo Remote Cache stores task outputs, not an installed `node_modules` tree. Vercel's build cache and pnpm's package store can reduce installation work, but do not guarantee it is free or skipped. Remote Cache must be available to the project, and reuse across different projects requires matching task inputs and environment. External CMS content is not a file input; when it must be refreshed at build time, force the relevant Turbo build or disable its cache explicitly.
 
-The source checkout retains its pnpm package declarations because composition uses them to discover canonical packages, and package-level development still uses their dependency graphs. The filtered tooling install does not install every source app/provider. Use a full root `pnpm install` when working on source-level package tests that need those dependencies.
+The source checkout retains its pnpm package declarations because composition uses them to discover canonical packages, and package-level development still uses their dependency graphs. The normal filtered tooling install does not install every source app/provider. Recovery from an incompatible restored store installs the complete source graph once; subsequent compatible installs use the filtered path again. Use a full root `pnpm install` when working on source-level package tests that need those dependencies.
 
 A new definition needs no task registration: compose it, then run its application commands. In Vercel, Install and Build commands each start in the configured app Root Directory. The `cd ../..` in Build moves to the composed workspace root, not the source repository root. The explicit app filter selects API in this example; it does not build sibling web or admin apps. Vercel also supports app-directory Turbo invocation through automatic scoping, but these committed commands keep application selection explicit.
 
@@ -241,7 +259,9 @@ On a clean hosted checkout, committed settings may coexist with restored caches 
 
 Application task configuration is shared with customer creation, including environment inputs, dependency ordering, source hashing and output declarations. Turbo uses its default local cache at `.turbo/cache` and its configured Remote Cache. Deployment commands override neither cache placement nor cache backends; remote-cache environment is passed through unchanged. Preserving an existing local cache during composition does not guarantee Vercel restores it between deployments. Next's incremental compiler cache is separate from Turbo's complete build-output cache.
 
-Environment variable names from the selected environment examples, plus public Next variables and the standard build environment, participate in Turbo's cache keys. Values are not written into composition state or generated configuration. This is conservative across the selected workspace; maintainers must keep examples or explicit Turbo `env` declarations current when adding build-affecting variables. Composition does not copy ignored local credentials into hosted builds.
+Each application's build hashes private variable names from its own environment examples and those of its selected dependency packages. Public Next variables use framework inference; the standard build environment is shared. Unit-test and typecheck hashes exclude deployment variable values, and unit tests also exclude local environment files. Values are not written into composition state or generated configuration. Keep examples or explicit Turbo `env` declarations current when adding build-affecting variables. Composition does not copy ignored local credentials into hosted builds.
+
+Generated root `turbo.json` files are source-controlled for review. After changing task policy or relevant environment examples, run `compose --all --no-install` and include the resulting configuration changes. CI verifies every committed generated configuration without installing applications, then installs and lints only compositions affected by the changed source, selected dependencies, definitions or shared tooling. Documentation-only changes skip the composition lint matrix. The separate Commercetools `test:live` task is uncached and is not a build dependency.
 
 Before changing production settings, verify a Git-triggered preview and a subsequent cached rebuild, including server routes, static assets and provider-specific handlers. Local composition/cache checks do not validate the hosted builder, external credentials or provider services. Stable named paths allow subsequent builds to reuse caches.
 

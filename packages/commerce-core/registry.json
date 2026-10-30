@@ -9,7 +9,7 @@
         "nextHydra": {
           "id": "next-hydra/commerce/core",
           "kind": "package",
-          "providerSlots": { "auth": "required" },
+          "providerSlots": { "auth": "required", "search": "optional" },
           "providerDependencies": [
             {
               "cwd": "apps/web",
@@ -403,6 +403,11 @@
           "type": "registry:file"
         },
         {
+          "path": "product/field-path.ts",
+          "target": "~/packages/commerce-core/product/field-path.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "product/generated/attributes.ts",
           "target": "~/packages/commerce-core/product/generated/attributes.ts",
           "type": "registry:file"
@@ -463,6 +468,11 @@
           "type": "registry:file"
         },
         {
+          "path": "product/product-field-path.ts",
+          "target": "~/packages/commerce-core/product/product-field-path.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "product/product.test.ts",
           "target": "~/packages/commerce-core/product/product.test.ts",
           "type": "registry:file"
@@ -505,6 +515,11 @@
         {
           "path": "runtime/make-commerce-base-app.ts",
           "target": "~/packages/commerce-core/runtime/make-commerce-base-app.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search-indexing.ts",
+          "target": "~/packages/commerce-core/search-indexing.ts",
           "type": "registry:file"
         },
         {

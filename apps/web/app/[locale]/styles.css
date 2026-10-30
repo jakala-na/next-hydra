@@ -3,6 +3,7 @@
 @source "../../../../packages/commerce-b2b/**/*.{ts,tsx}";
 @source "../../../../packages/commerce-b2c/**/*.{ts,tsx}";
 @source "../../../../packages/commerce-checkout/**/*.{ts,tsx}";
+@source "../../../../packages/search/**/*.{ts,tsx}";
 
 .shiki {
   background-color: var(--shiki-light-bg);

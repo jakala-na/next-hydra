@@ -2,7 +2,7 @@ import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Schema } from "effect";
 import { applyEdits, modify } from "jsonc-parser";
 import { describe } from "vitest";
-import { parse } from "yaml";
+import { parse, parseAllDocuments } from "yaml";
 
 import { Workspaces } from "../src/workspaces.ts";
 import { memoryWorkspace } from "./fixtures/memory-workspace.ts";
@@ -47,6 +47,78 @@ describe.each([
       })
   );
 });
+
+it.effect(
+  "isolates DDEV projects and their URLs across named workspaces without changing local credentials",
+  () =>
+    Effect.gen(function* () {
+      const layer = yield* memoryWorkspace("application");
+      yield* Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const workspaces = yield* Workspaces;
+        for (const name of ["editorial-site", "storefront-site"]) {
+          const root = `/source/workspaces/${name}`;
+          yield* fs.makeDirectory(root, { recursive: true });
+          yield* fs.writeFileString(
+            `${root}/next-hydra.json`,
+            '{"addOns":["ddev"],"providers":{}}'
+          );
+          const workspace = yield* workspaces.named({
+            name,
+            sourceRoot: "/source",
+          });
+          yield* workspace.sync({ install: "skip" });
+          yield* fs.writeFileString(
+            `${root}/apps/backend/.env.local`,
+            "DRUPAL_BASE_URL=https://existing-site.ddev.site:8443\n"
+          );
+          yield* workspace.sync({ install: "skip" });
+          const config = yield* fs.readFileString(
+            `${root}/apps/backend/.ddev/config.yaml`
+          );
+          expect(parse(config)).toEqual({
+            docroot: "docroot",
+            name,
+            router_https_port: "8443",
+            type: "drupal11",
+          });
+          expect(config).toContain("# Keep the router separate");
+          expect(
+            yield* fs.readFileString(`${root}/apps/backend/.env.example`)
+          ).toBe(
+            `DRUPAL_BASE_URL=https://${name}.ddev.site:8443\nOTHER_SITE=https://another-shared-backend.ddev.site:8443\n`
+          );
+          expect(
+            yield* fs.readFileString(`${root}/apps/backend/.env.local`)
+          ).toBe("DRUPAL_BASE_URL=https://existing-site.ddev.site:8443\n");
+        }
+      }).pipe(Effect.provide(layer));
+    })
+);
+
+it.effect("uses the customer project identity for DDEV too", () =>
+  Effect.gen(function* () {
+    const layer = yield* memoryWorkspace("application");
+    yield* Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const workspace = yield* (yield* Workspaces).fresh({
+        destination: "/customer",
+        name: "Garden Shop",
+        selection: { addOns: ["ddev"], providers: {} },
+        source: { kind: "working-tree", root: "/source" },
+      });
+      yield* workspace.materialize({ install: "skip" });
+      expect(
+        parse(
+          yield* fs.readFileString("/customer/apps/backend/.ddev/config.yaml")
+        )
+      ).toHaveProperty("name", "garden-shop");
+      expect(
+        yield* fs.readFileString("/customer/apps/backend/.env.example")
+      ).toContain("https://garden-shop.ddev.site:8443");
+    }).pipe(Effect.provide(layer));
+  })
+);
 
 it.effect(
   "initializes an empty definition with the shared application and no providers",
@@ -155,17 +227,19 @@ it.effect(
           yield* fs.readFileString(`${output}/pnpm-workspace.yaml`)
         );
         expect(settings).toEqual({
+          allowBuilds: { sharp: true },
           catalog: {
             next: "16.3.1",
             typescript: "npm:@typescript/typescript6@6.0.2",
           },
-          onlyBuiltDependencies: ["sharp"],
           packages: ["apps/*", "packages/*"],
           patchedDependencies: {},
         });
-        const lock: unknown = parse(
+        const lock: unknown = parseAllDocuments(
           yield* fs.readFileString(`${output}/pnpm-lock.yaml`)
-        );
+        )
+          .at(-1)
+          ?.toJS();
         expect(lock).toMatchObject({
           importers: {
             "apps/web": {
@@ -182,6 +256,43 @@ it.effect(
         expect(
           yield* fs.exists(`${output}/patches/unselected.patch`)
         ).toBeFalsy();
+      }).pipe(Effect.provide(layer));
+    })
+);
+
+it.effect(
+  "preserves pnpm's boot lockfile while composing the application dependency graph",
+  () =>
+    Effect.gen(function* () {
+      const layer = yield* memoryWorkspace("application");
+      yield* Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const [boot] = parseAllDocuments(
+          yield* fs.readFileString("/source/pnpm-lock.yaml")
+        );
+        const workspace = yield* (yield* Workspaces).named({
+          name: "editorial-site",
+          sourceRoot: "/source",
+        });
+        yield* workspace.sync({ install: "skip" });
+        const documents = parseAllDocuments(
+          yield* fs.readFileString(
+            "/source/workspaces/editorial-site/pnpm-lock.yaml"
+          )
+        );
+        expect(documents).toHaveLength(2);
+        expect(
+          documents.every((document) => document.errors.length === 0)
+        ).toBeTruthy();
+        expect(documents[0]?.toJS()).toEqual(boot?.toJS());
+        const application: unknown = documents[1]?.toJS();
+        expect(application).toHaveProperty([
+          "importers",
+          "apps/web",
+          "dependencies",
+          "next",
+        ]);
+        expect(application).not.toHaveProperty(["importers", "apps/other"]);
       }).pipe(Effect.provide(layer));
     })
 );
@@ -207,7 +318,7 @@ it.effect(
           devDependencies: { portless: "0.15.6", turbo: "2.10.13" },
           engines: { node: "24.x" },
           name: "garden-site",
-          packageManager: "pnpm@10.11.0",
+          packageManager: "pnpm@12.16.1",
           private: true,
         });
         expect(root.dependencies).toBeUndefined();

@@ -6,7 +6,6 @@ import type { ProductCard, ProductDetail } from "@repo/commerce-core/product";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { Effect, Layer, Option } from "effect";
 
-import { selectEligibleVariants } from "./catalog";
 import { CommercetoolsProductDiscoveryClient } from "./client";
 import { mapProductCard, mapProductDetail } from "./mapping";
 
@@ -39,24 +38,12 @@ const productDiscoveryImplementationLayer = Layer.effect(
           if (product === null) {
             return Option.none<ProductDetail>();
           }
-          const rules = yield* client.getProductSelectionRules(
-            commerceContext.store.storeKey,
-            [product.id]
-          );
-          const eligibleVariants = selectEligibleVariants(
-            product.allVariants,
-            rules.get(product.id) ?? []
-          );
-          if (eligibleVariants.length === 0) {
+          if (product.allVariants.length === 0) {
             return Option.none<ProductDetail>();
           }
 
           return Option.some(
-            yield* mapProductDetail(
-              product,
-              eligibleVariants,
-              commerceContext.store.locale
-            )
+            yield* mapProductDetail(product, commerceContext.store.locale)
           );
         }).pipe(
           Effect.mapError(
@@ -72,36 +59,27 @@ const productDiscoveryImplementationLayer = Layer.effect(
       listCards: Effect.fn("ProductDiscovery.listCards")((input) =>
         Effect.gen(function* () {
           const context = yield* resolveProductContext;
-          const products = yield* client.listProductProjections({
-            ...(input.categoryId === undefined
-              ? {}
-              : { categoryId: input.categoryId }),
+          const listInput = {
             context,
             currency: commerceContext.store.currency,
             limit: input.limit,
             locale: commerceContext.store.locale,
-          });
+          };
+          const products = yield* client.listProductProjections(
+            input.categoryId === undefined
+              ? listInput
+              : { ...listInput, categoryId: input.categoryId }
+          );
           const includedProducts = products.filter(
             ({ id }) => id !== input.excludeProductId
-          );
-          const rules = yield* client.getProductSelectionRules(
-            commerceContext.store.storeKey,
-            includedProducts.map(({ id }) => id)
           );
           const cards: ProductCard[] = [];
 
           for (const product of includedProducts) {
-            const eligibleVariants = selectEligibleVariants(
-              product.allVariants,
-              rules.get(product.id) ?? []
-            );
-            if (eligibleVariants.length === 0) {
+            if (product.allVariants.length === 0) {
               continue;
             }
-            const result = yield* mapProductCard(
-              product,
-              eligibleVariants
-            ).pipe(Effect.result);
+            const result = yield* mapProductCard(product).pipe(Effect.result);
             if (result._tag === "Success") {
               cards.push(result.success);
             } else {
@@ -112,14 +90,17 @@ const productDiscoveryImplementationLayer = Layer.effect(
             }
           }
 
-          return cards
-            .sort((left, right) =>
-              left.title.localeCompare(
-                right.title,
-                commerceContext.store.locale
+          return (
+            cards
+              // oxlint-disable-next-line unicorn/no-array-sort -- This package targets ES2022; cards is a new local array.
+              .sort((left, right) =>
+                left.title.localeCompare(
+                  right.title,
+                  commerceContext.store.locale
+                )
               )
-            )
-            .slice(0, input.limit);
+              .slice(0, input.limit)
+          );
         }).pipe(
           Effect.mapError(
             (cause) =>
@@ -127,6 +108,24 @@ const productDiscoveryImplementationLayer = Layer.effect(
                 cause,
                 message: "Commercetools Product card discovery failed",
                 operation: "listCards",
+              })
+          )
+        )
+      ),
+      searchAudience: Effect.fn("ProductDiscovery.searchAudience")(() =>
+        resolveProductContext.pipe(
+          Effect.map((context) => ({
+            priceAudienceIds:
+              context.customerGroupId === undefined
+                ? []
+                : [context.customerGroupId],
+          })),
+          Effect.mapError(
+            (cause) =>
+              new ProductDiscoveryFailure({
+                cause,
+                message: "Commercetools Product search audience failed",
+                operation: "searchAudience",
               })
           )
         )

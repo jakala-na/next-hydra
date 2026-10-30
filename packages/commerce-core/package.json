@@ -40,6 +40,7 @@
     "./domain/provider-failure": "./domain/provider-failure.ts",
     "./e2e/checkout-expectations": "./e2e/checkout-expectations.ts",
     "./e2e/shipping-options-test-control": "./e2e/shipping-options-test-control.ts",
+    "./search-indexing": "./search-indexing.ts",
     "./lib/checkout/delivery-details-equality": "./lib/checkout/delivery-details-equality.ts",
     "./services/address-book": "./services/address-book.ts",
     "./services/carts": "./services/carts.ts",
