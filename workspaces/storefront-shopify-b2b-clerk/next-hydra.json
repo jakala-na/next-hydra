@@ -1,0 +1,12 @@
+{
+  "providers": {
+    "cms": "contentstack",
+    "auth": "clerk",
+    "commerce": "shopify"
+  },
+  "addOns": [
+    "app-web-navigation-search",
+    "commerce-shopify-company-registration",
+    "commerce-shopify-api"
+  ]
+}

@@ -13,6 +13,11 @@
           "type": "registry:file"
         },
         {
+          "path": "authorization.test.ts",
+          "target": "~/packages/auth-contract/authorization.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "capabilities.ts",
           "target": "~/packages/auth-contract/capabilities.ts",
           "type": "registry:file"
@@ -20,6 +25,16 @@
         {
           "path": "cli.ts",
           "target": "~/packages/auth-contract/cli.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "CONTEXT.md",
+          "target": "~/packages/auth-contract/CONTEXT.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "data-provisioning.ts",
+          "target": "~/packages/auth-contract/data-provisioning.ts",
           "type": "registry:file"
         },
         {
@@ -48,6 +63,11 @@
           "type": "registry:file"
         },
         {
+          "path": "http/bearer-token.ts",
+          "target": "~/packages/auth-contract/http/bearer-token.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "identity-memberships.ts",
           "target": "~/packages/auth-contract/identity-memberships.ts",
           "type": "registry:file"
@@ -68,6 +88,26 @@
           "type": "registry:file"
         },
         {
+          "path": "permission-grant-input.test.ts",
+          "target": "~/packages/auth-contract/permission-grant-input.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "permission-grant-input.ts",
+          "target": "~/packages/auth-contract/permission-grant-input.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "permissions.test.ts",
+          "target": "~/packages/auth-contract/permissions.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "permissions.ts",
+          "target": "~/packages/auth-contract/permissions.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "provisioning.test.ts",
           "target": "~/packages/auth-contract/provisioning.test.ts",
           "type": "registry:file"
@@ -75,6 +115,16 @@
         {
           "path": "provisioning.ts",
           "target": "~/packages/auth-contract/provisioning.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/input-models.ts",
+          "target": "~/packages/auth-contract/provisioning/input-models.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/auth-contract/README.md",
           "type": "registry:file"
         },
         {
@@ -93,11 +143,37 @@
           "type": "registry:file"
         },
         {
+          "path": "user-input.ts",
+          "target": "~/packages/auth-contract/user-input.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "users.ts",
+          "target": "~/packages/auth-contract/users.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "vitest.config.ts",
           "target": "~/packages/auth-contract/vitest.config.ts",
           "type": "registry:file"
         }
-      ]
+      ],
+      "meta": {
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/auth-contract/registry/templates/permissions-storefront.ts.template",
+              "target": "packages/auth-contract/permissions/storefront.ts",
+              "slots": { "permissions": "string-array" }
+            },
+            {
+              "source": "packages/auth-contract/registry/templates/permissions-admin.ts.template",
+              "target": "packages/auth-contract/permissions/admin.ts",
+              "slots": { "permissions": "string-array" }
+            }
+          ]
+        }
+      }
     },
     {
       "name": "auth-commerce-e2e",

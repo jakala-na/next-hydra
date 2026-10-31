@@ -10,7 +10,19 @@
       "meta": {
         "nextHydra": {
           "id": "next-hydra/company-registration",
-          "kind": "package"
+          "kind": "package",
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-invitations"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-invitations"]
+            }
+          ]
         }
       },
       "registryDependencies": ["commerce-b2b"],
@@ -191,6 +203,11 @@
           "type": "registry:file"
         },
         {
+          "path": "http/company-member-invitations.ts",
+          "target": "~/packages/company-registration/http/company-member-invitations.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "http/registration-api.test.ts",
           "target": "~/packages/company-registration/http/registration-api.test.ts",
           "type": "registry:file"
@@ -206,8 +223,23 @@
           "type": "registry:file"
         },
         {
+          "path": "member-invitation-app.ts",
+          "target": "~/packages/company-registration/member-invitation-app.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "member-invitation-runtime.ts",
+          "target": "~/packages/company-registration/member-invitation-runtime.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "package.json",
           "target": "~/packages/company-registration/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "permissions.ts",
+          "target": "~/packages/company-registration/permissions.ts",
           "type": "registry:file"
         },
         {
@@ -271,6 +303,11 @@
           "type": "registry:file"
         },
         {
+          "path": "programs/registration-purchasing.ts",
+          "target": "~/packages/company-registration/programs/registration-purchasing.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "programs/registration-review.test.ts",
           "target": "~/packages/company-registration/programs/registration-review.test.ts",
           "type": "registry:file"
@@ -293,6 +330,11 @@
         {
           "path": "registration.ts",
           "target": "~/packages/company-registration/registration.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/company-invitation-policy.test.ts",
+          "target": "~/packages/company-registration/services/company-invitation-policy.test.ts",
           "type": "registry:file"
         },
         {
@@ -448,7 +490,19 @@
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/registration/company/web",
-          "kind": "recipe"
+          "kind": "recipe",
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-commerce"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-commerce"]
+            }
+          ]
         },
         "composition": {
           "templates": [
@@ -476,6 +530,14 @@
               "slot": "submit",
               "module": "@/lib/registration-actions",
               "export": "submitRegistration"
+            },
+            {
+              "target": "apps/web/env.ts",
+              "slot": "environment",
+              "module": "@repo/next-config/keys",
+              "export": "apiKeys",
+              "as": "registrationApi",
+              "order": 23
             }
           ]
         }

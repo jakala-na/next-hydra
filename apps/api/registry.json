@@ -8,8 +8,83 @@
       "title": "Commerce backend application",
       "description": "The Commerce backend: Checkout, Address Book, company Registration and its workflow. Installed with the whole Commerce package.",
       "meta": {
+        "nextHydra": { "id": "next-hydra/commerce/api", "kind": "recipe" }
+      },
+      "files": [
+        {
+          "path": "__tests__/address-book-rest-route.test.ts",
+          "target": "~/apps/api/__tests__/address-book-rest-route.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": ".env.example",
+          "target": "~/apps/api/.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "app/address-book/route.ts",
+          "target": "~/apps/api/app/address-book/route.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/address-book/http.ts",
+          "target": "~/apps/api/lib/address-book/http.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/address-book/runtime.ts",
+          "target": "~/apps/api/lib/address-book/runtime.ts",
+          "type": "registry:file"
+        }
+      ],
+      "registryDependencies": ["commerce-registration-api"]
+    },
+    {
+      "name": "commerce-checkout-api",
+      "type": "registry:item",
+      "title": "Custom checkout api integration",
+      "registryDependencies": ["commerce-checkout"],
+      "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/api",
+          "id": "next-hydra/commerce/checkout/api",
+          "kind": "recipe"
+        }
+      },
+      "files": [
+        {
+          "path": "__tests__/checkout-rest-route.test.ts",
+          "target": "~/apps/api/__tests__/checkout-rest-route.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "app/checkout/[[...rest]]/route.ts",
+          "target": "~/apps/api/app/checkout/[[...rest]]/route.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/checkout/http.ts",
+          "target": "~/apps/api/lib/checkout/http.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/checkout/runtime.ts",
+          "target": "~/apps/api/lib/checkout/runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/commerce/runtime.ts",
+          "target": "~/apps/api/lib/commerce/runtime.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-registration-api",
+      "type": "registry:item",
+      "title": "Company registration API",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/registration/api",
           "kind": "recipe",
           "providerDependencies": [
             { "cwd": "apps/api", "section": "dependencies", "slot": "auth" },
@@ -24,15 +99,18 @@
               "source": "apps/api/app/icon.png",
               "target": "apps/api/app/icon.png"
             }
+          ],
+          "packages": [
+            {
+              "cwd": "apps/api",
+              "name": "@repo/auth-contract",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
           ]
         }
       },
       "files": [
-        {
-          "path": "__tests__/address-book-rest-route.test.ts",
-          "target": "~/apps/api/__tests__/address-book-rest-route.test.ts",
-          "type": "registry:file"
-        },
         {
           "path": "__tests__/health.test.ts",
           "target": "~/apps/api/__tests__/health.test.ts",
@@ -44,11 +122,6 @@
           "type": "registry:file"
         },
         {
-          "path": ".env.example",
-          "target": "~/apps/api/.env.example",
-          "type": "registry:file"
-        },
-        {
           "path": ".gitignore",
           "target": "~/apps/api/.gitignore",
           "type": "registry:file"
@@ -56,11 +129,6 @@
         {
           "path": "AGENTS.md",
           "target": "~/apps/api/AGENTS.md",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/address-book/route.ts",
-          "target": "~/apps/api/app/address-book/route.ts",
           "type": "registry:file"
         },
         {
@@ -104,23 +172,8 @@
           "type": "registry:file"
         },
         {
-          "path": "env.ts",
-          "target": "~/apps/api/env.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "instrumentation.ts",
           "target": "~/apps/api/instrumentation.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/address-book/http.ts",
-          "target": "~/apps/api/lib/address-book/http.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/address-book/runtime.ts",
-          "target": "~/apps/api/lib/address-book/runtime.ts",
           "type": "registry:file"
         },
         {
@@ -151,11 +204,6 @@
         {
           "path": "lib/openapi-docs.ts",
           "target": "~/apps/api/lib/openapi-docs.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/openapi.ts",
-          "target": "~/apps/api/lib/openapi.ts",
           "type": "registry:file"
         },
         {
@@ -204,11 +252,6 @@
           "type": "registry:file"
         },
         {
-          "path": "package.json",
-          "target": "~/apps/api/package.json",
-          "type": "registry:file"
-        },
-        {
           "path": "scripts/skip-ci.js",
           "target": "~/apps/api/scripts/skip-ci.js",
           "type": "registry:file"
@@ -231,45 +274,6 @@
         {
           "path": "workflows/register-company.ts",
           "target": "~/apps/api/workflows/register-company.ts",
-          "type": "registry:file"
-        }
-      ]
-    },
-    {
-      "name": "commerce-checkout-api",
-      "type": "registry:item",
-      "title": "Custom checkout api integration",
-      "registryDependencies": ["commerce-checkout"],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/commerce/checkout/api",
-          "kind": "recipe"
-        }
-      },
-      "files": [
-        {
-          "path": "__tests__/checkout-rest-route.test.ts",
-          "target": "~/apps/api/__tests__/checkout-rest-route.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/checkout/[[...rest]]/route.ts",
-          "target": "~/apps/api/app/checkout/[[...rest]]/route.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/checkout/http.ts",
-          "target": "~/apps/api/lib/checkout/http.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/checkout/runtime.ts",
-          "target": "~/apps/api/lib/checkout/runtime.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/commerce/runtime.ts",
-          "target": "~/apps/api/lib/commerce/runtime.ts",
           "type": "registry:file"
         }
       ]

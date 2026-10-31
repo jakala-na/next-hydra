@@ -9,6 +9,56 @@
         "nextHydra": {
           "id": "next-hydra/commerce/core",
           "kind": "package",
+          "assets": [
+            {
+              "source": "packages/commerce-core/catalog/images/b2c/trail-jacket-red.png",
+              "target": "packages/commerce-core/catalog/images/b2c/trail-jacket-red.png"
+            },
+            {
+              "source": "packages/commerce-core/catalog/images/b2c/trail-jacket-blue.png",
+              "target": "packages/commerce-core/catalog/images/b2c/trail-jacket-blue.png"
+            },
+            {
+              "source": "packages/commerce-core/catalog/images/b2c/hiking-shirt.png",
+              "target": "packages/commerce-core/catalog/images/b2c/hiking-shirt.png"
+            },
+            {
+              "source": "packages/commerce-core/catalog/images/b2c/daypack-black.png",
+              "target": "packages/commerce-core/catalog/images/b2c/daypack-black.png"
+            },
+            {
+              "source": "packages/commerce-core/catalog/images/b2c/daypack-green.png",
+              "target": "packages/commerce-core/catalog/images/b2c/daypack-green.png"
+            },
+            {
+              "source": "packages/commerce-core/catalog/images/b2c/insulated-bottle.png",
+              "target": "packages/commerce-core/catalog/images/b2c/insulated-bottle.png"
+            },
+            {
+              "source": "packages/commerce-core/catalog/images/b2b/compact-excavator-180.png",
+              "target": "packages/commerce-core/catalog/images/b2b/compact-excavator-180.png"
+            },
+            {
+              "source": "packages/commerce-core/catalog/images/b2b/compact-excavator-250.png",
+              "target": "packages/commerce-core/catalog/images/b2b/compact-excavator-250.png"
+            },
+            {
+              "source": "packages/commerce-core/catalog/images/b2b/mobile-lift-red.png",
+              "target": "packages/commerce-core/catalog/images/b2b/mobile-lift-red.png"
+            },
+            {
+              "source": "packages/commerce-core/catalog/images/b2b/mobile-lift-blue.png",
+              "target": "packages/commerce-core/catalog/images/b2b/mobile-lift-blue.png"
+            },
+            {
+              "source": "packages/commerce-core/catalog/images/b2b/pallet-truck.png",
+              "target": "packages/commerce-core/catalog/images/b2b/pallet-truck.png"
+            },
+            {
+              "source": "packages/commerce-core/catalog/images/b2b/replacement-attachment.png",
+              "target": "packages/commerce-core/catalog/images/b2b/replacement-attachment.png"
+            }
+          ],
           "providerSlots": { "auth": "required", "search": "optional" },
           "providerDependencies": [
             {
@@ -16,8 +66,7 @@
               "section": "dependencies",
               "slot": "commerce"
             },
-            { "cwd": "apps/web", "section": "dependencies", "slot": "auth" },
-            { "cwd": "apps/cli", "slot": "commerce", "section": "dependencies" }
+            { "cwd": "apps/web", "section": "dependencies", "slot": "auth" }
           ],
           "packages": [
             {
@@ -105,11 +154,10 @@
               "order": 0
             },
             {
-              "target": "apps/cli/src/program.ts",
-              "slot": "commands",
-              "module": "@repo/commerce-provider/cli",
-              "export": "createCommerceCommand",
-              "order": 20
+              "target": "apps/web/app/[locale]/layout.tsx",
+              "slot": "regionSelector",
+              "module": "@repo/commerce-core/store/store-selector",
+              "export": "StoreSelector"
             }
           ]
         }
@@ -223,6 +271,96 @@
           "type": "registry:file"
         },
         {
+          "path": "catalog/b2b-selling.json",
+          "target": "~/packages/commerce-core/catalog/b2b-selling.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/b2b.json",
+          "target": "~/packages/commerce-core/catalog/b2b.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/b2c.json",
+          "target": "~/packages/commerce-core/catalog/b2c.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/cli.ts",
+          "target": "~/packages/commerce-core/catalog/cli.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/company.test.ts",
+          "target": "~/packages/commerce-core/catalog/company.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/company.ts",
+          "target": "~/packages/commerce-core/catalog/company.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/files.ts",
+          "target": "~/packages/commerce-core/catalog/files.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/generate.ts",
+          "target": "~/packages/commerce-core/catalog/generate.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/images/b2b/prompts.json",
+          "target": "~/packages/commerce-core/catalog/images/b2b/prompts.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/images/b2c/prompts.json",
+          "target": "~/packages/commerce-core/catalog/images/b2c/prompts.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/model.test.ts",
+          "target": "~/packages/commerce-core/catalog/model.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/model.ts",
+          "target": "~/packages/commerce-core/catalog/model.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/product-model.json",
+          "target": "~/packages/commerce-core/catalog/product-model.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/product-model.test.ts",
+          "target": "~/packages/commerce-core/catalog/product-model.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/product-model.ts",
+          "target": "~/packages/commerce-core/catalog/product-model.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/README.md",
+          "target": "~/packages/commerce-core/catalog/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/selling.test.ts",
+          "target": "~/packages/commerce-core/catalog/selling.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/selling.ts",
+          "target": "~/packages/commerce-core/catalog/selling.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "commerce-context/commerce-context-observation.tsx",
           "target": "~/packages/commerce-core/commerce-context/commerce-context-observation.tsx",
           "type": "registry:file"
@@ -263,6 +401,11 @@
           "type": "registry:file"
         },
         {
+          "path": "domain/catalog-assignment.ts",
+          "target": "~/packages/commerce-core/domain/catalog-assignment.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "domain/checkout-state.ts",
           "target": "~/packages/commerce-core/domain/checkout-state.ts",
           "type": "registry:file"
@@ -283,6 +426,26 @@
           "type": "registry:file"
         },
         {
+          "path": "domain/company-profile.ts",
+          "target": "~/packages/commerce-core/domain/company-profile.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/company-purchasing-policy.ts",
+          "target": "~/packages/commerce-core/domain/company-purchasing-policy.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/customer-identity-link.ts",
+          "target": "~/packages/commerce-core/domain/customer-identity-link.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/customer.ts",
+          "target": "~/packages/commerce-core/domain/customer.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "domain/delivery-plan.ts",
           "target": "~/packages/commerce-core/domain/delivery-plan.ts",
           "type": "registry:file"
@@ -298,8 +461,18 @@
           "type": "registry:file"
         },
         {
+          "path": "domain/pricing.ts",
+          "target": "~/packages/commerce-core/domain/pricing.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "domain/provider-failure.ts",
           "target": "~/packages/commerce-core/domain/provider-failure.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/provisioning-models.test.ts",
+          "target": "~/packages/commerce-core/domain/provisioning-models.test.ts",
           "type": "registry:file"
         },
         {
@@ -333,8 +506,18 @@
           "type": "registry:file"
         },
         {
+          "path": "http/cart-api.ts",
+          "target": "~/packages/commerce-core/http/cart-api.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "http/commerce-request.ts",
           "target": "~/packages/commerce-core/http/commerce-request.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/product-api.ts",
+          "target": "~/packages/commerce-core/http/product-api.ts",
           "type": "registry:file"
         },
         {
@@ -448,6 +631,11 @@
           "type": "registry:file"
         },
         {
+          "path": "product/product-detail-client.test.tsx",
+          "target": "~/packages/commerce-core/product/product-detail-client.test.tsx",
+          "type": "registry:file"
+        },
+        {
           "path": "product/product-detail-client.tsx",
           "target": "~/packages/commerce-core/product/product-detail-client.tsx",
           "type": "registry:file"
@@ -478,6 +666,31 @@
           "type": "registry:file"
         },
         {
+          "path": "product/selection.ts",
+          "target": "~/packages/commerce-core/product/selection.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/input-models.ts",
+          "target": "~/packages/commerce-core/provisioning/input-models.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/inputs.ts",
+          "target": "~/packages/commerce-core/provisioning/inputs.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/pipeline.ts",
+          "target": "~/packages/commerce-core/provisioning/pipeline.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/README.md",
+          "target": "~/packages/commerce-core/provisioning/README.md",
+          "type": "registry:file"
+        },
+        {
           "path": "README.md",
           "target": "~/packages/commerce-core/README.md",
           "type": "registry:file"
@@ -495,6 +708,11 @@
         {
           "path": "runtime/commerce-request.ts",
           "target": "~/packages/commerce-core/runtime/commerce-request.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "runtime/current-cart-cookie.ts",
+          "target": "~/packages/commerce-core/runtime/current-cart-cookie.ts",
           "type": "registry:file"
         },
         {
@@ -520,6 +738,11 @@
         {
           "path": "search-indexing.ts",
           "target": "~/packages/commerce-core/search-indexing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/account-cart-storage.ts",
+          "target": "~/packages/commerce-core/services/account-cart-storage.ts",
           "type": "registry:file"
         },
         {
@@ -558,6 +781,11 @@
           "type": "registry:file"
         },
         {
+          "path": "services/commerce-buyer-accounts.ts",
+          "target": "~/packages/commerce-core/services/commerce-buyer-accounts.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "services/commerce-company-memberships.ts",
           "target": "~/packages/commerce-core/services/commerce-company-memberships.ts",
           "type": "registry:file"
@@ -565,6 +793,31 @@
         {
           "path": "services/commerce-context.ts",
           "target": "~/packages/commerce-core/services/commerce-context.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/company-member-provisioning.ts",
+          "target": "~/packages/commerce-core/services/company-member-provisioning.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/company-profiles.ts",
+          "target": "~/packages/commerce-core/services/company-profiles.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/company-purchasing-policies.ts",
+          "target": "~/packages/commerce-core/services/company-purchasing-policies.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/company-registration-eligibility.ts",
+          "target": "~/packages/commerce-core/services/company-registration-eligibility.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/current-cart-storage.ts",
+          "target": "~/packages/commerce-core/services/current-cart-storage.ts",
           "type": "registry:file"
         },
         {
@@ -595,6 +848,11 @@
         {
           "path": "store/index.ts",
           "target": "~/packages/commerce-core/store/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "store/store-selector.tsx",
+          "target": "~/packages/commerce-core/store/store-selector.tsx",
           "type": "registry:file"
         },
         {

@@ -23,6 +23,38 @@
               "providers": ["commerce"],
               "excludeAddOns": ["next-hydra/add-on/commercetools-checkout"],
               "items": ["commerce-commercetools-custom-checkout"]
+            },
+            {
+              "providers": ["commerce"],
+              "excludeAddOns": [
+                "next-hydra/add-on/commercetools-checkout",
+                "next-hydra/add-on/commercetools-b2c",
+                "next-hydra/add-on/commercetools-b2b",
+                "next-hydra/add-on/commercetools-complete",
+                "next-hydra/add-on/commercetools-company-registration"
+              ],
+              "items": ["commerce-commercetools-complete-assembly"]
+            }
+          ],
+          "providerDependencies": [
+            { "cwd": "apps/cli", "slot": "commerce", "section": "dependencies" }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/cli/src/program.ts",
+              "slot": "commands",
+              "module": "@repo/commerce-provider/cli",
+              "export": "createCommerceCommand",
+              "order": 20
+            }
+          ],
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/cli/runtime-applications.ts.template",
+              "target": "packages/commerce-commercetools/cli/project-provisioning/runtime-applications.ts",
+              "slots": { "applications": "string-array" }
             }
           ]
         }
@@ -141,6 +173,91 @@
         {
           "path": "cart/shipping-options-actions.ts",
           "target": "~/packages/commerce-commercetools/cart/shipping-options-actions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/.env.example",
+          "target": "~/packages/commerce-commercetools/catalog/.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/.gitignore",
+          "target": "~/packages/commerce-commercetools/catalog/.gitignore",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/b2b-bindings.example.json",
+          "target": "~/packages/commerce-commercetools/catalog/b2b-bindings.example.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/b2b.migrate.config.ts",
+          "target": "~/packages/commerce-commercetools/catalog/b2b.migrate.config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/b2b.test.ts",
+          "target": "~/packages/commerce-commercetools/catalog/b2b.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/b2b.ts",
+          "target": "~/packages/commerce-commercetools/catalog/b2b.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/destination.test.ts",
+          "target": "~/packages/commerce-commercetools/catalog/destination.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/destination.ts",
+          "target": "~/packages/commerce-commercetools/catalog/destination.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/mapping.test.ts",
+          "target": "~/packages/commerce-commercetools/catalog/mapping.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/mapping.ts",
+          "target": "~/packages/commerce-commercetools/catalog/mapping.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/migrate.config.ts",
+          "target": "~/packages/commerce-commercetools/catalog/migrate.config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/migrations.test.ts",
+          "target": "~/packages/commerce-commercetools/catalog/migrations.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/migrations.ts",
+          "target": "~/packages/commerce-commercetools/catalog/migrations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/README.md",
+          "target": "~/packages/commerce-commercetools/catalog/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/schema.test.ts",
+          "target": "~/packages/commerce-commercetools/catalog/schema.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/schema.ts",
+          "target": "~/packages/commerce-commercetools/catalog/schema.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/commands/data.ts",
+          "target": "~/packages/commerce-commercetools/cli/commands/data.ts",
           "type": "registry:file"
         },
         {
@@ -354,6 +471,31 @@
           "type": "registry:file"
         },
         {
+          "path": "company/profiles.test.ts",
+          "target": "~/packages/commerce-commercetools/company/profiles.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/profiles.ts",
+          "target": "~/packages/commerce-commercetools/company/profiles.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/purchasing-policies.test.ts",
+          "target": "~/packages/commerce-commercetools/company/purchasing-policies.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/purchasing-policies.ts",
+          "target": "~/packages/commerce-commercetools/company/purchasing-policies.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/purchasing.ts",
+          "target": "~/packages/commerce-commercetools/company/purchasing.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "config/config.test.ts",
           "target": "~/packages/commerce-commercetools/config/config.test.ts",
           "type": "registry:file"
@@ -481,6 +623,26 @@
         {
           "path": "graphql.ts",
           "target": "~/packages/commerce-commercetools/graphql.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/api.test.ts",
+          "target": "~/packages/commerce-commercetools/http/api.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/api.ts",
+          "target": "~/packages/commerce-commercetools/http/api.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/runtime.test.ts",
+          "target": "~/packages/commerce-commercetools/http/runtime.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/runtime.ts",
+          "target": "~/packages/commerce-commercetools/http/runtime.ts",
           "type": "registry:file"
         },
         {
@@ -619,8 +781,48 @@
           "type": "registry:file"
         },
         {
+          "path": "product/store-cache.test.ts",
+          "target": "~/packages/commerce-commercetools/product/store-cache.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/variant-reference.test.ts",
+          "target": "~/packages/commerce-commercetools/product/variant-reference.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/variant-reference.ts",
+          "target": "~/packages/commerce-commercetools/product/variant-reference.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "provider.ts",
           "target": "~/packages/commerce-commercetools/provider.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/catalog-bindings.example.json",
+          "target": "~/packages/commerce-commercetools/provisioning/catalog-bindings.example.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/customers.test.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/customers.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/customers.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/customers.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/identity-links.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/identity-links.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/profile.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/profile.ts",
           "type": "registry:file"
         },
         {
@@ -646,6 +848,11 @@
         {
           "path": "schema/product-types/heavy-lifting-and-specialized-equipment.json",
           "target": "~/packages/commerce-commercetools/schema/product-types/heavy-lifting-and-specialized-equipment.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "schema/product-types/outdoor-product.json",
+          "target": "~/packages/commerce-commercetools/schema/product-types/outdoor-product.json",
           "type": "registry:file"
         },
         {
@@ -756,15 +963,8 @@
       "title": "Commercetools custom checkout assembly",
       "description": "Composes application-owned checkout with the Commercetools and Stripe bridge.",
       "registryDependencies": [
-        "commerce-checkout",
         "commerce-checkout-web",
-        "commerce-checkout-api",
-        "commerce-b2b",
-        "commerce-b2c",
-        "commerce-registration-blended-web",
-        "commerce-api",
-        "commerce-admin",
-        "commerce-e2e"
+        "commerce-commercetools-stripe"
       ],
       "meta": {
         "nextHydra": {
@@ -777,134 +977,20 @@
           "packages": [
             {
               "cwd": "apps/web",
-              "name": "@repo/payments",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/web",
-              "name": "@repo/payments-stripe",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/web",
               "name": "@repo/commerce-checkout",
               "specifier": "workspace:*",
               "section": "dependencies"
-            },
-            {
-              "cwd": "apps/api",
-              "name": "@repo/commerce-checkout",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/web",
-              "name": "@repo/commerce-b2b",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/web",
-              "name": "@repo/commerce-b2c",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/api",
-              "name": "@repo/commerce-b2b",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/api",
-              "name": "@repo/commerce-b2c",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/web",
-              "name": "@repo/company-registration",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/web",
-              "name": "@repo/versioned-store",
-              "specifier": "workspace:*",
-              "section": "devDependencies"
-            },
-            {
-              "cwd": "apps/api",
-              "name": "@repo/commerce-core",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "packages/commerce-commercetools",
-              "section": "dependencies",
-              "name": "@repo/company-registration",
-              "specifier": "workspace:*"
-            }
-          ]
-        },
-        "composition": {
-          "slotBindings": [
-            {
-              "target": "apps/web/env.ts",
-              "slot": "environment",
-              "module": "@repo/payments-stripe/keys",
-              "export": "keys",
-              "as": "payments",
-              "order": 30
-            },
-            {
-              "target": "apps/web/env.ts",
-              "slot": "environment",
-              "module": "@repo/email/keys",
-              "export": "keys",
-              "as": "email",
-              "order": 22
-            },
-            {
-              "target": "apps/web/app/[locale]/layout.tsx",
-              "slot": "businessUnit",
-              "module": "@/components/layout/header-business-unit",
-              "export": "HeaderBusinessUnit",
-              "order": 0
             }
           ]
         }
       },
-      "files": [
-        {
-          "path": "registration/index.ts",
-          "target": "~/packages/commerce-commercetools/registration/index.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "registration/registration-queries.live.test.ts",
-          "target": "~/packages/commerce-commercetools/registration/registration-queries.live.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "registration/registration-queries.test.ts",
-          "target": "~/packages/commerce-commercetools/registration/registration-queries.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "registration/registration-queries.ts",
-          "target": "~/packages/commerce-commercetools/registration/registration-queries.ts",
-          "type": "registry:file"
-        }
-      ]
+      "files": []
     },
     {
       "name": "commerce-commercetools-checkout",
       "type": "registry:item",
-      "title": "Commercetools Checkout for B2C",
-      "description": "Complete Checkout, with provider-owned sessions, UI and order verification. Replaces the default custom checkout assembly.",
+      "title": "Commercetools hosted Checkout for B2C",
+      "description": "Selects hosted Complete Checkout instead of the default custom checkout. Every Commercetools storefront includes exactly one checkout implementation.",
       "registryDependencies": [
         "commerce-core",
         "commerce-b2c",
@@ -965,12 +1051,12 @@
               "slots": {}
             },
             {
-              "source": "packages/commerce-commercetools/checkout/registry/templates/commerce-runtime.ts.template",
+              "source": "packages/commerce-core/registry/templates/commerce-runtime.ts.template",
               "target": "apps/web/lib/commerce-runtime.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-commercetools/checkout/registry/templates/commerce-request-input.ts.template",
+              "source": "packages/commerce-b2c/registry/templates/commerce-request-input.ts.template",
               "target": "apps/web/lib/commerce-request-input.ts",
               "slots": {}
             },
@@ -980,7 +1066,7 @@
               "slots": {}
             },
             {
-              "source": "packages/commerce-commercetools/checkout/registry/templates/commerce-account-links.ts.template",
+              "source": "packages/commerce-b2c/registry/templates/account-links.ts.template",
               "target": "apps/web/components/layout/commerce-account-links.ts",
               "slots": {}
             },
@@ -995,7 +1081,7 @@
               "slots": {}
             },
             {
-              "source": "packages/commerce-commercetools/checkout/registry/templates/account-page.tsx.template",
+              "source": "packages/commerce-b2c/registry/templates/account-page.tsx.template",
               "target": "apps/web/app/[locale]/account/page.tsx",
               "slots": {}
             }
@@ -1109,7 +1195,726 @@
           "type": "registry:file"
         }
       ],
-      "docs": "Configure COMMERCETOOLS_CHECKOUT_APPLICATION_KEY, manage_sessions:<projectKey> and order access in COMMERCETOOLS_SCOPE. Configure the Checkout Application and payment Connector in the same project/region. See packages/commerce-commercetools/checkout/README.md. The B2C recipe omits custom checkout, its API, company administration and the Stripe bridge."
+      "docs": "Checkout is required. Selecting this recipe replaces the default custom checkout with hosted Complete Checkout; omitting it keeps custom checkout. Configure COMMERCETOOLS_CHECKOUT_APPLICATION_KEY, manage_sessions:<projectKey> and order access in COMMERCETOOLS_SCOPE. Configure the Checkout Application and payment Connector in the same project/region. See packages/commerce-commercetools/checkout/README.md. This B2C assembly omits custom checkout, company administration and the Stripe bridge. The separate commerce-commercetools-api add-on optionally exposes cart/catalog HTTP routes with either checkout choice."
+    },
+    {
+      "name": "commerce-commercetools-api",
+      "type": "registry:item",
+      "title": "Commercetools cart and catalog HTTP API",
+      "description": "Optional HTTP cart and catalog operations for custom or hosted checkout, using the storefront purchasing context and cart implementation.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/commercetools-api",
+          "kind": "add-on",
+          "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/http/route.ts.template",
+              "target": "apps/web/app/api/commerce/[[...rest]]/route.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/http/openapi-route.ts.template",
+              "target": "apps/web/app/api/commerce/openapi.json/route.ts",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-commercetools-api-backend",
+      "type": "registry:item",
+      "title": "Commercetools backend cart and catalog routes",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/commercetools/api/backend",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/http/backend-cart-route.ts.template",
+              "target": "apps/api/app/cart/[[...rest]]/route.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/http/backend-products-route.ts.template",
+              "target": "apps/api/app/products/[[...rest]]/route.ts",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-commercetools-b2c",
+      "type": "registry:item",
+      "title": "Commercetools B2C custom checkout",
+      "registryDependencies": [
+        "commerce-commercetools-custom-checkout",
+        "commerce-b2c",
+        "commerce-registration-personal-web"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/commercetools-b2c",
+          "kind": "add-on",
+          "compatibility": {
+            "requires": ["next-hydra/commerce/commercetools"],
+            "conflicts": [
+              "next-hydra/add-on/commercetools-checkout",
+              "next-hydra/add-on/commercetools-complete",
+              "next-hydra/add-on/commercetools-b2b"
+            ]
+          },
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "name": "@repo/commerce-b2c",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-b2c/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/custom/app-runtime.ts.template",
+              "target": "apps/web/lib/app-runtime.ts",
+              "slots": {
+                "purchasingContext": "members",
+                "checkoutPayments": "members",
+                "company": "members"
+              }
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/commerce-runtime.ts.template",
+              "target": "apps/web/lib/commerce-runtime.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/custom/b2c-config.ts.template",
+              "target": "apps/web/lib/commerce-config.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-b2c/registry/templates/commerce-request-input.ts.template",
+              "target": "apps/web/lib/commerce-request-input.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-b2c/registry/templates/account-page.tsx.template",
+              "target": "apps/web/app/[locale]/account/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-b2c/registry/templates/account-links.ts.template",
+              "target": "apps/web/components/layout/commerce-account-links.ts",
+              "slots": {}
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/lib/app-runtime.ts",
+              "slot": "purchasingContext",
+              "module": "@repo/commerce-b2c/commerce-context",
+              "export": "b2cPurchasingContextLayer"
+            },
+            {
+              "target": "apps/web/lib/app-runtime.ts",
+              "slot": "checkoutPayments",
+              "module": "@repo/payments-stripe/server/commercetools",
+              "export": "commercetoolsStripeCardCheckoutPaymentsLayer"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-commercetools-b2b",
+      "type": "registry:item",
+      "title": "Commercetools B2B custom checkout",
+      "registryDependencies": [
+        "commerce-commercetools-custom-checkout",
+        "commerce-commercetools-company",
+        "commerce-checkout-company"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/commercetools-b2b",
+          "kind": "add-on",
+          "compatibility": {
+            "requires": ["next-hydra/commerce/commercetools"],
+            "conflicts": [
+              "next-hydra/add-on/commercetools-checkout",
+              "next-hydra/add-on/commercetools-complete",
+              "next-hydra/add-on/commercetools-b2c"
+            ]
+          },
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/web",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-b2b/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-b2b/invitation-bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/company-registration/member-invitation-runtime",
+              "sourcePath": "apps/web/lib/app-runtime.ts"
+            }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "excludeAddOns": [
+                "next-hydra/add-on/commercetools-company-registration"
+              ],
+              "items": ["auth-clerk-company-member-webhook"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "excludeAddOns": [
+                "next-hydra/add-on/commercetools-company-registration"
+              ],
+              "items": ["auth-workos-company-member-webhook"]
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/custom/app-runtime.ts.template",
+              "target": "apps/web/lib/app-runtime.ts",
+              "slots": {
+                "purchasingContext": "members",
+                "checkoutPayments": "members",
+                "company": "members"
+              }
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/commerce-runtime.ts.template",
+              "target": "apps/web/lib/commerce-runtime.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/custom/b2b-config.ts.template",
+              "target": "apps/web/lib/commerce-config.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-b2b/registry/templates/company-request.ts.template",
+              "target": "apps/web/lib/commerce-request-input.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-b2b/registry/templates/account-page.tsx.template",
+              "target": "apps/web/app/[locale]/account/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-b2b/registry/templates/account-links.ts.template",
+              "target": "apps/web/components/layout/commerce-account-links.ts",
+              "slots": { "registration": "members" }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/lib/app-runtime.ts",
+              "slot": "purchasingContext",
+              "module": "@repo/commerce-b2b/commerce-context",
+              "export": "companyCommerceContextLayer"
+            },
+            {
+              "target": "apps/web/lib/app-runtime.ts",
+              "slot": "checkoutPayments",
+              "module": "@repo/payments-stripe/server/commercetools",
+              "export": "commercetoolsStripeCheckoutPaymentsLayer"
+            },
+            {
+              "target": "apps/web/lib/app-runtime.ts",
+              "slot": "company",
+              "module": "@repo/commerce-provider/company/member-management",
+              "export": "companyMemberManagementLayer"
+            },
+            {
+              "target": "apps/web/app/[locale]/layout.tsx",
+              "slot": "businessUnit",
+              "module": "@repo/commerce-b2b/commerce-context/company-navigation",
+              "export": "CompanySwitcher"
+            },
+            {
+              "target": "apps/web/components/layout/commerce-provider.tsx",
+              "slot": "cartProvider",
+              "module": "@repo/commerce-b2b/commerce-context/company-navigation",
+              "export": "CompanyCommerceProvider"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-commercetools-stripe",
+      "type": "registry:item",
+      "title": "Commercetools Stripe checkout integration",
+      "registryDependencies": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/commercetools/stripe",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "name": "@repo/payments",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/web",
+              "name": "@repo/payments-stripe",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/env.ts",
+              "slot": "environment",
+              "module": "@repo/payments-stripe/keys",
+              "export": "keys",
+              "as": "payments",
+              "order": 30
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-commercetools-company",
+      "type": "registry:item",
+      "title": "Commercetools company capabilities",
+      "registryDependencies": ["commerce-b2b", "company-registration"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/commercetools/company",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/commerce-commercetools",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "packages/commerce-commercetools",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/cli/src/program.ts",
+              "slot": "provisioningLayers",
+              "module": "@repo/commerce-provider/provisioning/b2b-profile",
+              "export": "b2bProvisioningProfileLayer",
+              "order": 30
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "provisioning/b2b-profile.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/b2b-profile.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/business-units.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/business-units.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/business-units.test.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/business-units.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/member-management.ts",
+          "target": "~/packages/commerce-commercetools/company/member-management.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-commercetools-company-registration-integration",
+      "type": "registry:item",
+      "title": "Commercetools company registration and approval",
+      "registryDependencies": [
+        "commerce-registration-company-web",
+        "commerce-registration-api",
+        "commerce-admin"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/commercetools/company-registration",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/commerce/commercetools",
+              "next-hydra/commerce/commercetools/company"
+            ]
+          },
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/env.ts",
+              "slot": "environment",
+              "module": "@repo/email/keys",
+              "export": "keys",
+              "as": "email",
+              "order": 22
+            },
+            {
+              "target": "packages/commerce-commercetools/cli/project-provisioning/runtime-applications.ts",
+              "slot": "applications",
+              "module": "packages/commerce-commercetools/cli/project-provisioning/api-applications.ts",
+              "export": "commerceApiApplications"
+            }
+          ],
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/company/api-env.ts.template",
+              "target": "apps/api/env.ts",
+              "slots": { "environments": "members" }
+            },
+            {
+              "source": "packages/company-registration/registry/templates/api-openapi.ts.template",
+              "target": "apps/api/lib/openapi.ts",
+              "slots": {
+                "checkout": "members",
+                "addressBook": "members",
+                "commerce": "members"
+              }
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "registration/index.ts",
+          "target": "~/packages/commerce-commercetools/registration/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registration/registration-queries.live.test.ts",
+          "target": "~/packages/commerce-commercetools/registration/registration-queries.live.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registration/registration-queries.test.ts",
+          "target": "~/packages/commerce-commercetools/registration/registration-queries.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registration/registration-queries.ts",
+          "target": "~/packages/commerce-commercetools/registration/registration-queries.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/api/registration-package.json",
+          "target": "~/apps/api/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/project-provisioning/api-applications.ts",
+          "target": "~/packages/commerce-commercetools/cli/project-provisioning/api-applications.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-commercetools-complete-assembly",
+      "type": "registry:item",
+      "title": "Complete Commercetools storefront",
+      "registryDependencies": [
+        "commerce-commercetools-custom-checkout",
+        "commerce-commercetools-company",
+        "commerce-commercetools-company-registration-integration",
+        "commerce-checkout-api",
+        "commerce-b2c",
+        "commerce-registration-blended-web",
+        "commerce-api",
+        "commerce-e2e",
+        "commerce-commercetools-api-backend",
+        "commerce-commercetools-complete-web",
+        "commerce-checkout-company"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/commercetools/complete",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": ["next-hydra/commerce/commercetools"],
+            "conflicts": [
+              "next-hydra/add-on/commercetools-checkout",
+              "next-hydra/add-on/commercetools-b2c",
+              "next-hydra/add-on/commercetools-b2b"
+            ]
+          },
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "name": "@repo/commerce-checkout",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-checkout",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/web",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/web",
+              "name": "@repo/commerce-b2c",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-b2c",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/web",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/web",
+              "name": "@repo/versioned-store",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-core",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "packages/commerce-commercetools",
+              "section": "dependencies",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*"
+            },
+            {
+              "cwd": "packages/commerce-commercetools",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "@repo/payments",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "@repo/payments-stripe",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-checkout",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/layout.tsx",
+              "slot": "businessUnit",
+              "module": "@/components/layout/header-business-unit",
+              "export": "HeaderBusinessUnit",
+              "order": 0
+            },
+            {
+              "target": "apps/api/env.ts",
+              "slot": "environments",
+              "module": "@repo/payments-stripe/keys",
+              "export": "keys",
+              "as": "payments"
+            },
+            {
+              "target": "apps/api/lib/openapi.ts",
+              "slot": "checkout",
+              "module": "@repo/commerce-checkout/http/checkout-api",
+              "export": "CheckoutHttpApi"
+            },
+            {
+              "target": "apps/api/lib/openapi.ts",
+              "slot": "addressBook",
+              "module": "@repo/commerce-core/http/address-book-api",
+              "export": "AddressBookHttpApi"
+            },
+            {
+              "target": "apps/api/lib/openapi.ts",
+              "slot": "commerce",
+              "module": "@repo/commerce-provider/http/api",
+              "export": "CommercetoolsCommerceHttpApi"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-commercetools-complete",
+      "type": "registry:item",
+      "title": "Complete Commercetools storefront",
+      "registryDependencies": ["commerce-commercetools-complete-assembly"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/commercetools-complete",
+          "kind": "add-on",
+          "compatibility": {
+            "requires": ["next-hydra/commerce/commercetools"],
+            "conflicts": [
+              "next-hydra/add-on/commercetools-b2c",
+              "next-hydra/add-on/commercetools-b2b",
+              "next-hydra/add-on/commercetools-checkout"
+            ]
+          }
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-commercetools-company-registration",
+      "type": "registry:item",
+      "title": "Commercetools company registration and approval",
+      "registryDependencies": [
+        "commerce-commercetools-b2b",
+        "commerce-commercetools-company-registration-integration"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/commercetools-company-registration",
+          "kind": "add-on",
+          "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/components/layout/commerce-account-links.ts",
+              "slot": "registration",
+              "module": "@repo/company-registration/components/registration-link",
+              "export": "companyRegistrationPath"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-commercetools-checkout-api",
+      "type": "registry:item",
+      "title": "Commercetools custom checkout HTTP API",
+      "description": "Optional checkout HTTP operations mounted in the storefront, without a separate API or Admin application.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/commercetools-checkout-api",
+          "kind": "add-on",
+          "compatibility": {
+            "requires": ["next-hydra/commerce/commercetools/custom-checkout"]
+          }
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/custom/checkout-api-route.ts.template",
+              "target": "apps/web/app/api/checkout/[[...rest]]/route.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/custom/checkout-openapi-route.ts.template",
+              "target": "apps/web/app/api/checkout/openapi.json/route.ts",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }

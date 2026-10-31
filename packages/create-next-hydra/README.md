@@ -1,6 +1,6 @@
 # create-next-hydra
 
-`create-next-hydra` composes applications from selected Providers and compatible Add-ons. There is one shared web application: CMS is required, Auth is optional, and Commerce requires Auth. Commerce is installed as one complete package, not separately selectable catalog, cart, or checkout features. It uses [ShadCN registry items](https://ui.shadcn.com/docs/registry/registry-item-json) to copy code and adds stack validation and package-specific manifest changes.
+`create-next-hydra` composes applications from selected Providers and compatible Add-ons. There is one shared web application: CMS is required, Auth is optional, and Commerce requires Auth. Commerce is installed as a complete provider-selected assembly, not separately selectable catalog, cart, or checkout features. It uses [ShadCN registry items](https://ui.shadcn.com/docs/registry/registry-item-json) to copy code and adds stack validation and package-specific manifest changes.
 
 ## Create a project
 
@@ -103,6 +103,8 @@ Named workspaces maintain `.workspace-composition.json` ownership fingerprints f
 The implementation uses one shared planner and module-reference renderer. Composition recipes bind normal modules into shared templates; materialized modules have ordinary filenames. The CLI builds with its own pinned TypeScript compiler rather than depending on a root-level executable.
 
 Composition lint runs optional package `lint:prepare` scripts in its disposable workspace before checking types. Use these for local generated modules, such as the Drupal Canvas component registry; they must not require credentials or provision external services.
+
+Templates can use `string-array` slots to materialize feature-owned constant data into core-owned configuration without importing the feature at runtime. For these bindings, `module` names the workspace target of a selected registry file and `export` names a directly exported constant string array. Composition uses the selected file's content, including published artifact content, and never falls back to unrelated checkout files for published bindings. Canonical bindings can also reference source-only definition files, tracked as source inputs. Literal strings and local constant references/spreads are supported; executable and imported values are rejected. See [permission manifest composition](../auth-contract/README.md#recipe-composition) for an example.
 
 Run the bounded local suite before accepting composition changes:
 

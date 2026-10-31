@@ -45,7 +45,7 @@ pnpm --filter cli cli commerce migrate
 
 Project provisioning reads a manually-created bootstrap API Client from the standard `CTP_*` variables, including its auth/API URLs and scopes. It verifies the client can manage project settings and API clients, activates Product Search, waits for indexing readiness, creates the application runtime scopes (including `view_published_products`), applies pending migrations, and publishes the application's `COMMERCETOOLS_*` runtime credentials before deleting the bootstrap client. The default local store exclusively creates and verifies a new `0600` dotenv file; existing files are never overwritten. `--store vercel` publishes to every required linked application project after checking all links, selected environments, access, and key conflicts. Existing assignments fail by default; `--overwrite` explicitly upserts only the exact runtime manifest in the selected targets, which supports replacing an expired demo without touching unrelated variables. Vercel publication requires a new deployment. Ambiguous overwrite responses are retried in-process with the same values. After a partial or unknown publication failure, the runtime client is preserved because a Vercel project may reference it; a fresh `--overwrite` provisioning run creates replacement credentials and converges every selected target, potentially leaving the earlier client for manual cleanup.
 
-Schema export writes raw Product Types and Custom Types under `schema/`. Type generation writes provider-private Custom Field helpers under `custom-fields/` and intentionally regenerates the provider-neutral Product Attribute Effect Schemas at `packages/commerce-core/product/generated/attributes.ts`.
+Schema export writes raw Product Types and Custom Types under `schema/`. Type generation writes provider-private Custom Field helpers under `custom-fields/` from native Custom Types. Product Attributes are generated from Core’s provider-neutral `catalog/product-model.json` into `packages/commerce-core/product/generated/attributes.ts`; catalog imports map that same JSON model into native Product Types. See the [custom model and catalog workflow](../commerce-core/catalog/README.md#agent-authored-product-models-and-catalogs).
 
 Migrations and their tracking implementation live under `migrations/`; see [`migrations/README.md`](migrations/README.md) for the operational workflow.
 
@@ -77,6 +77,98 @@ pnpm exec turbo run test:live --filter=@repo/commerce-commercetools
 
 The live task enables `COMMERCETOOLS_LIVE_TESTS=1` and disables Turbo caching so each invocation exercises the provider. It is separate from application build dependencies. The repository boundary task runs Biome to restrict imports of this package to application environment, Layer-composition, and CLI tooling roots, then checks which package manifests may declare the provider dependency.
 
-## Complete Checkout alternative
+## Required checkout choice
 
-The `commerce-commercetools-checkout` Add-on installs provider-owned Complete Checkout for B2C and guests instead of the default application-managed checkout. Sessions, SDK UI and verified receipts live in `checkout/`; application templates select the provider Layers. See [configuration and behavior](checkout/README.md).
+Every Commercetools storefront includes exactly one checkout implementation. The default assembly installs our custom checkout. Selecting `commerce-commercetools-checkout` in `addOns` replaces it with Commercetools-hosted Complete Checkout for B2C and guests. These alternatives are mutually exclusive; omitting that selection keeps custom checkout installed. The current selection format represents the hosted replacement through `addOns`.
+
+The HTTP API is a separate, optional selection: `commerce-commercetools-api` works with either checkout implementation. Selecting or omitting that API add-on does not change the checkout choice.
+
+Custom checkout and the purchasing experience are composed separately. Existing selections keep the complete storefront by default. These public `addOns` select smaller assemblies using the same checkout workflow:
+
+| Selection | Installed experience |
+| --- | --- |
+| `commerce-commercetools-b2c` | Guest/customer shopping, customer registration and account, custom checkout and Stripe cards. No company workflows, account-credit store, API app or Admin app. |
+| `commerce-commercetools-b2b` | Company purchasing, account/member management, invitations, native delivery and custom checkout with cards/Net Terms. No company self-registration or approval apps. |
+| `commerce-commercetools-company-registration` | Selects B2B and adds company self-registration, approval workflow, API app and Admin app. Its registration API environment does not require Stripe credentials. |
+| `commerce-commercetools-checkout-api` | Optional custom-checkout HTTP routes in the web app, without the separate API/Admin applications. Requires custom checkout. |
+| `commerce-commercetools-complete` | Explicitly selects the existing blended B2C/B2B storefront with registration, approval, Admin and backend checkout/address-book/cart/catalog APIs. This remains the default when none of the other purchasing or hosted-checkout selections is supplied. |
+
+B2C, B2B and complete custom assemblies are mutually exclusive. The hosted-checkout selection replaces these custom assemblies. The cart/catalog API add-on can accompany any supported purchasing assembly; it adds web routes without installing the separate API app. For custom checkout, add `commerce-commercetools-checkout-api` to expose `/api/checkout/*`, with its schema at `/api/checkout/openapi.json`. It reuses the same checkout workflow and authenticated buyer-context checks. Authenticated B2C API requests send `x-context-purchasing-context: personal` plus their bearer token and locale; company requests send their selected Business Unit. The server derives the Store from locale and verifies access. Hosted checkout does not support these custom-checkout endpoints.
+
+`NEXT_PUBLIC_API_URL` is required only for company self-registration/approval and the complete assembly, which install a separate API application. Lean B2C, B2B and hosted storefronts need only their web origin, including when their optional web HTTP routes are installed.
+
+For example, a B2C custom storefront uses:
+
+```json
+{
+  "providers": {
+    "cms": "contentstack",
+    "auth": "clerk",
+    "commerce": "commercetools"
+  },
+  "addOns": ["commerce-commercetools-b2c"]
+}
+```
+
+Use `commerce-commercetools-b2b` for an existing-company storefront, or `commerce-commercetools-company-registration` when customers should apply for company access. Both Clerk and WorkOS are supported. Vercel credential provisioning targets only the composed applications: web for lean B2C/B2B, and web plus API when company approval is installed. For B2B without registration, configure the selected identity provider’s signed invitation webhook at the web app’s `/api/webhooks/clerk` or `/api/webhooks/workos` route and supply its webhook secret. Adding company registration moves that webhook to the approval API application, using the existing registration setup. These recipes assemble existing packages; no new package or composition-engine extension is required. Account and request templates are package-owned, and the emitted application retains its concrete provider bindings.
+
+Hosted sessions, SDK UI and verified receipts live in `checkout/`; application templates select the provider Layers. See [configuration and behavior](checkout/README.md).
+
+## Company account details and approval policies
+
+The shared B2B account route `/[locale]/account/company` uses `companyProfilesLayer`. It reads the selected Business Unit through the verified Associate context. Administrators can change its name, contact phone and default billing/shipping addresses. Phone is stored with the default addresses. Existing address/contact fields and unrelated saved addresses are preserved. Legacy native street numbers are combined with the street name on read; saves put the complete line into `streetName` and clear `streetNumber`; a shared default address is split when billing and shipping are edited differently. A provider revision binds both Business Unit ID and native version. Updates use the native version and never retry a stale edit automatically.
+
+Optional approval choices use `COMMERCETOOLS_COMPANY_PURCHASING_POLICIES`, a JSON array with these fields:
+
+```json
+[
+  {
+    "key": "gold-earthworks",
+    "label": "Gold dealers / Earthworks",
+    "storeKey": "default-store",
+    "locale": "en-US",
+    "currency": "USD",
+    "pricingGroupKey": "gold-dealers",
+    "distributionChannelId": "replace-with-native-channel-id",
+    "supplyChannelId": "replace-with-native-channel-id"
+  }
+]
+```
+
+Use an explicit Core Store and the exact price/supply channel IDs provisioned for it. Approval verifies those channels and associates the Store with the company, preserving its other Stores. A provider-owned Custom Object records company pricing terms. Product discovery uses native Product Search with `variants.stores`, `markMatchingVariants` and `allVariants(onlyMatching: true)`. The Store controls the public market assortment; there is no company Product Selection lookup, add-to-cart assortment check or company-assortment checkout policy. Company context selects the price channel for product reads and Cart writes. Companies in the same group share a price channel, and different groups can use the same Store. Employee Customer Groups remain unchanged. Assignment retries preserve approved pricing terms.
+
+Company Registration persists the reviewer's selected pricing group, Store, locale and currency. Onboarding assigns the policy before its final initial-member access grant; retries reconcile native state and reject changed buying terms rather than selecting a fallback. No sandbox was used to validate the HTTP fixtures.
+
+Stores with several company channels require a verified company purchasing assignment; the adapter does not guess a default company price channel for guests or consumer shopping. Existing Store-only configurations with one channel keep their previous behavior.
+
+## Cart and catalog HTTP API
+
+Select the optional `commerce-commercetools-api` add-on to install cart and catalog HTTP routes at the storefront origin under `/api/commerce`, with OpenAPI at `/api/commerce/openapi.json`. It works with either custom checkout or Commercetools hosted Checkout. For hosted B2C, select both add-ons:
+
+```json
+{
+  "providers": {
+    "cms": "contentstack",
+    "auth": "clerk",
+    "commerce": "commercetools"
+  },
+  "addOns": ["commerce-commercetools-checkout", "commerce-commercetools-api"]
+}
+```
+
+WorkOS is also supported. The add-on reuses `CommerceBaseApp` from the selected storefront runtime, including its purchasing context and cart implementation. Hosted B2C therefore uses the same single-shipping carts in HTTP and web shopping. It does not install the custom checkout workflow, Stripe, company administration or a separate API application. Checkout completion remains with the selected checkout implementation; this add-on exposes cart and catalog operations only.
+
+The existing custom checkout assembly retains its separate API application and its `/cart` and `/products` routes through the provider-owned internal `commerce-commercetools-api-backend` recipe. Both hosts use the same package-owned handlers and Core contracts/programs. Application routes remain thin bindings. The following paths are relative to `/api/commerce` for the optional storefront add-on, or to the separate API origin for the existing backend:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/cart` | Current public cart state, or `null` |
+| POST | `/cart/items` | Add `{ variantId, quantity }` using the opaque Product Detail variant reference |
+| PATCH | `/cart/items` | Set `{ lineItemId, quantity }` |
+| DELETE | `/cart/items` | Remove `{ lineItemId }` |
+| GET | `/products` | Product cards; optional `categoryId`, `excludeProductId`, `limit` (1–100) |
+| GET | `/products/:slug` | Product Detail or `null` |
+
+Every request supplies `X-Context-Locale`; Store and currency derive from its configured default mapping. Authenticated requests use the selected Auth Provider's bearer token, plus `X-Context-Purchasing-Context: personal` for B2C or `company` with `X-Context-Business-Unit-Id` for B2B. Company access is verified through the composed buying context. An invalid bearer never falls back to guest purchasing.
+
+Guests retain the returned HTTP-only `cart` cookie in a cookie jar. Authenticated cart selection uses verified Customer or Business Unit ownership and ignores guest cart credentials. Cart, catalog and checkout operate on the same current cart. Catalog reads do not create carts. An uncertain write returns `CartWriteOutcomeUnknown`; retain the cookie and refresh before deciding whether to repeat a mutation. Each host’s OpenAPI document includes its installed routes and path prefix.

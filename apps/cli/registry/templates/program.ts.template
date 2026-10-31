@@ -1,6 +1,7 @@
 {{imports}}
 import { createCmsCommand } from "@repo/cms/cli";
-import { Effect, Option } from "effect";
+import { composeProvisioningInputModels, ProvisioningInputModels } from "@repo/cli-core/provisioning-input-models";
+import { Effect, Layer, Option } from "effect";
 import { CliConfig, Command, Flag, GlobalFlag } from "effect/cli";
 
 import { loadCliConfigProvider } from "./config-provider";
@@ -32,5 +33,8 @@ export const createProgram = (
   return root.pipe(Command.withSubcommands([
     createCmsCommand(configProvider),
     {{#commands}}...[{{commands}}].map((createCommand) => createCommand(configProvider)),{{/commands}}
-  ]));
+  ]), Command.provide(Layer.mergeAll(Layer.effect(
+    ProvisioningInputModels,
+    composeProvisioningInputModels([{{inputModels}}]),
+  ), ...[{{provisioningLayers}}])));
 };

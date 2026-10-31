@@ -46,6 +46,8 @@ const generatedPatterns = [
 ];
 
 const commerceProviderPatterns = [
+  "@repo/commerce-shopify",
+  "@repo/commerce-shopify/**",
   "@repo/commerce-commercetools",
   "@repo/commerce-commercetools/**",
 ];
@@ -68,6 +70,21 @@ export const commerceImportBoundaryConfig = {
     ),
   },
   overrides: [
+    {
+      files: [
+        "packages/commerce-shopify/{checkout,customer-account,company}/**/*.{ts,tsx}",
+      ],
+      rules: {
+        "no-restricted-imports": restrictedCommerceImports(
+          [
+            ...commerceProviderPatterns,
+            "!@repo/commerce-shopify/checkout/bindings",
+            "!@repo/commerce-shopify/customer-account/bindings",
+          ],
+          "Provider checkout adapters may import their application-selected runtime binding."
+        ),
+      },
+    },
     {
       files: ["packages/commerce-commercetools/checkout/**/*.{ts,tsx}"],
       rules: {

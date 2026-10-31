@@ -1,0 +1,9 @@
+{
+  "providers": {
+    "cms": "contentstack",
+    "auth": "clerk",
+    "commerce": "shopify",
+    "search": "algolia"
+  },
+  "addOns": ["commerce-shopify-customer-accounts", "commerce-shopify-api"]
+}

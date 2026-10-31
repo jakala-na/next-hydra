@@ -142,6 +142,46 @@
           "type": "registry:file"
         },
         {
+          "path": "permissions.ts",
+          "target": "~/packages/commerce-b2c/permissions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/auth-users.json",
+          "target": "~/packages/commerce-b2c/provisioning/auth-users.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/customer-identity-links.json",
+          "target": "~/packages/commerce-b2c/provisioning/customer-identity-links.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/customers.json",
+          "target": "~/packages/commerce-b2c/provisioning/customers.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/pipeline.test.ts",
+          "target": "~/packages/commerce-b2c/provisioning/pipeline.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/README.md",
+          "target": "~/packages/commerce-b2c/provisioning/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/setup.json",
+          "target": "~/packages/commerce-b2c/provisioning/setup.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/storefront-permission-grants.json",
+          "target": "~/packages/commerce-b2c/provisioning/storefront-permission-grants.json",
+          "type": "registry:file"
+        },
+        {
           "path": "README.md",
           "target": "~/packages/commerce-b2c/README.md",
           "type": "registry:file"
@@ -212,7 +252,7 @@
           "type": "registry:file"
         }
       ],
-      "registryDependencies": ["auth-contract"]
+      "registryDependencies": ["auth-contract", "commerce-b2c-authorization"]
     },
     {
       "name": "commerce-registration-personal-web",
@@ -320,6 +360,28 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "commerce-b2c-authorization",
+      "type": "registry:item",
+      "title": "commerce-b2c permission composition",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2c/authorization",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/auth-contract/permissions/storefront.ts",
+              "slot": "permissions",
+              "module": "packages/commerce-b2c/permissions.ts",
+              "export": "customerPermissions"
+            }
+          ]
+        }
+      },
+      "registryDependencies": ["auth-contract"]
     }
   ]
 }

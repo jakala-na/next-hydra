@@ -97,15 +97,12 @@ describe("Shopify company product prices", () => {
 
 describe("search audience contract", () => {
   it.effect(
-    "does not advertise public search pricing for a company-scoped catalog",
+    "does not supply native company price audiences to external search",
     () =>
       Effect.gen(function* () {
         const discovery = yield* ProductDiscovery;
-        const failure = yield* discovery.searchAudience().pipe(Effect.flip);
-        expect(failure).toMatchObject({
-          _tag: "ProductDiscoveryFailure",
-          operation: "searchAudience",
-        });
+        const audience = yield* discovery.searchAudience();
+        expect(audience).toEqual({ priceAudienceIds: [] });
       }).pipe(
         Effect.provide(
           companyProductDiscoveryLayer.pipe(

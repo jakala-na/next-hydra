@@ -55,6 +55,9 @@ describe("Commerce provider boundaries", () => {
     expect(
       checkProviderCoreImports([
         "@repo/commerce-core/product",
+        "@repo/commerce-core/product/selection",
+        "@repo/commerce-core/catalog",
+        "@repo/commerce-core/catalog/product-model",
         "@repo/commerce-core/domain/cart",
         "@repo/commerce-core/services/carts",
       ])
@@ -65,6 +68,44 @@ describe("Commerce provider boundaries", () => {
         "@repo/commerce-core/bindings",
       ])
     ).toHaveLength(2);
+  });
+
+  it("keeps catalog file loading in provider tooling rather than runtime or domain modules", () => {
+    const imports = ["@repo/commerce-core/catalog/files"];
+    expect(checkProviderCoreImports(imports, "catalog/migrations.ts")).toEqual(
+      []
+    );
+    expect(
+      checkProviderCoreImports(imports, "product/mapping.ts")
+    ).toHaveLength(1);
+    expect(
+      checkCommerceDomainImports(imports, "catalog/model.ts")
+    ).toHaveLength(1);
+  });
+
+  it("keeps model generation in CLI tooling and model definitions in the domain", () => {
+    const generator = ["@repo/commerce-core/catalog/generate"];
+    expect(
+      checkProviderCoreImports(generator, "cli/commands/types.ts")
+    ).toEqual([]);
+    expect(
+      checkProviderCoreImports(generator, "product/mapping.ts")
+    ).toHaveLength(1);
+    expect(
+      checkCommerceDomainImports(generator, "catalog/model.ts")
+    ).toHaveLength(1);
+    expect(
+      checkCommerceDomainImports(
+        ["./product-model.json"],
+        "catalog/product-model.ts"
+      )
+    ).toEqual([]);
+    expect(
+      checkCommerceDomainImports(
+        ["../catalog/product-model"],
+        "product/selection.ts"
+      )
+    ).toEqual([]);
   });
 
   it("allows provider checkout framework bindings while keeping provider cart adapters on domain entry points", () => {
@@ -80,6 +121,28 @@ describe("Commerce provider boundaries", () => {
       checkProviderCoreImports(
         ["@repo/commerce-core/product/product-detail"],
         "checkout/checkout-page.tsx"
+      )
+    ).toHaveLength(1);
+  });
+
+  it("allows transport contracts only within provider HTTP adapters", () => {
+    const imports = [
+      "@repo/commerce-core/cart/public-state",
+      "@repo/commerce-core/http/cart-api",
+      "@repo/commerce-core/http/commerce-request",
+      "@repo/commerce-core/http/product-api",
+      "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies",
+      "@repo/commerce-core/runtime/commerce-request",
+      "@repo/commerce-core/runtime/make-commerce-base-app",
+    ];
+    expect(checkProviderCoreImports(imports, "http/runtime.ts")).toEqual([]);
+    expect(checkProviderCoreImports(imports, "cart/carts.ts")).toHaveLength(
+      imports.length
+    );
+    expect(
+      checkProviderCoreImports(
+        ["@repo/commerce-core/product/product-detail"],
+        "http/runtime.ts"
       )
     ).toHaveLength(1);
   });

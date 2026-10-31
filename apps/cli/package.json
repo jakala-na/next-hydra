@@ -10,6 +10,7 @@
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project apps/cli/tsconfig.json"
   },
   "dependencies": {
+    "@repo/cli-core": "workspace:*",
     "@effect/platform-node": "catalog:",
     "@repo/auth": "workspace:@repo/auth-workos@*",
     "@repo/commerce-provider": "workspace:@repo/commerce-commercetools@*",

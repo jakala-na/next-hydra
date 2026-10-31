@@ -2,7 +2,7 @@
 
 The architecture and its ownership boundaries are recorded in [ADR-0010: Compose Named Workspaces for Development and Deployment](../docs/adr/0010-compose-named-workspaces-for-development-and-deployment.md).
 
-These named definitions, their `.gitignore` files, optional READMEs and app-local Vercel settings are source-controlled. Their materialized apps, packages, dependencies, local state and credentials are not. The same folders serve development and deployment. For local development after cloning, install the composition tooling, then initialize one workspace or all four:
+These named definitions, their `.gitignore` files, optional READMEs and app-local Vercel settings are source-controlled. Their materialized apps, packages, dependencies, local state and credentials are not. The same folders serve development and deployment. For local development after cloning, install the composition tooling, then initialize one workspace or all named definitions:
 
 ```sh
 node scripts/install-composition-tooling.ts
@@ -11,7 +11,7 @@ pnpm --filter create-next-hydra compose --all --copy-env
 pnpm --dir workspaces/cms-contentstack dev
 ```
 
-The same command updates an existing workspace. All application files are physical copies. The shared web application is implicit in every definition. CMS is required; Auth and Commerce are optional, but Commerce requires Auth and includes the complete storefront, checkout, API and admin. Packages bring composition recipes through registry dependencies; their slot bindings extend shared templates. Recipes can build on other recipes without splitting Commerce into selectable shopping features. Provisioning recipes configure external services separately and are never executed by composition.
+The same command updates an existing workspace. All application files are physical copies. The shared web application is implicit in every definition. CMS is required; Auth and Commerce are optional, and Commerce requires Auth and a supported checkout. Commercetools keeps the complete storefront by default; its B2C/B2B custom assemblies can omit company registration, API and Admin applications. See the [purchasing selections](../packages/commerce-commercetools/README.md#required-checkout-choice). Packages bring composition recipes through registry dependencies; their slot bindings extend shared templates. Recipes can build on other recipes without splitting standard package functionality into individual feature switches. Provisioning recipes configure external services separately and are never executed by composition.
 
 | Name | Selection | Web hostname |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ The same command updates an existing workspace. All application files are physic
 | cms-drupal | Drupal | web.cms-drupal.localhost |
 | storefront-contentstack | Contentstack, WorkOS, commercetools, Algolia search | web.storefront-contentstack.localhost |
 | storefront-drupal | Drupal, WorkOS, commercetools, Algolia search | web.storefront-drupal.localhost |
+| storefront-shopify-algolia | Contentstack, Clerk, Shopify customer accounts, Algolia Product/Content search | web.storefront-shopify-algolia.localhost |
 
 These four demonstrations explicitly set `"demo": { "architecture": true }` in their definitions to retain architecture overlays, including in production builds. Omit that setting (or set it to `false`) for clean named output. Customer creation always produces clean source: composition removes the demo JSX, imports, toolbar, stylesheet and package dependency. No runtime environment switch or customer-side preprocessing is required. See the [annotation contract](../packages/demo-architecture/README.md) when editing demo boundaries.
 
@@ -114,7 +115,7 @@ Passing the gate describes files on disk. Confirm the resolved server URL belong
 
 ## Run and verify the composition
 
-Search is optional for CMS sites and required for Commerce. `cms-search-contentstack` and `cms-search-drupal` exercise Content-only Search; the storefront workspaces add Product search. Search's collection/card registries, provider strategy and CLI contribution are composed from the same selection. Without Commerce, Product pages, cards, connector transformations, type generation and pricing credentials are omitted. Drupal's Algolia recipe is likewise installed only with Search.
+Search is optional for CMS sites and Commerce. `cms-search-contentstack` and `cms-search-drupal` exercise Content-only Search; the storefront workspaces add Product search. Search's collection/card registries, provider strategy and CLI contribution are composed from the same selection. Without Commerce, Product pages, cards, connector transformations, type generation and pricing credentials are omitted. Drupal's Algolia recipe is likewise installed only with Search.
 
 Packages own their environment schemas in `keys.ts`; applications aggregate the selected packages' validators in `env.ts`. The Commerce API's `next.config.ts` imports `env.ts`, validating Auth (including admin and webhook settings), Commerce, Email, Payments and registration settings when Next loads the application configuration. Provider aliases determine which credentials are required: a WorkOS composition does not require Clerk credentials. Lazy service validation provides additional checks when services initialize; there is no separate environment-validation startup hook.
 

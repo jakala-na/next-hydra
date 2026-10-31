@@ -39,6 +39,7 @@ const forbiddenCoreDependencies = new Set([
   "@commercetools/ts-client",
   "@gql.tada/cli-utils",
   "@repo/commerce-commercetools",
+  "@repo/commerce-shopify",
   "@repo/versioned-store",
   "@t3-oss/env-nextjs",
   "@urql/core",
@@ -183,6 +184,13 @@ const isDomainEntry = (path: string): boolean => {
       "product/identity",
       "product/image",
       "product/model",
+      "product/selection",
+      "catalog",
+      "catalog/model",
+      "catalog/selling",
+      "catalog/company",
+      "catalog/product-model",
+      "catalog/product-model.json",
       "product/product-discovery",
       "product/generated/attributes",
       "e2e/checkout-expectations",
@@ -238,11 +246,39 @@ export const checkProviderCoreImports = (
     .filter(
       (specifier) =>
         !(
+          (sourcePath.startsWith("provisioning/") ||
+            sourcePath.startsWith("cli/")) &&
+          [
+            "@repo/commerce-core/provisioning/input-models",
+            "@repo/commerce-core/provisioning/pipeline",
+          ].includes(specifier)
+        ) &&
+        !(
+          sourcePath.startsWith("catalog/") &&
+          specifier === "@repo/commerce-core/catalog/files"
+        ) &&
+        !(
+          sourcePath.startsWith("cli/") &&
+          specifier === "@repo/commerce-core/catalog/generate"
+        ) &&
+        !(
           sourcePath.startsWith("checkout/") &&
           [
             "@repo/commerce-core/runtime/bindings",
             "@repo/commerce-core/runtime/make-commerce-base-app",
             "@repo/commerce-core/cart/action-result",
+          ].includes(specifier)
+        ) &&
+        !(
+          sourcePath.startsWith("http/") &&
+          [
+            "@repo/commerce-core/cart/public-state",
+            "@repo/commerce-core/http/cart-api",
+            "@repo/commerce-core/http/commerce-request",
+            "@repo/commerce-core/http/product-api",
+            "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies",
+            "@repo/commerce-core/runtime/commerce-request",
+            "@repo/commerce-core/runtime/make-commerce-base-app",
           ].includes(specifier)
         )
     )
@@ -255,6 +291,33 @@ export const checkProviderCoreImports = (
     .map(
       (specifier) =>
         `${providerPackage} must use domain entry points instead of ${specifier}`
+    );
+
+/** Provider tooling may use feature-owned entity schemas and provisioning assemblies, never feature UI. */
+export const checkProviderFeatureImports = (
+  imports: Iterable<string>,
+  sourcePath: string
+): readonly string[] =>
+  [...imports]
+    .filter(
+      (specifier) =>
+        specifier === "@repo/commerce-b2b" ||
+        (specifier.startsWith("@repo/commerce-b2b/") &&
+          !specifier.startsWith("@repo/commerce-b2b/domain/") &&
+          !(
+            (sourcePath.startsWith("provisioning/") ||
+              sourcePath.startsWith("cli/")) &&
+            [
+              "@repo/commerce-b2b/provisioning/pipeline",
+              "@repo/commerce-b2b/provisioning/input-models",
+              "@repo/commerce-b2b/provisioning/inputs",
+              "@repo/commerce-b2b/provisioning/source-inputs",
+            ].includes(specifier)
+          ))
+    )
+    .map(
+      (specifier) =>
+        `${providerPackage} must not import feature implementation ${specifier}`
     );
 
 /** Feature packages own their framework adapters while providers remain application-selected. */
@@ -478,7 +541,7 @@ export const checkCommerceBoundaries = (
       }
     }
     if (
-      name !== "commerce-core" &&
+      !["commerce-core", "commerce-b2b"].includes(name) &&
       dependencyNames(providerManifest).has(`@repo/${name}`)
     ) {
       violations.push(
@@ -529,6 +592,10 @@ export const checkCommerceBoundaries = (
     if (file.startsWith(`${providerRoot}${nodePath.sep}`)) {
       violations.push(
         ...checkProviderCoreImports(
+          extractImportSpecifiers(readFileSync(file, "utf-8")),
+          posixPath(nodePath.relative(providerRoot, file))
+        ),
+        ...checkProviderFeatureImports(
           extractImportSpecifiers(readFileSync(file, "utf-8")),
           posixPath(nodePath.relative(providerRoot, file))
         )
@@ -640,5 +707,29 @@ export const checkCommerceBoundaries = (
       )
     );
   }
+  for (const [file, binding] of [
+    [
+      "customer-account/company-profile-page.tsx",
+      "@repo/commerce-b2b/bindings",
+    ],
+    [
+      "customer-account/company-profile-actions.ts",
+      "@repo/commerce-b2b/bindings",
+    ],
+    [
+      "customer-account/company-invitations-page.tsx",
+      "@repo/commerce-b2b/invitation-bindings",
+    ],
+  ] as const) {
+    const target = nodePath.resolve(repoRoot, "packages/commerce-b2b", file);
+    violations.push(
+      ...checkApplicationRuntimeBindingSource(
+        readFileSync(target, "utf-8"),
+        `commerce-b2b/${file}`,
+        binding
+      )
+    );
+  }
+
   return violations;
 };

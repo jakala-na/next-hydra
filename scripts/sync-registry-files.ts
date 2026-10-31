@@ -11,6 +11,11 @@ const checkOnly = process.argv.includes("--check");
 const managedSourceDirectory = "registry";
 const manifests = [
   {
+    item: "commerce-shopify",
+    manifest: "packages/commerce-shopify/registry.json",
+    sourceRoot: "packages/commerce-shopify",
+  },
+  {
     item: "company-registration",
     manifest: "packages/company-registration/registry.json",
     sourceRoot: "packages/company-registration",
@@ -170,15 +175,21 @@ const declaredTemplateSources = new Set(
 // Do not also claim their source-checkout counterparts as baseline files.
 const managedSourceCopies = new Set(
   manifests.flatMap(({ manifest, sourceRoot }) =>
-    readSourceRegistry(manifest).items.flatMap((item) =>
-      (item.files ?? []).flatMap((file) => {
+    readSourceRegistry(manifest).items.flatMap((item) => [
+      ...(item.meta?.composition?.templates ?? []).flatMap((template) =>
+        template.target.startsWith("apps/") ||
+        template.target.startsWith("tests/")
+          ? [template.target]
+          : []
+      ),
+      ...(item.files ?? []).flatMap((file) => {
         const target = file.target?.replace(/^~\//u, "");
         return (target?.startsWith("apps/") || target?.startsWith("tests/")) &&
           target !== path.posix.join(sourceRoot, file.path)
           ? [target]
           : [];
-      })
-    )
+      }),
+    ])
   )
 );
 

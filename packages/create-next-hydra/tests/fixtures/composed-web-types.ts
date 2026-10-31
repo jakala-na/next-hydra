@@ -1,0 +1,96 @@
+import ts from "typescript";
+
+/** Check emitted application modules against their selected aliases and permission manifests. */
+export const composedWebTypeErrors = (
+  root: string,
+  rendered: ReadonlyMap<string, string>,
+  auth: string
+): readonly string[] => {
+  const sources = new Map(
+    [...rendered].map(([target, source]) => [`${root}${target}`, source])
+  );
+  const runtime = `${root}apps/web/lib/commerce-runtime.ts`;
+  const options: ts.CompilerOptions = {
+    esModuleInterop: true,
+    jsx: ts.JsxEmit.ReactJSX,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    noEmit: true,
+    noUncheckedIndexedAccess: true,
+    paths: {
+      "@/*": [`${root}apps/web/*`],
+      "@repo/*": [`${root}packages/*`],
+      "@repo/auth": [`${root}packages/auth-${auth}`],
+      "@repo/auth/*": [`${root}packages/auth-${auth}/*`],
+      "@repo/commerce-b2b/bindings": [runtime],
+      "@repo/commerce-b2b/invitation-bindings": [runtime],
+      "@repo/commerce-b2c/bindings": [runtime],
+      "@repo/commerce-checkout/bindings": [runtime],
+      "@repo/commerce-core/bindings": [runtime],
+      "@repo/commerce-provider": [`${root}packages/commerce-commercetools`],
+      "@repo/commerce-provider/*": [`${root}packages/commerce-commercetools/*`],
+      "@repo/company-registration/member-invitation-runtime": [
+        `${root}apps/web/lib/app-runtime.ts`,
+      ],
+    },
+    resolveJsonModule: true,
+    skipLibCheck: true,
+    strict: true,
+    target: ts.ScriptTarget.ES2022,
+  };
+  const host = ts.createCompilerHost(options);
+  const getSourceFile = host.getSourceFile.bind(host);
+  const fileExists = host.fileExists.bind(host);
+  const readFile = host.readFile.bind(host);
+  const isOwnedSource = (file: string) =>
+    !file.includes("/node_modules/") &&
+    (file.startsWith(`${root}apps/`) || file.startsWith(`${root}packages/`));
+  host.fileExists = (file) =>
+    sources.has(file) || (!isOwnedSource(file) && fileExists(file));
+  host.readFile = (file) =>
+    sources.get(file) ?? (isOwnedSource(file) ? undefined : readFile(file));
+  host.getSourceFile = (
+    file,
+    languageVersion,
+    onError,
+    shouldCreateNewSourceFile
+  ) => {
+    const source = sources.get(file);
+    if (source === undefined && isOwnedSource(file)) {
+      return undefined;
+    }
+    return source === undefined
+      ? getSourceFile(file, languageVersion, onError, shouldCreateNewSourceFile)
+      : ts.createSourceFile(
+          file,
+          source,
+          options.target ?? ts.ScriptTarget.ES2022,
+          true
+        );
+  };
+  const targets = [
+    "apps/web/lib/app-runtime.ts",
+    "apps/web/lib/commerce-runtime.ts",
+    "apps/web/app/[locale]/account/page.tsx",
+    "apps/web/app/[locale]/checkout/page.tsx",
+    "apps/web/app/api/commerce/[[...rest]]/route.ts",
+    "apps/web/app/api/checkout/[[...rest]]/route.ts",
+    `apps/web/app/api/webhooks/${auth}/route.ts`,
+    "apps/api/env.ts",
+    "apps/api/lib/openapi.ts",
+  ];
+  const program = ts.createProgram(
+    targets
+      .filter((target) => rendered.has(target))
+      .map((target) => `${root}${target}`),
+    options,
+    host
+  );
+  return ts.getPreEmitDiagnostics(program).map((diagnostic) => {
+    const position =
+      diagnostic.file && diagnostic.start !== undefined
+        ? diagnostic.file.getLineAndCharacterOfPosition(diagnostic.start)
+        : undefined;
+    return `${diagnostic.file?.fileName.replace(root, "") ?? "configuration"}:${position ? position.line + 1 : "?"}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")}`;
+  });
+};

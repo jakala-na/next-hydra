@@ -13,6 +13,16 @@
           "providerDependencies": [
             { "cwd": "apps/admin", "slot": "auth", "section": "dependencies" }
           ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/auth-contract/permissions/admin.ts",
+              "slot": "permissions",
+              "module": "packages/company-registration/permissions.ts",
+              "export": "registrationPermissions"
+            }
+          ]
         }
       },
       "files": [
@@ -226,7 +236,8 @@
           "target": "~/apps/admin/vitest.config.ts",
           "type": "registry:file"
         }
-      ]
+      ],
+      "registryDependencies": ["auth-contract"]
     }
   ]
 }
