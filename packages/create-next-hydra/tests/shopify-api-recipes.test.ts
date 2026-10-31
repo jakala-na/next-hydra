@@ -79,9 +79,13 @@ for (const auth of ["clerk", "workos"]) {
             "commerce-checkout",
             "commerce-checkout-api",
             "payments-stripe",
-            "commerce-admin",
-            "commerce-registration-api",
-            ...(mode === "b2c" ? ["company-registration"] : []),
+            ...(mode === "b2c"
+              ? [
+                  "company-registration",
+                  "commerce-admin",
+                  "commerce-registration-api",
+                ]
+              : []),
           ]);
           expect(names.filter((name) => excluded.has(name))).toEqual([]);
           const definitions = yield* readTemplateDefinitions(

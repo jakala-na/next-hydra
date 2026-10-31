@@ -456,15 +456,16 @@ for (const auth of ["clerk", "workos"]) {
             `auth-${auth}-shopify`,
             "company-registration",
             `auth-${auth}-invitations`,
-            `auth-${auth}-company-member-webhook`,
+            "commerce-registration-api",
+            "commerce-admin",
+            "commerce-registration-company-web",
+            `auth-${auth}-commerce`,
           ])
         );
 
         for (const excluded of [
           "commerce-b2c",
-          "commerce-registration-company-web",
-          `auth-${auth}-admin`,
-          `auth-${auth}-commerce`,
+          `auth-${auth}-company-member-webhook`,
         ]) {
           expect(names).not.toContain(excluded);
         }
@@ -504,7 +505,7 @@ for (const auth of ["clerk", "workos"]) {
           invitationWebhook: targets.includes(
             `~/apps/web/app/api/webhooks/${auth}/route.ts`
           ),
-        }).toEqual({ api: false, invitationWebhook: true });
+        }).toEqual({ api: true, invitationWebhook: false });
       })
   );
 }

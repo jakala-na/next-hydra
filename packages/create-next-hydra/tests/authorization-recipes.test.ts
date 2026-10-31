@@ -115,7 +115,7 @@ const compositions = [
   },
   {
     addOns: ["commerce-shopify-b2b"],
-    admin: false,
+    admin: true,
     commerce: "shopify",
     company: true,
     customer: false,

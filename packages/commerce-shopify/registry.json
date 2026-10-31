@@ -989,12 +989,7 @@
       "type": "registry:item",
       "title": "Shopify company registration and approval",
       "description": "Company application, reviewer approval and native Shopify company onboarding.",
-      "registryDependencies": [
-        "commerce-shopify-b2b",
-        "commerce-registration-company-web",
-        "commerce-registration-api",
-        "commerce-admin"
-      ],
+      "registryDependencies": ["commerce-shopify-b2b"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/add-on/shopify-company-registration",
@@ -1003,7 +998,32 @@
             "requires": ["next-hydra/commerce/shopify"],
             "conflicts": ["next-hydra/add-on/shopify-customer-accounts"]
           },
-          "legacyRecipeSelection": true
+          "legacyRecipeSelection": true,
+          "deprecated": "Company registration and approval are included automatically with B2B purchasing. This alias remains supported for existing selections."
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-shopify-company-registration-integration",
+      "type": "registry:item",
+      "title": "Shopify company registration and approval",
+      "description": "Company application, reviewer approval and native Shopify company onboarding.",
+      "registryDependencies": [
+        "commerce-registration-company-web",
+        "commerce-registration-api",
+        "commerce-admin"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/shopify/company-registration",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/commerce/shopify",
+              "next-hydra/commerce/shopify/purchasing/b2b"
+            ]
+          }
         },
         "composition": {
           "templates": [
@@ -1042,7 +1062,7 @@
               "id": "shopify.company-registration",
               "title": "Configure company registration and approval",
               "order": 50,
-              "detail": "Configure the installed API/Admin origins, separate reviewer identities, email delivery, registration role IDs and the signed customer webhook. This recipe installs the approval applications; existing-company purchasing does not require them."
+              "detail": "Configure the installed API/Admin origins, separate reviewer identities, email delivery, registration role IDs and the signed customer webhook. These approval applications are included with B2B purchasing."
             }
           ]
         }
@@ -1327,7 +1347,8 @@
       "registryDependencies": [
         "commerce-b2b",
         "commerce-shopify-customer-routes",
-        "company-registration"
+        "company-registration",
+        "commerce-shopify-company-registration-integration"
       ],
       "meta": {
         "nextHydra": {
@@ -1336,32 +1357,7 @@
           "compatibility": {
             "requires": ["next-hydra/commerce/shopify"],
             "conflicts": ["next-hydra/commerce/shopify/purchasing/b2c"]
-          },
-          "conditionalDependencies": [
-            {
-              "providers": ["auth"],
-              "providerIds": ["next-hydra/auth/clerk"],
-              "items": ["auth-clerk-company-member-webhook"],
-              "excludeAddOns": [
-                "next-hydra/add-on/shopify-company-registration"
-              ]
-            },
-            {
-              "providers": ["auth"],
-              "providerIds": ["next-hydra/auth/workos"],
-              "items": ["auth-workos-company-member-webhook"],
-              "excludeAddOns": [
-                "next-hydra/add-on/shopify-company-registration"
-              ]
-            },
-            {
-              "providers": ["commerce"],
-              "excludeAddOns": [
-                "next-hydra/add-on/shopify-company-registration"
-              ],
-              "items": ["commerce-shopify-company-account-links"]
-            }
-          ]
+          }
         }
       },
       "files": [

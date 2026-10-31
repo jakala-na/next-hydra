@@ -10,7 +10,7 @@ Provider and package registries can declare ordered `recipeGroups`, including th
 
 Commerce declares `commerce.purchasing` and `commerce.checkout`. Both require exactly one selection in the current providers. B2C and B2B remain separate domain packages. Their standalone integrations currently compete for shared application targets, so new selections cannot enable both. The group model supports multiple choices when implementations become compatible; selection is never resolved by overwriting another recipe's files.
 
-Shopify offers hosted checkout. Commercetools offers application-managed custom checkout for B2C or B2B, and hosted Checkout for B2C. Checkout is required independently of optional HTTP API exposure. Company registration and approval remain optional workflows that explicitly bring their API and Admin applications.
+Shopify offers hosted checkout. Commercetools offers application-managed custom checkout for B2C or B2B, and hosted Checkout for B2C. Checkout is required independently of optional HTTP API exposure. B2B purchasing includes company registration and approval, with their API and Admin applications, as required recipe dependencies. The independent commerce HTTP APIs remain optional Add-ons.
 
 Buying-context and checkout choices select provider-owned integration recipes with one owner for each generated runtime, account and checkout target. Domain implementations, provider implementations, permission definitions and UI stay in their owning packages. Applications retain thin routes and composition bindings. This introduces no new package or runtime plugin mechanism.
 

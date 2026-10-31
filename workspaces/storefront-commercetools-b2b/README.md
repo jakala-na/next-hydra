@@ -1,6 +1,6 @@
 # Commercetools B2B storefront
 
-Exercises explicit B2B purchasing with application-managed checkout, Contentstack and Clerk. Company registration, approval, Admin and optional HTTP APIs are not selected.
+Exercises explicit B2B purchasing with application-managed checkout, Contentstack and Clerk. Company registration, approval and their API/Admin applications are included automatically. Optional commerce HTTP APIs are not selected.
 
 From the canonical repository root:
 

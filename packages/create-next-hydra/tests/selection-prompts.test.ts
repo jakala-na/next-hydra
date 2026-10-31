@@ -162,39 +162,46 @@ const addOnWithChoices: RegistryCatalog = {
 
 describe("Effect recipe prompts", () => {
   for (const commerce of ["shopify", "commercetools"]) {
-    it.effect(
-      `omits the legacy navigation filter from ${commerce} capability prompts`,
-      () => {
-        const frames: string[] = [];
-        return Effect.gen(function* () {
-          const catalog = yield* Effect.promise(
-            async () =>
-              await loadRegistry({
-                cwd: fileURLToPath(new URL("../../../", import.meta.url)),
-                registryFile: "registry.json",
-              })
-          );
-          yield* promptRecipes(
-            catalog,
-            {
-              addOns: [],
-              providers: { auth: "clerk", cms: "contentstack", commerce },
-              recipes: {
-                "commerce.purchasing": ["b2c"],
-                "commerce.checkout": ["hosted"],
+    for (const purchasing of ["b2c", "b2b"]) {
+      it.effect(
+        `omits bundled registration and the legacy navigation filter from ${commerce} ${purchasing} prompts`,
+        () => {
+          const frames: string[] = [];
+          return Effect.gen(function* () {
+            const catalog = yield* Effect.promise(
+              async () =>
+                await loadRegistry({
+                  cwd: fileURLToPath(new URL("../../../", import.meta.url)),
+                  registryFile: "registry.json",
+                })
+            );
+            yield* promptRecipes(
+              catalog,
+              {
+                addOns: [],
+                providers: { auth: "clerk", cms: "contentstack", commerce },
+                recipes: {
+                  "commerce.purchasing": [purchasing],
+                  "commerce.checkout": [
+                    commerce === "commercetools" && purchasing === "b2b"
+                      ? "custom"
+                      : "hosted",
+                  ],
+                },
               },
-            },
-            true
+              true
+            );
+            const output = frames.join("\n");
+            expect(output).toContain("HTTP API");
+            expect(output).not.toContain("Navigation search");
+            expect(output).not.toContain("CMS navigation filter");
+            expect(output).not.toMatch(/company registration/iu);
+          }).pipe(
+            Effect.provide([keyboard([["return"]], frames), TestConsole.layer])
           );
-          const output = frames.join("\n");
-          expect(output).toContain("HTTP API");
-          expect(output).not.toContain("Navigation search");
-          expect(output).not.toContain("CMS navigation filter");
-        }).pipe(
-          Effect.provide([keyboard([["return"]], frames), TestConsole.layer])
-        );
-      }
-    );
+        }
+      );
+    }
   }
 
   it.effect("does not ask an unselected Add-on's required groups", () =>

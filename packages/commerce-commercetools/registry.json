@@ -1375,6 +1375,19 @@
               }
             }
           ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · commercetools",
+          "order": 30,
+          "steps": [
+            {
+              "id": "commercetools.registration",
+              "title": "Configure company registration and approval",
+              "order": 50,
+              "detail": "Configure the installed API/Admin origins, reviewer identities, email delivery and the customer webhook. Keep Admin and storefront credentials separate. B2B purchasing includes this workflow and requires NEXT_PUBLIC_API_URL."
+            }
+          ]
         }
       },
       "files": [
@@ -1616,30 +1629,8 @@
           "compatibility": {
             "requires": ["next-hydra/commerce/commercetools"]
           },
-          "legacyRecipeSelection": true
-        },
-        "composition": {
-          "slotBindings": [
-            {
-              "target": "apps/web/components/layout/commerce-account-links.ts",
-              "slot": "registration",
-              "module": "@repo/company-registration/components/registration-link",
-              "export": "companyRegistrationPath"
-            }
-          ]
-        },
-        "setup": {
-          "group": "commerce",
-          "title": "Commerce · commercetools",
-          "order": 30,
-          "steps": [
-            {
-              "id": "commercetools.registration",
-              "title": "Configure company registration and approval",
-              "order": 50,
-              "detail": "Configure the installed API/Admin origins, reviewer identities, email delivery and the customer webhook. Keep Admin and storefront credentials separate. This assembly requires NEXT_PUBLIC_API_URL; lean purchasing assemblies do not."
-            }
-          ]
+          "legacyRecipeSelection": true,
+          "deprecated": "Company registration and approval are included automatically with B2B purchasing. This alias remains supported for existing selections."
         }
       },
       "files": []
@@ -1824,7 +1815,10 @@
       "name": "commerce-commercetools-b2b-purchasing",
       "type": "registry:item",
       "title": "Commercetools B2B purchasing",
-      "registryDependencies": ["commerce-commercetools-company"],
+      "registryDependencies": [
+        "commerce-commercetools-company",
+        "commerce-commercetools-company-registration-integration"
+      ],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/commercetools/purchasing/b2b",
@@ -1895,25 +1889,7 @@
               "next-hydra/commerce/commercetools/purchasing/b2b",
               "next-hydra/commerce/commercetools/custom-checkout"
             ]
-          },
-          "conditionalDependencies": [
-            {
-              "providers": ["auth"],
-              "providerIds": ["next-hydra/auth/clerk"],
-              "excludeAddOns": [
-                "next-hydra/add-on/commercetools-company-registration"
-              ],
-              "items": ["auth-clerk-company-member-webhook"]
-            },
-            {
-              "providers": ["auth"],
-              "providerIds": ["next-hydra/auth/workos"],
-              "excludeAddOns": [
-                "next-hydra/add-on/commercetools-company-registration"
-              ],
-              "items": ["auth-workos-company-member-webhook"]
-            }
-          ]
+          }
         },
         "composition": {
           "templates": [
@@ -2011,6 +1987,12 @@
               "module": "@repo/auth/invitations",
               "export": "companyMemberInvitationsLayer",
               "order": 3
+            },
+            {
+              "target": "apps/web/components/layout/commerce-account-links.ts",
+              "slot": "registration",
+              "module": "@repo/company-registration/components/registration-link",
+              "export": "companyRegistrationPath"
             }
           ]
         },

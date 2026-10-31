@@ -19,10 +19,11 @@ const cases = [
 ] as const;
 
 for (const auth of ["clerk", "workos"]) {
-  for (const { flavor, registration } of cases) {
+  for (const { flavor, registration: registrationAlias } of cases) {
+    const registration = flavor === "b2b";
     for (const api of [false, true]) {
       it.effect(
-        `composes ${auth} ${flavor}, approval=${registration}, cart API=${api}`,
+        `composes ${auth} ${flavor}, registration alias=${registrationAlias}, cart API=${api}`,
         () =>
           Effect.gen(function* () {
             const fs = yield* FileSystem.FileSystem;
@@ -32,9 +33,9 @@ for (const auth of ["clerk", "workos"]) {
             );
             const selected = yield* selectRegistryItems(registry, {
               addOns: [
-                registration
-                  ? "commerce-commercetools-company-registration"
-                  : `commerce-commercetools-${flavor}`,
+                ...(registrationAlias
+                  ? ["commerce-commercetools-company-registration"]
+                  : []),
                 ...(api
                   ? [
                       "commerce-commercetools-api",
@@ -46,6 +47,10 @@ for (const auth of ["clerk", "workos"]) {
                 auth,
                 cms: "contentstack",
                 commerce: "commercetools",
+              },
+              recipes: {
+                "commerce.purchasing": [flavor],
+                "commerce.checkout": ["custom"],
               },
             });
             const names = new Set(
@@ -106,7 +111,7 @@ for (const auth of ["clerk", "workos"]) {
               complete: false,
               registration,
               stripe: true,
-              webInvitationHook: flavor === "b2b" && !registration,
+              webInvitationHook: false,
             });
             const definitions = yield* readTemplateDefinitions(
               selected.selectedItems,

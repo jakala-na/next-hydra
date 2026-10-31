@@ -156,7 +156,7 @@ for (const selection of [
   },
 ]) {
   it.effect(
-    `selects ${selection.commerce} ${selection.context} ${selection.checkout} without registration or Admin`,
+    `selects ${selection.commerce} ${selection.context} ${selection.checkout} with registration and Admin only for B2B`,
     () =>
       Effect.gen(function* () {
         const { loadRegistry } = yield* Effect.promise(
@@ -188,10 +188,10 @@ for (const selection of [
           custom: names.has("commerce-checkout"),
           registration: names.has("commerce-registration-api"),
         }).toEqual({
-          admin: false,
+          admin: selection.b2b,
           b2b: selection.b2b,
           custom: selection.custom,
-          registration: false,
+          registration: selection.b2b,
         });
       })
   );
