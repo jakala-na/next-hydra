@@ -122,7 +122,12 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
       : undefined;
   const pending = "reference" in request ? [request.reference] : [];
   const selectedAddOnIds = new Set<string>();
+  const selectedProviderIds = new Set<string>();
   if (selection) {
+    for (const reference of Object.values(selection.providers)) {
+      const { index, name } = yield* acquire(reference);
+      selectedProviderIds.add(index.metadataByName.get(name)?.id ?? reference);
+    }
     // Resolve explicit add-ons before evaluating default recipe exclusions.
     for (const reference of selection.addOns) {
       const { index, name } = yield* acquire(reference);
@@ -150,7 +155,8 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
         ...selectedConditionalDependencies(
           metadata,
           selection,
-          selectedAddOnIds
+          selectedAddOnIds,
+          selectedProviderIds
         )
       );
     }

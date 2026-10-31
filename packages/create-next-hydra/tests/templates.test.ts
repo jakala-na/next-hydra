@@ -1,8 +1,65 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem } from "effect";
 
+import { Composition } from "../src/composition.ts";
 import { Workspaces } from "../src/workspaces.ts";
 import { memoryWorkspace } from "./fixtures/memory-workspace.ts";
+
+it.effect(
+  "captures literal definition sources and renders their current values without imports",
+  () =>
+    Effect.gen(function* () {
+      const layer = yield* memoryWorkspace("packages");
+      yield* Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const registry = yield* fs.readFileString("/source/registry.json");
+        yield* fs.writeFileString(
+          "/source/registry.json",
+          registry
+            .replace('"slots": {}', '"slots": {"values": "string-array"}')
+            .replace(
+              '"templates": [',
+              '"slotBindings": [{"target":"packages/tokens/index.ts","slot":"values","module":"feature-permissions.ts","export":"permissions"}], "templates": ['
+            )
+        );
+        yield* fs.writeFileString(
+          "/source/tokens.ts.template",
+          "{{imports}}\nexport const permissions = {{values}};"
+        );
+        yield* fs.writeFileString(
+          "/source/feature-permissions.ts",
+          'export const permissions = ["members.invite"] as const;'
+        );
+        const composition = yield* Composition;
+        const request = {
+          name: "permissions-site",
+          selection: { addOns: [], providers: {} },
+          source: { kind: "working-tree", root: "/source" },
+        } as const;
+        const first = yield* composition.prepare(request);
+        expect(first.inputs.files).toContain("feature-permissions.ts");
+        expect(
+          new TextDecoder().decode(
+            first.files.find(
+              (file) => file.target === "packages/tokens/index.ts"
+            )?.content
+          )
+        ).toBe('export const permissions = ["members.invite"] as const;\n');
+        yield* fs.writeFileString(
+          "/source/feature-permissions.ts",
+          'export const permissions = ["members.remove"] as const;'
+        );
+        const second = yield* composition.prepare(request);
+        expect(
+          new TextDecoder().decode(
+            second.files.find(
+              (file) => file.target === "packages/tokens/index.ts"
+            )?.content
+          )
+        ).toBe('export const permissions = ["members.remove"] as const;\n');
+      }).pipe(Effect.provide(layer));
+    })
+);
 
 it.effect(
   "nests equal-priority wrappers by registry owner, independent of add-on selection order",

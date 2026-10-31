@@ -196,6 +196,7 @@ export class Composition extends Context.Service<
           string,
           { content: Uint8Array; mode: number }
         >([["package.json", initialManifest]]);
+        const selectedFileContents = new Map<string, Uint8Array>();
         const claim = (target: string, mode: number, origin: FileOrigin) =>
           Effect.gen(function* () {
             const relative = yield* relativeFile(target);
@@ -246,6 +247,10 @@ export class Composition extends Context.Service<
                     source: yield* relativeFile(file.path),
                   }
             );
+            selectedFileContents.set(
+              yield* relativeFile(file.target),
+              captured.content
+            );
             if (file.target.endsWith("/package.json")) {
               selectedManifests.set(yield* relativeFile(file.target), captured);
             }
@@ -253,6 +258,21 @@ export class Composition extends Context.Service<
         }
         for (const template of templates) {
           const captured = yield* capture(template.source);
+          for (const binding of bindings.filter(
+            (entry) =>
+              entry.target === template.target &&
+              template.slots[entry.slot] === "string-array"
+          )) {
+            const definition = yield* relativeFile(binding.module);
+            if (!selectedFileContents.has(definition)) {
+              if (acquired.external.has(binding.owner)) {
+                return yield* new InvalidComposition({
+                  message: `Published literal binding ${binding.owner} must reference a selected registry file: ${definition}`,
+                });
+              }
+              yield* capture(definition);
+            }
+          }
           yield* claim(template.target, captured.mode, {
             bindings: orderBindings(
               bindings.filter((binding) => binding.target === template.target)
@@ -461,7 +481,17 @@ export class Composition extends Context.Service<
                 bindings.filter(
                   (binding) => binding.target === template.target
                 ),
-                new TextDecoder().decode(source.content)
+                new TextDecoder().decode(source.content),
+                (input) => {
+                  const selectedContent = selectedFileContents.get(input);
+                  return selectedContent === undefined
+                    ? retained(input).pipe(
+                        Effect.map((file) =>
+                          new TextDecoder().decode(file.content)
+                        )
+                      )
+                    : Effect.succeed(new TextDecoder().decode(selectedContent));
+                }
               );
               yield* writeFile(staging.application, {
                 content: new TextEncoder().encode(content),

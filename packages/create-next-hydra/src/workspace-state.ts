@@ -126,7 +126,11 @@ function validFingerprint(value: Fingerprint | null): boolean {
   );
 }
 
-const validateOwnedTargets = (names: readonly string[], directory: string) =>
+const validateOwnedTargets = (
+  names: readonly string[],
+  directory: string,
+  temporaries: ReadonlySet<string> = new Set()
+) =>
   Effect.gen(function* () {
     const invalid = () => new WorkspaceStateInvalid({ directory });
     const targets = new Set(names);
@@ -139,7 +143,7 @@ const validateOwnedTargets = (names: readonly string[], directory: string) =>
         target !== name ||
         target.startsWith(".workspace-composition") ||
         workspaceSetting(target) ||
-        isEnvironmentFile(target) ||
+        (isEnvironmentFile(target) && !temporaries.has(target)) ||
         target.split("/").some((part) => cacheDirectories.has(part))
       ) {
         return yield* invalid();

@@ -35,6 +35,7 @@ const officialReferences = {
   algolia: "next-hydra/search/algolia",
   clerk: "next-hydra/auth/clerk",
   commercetools: "next-hydra/commerce/commercetools",
+  shopify: "next-hydra/commerce/shopify",
   contentstack: "next-hydra/cms/contentstack",
   drupal: "next-hydra/cms/drupal",
   standard: "next-hydra/preset/standard",
@@ -64,6 +65,7 @@ const Metadata = Schema.Struct({
   conditionalDependencies: Schema.optionalKey(
     Schema.Array(
       Schema.Struct({
+        providerIds: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
         excludeAddOns: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
         items: Schema.NonEmptyArray(Schema.NonEmptyString),
         providers: Schema.NonEmptyArray(ProviderSlot),
@@ -462,12 +464,14 @@ export const resolveSelection = Effect.fn("Composition.resolveSelection")(
 export const selectedConditionalDependencies = (
   metadata: typeof Metadata.Type | undefined,
   selection: Selection,
-  selectedAddOnIds: ReadonlySet<string> = new Set(selection.addOns)
+  selectedAddOnIds: ReadonlySet<string> = new Set(selection.addOns),
+  selectedProviderIds: ReadonlySet<string> = new Set()
 ) =>
   (metadata?.conditionalDependencies ?? []).flatMap((dependency) =>
     dependency.providers.every(
       (slot) => selection.providers[slot] !== undefined
     ) &&
+    (dependency.providerIds ?? []).every((id) => selectedProviderIds.has(id)) &&
     !(dependency.excludeAddOns ?? []).some((id) => selectedAddOnIds.has(id))
       ? dependency.items
       : []
@@ -489,6 +493,12 @@ export const selectRegistryItems = Effect.fn("Composition.selectRegistryItems")(
     );
     const selectedAddOnIds = new Set(
       selection.addOns.map(
+        (reference) =>
+          metadataByName.get(references.get(reference) ?? "")?.id ?? reference
+      )
+    );
+    const selectedProviderIds = new Set(
+      Object.values(selection.providers).map(
         (reference) =>
           metadataByName.get(references.get(reference) ?? "")?.id ?? reference
       )
@@ -558,7 +568,8 @@ export const selectRegistryItems = Effect.fn("Composition.selectRegistryItems")(
       for (const recipeReference of selectedConditionalDependencies(
         metadata,
         selection,
-        selectedAddOnIds
+        selectedAddOnIds,
+        selectedProviderIds
       )) {
         const target = metadataByName.get(
           references.get(recipeReference) ?? ""

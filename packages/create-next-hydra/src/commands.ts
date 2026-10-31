@@ -309,7 +309,7 @@ export function command(cwd: string) {
             if (Option.isSome(requestedName)) {
               return yield* run({ name: requestedName.value, sourceRoot });
             }
-            const [failed] = yield* Effect.partition(
+            const [, failed] = yield* Effect.partition(
               references,
               (reference) =>
                 run(reference).pipe(

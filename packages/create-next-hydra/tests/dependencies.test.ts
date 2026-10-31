@@ -279,6 +279,101 @@ describe("dependency synchronization", () => {
   );
 
   it.effect(
+    "installs with workspace settings instead of parent pnpm lifecycle settings",
+    () =>
+      Effect.gen(function* () {
+        vi.stubEnv("npm_config_catalog", '{"parent":"1.0.0"}');
+        vi.stubEnv("npm_config_overrides", '{"parent":"2.0.0"}');
+        vi.stubEnv(
+          "npm_config_patched_dependencies",
+          '{"parent":"../parent.patch"}'
+        );
+        vi.stubEnv("npm_config_frozen_lockfile", "true");
+        vi.stubEnv("npm_config_node_gyp", "/parent/node-gyp.js");
+        vi.stubEnv("npm_config_registry", "https://registry.npmjs.org/");
+        let launches = 0;
+        const isolated = Layer.effect(
+          ChildProcessSpawner.ChildProcessSpawner,
+          Effect.gen(function* () {
+            const delegate = yield* packageManager(() => installed);
+            return ChildProcessSpawner.make((operation) => {
+              if (operation._tag === "StandardCommand") {
+                launches += 1;
+                for (const name of [
+                  "catalog",
+                  "overrides",
+                  "patched_dependencies",
+                  "frozen_lockfile",
+                  "node_gyp",
+                ]) {
+                  expect(operation.options.env).not.toHaveProperty(
+                    `npm_config_${name}`
+                  );
+                }
+                expect(operation.options.env?.npm_config_registry).toBe(
+                  "https://registry.npmjs.org/"
+                );
+              }
+              return delegate.spawn(operation);
+            });
+          })
+        );
+        const layer = yield* memoryWorkspace("application", {
+          processes: isolated,
+        });
+        yield* Effect.gen(function* () {
+          yield* (yield* named).sync({});
+          expect(yield* (yield* named).check).toMatchObject({ ready: true });
+          expect(launches).toBeGreaterThan(0);
+        }).pipe(Effect.provide(layer));
+      })
+  );
+
+  it.effect(
+    "records bounded pnpm settings and reinstalls only when they change",
+    () =>
+      Effect.gen(function* () {
+        const install = vi.fn(() => installed);
+        const layer = yield* memoryWorkspace("application", {
+          processes: Layer.effect(
+            ChildProcessSpawner.ChildProcessSpawner,
+            packageManager(install)
+          ),
+        });
+        yield* Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          yield* fs.writeFileString(
+            "/source/.npmrc",
+            "//registry.npmjs.org/:_authToken=bounded-first-token\nallow-scripts=esbuild,sharp\n"
+          );
+          vi.stubEnv("npm_config_store_dir", "/local/pnpm-store");
+          vi.stubEnv("PNPM_SCRIPT_SRC_DIR", "/source/packages/cli");
+          yield* (yield* named).sync({});
+          expect(install).toHaveBeenCalledTimes(1);
+          vi.stubEnv("PNPM_SCRIPT_SRC_DIR", "/source");
+          yield* (yield* named).sync({});
+          expect(install).toHaveBeenCalledTimes(1);
+          const receipt = yield* fs.readFileString(
+            `${root}/.workspace-composition.json`
+          );
+          expect(receipt).not.toContain("bounded-first-token");
+          yield* fs.writeFileString(
+            "/source/.npmrc",
+            "//registry.npmjs.org/:_authToken=bounded-rotated-token\nallow-scripts=esbuild,sharp\n"
+          );
+          yield* (yield* named).sync({});
+          expect(install).toHaveBeenCalledTimes(1);
+          yield* fs.writeFileString("/source/.npmrc", "allow-scripts=sharp\n");
+          yield* (yield* named).sync({});
+          expect(install).toHaveBeenCalledTimes(2);
+          vi.stubEnv("npm_config_store_dir", "/local/another-store");
+          yield* (yield* named).sync({});
+          expect(install).toHaveBeenCalledTimes(3);
+        }).pipe(Effect.provide(layer));
+      })
+  );
+
+  it.effect(
     "keeps installed dependencies current across credential rotation but reconciles registry configuration",
     () =>
       Effect.gen(function* () {

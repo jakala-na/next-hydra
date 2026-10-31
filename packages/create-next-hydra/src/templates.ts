@@ -1,9 +1,11 @@
 import { Array as EffectArray, Effect, Order, Schema } from "effect";
+import type { PlatformError } from "effect";
 import { format } from "oxfmt";
 import type { RegistryItem } from "shadcn/schema";
 
 import { InvalidComposition } from "./errors.ts";
 import { relativeFile } from "./files.ts";
+import { readStringArray } from "./literal-definitions.ts";
 
 const Identifier = Schema.String.check(Schema.isPattern(/^[A-Za-z_$][\w$]*$/u));
 export const Binding = Schema.Struct({
@@ -24,6 +26,7 @@ const Template = Schema.Struct({
       "call",
       "factory",
       "graphql",
+      "string-array",
     ])
   ),
   source: Schema.NonEmptyString,
@@ -82,16 +85,26 @@ export const orderBindings = (
   );
 
 export const renderTemplate = Effect.fn("Composition.renderTemplate")(
-  function* (template: Template, bindings: readonly Binding[], source: string) {
+  function* (
+    template: Template,
+    bindings: readonly Binding[],
+    source: string,
+    readSource?: (
+      file: string
+    ) => Effect.Effect<string, InvalidComposition | PlatformError.PlatformError>
+  ) {
     const selected = orderBindings(bindings);
-    const locals = selected.map((binding) => binding.as ?? binding.export);
+    const imports = selected.filter(
+      (binding) => template.slots[binding.slot] !== "string-array"
+    );
+    const locals = imports.map((binding) => binding.as ?? binding.export);
     if (new Set(locals).size !== locals.length) {
       return yield* new InvalidComposition({
         message: `Conflicting imports for ${template.target}`,
       });
     }
     const importsByModule = new Map<string, string[]>();
-    for (const binding of selected) {
+    for (const binding of imports) {
       const imports = importsByModule.get(binding.module) ?? [];
       imports.push(`${binding.export}${binding.as ? ` as ${binding.as}` : ""}`);
       importsByModule.set(binding.module, imports);
@@ -109,6 +122,30 @@ export const renderTemplate = Effect.fn("Composition.renderTemplate")(
     ]);
     for (const [slot, kind] of Object.entries(template.slots)) {
       const slotBindings = selected.filter((binding) => binding.slot === slot);
+      if (kind === "string-array") {
+        const values = new Set<string>();
+        for (const binding of slotBindings) {
+          if (!readSource || binding.as) {
+            return yield* new InvalidComposition({
+              message: `String-array slots require a source reader and cannot alias exports: ${template.target}#${slot}`,
+            });
+          }
+          const definitionPath = yield* relativeFile(binding.module);
+          const strings = yield* readStringArray(
+            definitionPath,
+            binding.export,
+            yield* readSource(definitionPath)
+          );
+          for (const value of strings) {
+            values.add(value);
+          }
+        }
+        markers.set(
+          slot,
+          `[${[...values].map((value) => JSON.stringify(value)).join(", ")}] as const`
+        );
+        continue;
+      }
       const entries = slotBindings.map(
         (binding) => binding.as ?? binding.export
       );

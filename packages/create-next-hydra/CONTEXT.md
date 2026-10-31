@@ -16,6 +16,8 @@ Named Vercel deployments always compose and reconcile dependencies, then invoke 
 
 Workspace Git visibility is owned locally: no parent workspace ignore policy hides new folders. Compose seeds missing `.gitignore` settings once with defaults that expose definitions and settings while excluding materialized output. Existing rules, including an empty file, remain author-owned. Check mode reports missing rules without creating them. Untracked definitions participate in discovery unless explicitly ignored. Ignoring new application files does not register their ownership. Reconciliation is needed only when making local files part of future compositions, not to permit refresh.
 
+Dependency installation reads the destination workspace's catalogs, overrides and patches rather than inheriting pnpm's parent-project lifecycle settings. Freshness records literal registry, store-directory and script-allowlist settings without retaining or hashing authentication values. Hooks, unknown settings and environment substitutions still require reconciliation through pnpm.
+
 Browser tests are part of the shared constructor output. Every web workspace receives its own `tests/e2e` runner; selected recipes add provider fixtures and scenarios. Maintainers run those same project commands directly in the composed workspace, without resolving test helpers from canonical source or selecting a separate reference-only browser-test stack.
 
 ## Language
@@ -60,6 +62,12 @@ Browser tests are part of the shared constructor output. Every web workspace rec
 
 **Composition Recipe**: A declarative assembly unit that brings files, dependencies or Slot Bindings into a workspace. Recipes may build on other recipes; a package-owned recipe connects participating packages without making the package's standard functionality an independent feature choice. _Avoid_: Contribution, Package Integration, independently selectable subfeature
 
+Every Commerce composition includes exactly one supported checkout implementation. Commercetools selects custom checkout by default; selecting its hosted Checkout replacement excludes the custom assembly, and compatibility validation rejects combining them. Shopify includes hosted checkout in its storefront recipes. Optional cart/catalog HTTP API Add-ons are independent of the required checkout implementation.
+
+Algolia Product indexing is selected by the Commerce/Search provider pair. Recipes supply both the runtime Product projection and CLI provisioning implementation, while CMS Content indexing remains independently composed. Shopify's initial search integration uses the installed Algolia Shopify source for public market products, with owned Store/locale domain indices; company-specific search pricing is deferred. Commercetools retains native Store connector indexing and pricing audiences. Applications only bind the selected implementations.
+
+Commercetools custom checkout composes the Checkout package, web integration and Stripe connection independently of purchasing/account and company-registration recipes. Existing selections retain the complete blended storefront by default; explicit B2C and B2B selections omit that complete assembly. Company registration/approval adds its API and Admin applications separately. B2C card checkout does not require account-credit storage. Web checkout uses server actions without requiring the separate HTTP checkout application; the complete assembly retains its existing backend endpoints. The optional custom-checkout HTTP recipe mounts the shared Checkout handler in the web app without requiring registration or Admin. Provider credential publication targets only the applications installed by the selected recipes.
+
 **Provisioning Recipe**: A provider-specific description of external configuration or content to apply after composition. Including it in a workspace does not apply it to an external service. _Avoid_: Installation hook, Composition Recipe
 
 **Composition Template**: The canonical structure of one materialized file, with named locations for Slot Bindings. Templates may belong to applications or packages; their output is ordinary customer-owned source. _Avoid_: Full-stack template permutation, runtime plugin host
@@ -67,6 +75,8 @@ Browser tests are part of the shared constructor output. Every web workspace rec
 **Module Reference**: A reference to an export from canonical implementation source that a Slot Binding can place in a Composition Template. _Avoid_: Text snippet, executable scaffold hook
 
 **Slot Binding**: The placement of a Module Reference into a named Composition Template location, including its order and optional local name. It belongs to the selected registry item, not a separate customer feature choice. _Avoid_: Contribution, Composition Recipe, Provider Binding
+
+The `string-array` slot reads a directly exported readonly string array from a workspace-relative TypeScript source module. It supports literal strings and local constant references/spreads, emits literal data rather than an import, and never executes module code. Selected registry file contents take precedence over checkout files, using their workspace targets for lookup. Published bindings must reference selected registry files; canonical bindings can also use captured source-only inputs. This permits core-owned configuration to include feature-owned definitions without reverse package dependencies.
 
 **Selection ID**: The stable, globally scoped identity of a Provider, Package, Composition Recipe, Add-on or Preset, independent of where its materialization content is obtained. _Avoid_: Registry URL, repository path, registry item name
 
@@ -89,3 +99,5 @@ Browser tests are part of the shared constructor output. Every web workspace rec
 **Additive Installation**: A requested installation into an existing project that inspects the intact registry graph and delegates native transformations to ShadCN in the configured context. It checks known Provider requirements, discloses compatibility assumptions, and requires explicit overwrite policy for changed targets. It retains neither ownership state nor a lock; native writes and dependency installation may leave partial changes on failure. _Avoid_: Recomposition, synchronization, provider switch, Customer Workspace upgrade
 
 **Compatibility Declaration**: A Provider- or Add-on-owned statement naming the concrete Providers or Add-ons it requires or conflicts with. It must be satisfied before a closed-world composition can be materialized; Workspace Composition validates declarations but does not centrally re-author them. Customer Additive Installation hard-fails observable violations and discloses requirements whose state cannot be proven without a receipt. _Avoid_: Central compatibility matrix, registry dependency
+
+Conditional recipe dependencies may constrain selected Provider Slots and canonical `providerIds`. Company workflows and the Shopify customer-accounts Add-on select their matching Auth integrations through those conditions; Auth Providers do not infer those workflows from the presence of Commerce. Shopify integrations install Auth-specific IdP setup guides while sharing the Shopify runtime templates and Auth session adapter contract.
