@@ -11,19 +11,18 @@ import { useCallback, useState } from "react";
 import { useCart } from "../cart/cart-context";
 import type { ProductDetailPresentation } from "./presentation";
 
-export function CommerceProductDetail({
+function CommerceProductDetailContent({
   availableForSale,
   categoryName,
   defaultImage,
   defaultVariantId,
   description,
-  productId,
   title,
   variantLabel,
   variants,
 }: ProductDetailPresentation) {
   const t = useTranslations("web.product");
-  const { addItem, openCart } = useCart();
+  const { addItem } = useCart();
   const defaultVariant =
     variants.find((variant) => variant.value === defaultVariantId) ??
     variants[0];
@@ -58,13 +57,11 @@ export function CommerceProductDetail({
   const handleAddToCart = useCallback(
     async (payload: VariantSelectionPayload) => {
       await addItem({
-        productId,
         quantity: payload.quantity,
         variantId: payload.variantId,
       });
-      openCart();
     },
-    [addItem, openCart, productId]
+    [addItem]
   );
 
   const handleQuoteRequest = useCallback(() => {
@@ -103,7 +100,7 @@ export function CommerceProductDetail({
           initialVariant={defaultVariantId}
           variants={variants}
           variantLabel={variantLabel}
-          selectedVariant={selectedVariantId}
+          selectedVariant={selectedVariant.value}
           onVariantChange={handleVariantChange}
           quantity={quantity}
           onQuantityChange={setQuantity}
@@ -115,4 +112,8 @@ export function CommerceProductDetail({
       </ProductDetailView>
     </ArchitectureBoundary>
   );
+}
+
+export function CommerceProductDetail(props: ProductDetailPresentation) {
+  return <CommerceProductDetailContent key={props.productId} {...props} />;
 }

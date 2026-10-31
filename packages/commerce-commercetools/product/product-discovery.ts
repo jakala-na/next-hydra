@@ -16,10 +16,15 @@ const productDiscoveryImplementationLayer = Layer.effect(
     const client = yield* CommercetoolsProductDiscoveryClient;
 
     const resolveProductContext = client.resolveProductContext({
-      customerId:
-        commerceContext.principal._tag !== "AnonymousCommercePrincipal"
-          ? commerceContext.principal.customerId
+      businessUnitId:
+        commerceContext.principal._tag === "CustomerCommercePrincipal"
+          ? commerceContext.principal.businessUnitId
           : undefined,
+      currency: commerceContext.store.currency,
+      customerId:
+        commerceContext.principal._tag === "AnonymousCommercePrincipal"
+          ? undefined
+          : commerceContext.principal.customerId,
       locale: commerceContext.store.locale,
       storeKey: commerceContext.store.storeKey,
     });
@@ -38,12 +43,17 @@ const productDiscoveryImplementationLayer = Layer.effect(
           if (product === null) {
             return Option.none<ProductDetail>();
           }
-          if (product.allVariants.length === 0) {
+          const eligibleVariants = product.allVariants;
+          if (eligibleVariants.length === 0) {
             return Option.none<ProductDetail>();
           }
 
           return Option.some(
-            yield* mapProductDetail(product, commerceContext.store.locale)
+            yield* mapProductDetail(
+              product,
+              eligibleVariants,
+              commerceContext.store.locale
+            )
           );
         }).pipe(
           Effect.mapError(
@@ -76,10 +86,14 @@ const productDiscoveryImplementationLayer = Layer.effect(
           const cards: ProductCard[] = [];
 
           for (const product of includedProducts) {
-            if (product.allVariants.length === 0) {
+            const eligibleVariants = product.allVariants;
+            if (eligibleVariants.length === 0) {
               continue;
             }
-            const result = yield* mapProductCard(product).pipe(Effect.result);
+            const result = yield* mapProductCard(
+              product,
+              eligibleVariants
+            ).pipe(Effect.result);
             if (result._tag === "Success") {
               cards.push(result.success);
             } else {
@@ -92,7 +106,7 @@ const productDiscoveryImplementationLayer = Layer.effect(
 
           return (
             cards
-              // oxlint-disable-next-line unicorn/no-array-sort -- This package targets ES2022; cards is a new local array.
+              // oxlint-disable-next-line unicorn/no-array-sort -- ES2022 target; cards is a fresh local array.
               .sort((left, right) =>
                 left.title.localeCompare(
                   right.title,

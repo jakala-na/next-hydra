@@ -78,7 +78,6 @@ describe("Carts memory Layer", () => {
       const carts = yield* Carts;
       const created = yield* carts.createAnonymous({ store });
       const updated = yield* carts.addItem({
-        productId: ProductId.make("product-1"),
         quantity: initialQuantity,
         target: {
           _tag: "AnonymousCartTarget",
@@ -129,7 +128,6 @@ describe("Carts memory Layer", () => {
         store,
       };
       const added = yield* carts.addItem({
-        productId: ProductId.make("product-1"),
         quantity: initialQuantity,
         target,
         variantId: VariantId.make("variant-1"),

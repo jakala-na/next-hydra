@@ -32,6 +32,7 @@ import type {
   ResolveCommercetoolsProductContextInput,
 } from "./client";
 import { productDiscoveryLayerWithClient } from "./product-discovery";
+import { variantReference } from "./variant-reference";
 
 const store = resolveStore({ locale: CommerceLocale.make("en-US") });
 const productId = ProductId.make("product-1");
@@ -58,11 +59,11 @@ const commerceContextLayer = (authenticated = false) =>
   );
 
 const context = {
-  distributionChannelId: "distribution-channel-1",
-  distributionChannelKey: "north-america",
   storeId: "store-1",
+  distributionChannelKey: "sales",
+  supplyChannelKeys: ["stock-1", "stock-2"],
+  distributionChannelId: "distribution-channel-1",
   supplyChannelIds: ["supply-channel-1", "supply-channel-2"],
-  supplyChannelKeys: ["main-warehouse", "overflow-warehouse"],
 } as const;
 
 const variant = (
@@ -179,6 +180,8 @@ describe("Commercetools Product Discovery", () => {
         expect(Option.isNone(result)).toBeTruthy();
         expect(receivedContext).toStrictEqual({
           customerId: undefined,
+          businessUnitId: undefined,
+          currency: "USD",
           locale: "en-US",
           storeKey: "default-store",
         });
@@ -215,34 +218,6 @@ describe("Commercetools Product Discovery", () => {
       })
   );
 
-  it.effect(
-    "projects the opaque price audience for authenticated Product search",
-    () =>
-      Effect.gen(function* () {
-        const clientLayer = makeClientLayer({
-          resolveProductContext: () =>
-            Effect.succeed({
-              ...context,
-              customerGroupId: "customer-group-id-1",
-              distributionChannelKey: "north-america",
-              supplyChannelKeys: ["main-warehouse", "overflow-warehouse"],
-            }),
-        });
-
-        const searchAudience = yield* runWithClient(
-          ProductDiscovery.pipe(
-            Effect.flatMap((service) => service.searchAudience())
-          ),
-          clientLayer,
-          true
-        );
-
-        expect(searchAudience).toStrictEqual({
-          priceAudienceIds: ["customer-group-id-1"],
-        });
-      })
-  );
-
   it.effect("maps eligible variants into a typed Product Detail", () =>
     Effect.gen(function* () {
       const clientLayer = makeClientLayer({
@@ -255,7 +230,7 @@ describe("Commercetools Product Discovery", () => {
       );
 
       expect(Option.getOrThrow(result)).toMatchObject({
-        defaultVariantId: "1",
+        defaultVariantId: variantReference("product-1", 1),
         id: "product-1",
         options: [
           {
@@ -278,7 +253,7 @@ describe("Commercetools Product Discovery", () => {
               availableForSale: true,
               availableQuantity: 5,
             },
-            id: "1",
+            id: variantReference("product-1", 1),
             optionValues: { model: "100" },
             price: {
               discounted: { centAmount: 9000, currencyCode: "USD" },
@@ -288,46 +263,6 @@ describe("Commercetools Product Discovery", () => {
           },
         ],
       });
-    })
-  );
-
-  it.effect("uses the first Store-matching variant as the default", () =>
-    Effect.gen(function* () {
-      const clientLayer = makeClientLayer({
-        findProductBySlug: () =>
-          Effect.succeed(
-            projection({
-              allVariants: [
-                variant({
-                  attributesRaw: [{ name: "model", value: 200 }],
-                  id: 2,
-                  sku: "store-matching",
-                }),
-              ],
-            })
-          ),
-      });
-      const result = yield* runWithClient(
-        findProductBySlug(ProductSlug.make("crawler-crane")),
-        clientLayer
-      );
-      const detail = Option.getOrThrow(result);
-      expect(detail.defaultVariantId).toBe("2");
-      expect(detail.variants.map(({ id }) => id)).toStrictEqual(["2"]);
-    })
-  );
-
-  it.effect("treats a Product with no matching Store variants as absent", () =>
-    Effect.gen(function* () {
-      const clientLayer = makeClientLayer({
-        findProductBySlug: () =>
-          Effect.succeed(projection({ allVariants: [] })),
-      });
-      const result = yield* runWithClient(
-        findProductBySlug(ProductSlug.make("crawler-crane")),
-        clientLayer
-      );
-      expect(Option.isNone(result)).toBeTruthy();
     })
   );
 
@@ -489,13 +424,22 @@ describe("Commercetools Product Discovery", () => {
   );
 
   it.effect(
-    "derives Product Card aggregates from Store-matching variants and excludes the requested Product",
+    "derives Product Card aggregates from native Store variants and excludes the requested Product",
     () =>
       Effect.gen(function* () {
         const eligibleProduct = ProductId.make("product-eligible");
         const excludedProduct = ProductId.make("product-excluded");
-        const storeMatchedProduct = projection({
+        const productWithIneligibleCheapVariant = projection({
           allVariants: [
+            variant({
+              availability: { channels: [{ availableQuantity: 20 }] },
+              id: 1,
+              price: {
+                discounted: null,
+                value: { centAmount: 100, currencyCode: "USD" },
+              },
+              sku: "cheap-ineligible",
+            }),
             variant({
               availability: { channels: [{ availableQuantity: 0 }] },
               id: 2,
@@ -513,7 +457,7 @@ describe("Commercetools Product Discovery", () => {
         const clientLayer = makeClientLayer({
           listProductProjections: () =>
             Effect.succeed([
-              storeMatchedProduct,
+              productWithIneligibleCheapVariant,
               projection({
                 id: excludedProduct,
                 name: "Excluded",
@@ -534,9 +478,9 @@ describe("Commercetools Product Discovery", () => {
 
         expect(cards).toStrictEqual([
           expect.objectContaining({
-            availableForSale: false,
+            availableForSale: true,
             id: "product-eligible",
-            startingPrice: { centAmount: 2000, currencyCode: "USD" },
+            startingPrice: { centAmount: 100, currencyCode: "USD" },
           }),
         ]);
       })

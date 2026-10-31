@@ -8,6 +8,7 @@ export const ProductSlug = Schema.NonEmptyString.pipe(
 );
 export type ProductSlug = typeof ProductSlug.Type;
 
+/** Opaque purchasable reference produced and resolved by the selected provider. */
 export const VariantId = Schema.NonEmptyString.pipe(Schema.brand("VariantId"));
 export type VariantId = typeof VariantId.Type;
 

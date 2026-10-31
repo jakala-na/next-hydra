@@ -18,6 +18,7 @@ export type CommercetoolsAddress = {
   readonly region?: string | null;
   readonly state?: string | null;
   readonly streetName?: string | null;
+  readonly streetNumber?: string | null;
 };
 
 export type CommercetoolsMoney = {
@@ -26,6 +27,7 @@ export type CommercetoolsMoney = {
 };
 
 export type CommercetoolsPrice = {
+  readonly customerGroup?: { readonly id: string } | null;
   readonly value: CommercetoolsMoney;
   readonly discounted: {
     readonly value: CommercetoolsMoney | null;
@@ -95,6 +97,7 @@ export type CommercetoolsPayment = {
 export type CommercetoolsLineItem = {
   readonly id: string;
   readonly productId: string;
+  readonly distributionChannel?: { readonly id: string } | null;
   readonly productType?: ProductTypeKey;
   readonly name?: string | null;
   readonly variant: {

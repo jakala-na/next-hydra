@@ -66,6 +66,23 @@ const detail = Schema.decodeUnknownSync(ProductDetail)({
 });
 
 describe("Product presentation", () => {
+  it("shows a product title when a variant has no SKU or selection labels", () => {
+    const withoutLabels = Schema.decodeUnknownSync(ProductDetail)({
+      ...detail,
+      options: [],
+      variants: detail.variants.map(({ sku: _sku, ...variant }) => ({
+        ...variant,
+        optionValues: {},
+      })),
+    });
+
+    expect(
+      toProductDetailPresentation(withoutLabels).variants.map(
+        ({ label }) => label
+      )
+    ).toEqual([detail.title, detail.title]);
+  });
+
   it("maps a Product Card without exposing domain Money internals", () => {
     const card = Schema.decodeUnknownSync(ProductCard)({
       availableForSale: true,

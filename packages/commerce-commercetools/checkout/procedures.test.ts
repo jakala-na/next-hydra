@@ -134,14 +134,10 @@ const setup = ({
     CurrentCart,
     CurrentCart.of({
       addItem: unused,
-      clearPaymentOptions: unused,
+      modify: unused,
       forgetCart: forget,
       get: () => current,
       removeLineItem: unused,
-      saveContact: unused,
-      saveDeliveryDetails: unused,
-      savePaymentOptions: unused,
-      saveShippingOptions: unused,
       setLineItemQuantity: unused,
     })
   );

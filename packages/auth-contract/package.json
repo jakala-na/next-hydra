@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./user-input": "./user-input.ts",
+    "./provisioning/input-models": "./provisioning/input-models.ts",
+    "./permission-grant-input": "./permission-grant-input.ts",
     ".": "./index.ts",
     "./e2e/auth-context": "./e2e/auth-context.ts",
     "./e2e/auth-scenario": "./e2e/auth-scenario.ts",
@@ -13,8 +16,14 @@
     "./cli": "./cli.ts",
     "./identity-memberships": "./identity-memberships.ts",
     "./invitations": "./invitations.ts",
+    "./permissions": "./permissions.ts",
     "./provisioning": "./provisioning.ts",
-    "./session": "./session.ts"
+    "./session": "./session.ts",
+    "./users": "./users.ts",
+    "./permissions/storefront": "./permissions/storefront.ts",
+    "./permissions/admin": "./permissions/admin.ts",
+    "./data-provisioning": "./data-provisioning.ts",
+    "./http/bearer-token": "./http/bearer-token.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

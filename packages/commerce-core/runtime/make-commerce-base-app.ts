@@ -1,34 +1,34 @@
+import { Effect, Layer } from "effect";
+
 import type {
   CommerceContextRequest,
   CommerceRequestContextNotFound,
-} from "@repo/commerce-core/domain/commerce-request-context";
-import type { ProductDiscovery } from "@repo/commerce-core/product/product-discovery";
-import type { Carts } from "@repo/commerce-core/services/carts";
+} from "../domain/commerce-request-context";
+import type { ProductDiscovery } from "../product/product-discovery";
+import type { CartPolicies } from "../services/cart-policies";
+import type { Carts } from "../services/carts";
 import type {
   CommerceAccountUnavailable,
   CommerceAccounts,
-} from "@repo/commerce-core/services/commerce-accounts";
-import type { CommerceContext } from "@repo/commerce-core/services/commerce-context";
-import { Effect, Layer } from "effect";
-
-import type { CartPolicies } from "../services/cart-policies";
-import { CurrentCart } from "../services/current-cart";
+} from "../services/commerce-accounts";
+import type { CommerceBuyerAccounts } from "../services/commerce-buyer-accounts";
+import type { CommerceContext } from "../services/commerce-context";
+import type { CurrentCart } from "../services/current-cart";
 import type { CommerceRequestInput } from "./commerce-request";
 
 export type CommerceBaseRequestServices =
   | CommerceContext
   | CurrentCart
   | ProductDiscovery;
-
+/** Existing account-backed assembly's stable capabilities. Hosts can supply a smaller set. */
 export type CommerceBaseStableServices =
   | CartPolicies
   | Carts
-  | CommerceAccounts;
-
+  | CommerceAccounts
+  | CommerceBuyerAccounts;
 export type CommerceRequestProvisionError =
   | CommerceAccountUnavailable
   | CommerceRequestContextNotFound;
-
 export type CommerceContextLayer = (
   request: CommerceContextRequest
 ) => Layer.Layer<
@@ -37,82 +37,65 @@ export type CommerceContextLayer = (
   CommerceAccounts
 >;
 
-export interface CommerceBaseAppBindings<
-  CartPoliciesError,
-  CartsError,
-  CommerceAccountsError,
-  ProductDiscoveryError,
+export interface CommerceBaseApplication<
+  LayerError,
+  ProvisionError,
+  StableServices = CommerceBaseStableServices,
 > {
-  readonly commerceContextLayer: CommerceContextLayer;
-  readonly cartPoliciesLayer: Layer.Layer<CartPolicies, CartPoliciesError>;
-  readonly cartsLayer: Layer.Layer<Carts, CartsError>;
-  readonly commerceAccountsLayer: Layer.Layer<
-    CommerceAccounts,
-    CommerceAccountsError
+  readonly layer: Layer.Layer<StableServices, LayerError>;
+  readonly contextLayer: (
+    request: CommerceContextRequest
+  ) => Layer.Layer<
+    CommerceContext,
+    CommerceRequestProvisionError,
+    StableServices
   >;
-  readonly productDiscoveryLayer: Layer.Layer<
-    ProductDiscovery,
-    ProductDiscoveryError,
-    CommerceContext
-  >;
-}
-
-export interface CommerceBaseApplication<LayerError, ProvisionError> {
-  readonly layer: Layer.Layer<CommerceBaseStableServices, LayerError>;
-  readonly contextLayer: CommerceContextLayer;
   readonly requestLayer: (
     request: CommerceRequestInput
-  ) => Layer.Layer<
-    CommerceBaseRequestServices,
-    ProvisionError,
-    CommerceBaseStableServices
-  >;
+  ) => Layer.Layer<CommerceBaseRequestServices, ProvisionError, StableServices>;
   readonly provide: (
     request: CommerceRequestInput
   ) => <A, E>(
-    program: Effect.Effect<
-      A,
-      E,
-      CommerceBaseRequestServices | CommerceBaseStableServices
-    >
-  ) => Effect.Effect<A, E | ProvisionError, CommerceBaseStableServices>;
+    program: Effect.Effect<A, E, CommerceBaseRequestServices | StableServices>
+  ) => Effect.Effect<A, E | ProvisionError, StableServices>;
 }
 
-/** Shared commerce has no payment, order-placement or checkout-step dependencies. */
+/** The host selects stable capabilities, buying context and provider-owned cart persistence. */
 export const makeCommerceBaseApp = <
-  CartPoliciesError,
-  CartsError,
-  CommerceAccountsError,
-  ProductDiscoveryError,
->(
-  bindings: CommerceBaseAppBindings<
-    CartPoliciesError,
-    CartsError,
-    CommerceAccountsError,
-    ProductDiscoveryError
-  >
-): CommerceBaseApplication<
-  CartPoliciesError | CartsError | CommerceAccountsError,
-  ProductDiscoveryError | CommerceRequestProvisionError
+  StableServices,
+  LayerError,
+  ContextError extends CommerceRequestProvisionError,
+  CartError,
+  DiscoveryError,
+>(bindings: {
+  readonly layer: Layer.Layer<StableServices, LayerError>;
+  readonly commerceContextLayer: (
+    request: CommerceContextRequest
+  ) => Layer.Layer<CommerceContext, ContextError, StableServices>;
+  readonly currentCartLayer: (
+    request: CommerceRequestInput
+  ) => Layer.Layer<CurrentCart, CartError, CommerceContext | StableServices>;
+  readonly productDiscoveryLayer: Layer.Layer<
+    ProductDiscovery,
+    DiscoveryError,
+    CommerceContext | StableServices
+  >;
+}): CommerceBaseApplication<
+  LayerError,
+  ContextError | CartError | DiscoveryError,
+  StableServices
 > => {
   const requestLayer = (request: CommerceRequestInput) => {
     const context = bindings.commerceContextLayer(request.context);
     return Layer.mergeAll(
       context,
-      CurrentCart.layer(request.currentCartCookie).pipe(
-        Layer.provideMerge(context)
-      ),
+      bindings.currentCartLayer(request).pipe(Layer.provideMerge(context)),
       bindings.productDiscoveryLayer.pipe(Layer.provideMerge(context))
     );
   };
-
   return {
     contextLayer: bindings.commerceContextLayer,
-    layer: Layer.mergeAll(
-      bindings.cartPoliciesLayer,
-      bindings.cartsLayer,
-      bindings.commerceAccountsLayer
-    ),
+    layer: bindings.layer,
     provide: (request) => Effect.provide(requestLayer(request)),
     requestLayer,
   };

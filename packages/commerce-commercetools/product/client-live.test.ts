@@ -1,197 +1,338 @@
 import { describe, expect, it } from "@effect/vitest";
-import { CommerceCustomerId } from "@repo/commerce-core/domain/commerce-account";
-import { CommerceLocale, StoreKey } from "@repo/commerce-core/store";
-import { createClient } from "@urql/core";
-import type { Exchange } from "@urql/core";
+import {
+  CommerceBusinessUnitId,
+  CommerceBusinessUnitKey,
+  CommerceCustomerId,
+} from "@repo/commerce-core/domain/commerce-account";
+import {
+  AnonymousCommercePrincipal,
+  AuthUserId,
+  CustomerCommercePrincipal,
+} from "@repo/commerce-core/domain/commerce-request-context";
+import {
+  CategoryId,
+  ListProductCardsInput,
+  ProductDiscovery,
+  ProductSlug,
+} from "@repo/commerce-core/product";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import {
+  CommerceLocale,
+  Store,
+  StoreKey,
+  resolveStore,
+} from "@repo/commerce-core/store";
+import { createRequest, getOperationName } from "@urql/core";
 import { Effect, Layer } from "effect";
-import { TestClock } from "effect/testing";
 import { beforeEach, vi } from "vitest";
-import { filter, map, pipe } from "wonka";
 
 import { CommercetoolsGraphQLClient } from "../client/graphql-client";
 import { CommercetoolsConfig } from "../config/config";
-import type { ResolveCommercetoolsProductContextInput } from "./client";
 import { CommercetoolsProductDiscoveryClient } from "./client";
 import { commercetoolsProductDiscoveryClientLayer } from "./client-live";
+import { productDiscoveryLayerWithClient } from "./product-discovery";
 
-const response = vi.fn<() => { readonly data: unknown }>();
-const fixtureExchange: Exchange = () => (operations) =>
-  pipe(
-    operations,
-    filter((operation) => operation.kind === "query"),
-    map((operation) => ({
-      ...response(),
-      hasNext: false,
-      operation,
-      stale: false,
-    }))
-  );
-const graphqlClientLayer = CommercetoolsGraphQLClient.testLayer(
-  createClient({
-    exchanges: [fixtureExchange],
-    requestPolicy: "network-only",
-    url: "https://commerce.example.test/graphql",
-  })
+const query = vi.fn();
+const mutation = vi.fn();
+let companyAssignment: object | null = null;
+const queryWithCompanyAssignment: CommercetoolsGraphQLClient["Service"]["query"] =
+  (document, variables) => {
+    const name = getOperationName(createRequest(document, variables).query);
+    if (name === "CompanyPurchasingAssignment") {
+      return Promise.resolve({
+        data: {
+          customObject:
+            companyAssignment === null ? null : { value: companyAssignment },
+        },
+      });
+    }
+    // oxlint-disable-next-line typescript/no-unsafe-return -- Preserve this file's existing scripted urql query fixture; only the new assignment operation is intercepted above.
+    return query(document, variables);
+  };
+const graphqlClientLayer = CommercetoolsGraphQLClient.testLayer({
+  mutation,
+  query: queryWithCompanyAssignment,
+});
+const productClientLayer = commercetoolsProductDiscoveryClientLayer.pipe(
+  Layer.provide(Layer.merge(graphqlClientLayer, CommercetoolsConfig.testLayer))
 );
-const clientLayerFor = (config = CommercetoolsConfig.testLayer) =>
-  commercetoolsProductDiscoveryClientLayer.pipe(
-    Layer.provide(Layer.merge(graphqlClientLayer, config))
-  );
-const clientLayer = clientLayerFor();
-const locale = CommerceLocale.make("en-US");
 
-const resolveContext = (
-  input: ResolveCommercetoolsProductContextInput,
-  layer = clientLayer
+let store = resolveStore({ locale: CommerceLocale.make("en-US") });
+
+const contextLayer = (authenticated: boolean) =>
+  Layer.succeed(
+    CommerceContext,
+    CommerceContext.of({
+      customerPrincipal: () => Effect.die("not used"),
+      customerProfile: () => Effect.die("not used"),
+      principal: authenticated
+        ? new CustomerCommercePrincipal({
+            authUserId: AuthUserId.make("auth-user-1"),
+            businessUnitId: CommerceBusinessUnitId.make("business-unit-1"),
+            businessUnitKey: CommerceBusinessUnitKey.make("business-unit-1"),
+            customerId: CommerceCustomerId.make("customer-1"),
+            roles: ["admin", "buyer"],
+          })
+        : new AnonymousCommercePrincipal({}),
+      store,
+    })
+  );
+
+const run = <A, E>(
+  program: Effect.Effect<A, E, ProductDiscovery>,
+  authenticated = false
 ) =>
-  CommercetoolsProductDiscoveryClient.pipe(
-    Effect.flatMap((client) => client.resolveProductContext(input)),
-    Effect.provide(layer)
+  program.pipe(
+    Effect.provide(
+      productDiscoveryLayerWithClient(productClientLayer).pipe(
+        Layer.provide(contextLayer(authenticated))
+      )
+    )
   );
 
-const storeResponse = (id = "store-1") => ({
+const storeResponse = {
   data: {
     store: {
-      distributionChannels: [{ id: "sales-channel", key: "sales" }],
-      id,
-      supplyChannels: [],
+      id: "store-1",
+      distributionChannels: [{ id: "distribution-channel-1", key: "sales" }],
+      supplyChannels: [
+        { id: "supply-channel-1", key: "stock-1" },
+        { id: "supply-channel-2", key: "stock-2" },
+      ],
     },
   },
+};
+
+let storeSequence = 0;
+beforeEach(() => {
+  store = new Store({
+    ...store,
+    storeKey: StoreKey.make(`catalog-test-${++storeSequence}`),
+  });
+  query.mockReset();
+  companyAssignment = null;
 });
 
-describe("Commercetools Store configuration cache", () => {
-  beforeEach(() => response.mockReset());
-
+describe("Commercetools Product Discovery GraphQL client", () => {
   it.effect(
-    "caches Store ID and Channels across buyers and request Layers",
+    "translates a domain slug and Store into the exact Product Search query variables",
     () =>
       Effect.gen(function* () {
-        response
-          .mockReturnValueOnce(storeResponse())
-          .mockReturnValueOnce({
-            data: { customer: { customerGroup: { id: "group-1" } } },
-          })
-          .mockReturnValueOnce({
-            data: { customer: { customerGroup: { id: "group-2" } } },
-          });
-        const input = {
-          locale,
-          storeKey: StoreKey.make("cache-buyers"),
-        };
-        const first = yield* resolveContext({
-          ...input,
-          customerId: CommerceCustomerId.make("buyer-1"),
+        query.mockResolvedValueOnce(storeResponse).mockResolvedValueOnce({
+          data: { productsSearch: { results: [], total: 0 } },
         });
-        const second = yield* resolveContext({
-          ...input,
-          customerId: CommerceCustomerId.make("buyer-2"),
-        });
-        const anonymous = yield* resolveContext(input);
-        expect(first.customerGroupId).toBe("group-1");
-        expect(second.customerGroupId).toBe("group-2");
-        expect(anonymous.customerGroupId).toBeUndefined();
-        expect(response).toHaveBeenCalledTimes(3);
-      })
-  );
 
-  it.effect("shares concurrent Store lookups", () =>
-    Effect.gen(function* () {
-      response.mockReturnValueOnce(storeResponse());
-      const input = {
-        locale,
-        storeKey: StoreKey.make("cache-concurrent"),
-      };
-      const contexts = yield* Effect.all(
-        [resolveContext(input), resolveContext(input)],
-        { concurrency: "unbounded" }
-      );
-      expect(contexts.map(({ storeId }) => storeId)).toStrictEqual([
-        "store-1",
-        "store-1",
-      ]);
-      expect(response).toHaveBeenCalledOnce();
-    })
-  );
-
-  it.effect("refreshes expired Store configuration", () =>
-    Effect.gen(function* () {
-      response
-        .mockReturnValueOnce(storeResponse("before"))
-        .mockReturnValueOnce(storeResponse("after"));
-      const input = {
-        locale,
-        storeKey: StoreKey.make("cache-expiry"),
-      };
-      expect((yield* resolveContext(input)).storeId).toBe("before");
-      yield* TestClock.adjust("1 day");
-      expect((yield* resolveContext(input)).storeId).toBe("after");
-      expect(response).toHaveBeenCalledTimes(2);
-    })
-  );
-
-  it.effect("does not retain failed Store lookups", () =>
-    Effect.gen(function* () {
-      response
-        .mockReturnValueOnce({ data: { store: null } })
-        .mockReturnValueOnce(storeResponse());
-      const input = {
-        locale,
-        storeKey: StoreKey.make("cache-failure"),
-      };
-      yield* resolveContext(input).pipe(Effect.flip);
-      expect((yield* resolveContext(input)).storeId).toBe("store-1");
-      expect(response).toHaveBeenCalledTimes(2);
-    })
-  );
-
-  it.effect(
-    "isolates cached Store configuration by project, region and Store key",
-    () =>
-      Effect.gen(function* () {
-        const baseConfig = yield* CommercetoolsConfig.pipe(
-          Effect.provide(CommercetoolsConfig.testLayer)
+        yield* run(
+          Effect.flatMap(ProductDiscovery, (service) =>
+            service.findBySlug(ProductSlug.make("crawler-crane"))
+          )
         );
-        const configurations = [
-          {
-            projectKey: "cache-project-a",
-            region: "us-central1.gcp",
-            storeKey: "store-a",
+
+        expect(query.mock.calls[1]?.[1]).toStrictEqual({
+          currency: "USD",
+          customerGroupId: undefined,
+          distributionChannelId: "distribution-channel-1",
+          query: {
+            filter: [
+              { exact: { field: "variants.stores", value: "store-1" } },
+              {
+                exact: {
+                  caseInsensitive: false,
+                  field: "slug",
+                  language: "en-US",
+                  value: "crawler-crane",
+                },
+              },
+            ],
           },
-          {
-            projectKey: "cache-project-b",
-            region: "us-central1.gcp",
-            storeKey: "store-a",
-          },
-          {
-            projectKey: "cache-project-a",
-            region: "europe-west1.gcp",
-            storeKey: "store-a",
-          },
-          {
-            projectKey: "cache-project-a",
-            region: "us-central1.gcp",
-            storeKey: "store-b",
-          },
-        ];
-        for (const [
-          index,
-          { projectKey, region, storeKey },
-        ] of configurations.entries()) {
-          response.mockReturnValueOnce(storeResponse(`store-${index}`));
-          const layer = clientLayerFor(
-            Layer.succeed(CommercetoolsConfig, {
-              ...baseConfig,
-              projectKey,
-              region,
-            })
-          );
-          const context = yield* resolveContext(
-            { locale, storeKey: StoreKey.make(storeKey) },
-            layer
-          );
-          expect(context.storeId).toBe(`store-${index}`);
-        }
-        expect(response).toHaveBeenCalledTimes(4);
+          locale: "en-US",
+          supplyChannelIds: ["supply-channel-1", "supply-channel-2"],
+        });
       })
   );
+
+  it.effect(
+    "rejects ambiguous Store distribution channels before product discovery",
+    () =>
+      Effect.gen(function* () {
+        query.mockResolvedValueOnce({
+          data: {
+            store: {
+              distributionChannels: [{ id: "company-a" }, { id: "company-b" }],
+              supplyChannels: [],
+            },
+          },
+        });
+        const outcome = yield* run(
+          Effect.flatMap(ProductDiscovery, (service) =>
+            service.findBySlug(ProductSlug.make("crawler-crane"))
+          )
+        ).pipe(Effect.exit);
+        expect(outcome._tag).toBe("Failure");
+        expect(query).toHaveBeenCalledOnce();
+      })
+  );
+
+  it.effect(
+    "uses the authenticated customer's group for buyer-segment price selection",
+    () =>
+      Effect.gen(function* () {
+        query
+          .mockResolvedValueOnce(storeResponse)
+          .mockResolvedValueOnce({
+            data: { customer: { customerGroup: { id: "customer-group-1" } } },
+          })
+          .mockResolvedValueOnce({
+            data: { productsSearch: { results: [], total: 0 } },
+          });
+
+        yield* run(
+          Effect.flatMap(ProductDiscovery, (service) =>
+            service.findBySlug(ProductSlug.make("crawler-crane"))
+          ),
+          true
+        );
+
+        expect(query.mock.calls[1]?.[1]).toStrictEqual({
+          customerId: "customer-1",
+        });
+        expect(query.mock.calls[2]?.[1]).toMatchObject({
+          customerGroupId: "customer-group-1",
+        });
+      })
+  );
+
+  it.effect(
+    "translates category and limit while fixing localized title ordering",
+    () =>
+      Effect.gen(function* () {
+        query.mockResolvedValueOnce(storeResponse).mockResolvedValueOnce({
+          data: { productsSearch: { results: [], total: 0 } },
+        });
+
+        yield* run(
+          Effect.flatMap(ProductDiscovery, (service) =>
+            service.listCards(
+              new ListProductCardsInput({
+                categoryId: CategoryId.make("category-1"),
+                limit: 3,
+              })
+            )
+          )
+        );
+
+        expect(query.mock.calls[1]?.[1]).toMatchObject({
+          query: {
+            filter: [
+              { exact: { field: "variants.stores", value: "store-1" } },
+              { exact: { field: "categories", value: "category-1" } },
+            ],
+          },
+          sort: [
+            { field: "name", language: "en-US", order: "asc" },
+            { field: "id", order: "asc" },
+          ],
+          limit: 3,
+        });
+      })
+  );
+
+  it.effect("omits the category filter when no category is selected", () =>
+    Effect.gen(function* () {
+      query.mockResolvedValueOnce(storeResponse).mockResolvedValueOnce({
+        data: { productsSearch: { results: [], total: 0 } },
+      });
+
+      yield* run(
+        Effect.flatMap(ProductDiscovery, (service) =>
+          service.listCards(
+            new ListProductCardsInput({
+              limit: 3,
+            })
+          )
+        )
+      );
+
+      expect(query.mock.calls[1]?.[1]).toMatchObject({
+        query: { exact: { field: "variants.stores", value: "store-1" } },
+        limit: 3,
+      });
+    })
+  );
+
+  it.effect("maps a GraphQL response error to ProductDiscoveryFailure", () =>
+    Effect.gen(function* () {
+      const graphqlFailure = new Error("GraphQL unavailable");
+      query
+        .mockResolvedValueOnce(storeResponse)
+        .mockResolvedValueOnce({ error: graphqlFailure });
+
+      const failure = yield* run(
+        Effect.flatMap(ProductDiscovery, (service) =>
+          service
+            .findBySlug(ProductSlug.make("crawler-crane"))
+            .pipe(Effect.flip)
+        )
+      );
+
+      expect(failure).toMatchObject({
+        _tag: "ProductDiscoveryFailure",
+        operation: "findBySlug",
+      });
+    })
+  );
 });
+
+it.effect(
+  "resolves different company price channels in the same Store without the employee customer group",
+  () =>
+    Effect.gen(function* () {
+      for (const [unit, channel] of [
+        ["company-gold", "gold-channel"],
+        ["company-silver", "silver-channel"],
+      ] as const) {
+        companyAssignment = {
+          businessUnitId: unit,
+          distributionChannelId: channel,
+          distributionChannelKey: channel,
+          policy: {
+            key: `${unit}-equipment`,
+            label: unit,
+            storeKey: store.storeKey,
+            locale: store.locale,
+            currency: store.currency,
+            pricingGroupKey: unit,
+          },
+        };
+        if (unit === "company-gold") {
+          query.mockResolvedValueOnce({
+            data: {
+              store: {
+                id: "company-store",
+                distributionChannels: [
+                  { id: "gold-channel", key: "gold-channel" },
+                  { id: "silver-channel", key: "silver-channel" },
+                ],
+                supplyChannels: [{ id: "stock", key: "stock" }],
+              },
+            },
+          });
+        }
+        const context = yield* CommercetoolsProductDiscoveryClient.pipe(
+          Effect.flatMap((client) =>
+            client.resolveProductContext({
+              storeKey: store.storeKey,
+              locale: store.locale,
+              currency: store.currency,
+              customerId: CommerceCustomerId.make("same-buyer"),
+              businessUnitId: CommerceBusinessUnitId.make(unit),
+            })
+          ),
+          Effect.provide(productClientLayer)
+        );
+        expect(context).toMatchObject({ distributionChannelId: channel });
+        expect(context.customerGroupId).toBeUndefined();
+      }
+      expect(query).toHaveBeenCalledOnce();
+    })
+);

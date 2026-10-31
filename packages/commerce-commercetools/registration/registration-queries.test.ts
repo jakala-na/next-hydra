@@ -57,11 +57,6 @@ interface CustomObjectsResponse {
   readonly body: { readonly results: readonly CustomObjectResult[] };
 }
 
-interface EncodedRegistrationValue {
-  readonly status: string;
-  readonly storeKey?: string;
-}
-
 interface CustomObjectsGetBuilder {
   readonly execute: () => Promise<CustomObjectsResponse>;
 }
@@ -453,66 +448,6 @@ describe("registrationQueriesLayer", () => {
         result.items.map((item) => String(item.registration.id))
       ).toStrictEqual(["registration-1"]);
     }).pipe(Effect.provide(layer))
-  );
-
-  it.effect(
-    "eligibility lookup excludes registrations without a Store Key",
-    () =>
-      Effect.gen(function* () {
-        const legacyRegistration = makeAwaiting("legacy-registration");
-        const encodedLegacyValue =
-          yield* encodeRegistrationStorageValue(legacyRegistration);
-
-        // SAFETY: encodeRegistrationStorageValue returns the encoded Registration object, whose storeKey this fixture drops.
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The encoder declares `unknown`, so the suite names the one field it strips.
-        const encoded = encodedLegacyValue as EncodedRegistrationValue;
-        const { storeKey: _storeKey, ...legacyValue } = encoded;
-        const compatibleRegistration = makeAwaiting("compatible-registration");
-        const compatibleCustomObject = yield* customObject(
-          "compatible-custom-object",
-          "2026-01-02T00:00:00.000Z",
-          compatibleRegistration
-        );
-
-        get.mockImplementationOnce((request) => ({
-          execute: vi
-            .fn<() => Promise<CustomObjectsResponse>>()
-            .mockResolvedValue({
-              body: {
-                results:
-                  request?.queryArgs?.where ===
-                  'value(storeKey is defined) and value(status = "awaiting_approval")'
-                    ? [compatibleCustomObject]
-                    : [
-                        {
-                          createdAt: legacyRegistration.createdAt.toISOString(),
-                          id: "legacy-custom-object",
-                          lastModifiedAt: "2026-01-03T00:00:00.000Z",
-                          value: legacyValue,
-                        },
-                        compatibleCustomObject,
-                      ],
-              },
-            }),
-        }));
-        const queries = yield* RegistrationQueries;
-
-        const hasBlockingEmail = yield* queries.hasBlockingEmail(
-          Redacted.make(Email.make("ada@example.com"), { label: "email" })
-        );
-
-        expect(hasBlockingEmail).toBeTruthy();
-        expect(get).toHaveBeenCalledWith({
-          queryArgs: {
-            limit: 101,
-            offset: 0,
-            sort: ["lastModifiedAt desc", "id desc"],
-            where:
-              'value(storeKey is defined) and value(status = "awaiting_approval")',
-            withTotal: false,
-          },
-        });
-      }).pipe(Effect.provide(layer))
   );
 
   it.effect("eligibility lookup excludes expired approved invitations", () =>

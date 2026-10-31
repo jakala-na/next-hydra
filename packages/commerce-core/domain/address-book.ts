@@ -1,3 +1,4 @@
+import { definePublicError } from "@repo/errors";
 import { Schema } from "effect";
 
 import { Address } from "./address";
@@ -124,6 +125,21 @@ export class AddressBookWriteOutcomeUnknown extends Schema.TaggedError<AddressBo
     reference: AddressBookReference,
   }
 ) {}
+
+const AddressBookMutationRejectedDefinition = definePublicError({
+  tag: "AddressBookMutationRejected",
+  code: "addressBook.rejected",
+  category: "bad_input",
+  recovery: "fix_input",
+  status: 422,
+  fields: { reference: AddressBookReference },
+});
+export const AddressBookMutationRejected =
+  AddressBookMutationRejectedDefinition.schema;
+export type AddressBookMutationRejected =
+  typeof AddressBookMutationRejected.Type;
+export const addressBookMutationRejected =
+  AddressBookMutationRejectedDefinition.make;
 
 export type AddressBookReadError =
   | AddressBookAccessDenied

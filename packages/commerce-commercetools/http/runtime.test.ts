@@ -1,0 +1,369 @@
+import {
+  AccessTokenInvalid,
+  AccessTokenVerifier,
+  AuthUserId as TokenAuthUserId,
+  VerifiedAccessToken,
+} from "@repo/auth-contract/access-token";
+import { CartPublicState } from "@repo/commerce-core/cart/public-state";
+import { CartId, ProductId, VariantId } from "@repo/commerce-core/domain/cart";
+import { CartWriteOutcomeUnknown } from "@repo/commerce-core/domain/cart-errors";
+import { ProductTypeKey } from "@repo/commerce-core/domain/cart-snapshot";
+import {
+  CommerceBusinessUnitId,
+  CommerceBusinessUnitKey,
+  CommerceCustomerId,
+} from "@repo/commerce-core/domain/commerce-account";
+import {
+  AnonymousCommercePrincipal,
+  B2CPurchasingPrincipal,
+  CustomerCommercePrincipal,
+  CommerceRequestContextNotFound,
+} from "@repo/commerce-core/domain/commerce-request-context";
+import type { CommerceContextRequest } from "@repo/commerce-core/domain/commerce-request-context";
+import { ANONYMOUS_CART_COOKIE_NAME } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import { ProductDiscovery } from "@repo/commerce-core/product/product-discovery";
+import type { CommerceBaseStableServices } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
+import { Carts } from "@repo/commerce-core/services/carts";
+import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { CurrentCart } from "@repo/commerce-core/services/current-cart";
+import { Effect, Layer, Schema } from "effect";
+import { describe, expect, it } from "vitest";
+
+import { makeCommerceHttpHandler } from "./runtime";
+
+const profileUnavailable = () =>
+  new CommerceRequestContextNotFound({
+    message: "Unused profile",
+    reason: "noPrincipal",
+  });
+const principalFor = (request: CommerceContextRequest) => {
+  const customerId = CommerceCustomerId.make("customer-1");
+  if (request._tag === "AnonymousCommerceContextRequest") {
+    return new AnonymousCommercePrincipal({
+      anonymousCartId: request.anonymousCartId,
+    });
+  }
+  if (request._tag === "B2CPurchasingContextRequest") {
+    return new B2CPurchasingPrincipal({
+      authUserId: request.authUserId,
+      customerId,
+    });
+  }
+  return new CustomerCommercePrincipal({
+    authUserId: request.authUserId,
+    businessUnitId:
+      request.businessUnitId ?? CommerceBusinessUnitId.make("missing"),
+    businessUnitKey: CommerceBusinessUnitKey.make(
+      request.businessUnitId ?? "missing"
+    ),
+    customerId,
+    roles: ["buyer"],
+  });
+};
+
+const fixture = (uncertain = false, basePath?: `/${string}`) => {
+  const contexts: CommerceContextRequest[] = [];
+  const accounts = CommerceAccounts.layerMemoryFrom();
+  const stable: Layer.Layer<CommerceBaseStableServices> = Layer.mergeAll(
+    accounts,
+    CommerceBuyerAccounts.layerFromAccounts.pipe(Layer.provide(accounts)),
+    CartPolicies.layerFrom([]),
+    Carts.layerMemory({
+      failures: uncertain
+        ? {
+            addItem: new CartWriteOutcomeUnknown({
+              cartId: CartId.make("cart-1"),
+              operation: "addItem",
+            }),
+          }
+        : undefined,
+      merchandise: [
+        {
+          unitPrice: { centAmount: 1200, currencyCode: "USD" },
+          variant: {
+            id: VariantId.make("opaque/purchase:reference"),
+            images: [],
+            name: "Wrench",
+            productId: ProductId.make("product-1"),
+            productType: Schema.decodeSync(ProductTypeKey)("generic-product"),
+          },
+        },
+      ],
+    })
+  );
+  const commerce = makeCommerceBaseApp<
+    CommerceBaseStableServices,
+    never,
+    never,
+    never,
+    never
+  >({
+    commerceContextLayer: (request) =>
+      Layer.effect(
+        CommerceContext,
+        Effect.sync(() => {
+          contexts.push(request);
+          const principal = principalFor(request);
+          return CommerceContext.of({
+            customerPrincipal: () =>
+              principal._tag === "AnonymousCommercePrincipal"
+                ? Effect.fail(profileUnavailable())
+                : Effect.succeed(principal),
+            customerProfile: () => Effect.fail(profileUnavailable()),
+            principal,
+            store: request.store,
+          });
+        })
+      ),
+    currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
+    layer: stable,
+    productDiscoveryLayer: ProductDiscovery.testLayer(),
+  });
+  const transport = makeCommerceHttpHandler({
+    authenticationLayer: Layer.succeed(AccessTokenVerifier, {
+      verify: (token) =>
+        token === "valid"
+          ? Effect.succeed(
+              new VerifiedAccessToken({
+                authUserId: TokenAuthUserId.make("user-1"),
+              })
+            )
+          : Effect.fail(
+              new AccessTokenInvalid({
+                message: "Invalid",
+                reason: "invalidToken",
+              })
+            ),
+    }),
+    commerceApp: commerce,
+    basePath,
+  });
+  let cookie: string | undefined;
+  const send = async (
+    path: string,
+    method = "GET",
+    body?: Schema.Json,
+    headers: Record<string, string> = {}
+  ) => {
+    const requestHeaders = new Headers({
+      "content-type": "application/json",
+      "x-context-locale": "en-US",
+      ...headers,
+    });
+    if (cookie) {
+      requestHeaders.set("cookie", cookie);
+    }
+    const init: RequestInit = { method, headers: requestHeaders };
+    if (body !== undefined) {
+      init.body = JSON.stringify(body);
+    }
+    const response = await transport.handler(
+      new Request(`https://api.example${basePath ?? ""}${path}`, init)
+    );
+    const updated = response.headers.get("set-cookie");
+    if (updated) {
+      [cookie] = updated.split(";");
+    }
+    return response;
+  };
+  return { contexts, cookie: () => cookie, send, transport };
+};
+const item = { quantity: 1, variantId: "opaque/purchase:reference" };
+const personal = {
+  authorization: "Bearer valid",
+  "x-context-purchasing-context": "personal",
+};
+const company = {
+  authorization: "Bearer valid",
+  "x-context-business-unit-id": "company-1",
+  "x-context-purchasing-context": "company",
+};
+
+const statusOf = async (response: Promise<Response>) => {
+  const resolved = await response;
+  return resolved.status;
+};
+const readCart = async (response: Promise<Response>) => {
+  const resolved = await response;
+  return Schema.decodeUnknownSync(Schema.NullOr(CartPublicState))(
+    await resolved.json()
+  );
+};
+
+describe("commercetools commerce HTTP API", () => {
+  const buyingContexts: readonly [string, Record<string, string>][] = [
+    ["guest", {}],
+    ["B2C", personal],
+    ["B2B", company],
+  ];
+
+  it.each(buyingContexts)(
+    "supports the full cart lifecycle for %s",
+    async (_label, headers) => {
+      const f = fixture();
+      try {
+        const added = await f.send("/cart/items", "POST", item, headers);
+        expect(added.status).toBe(200);
+        const publicState = Schema.decodeUnknownSync(CartPublicState)(
+          await added.json()
+        );
+        expect(publicState.cart.lineItems[0]?.variant.id).toBe(item.variantId);
+        expect(JSON.stringify(publicState)).not.toContain("customer-1");
+        const [lineItem] = publicState.cart.lineItems;
+        if (!lineItem) {
+          throw new Error("Expected the added line item");
+        }
+        const lineItemId = lineItem.id;
+        const updated = await readCart(
+          f.send("/cart/items", "PATCH", { lineItemId, quantity: 3 }, headers)
+        );
+        expect(updated?.cart.totalLineItemQuantity).toBe(3);
+        const removed = await readCart(
+          f.send("/cart/items", "DELETE", { lineItemId }, headers)
+        );
+        expect(removed?.cart.totalLineItemQuantity).toBe(0);
+      } finally {
+        await f.transport.dispose();
+      }
+    }
+  );
+
+  it("mounts the cart lifecycle at the configured prefix only", async () => {
+    const f = fixture(false, "/api/commerce");
+    try {
+      const added = await readCart(
+        f.send("/cart/items", "POST", item, personal)
+      );
+      const lineItemId = added?.cart.lineItems[0]?.id;
+      if (!lineItemId) {
+        throw new Error("Expected the added line item");
+      }
+      await expect(
+        readCart(
+          f.send("/cart/items", "PATCH", { lineItemId, quantity: 3 }, personal)
+        )
+      ).resolves.toMatchObject({ cart: { totalLineItemQuantity: 3 } });
+      await expect(
+        statusOf(f.send("/products?limit=20", "GET", undefined, personal))
+      ).resolves.toBe(200);
+      await expect(
+        readCart(f.send("/cart/items", "DELETE", { lineItemId }, personal))
+      ).resolves.toMatchObject({ cart: { totalLineItemQuantity: 0 } });
+      await expect(
+        statusOf(f.transport.handler(new Request("https://api.example/cart")))
+      ).resolves.toBe(404);
+    } finally {
+      await f.transport.dispose();
+    }
+  });
+
+  it("isolates selected companies and personal carts", async () => {
+    const f = fixture();
+    try {
+      await f.send("/cart/items", "POST", item, company);
+      await expect(
+        readCart(
+          f.send("/cart", "GET", undefined, {
+            ...company,
+            "x-context-business-unit-id": "company-2",
+          })
+        )
+      ).resolves.toBeNull();
+      await expect(
+        readCart(f.send("/cart", "GET", undefined, personal))
+      ).resolves.toBeNull();
+      expect(f.contexts[0]).toMatchObject({ businessUnitId: "company-1" });
+    } finally {
+      await f.transport.dispose();
+    }
+  });
+
+  it("derives the Store from locale and leaves catalog reads free of cart writes", async () => {
+    const f = fixture();
+    try {
+      await expect(
+        statusOf(
+          f.send("/products?limit=20", "GET", undefined, {
+            "x-context-locale": "en-GB",
+            "x-context-store-key": "ignored",
+          })
+        )
+      ).resolves.toBe(200);
+      expect(f.contexts[0]?.store).toMatchObject({
+        currency: "GBP",
+        locale: "en-GB",
+        storeKey: "de-fr-uk",
+      });
+      expect(f.cookie()).toBeUndefined();
+    } finally {
+      await f.transport.dispose();
+    }
+  });
+
+  it("rejects invalid credentials and contradictory or missing company context", async () => {
+    const f = fixture();
+    try {
+      const statuses = await Promise.all(
+        ["Bearer invalid", "Basic valid"].map(
+          async (authorization) =>
+            await statusOf(
+              f.send("/cart/items", "POST", item, { authorization })
+            )
+        )
+      );
+      expect(statuses).toEqual([401, 401]);
+      await expect(
+        statusOf(
+          f.send("/cart", "GET", undefined, {
+            ...personal,
+            "x-context-business-unit-id": "company-1",
+          })
+        )
+      ).resolves.toBe(403);
+      await expect(
+        statusOf(
+          f.send("/cart", "GET", undefined, { authorization: "Bearer valid" })
+        )
+      ).resolves.toBe(403);
+      expect(f.contexts).toEqual([]);
+    } finally {
+      await f.transport.dispose();
+    }
+  });
+
+  it("rejects malformed input before cart writes", async () => {
+    const f = fixture();
+    try {
+      await expect(
+        statusOf(f.send("/cart/items", "POST", { ...item, quantity: 0 }))
+      ).resolves.toBe(400);
+      await expect(statusOf(f.send("/products?limit=1000"))).resolves.toBe(400);
+      await expect(
+        statusOf(
+          f.send("/cart", "GET", undefined, { "x-context-locale": "invalid" })
+        )
+      ).resolves.toBe(400);
+      expect(f.cookie()).toBeUndefined();
+    } finally {
+      await f.transport.dispose();
+    }
+  });
+
+  it("preserves an uncertain write and the new guest cart credential", async () => {
+    const f = fixture(true);
+    try {
+      const response = await f.send("/cart/items", "POST", item);
+      expect(response.status).toBe(409);
+      await expect(response.json()).resolves.toMatchObject({
+        _tag: "CartWriteOutcomeUnknown",
+      });
+      expect(f.cookie()).toContain(ANONYMOUS_CART_COOKIE_NAME);
+    } finally {
+      await f.transport.dispose();
+    }
+  });
+});

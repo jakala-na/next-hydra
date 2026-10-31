@@ -1,12 +1,14 @@
+import { createApiBuilderFromCtpClient } from "@commercetools/platform-sdk";
 import type {
   CartDraft,
   ByProjectKeyRequestBuilder,
 } from "@commercetools/platform-sdk";
+import { ClientBuilder } from "@commercetools/ts-client";
 import { describe, expect, it } from "@effect/vitest";
 import {
   CartId,
   LineItemId,
-  ProductId,
+  PositiveCartQuantity,
   VariantId,
 } from "@repo/commerce-core/domain/cart";
 import { CountryCode } from "@repo/commerce-core/domain/checkout";
@@ -28,7 +30,7 @@ import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
 import { CommerceLocale, Store, StoreKey } from "@repo/commerce-core/store";
 import type { Client } from "@urql/core";
-import { Cause, Effect, Exit, Layer, Option } from "effect";
+import { Cause, Effect, Exit, Layer, Option, Schema } from "effect";
 
 import { CommercetoolsGraphQLClient } from "../client/graphql-client";
 import { CommercetoolsRestClient } from "../client/rest-client";
@@ -36,6 +38,7 @@ import {
   deliveryAddressKeyFor,
   shippingKeyFor,
 } from "../delivery-planning/references";
+import { variantReference } from "../product/variant-reference";
 import { cartsLayer, checkoutCartsLayer } from "./carts";
 
 type ScriptedResponse = {
@@ -75,6 +78,9 @@ const makeScriptedClients = (
     variables: GraphqlVariables
   ): Promise<ScriptedResponse> => {
     const operation = operationName(document);
+    if (operation === "CompanyPurchasingAssignment" && !queues.has(operation)) {
+      return Promise.resolve({ data: { customObject: null } });
+    }
     calls.push({ operation, variables });
     const next = queues.get(operation)?.shift();
     if (next !== undefined) {
@@ -324,7 +330,7 @@ describe("findById", () => {
       const cart = Option.getOrThrow(found);
 
       expect(cart.lineItems[0]?.variant).toMatchObject({
-        id: "3",
+        id: variantReference("product-1", 3),
         productId: "product-1",
         sku: "SKU-3",
         summaryAttribute: { label: "Model", value: "2015" },
@@ -413,6 +419,47 @@ describe("findById", () => {
     }).pipe(Effect.provide(clients.layer));
   });
 
+  it.effect(
+    "projects outdoor size and color choices into a cart line summary",
+    () => {
+      const clients = makeScriptedClients();
+      clients.on(
+        "CartById",
+        cartByIdData({
+          ...rawCartWithLineItem,
+          lineItems: [
+            {
+              ...rawCartLineItem,
+              productType: {
+                attributeDefinitions: { results: [] },
+                key: "outdoor-product",
+              },
+              variant: {
+                ...rawCartLineItem.variant,
+                attributesRaw: [
+                  { name: "material", value: "Nylon" },
+                  { name: "weightGrams", value: 380 },
+                  { name: "size", value: { key: "M", label: "M" } },
+                  { name: "color", value: { key: "BLUE", label: "Blue" } },
+                ],
+              },
+            },
+          ],
+        })
+      );
+      return Effect.gen(function* () {
+        const carts = yield* Carts;
+        const found = yield* carts.findById({
+          id: CartId.make("cart-1"),
+          store,
+        });
+        expect(
+          Option.getOrThrow(found).lineItems[0]?.variant.summaryAttribute
+        ).toEqual({ label: "Size / Color", value: "M / Blue" });
+      }).pipe(Effect.provide(clients.layer));
+    }
+  );
+
   it.effect("omits Product Attributes not selected for Cart display", () => {
     const clients = makeScriptedClients();
     clients.on(
@@ -448,7 +495,7 @@ describe("findById", () => {
       const found = yield* carts.findById({ id: CartId.make("cart-1"), store });
       const variant = Option.getOrThrow(found).lineItems[0]?.variant;
 
-      expect(variant).toMatchObject({ id: "3" });
+      expect(variant).toMatchObject({ id: variantReference("product-1", 3) });
       expect(variant).not.toHaveProperty("summaryAttribute");
     }).pipe(Effect.provide(clients.layer));
   });
@@ -967,6 +1014,28 @@ describe("saveShippingOptions", () => {
 });
 
 describe("addItem", () => {
+  it.effect("rejects unresolved references before calling the provider", () => {
+    const clients = makeScriptedClients();
+    return Effect.gen(function* () {
+      const carts = yield* Carts;
+      const variantId = VariantId.make("3");
+      const error = yield* carts
+        .addItem({
+          quantity: 1,
+          target: anonymousTarget,
+          variantId,
+        })
+        .pipe(Effect.flip);
+
+      expect(error).toMatchObject({
+        _tag: "CartMerchandiseUnavailable",
+        variantId,
+      });
+      expect(clients.callsFor("CartById")).toEqual([]);
+      expect(clients.callsFor("AddItemToCart")).toEqual([]);
+    }).pipe(Effect.provide(clients.layer));
+  });
+
   it.effect(
     "resolves the Store distribution channel before writing the line item",
     () => {
@@ -981,16 +1050,47 @@ describe("addItem", () => {
       return Effect.gen(function* () {
         const carts = yield* Carts;
         const updated = yield* carts.addItem({
-          productId: ProductId.make("product-1"),
           quantity: 1,
           target: anonymousTarget,
-          variantId: VariantId.make("3"),
+          variantId: variantReference("product-1", 3),
         });
 
         expect(updated).toMatchObject({ id: "cart-1" });
         expect(clients.callsFor("AddItemToCart")[0]?.variables).toMatchObject({
           distributionChannelKey: "distribution-channel-1",
+          productId: "product-1",
+          variantId: 3,
         });
+        expect(updated.lineItems[0]?.variant.id).toBe(
+          variantReference("product-1", 3)
+        );
+      }).pipe(Effect.provide(clients.layer));
+    }
+  );
+
+  it.effect(
+    "rejects ambiguous Store distribution channels before adding merchandise",
+    () => {
+      const clients = makeScriptedClients();
+      clients.on("CartById", cartByIdData(rawActiveCart));
+      clients.on("ProviderCartDistributionChannel", {
+        data: {
+          store: {
+            distributionChannels: [{ key: "company-a" }, { key: "company-b" }],
+          },
+        },
+      });
+      return Effect.gen(function* () {
+        const carts = yield* Carts;
+        const outcome = yield* carts
+          .addItem({
+            quantity: 1,
+            target: anonymousTarget,
+            variantId: variantReference("product-1", 3),
+          })
+          .pipe(Effect.exit);
+        expect(outcome._tag).toBe("Failure");
+        expect(clients.callsFor("AddItemToCart")).toEqual([]);
       }).pipe(Effect.provide(clients.layer));
     }
   );
@@ -1010,10 +1110,9 @@ describe("addItem", () => {
       const carts = yield* Carts;
       const error = yield* carts
         .addItem({
-          productId: ProductId.make("product-1"),
           quantity: 1,
           target: anonymousTarget,
-          variantId: VariantId.make("3"),
+          variantId: variantReference("product-1", 3),
         })
         .pipe(Effect.flip);
 
@@ -1036,10 +1135,9 @@ describe("addItem", () => {
       const carts = yield* Carts;
       const error = yield* carts
         .addItem({
-          productId: ProductId.make("product-1"),
           quantity: 1,
           target: anonymousTarget,
-          variantId: VariantId.make("3"),
+          variantId: variantReference("product-1", 3),
         })
         .pipe(Effect.flip);
 
@@ -1441,9 +1539,8 @@ describe("completed guest cart lifecycle", () => {
       );
       return Effect.gen(function* () {
         const result = yield* CurrentCart.addItem({
-          productId: ProductId.make("product-1"),
           quantity: 1,
-          variantId: VariantId.make("3"),
+          variantId: variantReference("product-1", 3),
         });
         expect(result.cart.id).toBe("new-cart");
         expect(cookies).toEqual(["clear", "new-cart"]);
@@ -1479,3 +1576,115 @@ describe("completed guest cart lifecycle", () => {
     );
   }
 });
+
+it.effect("uses the selected company price channel", () =>
+  Effect.gen(function* () {
+    for (const [unit, channel] of [
+      ["business-unit-1", "gold-prices"],
+      ["business-unit-2", "silver-prices"],
+    ] as const) {
+      const requests: { distributionChannel?: { key: string } }[] = [];
+      const fetcher: typeof fetch = async (_url, init) => {
+        const body = Schema.decodeSync(
+          Schema.fromJsonString(
+            Schema.Struct({
+              actions: Schema.Array(
+                Schema.Struct({
+                  distributionChannel: Schema.optional(
+                    Schema.Struct({ key: Schema.String })
+                  ),
+                })
+              ),
+            })
+          )
+        )(Schema.decodeUnknownSync(Schema.String)(init?.body));
+        requests.push(...body.actions);
+        return await Promise.resolve(
+          Response.json({ id: "cart-1", version: 2 })
+        );
+      };
+      const native = new ClientBuilder()
+        .withProjectKey("test")
+        .withHttpMiddleware({
+          host: "https://ct.example",
+          httpClient: fetcher,
+          enableRetry: false,
+        })
+        .build();
+      const source = makeScriptedClients(
+        createApiBuilderFromCtpClient(native).withProjectKey({
+          projectKey: "test",
+        })
+      );
+      const policy = {
+        businessUnitId: unit,
+        distributionChannelId: channel,
+        distributionChannelKey: channel,
+        policy: {
+          key: `${channel}-equipment`,
+          label: channel,
+          storeKey: "us-store",
+          locale: "en-US",
+          currency: "USD",
+          pricingGroupKey: channel,
+        },
+      };
+      source.on("CompanyPurchasingAssignment", {
+        data: { customObject: { value: policy } },
+      });
+      const empty = {
+        ...rawActiveCart,
+        businessUnit: { id: unit },
+        customerId: "customer-1",
+      };
+      const filled = {
+        ...empty,
+        lineItems: [
+          {
+            ...rawCartLineItem,
+            distributionChannel: { id: channel },
+            price: { ...rawCartLineItem.price, customerGroup: null },
+          },
+        ],
+        totalLineItemQuantity: 1,
+      };
+      source.on("CartById", cartByIdData(empty), cartByIdData(filled));
+      source.on("ProviderCartDistributionChannel", {
+        data: {
+          store: {
+            distributionChannels: [
+              { key: "gold-prices" },
+              { key: "silver-prices" },
+            ],
+          },
+        },
+      });
+      const result = yield* Carts.pipe(
+        Effect.flatMap((carts) =>
+          carts.addItem({
+            variantId: variantReference("product-1", 3),
+            quantity: PositiveCartQuantity.make(1),
+            target: {
+              _tag: "BusinessUnitCartTarget",
+              id: CartId.make("cart-1"),
+              businessUnitId: CommerceBusinessUnitId.make(unit),
+              businessUnitKey: CommerceBusinessUnitKey.make(unit),
+              customerId: CommerceCustomerId.make("customer-1"),
+              store: new Store({
+                storeKey: StoreKey.make("us-store"),
+                locale: CommerceLocale.make("en-US"),
+                currency: "USD",
+              }),
+            },
+          })
+        ),
+        Effect.result,
+        Effect.provide(source.layer)
+      );
+      expect(result).toMatchObject({ _tag: "Success" });
+      expect(
+        requests.some((action) => action.distributionChannel?.key === channel)
+      ).toBeTruthy();
+    }
+  })
+);

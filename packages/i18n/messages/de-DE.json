@@ -303,6 +303,22 @@
         "CompanyMemberRemovalConflict": "Dieses Mitglied kann im aktuellen Unternehmensstatus nicht entfernt werden. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
         "CompanyMemberManagementForbidden": "Nur Unternehmensadministratoren können Mitglieder verwalten.",
         "CompanyMemberRemovalPersistenceFailure": "Das Entfernen des Unternehmensmitglieds konnte gerade nicht gespeichert werden. Versuchen Sie es erneut."
+      },
+      "companyProfile": {
+        "title": "Unternehmensdaten und Adressen",
+        "description": "Verwalten Sie die Daten des ausgewählten Standorts.",
+        "name": "Standortname",
+        "shipping": "Lieferadresse",
+        "billing": "Rechnungsadresse",
+        "save": "Änderungen speichern",
+        "saving": "Wird gespeichert…",
+        "refresh": "Daten aktualisieren",
+        "readOnly": "Nur Unternehmensadministratoren können diese Daten bearbeiten.",
+        "invalid": "Prüfen Sie die Pflichtfelder und Adressen.",
+        "forbidden": "Nur Unternehmensadministratoren können Unternehmensdaten bearbeiten.",
+        "changed": "Diese Daten wurden geändert. Aktualisieren Sie sie vor dem Speichern.",
+        "unknown": "Das Speichern konnte nicht bestätigt werden. Aktualisieren Sie vor einem erneuten Versuch.",
+        "unavailable": "Unternehmensdaten sind derzeit nicht verfügbar."
       }
     },
     "checkout": {
@@ -438,7 +454,8 @@
           "CheckoutMutationUnsupported": "Diese Lieferquelle wird noch nicht unterstützt.",
           "CheckoutUnavailable": "Der Checkout wurde für diese Anfrage nicht gefunden.",
           "CommerceRequestContextNotFound": "Der Checkout wurde für diese Anfrage nicht gefunden.",
-          "CheckoutVersionConflict": "Der Checkout wurde vor dem Speichern geändert. Aktualisieren Sie die Seite und versuchen Sie es erneut."
+          "CheckoutVersionConflict": "Der Checkout wurde vor dem Speichern geändert. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
+          "AddressBookMutationRejected": "Die Adresse wurde nicht akzeptiert. Prüfen Sie Land, Bundesland, Postleitzahl und Straße."
         },
         "savePaymentOptions": {
           "CheckoutCartMismatch": "This checkout is no longer current. Refresh and try again.",
@@ -503,7 +520,8 @@
         "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
         "unavailable": "We could not save your details right now. Please try again.",
         "addressOutcomeUnknown": "We could not confirm whether the address was saved. Refresh your account before trying again.",
-        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again."
+        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
+        "addressRejected": "Die Adresse wurde nicht akzeptiert. Prüfen Sie Land, Bundesland, Postleitzahl und Straße."
       }
     },
     "commercetoolsCheckout": {

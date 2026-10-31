@@ -107,7 +107,7 @@ const toProductDetailVariantPresentation = (
     isInStock: variant.availability.availableForSale,
     label:
       options.length === 0
-        ? (variant.sku ?? variant.id)
+        ? (variant.sku ?? product.title)
         : options.map(({ value }) => value).join(" / "),
     options,
     value: variant.id,

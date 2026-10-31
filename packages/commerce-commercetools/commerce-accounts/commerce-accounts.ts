@@ -41,6 +41,7 @@ import type {
   CommerceAccountRegistrationInput,
   RedactedString,
 } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import {
   CommerceCompanyMembershipChanged,
   CommerceCompanyMemberRemainingMembership,
@@ -51,6 +52,8 @@ import {
   RetainedCommerceCompanyMemberRemoval,
   B2CRetainedCommerceCompanyMemberRemoval,
 } from "@repo/commerce-core/services/commerce-company-memberships";
+import { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-member-provisioning";
+import { CompanyRegistrationEligibility } from "@repo/commerce-core/services/company-registration-eligibility";
 import { CustomerProfiles } from "@repo/commerce-core/services/customer-profiles";
 import type { StoreKey } from "@repo/commerce-core/store";
 import { Effect, Layer, Redacted, Schema } from "effect";
@@ -68,6 +71,7 @@ import {
   RetryVersionedWrite,
   retryVersionedWrite,
 } from "../client/versioned-write";
+import { companyPurchasingPoliciesLayer } from "../company/purchasing-policies";
 
 const NOT_FOUND_STATUS_CODE = 404;
 const B2C_ACCOUNTS_CONTAINER = "customer-personal-accounts";
@@ -1440,7 +1444,13 @@ const commerceCompanyMembershipsImplementationLayer = Layer.effect(
   })
 );
 
-export const commerceAccountsLayer = commerceAccountsImplementationLayer.pipe(
+export const commerceAccountsLayer = Layer.mergeAll(
+  companyPurchasingPoliciesLayer,
+  CommerceBuyerAccounts.layerFromAccounts,
+  CompanyMemberProvisioning.layerFromAccounts,
+  CompanyRegistrationEligibility.layerFromAccounts
+).pipe(
+  Layer.provideMerge(commerceAccountsImplementationLayer),
   Layer.provide(commercetoolsClientsLayer)
 );
 

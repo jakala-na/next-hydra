@@ -65,8 +65,13 @@ export class B2CRetainedCommerceCompanyMemberRemoval extends Schema.Class<B2CRet
   customerDisposition: Schema.Literal("personal"),
 }) {}
 
+export class UnassignedCommerceCompanyMemberRemoval extends Schema.Class<UnassignedCommerceCompanyMemberRemoval>(
+  "UnassignedCommerceCompanyMemberRemoval"
+)({ customerDisposition: Schema.Literal("unassigned") }) {}
+
 export const CommerceCompanyMemberRemoval = Schema.Union([
   DeletedCommerceCompanyMemberRemoval,
+  UnassignedCommerceCompanyMemberRemoval,
   RetainedCommerceCompanyMemberRemoval,
   B2CRetainedCommerceCompanyMemberRemoval,
 ]);

@@ -1,6 +1,7 @@
+import { definePublicError } from "@repo/errors";
 import { Schema } from "effect";
 
-import { CartId, LineItemId, ProductId, VariantId } from "./cart";
+import { CartId, LineItemId, VariantId } from "./cart";
 import { CommerceBusinessUnitId } from "./commerce-account";
 import { ProviderFailureReason } from "./provider-failure";
 
@@ -42,7 +43,6 @@ export class CartLineItemNotFound extends Schema.TaggedError<CartLineItemNotFoun
 export class CartMerchandiseUnavailable extends Schema.TaggedError<CartMerchandiseUnavailable>()(
   "CartMerchandiseUnavailable",
   {
-    productId: ProductId,
     variantId: VariantId,
   }
 ) {}
@@ -128,3 +128,20 @@ export class CartPolicyFailure extends Schema.TaggedError<CartPolicyFailure>()(
     cause: Schema.optional(Schema.Defect()),
   }
 ) {}
+
+/** A provider rejected a requested cart change; refreshing or adjusting the input is safe. */
+const CartMutationRejectedDefinition = definePublicError({
+  category: "bad_input",
+  code: "cart.mutationRejected",
+  fields: {
+    cartId: Schema.optional(CartId),
+    lineItemId: Schema.optional(LineItemId),
+    operation: CartOperation,
+  },
+  recovery: "fix_input",
+  status: 422,
+  tag: "CartMutationRejected",
+});
+export const CartMutationRejected = CartMutationRejectedDefinition.schema;
+export type CartMutationRejected = typeof CartMutationRejected.Type;
+export const cartMutationRejected = CartMutationRejectedDefinition.make;

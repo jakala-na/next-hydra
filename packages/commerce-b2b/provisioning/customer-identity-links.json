@@ -1,0 +1,5 @@
+[
+  { "authUserKey": "earthworks-manager", "customerKey": "earthworks-manager" },
+  { "authUserKey": "earthworks-buyer", "customerKey": "earthworks-buyer" },
+  { "authUserKey": "warehouse-buyer", "customerKey": "warehouse-buyer" }
+]

@@ -303,6 +303,22 @@
         "CompanyMemberRemovalConflict": "Este miembro no se puede eliminar en el estado actual de la empresa. Actualiza e inténtalo de nuevo.",
         "CompanyMemberManagementForbidden": "Solo un administrador de la empresa puede gestionar miembros.",
         "CompanyMemberRemovalPersistenceFailure": "No se pudo guardar la eliminación del miembro de la empresa. Inténtalo de nuevo."
+      },
+      "companyProfile": {
+        "title": "Datos y direcciones de la empresa",
+        "description": "Gestiona los datos de la ubicación seleccionada.",
+        "name": "Nombre de la ubicación",
+        "shipping": "Dirección de envío",
+        "billing": "Dirección de facturación",
+        "save": "Guardar cambios",
+        "saving": "Guardando…",
+        "refresh": "Actualizar datos",
+        "readOnly": "Solo los administradores de la empresa pueden editar estos datos.",
+        "invalid": "Revisa los campos obligatorios y las direcciones.",
+        "forbidden": "Solo los administradores pueden editar los datos de la empresa.",
+        "changed": "Estos datos han cambiado. Actualiza antes de guardar.",
+        "unknown": "No se pudo confirmar el guardado. Actualiza antes de intentarlo de nuevo.",
+        "unavailable": "Los datos de la empresa no están disponibles."
       }
     },
     "checkout": {
@@ -438,7 +454,8 @@
           "CheckoutMutationUnsupported": "Esta fuente de entrega aún no es compatible.",
           "CheckoutUnavailable": "No se encontró el proceso de compra para esta solicitud.",
           "CommerceRequestContextNotFound": "No se encontró el proceso de compra para esta solicitud.",
-          "CheckoutVersionConflict": "El proceso de compra cambió antes de guardar. Actualiza la página e inténtalo de nuevo."
+          "CheckoutVersionConflict": "El proceso de compra cambió antes de guardar. Actualiza la página e inténtalo de nuevo.",
+          "AddressBookMutationRejected": "No se ha aceptado la dirección. Comprueba el país, la provincia, el código postal y la calle."
         },
         "savePaymentOptions": {
           "CheckoutCartMismatch": "This checkout is no longer current. Refresh and try again.",
@@ -503,7 +520,8 @@
         "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
         "unavailable": "We could not save your details right now. Please try again.",
         "addressOutcomeUnknown": "We could not confirm whether the address was saved. Refresh your account before trying again.",
-        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again."
+        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
+        "addressRejected": "No se ha aceptado la dirección. Comprueba el país, la provincia, el código postal y la calle."
       }
     },
     "commercetoolsCheckout": {

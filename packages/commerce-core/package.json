@@ -4,6 +4,12 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./domain/customer": "./domain/customer.ts",
+    "./domain/customer-identity-link": "./domain/customer-identity-link.ts",
+    "./provisioning/input-models": "./provisioning/input-models.ts",
+    "./provisioning/inputs": "./provisioning/inputs.ts",
+    "./domain/catalog-assignment": "./domain/catalog-assignment.ts",
+    "./domain/pricing": "./domain/pricing.ts",
     ".": "./index.ts",
     "./cart": "./cart/index.ts",
     "./cart/procedures": "./cart/procedures.ts",
@@ -70,14 +76,37 @@
     "./product/presentation": "./product/presentation.ts",
     "./services/customer-profiles": "./services/customer-profiles.ts",
     "./bindings": "./bindings.ts",
-    "./cart/actions": "./cart/actions.ts"
+    "./cart/actions": "./cart/actions.ts",
+    "./services/current-cart-storage": "./services/current-cart-storage.ts",
+    "./catalog": "./catalog/model.ts",
+    "./catalog/files": "./catalog/files.ts",
+    "./product/selection": "./product/selection.ts",
+    "./catalog/product-model": "./catalog/product-model.ts",
+    "./catalog/generate": "./catalog/generate.ts",
+    "./store/store-selector": "./store/store-selector.tsx",
+    "./catalog/selling": "./catalog/selling.ts",
+    "./catalog/company": "./catalog/company.ts",
+    "./services/commerce-buyer-accounts": "./services/commerce-buyer-accounts.ts",
+    "./services/company-member-provisioning": "./services/company-member-provisioning.ts",
+    "./services/company-registration-eligibility": "./services/company-registration-eligibility.ts",
+    "./domain/company-profile": "./domain/company-profile.ts",
+    "./services/company-profiles": "./services/company-profiles.ts",
+    "./domain/company-purchasing-policy": "./domain/company-purchasing-policy.ts",
+    "./services/company-purchasing-policies": "./services/company-purchasing-policies.ts",
+    "./http/cart-api": "./http/cart-api.ts",
+    "./http/product-api": "./http/product-api.ts",
+    "./provisioning/pipeline": "./provisioning/pipeline.ts",
+    "./runtime/current-cart-cookie": "./runtime/current-cart-cookie.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "test": "NODE_ENV=test vitest run",
-    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/commerce-core/tsconfig.json"
+    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/commerce-core/tsconfig.json",
+    "catalog": "node --import tsx catalog/cli.ts"
   },
   "dependencies": {
+    "@repo/cli-core": "workspace:*",
+    "@repo/auth-contract": "workspace:*",
     "@repo/actions": "workspace:*",
     "@repo/demo-architecture": "workspace:*",
     "@repo/design-system": "workspace:*",
@@ -86,7 +115,8 @@
     "@repo/payments": "workspace:*",
     "react": "catalog:",
     "server-only": "catalog:",
-    "sonner": "^2.0.3"
+    "sonner": "^2.0.3",
+    "migrate-sdk": "0.17.1"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
@@ -100,7 +130,8 @@
     "next": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "tsx": "^4.23.12"
   },
   "peerDependencies": {
     "effect": "catalog:"

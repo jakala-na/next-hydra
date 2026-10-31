@@ -1,0 +1,24 @@
+[
+  {
+    "key": "earthworks-manager-access",
+    "authUserKey": "earthworks-manager",
+    "scope": { "type": "business-unit", "key": "earthworks" },
+    "permissions": [
+      "company.members.invite",
+      "company.members.remove",
+      "company.invitations.manage",
+      "company.profile.update"
+    ]
+  },
+  {
+    "key": "earthworks-service-manager-access",
+    "authUserKey": "earthworks-manager",
+    "scope": { "type": "business-unit", "key": "earthworks-service" },
+    "permissions": [
+      "company.members.invite",
+      "company.members.remove",
+      "company.invitations.manage",
+      "company.profile.update"
+    ]
+  }
+]

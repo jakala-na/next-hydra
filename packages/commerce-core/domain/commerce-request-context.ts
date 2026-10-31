@@ -1,4 +1,7 @@
+import { AuthUserId } from "@repo/auth-contract/access-token";
 import { Schema } from "effect";
+
+export { AuthUserId } from "@repo/auth-contract/access-token";
 
 import { Store } from "../store";
 import { CartId } from "./cart";
@@ -8,11 +11,6 @@ import {
   CompanyRoles,
   CommerceCustomerId,
 } from "./commerce-account";
-
-export const AuthUserId = Schema.NonEmptyString.pipe(
-  Schema.brand("AuthUserId")
-);
-export type AuthUserId = typeof AuthUserId.Type;
 
 export class AnonymousCommerceContextRequest extends Schema.TaggedClass<AnonymousCommerceContextRequest>()(
   "AnonymousCommerceContextRequest",

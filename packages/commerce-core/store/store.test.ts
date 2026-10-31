@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { CurrencyCode } from "../domain/money";
-import { CommerceLocale, resolveStore, StoreKey } from "./index";
+import {
+  CommerceLocale,
+  resolveStore,
+  StoreKey,
+  validateStoreConfiguration,
+} from "./index";
 import type { StoreConfiguration } from "./index";
 
 const enUs = CommerceLocale.make("en-US");
@@ -13,7 +18,7 @@ const selectableStores = [
     storeKey: StoreKey.make("default-store"),
   },
   {
-    currency: CurrencyCode.make("USD"),
+    currency: CurrencyCode.make("EUR"),
     isDefault: false,
     locale: enUs,
     storeKey: StoreKey.make("wholesale-store"),
@@ -46,7 +51,11 @@ describe(resolveStore, () => {
       selectableStores
     );
 
-    expect(store.storeKey).toBe("wholesale-store");
+    expect(store).toEqual({
+      currency: "EUR",
+      locale: "en-US",
+      storeKey: "wholesale-store",
+    });
   });
 
   it("falls back when a configured Store is not eligible for the locale", () => {
@@ -71,5 +80,26 @@ describe(resolveStore, () => {
     );
 
     expect(store.storeKey).toBe("default-store");
+  });
+});
+
+describe(validateStoreConfiguration, () => {
+  it("rejects duplicate Store and locale combinations", () => {
+    expect(() => {
+      validateStoreConfiguration([...selectableStores, ...selectableStores]);
+    }).toThrow("Duplicate Store mapping");
+  });
+
+  it("requires one explicit default Store for every configured locale", () => {
+    expect(() => {
+      validateStoreConfiguration(
+        selectableStores.map((store) => ({ ...store, isDefault: true }))
+      );
+    }).toThrow("Exactly one default Store");
+    expect(() => {
+      validateStoreConfiguration(
+        selectableStores.map((store) => ({ ...store, isDefault: false }))
+      );
+    }).toThrow("Exactly one default Store");
   });
 });

@@ -164,7 +164,9 @@ const toAddressBookEntry = (
 
   return Schema.decodeUnknownEffect(AddressBookEntry)({
     address: {
-      addressLine1: address.streetName,
+      addressLine1: [address.streetNumber, address.streetName]
+        .filter(Boolean)
+        .join(" "),
       addressLine2: address.additionalStreetInfo,
       city: address.city,
       country: address.country,
@@ -270,6 +272,7 @@ const updateActions = (
   const address = {
     key: addressKey,
     streetName: input.address.addressLine1,
+    streetNumber: "",
     additionalStreetInfo: input.address.addressLine2,
     postalCode: input.address.postalCode,
     city: input.address.city,

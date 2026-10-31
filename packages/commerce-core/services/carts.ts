@@ -2,11 +2,7 @@ import type { PreparedPayment } from "@repo/payments";
 import { Context, Effect, Layer, Option, Ref } from "effect";
 
 import { CartId, LineItemId } from "../domain/cart";
-import type {
-  PositiveCartQuantity,
-  ProductId,
-  VariantId,
-} from "../domain/cart";
+import type { PositiveCartQuantity, VariantId } from "../domain/cart";
 import {
   CartAccessDenied,
   CartLineItemNotFound,
@@ -19,6 +15,7 @@ import type {
   CartShippingSelectionUnavailable,
   CartWriteConflict,
   CartWriteOutcomeUnknown,
+  CartMutationRejected,
 } from "../domain/cart-errors";
 import type {
   CartProductVariant,
@@ -62,7 +59,6 @@ export interface CreateAnonymousCart {
 export type CreateBusinessUnitCart = FindActiveCartsForBusinessUnit;
 
 export interface AddCartItem {
-  readonly productId: ProductId;
   readonly quantity: PositiveCartQuantity;
   readonly target: CartTarget;
   readonly variantId: VariantId;
@@ -111,6 +107,7 @@ export type CreateCartFailure =
   | CartWriteOutcomeUnknown;
 export type AddCartItemFailure =
   | CartNotFound
+  | CartMutationRejected
   | CartMerchandiseUnavailable
   | CartAccessDenied
   | CartWriteConflict
@@ -118,6 +115,7 @@ export type AddCartItemFailure =
   | CartProviderFailure;
 export type SetCartLineItemQuantityFailure =
   | CartNotFound
+  | CartMutationRejected
   | CartLineItemNotFound
   | CartAccessDenied
   | CartWriteConflict
@@ -405,22 +403,17 @@ export class Carts extends Context.Service<
             yield* failIfConfigured(seed.failures?.addItem);
             const cart = yield* getTargetCart(input.target, "addItem");
             const merchandise = seed.merchandise?.find(
-              (candidate) =>
-                candidate.variant.productId === input.productId &&
-                candidate.variant.id === input.variantId
+              (candidate) => candidate.variant.id === input.variantId
             );
 
             if (merchandise === undefined) {
               return yield* new CartMerchandiseUnavailable({
-                productId: input.productId,
                 variantId: input.variantId,
               });
             }
 
             const existing = cart.lineItems.find(
-              (lineItem) =>
-                lineItem.variant.productId === input.productId &&
-                lineItem.variant.id === input.variantId
+              (lineItem) => lineItem.variant.id === input.variantId
             );
             const quantity = (existing?.quantity ?? 0) + input.quantity;
             const updatedLine = {

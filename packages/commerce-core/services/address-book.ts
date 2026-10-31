@@ -8,6 +8,7 @@ import type {
   AddressBookReadError,
   AddressBookReference,
   AddressBookWriteOutcomeUnknown,
+  AddressBookMutationRejected,
   SaveAddressBookEntryInput,
 } from "../domain/address-book";
 import type { CommerceRequestContextNotFound } from "../domain/commerce-request-context";
@@ -24,6 +25,7 @@ export type AddressBookSaveFailure =
   | AddressBookAccessDenied
   | AddressBookProviderFailure
   | AddressBookWriteOutcomeUnknown
+  | AddressBookMutationRejected
   | CommerceRequestContextNotFound;
 
 export class AddressBook extends Context.Service<

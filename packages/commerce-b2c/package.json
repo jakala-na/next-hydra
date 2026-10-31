@@ -20,7 +20,8 @@
     "./registration/link": "./registration/link.tsx",
     "./bindings": "./bindings.ts",
     "./customer-account/action-contract": "./customer-account/action-contract.ts",
-    "./commerce-context/request": "./commerce-context/request.ts"
+    "./commerce-context/request": "./commerce-context/request.ts",
+    "./permissions": "./permissions.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",
@@ -47,7 +48,10 @@
     "@types/react-dom": "catalog:",
     "next": "catalog:",
     "react-dom": "catalog:",
-    "@repo/commerce-b2b": "workspace:*"
+    "@repo/commerce-b2b": "workspace:*",
+    "@effect/platform-node": "catalog:",
+    "migrate-sdk": "0.17.1",
+    "@repo/cli-core": "workspace:*"
   },
   "peerDependencies": {
     "effect": "catalog:"

@@ -1,0 +1,25 @@
+{
+  "assignments": [
+    {
+      "key": "earthworks-trade",
+      "businessUnitKey": "earthworks",
+      "storeKey": "earthworks-store",
+      "locale": "en-US",
+      "pricingGroupKey": "gold-dealers"
+    },
+    {
+      "key": "earthworks-service-trade",
+      "businessUnitKey": "earthworks-service",
+      "storeKey": "earthworks-store",
+      "locale": "en-US",
+      "pricingGroupKey": "gold-dealers"
+    },
+    {
+      "key": "warehouse-trade",
+      "businessUnitKey": "warehouse",
+      "storeKey": "warehouse-store",
+      "locale": "en-US",
+      "pricingGroupKey": "standard-dealers"
+    }
+  ]
+}

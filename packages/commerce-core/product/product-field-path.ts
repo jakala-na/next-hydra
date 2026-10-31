@@ -1,10 +1,14 @@
 import type { FieldPath } from "./field-path";
 import type {
-  ProductAttributePath,
+  GenericProductAttributes,
+  ProductAttributes,
   ProductDetail,
 } from "./generated/attributes";
 
 type GeneratedProductFieldPath = FieldPath<ProductDetail>;
+type ProductAttributePath = FieldPath<
+  Exclude<ProductAttributes, GenericProductAttributes>
+>;
 
 /** Product paths whose Attribute members come from generated Product Types. */
 export type ProductFieldPath =

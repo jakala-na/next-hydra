@@ -8,9 +8,12 @@
     "generate": "node scripts/gql-sync.ts",
     "test": "NODE_ENV=test vitest run --passWithNoTests",
     "test:live": "NODE_ENV=test COMMERCETOOLS_LIVE_TESTS=1 vitest run --config vitest.live.config.ts",
-    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/commerce-commercetools/tsconfig.json"
+    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/commerce-commercetools/tsconfig.json",
+    "catalog": "migrate --config catalog/migrate.config.ts",
+    "catalog:b2b": "migrate --config catalog/b2b.migrate.config.ts"
   },
   "exports": {
+    "./provisioning/customers": "./provisioning/customers.ts",
     "./next-config": "./next-config.ts",
     "./provider": "./provider.ts",
     "./cart": "./cart/index.ts",
@@ -31,7 +34,13 @@
     "./checkout/schema": "./checkout/schema.ts",
     "./checkout/programs": "./checkout/programs.ts",
     "./checkout/checkout-page": "./checkout/checkout-page.tsx",
-    "./checkout/order-confirmation-page": "./checkout/order-confirmation-page.tsx"
+    "./checkout/order-confirmation-page": "./checkout/order-confirmation-page.tsx",
+    "./company/profiles": "./company/profiles.ts",
+    "./company/purchasing-policies": "./company/purchasing-policies.ts",
+    "./http/api": "./http/api.ts",
+    "./http/runtime": "./http/runtime.ts",
+    "./provisioning/b2b-profile": "./provisioning/b2b-profile.ts",
+    "./company/member-management": "./company/member-management.ts"
   },
   "dependencies": {
     "@commercetools/platform-sdk": "^8.16.0",
@@ -57,10 +66,13 @@
     "@repo/commerce-core": "workspace:*",
     "@repo/actions": "workspace:*",
     "@repo/design-system": "workspace:*",
-    "react": "catalog:"
+    "react": "catalog:",
+    "migrate-sdk": "0.17.1",
+    "@effect/platform-node": "catalog:",
+    "@repo/auth-contract": "workspace:*",
+    "@repo/commerce-b2b": "workspace:*"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@repo/testing": "workspace:*",
     "@repo/typescript-config": "workspace:*",

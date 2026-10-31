@@ -6,20 +6,7 @@ export {
   ProductAttributeEnumValueKey,
   ProductAttributeTime,
 } from "./attributes";
-export type {
-  ProductAttributes,
-  ProductAttributesByProductType,
-  ProductAttributePath,
-} from "./generated/attributes";
-export {
-  GenericProductAttributes,
-  HeavyEarthmovingAndConstructionEquipmentAttributes,
-  HeavyLiftingAndSpecializedEquipmentAttributes,
-  ProductAttributesSchemaByProductType,
-  ProductDetail,
-  ProductTypeKey,
-  ProductVariant,
-} from "./generated/attributes";
+export * from "./generated/attributes";
 export type { FieldPath } from "./field-path";
 export {
   CategoryId,

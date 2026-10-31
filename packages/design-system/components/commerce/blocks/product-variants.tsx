@@ -71,7 +71,6 @@ const makeVariantSelectionPayload = ({
   isOnSale,
   quantity,
   selectedVariant,
-  selectedVariantId,
 }: {
   readonly currentPrice: number | undefined;
   readonly currentSalePrice: number | undefined;
@@ -79,12 +78,11 @@ const makeVariantSelectionPayload = ({
   readonly isOnSale: boolean;
   readonly quantity: number;
   readonly selectedVariant: VariantItem;
-  readonly selectedVariantId: string;
 }): VariantSelectionPayload => {
   const selection: VariantSelectionPayload = {
     isOnSale,
     quantity,
-    variantId: selectedVariantId,
+    variantId: selectedVariant.value,
     variantLabel: selectedVariant.label,
   };
   if (currentPrice === undefined) {
@@ -133,7 +131,7 @@ function ProductVariant({
   // Determine if we're in controlled or uncontrolled mode
   const isVariantControlled = controlledVariant !== undefined;
   const isQuantityControlled = controlledQuantity !== undefined;
-  const selectedVariantId = isVariantControlled
+  const requestedVariantId = isVariantControlled
     ? controlledVariant
     : internalSelectedVariant;
   const quantity = isQuantityControlled ? controlledQuantity : internalQuantity;
@@ -155,7 +153,8 @@ function ProductVariant({
   };
 
   const selectedVariant =
-    variants.find((variant) => variant.value === selectedVariantId) ??
+    variants.find((variant) => variant.value === requestedVariantId) ??
+    variants.find((variant) => variant.value === initialVariant) ??
     variants[0];
 
   const currentImage = selectedVariant.imageUrl ?? defaultImage;
@@ -182,7 +181,6 @@ function ProductVariant({
         isOnSale,
         quantity,
         selectedVariant,
-        selectedVariantId,
       })
     );
   };
@@ -289,7 +287,7 @@ function ProductVariant({
                 </p>
                 <VariantSelectorBasic
                   label={variantLabel}
-                  value={selectedVariantId}
+                  value={selectedVariant.value}
                   onValueChange={handleVariantChange}
                   variants={variantsWithStockIndicator}
                   className="grid-cols-2 sm:grid-cols-2"

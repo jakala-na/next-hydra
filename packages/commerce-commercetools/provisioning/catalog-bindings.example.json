@@ -1,0 +1,17 @@
+[
+  {
+    "assignmentKey": "earthworks-trade",
+    "distributionChannelKey": "earthworks-prices",
+    "supplyChannelKey": "machinery-stock"
+  },
+  {
+    "assignmentKey": "earthworks-service-trade",
+    "distributionChannelKey": "earthworks-prices",
+    "supplyChannelKey": "machinery-stock"
+  },
+  {
+    "assignmentKey": "warehouse-trade",
+    "distributionChannelKey": "warehouse-prices",
+    "supplyChannelKey": "machinery-stock"
+  }
+]

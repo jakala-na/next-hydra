@@ -179,7 +179,6 @@ describe("schema type generation", () => {
       emitsProductReference: attributes.includes(
         "relatedProducts: Schema.Array(ProductId)"
       ),
-      hasLegacyGeneric: attributes.includes("ProductAttribute<"),
       importsSdk: attributes.includes("@commercetools"),
       preservesTypeKey: attributes.includes(
         'const EquipmentProductTypeKey = Schema.Literal("equipment").pipe('
@@ -192,7 +191,6 @@ describe("schema type generation", () => {
       emitsNumber: true,
       emitsOptionalSet: true,
       emitsProductReference: true,
-      hasLegacyGeneric: false,
       importsSdk: false,
       preservesTypeKey: true,
     });

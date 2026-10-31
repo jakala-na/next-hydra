@@ -66,3 +66,28 @@ export const b2cPurchasingContextLayer = (request: CommerceContextRequest) =>
       });
     })
   );
+
+/** Guest-only purchasing requires no provider customer or company capabilities. */
+export const guestB2CPurchasingContextLayer = (
+  request: CommerceContextRequest
+) =>
+  Layer.effect(
+    CommerceContext,
+    request._tag === "AnonymousCommerceContextRequest"
+      ? Effect.succeed(
+          CommerceContext.of({
+            customerPrincipal: noPrincipal,
+            customerProfile: noPrincipal,
+            principal: new AnonymousCommercePrincipal({
+              anonymousCartId: request.anonymousCartId,
+            }),
+            store: request.store,
+          })
+        )
+      : Effect.fail(
+          new CommerceRequestContextNotFound({
+            message: "Authenticated purchasing is not configured",
+            reason: "noCustomerMapping",
+          })
+        )
+  );

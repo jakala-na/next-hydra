@@ -6,7 +6,13 @@ The Checkout context describes how a buyer completes the information and choices
 
 Commerce Core owns schemas, capability definitions and domain-coupled storefront behavior. Framework-independent domain entry points share a package with explicit Next.js and UI entry points. Provider adapters consume domain entry points; provider-owned checkout UI and Actions can also consume Core framework binding contracts. Applications compose the concrete Layers. Commercetools Complete Checkout lives in its provider package and replaces the default application-managed checkout assembly through a recipe. Its provider shipping mode stays outside Cart Snapshot. The design system owns presentation props, callbacks and slots and does not import commerce schemas, action protocols or contextual hooks. Core supplies those props and slots from connected views.
 
+Core also owns the provider-neutral JSON Product Model, catalog input schema and bundled B2B/B2C JSON sources. The Product Model declares flexible typed attributes and selection dimensions and generates Core application schemas; providers derive native definitions, writes and reads from that same model. Agents can supply custom models and catalog JSON, validate before provisioning, and import model prerequisites plus data through the selected provider. Core also owns provider-facing market selling and company pricing assignment schemas; Commerce B2B owns the example Business Unit assignments and purchasing workflows. Catalog input includes a default locale, product/category content translations, category-key references and ordered variant image galleries. Provider import tools validate that input and map it into native resources; Migrate SDK orchestration and provisioning remain provider-owned. Product Type selection dimensions are shared domain rules so both adapters reconstruct the same Product Options from typed attributes.
+
 Core's `CustomerProfiles` capability saves a Customer profile for a server-authenticated identity without provisioning a Business Unit. Authentication owns the identity and email; the account form owns editable names. B2C supplies Customer Registration and account programs and UI, while the application composes its authentication and commerce provider Layers.
+
+Store and currency derive from the configured locale mapping at storefront HTTP boundaries. API clients supply locale and an explicit Business Unit for company purchasing. An explicitly requested unavailable Business Unit is rejected; only an omitted web selection may use the first eligible membership.
+
+Core owns transport-neutral Cart and Product Discovery HTTP contracts and programs. A provider recipe can apply its own authentication and request middleware to those groups. Shopify's optional HTTP assembly requires verified site and native customer credentials, resolves authorized company locations, keeps native cart credentials private and returns a fresh hosted Checkout Destination. Its native-client transport is separate from Next.js cookie persistence; it does not install custom CheckoutSession payment or Order placement commands.
 
 ## Language
 
@@ -20,11 +26,13 @@ Core's `CustomerProfiles` capability saves a Customer profile for a server-authe
 
 **Cart Snapshot**: An observation of a Cart's current semantic state, independent of provider resource revisions and storage representation. _Avoid_: Provider Cart, Cart version
 
-**Current Cart**: The Cart resolved for the buyer's current Store and, for B2B activity, Business Unit Buying Context. The `cart` cookie identifies an anonymous Current Cart. _Avoid_: Cart Session, arbitrary Cart
+**Current Cart**: The Cart resolved for the buyer's current Store and, for B2B activity, Business Unit Buying Context. The selected provider resolves the Current Cart using its cart persistence capability. The account-backed implementation uses the `cart` cookie for anonymous purchasing; other providers retain private credentials behind `CurrentCartStorage`. _Avoid_: Cart Session, arbitrary Cart
 
-**Carts**: The process-level Effect Service used by Current Cart for provider-neutral Cart discovery, creation, and persistence programs. _Avoid_: Cart repository, global Cart service
+**Carts**: The existing provider-neutral account-backed Cart operations, used by account Cart selection and application-managed Checkout. Providers serving other cart persistence models do not need to implement this complete interface. _Avoid_: Cart repository, global Cart service
 
-**Commerce Cart Layer**: The Effect Layer that provides Carts for one commerce provider while keeping provider revisions, payloads, and retry mechanics private. _Avoid_: Adapter, repository implementation
+**Current Cart Storage**: The request-scoped capability that resolves and creates the selected Cart and persists shopping mutations while keeping provider credentials private. _Avoid_: Customer cart list, checkout persistence
+
+**Commerce Cart Layer**: The Effect Layer that provides Current Cart Storage for one commerce provider while keeping provider revisions, payloads, and retry mechanics private. _Avoid_: Adapter, repository implementation
 
 **Cart Identity**: The stable identity of a Cart, observable by callers for correlation and stale-form detection but never sufficient to select or authorize the Current Cart. _Avoid_: Cart authority, Cart version
 
@@ -38,6 +46,8 @@ Core's `CustomerProfiles` capability saves a Customer profile for a server-authe
 
 **Product Variant**: The purchasable Product projection represented by a Cart Line Item, including its effective Product Attributes. _Avoid_: Provider Product and Variant hierarchy
 
+**Variant ID**: An opaque purchasable reference produced and resolved by the selected commerce provider. It identifies merchandise across Products within that provider and is passed unchanged from Product Detail to Cart commands. Shared code must not parse it, construct it from a Product ID, or substitute a SKU. Product and Cart projections use the same reference. _Avoid_: Product-local variant number, SKU, caller-supplied Product/Variant pair
+
 **Default Product Variant**: The Product Variant initially selected when Product Detail is presented. It must be one of the Product Detail's purchasable Product Variants. _Avoid_: Master Variant, first array element
 
 **Product Price**: The price selected for a Product Variant in the current Commerce Context, including an optional discount applied to that selected price. _Avoid_: Price candidates, Customer Group price list, provider price payload
@@ -49,6 +59,16 @@ Core's `CustomerProfiles` capability saves a Customer profile for a server-authe
 **Product Category**: A catalog classification used to discover or contextualize Products. _Avoid_: Provider Category payload, CMS Category field
 
 **Product Catalog**: The Products and Product Variants eligible for discovery and purchase in a Store. _Avoid_: Product Selection, sales channel, provider catalog payload
+
+**Assortment**: A named set of Products made eligible for purchase in a selling context. _Avoid_: Product dataset, provider publication
+
+**Catalog Price List**: A named set of fixed SKU prices in one declared currency, applied independently of the market Assortment. _Avoid_: Contract, default locale currency
+
+**Company Pricing Group**: A named grouping of Business Units that share applicable Catalog Price Lists. Membership belongs to the company Buying Context and applies to an individual only while purchasing for that Business Unit. Product Assortment and Store selection remain separate. _Avoid_: Authentication role, employee tag, Store, geographic region
+
+**Company Profile**: The editable name, contact phone and default billing and shipping addresses for the selected Business Unit. A parent company's identity remains distinct from a location's editable details. _Avoid_: Authentication profile, arbitrary address collection
+
+**Company Purchasing Policy**: An explicitly configured Company Pricing Group in a declared Store, locale and currency. Product availability belongs to the Store/market and is shared by its buyers. An approval selects and preserves those buying terms; company membership alone does not select them. _Avoid_: Default pricing, address-derived Market, employee role
 
 **Product Type**: A catalog schema that identifies which typed Product Attributes are available for a Product's Variants. _Avoid_: Untyped attribute bag, provider Product Type payload
 
@@ -122,11 +142,15 @@ Core's `CustomerProfiles` capability saves a Customer profile for a server-authe
 
 **Business Unit ID**: The stable domain identifier used to select a Business Unit. A submitted Business Unit ID is a selector that must be verified against the authenticated Customer's memberships in the current Store. _Avoid_: Business Unit authority, Business Unit key
 
+**Business Unit Key**: A stable owner-assigned reference to a Business Unit, independent of its provider-issued identity and display label. _Avoid_: Native resource ID, Business Unit Label
+
 **Business Unit Label**: The human-readable name used to present a Business Unit to a buyer. It is display text, not Business Unit identity or authority. _Avoid_: Business Unit key, provider name field
 
 **Business Unit Membership**: A provider-reported relationship showing that a Customer may act in a Business Unit within a Store, directly or through an inherited hierarchy. _Avoid_: Current Buying Context, selected Business Unit
 
-**Customer**: A commerce identity and profile linked to an authenticated person. The same Customer may purchase through B2C and act within verified Business Units through B2B. _Avoid_: B2C Customer, authentication user, Business Unit
+**Customer**: A commerce identity and profile that can be linked to an authenticated person. The same Customer may purchase through B2C and act within verified Business Units through B2B. _Avoid_: B2C Customer, authentication user, Business Unit
+
+**Customer Key**: A stable owner-assigned reference to a Customer, independent of the Customer's provider-issued identity and mutable email. _Avoid_: Login email, Auth User ID, native Customer ID
 
 **Customer Identity Link**: The immutable Auth User ID stored on a Commerce Customer and used to resolve that Customer after authentication. Email is mutable profile data and is not this link. _Avoid_: Customer email identity, Login email key
 
@@ -147,6 +171,8 @@ Core's `CustomerProfiles` capability saves a Customer profile for a server-authe
 **Address Line 1**: The primary postal address line used by Checkout. _Avoid_: Street Name, Street Number
 
 **Address Line 2**: Optional secondary postal address text used by Checkout. _Avoid_: Additional Street Info
+
+**Street Address Line**: The complete first street-address line as supplied, including any building number and street name in one value. Numbers are not split into a separate field. _Avoid_: Separate street number, parsed house number
 
 **Country Code**: An ISO 3166-1 alpha-2 code identifying the Shipping Address country. Store or Checkout availability is evaluated separately from structural country-code validity. _Avoid_: Country name, arbitrary region string
 
@@ -229,6 +255,7 @@ Core's `CustomerProfiles` capability saves a Customer profile for a server-authe
 - **Product Availability** is resolved for the current Store and buyer; available quantity alone does not universally determine whether a Product Variant can be purchased.
 - Product discovery occurs in the current **Commerce Context**; callers select Products and Categories without supplying Store, locale, currency, or buyer identity to each operation.
 - The **Store** in Commerce Context includes the selected commerce locale and currency used consistently by Product discovery, Cart, and Checkout; it does not contain provider Store mechanics.
+- A **Store** explicitly declares its eligible locale and currency combinations; language availability alone does not establish a selling currency or a provider Market.
 - A request boundary resolves the **Store** from a configured eligible Store selection or the locale's configured default before constructing **Commerce Context**; a submitted Store Key is a selector, not provider Store data or authority.
 - A **Product Option** defines how a buyer distinguishes Product Variants; each Product Variant identifies its value for every Product Option.
 - A **Product Attribute** may describe a Variant without participating in Variant selection.
@@ -242,6 +269,9 @@ Core's `CustomerProfiles` capability saves a Customer profile for a server-authe
 - A **Checkout State** is a lean read model derived from the current **Cart**, buyer context, and **Checkout Details**.
 - A request boundary decodes a **Commerce Context Request** from trusted Store resolution, verified authentication, anonymous possession, and an optional Business Unit ID selector.
 - An HTTP request proves possession of an anonymous **Current Cart** only with the HttpOnly `cart` cookie; a caller-supplied Cart ID header is neither accepted nor documented.
+- `CompanyRegistrationEligibility` determines whether an existing Commerce account blocks a company application. A provider may distinguish an unassigned Customer created during sign-in from an existing company account. This read never links identities or grants company access.
+- A provider-native Company Member may not yet have a linked Auth User ID; native membership remains visible without fabricating an application identity. A provider may retain a Customer after their final membership is removed without enrolling them for B2C.
+- `CompanyMemberProvisioning` supplies only invitation-time customer/contact and Business Unit membership creation. Company Registration owns invitation policy, identity proof and durable acceptance; providers supply native writes. Providers with full `CommerceAccounts` can adapt that capability without requiring buying-only providers to implement company registration or administration.
 - `companyCommerceContextLayer(request)` from `@repo/commerce-b2b` resolves the verified **Commerce Context** once for the request. For authenticated requests it derives Customer ID from Auth User ID, obtains Store-scoped **Business Unit Memberships** through **Commerce Accounts**, and uses the requested verified Business Unit or the first verified membership as the **Buying Context**.
 - **Commerce Accounts** reports provider-backed customer mappings, profiles, and Business Unit Memberships; it does not decide which Business Unit is current for a request.
 - A **Business Unit Membership** carries every recognized **Company Role** assigned directly or through inheritance; it is not collapsed to one role.
@@ -258,8 +288,8 @@ Core's `CustomerProfiles` capability saves a Customer profile for a server-authe
 - A **Checkout State Builder** validates that Checkout can start, computes binary **Checkout Step** status, computes the **Next Checkout Step**, normalizes violations, and returns **Checkout State**.
 - A **Checkout State Builder** does not fetch provider data or resolve request context.
 - A **Commerce Context** combines the resolved Store with a verified **Commerce Principal** before Checkout derives **Checkout Scope**.
-- An anonymous **Commerce Principal** may exist without a Cart ID, representing an ordinary guest request with no Current Cart. Access to an existing anonymous Cart is possession-based and requires its request-bound Cart ID.
-- HTTP and Next request adapters construct transport-neutral commerce request values from verified authentication, Store selection, Business Unit selection, and, where relevant, anonymous Cart possession. `CommerceApp.layer` composes stable provider Services. The application explicitly supplies the company context resolver through `commerceContextLayer` and separately composes company membership administration Services. `CommerceApp.provide(request)` adds the request-scoped services needed by Cart and Checkout programs, while `CommerceApp.provideAddressBook(request)` adds only `CommerceContext` and `AddressBook` and therefore requires no Cart cookie adapter. The web app owns one module-level `ManagedRuntime`. React Server Component reads execute request-provided programs through `NextCommerce.runPromise`, while Server Action mutations execute shared procedures through `CommerceActions` and `ActionClient`; both resolve the same app-owned runtime and request services. HTTP adapters let their outer Effect HTTP handlers own Layer lifecycles. Callers invoke named Service methods and map typed errors to transport responses; no Contact, Address Book, or Delivery Details operation accepts context or scope.
+- An anonymous **Commerce Principal** may exist without a public Cart ID. Current Cart Storage resolves whether a Cart exists using request-bound provider authority. Anonymous Cart access remains possession-based; a public correlation identity alone is not authority.
+- HTTP and Next request adapters construct transport-neutral commerce request values from verified authentication, Store selection, Business Unit selection, and, where relevant, anonymous Cart possession. `CommerceApp.layer` composes host-selected stable provider Services. `makeCommerceBaseApp` does not require customer or company Services for a guest-only composition. `CurrentCartStorage` owns provider selection/persistence; `CurrentCart.modify` lets server-side extensions retain authoritative selection and Cart Policy evaluation. Application-managed checkout commands belong to `CheckoutCart` in `commerce-checkout`. The application explicitly supplies the company context resolver through `commerceContextLayer` and separately composes company membership administration Services. `CommerceApp.provide(request)` adds the request-scoped services needed by Cart and Checkout programs, while `CommerceApp.provideAddressBook(request)` adds only `CommerceContext` and `AddressBook` and therefore requires no Cart cookie adapter. The web app owns one module-level `ManagedRuntime`. React Server Component reads execute request-provided programs through `NextCommerce.runPromise`, while Server Action mutations execute shared procedures through `CommerceActions` and `ActionClient`; both resolve the same app-owned runtime and request services. HTTP adapters let their outer Effect HTTP handlers own Layer lifecycles. Callers invoke named Service methods and map typed errors to transport responses; no Contact, Address Book, or Delivery Details operation accepts context or scope.
 - A first-slice **Checkout State** reports current **Checkout Details**, binary step status, the **Next Checkout Step**, and **Checkout Violations**.
 - A first-slice **Checkout State** does not report structured incompletion reasons.
 - Blocking violations in **Checkout State** are global and do not have to belong to a **Checkout Step**.

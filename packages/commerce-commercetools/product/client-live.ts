@@ -1,7 +1,9 @@
+import { Store } from "@repo/commerce-core/store";
 import type { StoreKey } from "@repo/commerce-core/store";
 import { Cache, Data, Duration, Effect, Exit, Layer } from "effect";
 
 import { CommercetoolsGraphQLClient } from "../client/graphql-client";
+import { readCompanyPurchasing } from "../company/purchasing";
 import { CommercetoolsConfig } from "../config/config";
 import { graphql, readFragment } from "../graphql";
 import type { FragmentOf, ResultOf } from "../graphql";
@@ -310,6 +312,7 @@ const readProductStore = Effect.fn(
     supplyChannelKeys.push(channel.key);
   }
   return {
+    distributionChannels: store.distributionChannels,
     distributionChannelId: distributionChannel.id,
     distributionChannelKey: distributionChannel.key,
     storeId: store.id,
@@ -434,29 +437,76 @@ export const commercetoolsProductDiscoveryClientLayer = Layer.effect(
       }),
       resolveProductContext: Effect.fn(
         "CommercetoolsProductDiscoveryClient.resolveProductContext"
-      )(function* (input: ResolveCommercetoolsProductContextInput) {
-        const storeContext = yield* Cache.get(
-          productStores,
-          new ProductStoreCacheKey({
-            projectKey: config.projectKey,
-            region: config.region,
-            storeKey: input.storeKey,
-          })
-        ).pipe(Effect.provideService(CommercetoolsGraphQLClient, client));
-        let customerGroupId: string | undefined;
-        const { customerId } = input;
-        if (customerId !== undefined) {
-          const customerResponse = yield* requestProductData(() =>
-            client.query(resolveCustomerGroupQuery, {
-              customerId,
+      )((input: ResolveCommercetoolsProductContextInput) =>
+        Effect.gen(function* () {
+          const company =
+            input.businessUnitId === undefined
+              ? undefined
+              : yield* readCompanyPurchasing(
+                  client,
+                  input.businessUnitId,
+                  new Store({
+                    storeKey: input.storeKey,
+                    locale: input.locale,
+                    currency: input.currency,
+                  })
+                );
+          const { distributionChannels, ...storeContext } = yield* Cache.get(
+            productStores,
+            new ProductStoreCacheKey({
+              projectKey: config.projectKey,
+              region: config.region,
+              storeKey: input.storeKey,
             })
-          );
-          customerGroupId = customerResponse.data?.customer?.customerGroup?.id;
-        }
-        return customerGroupId === undefined
-          ? storeContext
-          : { ...storeContext, customerGroupId };
-      }),
+          ).pipe(Effect.provideService(CommercetoolsGraphQLClient, client));
+          let distributionChannel =
+            company === undefined
+              ? undefined
+              : distributionChannels.find(
+                  ({ id }) => id === company.distributionChannelId
+                );
+          if (company === undefined && distributionChannels.length === 1) {
+            [distributionChannel] = distributionChannels;
+          }
+          if (
+            distributionChannel === undefined ||
+            distributionChannel.key === null
+          ) {
+            return yield* new CommercetoolsProductRequestFailure({
+              message: `Commercetools Store ${input.storeKey} must have exactly one distribution channel or contain the company's assigned channel`,
+            });
+          }
+          const context = {
+            ...storeContext,
+            distributionChannelId: distributionChannel.id,
+            distributionChannelKey: distributionChannel.key,
+          };
+          if (company !== undefined) {
+            return context;
+          }
+          let customerGroupId: string | undefined;
+          const { customerId } = input;
+          if (customerId !== undefined) {
+            const customerResponse = yield* requestProductData(() =>
+              client.query(resolveCustomerGroupQuery, { customerId })
+            );
+            customerGroupId =
+              customerResponse.data?.customer?.customerGroup?.id;
+          }
+          return customerGroupId === undefined
+            ? context
+            : { ...context, customerGroupId };
+        }).pipe(
+          Effect.mapError((cause) =>
+            cause instanceof CommercetoolsProductRequestFailure
+              ? cause
+              : new CommercetoolsProductRequestFailure({
+                  message: "Company purchasing context could not be resolved",
+                  cause,
+                })
+          )
+        )
+      ),
     });
   })
 );

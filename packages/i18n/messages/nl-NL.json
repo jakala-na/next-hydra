@@ -303,6 +303,22 @@
         "CompanyMemberRemovalConflict": "Dit lid kan in de huidige bedrijfstoestand niet worden verwijderd. Vernieuw en probeer opnieuw.",
         "CompanyMemberManagementForbidden": "Alleen een bedrijfsbeheerder kan leden beheren.",
         "CompanyMemberRemovalPersistenceFailure": "De verwijdering van het bedrijfslid kon niet worden opgeslagen. Probeer opnieuw."
+      },
+      "companyProfile": {
+        "title": "Bedrijfsgegevens en adressen",
+        "description": "Beheer de gegevens van de geselecteerde locatie.",
+        "name": "Locatienaam",
+        "shipping": "Verzendadres",
+        "billing": "Factuuradres",
+        "save": "Wijzigingen opslaan",
+        "saving": "Opslaan…",
+        "refresh": "Gegevens vernieuwen",
+        "readOnly": "Alleen bedrijfsbeheerders kunnen deze gegevens wijzigen.",
+        "invalid": "Controleer de verplichte velden en adressen.",
+        "forbidden": "Alleen bedrijfsbeheerders kunnen bedrijfsgegevens wijzigen.",
+        "changed": "Deze gegevens zijn gewijzigd. Vernieuw ze voordat u opslaat.",
+        "unknown": "Opslaan kon niet worden bevestigd. Vernieuw voordat u het opnieuw probeert.",
+        "unavailable": "Bedrijfsgegevens zijn momenteel niet beschikbaar."
       }
     },
     "checkout": {
@@ -438,7 +454,8 @@
           "CheckoutMutationUnsupported": "Deze bezorgbron wordt nog niet ondersteund.",
           "CheckoutUnavailable": "De checkout is niet gevonden voor dit verzoek.",
           "CommerceRequestContextNotFound": "De checkout is niet gevonden voor dit verzoek.",
-          "CheckoutVersionConflict": "De checkout is gewijzigd voordat de gegevens zijn opgeslagen. Vernieuw de pagina en probeer het opnieuw."
+          "CheckoutVersionConflict": "De checkout is gewijzigd voordat de gegevens zijn opgeslagen. Vernieuw de pagina en probeer het opnieuw.",
+          "AddressBookMutationRejected": "Het adres is niet geaccepteerd. Controleer het land, de regio, de postcode en de straat."
         },
         "savePaymentOptions": {
           "CheckoutCartMismatch": "This checkout is no longer current. Refresh and try again.",
@@ -503,7 +520,8 @@
         "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
         "unavailable": "We could not save your details right now. Please try again.",
         "addressOutcomeUnknown": "We could not confirm whether the address was saved. Refresh your account before trying again.",
-        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again."
+        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
+        "addressRejected": "Het adres is niet geaccepteerd. Controleer het land, de regio, de postcode en de straat."
       }
     },
     "commercetoolsCheckout": {

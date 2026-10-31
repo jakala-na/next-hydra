@@ -8,8 +8,8 @@ import type { ChangeCartItemsQuantityAction } from "@repo/commerce-core/cart/cha
 import type { CartPublicStateEncoded } from "@repo/commerce-core/cart/public-state";
 import type { RemoveCartItemAction } from "@repo/commerce-core/cart/remove-cart-item";
 import type { CartLineItemEncoded } from "@repo/commerce-core/domain/cart-snapshot";
+import type { CurrencyCode } from "@repo/commerce-core/domain/money";
 import { useTranslations } from "@repo/i18n";
-import type { CurrencyCode } from "@repo/i18n/types";
 import {
   createContext,
   use,
@@ -161,8 +161,7 @@ export function useCart() {
   } = ctx;
   const cart = currentCart?.cart ?? null;
   const cartCurrency = cart?.totalPrice.currencyCode;
-  const currencyCode: CurrencyCode =
-    cartCurrency === "EUR" || cartCurrency === "GBP" ? cartCurrency : "USD";
+  const currencyCode: CurrencyCode = cartCurrency ?? "USD";
   const violations = currentCart?.violations ?? [];
 
   const items = useMemo(() => {

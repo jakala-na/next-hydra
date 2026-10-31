@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
+import { cartMutationRejected } from "../domain/cart-errors";
 import {
   AddToCartActionResult,
   RemoveCartLineItemActionResult,
@@ -17,6 +18,10 @@ const actionInputInvalid = {
 };
 
 const commonCartFailures = [
+  cartMutationRejected({
+    message: "Adjust the items or quantity.",
+    operation: "addItem",
+  }),
   actionInputInvalid,
   {
     _tag: "CommerceRequestContextNotFound",
@@ -45,7 +50,6 @@ const addToCartFailures = [
   ...commonCartFailures,
   {
     _tag: "CartMerchandiseUnavailable",
-    productId: "product-1",
     variantId: "variant-1",
   },
 ] as const;

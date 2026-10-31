@@ -3,14 +3,19 @@ import type {
   ByProjectKeyRequestBuilder,
   CartUpdateAction,
 } from "@commercetools/platform-sdk";
+import {
+  productTypeDefinition,
+  productModel,
+  modelLabel,
+} from "@repo/commerce-core/catalog/product-model";
 import type { AddressBookReference } from "@repo/commerce-core/domain/address-book";
 import {
   CartId,
   LineItemId,
   ProductId,
   Sku,
-  VariantId,
 } from "@repo/commerce-core/domain/cart";
+import type { VariantId } from "@repo/commerce-core/domain/cart";
 import {
   CartAccessDenied,
   CartLineItemNotFound,
@@ -98,6 +103,7 @@ import type {
   CommercetoolsConcurrentModification,
   VersionedWriteConflictResolution,
 } from "../client/versioned-write";
+import { readCompanyPurchasing } from "../company/purchasing";
 import { customFieldsReader, PaymentCustomFields } from "../custom-fields";
 import type { GraphqlCustomFieldsInput } from "../custom-fields";
 import {
@@ -115,6 +121,10 @@ import {
   productAttributesReader,
 } from "../product-attributes";
 import type { ProductAttributeRaw } from "../product-attributes";
+import {
+  resolveVariantReference,
+  variantReference,
+} from "../product/variant-reference";
 import { CheckoutOrderCustomFields } from "./checkout-custom-fields";
 import {
   buildSaveCheckoutContactUpdate,
@@ -142,7 +152,7 @@ import {
   clearSelectedPaymentActions,
 } from "./payment-options-actions";
 // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Legacy adapter export; the local name states its domain destination.
-import { reshapePrice as toCartPrice } from "./price";
+import { toCartPrice } from "./price";
 import type {
   CommercetoolsAddress,
   CommercetoolsCart,
@@ -389,48 +399,61 @@ const projectCartLineItemSummaryAttribute = Effect.fn(
     return undefined;
   }
 
-  switch (productType) {
-    case "generic-product":
-    case "heavy-lifting-and-specialized-equipment": {
-      return undefined;
-    }
-    case "heavy-earthmoving-and-construction-equipment": {
-      const model = yield* productAttributesReader
-        .fromGraphql(
-          "heavy-earthmoving-and-construction-equipment",
-          attributesRaw,
-          { locale }
-        )
-        .get("model");
-      if (Option.isNone(model)) {
-        return undefined;
-      }
-
-      const definition = definitions.find(({ name }) => name === "model");
-      const label = localizedTextForLocale(
-        Object.fromEntries(
-          definition?.labelAllLocales.map(({ locale: key, value }) => [
-            key,
-            value,
-          ]) ?? []
-        ),
-        locale
-      );
-      if (Option.isNone(label)) {
-        return undefined;
-      }
-
-      return yield* Schema.decodeUnknownEffect(CartLineItemSummaryAttribute)({
-        label: label.value,
-        value: String(model.value),
-      });
-    }
-    default: {
-      return yield* Effect.die(
-        new Error(`Unsupported Product Type: ${String(productType)}`)
-      );
-    }
+  const type = productTypeDefinition(productType);
+  const keys = type.cartSummary ?? type.variantOptions;
+  if (keys.length === 0) {
+    return undefined;
   }
+  const attributes = yield* productAttributesReader.fromGraphql(
+    productType,
+    attributesRaw,
+    { locale }
+  ).read;
+  const values = Schema.decodeUnknownSync(
+    Schema.Record(Schema.String, Schema.Json)
+  )(attributes);
+  const parts = keys.flatMap((key) => {
+    const value = values[key];
+    const attribute = type.attributes.find(
+      (attribute) => attribute.key === key
+    );
+    if (attribute === undefined || value === undefined) {
+      return [];
+    }
+    const native = definitions.find(({ name }) => name === key);
+    const label =
+      native === undefined
+        ? Option.some(
+            modelLabel(attribute.labels, locale, productModel.defaultLocale)
+          )
+        : localizedTextForLocale(
+            Object.fromEntries(
+              native.labelAllLocales.map(({ locale, value }) => [locale, value])
+            ),
+            locale
+          );
+    if (Option.isNone(label)) {
+      return [];
+    }
+    const display =
+      attribute.type === "enum"
+        ? Schema.decodeUnknownSync(Schema.Struct({ label: Schema.String }))(
+            value
+          ).label
+        : String(
+            Schema.decodeUnknownSync(
+              Schema.Union([Schema.String, Schema.Finite])
+            )(value)
+          );
+    return [{ label: label.value, value: display }];
+  });
+  if (parts.length === 0) {
+    return undefined;
+  }
+  return yield* Schema.decodeUnknownEffect(CartLineItemSummaryAttribute)({
+    label: parts.map(({ label }) => label).join(" / "),
+    value: parts.map(({ value }) => value).join(" / "),
+  });
 });
 
 const CommerceShippingAddress = Schema.Struct({
@@ -442,6 +465,7 @@ const CommerceShippingAddress = Schema.Struct({
   region: Schema.NullOr(Schema.String),
   state: Schema.optional(Schema.NullOr(Schema.String)),
   streetName: Schema.NullOr(Schema.String),
+  streetNumber: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
 type CommerceShippingAddressInput = {
@@ -453,6 +477,7 @@ type CommerceShippingAddressInput = {
   readonly region?: string | null;
   readonly state?: string | null;
   readonly streetName?: string | null;
+  readonly streetNumber?: string | null;
 };
 
 type DecodedShippingAddress = {
@@ -466,7 +491,9 @@ const decodeShippingAddress = (
   Schema.decodeUnknownOption(CommerceShippingAddress)(value).pipe(
     Option.flatMap((address) =>
       Schema.decodeUnknownOption(ShippingAddress)({
-        addressLine1: address.streetName,
+        addressLine1: [address.streetNumber, address.streetName]
+          .filter(Boolean)
+          .join(" "),
         addressLine2: address.additionalStreetInfo ?? undefined,
         city: address.city,
         country: address.country,
@@ -800,6 +827,7 @@ const toCommercetoolsCart = (
             name: item.name,
             price: toCartPrice(item.price),
             productId: item.productId,
+            distributionChannel: item.distributionChannel,
             quantity: item.quantity,
             shippingDetails,
             totalPrice: item.totalPrice
@@ -829,6 +857,7 @@ const toCommercetoolsCart = (
       region: address.region,
       state: address.state,
       streetName: address.streetName,
+      streetNumber: address.streetNumber,
     }));
     const shipping: CommercetoolsCart["shipping"] = (
       parsedData.shipping ?? []
@@ -854,6 +883,7 @@ const toCommercetoolsCart = (
           region: entry.shippingAddress.region,
           state: entry.shippingAddress.state,
           streetName: entry.shippingAddress.streetName,
+          streetNumber: entry.shippingAddress.streetNumber,
         },
         shippingInfo: {
           price: {
@@ -972,7 +1002,7 @@ export const toCart = (
     }
     if (lineItem.variant !== null) {
       const variant: MutableCartProductVariantCandidate = {
-        id: VariantId.make(String(lineItem.variant.id)),
+        id: variantReference(lineItem.productId, lineItem.variant.id),
         images: lineItem.variant.images,
         productId: ProductId.make(lineItem.productId),
       };
@@ -1239,6 +1269,28 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
           return yield* accessDenied(operation, target.id);
         }
 
+        if (target._tag === "BusinessUnitCartTarget") {
+          const policy = yield* readCompanyPurchasing(
+            client,
+            target.businessUnitId,
+            target.store
+          ).pipe(
+            Effect.mapError((cause) =>
+              providerFailure(operation, cause, "unavailable")
+            )
+          );
+          if (
+            policy &&
+            cart.lineItems.some(
+              (line) =>
+                line.distributionChannel?.id !== policy.distributionChannelId ||
+                (line.price.customerGroup !== null &&
+                  line.price.customerGroup !== undefined)
+            )
+          ) {
+            return yield* accessDenied(operation, target.id);
+          }
+        }
         return cart;
       });
 
@@ -1476,6 +1528,15 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
         "Carts.findActiveForBusinessUnit"
       )(function* (input: FindActiveCartsForBusinessUnit) {
         const operation: CartOperation = "findActiveForBusinessUnit";
+        const policy = yield* readCompanyPurchasing(
+          client,
+          input.businessUnitId,
+          input.store
+        ).pipe(
+          Effect.mapError((cause) =>
+            providerFailure(operation, cause, "unavailable")
+          )
+        );
         const result = yield* readRequest(operation, () =>
           client.query(GetActiveCartForBusinessUnitAsAssociateQuery, {
             associateId: input.customerId,
@@ -1500,7 +1561,20 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
           result.data.asAssociate.carts.results,
           (cart) => decodeCommercetoolsCart(cart, input.store.locale, operation)
         );
-        return yield* Effect.forEach(carts, (cart) => toCart(cart, operation));
+        const eligible = policy
+          ? carts.filter((cart) =>
+              cart.lineItems.every(
+                (line) =>
+                  line.distributionChannel?.id ===
+                    policy.distributionChannelId &&
+                  (line.price.customerGroup === null ||
+                    line.price.customerGroup === undefined)
+              )
+            )
+          : carts;
+        return yield* Effect.forEach(eligible, (cart) =>
+          toCart(cart, operation)
+        );
       });
 
       const createAnonymous = Effect.fn("Carts.createAnonymous")(function* (
@@ -1537,6 +1611,15 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
       const createForBusinessUnit = Effect.fn("Carts.createForBusinessUnit")(
         function* (input: CreateBusinessUnitCart) {
           const operation = "createForBusinessUnit" as const;
+          yield* readCompanyPurchasing(
+            client,
+            input.businessUnitId,
+            input.store
+          ).pipe(
+            Effect.mapError((cause) =>
+              providerFailure(operation, cause, "unavailable")
+            )
+          );
           const response = yield* commercetoolsRequest(
             "Failed to create Cart as associate",
             async () =>
@@ -1580,17 +1663,27 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
         input: AddCartItem
       ) {
         const operation: CartOperation = "addItem";
-        const variantId = Number(input.variantId);
-
-        if (!Number.isSafeInteger(variantId) || variantId <= 0) {
+        const reference = resolveVariantReference(input.variantId);
+        if (Option.isNone(reference)) {
           return yield* new CartMerchandiseUnavailable({
-            productId: input.productId,
             variantId: input.variantId,
           });
         }
+        const { productId, variantId } = reference.value;
 
         const cart = yield* loadTargetCart(input.target, operation);
-
+        const policy =
+          input.target._tag === "BusinessUnitCartTarget"
+            ? yield* readCompanyPurchasing(
+                client,
+                input.target.businessUnitId,
+                input.target.store
+              ).pipe(
+                Effect.mapError((cause) =>
+                  providerFailure(operation, cause, "unavailable")
+                )
+              )
+            : undefined;
         const store = yield* readRequest(operation, () =>
           client.query(CartDistributionChannelQuery, {
             storeKey: input.target.store.storeKey,
@@ -1602,11 +1695,19 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
         }
 
         const distributionChannelKey =
+          policy?.distributionChannelKey ??
           store.data?.store?.distributionChannels[0]?.key;
 
-        if (distributionChannelKey === undefined) {
+        if (
+          (policy === undefined
+            ? store.data?.store?.distributionChannels.length !== 1
+            : !store.data?.store?.distributionChannels.some(
+                ({ key }) => key === policy.distributionChannelKey
+              )) ||
+          distributionChannelKey === undefined
+        ) {
           return yield* dieOnContractViolation(
-            `Commercetools Store ${String(input.target.store.storeKey)} has no distribution channel`
+            `Commercetools Store ${String(input.target.store.storeKey)} must have exactly one distribution channel`
           );
         }
 
@@ -1614,7 +1715,7 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
           ...clearSelectedDeliveryPlanActions(cart),
           ...clearSelectedPaymentActions(cart),
         ];
-        if (clearActions.length > 0) {
+        if (clearActions.length > 0 || policy !== undefined) {
           const actions: CartUpdateAction[] = [
             ...clearActions,
             {
@@ -1623,7 +1724,7 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
                 key: distributionChannelKey,
                 typeId: "channel",
               },
-              productId: String(input.productId),
+              productId: String(productId),
               quantity: input.quantity,
               variantId,
             },
@@ -1643,7 +1744,7 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
             distributionChannelKey,
             id: cart.id,
             locale: input.target.store.locale,
-            productId: String(input.productId),
+            productId: String(productId),
             quantity: input.quantity,
             variantId,
             version: cart.version,
@@ -1666,7 +1767,6 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
             )
           ) {
             return yield* new CartMerchandiseUnavailable({
-              productId: input.productId,
               variantId: input.variantId,
             });
           }

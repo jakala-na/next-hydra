@@ -1,15 +1,11 @@
 import { NextCommerce } from "@repo/commerce-core/bindings";
-import type { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
 import type { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import type { Locale } from "@repo/i18n/types";
 import type { Effect } from "effect";
 
 import type { CurrentCart } from "../services/current-cart";
 
-export type HeaderCommerceServices =
-  | CommerceAccounts
-  | CommerceContext
-  | CurrentCart;
+export type HeaderCommerceServices = CommerceContext | CurrentCart;
 
 /** Header reads do not need checkout, registration, or payment services. */
 export interface HeaderCommerceRuntimeBinding {

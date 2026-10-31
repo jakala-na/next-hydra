@@ -1,0 +1,577 @@
+import { createHash } from "node:crypto";
+
+import { AuthUserId } from "@repo/auth-contract/access-token";
+import { AuthDataProvisioner } from "@repo/auth-contract/data-provisioning";
+import type {
+  AuthDataProvisionerValue,
+  AuthDataProvisioningFailure,
+} from "@repo/auth-contract/data-provisioning";
+import { PermissionGrantInput } from "@repo/auth-contract/permission-grant-input";
+import { PermissionGrant } from "@repo/auth-contract/permissions";
+import { storefrontPermissions } from "@repo/auth-contract/permissions/storefront";
+import {
+  AuthUserInput,
+  ProvisionedAuthUser,
+} from "@repo/auth-contract/user-input";
+import {
+  makeJsonMigration,
+  readJsonInputs,
+} from "@repo/cli-core/json-migrations";
+import type {
+  ProvisioningReferences,
+  JsonMigrationDestination,
+} from "@repo/cli-core/json-migrations";
+import {
+  provisionMigrationGroup,
+  ProvisioningRunFailed,
+} from "@repo/cli-core/provision-migrations";
+import {
+  Console,
+  Context,
+  Effect,
+  FileSystem,
+  Option,
+  Path,
+  Schema,
+} from "effect";
+import type { Layer, ConfigProvider } from "effect";
+import { CliError, Command, Flag } from "effect/cli";
+import { DestinationError, MigrationDefinitionRegistry } from "migrate-sdk";
+import type {
+  AnySelfContainedMigrationDefinition,
+  MigrationStore,
+  MigrationStoreError,
+  MigrationDefinitionRegistry as Registry,
+} from "migrate-sdk";
+import { FileMigrationStore } from "migrate-sdk/stores/file";
+
+import {
+  CompanyCatalogAssignments,
+  companyCatalogPlans,
+} from "../catalog/company";
+import { assertGeneratedModel } from "../catalog/files";
+import { CatalogName, decodeCatalog } from "../catalog/model";
+import { SellingCatalog, decodeSellingCatalog } from "../catalog/selling";
+import type { Customer } from "../domain/customer";
+import { CustomerInput, CommerceCustomerId } from "../domain/customer";
+import {
+  CustomerIdentityLink,
+  CustomerIdentityLinkInput,
+} from "../domain/customer-identity-link";
+import {
+  AssortmentInput,
+  CatalogPriceListInput,
+  CompanyPricingGroupInput,
+} from "../domain/pricing";
+import { loadCustomerProvisioningInputs } from "./inputs";
+import type { CustomerProvisioningInputs } from "./inputs";
+
+export const ProfileFiles = Schema.Struct({
+  assignmentsFile: Schema.optionalKey(Schema.NonEmptyString),
+  catalogFile: Schema.NonEmptyString,
+  catalogName: CatalogName,
+  sellingFile: Schema.optionalKey(Schema.NonEmptyString),
+  priceListsFile: Schema.optionalKey(Schema.NonEmptyString),
+  pricingGroupsFile: Schema.optionalKey(Schema.NonEmptyString),
+  assortmentsFile: Schema.optionalKey(Schema.NonEmptyString),
+});
+export const readProfileDocument = <A, I>(
+  schema: Schema.Codec<A, I>,
+  file: string
+) =>
+  FileSystem.FileSystem.pipe(
+    Effect.flatMap((fs) => fs.readFileString(file)),
+    Effect.flatMap((json) =>
+      Schema.decodeUnknownEffect(
+        Schema.fromJsonString(Schema.toCodecJson(schema))
+      )(json, { onExcessProperty: "error" })
+    )
+  );
+/** Validates catalog and pricing references before a registry can execute. */
+export const loadProvisioningCatalog = (directory: string) =>
+  Effect.gen(function* () {
+    yield* Effect.try({
+      try: assertGeneratedModel,
+      catch: () =>
+        new DestinationError({
+          message:
+            "Generate the domain product model before provisioning: pnpm --filter @repo/commerce-core catalog generate",
+        }),
+    });
+    const path = yield* Path.Path;
+    const files = yield* readProfileDocument(
+      ProfileFiles,
+      path.join(directory, "setup.json")
+    );
+    const raw = yield* readProfileDocument(
+      Schema.Json,
+      path.resolve(directory, files.catalogFile)
+    );
+    const catalog = yield* Effect.try({
+      catch: () =>
+        new DestinationError({ message: "Invalid profile catalog." }),
+      try: () => decodeCatalog(raw),
+    });
+    const catalogs = { [files.catalogName]: catalog };
+    const separate = [
+      files.priceListsFile,
+      files.pricingGroupsFile,
+      files.assortmentsFile,
+    ];
+    const separateCount = separate.filter((file) => file !== undefined).length;
+    if (separateCount > 0 && (separateCount !== 3 || !files.sellingFile)) {
+      return yield* new DestinationError({
+        message:
+          "Separate pricing sources require sellingFile, priceListsFile, pricingGroupsFile and assortmentsFile together.",
+      });
+    }
+    let sellingRaw: Schema.Json | undefined;
+    if (files.sellingFile) {
+      if (
+        files.priceListsFile &&
+        files.pricingGroupsFile &&
+        files.assortmentsFile
+      ) {
+        // A header contains no duplicate arrays; exactly one file owns each entity set.
+        const header = yield* readProfileDocument(
+          Schema.Struct({
+            key: SellingCatalog.fields.key,
+            sourceCatalog: SellingCatalog.fields.sourceCatalog,
+            stores: SellingCatalog.fields.stores,
+          }),
+          path.resolve(directory, files.sellingFile)
+        );
+        const priceLists = yield* readJsonInputs(
+          CatalogPriceListInput,
+          path.resolve(directory, files.priceListsFile)
+        );
+        const pricingGroups = yield* readJsonInputs(
+          CompanyPricingGroupInput,
+          path.resolve(directory, files.pricingGroupsFile)
+        );
+        const assortments = yield* readJsonInputs(
+          AssortmentInput,
+          path.resolve(directory, files.assortmentsFile)
+        );
+        sellingRaw = { ...header, priceLists, pricingGroups, assortments };
+      } else {
+        sellingRaw = yield* readProfileDocument(
+          Schema.Json,
+          path.resolve(directory, files.sellingFile)
+        );
+      }
+    }
+    const selling =
+      sellingRaw === undefined
+        ? undefined
+        : yield* Effect.try({
+            catch: () =>
+              new DestinationError({
+                message: "Invalid profile selling catalog.",
+              }),
+            try: () => decodeSellingCatalog(sellingRaw, catalogs),
+          });
+    const assignments = files.assignmentsFile
+      ? yield* readProfileDocument(
+          CompanyCatalogAssignments,
+          path.resolve(directory, files.assignmentsFile)
+        )
+      : undefined;
+    if (Boolean(selling) !== Boolean(assignments)) {
+      return yield* new DestinationError({
+        message:
+          "Supply both sellingFile and assignmentsFile for company pricing.",
+      });
+    }
+    const plans =
+      selling && assignments
+        ? yield* Effect.try({
+            catch: () =>
+              new DestinationError({
+                message: "Invalid company catalog assignments.",
+              }),
+            try: () => companyCatalogPlans(assignments, selling, catalogs),
+          })
+        : [];
+    return { catalogs, files, plans, selling };
+  });
+export type ProvisioningCatalog = Effect.Success<
+  ReturnType<typeof loadProvisioningCatalog>
+>;
+export type ProvisioningStore = Layer.Layer<
+  MigrationStore,
+  MigrationStoreError
+>;
+export interface CustomerProvisioningTargets {
+  readonly target: string;
+  readonly customers: JsonMigrationDestination<
+    CustomerInput,
+    Customer,
+    typeof Customer.Encoded
+  >;
+  readonly linkIdentity: (
+    input: CustomerIdentityLink
+  ) => Effect.Effect<CustomerIdentityLink, DestinationError>;
+  readonly catalogDefinitions: (
+    catalog: ProvisioningCatalog,
+    store: ProvisioningStore
+  ) => readonly AnySelfContainedMigrationDefinition[];
+}
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Fingerprints accept already-validated domain values; file decoding owns validation.
+export const sourceRevision = (value: unknown) =>
+  createHash("sha256").update(JSON.stringify(value)).digest("hex");
+const destinationFailure = (error: AuthDataProvisioningFailure) =>
+  new DestinationError({
+    message: error.message,
+  });
+export const makeCustomerProfileMigrations = (
+  inputs: CustomerProvisioningInputs,
+  targets: CustomerProvisioningTargets,
+  auth: AuthDataProvisionerValue,
+  store: ProvisioningStore,
+  revision: string
+) =>
+  Effect.gen(function* () {
+    const users = yield* makeJsonMigration({
+      destination: {
+        entity: ProvisionedAuthUser,
+        reference: (entity) => ({ id: entity.id, key: entity.key }),
+        write: (input) =>
+          auth.upsertUser(input).pipe(Effect.mapError(destinationFailure)),
+      },
+      group: "provision",
+      id: "auth-users",
+      input: {
+        items: inputs.authUsers,
+        key: (input) => input.key,
+        schema: AuthUserInput,
+      },
+      revision,
+      store,
+    });
+    const customers = yield* makeJsonMigration({
+      destination: targets.customers,
+      group: "provision",
+      id: "customers",
+      input: {
+        items: inputs.customers,
+        key: (input) => input.key,
+        schema: CustomerInput,
+      },
+      revision,
+      store,
+    });
+    const identities = yield* makeJsonMigration({
+      dependencies: [users, customers],
+      destination: {
+        entity: CustomerIdentityLink,
+        reference: (entity, input) => ({
+          id: entity.customerId,
+          key: input.authUserKey,
+        }),
+        write: (input, references) =>
+          Effect.gen(function* () {
+            const user = yield* references.get(users, input.authUserKey);
+            const customer = yield* references.get(
+              customers,
+              input.customerKey
+            );
+            return yield* targets.linkIdentity({
+              authUserId: AuthUserId.make(user.id),
+              customerId: CommerceCustomerId.make(customer.id),
+            });
+          }),
+      },
+      group: "provision",
+      id: "customer-identity-links",
+      input: {
+        items: inputs.identityLinks,
+        key: (input) => input.authUserKey,
+        schema: CustomerIdentityLinkInput,
+      },
+      revision,
+      store,
+    });
+    return {
+      customers,
+      definitions: [users, customers, identities],
+      identities,
+      users,
+    };
+  });
+export const makePermissionGrantMigration = (options: {
+  readonly items: readonly PermissionGrantInput[];
+  readonly users: AnySelfContainedMigrationDefinition;
+  readonly dependencies: readonly AnySelfContainedMigrationDefinition[];
+  readonly auth: AuthDataProvisionerValue;
+  readonly store: ProvisioningStore;
+  readonly revision: string;
+  readonly resolveScope: (
+    input: PermissionGrantInput,
+    references: ProvisioningReferences
+  ) => Effect.Effect<string, DestinationError>;
+}) =>
+  makeJsonMigration({
+    dependencies: [options.users, ...options.dependencies],
+    destination: {
+      entity: PermissionGrant,
+      reference: (grant, input) => ({
+        id: JSON.stringify([
+          grant.authUserId,
+          grant.scope.type,
+          grant.scope.id,
+        ]),
+        key: input.key,
+      }),
+      write: (input, references) =>
+        Effect.gen(function* () {
+          const user = yield* references.get(options.users, input.authUserKey);
+          const id = yield* options.resolveScope(input, references);
+          return yield* options.auth
+            .setGrant({
+              authUserId: AuthUserId.make(user.id),
+              permissions: input.permissions,
+              scope: { id, type: input.scope.type },
+            })
+            .pipe(Effect.mapError(destinationFailure));
+        }),
+    },
+    group: "provision",
+    id: "storefront-permission-grants",
+    input: {
+      items: options.items,
+      key: (input) => input.key,
+      schema: PermissionGrantInput,
+    },
+    revision: options.revision,
+    store: options.store,
+  });
+/** A terminal definition makes every selected stage a prerequisite of the one provisioning group. */
+export const completeProfileRegistry = (
+  definitions: readonly AnySelfContainedMigrationDefinition[],
+  store: ProvisioningStore,
+  revision: string
+) =>
+  Effect.gen(function* () {
+    const receipt = Schema.Struct({
+      id: Schema.NonEmptyString,
+      key: Schema.NonEmptyString,
+    });
+    const complete = yield* makeJsonMigration({
+      dependencies: definitions,
+      destination: {
+        entity: receipt,
+        reference: (entity) => entity,
+        write: (input) => Effect.succeed(input),
+      },
+      group: "provision",
+      id: "profile-complete",
+      input: {
+        items: [{ id: "profile", key: "profile" }],
+        key: (item) => item.key,
+        schema: receipt,
+      },
+      revision,
+      store,
+    });
+    return MigrationDefinitionRegistry.make({
+      definitions: [...definitions, complete],
+    });
+  });
+export interface PreparedProvisioningProfile {
+  readonly target: string;
+  readonly build: (
+    store: ProvisioningStore
+  ) => Effect.Effect<
+    Registry<readonly AnySelfContainedMigrationDefinition[]>,
+    DestinationError
+  >;
+}
+export interface ProfilePreparation {
+  readonly directory: string;
+  readonly bindingsFile?: string;
+  readonly config: ConfigProvider.ConfigProvider;
+  readonly auth: AuthDataProvisionerValue;
+}
+export class CommerceProvisioningProfile extends Context.Service<
+  CommerceProvisioningProfile,
+  {
+    readonly prepare: (
+      options: ProfilePreparation
+    ) => Effect.Effect<
+      PreparedProvisioningProfile,
+      DestinationError,
+      FileSystem.FileSystem | Path.Path
+    >;
+  }
+>()("@repo/commerce-core/CommerceProvisioningProfile") {}
+export const prepareCustomerProfile = (
+  options: ProfilePreparation,
+  targets: CustomerProvisioningTargets,
+  permissions: readonly string[] = storefrontPermissions
+) =>
+  Effect.gen(function* () {
+    const inputs = yield* loadCustomerProvisioningInputs(options.directory);
+    const catalog = yield* loadProvisioningCatalog(options.directory);
+    if (catalog.selling) {
+      return yield* new DestinationError({
+        message: "Company setup requires the B2B provisioning recipe.",
+      });
+    }
+    const path = yield* Path.Path;
+    const grants = yield* readJsonInputs(
+      PermissionGrantInput,
+      path.join(options.directory, "storefront-permission-grants.json")
+    );
+    const keys = new Set<string>();
+    const scopes = new Set<string>();
+    for (const grant of grants) {
+      const link = inputs.identityLinks.find(
+        (item) =>
+          item.authUserKey === grant.authUserKey &&
+          item.customerKey === grant.scope.key
+      );
+      const scope = JSON.stringify([
+        grant.authUserKey,
+        grant.scope.type,
+        grant.scope.key,
+      ]);
+      if (
+        !link ||
+        grant.scope.type !== "customer" ||
+        keys.has(grant.key) ||
+        scopes.has(scope) ||
+        grant.permissions.some(
+          (permission) => !new Set<string>(permissions).has(permission)
+        )
+      ) {
+        return yield* new DestinationError({
+          message:
+            "B2C permission grants require unique Customer scopes linked to the declared user and installed permissions.",
+        });
+      }
+      keys.add(grant.key);
+      scopes.add(scope);
+    }
+    const revision = sourceRevision([inputs, catalog, grants]);
+    return {
+      build: (store: ProvisioningStore) =>
+        Effect.gen(function* () {
+          const common = yield* makeCustomerProfileMigrations(
+            inputs,
+            targets,
+            options.auth,
+            store,
+            revision
+          );
+          const permissions = yield* makePermissionGrantMigration({
+            auth: options.auth,
+            dependencies: [common.identities],
+            items: grants,
+            resolveScope: (input, references) =>
+              references
+                .get(common.customers, input.scope.key)
+                .pipe(Effect.map((resource) => resource.id)),
+            revision,
+            store,
+            users: common.users,
+          });
+          return yield* completeProfileRegistry(
+            [
+              ...common.definitions,
+              permissions,
+              ...targets.catalogDefinitions(catalog, store),
+            ],
+            store,
+            revision
+          );
+        }),
+      target: targets.target,
+    };
+  });
+/** The command owns execution; selected recipes supply profile preparation. */
+export const makeSetupCommand = <E, R>(
+  source: Effect.Effect<ConfigProvider.ConfigProvider, E, R>,
+  prepare: (
+    options: ProfilePreparation
+  ) => Effect.Effect<
+    PreparedProvisioningProfile,
+    DestinationError,
+    FileSystem.FileSystem | Path.Path
+  >
+) =>
+  Command.make(
+    "setup",
+    {
+      bindingsFile: Flag.String("bindings").pipe(Flag.optional),
+      directory: Flag.String("directory"),
+      plan: Flag.Boolean("plan").pipe(Flag.withDefault(false)),
+      stateDirectory: Flag.String("state-directory").pipe(
+        Flag.withDefault(".migrate")
+      ),
+    },
+    ({ directory, bindingsFile, plan, stateDirectory }) =>
+      Effect.gen(function* () {
+        const config = yield* source;
+        const provider = yield* Effect.serviceOption(AuthDataProvisioner);
+        if (Option.isNone(provider)) {
+          return yield* new DestinationError({
+            message:
+              "Install the selected auth provider's provisioning recipe.",
+          });
+        }
+        const auth = yield* provider.value.prepare(config);
+        const selected = yield* Effect.serviceOption(
+          CommerceProvisioningProfile
+        );
+        const profile = yield* (
+          Option.isSome(selected) ? selected.value.prepare : prepare
+        )({
+          auth,
+          bindingsFile: Option.getOrUndefined(bindingsFile),
+          config,
+          directory,
+        });
+        const path = yield* Path.Path;
+        const namespace = sourceRevision([
+          "profile-v1",
+          profile.target,
+          auth.target,
+        ]);
+        const registry = yield* profile.build(
+          FileMigrationStore.layer({
+            directory: path.resolve(stateDirectory, namespace),
+          })
+        );
+        if (plan) {
+          const planned = yield* registry.planRun({
+            group: "provision",
+            withDependencies: true,
+          });
+          yield* Console.log(
+            `Provisioning plan: ${planned.includedDefinitionIds.join(", ")}. No destination reads or writes.`
+          );
+          return;
+        }
+        // One root group includes catalog prerequisites as explicit dependencies below.
+        const summary = yield* provisionMigrationGroup(registry, "provision");
+        yield* Console.log(`Provisioning succeeded: ${summary.runId}`);
+      }).pipe(
+        Effect.mapError((cause) => {
+          let userMessage =
+            "Setup failed. Check profile files and provider configuration.";
+          if (cause instanceof DestinationError) {
+            userMessage = cause.message;
+          }
+          if (cause instanceof ProvisioningRunFailed) {
+            const failed = cause.failedDefinitions ?? [];
+            const stages = failed.length ? failed.join(", ") : "startup";
+            const diagnostics = (cause.failures ?? [])
+              .map(({ definitionId, message }) => `${definitionId}: ${message}`)
+              .join("\n");
+            userMessage = `Setup failed. Run: ${cause.runId ?? "not started"}. Failed stages: ${stages}.${diagnostics ? `\n${diagnostics}` : " Inspect Migrate progress before retrying."}`;
+          }
+          return new CliError.UserError({ cause: undefined, userMessage });
+        })
+      )
+  );

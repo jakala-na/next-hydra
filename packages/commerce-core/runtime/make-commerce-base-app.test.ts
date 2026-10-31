@@ -58,20 +58,23 @@ const contextLayer: CommerceContextLayer = (request) => {
 
 const makeApp = () =>
   makeCommerceBaseApp({
-    cartPoliciesLayer: CartPolicies.layerEmpty,
-    cartsLayer: Carts.layerMemory({
-      carts: ["cart-1", "cart-2"].map((id) => ({
-        checkoutDetails: {},
-        id: CartId.make(id),
-        lineItems: [],
-        status: "active",
-        storeKey: store.storeKey,
-        totalLineItemQuantity: 0,
-        totalPrice: { centAmount: 0, currencyCode: "USD" },
-      })),
-    }),
-    commerceAccountsLayer: CommerceAccounts.layerMemory,
+    layer: Layer.mergeAll(
+      CartPolicies.layerEmpty,
+      Carts.layerMemory({
+        carts: ["cart-1", "cart-2"].map((id) => ({
+          checkoutDetails: {},
+          id: CartId.make(id),
+          lineItems: [],
+          status: "active",
+          storeKey: store.storeKey,
+          totalLineItemQuantity: 0,
+          totalPrice: { centAmount: 0, currencyCode: "USD" },
+        })),
+      }),
+      CommerceAccounts.layerMemory
+    ),
     commerceContextLayer: contextLayer,
+    currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
     productDiscoveryLayer: ProductDiscovery.testLayer(),
   });
 

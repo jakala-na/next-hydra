@@ -7,6 +7,7 @@ import type {
 import {
   AddressBookReference,
   AddressBookOperation,
+  AddressBookMutationRejected,
 } from "@repo/commerce-core/domain/address-book";
 import type { CommerceRequestContextNotFound } from "@repo/commerce-core/domain/commerce-request-context";
 import { ProviderFailureReason } from "@repo/commerce-core/domain/provider-failure";
@@ -107,9 +108,11 @@ export type CustomerAccountExpectedFailure =
   | CommerceRequestContextNotFound
   | AddressBookAccessDenied
   | AddressBookProviderFailure
-  | AddressBookWriteOutcomeUnknown;
+  | AddressBookWriteOutcomeUnknown
+  | AddressBookMutationRejected;
 
 export const CustomerAccountActionError = Schema.Union([
+  AddressBookMutationRejected,
   CustomerAccountUnauthenticatedFailure.schema,
   CustomerAccountEmailRequiredFailure.schema,
   EmailConflict.schema,
@@ -127,6 +130,9 @@ const toPublicError = (
   switch (error._tag) {
     case "CustomerAccountUnauthenticated":
     case "CustomerAccountEmailRequired": {
+      return error;
+    }
+    case "AddressBookMutationRejected": {
       return error;
     }
     case "CommerceCustomerEmailConflict": {
@@ -203,6 +209,9 @@ export const customerAccountFailureMessageKey = (
     }
     case "AddressBookWriteOutcomeUnknown": {
       return "addressOutcomeUnknown";
+    }
+    case "AddressBookMutationRejected": {
+      return "addressRejected";
     }
     case "CommerceRequestContextNotFound":
     case "AddressBookAccessDenied": {

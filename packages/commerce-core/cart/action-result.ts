@@ -1,5 +1,6 @@
 import { makeActionResultSchema } from "@repo/actions";
 import {
+  CartMutationRejected,
   CartLineItemNotFound,
   CartMerchandiseUnavailable,
   CartOperation,
@@ -52,6 +53,7 @@ export const AddToCartActionFailure = Schema.Union([
   CurrentCartSelectionConflict,
   CurrentCartUnavailable,
   CartMerchandiseUnavailable,
+  CartMutationRejected,
   CartWriteConflict,
   CartWriteOutcomeUnknown,
   CartProviderActionFailure,
@@ -68,6 +70,7 @@ export const SetCartLineItemQuantityActionFailure = Schema.Union([
   CartContextUnavailable,
   CurrentCartSelectionConflict,
   CurrentCartUnavailable,
+  CartMutationRejected,
   CartLineItemNotFound,
   CartWriteConflict,
   CartWriteOutcomeUnknown,

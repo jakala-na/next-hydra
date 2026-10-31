@@ -1,0 +1,9 @@
+[
+  { "businessUnitKey": "earthworks", "customerKey": "earthworks-manager" },
+  {
+    "businessUnitKey": "earthworks-service",
+    "customerKey": "earthworks-manager"
+  },
+  { "businessUnitKey": "earthworks", "customerKey": "earthworks-buyer" },
+  { "businessUnitKey": "warehouse", "customerKey": "warehouse-buyer" }
+]

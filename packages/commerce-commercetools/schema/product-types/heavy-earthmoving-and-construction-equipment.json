@@ -11,9 +11,9 @@
         "en-US": "Capacity",
         "pt-PT": "Capacidade",
         "es-ES": "Capacidad",
-        "it-IT": "Capacità",
-        "de-DE": "Kapazität",
-        "fr-FR": "Capacité",
+        "it-IT": "Capacit\u00e0",
+        "de-DE": "Kapazit\u00e4t",
+        "fr-FR": "Capacit\u00e9",
         "nl-NL": "Capaciteit",
         "en-GB": "Capacity"
       },
@@ -21,7 +21,7 @@
       "type": {
         "name": "number"
       },
-      "attributeConstraint": "SameForAll",
+      "attributeConstraint": "None",
       "isSearchable": true,
       "inputHint": "SingleLine",
       "displayGroup": "Other",
@@ -37,7 +37,7 @@
         "es-ES": "Certificado ISO 45001",
         "it-IT": "Certificato ISO 45001",
         "de-DE": "ISO 45001 zertifiziert",
-        "fr-FR": "Certifié ISO 45001",
+        "fr-FR": "Certifi\u00e9 ISO 45001",
         "nl-NL": "ISO 45001 gecertificeerd",
         "en-GB": "ISO 45001 certified"
       },
@@ -61,7 +61,7 @@
         "es-ES": "Productos relacionados",
         "it-IT": "Prodotti correlati",
         "de-DE": "Verwandte Produkte",
-        "fr-FR": "Produits associés",
+        "fr-FR": "Produits associ\u00e9s",
         "nl-NL": "Gerelateerde producten",
         "en-GB": "Related products"
       },
@@ -87,9 +87,9 @@
         "en-US": "Mobility",
         "pt-PT": "Mobilidade",
         "es-ES": "Movilidad",
-        "it-IT": "Mobilità",
-        "de-DE": "Mobilität",
-        "fr-FR": "Mobilité",
+        "it-IT": "Mobilit\u00e0",
+        "de-DE": "Mobilit\u00e4t",
+        "fr-FR": "Mobilit\u00e9",
         "nl-NL": "Mobiliteit",
         "en-GB": "Mobility"
       },
@@ -131,7 +131,7 @@
         "es-ES": "Modelo",
         "it-IT": "Modello",
         "de-DE": "Modell",
-        "fr-FR": "Modèle",
+        "fr-FR": "Mod\u00e8le",
         "nl-NL": "Model",
         "en-GB": "Model"
       },

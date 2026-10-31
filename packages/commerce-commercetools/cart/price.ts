@@ -1,5 +1,3 @@
-import type { CurrencyCode } from "@repo/i18n/types";
-
 import { graphql, readFragment } from "../graphql";
 import type { FragmentOf } from "../graphql";
 
@@ -20,6 +18,9 @@ export const productPriceSearchFragment = graphql(`
 
 export const productPriceFragment = graphql(`
   fragment ProductPrice on ProductPrice {
+    customerGroup {
+      id
+    }
     value {
       centAmount
       currencyCode
@@ -33,7 +34,7 @@ export const productPriceFragment = graphql(`
   }
 `);
 
-export const reshapePriceFromSearch = (
+export const toSearchPrice = (
   data: FragmentOf<typeof productPriceSearchFragment>
 ) => {
   const price = readFragment(productPriceSearchFragment, data);
@@ -46,17 +47,17 @@ export const reshapePriceFromSearch = (
             ...price.discounted,
             value: {
               ...price.discounted.value,
-              currencyCode: price.discounted.value.currencyCode as CurrencyCode,
+              currencyCode: price.discounted.value.currencyCode,
             },
           },
     value: {
       ...price.value,
-      currencyCode: price.value.currencyCode as CurrencyCode,
+      currencyCode: price.value.currencyCode,
     },
   };
 };
 
-export const reshapePrice = (data: FragmentOf<typeof productPriceFragment>) => {
+export const toCartPrice = (data: FragmentOf<typeof productPriceFragment>) => {
   const price = readFragment(productPriceFragment, data);
   return {
     ...price,
@@ -67,12 +68,12 @@ export const reshapePrice = (data: FragmentOf<typeof productPriceFragment>) => {
             ...price.discounted,
             value: {
               ...price.discounted.value,
-              currencyCode: price.discounted.value.currencyCode as CurrencyCode,
+              currencyCode: price.discounted.value.currencyCode,
             },
           },
     value: {
       ...price.value,
-      currencyCode: price.value.currencyCode as CurrencyCode,
+      currencyCode: price.value.currencyCode,
     },
   };
 };

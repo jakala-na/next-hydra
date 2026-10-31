@@ -1,4 +1,7 @@
-import type { CommerceCustomerId } from "@repo/commerce-core/domain/commerce-account";
+import type {
+  CommerceBusinessUnitId,
+  CommerceCustomerId,
+} from "@repo/commerce-core/domain/commerce-account";
 import type { CurrencyCode } from "@repo/commerce-core/domain/money";
 import type { CategoryId, ProductSlug } from "@repo/commerce-core/product";
 import type { CommerceLocale, StoreKey } from "@repo/commerce-core/store";
@@ -16,14 +19,16 @@ export interface ResolveCommercetoolsProductContextInput {
   readonly storeKey: StoreKey;
   readonly locale: CommerceLocale;
   readonly customerId?: CommerceCustomerId;
+  readonly businessUnitId?: CommerceBusinessUnitId;
+  readonly currency: CurrencyCode;
 }
 
 export interface CommercetoolsProductContext {
   readonly storeId: string;
-  readonly distributionChannelId: string;
   readonly distributionChannelKey: string;
-  readonly supplyChannelIds: readonly string[];
   readonly supplyChannelKeys: readonly string[];
+  readonly distributionChannelId: string;
+  readonly supplyChannelIds: readonly string[];
   readonly customerGroupId?: string;
 }
 
@@ -133,11 +138,11 @@ export class CommercetoolsProductDiscoveryClient extends Context.Service<
         resolveProductContext: (input) =>
           handlers.resolveProductContext?.(input) ??
           Effect.succeed({
-            distributionChannelId: "",
-            distributionChannelKey: "",
             storeId: "",
-            supplyChannelIds: [],
+            distributionChannelKey: "",
             supplyChannelKeys: [],
+            distributionChannelId: "",
+            supplyChannelIds: [],
           }),
       })
     );

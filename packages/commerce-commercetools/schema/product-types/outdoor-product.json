@@ -1,0 +1,147 @@
+{
+  "key": "outdoor-product",
+  "name": "Outdoor product",
+  "description": "Apparel and equipment with typed material, weight, volume and care attributes. Variant selections are modeled as Product Options.",
+  "attributes": [
+    {
+      "name": "material",
+      "label": {
+        "en-US": "Material"
+      },
+      "type": {
+        "name": "text"
+      },
+      "isRequired": true,
+      "attributeConstraint": "None",
+      "inputHint": "SingleLine",
+      "isSearchable": true
+    },
+    {
+      "name": "weightGrams",
+      "label": {
+        "en-US": "Weight (g)"
+      },
+      "type": {
+        "name": "number"
+      },
+      "isRequired": true,
+      "attributeConstraint": "None",
+      "inputHint": "SingleLine",
+      "isSearchable": true
+    },
+    {
+      "name": "volumeMl",
+      "label": {
+        "en-US": "Volume (ml)"
+      },
+      "type": {
+        "name": "number"
+      },
+      "isRequired": false,
+      "attributeConstraint": "None",
+      "inputHint": "SingleLine",
+      "isSearchable": true
+    },
+    {
+      "name": "care",
+      "label": {
+        "en-US": "Care instructions"
+      },
+      "type": {
+        "name": "text"
+      },
+      "isRequired": false,
+      "attributeConstraint": "None",
+      "inputHint": "SingleLine",
+      "isSearchable": true
+    },
+    {
+      "name": "insulated",
+      "label": {
+        "en-US": "Insulated"
+      },
+      "type": {
+        "name": "boolean"
+      },
+      "isRequired": false,
+      "attributeConstraint": "None",
+      "inputHint": "SingleLine",
+      "isSearchable": true
+    },
+    {
+      "name": "relatedProducts",
+      "label": {
+        "en-US": "Related products"
+      },
+      "type": {
+        "name": "set",
+        "elementType": {
+          "name": "reference",
+          "referenceTypeId": "product"
+        }
+      },
+      "isRequired": false,
+      "attributeConstraint": "None",
+      "isSearchable": false,
+      "inputHint": "SingleLine"
+    },
+    {
+      "name": "size",
+      "label": {
+        "en-US": "Size"
+      },
+      "type": {
+        "name": "enum",
+        "values": [
+          {
+            "key": "S",
+            "label": "S"
+          },
+          {
+            "key": "M",
+            "label": "M"
+          },
+          {
+            "key": "L",
+            "label": "L"
+          }
+        ]
+      },
+      "isRequired": false,
+      "attributeConstraint": "None",
+      "isSearchable": true,
+      "inputHint": "SingleLine"
+    },
+    {
+      "name": "color",
+      "label": {
+        "en-US": "Color"
+      },
+      "type": {
+        "name": "enum",
+        "values": [
+          {
+            "key": "RED",
+            "label": "Red"
+          },
+          {
+            "key": "BLUE",
+            "label": "Blue"
+          },
+          {
+            "key": "GREEN",
+            "label": "Green"
+          },
+          {
+            "key": "BLACK",
+            "label": "Black"
+          }
+        ]
+      },
+      "isRequired": false,
+      "attributeConstraint": "None",
+      "isSearchable": true,
+      "inputHint": "SingleLine"
+    }
+  ]
+}

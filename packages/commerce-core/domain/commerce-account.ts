@@ -1,9 +1,8 @@
 import { Schema } from "effect";
 
-export const CommerceCustomerId = Schema.NonEmptyString.pipe(
-  Schema.brand("CommerceCustomerId")
-);
-export type CommerceCustomerId = typeof CommerceCustomerId.Type;
+import { CommerceCustomerId, Customer } from "./customer";
+
+export { CommerceCustomerId } from "./customer";
 
 export const CommerceBusinessUnitId = Schema.NonEmptyString.pipe(
   Schema.brand("CommerceBusinessUnitId")
@@ -67,11 +66,8 @@ export class CommerceAccount extends Schema.Class<CommerceAccount>(
 export class CommerceCustomer extends Schema.Class<CommerceCustomer>(
   "CommerceCustomer"
 )({
+  ...Customer.fields,
   authUserId: Schema.String,
-  customerId: CommerceCustomerId,
-  email: Schema.Redacted(Schema.String, { label: "email" }),
-  firstName: Schema.Redacted(Schema.String, { label: "personName" }),
-  lastName: Schema.Redacted(Schema.String, { label: "personName" }),
 }) {}
 
 export class CommerceCustomerProfile extends Schema.Class<CommerceCustomerProfile>(
@@ -99,7 +95,8 @@ export class CommerceAssociateMembership extends Schema.Class<CommerceAssociateM
 export class CommerceCompanyMember extends Schema.Class<CommerceCompanyMember>(
   "CommerceCompanyMember"
 )({
-  authUserId: Schema.String,
+  authUserId: Schema.optional(Schema.String),
+  canRemove: Schema.optional(Schema.Boolean),
   businessUnitId: CommerceBusinessUnitId,
   customerId: CommerceCustomerId,
   directlyAssociated: Schema.Boolean,

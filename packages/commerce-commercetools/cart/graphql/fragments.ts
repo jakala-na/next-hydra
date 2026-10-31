@@ -13,6 +13,7 @@ export const CartFragment = graphql(
       shippingAddress {
         key
         streetName
+        streetNumber
         postalCode
         city
         country
@@ -23,6 +24,7 @@ export const CartFragment = graphql(
       billingAddress {
         key
         streetName
+        streetNumber
         postalCode
         city
         country
@@ -33,6 +35,7 @@ export const CartFragment = graphql(
       itemShippingAddresses {
         key
         streetName
+        streetNumber
         postalCode
         city
         country
@@ -45,6 +48,7 @@ export const CartFragment = graphql(
         shippingAddress {
           key
           streetName
+          streetNumber
           postalCode
           city
           country
@@ -107,12 +111,15 @@ export const CartFragment = graphql(
         }
       }
       lineItems {
+        distributionChannel {
+          id
+        }
         id
         key
         productId
         productType {
           key
-          attributeDefinitions(includeNames: ["model"]) {
+          attributeDefinitions(limit: 500) {
             results {
               name
               labelAllLocales {

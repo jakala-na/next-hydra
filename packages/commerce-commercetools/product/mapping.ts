@@ -3,8 +3,12 @@ import {
   ProductDetail,
   ProductTypeKey,
 } from "@repo/commerce-core/product";
+import {
+  productAttributeSelections,
+  productOptionsFromSelections,
+} from "@repo/commerce-core/product/selection";
 import type { CommerceLocale } from "@repo/commerce-core/store";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { productAttributesReader } from "../product-attributes";
 import type {
@@ -12,97 +16,12 @@ import type {
   CommercetoolsProductProjection,
   CommercetoolsProductVariant,
 } from "./client";
+import { variantReference } from "./variant-reference";
 
 type ProductTypeKeyValue = ProductTypeKey;
-type ProductTypeName = keyof typeof OPTION_BY_PRODUCT_TYPE;
-
-const OPTION_BY_PRODUCT_TYPE = {
-  "generic-product": undefined,
-  "heavy-earthmoving-and-construction-equipment": {
-    key: "model",
-    label: "Model",
-  },
-  "heavy-lifting-and-specialized-equipment": {
-    key: "color",
-    label: "Color",
-  },
-} as const satisfies Record<
-  ProductTypeKeyValue,
-  { readonly key: string; readonly label: string } | undefined
->;
-
-const productTypeName = (value: ProductTypeKeyValue): ProductTypeName => value;
-
-const unsupportedProductType = (productType: never) =>
-  Effect.die(new Error(`Unsupported Product Type: ${String(productType)}`));
-
-const readVariantAttributes = (
-  productTypeKey: ProductTypeKeyValue,
-  variant: CommercetoolsProductVariant,
-  locale: CommerceLocale
-) => {
-  const productType = productTypeName(productTypeKey);
-  switch (productType) {
-    case "generic-product": {
-      const reader = productAttributesReader.fromGraphql(
-        "generic-product",
-        variant.attributesRaw,
-        { locale }
-      );
-      return reader.read.pipe(
-        Effect.map((attributes) => ({ attributes, selectedOption: undefined }))
-      );
-    }
-    case "heavy-earthmoving-and-construction-equipment": {
-      const option =
-        OPTION_BY_PRODUCT_TYPE["heavy-earthmoving-and-construction-equipment"];
-      const reader = productAttributesReader.fromGraphql(
-        "heavy-earthmoving-and-construction-equipment",
-        variant.attributesRaw,
-        { locale }
-      );
-      return Effect.all({
-        attributes: reader.read,
-        selectedAttribute: reader.get(option.key),
-      }).pipe(
-        Effect.map(({ attributes, selectedAttribute }) => ({
-          attributes,
-          selectedOption: selectedAttribute.pipe(
-            Option.map((value) => {
-              const text = String(value);
-              return { key: text, label: text };
-            }),
-            Option.getOrUndefined
-          ),
-        }))
-      );
-    }
-    case "heavy-lifting-and-specialized-equipment": {
-      const option =
-        OPTION_BY_PRODUCT_TYPE["heavy-lifting-and-specialized-equipment"];
-      const reader = productAttributesReader.fromGraphql(
-        "heavy-lifting-and-specialized-equipment",
-        variant.attributesRaw,
-        { locale }
-      );
-      return Effect.all({
-        attributes: reader.read,
-        selectedAttribute: reader.get(option.key),
-      }).pipe(
-        Effect.map(({ attributes, selectedAttribute }) => ({
-          attributes,
-          selectedOption: selectedAttribute.pipe(
-            Option.map(({ key, label }) => ({ key, label })),
-            Option.getOrUndefined
-          ),
-        }))
-      );
-    }
-    default: {
-      return unsupportedProductType(productType);
-    }
-  }
-};
+const productTypeName = (
+  value: ProductTypeKey
+): Parameters<typeof productAttributesReader.fromGraphql>[0] => value;
 
 const mapPrice = (price: CommercetoolsProductPrice | null) => {
   if (price === null) {
@@ -134,28 +53,32 @@ const mapImages = (variant: CommercetoolsProductVariant) =>
   );
 
 const mapVariant = (
+  productId: string,
   productType: ProductTypeKeyValue,
   variant: CommercetoolsProductVariant,
   locale: CommerceLocale
 ) =>
   Effect.gen(function* () {
-    const { attributes, selectedOption } = yield* readVariantAttributes(
+    const attributes = yield* productAttributesReader.fromGraphql(
+      productTypeName(productType),
+      variant.attributesRaw,
+      { locale }
+    ).read;
+    const selections = productAttributeSelections(
       productType,
-      variant,
+      attributes,
+      undefined,
       locale
     );
-    const option = OPTION_BY_PRODUCT_TYPE[productTypeName(productType)];
-
     const mapped = {
       attributes,
       availability: mapAvailability(variant),
-      id: String(variant.id),
+      id: variantReference(productId, variant.id),
       images: mapImages(variant),
-      optionValues:
-        option === undefined || selectedOption === undefined
-          ? {}
-          : { [option.key]: selectedOption.key },
-      selectedOption,
+      optionValues: Object.fromEntries(
+        selections.map(({ key, value }) => [key, value.key])
+      ),
+      selections,
     };
 
     const mappedWithSku =
@@ -183,6 +106,7 @@ const mapCategory = (
 
 export const mapProductDetail = (
   product: CommercetoolsProductProjection,
+  eligibleVariants: readonly CommercetoolsProductVariant[],
   locale: CommerceLocale
 ) =>
   Effect.gen(function* () {
@@ -191,33 +115,20 @@ export const mapProductDetail = (
     );
     const variantsWithOptions = yield* Effect.forEach(
       (item: CommercetoolsProductVariant) =>
-        mapVariant(productType, item, locale)
-    )(product.allVariants);
-    const option = OPTION_BY_PRODUCT_TYPE[productTypeName(productType)];
-    const values =
-      option === undefined
-        ? []
-        : [
-            ...new Map(
-              variantsWithOptions.flatMap(({ selectedOption }) =>
-                selectedOption === undefined
-                  ? []
-                  : [[selectedOption.key, selectedOption] as const]
-              )
-            ).values(),
-          ];
+        mapVariant(product.id, productType, item, locale)
+    )(eligibleVariants);
+    const options = productOptionsFromSelections(
+      variantsWithOptions.map(({ selections }) => selections)
+    );
     const variants = variantsWithOptions.map(
-      ({ selectedOption: _selectedOption, ...item }) => item
+      ({ selections: _selections, ...variant }) => variant
     );
 
     const detail = {
       categories: product.categories.map(mapCategory),
       defaultVariantId: variants[0]?.id,
       id: product.id,
-      options:
-        option === undefined
-          ? []
-          : [{ key: option.key, label: option.label, values }],
+      options,
       productType,
       slug: product.slug,
       title: product.name,
@@ -233,9 +144,12 @@ export const mapProductDetail = (
     );
   });
 
-export const mapProductCard = (product: CommercetoolsProductProjection) => {
-  const prices = product.allVariants.flatMap(({ price }) =>
-    price === null ? [] : [price.value]
+export const mapProductCard = (
+  product: CommercetoolsProductProjection,
+  eligibleVariants: readonly CommercetoolsProductVariant[]
+) => {
+  const prices = eligibleVariants.flatMap(({ price }) =>
+    price === null ? [] : [price.discounted?.value ?? price.value]
   );
   let startingPrice: (typeof prices)[number] | undefined;
   for (const price of prices) {
@@ -248,7 +162,7 @@ export const mapProductCard = (product: CommercetoolsProductProjection) => {
   }
   const [featuredImage] = product.masterVariant.images;
   const card = {
-    availableForSale: product.allVariants.some(
+    availableForSale: eligibleVariants.some(
       (item) => mapAvailability(item).availableForSale
     ),
     id: product.id,

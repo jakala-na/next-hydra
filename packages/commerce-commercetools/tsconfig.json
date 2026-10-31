@@ -21,7 +21,9 @@
       "@repo/commerce-commercetools/*": ["./*"],
       "@repo/commerce-core/*": ["../commerce-core/*"],
       "@repo/*": ["../*"]
-    }
+    },
+    "declaration": false,
+    "declarationMap": false
   },
   "include": ["**/*.ts", "**/*.tsx"],
   "exclude": ["node_modules", "checkout/registry"]

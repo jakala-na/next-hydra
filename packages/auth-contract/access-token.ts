@@ -27,6 +27,7 @@ export class VerifiedAccessToken extends Schema.Class<VerifiedAccessToken>(
   "VerifiedAccessToken"
 )({
   authUserId: AuthUserId,
+  organizationId: Schema.optional(Schema.NonEmptyString),
   permissions: AuthPermissionAdapterSchema.pipe(
     Schema.withConstructorDefault(Effect.succeed(noPermissions))
   ),

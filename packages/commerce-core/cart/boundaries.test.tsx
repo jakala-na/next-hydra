@@ -30,14 +30,10 @@ type CurrentCartService = (typeof CurrentCart)["Service"];
 const currentCartLayer = (overrides: Partial<CurrentCartService> = {}) =>
   Layer.succeed(CurrentCart, {
     addItem: () => Effect.succeed(cartState),
-    clearPaymentOptions: () => Effect.succeed(cartState),
+    modify: () => Effect.succeed(cartState),
     forgetCart: () => Effect.void,
     get: () => Effect.succeed(Option.some(cartState)),
     removeLineItem: () => Effect.succeed(cartState),
-    saveContact: () => Effect.die("not used"),
-    saveDeliveryDetails: () => Effect.die("not used"),
-    savePaymentOptions: () => Effect.die("not used"),
-    saveShippingOptions: () => Effect.die("not used"),
     setLineItemQuantity: () => Effect.succeed(cartState),
     ...overrides,
   });
@@ -83,7 +79,6 @@ describe("Cart boundaries", () => {
     const actions = makeCartActions(() => currentCartLayer());
 
     const added = await actions.addToCart({
-      productId: "product-1",
       quantity: 1,
       variantId: "variant-1",
     });
@@ -104,7 +99,6 @@ describe("Cart boundaries", () => {
 
     await expect(
       addToCart({
-        productId: "product-1",
         quantity: 0,
         variantId: "variant-1",
       })
@@ -142,7 +136,6 @@ describe("Cart boundaries", () => {
     await expect(
       Effect.runPromise(
         addToCartEffect({
-          productId: "product-1",
           quantity: 1,
           variantId: "variant-1",
         })
@@ -152,7 +145,6 @@ describe("Cart boundaries", () => {
     const failure = await Effect.runPromise(
       Effect.flip(
         addToCartEffect({
-          productId: "product-1",
           quantity: 0,
           variantId: "variant-1",
         })
@@ -182,7 +174,6 @@ describe("Cart boundaries", () => {
 
     await expect(
       addToCart({
-        productId: "product-1",
         quantity: 1,
         variantId: "variant-1",
       })
@@ -211,7 +202,6 @@ describe("Cart boundaries", () => {
 
     await expect(
       addToCart({
-        productId: "product-1",
         quantity: 1,
         variantId: "variant-1",
       })
@@ -241,7 +231,6 @@ describe("Cart boundaries", () => {
         })
       );
       const submission = addToCart({
-        productId: "product-1",
         quantity: 1,
         variantId: "variant-1",
       });
@@ -264,7 +253,6 @@ describe("Cart boundaries", () => {
 
     await expect(
       addToCart({
-        productId: "product-1",
         quantity: 1,
         variantId: "variant-1",
       })

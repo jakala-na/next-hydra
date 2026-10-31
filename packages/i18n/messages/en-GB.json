@@ -303,6 +303,22 @@
         "CompanyMemberRemovalConflict": "This member cannot be removed from the current company state. Refresh and try again.",
         "CompanyMemberManagementForbidden": "Only a company administrator can manage company members.",
         "CompanyMemberRemovalPersistenceFailure": "The company member removal could not be saved right now. Try again."
+      },
+      "companyProfile": {
+        "title": "Company details and addresses",
+        "description": "Manage details for the selected company location.",
+        "name": "Location name",
+        "shipping": "Shipping address",
+        "billing": "Billing address",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "refresh": "Refresh details",
+        "readOnly": "Only company administrators can edit these details.",
+        "invalid": "Check the required fields and enter valid addresses.",
+        "forbidden": "Only company administrators can edit company details.",
+        "changed": "These details changed. Refresh before saving.",
+        "unknown": "The save could not be confirmed. Refresh before trying again.",
+        "unavailable": "Company details are currently unavailable."
       }
     },
     "checkout": {
@@ -438,7 +454,8 @@
           "CheckoutMutationUnsupported": "This delivery details source is not supported yet.",
           "CheckoutUnavailable": "Checkout was not found for the current request.",
           "CommerceRequestContextNotFound": "Checkout was not found for the current request.",
-          "CheckoutVersionConflict": "Checkout changed before your details could be saved. Refresh and try again."
+          "CheckoutVersionConflict": "Checkout changed before your details could be saved. Refresh and try again.",
+          "AddressBookMutationRejected": "The address could not be accepted. Check the country, county or region, postcode and street line."
         },
         "savePaymentOptions": {
           "CheckoutCartMismatch": "This checkout is no longer current. Refresh and try again.",
@@ -503,7 +520,8 @@
         "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
         "unavailable": "We could not save your details right now. Please try again.",
         "addressOutcomeUnknown": "We could not confirm whether the address was saved. Refresh your account before trying again.",
-        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again."
+        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
+        "addressRejected": "The address could not be accepted. Check the country, county or region, postcode and street line."
       }
     },
     "commercetoolsCheckout": {

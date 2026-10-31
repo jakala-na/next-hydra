@@ -1,0 +1,39 @@
+[
+  {
+    "key": "earthworks",
+    "label": "Earthworks",
+    "storeKeys": ["earthworks-store"],
+    "shippingAddress": {
+      "addressLine1": "120 Industrial Way",
+      "city": "Chicago",
+      "country": "US",
+      "postalCode": "60601",
+      "region": "IL"
+    }
+  },
+  {
+    "key": "earthworks-service",
+    "label": "Earthworks Service",
+    "parentKey": "earthworks",
+    "storeKeys": ["earthworks-store"],
+    "shippingAddress": {
+      "addressLine1": "48 Service Road",
+      "city": "Chicago",
+      "country": "US",
+      "postalCode": "60602",
+      "region": "IL"
+    }
+  },
+  {
+    "key": "warehouse",
+    "label": "Warehouse Supply",
+    "storeKeys": ["warehouse-store"],
+    "shippingAddress": {
+      "addressLine1": "75 Distribution Drive",
+      "city": "Denver",
+      "country": "US",
+      "postalCode": "80202",
+      "region": "CO"
+    }
+  }
+]

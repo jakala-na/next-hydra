@@ -25,6 +25,7 @@ export class AuthUser extends Schema.Class<AuthUser>("AuthUser")({
 
 export class AuthSession extends Schema.Class<AuthSession>("AuthSession")({
   accessToken: Schema.optional(Schema.NonEmptyString),
+  organizationId: Schema.optional(Schema.NonEmptyString),
   permissions: AuthPermissionAdapterSchema,
   sessionId: Schema.optional(Schema.NonEmptyString),
   user: Schema.NullOr(AuthUser),

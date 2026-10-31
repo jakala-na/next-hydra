@@ -4,6 +4,7 @@ import {
   AddressBookProviderFailure,
   AddressBookReference,
   AddressBookWriteOutcomeUnknown,
+  addressBookMutationRejected,
 } from "@repo/commerce-core/domain/address-book";
 import { CommerceRequestContextNotFound } from "@repo/commerce-core/domain/commerce-request-context";
 import {
@@ -33,6 +34,14 @@ const actionFor = (failure: CustomerAccountExpectedFailure) =>
 
 describe("Customer account Action errors", () => {
   it.each([
+    {
+      failure: addressBookMutationRejected({
+        message: "Check this address.",
+        reference: AddressBookReference.make("address-1"),
+      }),
+      recovery: "fix_input",
+      tag: "AddressBookMutationRejected",
+    },
     {
       failure: new CommerceCustomerEmailConflict({
         message: "private email diagnostic",

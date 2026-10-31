@@ -1,0 +1,6 @@
+import { defineAuthorization } from "../permissions";
+{{imports}}
+
+export const authorization = defineAuthorization({{permissions}});
+export const adminPermissions = authorization.permissions;
+export type AdminPermission = (typeof adminPermissions)[number];

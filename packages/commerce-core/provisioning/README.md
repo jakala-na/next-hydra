@@ -1,0 +1,148 @@
+# Domain data provisioning
+
+Provisioning uses the same domain definitions as application code. JSON is an input transport, Migrate SDK owns migration execution, and provider packages own native reads and writes. There is no separate migration entity model or new package.
+
+## Ownership and inputs
+
+| Concept | Owner | Creation or source input | Entity |
+| --- | --- | --- | --- |
+| Auth User | Auth Contract | `AuthUserInput` | Existing `AuthUser` fields, plus a provisioning key in `ProvisionedAuthUser` |
+| Permission Grant | Auth Contract | `PermissionGrantInput` references user/resource keys | Existing `PermissionGrant` with resolved Auth User ID and Scope ID |
+| Customer | Commerce Core | `CustomerInput` requires key/email; names are optional | `Customer` has a Customer ID; authenticated `CommerceCustomer` reuses its fields |
+| Customer Identity Link | Commerce Core | `CustomerIdentityLinkInput` references Auth User and Customer keys | `CustomerIdentityLink` contains the resolved IDs |
+| Catalog Price List | Commerce Core | `CatalogPriceListInput` | `CatalogPriceList` adds an opaque ID |
+| Company Pricing Group | Commerce Core | `CompanyPricingGroupInput` | `CompanyPricingGroup` adds an opaque ID |
+| Assortment | Commerce Core | `AssortmentInput` | `Assortment` adds an opaque ID |
+| Business Unit | Commerce B2B | `BusinessUnitInput`; `BusinessUnitSourceInput` substitutes a parent key for its ID | `BusinessUnit` adds its ID |
+| Business Unit Membership | Commerce B2B | Source references Customer/Business Unit keys; domain input uses IDs | `BusinessUnitMembership` is identified by those two IDs |
+| Business Unit Catalog Assignment | Commerce B2B | Source references a Business Unit key; domain input uses its ID | Assignment retains the shared Store, locale, Assortment and Company Pricing Group fields |
+
+An entity does not need an extra surrogate ID when its relationship already supplies its identity. B2C uses the shared Customer model and customer setup loader. It has no Business Unit or membership input models. B2B adds its input schemas to the CLI through the existing recipe/template mechanism. Neither Commerce Core nor the CLI imports Commerce B2B to discover these additions.
+
+IDs are opaque domain types. Their values still belong to the destination that issued them; copying a Shopify ID into a commercetools request cannot identify the same entity. Owner-assigned keys connect source files across providers. Destination-specific ID formats and constraints stay in provider mappings. Unsupported native constraints must fail explicitly rather than changing a source key silently.
+
+## Independent JSON files
+
+Every file contains an array of records. Example customer input:
+
+```json
+[
+  {
+    "key": "outdoor-shopper",
+    "email": "shopper@example.com",
+    "firstName": "Alex",
+    "lastName": "Morgan"
+  }
+]
+```
+
+Starter customer/identity files are owned by `commerce-b2c/provisioning/`. B2B owns its additional files under `commerce-b2b/provisioning/`: `auth-users.json`, `customers.json`, `customer-identity-links.json`, `business-units.json`, `business-unit-memberships.json` and `storefront-permission-grants.json`. Replace example addresses before live sign-in. Existing product, selling and company-catalog assignment files remain authoritative; the new fixtures do not duplicate their price lists or assignments.
+
+`loadCustomerProvisioningInputs(directory)` validates the common identity/customer references. `loadBusinessUnitProvisioningInputs(directory, availableStoreKeys, permissions)` extends that validation with memberships, declared Store keys, parent-before-child ordering and scoped storefront grants. It rejects hierarchy cycles, unknown references, duplicate relationships and Admin organization grants in the Business Unit profile. These loaders perform no destination writes and do not establish identity ownership.
+
+Admin provisioning uses a separate auth application, source set and execution namespace. The presence of a Permission Grant input schema never authorizes an application action. The setup grant destinations use storefront user metadata. They do not create auth Organizations or provision native Admin permissions.
+
+## Schema and customer command
+
+Both commerce providers expose the same customer provisioning command:
+
+```sh
+pnpm --filter cli cli commerce data schema customers --output "$PWD/customers.schema.json"
+pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" commerce data provision --input "$PWD/packages/commerce-b2c/provisioning/customers.json" --plan
+pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" commerce data provision --input "$PWD/packages/commerce-b2c/provisioning/customers.json"
+```
+
+`schema` also accepts `auth-users`, `permission-grants`, `customer-identity-links`, `price-lists`, `pricing-groups`, `assortments` and `catalog-assignments`. Selecting Commerce B2B contributes `business-units`, `business-unit-memberships` and `business-unit-catalog-assignments`. Schema generation does not load credentials. These are JSON schemas for arrays, derived from the input codecs rather than hand-maintained copies; agents can use them to generate individual files. Cross-file references still need the profile validator.
+
+The Permission Grant schema derives its allowed permission names from the composed storefront manifest. Admin can use the same schema factory with its own manifest and separate source files; Admin permissions never enter the storefront schema.
+
+The current `data provision` command executes the **customer group only**. It does not create auth users, memberships, identity links or grants. `--plan` validates input and displays execution order without reading or writing native resources; it is not a remote change preview. Plans need a destination identity but not credentials. Shopify uses `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_ADMIN_CLIENT_ID` and `SHOPIFY_ADMIN_CLIENT_SECRET` to acquire and cache an Admin token with customer read/write access. A separately managed `SHOPIFY_ADMIN_ACCESS_TOKEN` is also supported without a client secret. Commercetools uses the standard project/region/client credentials and a scope permitting customer management; runtime checkout scopes are not required just to seed Customers.
+
+The SDK store is scoped by the provider, destination identity and migration definition under `--state-directory` (default `.migrate`). It contains no access tokens. Group execution waits for the SDK's terminal result and returns failure when any item fails. Unchanged successful inputs are skipped; mapping revisions participate in source versions. This is progress tracking, not a cross-provider transaction or drift detection. When a destination is invoked again, it reconciles native state; lost responses and concurrent writes cannot be rolled back across platforms.
+
+The Shopify destination uses an exact source-key metafield plus a technical search tag, never an email/name lookup. It rejects mismatched ownership and preserves unrelated tags during updates. The commercetools destination uses its native key and versioned profile updates, retaining existing authentication settings. New profiles use `ExternalAuth` without passwords. Neither destination fabricates Shopify sessions or private identity associations; the existing verified registration/SSO flow establishes the identity link.
+
+## Migrate SDK composition
+
+Inside a provider-owned assembly, the migration uses the domain input directly:
+
+```ts
+const items = yield * readJsonInputs(CustomerInput, customerFile);
+const customers =
+  yield *
+  makeJsonMigration({
+    id: "customers",
+    group: "provision",
+    input: { schema: CustomerInput, items, key: (input) => input.key },
+    destination: customerDestination,
+    store: targetStore,
+    revision: "customer-mapping-v1",
+  });
+const registry = MigrationDefinitionRegistry.make({ definitions: [customers] });
+yield * provisionMigrationGroup(registry, "provision");
+```
+
+`customerDestination` comes from the selected commerce package and `targetStore` from the provider-owned execution namespace. The destination accepts the decoded `CustomerInput` and returns `Customer`. `Schema.toCodecJson` derives the JSON representation for brands and Redacted values. The SDK source encodes that representation for versioning, then decodes it back to domain inputs. Destination results are validated against the domain entity schema before their minimal ID/key references are tracked.
+
+Later definitions declare required dependencies and use `references.get(definition, sourceKey)` to resolve one migrated resource. Resolution requires a successfully migrated tracking record. Revisions must include relevant source-dependency changes as well as mapping changes. The profile must validate all files before group execution begins.
+
+## Complete setup command
+
+Both providers expose one `commerce data setup` command. The selected recipe chooses the B2B profile or the common B2C profile; the selected auth provider supplies the Auth User and metadata-grant destinations. Application code only provides these package-owned layers.
+
+Run from the composed workspace root with absolute input paths:
+
+```sh
+pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" commerce data setup --directory "$PWD/packages/commerce-b2c/provisioning" --state-directory "$PWD/.migrate" --plan
+pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" commerce data setup --directory "$PWD/packages/commerce-b2b/provisioning" --bindings "$PWD/packages/commerce-shopify/provisioning/catalog-bindings.example.json" --state-directory "$PWD/.migrate" --plan
+```
+
+For commercetools B2B, use `packages/commerce-commercetools/provisioning/catalog-bindings.example.json`. Remove `--plan` to execute. The older `data provision --input` command remains a customer-only import. Run complete setup before using standalone company-catalog reconciliation commands; those older entry points do not model the Business Unit hierarchy. Paths passed to the CLI resolve from the CLI app's working directory, so root examples use absolute paths.
+
+Each profile has a `setup.json` pointing to its catalog and, for B2B, the existing selling and assignment files. Paths inside that JSON resolve from the profile directory:
+
+```json
+{
+  "catalogFile": "../../commerce-core/catalog/b2b.json",
+  "catalogName": "b2b",
+  "sellingFile": "../../commerce-core/catalog/b2b-selling.json",
+  "assignmentsFile": "../catalog/assignments.json"
+}
+```
+
+The selected catalog is imported with its existing product-model, category, product, translation and publication migrations. Price Lists, Company Pricing Groups and Assortments continue to come from the shared schemas in the selling source. Provider bindings specify native Market or channel configuration separately; Shopify company/location IDs are resolved from the Business Unit migrations, not entered into bindings by hand.
+
+Custom profiles can keep pricing entities in independent arrays. Add `priceListsFile`, `pricingGroupsFile` and `assortmentsFile` to `setup.json`; supply all three together. In this form, `sellingFile` contains only `key`, `sourceCatalog` and the explicit `stores` configuration. Each array is decoded with its owning domain input schema. Combining separate files with duplicate arrays in the selling header is rejected. The existing combined starter source remains supported without copying its data into additional fixtures.
+
+The complete `provision` group includes:
+
+1. Auth Users and Customers, identified by stable source keys.
+2. Explicit Customer Identity Links using the migrated IDs.
+3. B2B Business Units, with parents declared as dependencies.
+4. B2B memberships, using resolved Customer and Business Unit IDs.
+5. Scoped storefront Permission Grants after identity/membership creation.
+6. Catalog prerequisites and B2B pricing/assortment assignments.
+7. A terminal completion record depending on every selected stage.
+
+All local files, references and provider bindings are validated before execution. Plans read no remote resources, need no secret credentials and create no Migrate state. The state namespace includes the commerce destination, Shopify app identity where applicable, and the storefront auth application. Execution waits for terminal SDK completion; a failed prerequisite fails the whole setup.
+
+## Provider configuration and behavior
+
+Start with an existing auth application and commerce project/store. The project provisioning commands remain responsible for platform configuration; setup data import does not configure SSO trust, JWT templates, shipping, payments or live checkout. The storefront Store configuration must match the explicit Stores in its selling source.
+
+For Shopify, `read_customers`/`write_customers` scopes alone do not grant protected customer data access. If setup reports that the app is not approved to access the Customer object, configure the installed app's protected customer data access and select the fields used by the setup (name and email; address and phone for those account flows). Shopify documents this separately from OAuth scopes in its [protected customer data guide](https://shopify.dev/docs/apps/launch/protected-customer-data). Apps installed only on development stores need the data/field selections but do not need to submit for review. This access cannot be enabled through the import command.
+
+The starter catalogs include French translations. Shopify setup enables and publishes required catalog translation languages automatically using `write_locales`, before creating metafield definitions or importing translations. It reuses native languages, preserves the primary language and unrelated languages, and resumes publication safely on rerun. The domain `fr-FR` translation maps to Shopify's native `fr` locale. The store's primary language must already match the catalog default; setup does not change it. `--plan` makes no locale requests or changes. Preserve `.migrate` after a failed run and rerun the same command after correcting access or configuration; completed unchanged records are reused.
+
+- **Clerk:** configure `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. Users are found only by their unique external key. Creation reserves unverified email addresses and supplies no password; enable a supported passwordless sign-in method. Configure the existing `app_permissions` JWT claim mapping for `public_metadata.application_permissions`.
+- **WorkOS:** configure `WORKOS_CLIENT_ID` and `WORKOS_API_KEY`. Users are found by external ID and their email remains unverified at creation. External keys must fit WorkOS's 64-character limit. Permission metadata is JSON in `application_permissions`, exposed through the existing JWT template. WorkOS permits at most 600 ASCII characters per metadata value; oversized grant documents fail explicitly rather than being truncated. See [WorkOS metadata limits](https://workos.com/docs/authkit/metadata).
+- **Shopify:** configure the domain, catalog location/publication IDs, `SHOPIFY_ADMIN_CLIENT_ID` and `SHOPIFY_ADMIN_CLIENT_SECRET`. The command exchanges the client credentials for an Admin token on demand and caches it until before expiry. Do not put the client secret in `SHOPIFY_ADMIN_ACCESS_TOKEN`; that variable is only for an already issued Admin token, supplied without a client secret. Use the same app as runtime: identity links, creation reservations and native role selections use private app-owned Shop storage. Root Business Units create a company and purchasing location; descendants become additional locations in that company. Shopify does not acquire a native Business Unit hierarchy. Memberships use the company's native default role, and application permissions remain metadata grants. Uncertain creates are reserved before writing and cannot silently create duplicates on retry.
+- **commercetools:** configure the project/region, client credentials, scope and catalog Store/channel IDs. Provision the catalog Store/channels with the project command first. B2B also requires `COMMERCETOOLS_PROVISIONING_BUYER_ROLE_KEY` naming a merchant-configured Associate Role with the native permissions needed by the application. Company and Division creation uses explicit Stores and Associates without inherited membership. Creation inputs use one complete street line as `streetName`, with no separate street-number field.
+
+New auth profiles are not silently adopted by email, and existing email/key conflicts fail. Explicit source relations authorize these administrative identity links; they are not shopper sign-in proofs or session tokens. The shopper must still authenticate through the configured provider.
+
+Imports add or update declared resources. Removing a row does not delete a user, remove a membership or revoke an old grant; an explicit empty Permission Grant clears its own scope. Updates preserve unrelated grants, metadata, native memberships and profile authentication settings. There is no cross-provider transaction or automatic rollback. Do not run concurrent permission-metadata writers for the same users.
+
+## Verification limits
+
+Package tests exercise the complete B2B/B2C SDK graphs, native destination protocols, dependency failures, retries, conflict checks and unchanged-record skipping. Named-workspace CLI checks verify recipe selection and credential-free planning. Actual Shopify Plus/WorkOS/Clerk/commercetools behavior, authentication continuity and live checkout require the configured sandbox.

@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 
 import { CurrentCart } from "../services/current-cart";
 import { CartProvider } from "./cart-context";
+import type { CartPublicState } from "./public-state";
 
 const loadCurrentCart = async (locale: Locale) => {
   await connection();
@@ -50,15 +51,20 @@ interface CommerceCartProviderProps {
   };
   readonly children: ReactNode;
   readonly locale: Locale;
+  readonly cartPromise?: Promise<CartPublicState | null>;
 }
 
 export function CommerceCartProvider({
   actions,
   children,
   locale,
+  cartPromise,
 }: CommerceCartProviderProps) {
   return (
-    <CartProvider actions={actions} cartPromise={loadCurrentCart(locale)}>
+    <CartProvider
+      actions={actions}
+      cartPromise={cartPromise ?? loadCurrentCart(locale)}
+    >
       {children}
     </CartProvider>
   );

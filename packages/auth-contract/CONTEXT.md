@@ -1,0 +1,21 @@
+# Application Authorization
+
+## Language
+
+**Auth User**: An identity managed by the selected authentication provider. Its identity is separate from a commerce Customer and from memberships or Permission Grants. _Avoid_: Customer, Company Member
+
+**Auth User Key**: A stable owner-assigned reference to an Auth User, independent of the provider-issued Auth User ID and mutable email. _Avoid_: Login email, provider user ID
+
+**Permission**: A named application action that a user may perform within a Scope. Each feature defines the actions it supports. _Avoid_: Role name, OAuth scope
+
+**Permission Definition**: A feature-owned literal action name, independent of provider encoding and user grants. _Avoid_: Role assignment, granted scope
+
+**Permission Manifest**: The permission definitions from features installed by a Composition Recipe, composed as TypeScript values with an inferred union. Admin and storefront have separate manifests. A manifest declares the vocabulary, not anyone's authority. _Avoid_: User grant document, global role map
+
+**Scope**: The resource within which a Permission applies, identified by its resource type and identity. A Business Unit or an auth Organization can be a Scope. Access to one Scope does not imply access to another. _Avoid_: Implicit global user permission
+
+**Permission Context**: The verified user and Scope for which an application evaluates authority. _Avoid_: Selected company alone, client-provided authority
+
+**Permission Grant**: An explicit assignment of Permissions to one user in one Scope. A Role can group Permissions into a preset without restricting the application's Permission vocabulary. _Avoid_: Native commerce role, global company role table
+
+**Permission Check**: Evaluation of whether the current Permission Context has a particular Permission. Missing authority denies the action; inability to determine authority is a failed check. _Avoid_: Authentication check, company membership check

@@ -3,6 +3,7 @@ import { AddressBook } from "@repo/commerce-core/services/address-book";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import type { Locale } from "@repo/i18n/types";
 import { Effect } from "effect";
+import type { Route } from "next";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
@@ -29,7 +30,8 @@ export async function CustomerAccountPage({
   const session = await auth.readSession();
   if (session.user === null) {
     const routes = await auth.routes();
-    redirect(routes.signInHref);
+    // SAFETY: The selected auth provider supplies this destination; generated Next route types cannot enumerate provider-owned routes.
+    redirect(routes.signInHref as Route);
   }
   const account = await NextCommerce.runPromise(
     Effect.gen(function* () {

@@ -76,7 +76,6 @@ const merchandise = [
 ];
 const add = (quantity: number) =>
   CurrentCart.addItem({
-    productId: ProductId.make("product-1"),
     quantity: PositiveCartQuantity.make(quantity),
     variantId: VariantId.make("1"),
   });

@@ -8,7 +8,10 @@ import { Schema } from "effect";
 
 import { CommerceLocale, StoreKey } from "../store";
 import { Address, CountryCodeFromString } from "./address";
-import { AddressBookReference } from "./address-book";
+import {
+  AddressBookReference,
+  AddressBookMutationRejected,
+} from "./address-book";
 import { CartId, LineItemId, ProductId, Sku, VariantId } from "./cart";
 import {
   CommerceBusinessUnitId,
@@ -536,6 +539,7 @@ export class CheckoutPaymentRejected extends Schema.TaggedError<CheckoutPaymentR
 ) {}
 
 export const CheckoutMutationFailure = Schema.Union([
+  AddressBookMutationRejected,
   CheckoutMutationSourceUnavailable,
   CheckoutCustomerProfileIncomplete,
   CheckoutMutationAddressBookEntryUnavailable,
@@ -565,6 +569,7 @@ export type CheckoutContactMutationFailure =
   typeof CheckoutContactMutationFailure.Type;
 
 export const CheckoutDeliveryDetailsMutationFailure = Schema.Union([
+  AddressBookMutationRejected,
   CheckoutMutationSourceUnavailable,
   CheckoutMutationAddressBookEntryUnavailable,
   CheckoutCartMismatch,

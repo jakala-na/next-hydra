@@ -23,10 +23,7 @@ describe("Delivery Plan native shipping references", () => {
     ).toStrictEqual({ planReference, quoteReference, reference });
   });
 
-  it("does not accept legacy or malformed keys without a quote identity", () => {
-    expect(
-      deliveryReferencesFromShippingKey("delivery-group-ZGVsaXZlcnktMQ")
-    ).toBeUndefined();
+  it("rejects malformed shipping references", () => {
     expect(
       deliveryReferencesFromShippingKey("external-shipping-key")
     ).toBeUndefined();

@@ -85,6 +85,7 @@ const businessUnit = (overrides: Partial<BusinessUnit> = {}): BusinessUnit =>
         postalCode: address.postalCode,
         region: address.region,
         streetName: address.addressLine1,
+        streetNumber: "",
       },
     ],
     billingAddressIds: ["address-1"],
@@ -238,6 +239,7 @@ describe("addressBookLayer", () => {
                   postalCode: address.postalCode,
                   region: address.region,
                   streetName: address.addressLine1,
+                  streetNumber: "",
                 },
               },
               {
@@ -573,6 +575,7 @@ describe("personal Customer Address Book", () => {
                   key: toCommercetoolsAddressKey(reference),
                   country: "US",
                   streetName: address.addressLine1,
+                  streetNumber: "",
                   additionalStreetInfo: address.addressLine2,
                   postalCode: address.postalCode,
                   city: address.city,
