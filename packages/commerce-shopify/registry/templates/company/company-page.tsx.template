@@ -1,0 +1,9 @@
+{{imports}}
+import { CompanyPage } from "@repo/commerce-provider/company/company-page";
+import { Suspense } from "react";
+import type { Locale } from "@repo/i18n/types";
+
+export default async function Page({ params }: { params: Promise<{ locale: Locale }> }) {
+  const { locale } = await params;
+  return <Suspense fallback={<p>Loading company access…</p>}><CompanyPage locale={locale} {{#registration}}registrationLink={{{registration}}}{{/registration}} /></Suspense>;
+}

@@ -1,0 +1,78 @@
+/* oxlint-disable anti-slop-effect/no-service-constructor-imports -- This CLI composition root assembles provider-owned Migrate destinations. */
+import { prepareCustomerProfile } from "@repo/commerce-core/provisioning/pipeline";
+import type {
+  ProvisioningCatalog,
+  ProvisioningStore,
+  ProfilePreparation,
+} from "@repo/commerce-core/provisioning/pipeline";
+import { Config, ConfigProvider, Effect, Schema } from "effect";
+import { DestinationError } from "migrate-sdk";
+
+import { prepareAdminSettings } from "../admin/provisioning";
+import { makeCatalogAdmin } from "../catalog/admin";
+import {
+  CatalogSettings,
+  makeCatalogDestination,
+} from "../catalog/destination";
+import { makeCatalogRegistry } from "../catalog/migrations";
+import { makeCustomerDestination } from "./customers";
+import { makeIdentityLinkDestination } from "./identity-links";
+
+const fail = () =>
+  new DestinationError({
+    message:
+      "Configure the Shopify domain, catalog location/publication IDs and Admin credentials for setup.",
+  });
+export const prepareTargets = (config: ConfigProvider.ConfigProvider) =>
+  Effect.gen(function* () {
+    const target = yield* Config.all({
+      appClientId: Config.String("SHOPIFY_ADMIN_CLIENT_ID"),
+      domain: Config.String("SHOPIFY_STORE_DOMAIN"),
+      locationId: Config.String("SHOPIFY_CATALOG_LOCATION_ID"),
+      publicationId: Config.String("SHOPIFY_CATALOG_PUBLICATION_ID"),
+    }).pipe(Effect.provideService(ConfigProvider.ConfigProvider, config));
+    // Validate public target settings even for a credential-free plan.
+    yield* Schema.decodeEffect(
+      Schema.Struct({
+        domain: CatalogSettings.fields.domain,
+        locationId: CatalogSettings.fields.locationId,
+        publicationId: CatalogSettings.fields.publicationId,
+      })
+    )(target);
+    const adminSettings = yield* prepareAdminSettings(config);
+    const settings = adminSettings.pipe(
+      Effect.map((credentials) => ({ ...target, ...credentials }))
+    );
+    const admin = makeCatalogAdmin(settings);
+    return {
+      admin,
+      catalogDefinitions: (
+        catalog: ProvisioningCatalog,
+        store: ProvisioningStore
+      ) =>
+        makeCatalogRegistry({
+          catalogs: catalog.catalogs,
+          destination: makeCatalogDestination({
+            catalogs: catalog.catalogs,
+            settings,
+          }),
+          store,
+        }).definitions(),
+      customers: makeCustomerDestination(settings),
+      linkIdentity: makeIdentityLinkDestination(admin),
+      settings,
+      target: `shopify:${target.domain}/${target.appClientId}/${target.locationId}/${target.publicationId}`,
+    };
+  }).pipe(Effect.mapError(fail));
+export const prepareB2CProfile = (options: ProfilePreparation) =>
+  Effect.gen(function* () {
+    const targets = yield* prepareTargets(options.config);
+    return yield* prepareCustomerProfile(options, targets);
+  }).pipe(
+    Effect.mapError(
+      () =>
+        new DestinationError({
+          message: "Invalid Shopify B2C setup profile or target configuration.",
+        })
+    )
+  );

@@ -1,0 +1,431 @@
+// @vitest-environment node
+import { fileURLToPath } from "node:url";
+
+import { describe, expect, it } from "@effect/vitest";
+import {
+  CompanyCatalogAssignments,
+  companyCatalogPlans,
+} from "@repo/commerce-core/catalog/company";
+import { loadCompanyCatalogSetup } from "@repo/commerce-core/catalog/files";
+import { Effect, Schema } from "effect";
+
+import { CompanyCatalogBindings, makeCompanyCatalogDestination } from "./b2b";
+
+const sourceSetup = loadCompanyCatalogSetup({
+  COMMERCE_B2B_ASSIGNMENTS_FILE: fileURLToPath(
+    new URL("../../commerce-b2b/catalog/assignments.json", import.meta.url)
+  ),
+});
+// This destination fixture exercises these two companies; the setup profile also includes a child Business Unit.
+const setup = {
+  ...sourceSetup,
+  plans: sourceSetup.plans.filter(({ assignment }) =>
+    ["earthworks", "warehouse"].includes(assignment.businessUnitKey)
+  ),
+};
+const bindings = Schema.decodeUnknownSync(CompanyCatalogBindings)({
+  companies: [
+    { businessUnitKey: "earthworks", companyId: "gid://shopify/Company/1" },
+    { businessUnitKey: "warehouse", companyId: "gid://shopify/Company/2" },
+  ],
+  pricingGroups: [
+    {
+      currency: "USD",
+      marketHandle: "gold-dealers",
+      marketName: "Gold dealers",
+      pricingGroupKey: "gold-dealers",
+    },
+    {
+      currency: "USD",
+      marketHandle: "standard-dealers",
+      marketName: "Standard dealers",
+      pricingGroupKey: "standard-dealers",
+    },
+  ],
+});
+const Request = Schema.fromJsonString(
+  Schema.Struct({
+    query: Schema.String,
+    variables: Schema.Record(Schema.String, Schema.Json),
+  })
+);
+const Input = Schema.Record(Schema.String, Schema.Json);
+const FixedPrice = Schema.Struct({
+  price: Schema.Struct({ amount: Schema.String, currencyCode: Schema.String }),
+  variantId: Schema.String,
+});
+type NativeCatalog = {
+  id: string;
+  title: string;
+  status: string;
+  priceList: { id: string; currency: string } | null;
+  publication: { id: string } | null;
+};
+type NativeMarket = {
+  id: string;
+  handle: string;
+  currency: string;
+  locations: string[];
+  catalogs: NativeCatalog[];
+  status: string;
+};
+const string = Schema.decodeUnknownSync(Schema.String);
+const connection = <A>(nodes: A[]) => ({
+  nodes,
+  pageInfo: { hasNextPage: false },
+});
+const marketResponse = (market: NativeMarket) => ({
+  catalogs: connection(market.catalogs),
+  conditions: {
+    companyLocationsCondition: {
+      applicationLevel: null,
+      companyLocations: connection(market.locations.map((id) => ({ id }))),
+    },
+    conditionTypes: ["COMPANY_LOCATION"],
+  },
+  currencySettings: {
+    baseCurrency: { currencyCode: market.currency },
+    localCurrencies: false,
+  },
+  handle: market.handle,
+  id: market.id,
+  status: market.status,
+});
+const result = (name: string, value: Schema.Json) =>
+  Response.json({ data: { [name]: value } });
+const fixture = (
+  options: {
+    duplicateSku?: boolean;
+    lostCatalogResponse?: boolean;
+    directCatalog?: boolean;
+    foreignMarket?: boolean;
+  } = {}
+) => {
+  const markets = new Map<string, NativeMarket>();
+  const prices = new Map<string, Map<string, typeof FixedPrice.Type>>();
+  const operations: string[] = [];
+  let lost = options.lostCatalogResponse ?? false;
+  let newLocation = false;
+  if (options.foreignMarket) {
+    markets.set("gid://shopify/Market/99", {
+      catalogs: [
+        {
+          id: "foreign",
+          title: "Other prices",
+          status: "ACTIVE",
+          publication: null,
+          priceList: { id: "foreign-prices", currency: "USD" },
+        },
+      ],
+      currency: "USD",
+      handle: "other-pricing-policy",
+      id: "gid://shopify/Market/99",
+      locations: ["gid://shopify/CompanyLocation/1"],
+      status: "ACTIVE",
+    });
+  }
+
+  // oxlint-disable-next-line complexity -- The in-process native API fixture dispatches its resource routes in one place.
+  const fetchApi: typeof fetch = async (_url, init) => {
+    const { query, variables } = Schema.decodeUnknownSync(Request)(
+      await new Response(init?.body).text()
+    );
+    const operation = /^\s*(?:query|mutation)\s+(?<operation>\w+)/u.exec(query)
+      ?.groups?.operation;
+    const mutation = (name: string, value: Schema.Json = {}) =>
+      result(name, {
+        ...Schema.decodeUnknownSync(Input)(value),
+        userErrors: [],
+      });
+    if (operation === "CompanyMarkets") {
+      return result("markets", {
+        nodes: [...markets.values()].map(({ id, handle }) => ({ handle, id })),
+        pageInfo: { endCursor: null, hasNextPage: false },
+      });
+    }
+    if (operation === "CompanyMarket") {
+      const market = markets.get(string(variables.id));
+      if (!market) {
+        throw new Error("Missing Market");
+      }
+      return result("market", marketResponse(market));
+    }
+    if (operation === "CompanyLocationCatalogs") {
+      return result("companyLocation", {
+        catalogs: connection(
+          options.directCatalog ? [{ id: "foreign", status: "ACTIVE" }] : []
+        ),
+        id: variables.id ?? "",
+      });
+    }
+    if (operation === "CompanyCatalogTarget") {
+      const ids =
+        variables.id === "gid://shopify/Company/1"
+          ? [
+              "gid://shopify/CompanyLocation/1",
+              ...(newLocation ? ["gid://shopify/CompanyLocation/3"] : []),
+            ]
+          : ["gid://shopify/CompanyLocation/2"];
+      return result("company", {
+        id: variables.id ?? "",
+        locations: connection(
+          ids.map((id) => ({
+            catalogs: connection(
+              options.directCatalog ? [{ id: "foreign", status: "ACTIVE" }] : []
+            ),
+            id,
+          }))
+        ),
+      });
+    }
+    if (operation === "CompanyCatalogProduct") {
+      const product = setup.catalogs.b2b?.products.find(
+        ({ key }) => key === variables.handle
+      );
+      if (!product) {
+        throw new Error("Missing fixture product");
+      }
+      return result("product", {
+        id: `product-${product.key}`,
+        tags: ["catalog-seed:b2b"],
+        variants: connection(
+          product.variants.map((variant, index) => ({
+            id: `variant-${variant.sku}`,
+            sku:
+              options.duplicateSku && index === 1
+                ? (product.variants[0]?.sku ?? "")
+                : variant.sku,
+          }))
+        ),
+      });
+    }
+    operations.push(operation ?? "unknown");
+    const input =
+      variables.input !== undefined &&
+      variables.input !== null &&
+      !Array.isArray(variables.input)
+        ? Schema.decodeUnknownSync(Input)(variables.input)
+        : {};
+    if (operation === "CompanyMarketCreate") {
+      const conditions = Schema.decodeUnknownSync(
+        Schema.Struct({
+          companyLocationsCondition: Schema.Struct({
+            companyLocationIds: Schema.Array(Schema.String),
+          }),
+        })
+      )(input.conditions);
+      const currency = Schema.decodeUnknownSync(
+        Schema.Struct({ baseCurrency: Schema.String })
+      )(input.currencySettings);
+      const market: NativeMarket = {
+        catalogs: [],
+        currency: currency.baseCurrency,
+        handle: string(input.handle),
+        id: `gid://shopify/Market/${markets.size + 1}`,
+        locations: [...conditions.companyLocationsCondition.companyLocationIds],
+        status: "DRAFT",
+      };
+      markets.set(market.id, market);
+      return mutation("marketCreate", { market: marketResponse(market) });
+    }
+    if (operation === "CompanyMarketUpdate") {
+      const market = markets.get(string(variables.id));
+      if (!market) {
+        throw new Error("Missing Market");
+      }
+      if (input.status !== undefined) {
+        market.status = string(input.status);
+      }
+      const changes = Schema.decodeUnknownSync(
+        Schema.Struct({
+          conditionsToAdd: Schema.optional(
+            Schema.Struct({
+              companyLocationsCondition: Schema.Struct({
+                companyLocationIds: Schema.Array(Schema.String),
+              }),
+            })
+          ),
+          conditionsToDelete: Schema.optional(
+            Schema.Struct({
+              companyLocationsCondition: Schema.Struct({
+                companyLocationIds: Schema.Array(Schema.String),
+              }),
+            })
+          ),
+        })
+      )(input.conditions ?? {});
+      const deleted =
+        changes.conditionsToDelete?.companyLocationsCondition
+          .companyLocationIds ?? [];
+      market.locations = [
+        ...new Set([
+          ...market.locations.filter((id) => !deleted.includes(id)),
+          ...(changes.conditionsToAdd?.companyLocationsCondition
+            .companyLocationIds ?? []),
+        ]),
+      ];
+      return mutation("marketUpdate", { market: { id: market.id } });
+    }
+    if (operation === "CompanyCatalogCreate") {
+      const context = Schema.decodeUnknownSync(
+        Schema.Struct({ marketIds: Schema.Array(Schema.String) })
+      )(input.context);
+      const market = markets.get(context.marketIds[0] ?? "");
+      if (!market) {
+        throw new Error("Missing Catalog Market");
+      }
+      const catalog: NativeCatalog = {
+        id: `catalog-${market.id}`,
+        priceList: null,
+        publication: null,
+        status: "DRAFT",
+        title: string(input.title),
+      };
+      market.catalogs.push(catalog);
+      if (lost) {
+        lost = false;
+        throw new Error("Response lost after creation");
+      }
+      return mutation("catalogCreate", { catalog });
+    }
+    const catalogs = [...markets.values()].flatMap((market) => market.catalogs);
+    if (operation === "CompanyPriceListCreate") {
+      const catalog = catalogs.find(({ id }) => id === input.catalogId);
+      if (!catalog) {
+        throw new Error("Missing Catalog");
+      }
+      catalog.priceList = {
+        currency: string(input.currency),
+        id: `prices-${catalog.id}`,
+      };
+      return mutation("priceListCreate", { priceList: catalog.priceList });
+    }
+    if (operation === "CompanyFixedPrices") {
+      const id = string(variables.id);
+      const entries =
+        prices.get(id) ?? new Map<string, typeof FixedPrice.Type>();
+      for (const entry of Schema.decodeUnknownSync(Schema.Array(FixedPrice))(
+        variables.prices
+      )) {
+        entries.set(entry.variantId, entry);
+      }
+      prices.set(id, entries);
+      return mutation("priceListFixedPricesAdd");
+    }
+    if (operation === "CompanyCatalogStatus") {
+      const catalog = catalogs.find(({ id }) => id === variables.id);
+      if (!catalog) {
+        throw new Error("Missing Catalog");
+      }
+      catalog.status = string(input.status);
+      return mutation("catalogUpdate", { catalog: { id: catalog.id } });
+    }
+    throw new Error(`Unexpected Admin operation ${operation}`);
+  };
+  return {
+    addCompanyLocation: () => {
+      newLocation = true;
+    },
+    apply: makeCompanyCatalogDestination(
+      Effect.succeed({
+        domain: "example.myshopify.com",
+        locationId: "gid://shopify/Location/1",
+        publicationId: "gid://shopify/Publication/1",
+        token: "secret",
+      }),
+      bindings,
+      "b2b",
+      setup.selling.key,
+      fetchApi
+    ),
+    markets,
+    operations,
+    prices,
+  };
+};
+const goldPlans = () =>
+  companyCatalogPlans(
+    Schema.decodeUnknownSync(CompanyCatalogAssignments)({
+      assignments: setup.plans.map(({ assignment }) => ({
+        ...assignment,
+        pricingGroupKey: "gold-dealers",
+      })),
+    }),
+    setup.selling,
+    setup.catalogs
+  );
+
+describe("Shopify company Market provisioning", () => {
+  it.effect("shares group prices and recovers an uncertain create", () =>
+    Effect.gen(function* () {
+      const source = fixture({ lostCatalogResponse: true });
+      expect((yield* source.apply(goldPlans()).pipe(Effect.result))._tag).toBe(
+        "Failure"
+      );
+      yield* source.apply(goldPlans());
+      yield* source.apply(goldPlans());
+      const gold = [...source.markets.values()].find(
+        ({ handle }) => handle === "gold-dealers"
+      );
+      expect(gold?.locations).toEqual([
+        "gid://shopify/CompanyLocation/1",
+        "gid://shopify/CompanyLocation/2",
+      ]);
+      expect({
+        markets: source.markets.size,
+        priceLists: source.prices.size,
+      }).toEqual({ markets: 1, priceLists: 1 });
+      expect(
+        [...source.prices.values()][0]?.get("variant-ATTACH-STD")?.price.amount
+      ).toBe("150.00");
+    })
+  );
+  it.effect(
+    "moves a company to another group, retires empty group membership and includes newly created locations",
+    () =>
+      Effect.gen(function* () {
+        const source = fixture();
+        yield* source.apply(setup.plans);
+        source.addCompanyLocation();
+        yield* source.apply(goldPlans());
+        const markets = [...source.markets.values()];
+        expect(
+          markets.find(({ handle }) => handle === "gold-dealers")?.locations
+        ).toEqual([
+          "gid://shopify/CompanyLocation/1",
+          "gid://shopify/CompanyLocation/3",
+          "gid://shopify/CompanyLocation/2",
+        ]);
+        expect(
+          markets.find(({ handle }) => handle === "standard-dealers")
+        ).toMatchObject({
+          catalogs: [{ status: "DRAFT" }],
+          locations: ["gid://shopify/CompanyLocation/2"],
+          status: "DRAFT",
+        });
+      })
+  );
+  it.effect(
+    "rejects duplicate SKU matches or direct Catalog overrides before any writes",
+    () =>
+      Effect.gen(function* () {
+        const duplicate = fixture({ duplicateSku: true });
+        const direct = fixture({ directCatalog: true });
+        const foreign = fixture({ foreignMarket: true });
+        expect(
+          (yield* duplicate.apply(setup.plans).pipe(Effect.result))._tag
+        ).toBe("Failure");
+        expect(
+          (yield* direct.apply(setup.plans).pipe(Effect.result))._tag
+        ).toBe("Failure");
+        expect(
+          (yield* foreign.apply(setup.plans).pipe(Effect.result))._tag
+        ).toBe("Failure");
+        expect([
+          duplicate.operations,
+          direct.operations,
+          foreign.operations,
+        ]).toEqual([[], [], []]);
+      })
+  );
+});

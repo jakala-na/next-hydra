@@ -1,0 +1,6 @@
+storefront-graphql-env.d.ts
+customer-account-graphql-env.d.ts
+.hydrogen-gql-*.json
+
+catalog/.env
+catalog/.migrate/

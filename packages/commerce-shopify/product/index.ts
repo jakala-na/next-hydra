@@ -1,0 +1,231 @@
+import type { ProductCard } from "@repo/commerce-core/product/model";
+import {
+  ProductDiscovery,
+  ProductDiscoveryFailure,
+} from "@repo/commerce-core/product/product-discovery";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { Effect, Layer, Option, Schema } from "effect";
+
+import { PageInfo } from "../client/schema";
+import { ShopifyStorefrontClient } from "../client/storefront";
+import type { ShopifyRequestFailure } from "../client/storefront";
+import {
+  productQuery,
+  variantsQuery,
+  productsQuery,
+  collectionProductsQuery,
+} from "./graphql";
+import { mapProductCard, mapProductDetail } from "./mapping";
+import { attributeIdentifiers } from "./model";
+import {
+  ShopifyProduct,
+  ShopifyProductCard,
+  VariantConnection,
+} from "./schema";
+import type { ShopifyVariant } from "./schema";
+
+const failure =
+  (operation: "findBySlug" | "listCards") => (cause: ShopifyRequestFailure) => {
+    const subject =
+      operation === "findBySlug" ? "product lookup" : "product listing";
+    const codes = cause.codes ?? [];
+    const code = codes.length === 0 ? "" : ` (${codes.join(", ")})`;
+    const requiredScopes = cause.requiredScopes ?? [];
+    const accessHint =
+      requiredScopes.length === 0
+        ? "Check the Storefront query and access permissions."
+        : `Enable the required Storefront permissions in the Headless storefront: ${requiredScopes.join(", ")}.`;
+    const messages = {
+      invalidResponse: `Shopify returned an invalid response for the ${subject}${code}. Check the API version and provider mapping.`,
+      rejected: `Shopify rejected the ${subject}${code}. ${accessHint}`,
+      unavailable: `Shopify is unavailable for the ${subject}${code}. Try again shortly.`,
+    };
+    return new ProductDiscoveryFailure({
+      cause,
+      message: messages[cause.reason],
+      operation,
+    });
+  };
+
+const CardConnection = Schema.Struct({
+  nodes: Schema.Array(ShopifyProductCard),
+  pageInfo: PageInfo,
+});
+const CardsResponse = Schema.Struct({
+  collection: Schema.optional(
+    Schema.NullOr(Schema.Struct({ products: CardConnection }))
+  ),
+  products: Schema.optional(CardConnection),
+});
+const DetailResponse = Schema.Struct({
+  product: Schema.NullOr(ShopifyProduct),
+});
+const VariantsResponse = Schema.Struct({
+  node: Schema.NullOr(Schema.Struct({ variants: VariantConnection })),
+});
+export interface ShopifyProductBuyer {
+  readonly customerAccessToken: string;
+  readonly companyLocationId: string;
+}
+export const productDiscoveryLayerWith = <R>(
+  buyerSource: Effect.Effect<ShopifyProductBuyer | undefined, never, R>
+) =>
+  Layer.effect(
+    ProductDiscovery,
+    Effect.gen(function* () {
+      const client = yield* ShopifyStorefrontClient;
+      const context = yield* CommerceContext;
+      const { store, principal } = context;
+      const execute = <A>(
+        request: Effect.Effect<A, ShopifyRequestFailure, CommerceContext>
+      ) => request.pipe(Effect.provideService(CommerceContext, context));
+      const buyer = yield* buyerSource;
+      if (
+        principal._tag === "CustomerCommercePrincipal" &&
+        buyer?.companyLocationId !== principal.businessUnitId
+      ) {
+        return yield* Effect.die(
+          "Shopify authenticated catalog context is not configured"
+        );
+      }
+
+      return ProductDiscovery.of({
+        findBySlug: (slug) =>
+          Effect.gen(function* () {
+            const response = yield* client
+              .execute(
+                async (sdk, signal) =>
+                  await sdk.graphql(productQuery, {
+                    signal,
+                    variables: { attributeIdentifiers, buyer, handle: slug },
+                  })
+              )
+              .pipe(
+                execute,
+                Effect.flatMap((data) =>
+                  Schema.decodeUnknownEffect(DetailResponse)(data).pipe(
+                    Effect.orDie
+                  )
+                )
+              );
+            if (!response.product) {
+              return Option.none();
+            }
+            const { product } = response;
+            const variants: ShopifyVariant[] = [...product.variants.nodes];
+            let page = product.variants.pageInfo;
+            const cursors = new Set<string>();
+            while (page.hasNextPage) {
+              if (!page.endCursor || cursors.has(page.endCursor)) {
+                return yield* Effect.die(
+                  "Shopify returned an invalid variant cursor"
+                );
+              }
+              cursors.add(page.endCursor);
+              const after = page.endCursor;
+              const next = yield* client
+                .execute(
+                  async (sdk, signal) =>
+                    await sdk.graphql(variantsQuery, {
+                      signal,
+                      variables: {
+                        buyer,
+                        after,
+                        attributeIdentifiers,
+                        id: product.id,
+                      },
+                    })
+                )
+                .pipe(
+                  execute,
+                  Effect.flatMap((data) =>
+                    Schema.decodeUnknownEffect(VariantsResponse)(data).pipe(
+                      Effect.orDie
+                    )
+                  )
+                );
+              if (!next.node) {
+                return yield* Effect.die(
+                  "Shopify product disappeared during pagination"
+                );
+              }
+              variants.push(...next.node.variants.nodes);
+              page = next.node.variants.pageInfo;
+            }
+            if (variants.length === 0) {
+              return Option.none();
+            }
+            return Option.some(mapProductDetail(product, variants, store));
+          }).pipe(Effect.mapError(failure("findBySlug"))),
+        listCards: (input) =>
+          Effect.gen(function* () {
+            const cards: ProductCard[] = [];
+            let after: string | null = null;
+            do {
+              const variables = {
+                buyer,
+                after,
+                first: Math.min(input.limit + 1, 250),
+              };
+              const { categoryId } = input;
+              const request: Effect.Effect<
+                typeof CardsResponse.Encoded,
+                ShopifyRequestFailure,
+                CommerceContext
+              > = categoryId
+                ? client.execute(
+                    async (sdk, signal) =>
+                      await sdk.graphql(collectionProductsQuery, {
+                        signal,
+                        variables: { ...variables, categoryId },
+                      })
+                  )
+                : client.execute(
+                    async (sdk, signal) =>
+                      await sdk.graphql(productsQuery, { signal, variables })
+                  );
+              const response = yield* request.pipe(
+                execute,
+                Effect.flatMap((data) =>
+                  Schema.decodeUnknownEffect(CardsResponse)(data).pipe(
+                    Effect.orDie
+                  )
+                )
+              );
+              const connection: typeof CardConnection.Type | null | undefined =
+                input.categoryId
+                  ? response.collection?.products
+                  : response.products;
+              if (!connection) {
+                break;
+              }
+              for (const product of connection.nodes) {
+                if (product.id !== input.excludeProductId) {
+                  cards.push(mapProductCard(product, store));
+                }
+              }
+              if (!connection.pageInfo.hasNextPage) {
+                break;
+              }
+              if (
+                !connection.pageInfo.endCursor ||
+                connection.pageInfo.endCursor === after
+              ) {
+                return yield* Effect.die(
+                  "Shopify returned an invalid product cursor"
+                );
+              }
+              after = connection.pageInfo.endCursor;
+            } while (cards.length < input.limit);
+            return cards.slice(0, input.limit);
+          }).pipe(Effect.mapError(failure("listCards"))),
+        // External search currently indexes public market prices for both buying modes.
+        // Product detail, Cart and Checkout still use the verified native buyer context.
+        searchAudience: () => Effect.succeed({ priceAudienceIds: [] }),
+      });
+    })
+  );
+
+export const productDiscoveryLayer = productDiscoveryLayerWith(
+  Effect.succeed(undefined)
+);
