@@ -118,13 +118,9 @@ for (const auth of ["clerk", "workos"]) {
                 : "apps/web/app/api/auth/signout/route.ts",
             ],
           });
-          const runtimeOwner =
-            mode === "b2b"
-              ? "commerce-shopify-b2b"
-              : "commerce-shopify-customer-accounts";
-          const runtime = definitions
-            .get(runtimeOwner)
-            ?.templates?.find(
+          const runtime = [...definitions.values()]
+            .flatMap((definition) => definition.templates ?? [])
+            .find(
               (template) => template.target === "apps/web/lib/app-runtime.ts"
             );
           if (!runtime) {

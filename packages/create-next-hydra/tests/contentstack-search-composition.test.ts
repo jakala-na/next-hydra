@@ -139,6 +139,7 @@ it.live(
               ...(hasCommerce ? ["commerce", "payments", "email"] : []),
               ...(hasSearch ? ["search"] : []),
               "analytics",
+              ...(hasCommerce ? ["Legacy recipe selection"] : []),
               "observability",
             ],
             monitoringOptional: true,

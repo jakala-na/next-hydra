@@ -18,6 +18,10 @@ Next Hydra could own templates, file copying, dependency changes, and every inte
 
 ShadCN can distribute files to multiple workspace locations when registry items declare explicit workspace-root targets, and it can traverse registry dependencies. It does not understand Next Hydra Provider Slots, cross-provider compatibility, which existing Provider files a maintainer switch should remove, package-specific dependencies, or the complete composition being requested. Raw `shadcn add` therefore remains an incomplete escape hatch for Next Hydra-aware items rather than the governing workflow.
 
+## Explicit recipe choices
+
+[ADR-0012](0012-select-required-recipe-choice-groups.md) adds required buying-context and checkout groups for new explicit selections. The default replacement Add-on behavior below remains the compatibility path for definitions that omit `recipes`; existing blended storefronts are preserved.
+
 ## Limitations
 
 - A Customer Workspace cannot be authoritatively upgraded, switched to another Provider, or restored to an earlier Next Hydra composition. The customer owns the copied code and may have changed or removed anything after scaffolding.

@@ -31,6 +31,7 @@ import type {
 } from "./model.ts";
 import { packageCatalog } from "./package-catalog.ts";
 import { completePackages } from "./packages.ts";
+import type { RegistryInspection } from "./registry.ts";
 import { acquireRegistry, registryInstructions } from "./registry.ts";
 import { selectRegistryItems } from "./selection.ts";
 import { Shadcn } from "./shadcn.ts";
@@ -46,6 +47,7 @@ import { applyTypeScriptAliases } from "./typescript-paths.ts";
 import type { WorkspaceSource } from "./workspace-sources.ts";
 
 export interface PreparationRequest {
+  readonly inspection?: RegistryInspection;
   readonly demoArchitecture?: boolean;
   readonly source: WorkspaceSource;
   readonly selection: SelectionRequest;
@@ -87,11 +89,17 @@ export class Composition extends Context.Service<
           cwd: request.source.root,
           registryFile: "registry.json",
         };
-        const sourceRegistry = yield* shadcn.loadRegistry(options);
-        const acquired = yield* acquireRegistry(request.source.root, {
-          registry: sourceRegistry,
-          selection: request.selection,
-        }).pipe(
+        const sourceRegistry =
+          request.inspection?.sourceRegistry ??
+          (yield* shadcn.loadRegistry(options));
+        const acquired = yield* acquireRegistry(
+          request.source.root,
+          {
+            registry: sourceRegistry,
+            selection: request.selection,
+          },
+          request.inspection?.acquired
+        ).pipe(
           Effect.provideService(Shadcn, shadcn),
           Effect.provideService(FileSystem.FileSystem, fs),
           Effect.provideService(Path.Path, path)
@@ -107,6 +115,8 @@ export class Composition extends Context.Service<
           references,
           requirements,
           selectedItems,
+          legacyRecipeSelection,
+          recipeGroups,
         } = yield* selectRegistryItems(
           registry,
           request.selection,
@@ -638,7 +648,17 @@ export class Composition extends Context.Service<
                 packagePatterns: catalog.patterns,
                 packages: packageDirectories,
               },
-              instructions: yield* registryInstructions(artifacts),
+              instructions: [
+                ...(yield* registryInstructions(artifacts)),
+                ...(legacyRecipeSelection
+                  ? [
+                      {
+                        item: "Legacy recipe selection",
+                        text: `This selection keeps its existing assembly. To adopt explicit recipe choices, configure ${recipeGroups.map((group) => group.id).join(" and ")} in the workspace definition. Existing blended storefronts require a deliberate migration.`,
+                      },
+                    ]
+                  : []),
+              ],
             };
           })
         ).pipe(

@@ -1,3 +1,4 @@
+import type { PermissionGrants } from "@repo/auth-contract/permissions";
 /* oxlint-disable anti-slop/no-chained-type-assertions, anti-slop/no-module-mocking, anti-slop/require-safety-comment-for-type-assertion, typescript/no-unsafe-type-assertion -- This generated-application composition test replaces external persistence and Commerce while retaining the selected auth projection, application runtime, durable invitation repository, and provider-specific acceptance entry point. */
 import type { AddAssociateInput } from "@repo/commerce-core/services/commerce-accounts";
 import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
@@ -9,6 +10,7 @@ type ClerkUpdateUserMetadata = (
   userId: string,
   input: {
     readonly publicMetadata: {
+      readonly application_permissions?: typeof PermissionGrants.Type;
       readonly invitation?: null;
       readonly membership?: {
         readonly businessUnitId: string;
@@ -79,9 +81,19 @@ vi.mock(import("@repo/auth/invitations"), async (importOriginal) => {
   const { Layer } = await import("effect");
   const selected = actual as typeof actual & {
     readonly makeClerkCompanyMemberIdentityProjection?: (api: {
+      readonly getUser: (userId: string) => Promise<{
+        readonly id: string;
+        readonly publicMetadata: {
+          readonly application_permissions?: typeof PermissionGrants.Type;
+        };
+      }>;
       readonly updateUserMetadata: typeof harness.clerkUpdateUserMetadata;
     }) => CompanyMemberIdentityProjectionService["Service"];
     readonly makeWorkosCompanyMemberIdentityProjection?: (api: {
+      readonly getUser: (userId: string) => Promise<{
+        readonly id: string;
+        readonly metadata: { readonly application_permissions?: string };
+      }>;
       readonly updateUser: typeof harness.workosUpdateUser;
     }) => CompanyMemberIdentityProjectionService["Service"];
   };
@@ -95,6 +107,8 @@ vi.mock(import("@repo/auth/invitations"), async (importOriginal) => {
       companyMemberIdentityProjectionLayer: Layer.succeed(
         CompanyMemberIdentityProjection,
         selected.makeClerkCompanyMemberIdentityProjection({
+          getUser: async (_userId) =>
+            await Promise.resolve({ id: "auth-member-1", publicMetadata: {} }),
           updateUserMetadata: harness.clerkUpdateUserMetadata,
         })
       ),
@@ -107,6 +121,8 @@ vi.mock(import("@repo/auth/invitations"), async (importOriginal) => {
       companyMemberIdentityProjectionLayer: Layer.succeed(
         CompanyMemberIdentityProjection,
         selected.makeWorkosCompanyMemberIdentityProjection({
+          getUser: async (_userId) =>
+            await Promise.resolve({ id: "auth-member-1", metadata: {} }),
           updateUser: harness.workosUpdateUser,
         })
       ),
@@ -359,6 +375,18 @@ describe("generated company-member invitation acceptance composition", () => {
               "auth-member-1",
               {
                 publicMetadata: {
+                  application_permissions: {
+                    grants: [
+                      {
+                        permissions: [],
+                        scope: {
+                          id: "business-unit-composition-1",
+                          type: "business-unit",
+                        },
+                      },
+                    ],
+                    version: 1,
+                  },
                   membership: {
                     businessUnitId: "business-unit-composition-1",
                     roles: ["buyer", "approver"],
@@ -384,6 +412,8 @@ describe("generated company-member invitation acceptance composition", () => {
             [
               {
                 metadata: {
+                  application_permissions:
+                    '{"grants":[{"permissions":[],"scope":{"id":"business-unit-composition-1","type":"business-unit"}}],"version":1}',
                   membership:
                     '{"businessUnitId":"business-unit-composition-1","roles":["buyer","approver"]}',
                 },

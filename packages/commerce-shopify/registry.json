@@ -27,7 +27,44 @@
                 "next-hydra/add-on/shopify-b2b",
                 "next-hydra/add-on/shopify-company-registration"
               ],
-              "items": ["commerce-shopify-b2c"]
+              "items": ["commerce-shopify-b2c"],
+              "legacy": true
+            }
+          ],
+          "recipeGroups": [
+            {
+              "id": "commerce.purchasing",
+              "title": "Who will buy from this storefront?",
+              "order": 10,
+              "min": 1,
+              "max": 1,
+              "choices": [
+                {
+                  "value": "b2c",
+                  "title": "B2C — consumers",
+                  "recipe": "commerce-shopify-b2c-purchasing"
+                },
+                {
+                  "value": "b2b",
+                  "title": "B2B — company buyers",
+                  "recipe": "commerce-shopify-b2b-purchasing"
+                }
+              ]
+            },
+            {
+              "id": "commerce.checkout",
+              "title": "How should customers check out?",
+              "order": 20,
+              "min": 1,
+              "max": 1,
+              "choices": [
+                {
+                  "value": "hosted",
+                  "title": "Shopify hosted checkout",
+                  "recipe": "commerce-shopify-hosted-checkout"
+                }
+              ],
+              "autoSelectSingle": true
             }
           ]
         },
@@ -744,7 +781,7 @@
       "name": "commerce-shopify-b2c",
       "type": "registry:item",
       "title": "Shopify guest B2C storefront",
-      "registryDependencies": ["commerce-b2c"],
+      "registryDependencies": ["commerce-shopify-b2c-purchasing"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/recipe/commerce-shopify-b2c",
@@ -808,7 +845,7 @@
       "type": "registry:item",
       "title": "Shopify Plus customer accounts",
       "registryDependencies": [
-        "commerce-b2c",
+        "commerce-shopify-b2c-purchasing",
         "commerce-shopify-customer-routes"
       ],
       "meta": {
@@ -819,116 +856,17 @@
             "requires": ["next-hydra/commerce/shopify"],
             "conflicts": ["next-hydra/add-on/shopify-b2b"]
           },
-          "packages": [
+          "conditionalDependencies": [
             {
-              "cwd": "apps/web",
-              "name": "@repo/commerce-b2c",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "packages/commerce-shopify",
-              "name": "@repo/commerce-b2c",
-              "specifier": "workspace:*",
-              "section": "dependencies"
+              "providers": ["commerce"],
+              "legacy": true,
+              "items": ["commerce-shopify-authenticated-b2c-web"]
             }
           ],
-          "typeScriptAliases": [
-            {
-              "cwd": "apps/web",
-              "alias": "@repo/commerce-shopify/checkout/bindings",
-              "sourcePath": "apps/web/lib/commerce-runtime.ts"
-            },
-            {
-              "cwd": "apps/web",
-              "alias": "@repo/commerce-shopify/customer-account/bindings",
-              "sourcePath": "apps/web/lib/commerce-runtime.ts"
-            },
-            {
-              "cwd": "apps/web",
-              "alias": "@repo/commerce-b2c/bindings",
-              "sourcePath": "apps/web/lib/commerce-runtime.ts"
-            }
-          ]
-        },
-        "composition": {
-          "templates": [
-            {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/app-runtime.template.ts",
-              "target": "apps/web/lib/app-runtime.ts",
-              "slots": {}
-            },
-            {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-runtime.template.ts",
-              "target": "apps/web/lib/commerce-runtime.ts",
-              "slots": {}
-            },
-            {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-request-input.template.ts",
-              "target": "apps/web/lib/commerce-request-input.ts",
-              "slots": {}
-            },
-            {
-              "source": "packages/commerce-shopify/registry/templates/commerce-config.template.ts",
-              "target": "apps/web/lib/commerce-config.ts",
-              "slots": {}
-            },
-            {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-account-links.template.ts",
-              "target": "apps/web/components/layout/commerce-account-links.ts",
-              "slots": {}
-            },
-            {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/checkout-page.template.tsx",
-              "target": "apps/web/app/[locale]/checkout/page.tsx",
-              "slots": {}
-            },
-            {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/account-page.template.tsx",
-              "target": "apps/web/app/[locale]/account/page.tsx",
-              "slots": {}
-            }
-          ]
-        },
-        "setup": {
-          "group": "commerce",
-          "title": "Commerce · Shopify",
-          "order": 30,
-          "steps": [
-            {
-              "id": "shopify.customer-accounts",
-              "title": "Connect authenticated customer checkout",
-              "order": 45,
-              "detail": "Requires Shopify Plus, the selected Clerk or WorkOS identity-provider connection, and a Headless Customer Account client. Register the callback and logout URLs printed by this command.",
-              "commands": [
-                "pnpm --filter cli cli commerce customer-accounts --client-id <client-id> --origin <https-storefront-origin> --output shopify-customer-accounts.env"
-              ]
-            }
-          ]
+          "legacyRecipeSelection": true
         }
       },
-      "files": [
-        {
-          "path": "customer-account/account-page.tsx",
-          "target": "~/packages/commerce-shopify/customer-account/account-page.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "customer-account/address-book.ts",
-          "target": "~/packages/commerce-shopify/customer-account/address-book.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "customer-account/profiles.ts",
-          "target": "~/packages/commerce-shopify/customer-account/profiles.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "customer-account/management.test.ts",
-          "target": "~/packages/commerce-shopify/customer-account/management.test.ts",
-          "type": "registry:file"
-        }
-      ],
+      "files": [],
       "description": "Authenticated B2C purchasing and hosted checkout through Shopify Customer Accounts, using the selected Auth Provider as the shop identity provider.",
       "docs": "Requires Shopify Plus and a Headless Customer Account API public client. The selected Auth Provider automatically supplies its Shopify identity-provider setup recipe. See packages/commerce-shopify/README.md for common setup and the selected Auth package guide for provider configuration."
     },
@@ -1027,9 +965,8 @@
       "type": "registry:item",
       "title": "Shopify company purchasing",
       "registryDependencies": [
-        "commerce-b2b",
-        "commerce-shopify-customer-routes",
-        "company-registration"
+        "commerce-shopify-b2b-purchasing",
+        "commerce-shopify-b2b-web"
       ],
       "meta": {
         "nextHydra": {
@@ -1039,176 +976,11 @@
             "requires": ["next-hydra/commerce/shopify"],
             "conflicts": ["next-hydra/add-on/shopify-customer-accounts"]
           },
-          "packages": [
-            {
-              "cwd": "apps/web",
-              "name": "@repo/commerce-b2b",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/web",
-              "name": "@repo/company-registration",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "packages/commerce-shopify",
-              "name": "@repo/company-registration",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "packages/commerce-shopify",
-              "name": "@repo/commerce-b2b",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            }
-          ],
-          "typeScriptAliases": [
-            {
-              "cwd": "apps/web",
-              "alias": "@repo/commerce-shopify/checkout/bindings",
-              "sourcePath": "apps/web/lib/commerce-runtime.ts"
-            },
-            {
-              "cwd": "apps/web",
-              "alias": "@repo/commerce-shopify/customer-account/bindings",
-              "sourcePath": "apps/web/lib/commerce-runtime.ts"
-            },
-            {
-              "cwd": "apps/web",
-              "alias": "@repo/commerce-b2b/bindings",
-              "sourcePath": "apps/web/lib/commerce-runtime.ts"
-            },
-            {
-              "cwd": "apps/web",
-              "alias": "@repo/commerce-b2b/invitation-bindings",
-              "sourcePath": "apps/web/lib/commerce-runtime.ts"
-            },
-            {
-              "cwd": "apps/web",
-              "alias": "@repo/company-registration/member-invitation-runtime",
-              "sourcePath": "apps/web/lib/app-runtime.ts"
-            }
-          ],
-          "conditionalDependencies": [
-            {
-              "providers": ["auth"],
-              "providerIds": ["next-hydra/auth/clerk"],
-              "items": ["auth-clerk-company-member-webhook"],
-              "excludeAddOns": [
-                "next-hydra/add-on/shopify-company-registration"
-              ]
-            },
-            {
-              "providers": ["auth"],
-              "providerIds": ["next-hydra/auth/workos"],
-              "items": ["auth-workos-company-member-webhook"],
-              "excludeAddOns": [
-                "next-hydra/add-on/shopify-company-registration"
-              ]
-            },
-            {
-              "providers": ["commerce"],
-              "excludeAddOns": [
-                "next-hydra/add-on/shopify-company-registration"
-              ],
-              "items": ["commerce-shopify-company-account-links"]
-            }
-          ]
-        },
-        "composition": {
-          "templates": [
-            {
-              "source": "packages/commerce-shopify/registry/templates/company/app-runtime.template.ts",
-              "target": "apps/web/lib/app-runtime.ts",
-              "slots": {}
-            },
-            {
-              "source": "packages/commerce-shopify/registry/templates/commerce-runtime.template.ts",
-              "target": "apps/web/lib/commerce-runtime.ts",
-              "slots": {}
-            },
-            {
-              "source": "packages/commerce-shopify/registry/templates/company/commerce-request-input.template.ts",
-              "target": "apps/web/lib/commerce-request-input.ts",
-              "slots": {}
-            },
-            {
-              "source": "packages/commerce-shopify/registry/templates/commerce-config.template.ts",
-              "target": "apps/web/lib/commerce-config.ts",
-              "slots": {}
-            },
-            {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/checkout-page.template.tsx",
-              "target": "apps/web/app/[locale]/checkout/page.tsx",
-              "slots": {}
-            },
-            {
-              "source": "packages/commerce-shopify/registry/templates/company/company-page.template.tsx",
-              "target": "apps/web/app/[locale]/company/page.tsx",
-              "slots": { "registration": "element" }
-            },
-            {
-              "source": "packages/commerce-shopify/registry/templates/company/account-page.template.tsx",
-              "target": "apps/web/app/[locale]/account/page.tsx",
-              "slots": {}
-            }
-          ],
-          "slotBindings": [
-            {
-              "target": "apps/web/app/[locale]/layout.tsx",
-              "slot": "businessUnit",
-              "module": "@repo/commerce-b2b/commerce-context/company-navigation",
-              "export": "CompanySwitcher"
-            },
-            {
-              "target": "apps/web/components/layout/commerce-provider.tsx",
-              "slot": "cartProvider",
-              "module": "@repo/commerce-b2b/commerce-context/company-navigation",
-              "export": "CompanyCommerceProvider"
-            },
-            {
-              "target": "apps/cli/src/program.ts",
-              "slot": "provisioningLayers",
-              "module": "@repo/commerce-provider/provisioning/b2b-profile",
-              "export": "b2bProvisioningProfileLayer",
-              "order": 30
-            }
-          ]
-        },
-        "setup": {
-          "group": "commerce",
-          "title": "Commerce · Shopify",
-          "order": 30,
-          "steps": [
-            {
-              "id": "shopify.b2b",
-              "title": "Prepare company purchasing",
-              "order": 46,
-              "detail": "Configure native Companies, authorized company locations, Customer Accounts and the selected identity-provider connection. Use the B2B provisioning profile for company memberships, pricing groups and Market/catalog assignments. Follow packages/commerce-shopify/README.md; buyer memberships do not require paid identity-provider Organizations."
-            }
-          ]
+          "deprecated": "For new applications, select commerce.purchasing and commerce.checkout through --recipe. Existing selections retain their assembly.",
+          "legacyRecipeSelection": true
         }
       },
-      "files": [
-        {
-          "path": "provisioning/b2b-profile.ts",
-          "target": "~/packages/commerce-shopify/provisioning/b2b-profile.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/business-units.ts",
-          "target": "~/packages/commerce-shopify/provisioning/business-units.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/business-units.test.ts",
-          "target": "~/packages/commerce-shopify/provisioning/business-units.test.ts",
-          "type": "registry:file"
-        }
-      ],
+      "files": [],
       "description": "Company buying contexts, shared B2B Market pricing and hosted checkout.",
       "docs": "Requires native Shopify Companies and Customer Accounts with the selected Auth Provider. Imports provision B2B Markets per company pricing group. Includes Buyer invitations for existing company locations. Configure the server-only Admin token, native role IDs and selected auth webhook described in the provider README."
     },
@@ -1230,7 +1002,8 @@
           "compatibility": {
             "requires": ["next-hydra/commerce/shopify"],
             "conflicts": ["next-hydra/add-on/shopify-customer-accounts"]
-          }
+          },
+          "legacyRecipeSelection": true
         },
         "composition": {
           "templates": [
@@ -1403,6 +1176,389 @@
         }
       ],
       "docs": "Installs package-owned HTTP handlers under the storefront origin at /api/commerce. Reuses the selected B2B or B2C purchasing composition. Native clients supply independently verified site and Shopify customer tokens; see the provider HTTP guide. Does not install custom checkout or a company-registration application."
+    },
+    {
+      "name": "commerce-shopify-b2c-purchasing",
+      "type": "registry:item",
+      "title": "Shopify B2C purchasing",
+      "registryDependencies": ["commerce-b2c"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/shopify/purchasing/b2c",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": ["next-hydra/commerce/shopify"],
+            "conflicts": ["next-hydra/commerce/shopify/purchasing/b2b"]
+          }
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-shopify-authenticated-b2c-web",
+      "type": "registry:item",
+      "title": "Shopify authenticated B2C storefront wiring",
+      "registryDependencies": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/shopify/b2c/authenticated-web",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "name": "@repo/commerce-b2c",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "packages/commerce-shopify",
+              "name": "@repo/commerce-b2c",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-shopify/checkout/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-shopify/customer-account/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-b2c/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            }
+          ],
+          "compatibility": {
+            "requires": [
+              "next-hydra/commerce/shopify",
+              "next-hydra/commerce/shopify/purchasing/b2c"
+            ]
+          }
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/app-runtime.template.ts",
+              "target": "apps/web/lib/app-runtime.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-runtime.template.ts",
+              "target": "apps/web/lib/commerce-runtime.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-request-input.template.ts",
+              "target": "apps/web/lib/commerce-request-input.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/commerce-config.template.ts",
+              "target": "apps/web/lib/commerce-config.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-account-links.template.ts",
+              "target": "apps/web/components/layout/commerce-account-links.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/checkout-page.template.tsx",
+              "target": "apps/web/app/[locale]/checkout/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/account-page.template.tsx",
+              "target": "apps/web/app/[locale]/account/page.tsx",
+              "slots": {}
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · Shopify",
+          "order": 30,
+          "steps": [
+            {
+              "id": "shopify.customer-accounts",
+              "title": "Connect authenticated customer checkout",
+              "order": 45,
+              "detail": "Requires Shopify Plus, the selected Clerk or WorkOS identity-provider connection, and a Headless Customer Account client. Register the callback and logout URLs printed by this command.",
+              "commands": [
+                "pnpm --filter cli cli commerce customer-accounts --client-id <client-id> --origin <https-storefront-origin> --output shopify-customer-accounts.env"
+              ]
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "customer-account/account-page.tsx",
+          "target": "~/packages/commerce-shopify/customer-account/account-page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/address-book.ts",
+          "target": "~/packages/commerce-shopify/customer-account/address-book.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/profiles.ts",
+          "target": "~/packages/commerce-shopify/customer-account/profiles.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/management.test.ts",
+          "target": "~/packages/commerce-shopify/customer-account/management.test.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-shopify-b2b-purchasing",
+      "type": "registry:item",
+      "title": "Shopify B2B purchasing",
+      "registryDependencies": [
+        "commerce-b2b",
+        "commerce-shopify-customer-routes",
+        "company-registration"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/shopify/purchasing/b2b",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": ["next-hydra/commerce/shopify"],
+            "conflicts": ["next-hydra/commerce/shopify/purchasing/b2c"]
+          },
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-company-member-webhook"],
+              "excludeAddOns": [
+                "next-hydra/add-on/shopify-company-registration"
+              ]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-company-member-webhook"],
+              "excludeAddOns": [
+                "next-hydra/add-on/shopify-company-registration"
+              ]
+            },
+            {
+              "providers": ["commerce"],
+              "excludeAddOns": [
+                "next-hydra/add-on/shopify-company-registration"
+              ],
+              "items": ["commerce-shopify-company-account-links"]
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "provisioning/b2b-profile.ts",
+          "target": "~/packages/commerce-shopify/provisioning/b2b-profile.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/business-units.ts",
+          "target": "~/packages/commerce-shopify/provisioning/business-units.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/business-units.test.ts",
+          "target": "~/packages/commerce-shopify/provisioning/business-units.test.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-shopify-b2b-web",
+      "type": "registry:item",
+      "title": "Shopify company storefront wiring",
+      "registryDependencies": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/shopify/b2b/web",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/web",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "packages/commerce-shopify",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "packages/commerce-shopify",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-shopify/checkout/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-shopify/customer-account/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-b2b/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-b2b/invitation-bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/company-registration/member-invitation-runtime",
+              "sourcePath": "apps/web/lib/app-runtime.ts"
+            }
+          ],
+          "compatibility": {
+            "requires": [
+              "next-hydra/commerce/shopify",
+              "next-hydra/commerce/shopify/purchasing/b2b"
+            ]
+          }
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/company/app-runtime.template.ts",
+              "target": "apps/web/lib/app-runtime.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/commerce-runtime.template.ts",
+              "target": "apps/web/lib/commerce-runtime.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/company/commerce-request-input.template.ts",
+              "target": "apps/web/lib/commerce-request-input.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/commerce-config.template.ts",
+              "target": "apps/web/lib/commerce-config.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/checkout-page.template.tsx",
+              "target": "apps/web/app/[locale]/checkout/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/company/company-page.template.tsx",
+              "target": "apps/web/app/[locale]/company/page.tsx",
+              "slots": { "registration": "element" }
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/company/account-page.template.tsx",
+              "target": "apps/web/app/[locale]/account/page.tsx",
+              "slots": {}
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/layout.tsx",
+              "slot": "businessUnit",
+              "module": "@repo/commerce-b2b/commerce-context/company-navigation",
+              "export": "CompanySwitcher"
+            },
+            {
+              "target": "apps/web/components/layout/commerce-provider.tsx",
+              "slot": "cartProvider",
+              "module": "@repo/commerce-b2b/commerce-context/company-navigation",
+              "export": "CompanyCommerceProvider"
+            },
+            {
+              "target": "apps/cli/src/program.ts",
+              "slot": "provisioningLayers",
+              "module": "@repo/commerce-provider/provisioning/b2b-profile",
+              "export": "b2bProvisioningProfileLayer",
+              "order": 30
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · Shopify",
+          "order": 30,
+          "steps": [
+            {
+              "id": "shopify.b2b",
+              "title": "Prepare company purchasing",
+              "order": 46,
+              "detail": "Configure native Companies, authorized company locations, Customer Accounts and the selected identity-provider connection. Use the B2B provisioning profile for company memberships, pricing groups and Market/catalog assignments. Follow packages/commerce-shopify/README.md; buyer memberships do not require paid identity-provider Organizations."
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-shopify-hosted-checkout",
+      "type": "registry:item",
+      "title": "Shopify hosted checkout",
+      "registryDependencies": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/shopify/hosted-checkout",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/commerce/shopify"] },
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2c"],
+              "excludeAddOns": ["next-hydra/add-on/shopify-customer-accounts"],
+              "items": ["commerce-shopify-b2c"]
+            },
+            {
+              "providers": ["commerce"],
+              "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2c"],
+              "addOnIds": ["next-hydra/add-on/shopify-customer-accounts"],
+              "items": ["commerce-shopify-authenticated-b2c-web"]
+            },
+            {
+              "providers": ["commerce"],
+              "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2b"],
+              "items": ["commerce-shopify-b2b-web"]
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }

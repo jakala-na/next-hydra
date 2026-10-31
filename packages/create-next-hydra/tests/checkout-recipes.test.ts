@@ -230,15 +230,18 @@ for (const auth of ["clerk", "workos"]) {
           addOns: ["commerce-shopify-customer-accounts"],
           providers: { auth, cms: "contentstack", commerce: "shopify" },
         });
-        const recipe = selected.selectedItems.find(
-          (item) => item.name === "commerce-shopify-customer-accounts"
+        const definitions = yield* Effect.all(
+          selected.selectedItems.map((item) =>
+            Schema.decodeUnknownEffect(TemplateDefinition)(
+              item.meta?.composition ?? {}
+            )
+          )
         );
-        const definition = yield* Schema.decodeUnknownEffect(
-          TemplateDefinition
-        )(recipe?.meta?.composition ?? {});
-        const route = definition.templates?.find(
-          ({ target }) => target === "apps/web/app/[locale]/account/page.tsx"
-        );
+        const route = definitions
+          .flatMap((definition) => definition.templates ?? [])
+          .find(
+            ({ target }) => target === "apps/web/app/[locale]/account/page.tsx"
+          );
         if (!route) {
           return yield* Effect.die(
             "Authenticated Shopify must install its account route"
@@ -254,7 +257,11 @@ for (const auth of ["clerk", "workos"]) {
           "@repo/commerce-provider/customer-account/account-page"
         );
         expect(rendered).not.toContain("commerce-b2b");
-        expect(recipe?.files?.map(({ target }) => target)).toEqual(
+        expect(
+          selected.selectedItems
+            .flatMap((item) => item.files ?? [])
+            .map(({ target }) => target)
+        ).toEqual(
           expect.arrayContaining([
             "~/packages/commerce-shopify/customer-account/address-book.ts",
             "~/packages/commerce-shopify/customer-account/profiles.ts",
@@ -355,21 +362,21 @@ for (const auth of ["workos", "clerk"]) {
           (item.files ?? []).map((file) => file.target)
         );
         expect({
+          apiApp: targets.some((target) => target?.startsWith("~/apps/api/")),
           companyPage: targets.includes(
             "~/apps/web/app/[locale]/account/company/page.tsx"
-          ),
-          apiApp: targets.some((target) => target?.startsWith("~/apps/api/")),
-          personalRegistration: targets.some((target) =>
-            target?.includes("register/personal/page")
           ),
           otherAuthGuide: targets.some((target) =>
             target?.endsWith("/docs/shopify-customer-accounts.md")
           ),
+          personalRegistration: targets.some((target) =>
+            target?.includes("register/personal/page")
+          ),
         }).toEqual({
-          companyPage: false,
           apiApp: false,
-          personalRegistration: false,
+          companyPage: false,
           otherAuthGuide: false,
+          personalRegistration: false,
         });
       })
   );

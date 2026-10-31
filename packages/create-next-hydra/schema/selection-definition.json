@@ -334,6 +334,9 @@
                 "minLength": 1
               },
               "uniqueItems": true
+            },
+            "recipes": {
+              "$ref": "#/$defs/recipeSelections"
             }
           }
         },
@@ -372,9 +375,47 @@
                   "type": "string",
                   "minLength": 1
                 }
+              },
+              "recipeIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true,
+                "description": "Require every explicitly selected recipe ID."
+              },
+              "addOnIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true,
+                "description": "Require every selected Add-on ID."
+              },
+              "legacy": {
+                "type": "boolean",
+                "description": "Apply this default only when explicit recipe groups are omitted."
               }
             }
           }
+        },
+        "recipeGroups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/recipeGroup"
+          },
+          "description": "Required or optional groups of package-owned composition recipes, with one or multiple compatible choices."
+        },
+        "deprecated": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Migration guidance for a legacy selection. Legacy items remain addressable but are omitted from interactive Add-on menus."
+        },
+        "legacyRecipeSelection": {
+          "type": "boolean",
+          "description": "An explicitly requested legacy assembly Add-on preserves the pre-group CLI behavior when no --recipe flags were supplied. Explicit group selections always take precedence and are validated."
         }
       },
       "allOf": [
@@ -508,6 +549,78 @@
         "optional": {
           "type": "boolean",
           "description": "Optional setup groups render after required groups, with a yellow Optional label."
+        }
+      }
+    },
+    "recipeSelections": {
+      "type": "object",
+      "propertyNames": {
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uniqueItems": true
+      },
+      "description": "Explicit recipe choices keyed by an active recipe group ID. Omission preserves a legacy selection; an empty object opts into required group validation."
+    },
+    "recipeGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "order", "min", "max", "choices"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "order": {
+          "type": "integer"
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "title", "recipe"],
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "recipe": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "autoSelectSingle": {
+          "type": "boolean",
+          "description": "Resolve and disclose the sole supported choice automatically."
         }
       }
     }

@@ -5,5 +5,9 @@
     "commerce": "shopify",
     "search": "algolia"
   },
-  "addOns": ["commerce-shopify-customer-accounts", "commerce-shopify-api"]
+  "addOns": ["commerce-shopify-customer-accounts", "commerce-shopify-api"],
+  "recipes": {
+    "commerce.purchasing": ["b2c"],
+    "commerce.checkout": ["hosted"]
+  }
 }

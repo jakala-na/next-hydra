@@ -4,5 +4,9 @@
     "auth": "workos",
     "commerce": "commercetools"
   },
-  "addOns": ["commerce-commercetools-checkout"]
+  "addOns": [],
+  "recipes": {
+    "commerce.purchasing": ["b2c"],
+    "commerce.checkout": ["hosted"]
+  }
 }

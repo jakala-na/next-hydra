@@ -8,5 +8,9 @@
     "app-web-navigation-search",
     "commerce-shopify-company-registration",
     "commerce-shopify-api"
-  ]
+  ],
+  "recipes": {
+    "commerce.purchasing": ["b2b"],
+    "commerce.checkout": ["hosted"]
+  }
 }

@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
-import { Effect, FileSystem, Layer } from "effect";
+import { Effect, FileSystem, Layer, Schema } from "effect";
 import { Command } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { TestConsole } from "effect/testing";
@@ -184,3 +184,170 @@ it.live("initializes application Git without committing when requested", () =>
     Effect.provide(liveWorkspace.pipe(Layer.provideMerge(NodeServices.layer)))
   )
 );
+
+for (const scenario of [
+  {
+    name: "explicit registry-owned recipe flags",
+    flags: ["--recipe", "experience=consumer"],
+    fails: false,
+  },
+  {
+    name: "an explicitly requested legacy assembly",
+    flags: ["--add-on", "legacy-consumer"],
+    fails: false,
+  },
+  { name: "missing required recipe choices", flags: [], fails: true },
+  {
+    name: "a legacy alias with an invalid explicit choice",
+    flags: ["--add-on", "legacy-consumer", "--recipe", "experience=missing"],
+    fails: true,
+  },
+]) {
+  it.live(`handles ${scenario.name} before publication`, () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const { source, destination } = yield* fixture("application");
+      const { applyEdits, modify } = yield* Effect.promise(
+        async () => await import("jsonc-parser")
+      );
+      const catalog = yield* fs.readFileString(`${source}/registry.json`);
+      const parsed = yield* Schema.decodeEffect(
+        Schema.fromJsonString(
+          Schema.Struct({
+            items: Schema.Array(Schema.Struct({ name: Schema.String })),
+          })
+        )
+      )(catalog);
+      const appIndex = parsed.items.findIndex(
+        (item) => item.name === "app-web"
+      );
+      const withGroup = applyEdits(
+        catalog,
+        modify(
+          catalog,
+          ["items", appIndex, "meta", "nextHydra", "recipeGroups"],
+          [
+            {
+              choices: [
+                {
+                  value: "consumer",
+                  title: "Consumer",
+                  recipe: "consumer-choice",
+                },
+              ],
+              id: "experience",
+              max: 1,
+              min: 1,
+              order: 1,
+              title: "Choose an experience",
+            },
+          ],
+          {}
+        )
+      );
+      const updated = applyEdits(
+        withGroup,
+        modify(
+          withGroup,
+          ["items", -1],
+          {
+            files: [
+              {
+                path: "experience.ts",
+                target: "~/apps/web/experience.ts",
+                type: "registry:file",
+              },
+            ],
+            meta: { nextHydra: { id: "example/consumer", kind: "recipe" } },
+            name: "consumer-choice",
+            type: "registry:item",
+          },
+          {}
+        )
+      );
+      yield* fs.writeFileString(
+        `${source}/registry.json`,
+        applyEdits(
+          updated,
+          modify(
+            updated,
+            ["items", -1],
+            {
+              name: "legacy-consumer",
+              type: "registry:item",
+              registryDependencies: ["consumer-choice"],
+              meta: {
+                nextHydra: {
+                  id: "example/legacy-consumer",
+                  kind: "add-on",
+                  legacyRecipeSelection: true,
+                  deprecated: "Use the experience recipe group.",
+                },
+              },
+            },
+            {}
+          )
+        )
+      );
+      yield* fs.writeFileString(
+        `${source}/experience.ts`,
+        'export const experience = "consumer";\n'
+      );
+      for (const args of [
+        ["add", "."],
+        [
+          "-c",
+          "user.name=Example",
+          "-c",
+          "user.email=example@localhost",
+          "-c",
+          "commit.gpgsign=false",
+          "-c",
+          "core.hooksPath=/dev/null",
+          "commit",
+          "-qm",
+          "Authored recipes",
+        ],
+      ]) {
+        const code = yield* processes.exitCode(
+          ChildProcess.make("git", args, { cwd: source })
+        );
+        if (code !== 0) {
+          return yield* Effect.die("Cannot commit authored source");
+        }
+      }
+      const run = Command.runWith(command(source), { version: "0.3.0" })([
+        destination,
+        "--yes",
+        "--skip-git",
+        "--repo-url",
+        ".",
+        "--without",
+        "cms",
+        "--without",
+        "auth",
+        "--without",
+        "commerce",
+        "--without",
+        "search",
+        ...scenario.flags,
+      ]);
+      if (scenario.fails) {
+        const error = yield* run.pipe(Effect.flip);
+        expect(error._tag).toBe("InvalidComposition");
+        expect(yield* fs.exists(destination)).toBeFalsy();
+        return;
+      }
+      yield* run;
+      expect(
+        yield* fs.readFileString(`${destination}/apps/web/experience.ts`)
+      ).toBe('export const experience = "consumer";\n');
+    }).pipe(
+      Effect.provide([
+        liveWorkspace.pipe(Layer.provideMerge(platform)),
+        TestConsole.layer,
+      ])
+    )
+  );
+}

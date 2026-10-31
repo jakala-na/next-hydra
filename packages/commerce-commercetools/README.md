@@ -172,3 +172,11 @@ The existing custom checkout assembly retains its separate API application and i
 Every request supplies `X-Context-Locale`; Store and currency derive from its configured default mapping. Authenticated requests use the selected Auth Provider's bearer token, plus `X-Context-Purchasing-Context: personal` for B2C or `company` with `X-Context-Business-Unit-Id` for B2B. Company access is verified through the composed buying context. An invalid bearer never falls back to guest purchasing.
 
 Guests retain the returned HTTP-only `cart` cookie in a cookie jar. Authenticated cart selection uses verified Customer or Business Unit ownership and ignores guest cart credentials. Cart, catalog and checkout operate on the same current cart. Catalog reads do not create carts. An uncertain write returns `CartWriteOutcomeUnknown`; retain the cookie and refresh before deciding whether to repeat a mutation. Each host’s OpenAPI document includes its installed routes and path prefix.
+
+## Explicit purchasing and checkout recipes
+
+New compositions use `recipes: { "commerce.purchasing": ["b2c"], "commerce.checkout": ["custom"] }` in their workspace definition, or repeat `--recipe commerce.purchasing=b2c --recipe commerce.checkout=custom` during creation. Choose exactly one purchasing context. B2C supports custom or hosted checkout; B2B currently supports custom checkout only. Hosted and custom checkout are exclusive.
+
+The `storefront-commercetools-b2c` and `storefront-commercetools-b2b` named workspaces exercise custom checkout without company registration, Admin or optional HTTP APIs. The `storefront-commercetools-checkout` workspace exercises hosted B2C. Add company registration/approval or HTTP APIs explicitly when required.
+
+The replacement Add-on examples above remain legacy-compatible. Definitions that omit `recipes` retain their existing assembly, including blended storefronts. Explicit legacy Add-on CLI flags also retain their previous behavior when no `--recipe` flags are supplied, and print migration guidance. New interactive menus use the required recipe groups.

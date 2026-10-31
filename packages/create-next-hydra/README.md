@@ -278,3 +278,37 @@ Set `optional: true` on a group or individual step to label it **Optional** and 
 An optional recipe contributing to a required group keeps its own steps optional. A merged group is optional only when all contributing groups are optional. This is presentation metadata: it does not change environment validation, enable/disable a runtime integration, or execute optional work.
 
 The web baseline includes package-owned setup guidance from `packages/analytics/registry.json` and `packages/observability/registry.json`. PostHog setup remains required by the existing analytics configuration. Sentry setup is optional.
+
+## Required recipe choices
+
+Provider registries declare `recipeGroups`; the selected registry revision supplies the menus and constraints. New Commerce applications choose exactly one buying context and one supported checkout implementation:
+
+| Provider      | Buying context | Checkout         |
+| ------------- | -------------- | ---------------- |
+| Shopify       | B2C or B2B     | Hosted           |
+| commercetools | B2C            | Custom or hosted |
+| commercetools | B2B            | Custom           |
+
+Use the interactive Effect Select prompts, or supply explicit values:
+
+```sh
+create-next-hydra shop \
+  --cms contentstack --auth clerk --commerce commercetools --without search \
+  --recipe commerce.purchasing=b2c \
+  --recipe commerce.checkout=hosted
+```
+
+`--recipe` is repeatable. Missing required choices fail in noninteractive mode; `--yes` does not choose a buying context. A sole supported checkout is selected and reported automatically. Optional capabilities use Effect MultiSelect checkboxes; API exposure and company registration/approval remain optional. Registration/approval installs its API and Admin applications explicitly.
+
+Named definitions and presets use the same `recipes` map:
+
+```json
+"recipes": {
+  "commerce.purchasing": ["b2c"],
+  "commerce.checkout": ["hosted"]
+}
+```
+
+A group declares `min`, `max`, ordered choices and optional `autoSelectSingle`. One choice uses Select; compatible multiple choices use MultiSelect with the declared limits. Current B2C/B2B integrations have competing application targets and therefore require a single context. CMS-only compositions have no Commerce groups.
+
+Omitting `recipes` preserves legacy expansion, including the existing combined commercetools assembly, with migration guidance. An empty `recipes` object enables required-group validation. Existing replacement Add-on references remain supported and are hidden from new optional-capability menus. Do not silently migrate a blended definition to a single context. See [ADR-0012](../../docs/adr/0012-select-required-recipe-choice-groups.md).

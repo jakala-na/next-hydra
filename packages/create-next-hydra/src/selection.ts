@@ -1,4 +1,6 @@
-import { Effect, Schema } from "effect";
+import { isDeepStrictEqual } from "node:util";
+
+import { Array as EffectArray, Effect, Order, Result, Schema } from "effect";
 import type { RegistryItem } from "shadcn/schema";
 
 import { IncompatibleSelection, InvalidComposition } from "./errors.ts";
@@ -9,6 +11,7 @@ import type {
   PackageRequirement,
   PackageRequirementTarget,
 } from "./packages.ts";
+import { RecipeGroup, recipeValues } from "./recipe-groups.ts";
 import type { RegistryCatalog } from "./shadcn.ts";
 import type {
   TypeScriptAlias,
@@ -35,13 +38,14 @@ const officialReferences = {
   algolia: "next-hydra/search/algolia",
   clerk: "next-hydra/auth/clerk",
   commercetools: "next-hydra/commerce/commercetools",
-  shopify: "next-hydra/commerce/shopify",
   contentstack: "next-hydra/cms/contentstack",
   drupal: "next-hydra/cms/drupal",
+  shopify: "next-hydra/commerce/shopify",
   standard: "next-hydra/preset/standard",
   workos: "next-hydra/auth/workos",
 } as const;
 const Metadata = Schema.Struct({
+  legacyRecipeSelection: Schema.optionalKey(Schema.Boolean),
   assets: Schema.optionalKey(
     Schema.Array(
       Schema.Struct({
@@ -67,11 +71,15 @@ const Metadata = Schema.Struct({
       Schema.Struct({
         providerIds: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
         excludeAddOns: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+        recipeIds: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+        addOnIds: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+        legacy: Schema.optionalKey(Schema.Boolean),
         items: Schema.NonEmptyArray(Schema.NonEmptyString),
         providers: Schema.NonEmptyArray(ProviderSlot),
       })
     )
   ),
+  deprecated: Schema.optionalKey(Schema.NonEmptyString),
   id: Schema.NonEmptyString,
   kind: Schema.Literals(["provider", "package", "recipe", "add-on", "preset"]),
   packages: Schema.optionalKey(
@@ -109,10 +117,12 @@ const Metadata = Schema.Struct({
       search: Schema.optionalKey(SlotRequirement),
     })
   ),
+  recipeGroups: Schema.optionalKey(Schema.Array(RecipeGroup)),
   selections: Schema.optionalKey(
     Schema.Struct({
       addOns: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
       providers: Schema.optionalKey(Selection.fields.providers),
+      recipes: Selection.fields.recipes,
     })
   ),
   slot: Schema.optionalKey(ProviderSlot),
@@ -452,12 +462,47 @@ export const resolveSelection = Effect.fn("Composition.resolveSelection")(
         message: `${decoded.preset} is not a preset`,
       });
     }
-    return {
+    const presetRecipes = metadata.selections.recipes;
+    const requestedRecipes = decoded.recipes;
+    for (const [id, values] of [
+      ...Object.entries(presetRecipes ?? {}),
+      ...Object.entries(requestedRecipes ?? {}),
+    ]) {
+      if (new Set(values).size !== values.length) {
+        return yield* new InvalidComposition({
+          message: `Repeated recipe choices in ${id}.`,
+        });
+      }
+    }
+    const recipes =
+      presetRecipes === undefined && requestedRecipes === undefined
+        ? undefined
+        : Object.fromEntries(
+            [
+              ...new Set([
+                ...Object.keys(presetRecipes ?? {}),
+                ...Object.keys(requestedRecipes ?? {}),
+              ]),
+            ].map((id) => [
+              id,
+              [
+                ...new Set([
+                  ...(recipeValues(presetRecipes, id) ?? []),
+                  ...(recipeValues(requestedRecipes, id) ?? []),
+                ]),
+              ],
+            ])
+          );
+    let result: Selection = {
       addOns: [
         ...new Set([...(metadata.selections.addOns ?? []), ...decoded.addOns]),
       ],
       providers: metadata.selections.providers ?? {},
     };
+    if (recipes !== undefined) {
+      result = { ...result, recipes };
+    }
+    return result;
   }
 );
 
@@ -465,9 +510,13 @@ export const selectedConditionalDependencies = (
   metadata: typeof Metadata.Type | undefined,
   selection: Selection,
   selectedAddOnIds: ReadonlySet<string> = new Set(selection.addOns),
-  selectedProviderIds: ReadonlySet<string> = new Set()
+  selectedProviderIds: ReadonlySet<string> = new Set(),
+  selectedRecipeIds: ReadonlySet<string> = new Set()
 ) =>
   (metadata?.conditionalDependencies ?? []).flatMap((dependency) =>
+    (dependency.legacy !== true || selection.recipes === undefined) &&
+    (dependency.recipeIds ?? []).every((id) => selectedRecipeIds.has(id)) &&
+    (dependency.addOnIds ?? []).every((id) => selectedAddOnIds.has(id)) &&
     dependency.providers.every(
       (slot) => selection.providers[slot] !== undefined
     ) &&
@@ -477,11 +526,148 @@ export const selectedConditionalDependencies = (
       : []
   );
 
-export const selectRegistryItems = Effect.fn("Composition.selectRegistryItems")(
+/** Read groups from the selected roots and their package/recipe dependencies. */
+export const selectedRecipeGroups = Effect.fn(
+  "Composition.selectedRecipeGroups"
+)(function* (
+  index: Effect.Success<ReturnType<typeof registryIndex>>,
+  selection: Selection
+) {
+  const groups = new Map<string, RecipeGroup>();
+  const seen = new Set<string>();
+  const roots = [
+    "app-web",
+    ...Object.values(selection.providers),
+    ...selection.addOns,
+  ];
+  const ids = (references: readonly string[]) =>
+    new Set(
+      references.map(
+        (reference) =>
+          index.metadataByName.get(index.references.get(reference) ?? "")?.id ??
+          reference
+      )
+    );
+  const addOns = ids(selection.addOns);
+  const providers = ids(Object.values(selection.providers));
+  let previousCount = -1;
+  while (previousCount !== seen.size) {
+    previousCount = seen.size;
+    const pending = [...roots];
+    const pass = new Set<string>();
+    while (pending.length > 0) {
+      const reference = pending.pop();
+      const name =
+        reference === undefined ? undefined : index.references.get(reference);
+      if (name === undefined || pass.has(name)) {
+        continue;
+      }
+      pass.add(name);
+      seen.add(name);
+      for (const group of index.metadataByName.get(name)?.recipeGroups ?? []) {
+        const previous = groups.get(group.id);
+        if (previous && !isDeepStrictEqual(previous, group)) {
+          return yield* new InvalidComposition({
+            message: `Conflicting recipe group declarations: ${group.id}`,
+          });
+        }
+        if (
+          group.min > group.max ||
+          group.min > group.choices.length ||
+          new Set(group.choices.map((choice) => choice.value)).size !==
+            group.choices.length
+        ) {
+          return yield* new InvalidComposition({
+            message: `Invalid recipe group: ${group.id}`,
+          });
+        }
+        groups.set(group.id, group);
+        pending.push(
+          ...group.choices
+            .filter((choice) =>
+              recipeValues(selection.recipes, group.id)?.includes(choice.value)
+            )
+            .map((choice) => choice.recipe)
+        );
+      }
+      pending.push(...(index.items.get(name)?.registryDependencies ?? []));
+      const recipes = [...groups.values()].flatMap((group) =>
+        group.choices
+          .filter((choice) =>
+            recipeValues(selection.recipes, group.id)?.includes(choice.value)
+          )
+          .map((choice) => choice.recipe)
+      );
+      pending.push(
+        ...selectedConditionalDependencies(
+          index.metadataByName.get(name),
+          selection,
+          addOns,
+          providers,
+          ids(recipes)
+        )
+      );
+    }
+  }
+  return EffectArray.sort(
+    groups.values(),
+    Order.combine(
+      Order.mapInput(Order.Number, (group: RecipeGroup) => group.order),
+      Order.mapInput(Order.String, (group: RecipeGroup) => group.id)
+    )
+  );
+});
+
+export const recipeReferences = Effect.fn("Composition.recipeReferences")(
+  function* (
+    groups: readonly RecipeGroup[],
+    selection: Selection,
+    incomplete = false
+  ) {
+    if (selection.recipes === undefined) {
+      return [];
+    }
+    for (const id of Object.keys(selection.recipes)) {
+      if (!groups.some((group) => group.id === id)) {
+        return yield* new InvalidComposition({
+          message: `Unknown recipe group: ${id}`,
+        });
+      }
+    }
+    const references: string[] = [];
+    for (const group of groups) {
+      const values = recipeValues(selection.recipes, group.id) ?? [];
+      if (
+        (incomplete === false && values.length < group.min) ||
+        values.length > group.max ||
+        new Set(values).size !== values.length
+      ) {
+        return yield* new InvalidComposition({
+          message: `${group.title}: select ${group.min === group.max ? `exactly ${group.min}` : `${group.min} to ${group.max}`} recipe(s) for ${group.id}. Available: ${group.choices.map((choice) => choice.value).join(", ")}`,
+        });
+      }
+      for (const value of values) {
+        const choice = group.choices.find(
+          (candidate) => candidate.value === value
+        );
+        if (!choice) {
+          return yield* new InvalidComposition({
+            message: `Unknown recipe choice ${group.id}=${value}. Available: ${group.choices.map((candidate) => candidate.value).join(", ")}`,
+          });
+        }
+        references.push(choice.recipe);
+      }
+    }
+    return references;
+  }
+);
+
+const expandRegistryItems = Effect.fn("Composition.selectRegistryItems")(
   function* (
     registry: RegistryCatalog,
     request: SelectionRequest,
-    acquiredReferences: ReadonlyMap<string, string> = new Map()
+    acquiredReferences: ReadonlyMap<string, string> = new Map(),
+    incomplete = false
   ) {
     const { items, metadataByName, references } = yield* registryIndex(
       registry,
@@ -491,6 +677,25 @@ export const selectRegistryItems = Effect.fn("Composition.selectRegistryItems")(
       { items, metadataByName, references },
       request
     );
+    const groups = yield* selectedRecipeGroups(
+      { items, metadataByName, references },
+      selection
+    );
+    const recipes = yield* recipeReferences(groups, selection, incomplete);
+    const selectedRecipeIds = new Set(
+      recipes.map(
+        (reference) =>
+          metadataByName.get(references.get(reference) ?? "")?.id ?? reference
+      )
+    );
+    for (const reference of recipes) {
+      const kind = metadataByName.get(references.get(reference) ?? "")?.kind;
+      if (kind !== "recipe" && kind !== "package") {
+        return yield* new InvalidComposition({
+          message: `${reference} is not a composition recipe or package`,
+        });
+      }
+    }
     const selectedAddOnIds = new Set(
       selection.addOns.map(
         (reference) =>
@@ -533,6 +738,7 @@ export const selectRegistryItems = Effect.fn("Composition.selectRegistryItems")(
       "app-web",
       ...Object.values(selection.providers),
       ...selection.addOns,
+      ...recipes,
     ];
     const selected = new Set<string>();
     const selectedItems: RegistryItem[] = [];
@@ -569,7 +775,8 @@ export const selectRegistryItems = Effect.fn("Composition.selectRegistryItems")(
         metadata,
         selection,
         selectedAddOnIds,
-        selectedProviderIds
+        selectedProviderIds,
+        selectedRecipeIds
       )) {
         const target = metadataByName.get(
           references.get(recipeReference) ?? ""
@@ -583,6 +790,26 @@ export const selectRegistryItems = Effect.fn("Composition.selectRegistryItems")(
       }
     }
 
+    if (selection.recipes !== undefined) {
+      for (const group of groups) {
+        if (
+          incomplete === true &&
+          recipeValues(selection.recipes, group.id) === undefined
+        ) {
+          continue;
+        }
+        const extra = group.choices.filter(
+          (choice) =>
+            selected.has(references.get(choice.recipe) ?? "") &&
+            !recipeValues(selection.recipes, group.id)?.includes(choice.value)
+        );
+        if (extra.length > 0) {
+          return yield* new InvalidComposition({
+            message: `${group.title}: the selected recipes also install ${extra.map((choice) => choice.title).join(", ")}. Choose a compatible ${group.id} selection.`,
+          });
+        }
+      }
+    }
     yield* validateCompatibility(metadataByName, selectedItems);
     const bindings = yield* resolvePackageBindings(
       metadataByName,
@@ -594,8 +821,58 @@ export const selectRegistryItems = Effect.fn("Composition.selectRegistryItems")(
     return {
       ...bindings,
       ...assets,
+      legacyRecipeSelection:
+        selection.recipes === undefined && groups.length > 0,
+      recipeGroups: groups,
       references,
       selectedItems,
     };
+  }
+);
+
+/** Validate a complete selection before any workspace files are materialized. */
+export const selectRegistryItems = (
+  registry: RegistryCatalog,
+  request: SelectionRequest,
+  references: ReadonlyMap<string, string> = new Map()
+) => expandRegistryItems(registry, request, references);
+
+/** Evaluate prompt choices with the same graph rules as full composition. */
+export const recipeChoiceGroups = Effect.fn("Composition.recipeChoiceGroups")(
+  function* (
+    registry: RegistryCatalog,
+    request: SelectionRequest,
+    references: ReadonlyMap<string, string> = new Map()
+  ) {
+    const index = yield* registryIndex(registry, references);
+    const selection = yield* resolveSelection(index, request);
+    const groups = yield* selectedRecipeGroups(index, selection);
+    yield* recipeReferences(groups, selection, true);
+    return yield* Effect.all(
+      groups.map((group) =>
+        Effect.gen(function* () {
+          const choices = yield* Effect.all(
+            group.choices.map((choice) =>
+              Effect.gen(function* () {
+                const candidate = {
+                  ...selection,
+                  recipes: { ...selection.recipes, [group.id]: [choice.value] },
+                };
+                const outcome = yield* expandRegistryItems(
+                  registry,
+                  candidate,
+                  references,
+                  true
+                ).pipe(Effect.result);
+                return Result.isSuccess(outcome)
+                  ? { ...choice, disabledReason: undefined }
+                  : { ...choice, disabledReason: outcome.failure.message };
+              })
+            )
+          );
+          return { ...group, choices };
+        })
+      )
+    );
   }
 );
