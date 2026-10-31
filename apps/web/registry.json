@@ -360,12 +360,13 @@
       "name": "app-web-navigation-search",
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "type": "registry:item",
-      "title": "Navigation search",
-      "description": "Search the CMS navigation in desktop and mobile headers without requiring Commerce.",
+      "title": "CMS navigation filter (legacy)",
+      "description": "Filter CMS navigation links locally; retained for existing explicit selections.",
       "meta": {
         "nextHydra": {
           "id": "next-hydra/add-on/navigation-search",
           "kind": "add-on",
+          "deprecated": "Selecting a Search provider installs desktop and mobile header search automatically. This legacy Add-on only filters CMS navigation links.",
           "packages": [
             {
               "cwd": "apps/web",
@@ -656,6 +657,13 @@
               "slot": "search",
               "module": "@/components/layout/product-search",
               "export": "ProductSearch"
+            },
+            {
+              "target": "apps/web/app/[locale]/layout.tsx",
+              "slot": "mobileSearch",
+              "module": "@/components/layout/product-search",
+              "export": "ProductSearch",
+              "as": "MobileProductSearch"
             },
             {
               "target": "apps/web/env.ts",

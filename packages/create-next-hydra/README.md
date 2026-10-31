@@ -1,6 +1,6 @@
 # create-next-hydra
 
-`create-next-hydra` composes applications from selected Providers and compatible Add-ons. There is one shared web application: CMS is required, Auth is optional, and Commerce requires Auth. Commerce is installed as a complete provider-selected assembly, not separately selectable catalog, cart, or checkout features. It uses [ShadCN registry items](https://ui.shadcn.com/docs/registry/registry-item-json) to copy code and adds stack validation and package-specific manifest changes.
+`create-next-hydra` composes applications from selected Providers and compatible Add-ons. There is one shared web application: CMS is required, Auth is optional, and Commerce requires Auth plus buying-context and checkout choices. Catalog and cart come with the selected Commerce assembly. It uses [ShadCN registry items](https://ui.shadcn.com/docs/registry/registry-item-json) to copy code and adds stack validation and package-specific manifest changes.
 
 ## Create a project
 
@@ -10,7 +10,7 @@ Interactive scaffolding asks for every required Provider:
 pnpm dlx create-next-hydra@latest my-project
 ```
 
-Search is an optional Provider Slot. Selecting Algolia adds the storefront search pages, header autocomplete, proxy runtime, and `search` CLI command through registry recipes; it currently requires Commerce. CMS-only sites omit Search. The local navigation-search add-on is an alternative header binding and cannot be selected alongside Algolia.
+Search is an optional Provider Slot. Selecting Algolia installs desktop and mobile header autocomplete, search pages, the proxy runtime, and the `search` CLI command together through registry recipes. Search also works for CMS-only sites. No additional header-search checkbox is needed. The legacy `app-web-navigation-search` Add-on only filters CMS navigation links; existing explicit selections remain supported, but new prompts omit it.
 
 For a non-interactive scaffold, select a Provider or explicitly omit each optional slot, or use a Preset:
 
@@ -19,7 +19,9 @@ pnpm dlx create-next-hydra@latest my-project --yes \
   --auth workos \
   --cms drupal \
   --commerce commercetools \
-  --search algolia
+  --search algolia \
+  --recipe commerce.purchasing=b2c \
+  --recipe commerce.checkout=custom
 
 pnpm dlx create-next-hydra@latest my-project --yes --preset standard
 
@@ -28,6 +30,8 @@ pnpm dlx create-next-hydra@latest content-site --yes \
 ```
 
 Use `--add-on <selection>` more than once to include compatible Add-ons. A selection can be an official shorthand, a local registry-item JSON file, a URL, a public GitHub address such as `owner/repository/item#ref`, or a configured ShadCN registry name.
+
+Interactive prompts ask any additional required recipe questions introduced by selected Add-ons. Noninteractive commands must supply those choices with `--recipe` as well.
 
 Use `--repo-url <repository>` to scaffold from another Git repository and `--ref <revision>` to select a revision. Local repository paths, including `--repo-url .`, resolve from the directory where you invoke the command. Scaffolding reads the committed revision, not uncommitted source edits.
 
@@ -137,7 +141,7 @@ After a successful addition, the CLI prints setup instructions from the installe
 
 ## Author a Provider, Recipe or Add-on
 
-Commerce's registry item depends on the composition recipes `commerce-web`, `commerce-api`, and `commerce-admin`. These wire the complete Commerce package into other applications; they are not independent shopping-feature choices. Auth owns its provider routes and its Commerce identity/webhook recipe. No application profile or separate web shell is required. The planner includes `app-web` automatically; the shared constructor includes only selected applications and their package dependency closure. Unselected source never enters the destination.
+Commerce Providers declare required buying-context and checkout recipe groups. Their integration recipes wire the selected domain and provider packages into the shared application. Optional HTTP APIs and company registration/approval bring their own integration recipes and applications. Auth owns its provider routes and Commerce identity/webhook recipes. The planner includes `app-web` automatically; the shared constructor includes only selected applications and their package dependency closure. Unselected source never enters the destination.
 
 Recipe describes an assembly unit, not its size: recipes can depend on smaller recipes through `registryDependencies`. A recipe may install files and dependencies, bind module exports into template slots, or combine these. The individual placements are **slot bindings**, not separate recipes. Provider-specific **provisioning recipes**, such as Drupal configuration or Contentstack content blocks, configure external systems in a separate provisioning step. Composition can include their files but never executes them.
 

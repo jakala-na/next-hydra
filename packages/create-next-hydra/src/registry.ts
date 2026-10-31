@@ -176,6 +176,11 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
       "app-web",
       ...Object.values(selection.providers),
       ...selection.addOns,
+      ...(inspect
+        ? [...currentIndex.metadataByName].flatMap(([name, metadata]) =>
+            metadata.kind === "add-on" && !metadata.deprecated ? [name] : []
+          )
+        : []),
     ];
     const observedNames = new Set<string>();
     const readGraph = Effect.fn("Registry.readChoiceGraph")(function* (

@@ -32,23 +32,29 @@ for (const cms of ["contentstack", "drupal"]) {
             },
             addOns: flavor === "b2b" ? ["commerce-shopify-b2b"] : [],
           });
-          const names = selected.selectedItems.map(({ name }) => name);
-          expect(names).toContain("search-algolia-shopify");
-          expect(names).not.toContain("search-algolia-commercetools");
+          const names = new Set(selected.selectedItems.map(({ name }) => name));
           const installed = selected.selectedItems
             .flatMap(({ files }) => files ?? [])
             .map(({ target }) => target);
-          expect(installed).toContain(
-            "~/packages/search-algolia/cli/shopify.ts"
-          );
-          expect(installed).not.toContain(
-            "~/packages/search-algolia/cli/commerce.ts"
-          );
-          expect(
-            installed.some((target) =>
+          expect({
+            shopify: names.has("search-algolia-shopify"),
+            commercetools: names.has("search-algolia-commercetools"),
+            shopifyCommand: installed.includes(
+              "~/packages/search-algolia/cli/shopify.ts"
+            ),
+            commercetoolsCommand: installed.includes(
+              "~/packages/search-algolia/cli/commerce.ts"
+            ),
+            commercetoolsFiles: installed.some((target) =>
               target?.includes("connector/commercetools/")
-            )
-          ).toBe(false);
+            ),
+          }).toEqual({
+            shopify: true,
+            commercetools: false,
+            shopifyCommand: true,
+            commercetoolsCommand: false,
+            commercetoolsFiles: false,
+          });
           const definitions = yield* readTemplateDefinitions(
             selected.selectedItems,
             new Set()
@@ -67,9 +73,11 @@ for (const cms of ["contentstack", "drupal"]) {
                   "apps/cli/src/commerce-search.ts",
                   "apps/cli/src/search-command.ts",
                   "packages/search-algolia/composition.ts",
+                  "apps/web/app/[locale]/layout.tsx",
                 ].includes(template.target)
-              )
+              ) {
                 continue;
+              }
               rendered.set(
                 template.target,
                 yield* renderTemplate(
@@ -81,23 +89,39 @@ for (const cms of ["contentstack", "drupal"]) {
               );
             }
           }
-          expect(rendered.get("apps/cli/src/commerce-search.ts")).toMatch(
-            /createShopifyCommerceSearch\(\s*commerceSearchIndexingSource\s*\)/u
-          );
-          expect(
-            rendered.get("packages/search-algolia/composition.ts")
-          ).toContain("shopifyProductStrategiesFromEnvironment");
-          expect(
-            rendered.get("packages/search-algolia/composition.ts")
-          ).toMatch(
-            /withShopifyProductAvailability\(\s*createAlgoliaSearchProviderFromEnvironment/u
-          );
-          expect(rendered.get("apps/cli/src/search-command.ts")).toContain(
-            "content:"
-          );
-          expect(rendered.get("apps/cli/src/search-command.ts")).toContain(
-            "products: commerceSearch"
-          );
+          expect({
+            commerceCommand:
+              /createShopifyCommerceSearch\(\s*commerceSearchIndexingSource\s*\)/u.test(
+                rendered.get("apps/cli/src/commerce-search.ts") ?? ""
+              ),
+            strategies: rendered
+              .get("packages/search-algolia/composition.ts")
+              ?.includes("shopifyProductStrategiesFromEnvironment"),
+            availability:
+              /withShopifyProductAvailability\(\s*createAlgoliaSearchProviderFromEnvironment/u.test(
+                rendered.get("packages/search-algolia/composition.ts") ?? ""
+              ),
+            contentCommand: rendered
+              .get("apps/cli/src/search-command.ts")
+              ?.includes("content:"),
+            productCommand: rendered
+              .get("apps/cli/src/search-command.ts")
+              ?.includes("products: commerceSearch"),
+            desktopSearch: rendered
+              .get("apps/web/app/[locale]/layout.tsx")
+              ?.includes("<ProductSearch />"),
+            mobileSearch: rendered
+              .get("apps/web/app/[locale]/layout.tsx")
+              ?.includes("<MobileProductSearch />"),
+          }).toEqual({
+            commerceCommand: true,
+            strategies: true,
+            availability: true,
+            contentCommand: true,
+            productCommand: true,
+            desktopSearch: true,
+            mobileSearch: true,
+          });
         }).pipe(Effect.provide(NodeServices.layer))
     );
   }
@@ -149,7 +173,7 @@ for (const company of [false, true]) {
           yield* fs.exists(
             `${destination}/packages/search-algolia/connector/commercetools/generated-product.ts`
           )
-        ).toBe(false);
+        ).toBeFalsy();
       }).pipe(
         Effect.provide(
           liveWorkspace.pipe(Layer.provideMerge(NodeServices.layer))

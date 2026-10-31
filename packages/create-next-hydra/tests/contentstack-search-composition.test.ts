@@ -81,6 +81,9 @@ it.live(
             source: { kind: "working-tree", root: sourceRoot },
           });
           const result = yield* workspace.materialize({ install: "skip" });
+          const layout = yield* fs.readFileString(
+            path.join(destination, "apps/web/app/[locale]/layout.tsx")
+          );
           const groups = groupSetupInstructions(result.instructions);
           const instructions = renderSetupInstructions(result.instructions, {
             color: false,
@@ -99,6 +102,17 @@ it.live(
             { color: false, width: 88 }
           );
           expect({
+            desktopSearch: layout.includes("<ProductSearch />"),
+            mobileSearch: layout.includes("<MobileProductSearch />"),
+            searchPage: yield* fs.exists(
+              path.join(destination, "apps/web/app/[locale]/search/page.tsx")
+            ),
+            searchRoute: yield* fs.exists(
+              path.join(
+                destination,
+                "apps/web/app/api/search/[locale]/route.ts"
+              )
+            ),
             groups: groups.map((group) => group.group),
             monitoringOptional: groups.find(
               (group) => group.group === "observability"
@@ -133,6 +147,10 @@ it.live(
             authWebSetup: !hasAuth || authInstructions.includes("apps/web"),
             authAdminSetup: /admin|webhook|--api-url/iu.test(authInstructions),
           }).toEqual({
+            desktopSearch: hasSearch,
+            mobileSearch: hasSearch,
+            searchPage: hasSearch,
+            searchRoute: hasSearch,
             groups: [
               "cms",
               ...(hasAuth ? ["auth"] : []),

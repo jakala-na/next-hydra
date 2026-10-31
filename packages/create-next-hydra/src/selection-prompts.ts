@@ -5,6 +5,7 @@ import { InvalidComposition } from "./errors.ts";
 import type { Selection } from "./model.ts";
 import { recipeValues } from "./recipe-groups.ts";
 import {
+  inspectRegistryItems,
   recipeChoiceGroups,
   registryIndex,
   selectRegistryItems,
@@ -188,12 +189,11 @@ const askRecipeGroup = Effect.fn("Selection.askRecipeGroup")(function* (
   });
 });
 
-/** Required recipe questions and optional capabilities share the planner's rules. */
-export const promptRecipes = Effect.fn("Selection.promptRecipes")(function* (
+const askRecipeGroups = Effect.fn("Selection.askRecipeGroups")(function* (
   registry: RegistryCatalog,
   initial: Selection,
   interactive: boolean,
-  references: ReadonlyMap<string, string> = new Map()
+  references: ReadonlyMap<string, string>
 ) {
   const answers = new Map<string, readonly string[]>(
     Object.entries(initial.recipes ?? {})
@@ -211,6 +211,22 @@ export const promptRecipes = Effect.fn("Selection.promptRecipes")(function* (
     answers.set(group.id, yield* askRecipeGroup(group, interactive));
     selection = { ...initial, recipes: Object.fromEntries(answers) };
   }
+  return selection;
+});
+
+/** Required recipe questions and optional capabilities share the planner's rules. */
+export const promptRecipes = Effect.fn("Selection.promptRecipes")(function* (
+  registry: RegistryCatalog,
+  initial: Selection,
+  interactive: boolean,
+  references: ReadonlyMap<string, string> = new Map()
+) {
+  let selection = yield* askRecipeGroups(
+    registry,
+    initial,
+    interactive,
+    references
+  );
   yield* selectRegistryItems(registry, selection, references);
   if (interactive) {
     const index = yield* registryIndex(registry, references);
@@ -230,7 +246,7 @@ export const promptRecipes = Effect.fn("Selection.promptRecipes")(function* (
         ...fixedSelection,
         addOns: [...fixedSelection.addOns, metadata.id],
       };
-      const outcome = yield* selectRegistryItems(
+      const outcome = yield* inspectRegistryItems(
         registry,
         candidate,
         references
@@ -249,6 +265,12 @@ export const promptRecipes = Effect.fn("Selection.promptRecipes")(function* (
         min: 0,
       });
       selection = { ...selection, addOns: [...selection.addOns, ...extra] };
+      selection = yield* askRecipeGroups(
+        registry,
+        selection,
+        interactive,
+        references
+      );
     }
   }
   yield* selectRegistryItems(registry, selection, references);

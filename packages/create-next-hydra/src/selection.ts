@@ -837,6 +837,13 @@ export const selectRegistryItems = (
   references: ReadonlyMap<string, string> = new Map()
 ) => expandRegistryItems(registry, request, references);
 
+/** Inspect a prompt candidate while permitting unanswered recipe groups. */
+export const inspectRegistryItems = (
+  registry: RegistryCatalog,
+  request: SelectionRequest,
+  references: ReadonlyMap<string, string> = new Map()
+) => expandRegistryItems(registry, request, references, true);
+
 /** Evaluate prompt choices with the same graph rules as full composition. */
 export const recipeChoiceGroups = Effect.fn("Composition.recipeChoiceGroups")(
   function* (
@@ -858,11 +865,10 @@ export const recipeChoiceGroups = Effect.fn("Composition.recipeChoiceGroups")(
                   ...selection,
                   recipes: { ...selection.recipes, [group.id]: [choice.value] },
                 };
-                const outcome = yield* expandRegistryItems(
+                const outcome = yield* inspectRegistryItems(
                   registry,
                   candidate,
-                  references,
-                  true
+                  references
                 ).pipe(Effect.result);
                 return Result.isSuccess(outcome)
                   ? { ...choice, disabledReason: undefined }

@@ -1,7 +1,10 @@
+import { fileURLToPath } from "node:url";
+
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer, Option, Queue, Terminal } from "effect";
 import { TestConsole } from "effect/testing";
+import { loadRegistry } from "shadcn/registry";
 
 import { promptRecipes } from "../src/selection-prompts.ts";
 import type { RegistryCatalog } from "../src/shadcn.ts";
@@ -78,13 +81,19 @@ const registry = (purchasingMax = 1): RegistryCatalog => ({
   name: "prompts",
 });
 
-const keyboard = (answers: readonly (readonly string[])[]) => {
+const keyboard = (
+  answers: readonly (readonly string[])[],
+  frames?: string[]
+) => {
   const remaining = [...answers];
   return Layer.succeed(
     Terminal.Terminal,
     Terminal.make({
       columns: Effect.succeed(100),
-      display: () => Effect.void,
+      display: (text) =>
+        Effect.sync(() => {
+          frames?.push(text);
+        }),
       readInput: Effect.gen(function* () {
         const queue = yield* Effect.acquireRelease(
           Queue.unbounded<Terminal.UserInput>(),
@@ -111,7 +120,124 @@ const keyboard = (answers: readonly (readonly string[])[]) => {
 
 const initial = { addOns: [], providers: { commerce: "shop" }, recipes: {} };
 
+const addOnWithChoices: RegistryCatalog = {
+  homepage: "",
+  name: "optional-choices",
+  items: [
+    { name: "app-web", type: "registry:item" },
+    {
+      name: "gift",
+      title: "Gift wrapping",
+      type: "registry:item",
+      registryDependencies: ["gift-package"],
+      meta: { nextHydra: { id: "example/gift", kind: "add-on" } },
+    },
+    {
+      name: "gift-package",
+      type: "registry:item",
+      meta: {
+        nextHydra: {
+          id: "example/gift-package",
+          kind: "package",
+          recipeGroups: [
+            {
+              id: "gift.style",
+              title: "Wrapping style",
+              order: 10,
+              min: 1,
+              max: 1,
+              choices: [{ value: "paper", title: "Paper", recipe: "paper" }],
+            },
+          ],
+        },
+      },
+    },
+    {
+      name: "paper",
+      type: "registry:item",
+      meta: { nextHydra: { id: "example/paper", kind: "recipe" } },
+    },
+  ],
+};
+
 describe("Effect recipe prompts", () => {
+  for (const commerce of ["shopify", "commercetools"]) {
+    it.effect(
+      `omits the legacy navigation filter from ${commerce} capability prompts`,
+      () => {
+        const frames: string[] = [];
+        return Effect.gen(function* () {
+          const catalog = yield* Effect.promise(
+            async () =>
+              await loadRegistry({
+                cwd: fileURLToPath(new URL("../../../", import.meta.url)),
+                registryFile: "registry.json",
+              })
+          );
+          yield* promptRecipes(
+            catalog,
+            {
+              addOns: [],
+              providers: { auth: "clerk", cms: "contentstack", commerce },
+              recipes: {
+                "commerce.purchasing": ["b2c"],
+                "commerce.checkout": ["hosted"],
+              },
+            },
+            true
+          );
+          const output = frames.join("\n");
+          expect(output).toContain("HTTP API");
+          expect(output).not.toContain("Navigation search");
+          expect(output).not.toContain("CMS navigation filter");
+        }).pipe(
+          Effect.provide([keyboard([["return"]], frames), TestConsole.layer])
+        );
+      }
+    );
+  }
+
+  it.effect("does not ask an unselected Add-on's required groups", () =>
+    Effect.gen(function* () {
+      const selection = yield* promptRecipes(
+        addOnWithChoices,
+        {
+          addOns: [],
+          providers: {},
+          recipes: {},
+        },
+        true
+      );
+      expect(selection).toEqual({ addOns: [], providers: {}, recipes: {} });
+    }).pipe(Effect.provide([keyboard([["return"]]), TestConsole.layer]))
+  );
+
+  it.effect(
+    "offers an Add-on before asking the required groups it introduces",
+    () =>
+      Effect.gen(function* () {
+        const selection = yield* promptRecipes(
+          addOnWithChoices,
+          {
+            addOns: [],
+            providers: {},
+            recipes: {},
+          },
+          true
+        );
+        expect(selection).toEqual({
+          addOns: ["example/gift"],
+          providers: {},
+          recipes: { "gift.style": ["paper"] },
+        });
+      }).pipe(
+        Effect.provide([
+          keyboard([["space", "return"], ["return"]]),
+          TestConsole.layer,
+        ])
+      )
+  );
+
   it.effect(
     "selects exactly one buying context and discloses its only compatible checkout",
     () =>
