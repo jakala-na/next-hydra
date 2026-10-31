@@ -25,7 +25,7 @@ import {
   HttpClientError,
   HttpClientRequest,
   HttpClientResponse,
-} from "effect/unstable/http";
+} from "effect/http";
 
 const StripeCharge = Schema.Struct({
   balance_transaction: Schema.optional(

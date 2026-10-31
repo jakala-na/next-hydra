@@ -8,7 +8,7 @@ import {
   Redacted,
   Schema,
 } from "effect";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcessSpawner } from "effect/process";
 import { registryItemSchema, registrySchema } from "shadcn/schema";
 import type { RegistryItem } from "shadcn/schema";
 

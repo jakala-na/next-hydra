@@ -16,7 +16,7 @@ import {
   Stream,
 } from "effect";
 import type { PlatformError } from "effect";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcessSpawner } from "effect/process";
 
 import { existingWorkspace } from "./addition.ts";
 import type { ExistingWorkspace } from "./addition.ts";

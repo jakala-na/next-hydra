@@ -11,9 +11,9 @@ import {
   Schema,
   Stdio,
 } from "effect";
+import { Command } from "effect/cli";
+import { ChildProcessSpawner } from "effect/process";
 import { TestConsole } from "effect/testing";
-import { Command } from "effect/unstable/cli";
-import { ChildProcessSpawner } from "effect/unstable/process";
 import { afterEach, beforeEach, describe, vi } from "vitest";
 
 import { command } from "../src/commands.ts";

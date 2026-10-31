@@ -1,7 +1,7 @@
 import { CheckoutHttpApi } from "@repo/commerce-checkout/http/checkout-api";
 import { AddressBookHttpApi } from "@repo/commerce-core/http/address-book-api";
 import { RegistrationHttpApi } from "@repo/company-registration/http/registration-api";
-import { HttpApi, OpenApi } from "effect/unstable/httpapi";
+import { HttpApi, OpenApi } from "effect/http-api";
 
 export class ApplicationHttpApi extends HttpApi.make("application-api")
   .addHttpApi(AddressBookHttpApi)

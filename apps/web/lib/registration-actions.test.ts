@@ -14,7 +14,7 @@ import { ErrorIssue, makeInputInvalid } from "@repo/errors";
 import { makeUnexpected } from "@repo/errors/http";
 import type { Locale } from "@repo/i18n/types";
 import { Effect, Layer, ManagedRuntime, Schema } from "effect";
-import { HttpClientError, HttpClientRequest } from "effect/unstable/http";
+import { HttpClientError, HttpClientRequest } from "effect/http";
 import { describe, expect, it } from "vitest";
 
 import { makeRegistrationProcedures } from "./registration-procedures";

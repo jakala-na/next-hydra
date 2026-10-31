@@ -1,5 +1,5 @@
 import { Console, Effect, Match, Option, Path, Stdio, Stream } from "effect";
-import { Argument, Command, Flag, Prompt } from "effect/unstable/cli";
+import { Argument, Command, Flag, Prompt } from "effect/cli";
 
 import { addCommand } from "./add-command.ts";
 import { createCommand } from "./create-command.ts";

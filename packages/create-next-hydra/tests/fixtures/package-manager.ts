@@ -1,5 +1,5 @@
 import { Effect, FileSystem, Schema, Sink, Stream } from "effect";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcessSpawner } from "effect/process";
 
 // Outputs of a successful controlled installer for the authored application example.
 export const installedApplication = (directory: string) =>

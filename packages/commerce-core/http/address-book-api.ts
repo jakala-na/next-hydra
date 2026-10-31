@@ -10,7 +10,7 @@ import {
   HttpApiMiddleware,
   HttpApiSecurity,
   OpenApi,
-} from "effect/unstable/httpapi";
+} from "effect/http-api";
 
 import { CommerceRequestHeaders } from "./commerce-request";
 

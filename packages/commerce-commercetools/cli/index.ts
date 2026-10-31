@@ -1,6 +1,6 @@
 import type { ConfigProvider, Effect as EffectType } from "effect";
 import { Effect } from "effect";
-import { Command } from "effect/unstable/cli";
+import { Command } from "effect/cli";
 
 import { createMigrateCommand } from "./commands/migrate";
 import { createProjectCommand } from "./commands/project";

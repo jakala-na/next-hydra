@@ -1,7 +1,7 @@
 import { NodePath } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Layer, Schema, Sink, Stdio, Stream } from "effect";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcessSpawner } from "effect/process";
 
 import { ContentstackCli } from "./contentstack-cli";
 import {

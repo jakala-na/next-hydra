@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Console, Effect, FileSystem, Path, Schema, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { applyEdits, modify } from "jsonc-parser";
 
 import { fixture } from "./fixtures/workspace.ts";

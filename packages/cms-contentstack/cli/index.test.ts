@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { Console, Effect, Exit } from "effect";
-import { CliConfig, Command, GlobalFlag } from "effect/unstable/cli";
+import { CliConfig, Command, GlobalFlag } from "effect/cli";
 import { describe, expect, it } from "vitest";
 
 import { createCmsCommand } from "./index";

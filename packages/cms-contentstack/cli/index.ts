@@ -5,7 +5,7 @@ import {
 } from "@repo/cli-core/runtime-environment-cli";
 import type { ConfigProvider, Effect as EffectType } from "effect";
 import { Console, Effect } from "effect";
-import { CliError, Command, Flag, Prompt } from "effect/unstable/cli";
+import { CliError, Command, Flag, Prompt } from "effect/cli";
 
 import { createContentstackProvisioningLayer } from "./layer";
 import {

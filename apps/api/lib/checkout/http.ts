@@ -64,8 +64,8 @@ import {
   HttpServer,
   HttpServerRequest,
   HttpServerResponse,
-} from "effect/unstable/http";
-import { HttpApiBuilder, HttpApiMiddleware } from "effect/unstable/httpapi";
+} from "effect/http";
+import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
 
 import { parseBearerAuthorization } from "../auth/bearer-token";
 

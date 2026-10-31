@@ -11,7 +11,7 @@ import {
   HttpApiSchema,
   HttpApiSecurity,
   OpenApi,
-} from "effect/unstable/httpapi";
+} from "effect/http-api";
 
 import type { RegistrationReviewerActor } from "../domain/actors";
 import {

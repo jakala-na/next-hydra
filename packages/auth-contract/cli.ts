@@ -8,7 +8,7 @@ import {
 } from "@repo/cli-core/runtime-environment-cli";
 import type { Effect as EffectType } from "effect";
 import { Console, Effect, Layer } from "effect";
-import { CliError, Command, Flag } from "effect/unstable/cli";
+import { CliError, Command, Flag } from "effect/cli";
 
 import { provisionAuth } from "./provisioning";
 import type { AuthWebhookProvisioner } from "./provisioning";

@@ -1,7 +1,7 @@
 {{imports}}
 import { createCmsCommand } from "@repo/cms/cli";
 import { Effect, Option } from "effect";
-import { CliConfig, Command, Flag, GlobalFlag } from "effect/unstable/cli";
+import { CliConfig, Command, Flag, GlobalFlag } from "effect/cli";
 
 import { loadCliConfigProvider } from "./config-provider";
 

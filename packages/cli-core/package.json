@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./json-migrations": "./json-migrations.ts",
+    "./json-migration-command": "./json-migration-command.ts",
+    "./provisioning-input-models": "./provisioning-input-models.ts",
+    "./provision-migrations": "./provision-migrations.ts",
     "./private-dotenv": "./private-dotenv.ts",
     "./runtime-environment": "./runtime-environment.ts",
     "./runtime-environment-cli": "./runtime-environment-cli.ts"
@@ -12,6 +16,9 @@
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "test": "NODE_ENV=test vitest run",
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cli-core/tsconfig.json"
+  },
+  "dependencies": {
+    "migrate-sdk": "0.17.1"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",

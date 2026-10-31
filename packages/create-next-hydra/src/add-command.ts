@@ -1,5 +1,5 @@
 import { Console, Effect, Stdio } from "effect";
-import { Argument, Command, Flag, Prompt } from "effect/unstable/cli";
+import { Argument, Command, Flag, Prompt } from "effect/cli";
 
 import { AdditionConflict } from "./addition.ts";
 import { InvalidComposition } from "./errors.ts";

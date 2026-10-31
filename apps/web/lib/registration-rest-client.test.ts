@@ -3,7 +3,7 @@ import { RegistrationId } from "@repo/company-registration";
 import { CreateRegistrationRequest } from "@repo/company-registration/http/registration-api";
 import { RegistrationApiErrorFailure } from "@repo/company-registration/public-errors";
 import { Effect, Schema } from "effect";
-import { FetchHttpClient } from "effect/unstable/http";
+import { FetchHttpClient } from "effect/http";
 import { describe, expect, it } from "vitest";
 
 import {

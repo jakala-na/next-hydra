@@ -19,7 +19,7 @@ import {
   HttpApiMiddleware,
   HttpApiSecurity,
   OpenApi,
-} from "effect/unstable/httpapi";
+} from "effect/http-api";
 
 import type { CheckoutSession } from "../checkout-session";
 import {

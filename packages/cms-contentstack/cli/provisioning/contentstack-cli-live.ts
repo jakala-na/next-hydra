@@ -1,6 +1,6 @@
 import { getContentstackEndpoint } from "@contentstack/utils";
 import { Effect, Layer, Path, Schema, Stdio, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import packageManifest from "../../package.json" with { type: "json" };
 import { ContentstackCli } from "./contentstack-cli";

@@ -5,9 +5,9 @@ packages:
 # Keep framework instances shared when only nested peer dependencies differ.
 dedupePeers: true
 catalog:
-  "@effect/platform-node": 4.0.0-rc.117
-  "@effect/platform-node-shared": 4.0.0-rc.117
-  "@effect/vitest": 4.0.0-rc.117
+  "@effect/platform-node": 4.0.6
+  "@effect/platform-node-shared": 4.0.6
+  "@effect/vitest": 4.0.6
   "@next/bundle-analyzer": 16.3.1
   "@next/env": 16.3.1
   "@next/third-parties": 16.3.1
@@ -16,7 +16,7 @@ catalog:
   "@types/node": 24.13.3
   "@types/react": 19.2.10
   "@types/react-dom": 19.2.3
-  effect: 4.0.0-rc.117
+  effect: 4.0.6
   next: 16.3.1
   playwright-bdd: 9.2.0
   react: 19.2.8

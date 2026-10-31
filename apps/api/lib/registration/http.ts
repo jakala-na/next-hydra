@@ -68,12 +68,8 @@ import { makeSchemaErrorIssues } from "@repo/errors";
 import { unexpectedHttpErrorsLayer } from "@repo/errors/http";
 import { Cause, Effect, Layer, Option, Redacted } from "effect";
 import type { Config } from "effect";
-import {
-  HttpRouter,
-  HttpServer,
-  HttpServerRequest,
-} from "effect/unstable/http";
-import { HttpApiBuilder, HttpApiMiddleware } from "effect/unstable/httpapi";
+import { HttpRouter, HttpServer, HttpServerRequest } from "effect/http";
+import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
 
 import {
   parseBearerAuthorization,

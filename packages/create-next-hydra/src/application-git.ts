@@ -1,5 +1,5 @@
 import { Effect, Redacted, Schema } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { confirmStopped, groupExists } from "./process-group.ts";
 

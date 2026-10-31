@@ -1,12 +1,8 @@
 import "server-only";
 import { RegistrationHttpApi } from "@repo/company-registration/http/registration-api";
 import { Context, Effect, Layer } from "effect";
-import {
-  FetchHttpClient,
-  HttpClient,
-  HttpClientRequest,
-} from "effect/unstable/http";
-import { HttpApiClient } from "effect/unstable/httpapi";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { HttpApiClient } from "effect/http-api";
 
 import {
   classifyRegistrationResponse,

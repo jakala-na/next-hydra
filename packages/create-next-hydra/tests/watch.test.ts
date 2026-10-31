@@ -15,9 +15,9 @@ import {
   Stdio,
   Stream,
 } from "effect";
+import { Command } from "effect/cli";
+import { ChildProcessSpawner } from "effect/process";
 import { TestClock, TestConsole } from "effect/testing";
-import { Command } from "effect/unstable/cli";
-import { ChildProcessSpawner } from "effect/unstable/process";
 import { applyEdits, modify } from "jsonc-parser";
 
 import { command } from "../src/commands.ts";

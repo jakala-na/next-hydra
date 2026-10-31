@@ -1,5 +1,5 @@
 import { Console, Effect, Option, Path, Stdio } from "effect";
-import { Argument, Command, Flag, Prompt } from "effect/unstable/cli";
+import { Argument, Command, Flag, Prompt } from "effect/cli";
 
 import { InvalidComposition } from "./errors.ts";
 import type { SelectionRequest } from "./model.ts";

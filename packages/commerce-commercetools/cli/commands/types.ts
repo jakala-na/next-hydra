@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 import { Console, Effect } from "effect";
-import { CliError, Command } from "effect/unstable/cli";
+import { CliError, Command } from "effect/cli";
 import ora from "ora";
 
 import { generateCustomTypes, generateProductTypes } from "../typegen";

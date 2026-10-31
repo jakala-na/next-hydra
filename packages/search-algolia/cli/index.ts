@@ -7,7 +7,7 @@ import type { InstalledContentSearchApp } from "@repo/search/content-search-app"
 import type { ContentSearchProjection } from "@repo/search/content-search-projection";
 import type { ConfigProvider, Effect as EffectType } from "effect";
 import { Console, Effect, Option } from "effect";
-import { Command, Flag } from "effect/unstable/cli";
+import { Command, Flag } from "effect/cli";
 
 import { contentIndexName } from "../index-graph";
 import type { StoreConfiguration } from "../index-graph";

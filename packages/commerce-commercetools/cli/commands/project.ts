@@ -6,7 +6,7 @@ import {
 import chalk from "chalk";
 import type { ConfigProvider, Effect as EffectType } from "effect";
 import { Console, Effect, Option, Schema } from "effect";
-import { CliError, Command, Flag } from "effect/unstable/cli";
+import { CliError, Command, Flag } from "effect/cli";
 
 import {
   createCommerceCliLayer,

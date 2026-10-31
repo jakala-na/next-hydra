@@ -28,12 +28,8 @@ import {
 import { unexpectedHttpErrorsLayer } from "@repo/errors/http";
 import { Effect, Layer, Schema } from "effect";
 import type { Config } from "effect";
-import {
-  HttpRouter,
-  HttpServer,
-  HttpServerRequest,
-} from "effect/unstable/http";
-import { HttpApiBuilder, HttpApiMiddleware } from "effect/unstable/httpapi";
+import { HttpRouter, HttpServer, HttpServerRequest } from "effect/http";
+import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
 
 import { parseBearerAuthorization } from "../auth/bearer-token";
 

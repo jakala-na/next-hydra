@@ -1,7 +1,7 @@
 import { RegistrationId } from "@repo/company-registration";
 import { RegistrationDecisionOutcomeUnknown } from "@repo/company-registration/public-errors";
 import { Effect, Schema } from "effect";
-import { HttpClientError, HttpClientRequest } from "effect/unstable/http";
+import { HttpClientError, HttpClientRequest } from "effect/http";
 import { describe, expect, it } from "vitest";
 
 import { decideAdminRegistrationWithClient } from "./admin-registration-decide";
