@@ -11,7 +11,8 @@
     "./content-mapping": "./content-mapping.ts",
     "./keys": "./keys.ts",
     "./product-keys": "./product-keys.ts",
-    "./provider": "./provider.ts"
+    "./provider": "./provider.ts",
+    "./cli/shopify": "./cli/shopify.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

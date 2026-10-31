@@ -10,7 +10,7 @@ import { Console, Effect, Option } from "effect";
 import { Command, Flag } from "effect/cli";
 
 import { contentIndexName } from "../index-graph";
-import type { StoreConfiguration } from "../index-graph";
+import type { StoreConfiguration, ProductIndexScope } from "../index-graph";
 import type { ContentIndexingHandoff } from "./content-indexing-handoff";
 import { formatContentIndexingHandoff } from "./content-indexing-handoff";
 import type { ContentSearchAppHook } from "./content-search-app-hook";
@@ -28,13 +28,14 @@ import { provisionAlgolia } from "./provisioning/provision";
 export interface SearchCliComposition<CommerceError, ContentError> {
   readonly products?: {
     readonly storefronts: StoreConfiguration;
+    readonly indexScope?: ProductIndexScope;
     readonly prepare: (
       provider: EffectType.Effect<ConfigProvider.ConfigProvider>
     ) => EffectType.Effect<
       NonNullable<ProvisionAlgoliaOptions["products"]>,
       CommerceError
     >;
-    readonly generateTypes: () => EffectType.Effect<void, CommerceError>;
+    readonly generateTypes?: () => EffectType.Effect<void, CommerceError>;
   };
   readonly content: {
     readonly indexingOperations: readonly ContentIndexingOperation[];
@@ -123,7 +124,8 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
             requestedIndexPrefix,
             locales,
             contentProjection,
-            composition.products?.storefronts
+            composition.products?.storefronts,
+            composition.products?.indexScope
           );
           yield* Console.log(plan);
           yield* Console.log(

@@ -1,0 +1,426 @@
+/* oxlint-disable unicorn/no-array-method-this-argument -- Effect.forEach takes an iterable and callback, not an Array thisArg. */
+import { ingestionClient } from "@algolia/ingestion";
+import type { IngestionClient } from "@algolia/ingestion";
+import {
+  Config,
+  ConfigProvider,
+  Console,
+  Effect,
+  Layer,
+  Redacted,
+  Schema,
+} from "effect";
+
+import { shopifyProductIndexScope } from "../connector/shopify/product-provider";
+import { shopifyTransformationSource } from "../connector/shopify/transformation-source";
+import type { AlgoliaIndexGraph, StoreConfiguration } from "../index-graph";
+import { AlgoliaAdministration } from "./provisioning/administration";
+import { algoliaIngestionResourceCatalog } from "./provisioning/administration-ingestion-catalog-live";
+import {
+  namedResource,
+  operationError,
+  tryClient,
+} from "./provisioning/administration-live-shared";
+import { AlgoliaProvisioningConfig } from "./provisioning/config";
+
+export interface ShopifySearchSource<E> {
+  readonly storefronts: StoreConfiguration;
+  readonly create: (
+    provider: Effect.Effect<ConfigProvider.ConfigProvider>
+  ) => Effect.Effect<
+    {
+      readonly domain: string;
+      readonly shopCurrency: string;
+      readonly contexts: readonly {
+        readonly storeKey: string;
+        readonly locale: string;
+        readonly currency: string | undefined;
+        readonly country: string;
+        readonly language: string;
+      }[];
+    },
+    E
+  >;
+}
+
+const ShopifyTaskInput = Schema.Struct({
+  market: Schema.Struct({
+    countries: Schema.Array(Schema.String),
+    currencies: Schema.Array(Schema.String),
+    locales: Schema.Array(Schema.String),
+  }),
+  metafields: Schema.Array(
+    Schema.Struct({
+      key: Schema.String,
+      namespace: Schema.String,
+      value: Schema.String,
+    })
+  ),
+});
+const SourceInput = Schema.Struct({ shopURL: Schema.String });
+const managedName = (index: string) => `Commerce search / ${index}`;
+
+const waitForRun = Effect.fn("ShopifySearch.waitForRun")(function* (
+  client: IngestionClient,
+  runID: string
+) {
+  for (let attempt = 0; attempt < 900; attempt += 1) {
+    const run = yield* tryClient(
+      "Shopify reindex status",
+      async () => await client.getRun({ runID })
+    );
+    if (run.status === "finished" && run.outcome === "success") {
+      return;
+    }
+    if (run.status === "finished" || run.status === "skipped") {
+      const { events } = yield* tryClient(
+        "Shopify reindex diagnostics",
+        async () =>
+          await client.listEvents({
+            itemsPerPage: 20,
+            runID,
+            status: ["failed", "critical"],
+          })
+      );
+      return yield* operationError(
+        "Shopify reindex",
+        new Error(
+          `${run.reason ?? run.reasonCode ?? run.outcome}: ${events.map(({ type, status }) => `${type}/${status}`).join("; ")}`
+        )
+      );
+    }
+    yield* Effect.sleep("2 seconds");
+  }
+  return yield* operationError(
+    "Shopify reindex",
+    new Error(`Run ${runID} did not finish within 30 minutes`)
+  );
+});
+
+/** Shopify's app owns extraction and authentication. We own additional tasks and domain indices. */
+export const createShopifyCommerceSearch = <E>(
+  source: ShopifySearchSource<E>
+) => ({
+  indexScope: shopifyProductIndexScope,
+  prepare: (provider: Effect.Effect<ConfigProvider.ConfigProvider>) => {
+    const configurationLayer = ConfigProvider.layer(provider);
+    return Effect.gen(function* () {
+      const native = yield* source.create(provider);
+      const config = yield* AlgoliaProvisioningConfig;
+      const sourceID = yield* Config.String("ALGOLIA_SHOPIFY_SOURCE_ID").pipe(
+        Config.withDefault("")
+      );
+      const { shopCurrency } = native;
+      const client = ingestionClient(
+        config.applicationId,
+        Redacted.value(config.adminApiKey),
+        config.region
+      );
+      const catalog = algoliaIngestionResourceCatalog(client);
+      const sources = yield* tryClient(
+        "Shopify source lookup",
+        catalog.listSources
+      );
+      const candidates = sources.filter((candidate) => {
+        if (
+          candidate.type !== "shopify" ||
+          (sourceID && candidate.sourceID !== sourceID)
+        ) {
+          return false;
+        }
+        const decoded = Schema.decodeUnknownOption(SourceInput)(
+          candidate.input
+        );
+        if (decoded._tag === "None") {
+          return false;
+        }
+        const address = decoded.value.shopURL;
+        return (
+          address === native.domain ||
+          address === `https://${native.domain}` ||
+          address === `https://${native.domain}/`
+        );
+      });
+      const [nativeSource] = candidates;
+      if (candidates.length !== 1 || !nativeSource) {
+        return yield* operationError(
+          "Shopify source lookup",
+          new Error(
+            `Install and connect the Algolia Shopify app for ${native.domain}. Bind ALGOLIA_SHOPIFY_SOURCE_ID when multiple matching sources exist.`
+          )
+        );
+      }
+
+      return {
+        indexScope: shopifyProductIndexScope,
+        provision: Effect.fn("ShopifySearch.provision")(function* (
+          graph: AlgoliaIndexGraph
+        ) {
+          const administration = yield* AlgoliaAdministration;
+          const tasks = yield* tryClient(
+            "Shopify task lookup",
+            catalog.listTasks
+          );
+          const destinations = yield* tryClient(
+            "Shopify destination lookup",
+            catalog.listDestinations
+          );
+          // Validate every requested market before creating resources or publishing credentials.
+          // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach takes the iterable before its callback.
+          const plans = yield* Effect.forEach(
+            graph.productPrimaries,
+            (primary) =>
+              Effect.gen(function* () {
+                const context = native.contexts.find(
+                  (candidate) =>
+                    candidate.storeKey === primary.storeKey &&
+                    candidate.locale === primary.locale
+                );
+                if (!context?.currency) {
+                  return yield* operationError(
+                    "Shopify context",
+                    new Error(
+                      `Missing Store/locale/currency mapping for ${primary.storeKey}/${primary.locale}`
+                    )
+                  );
+                }
+                const { currency } = context;
+                const matching = tasks.flatMap((task) => {
+                  const destination = destinations.find(
+                    (candidate) =>
+                      candidate.destinationID === task.destinationID
+                  );
+                  if (
+                    task.sourceID !== nativeSource.sourceID ||
+                    !task.enabled ||
+                    !destination ||
+                    destination.name.startsWith("Commerce search / ") ||
+                    !["product", "variant"].includes(
+                      destination.input.recordType ?? ""
+                    )
+                  ) {
+                    return [];
+                  }
+                  const decoded = Schema.decodeUnknownOption(ShopifyTaskInput)(
+                    task.input
+                  );
+                  if (decoded._tag === "None") {
+                    return [];
+                  }
+                  const input = decoded.value;
+                  const locale = input.market.locales.find(
+                    (value) =>
+                      value === context.locale ||
+                      value.toLowerCase() ===
+                        context.language.replaceAll("_", "-").toLowerCase()
+                  );
+                  return locale &&
+                    input.market.countries.includes(context.country) &&
+                    input.market.currencies.includes(currency)
+                    ? [
+                        {
+                          input: {
+                            market: {
+                              countries: [context.country],
+                              currencies: [currency],
+                              locales: [locale],
+                            },
+                            metafields: [...input.metafields],
+                          },
+                          recordType: destination.input.recordType,
+                          subscriptionAction: task.subscriptionAction,
+                        },
+                      ]
+                    : [];
+                });
+                const [binding] = matching;
+                if (matching.length !== 1 || !binding) {
+                  return yield* operationError(
+                    "Shopify market binding",
+                    new Error(
+                      `Enable exactly one Products task for ${context.country}/${context.locale}/${context.currency} in the Algolia Shopify app's Markets indexing. Publish products to Online Store as well as Headless.`
+                    )
+                  );
+                }
+                const code = yield* tryClient(
+                  "Shopify transformation generation",
+                  async () =>
+                    await shopifyTransformationSource({
+                      currency,
+                      locale: context.locale,
+                      shopCurrency,
+                    })
+                );
+                return { binding, code, context, primary };
+              })
+          );
+          const key = yield* administration.configureConnectorKey({
+            description: `${managedName(graph.prefix ?? "products")} writer`,
+            indexNames: graph.productPrimaries.map(
+              ({ indexName }) => indexName
+            ),
+          });
+          const authenticationID =
+            yield* administration.configureAlgoliaDestinationAuthentication({
+              apiKey: key,
+              applicationId: config.applicationId,
+              name: `${managedName(graph.prefix ?? "products")} authentication`,
+            });
+
+          for (const { primary, binding, code } of plans) {
+            yield* Console.log(
+              `  Indexing Shopify public products into ${primary.indexName}...`
+            );
+            const fields = {
+              attributeForDistinct: "productCard.id",
+              attributesForFaceting: [
+                "searchable(category)",
+                "availability",
+                "price",
+                "productCard.id",
+                "filterOnly(priceAudienceIds)",
+              ],
+              attributesToRetrieve: ["objectID", "productCard", "categories"],
+              distinct: 1,
+              searchableAttributes: [
+                "productCard.title",
+                "unordered(productCard.description)",
+                "category",
+              ],
+              unretrievableAttributes: ["priceAudienceIds"],
+            };
+            yield* administration.configureIndex({
+              indexName: primary.indexName,
+              settings: {
+                ...fields,
+                replicas: primary.replicas.map(({ indexName }) => indexName),
+              },
+            });
+            for (const replica of primary.replicas) {
+              yield* administration.configureIndex({
+                indexName: replica.indexName,
+                settings: {
+                  ...fields,
+                  ranking: [
+                    `${replica.sort === "price-asc" ? "asc" : "desc"}(price)`,
+                    "typo",
+                    "geo",
+                    "words",
+                    "filters",
+                    "proximity",
+                    "attribute",
+                    "exact",
+                    "custom",
+                  ],
+                },
+              });
+            }
+            const name = managedName(primary.indexName);
+            const transformations = yield* tryClient(
+              "Shopify transformation lookup",
+              catalog.listTransformations
+            );
+            const existingTransformation = yield* namedResource(
+              transformations,
+              name,
+              "Shopify transformation"
+            );
+            const transformation = {
+              description:
+                "Maps Shopify public market records to the shared Product Card search contract",
+              input: { code },
+              name,
+              type: "code" as const,
+            };
+            const transformationID = existingTransformation
+              ? (yield* tryClient(
+                  "Shopify transformation update",
+                  async () =>
+                    await client.updateTransformation({
+                      transformationCreate: transformation,
+                      transformationID: existingTransformation.transformationID,
+                    })
+                )).transformationID
+              : (yield* tryClient(
+                  "Shopify transformation creation",
+                  async () => await client.createTransformation(transformation)
+                )).transformationID;
+            const existingDestination = yield* namedResource(
+              destinations,
+              name,
+              "Shopify destination"
+            );
+            const destinationInput = {
+              authenticationID,
+              input: {
+                indexName: primary.indexName,
+                recordType: binding.recordType,
+              },
+              name,
+              transformationIDs: [transformationID],
+            };
+            const destinationID = existingDestination
+              ? (yield* tryClient(
+                  "Shopify destination update",
+                  async () =>
+                    await client.updateDestination({
+                      destinationID: existingDestination.destinationID,
+                      destinationUpdate: destinationInput,
+                    })
+                )).destinationID
+              : (yield* tryClient(
+                  "Shopify destination creation",
+                  async () =>
+                    await client.createDestination({
+                      ...destinationInput,
+                      type: "search",
+                    })
+                )).destinationID;
+            const existingTask = tasks.find(
+              (task) =>
+                task.sourceID === nativeSource.sourceID &&
+                task.destinationID === destinationID
+            );
+            const taskInput = {
+              action: "replace" as const,
+              destinationID,
+              enabled: true,
+              failureThreshold: 0,
+              input: binding.input,
+              subscriptionAction: binding.subscriptionAction,
+            };
+            const taskID = existingTask
+              ? (yield* tryClient(
+                  "Shopify task update",
+                  async () =>
+                    await client.replaceTask({
+                      taskID: existingTask.taskID,
+                      taskReplace: taskInput,
+                    })
+                )).taskID
+              : (yield* tryClient(
+                  "Shopify task creation",
+                  async () =>
+                    await client.createTask({
+                      ...taskInput,
+                      sourceID: nativeSource.sourceID,
+                    })
+                )).taskID;
+            const run = yield* tryClient(
+              "Shopify initial reindex",
+              async () => await client.runTask({ taskID })
+            );
+            yield* waitForRun(client, run.runID);
+          }
+          return { connectors: plans.length };
+        }),
+        storefronts: source.storefronts,
+      };
+    }).pipe(
+      Effect.provide(
+        Layer.provideMerge(AlgoliaProvisioningConfig.layer, configurationLayer)
+      )
+    );
+  },
+  storefronts: source.storefronts,
+});

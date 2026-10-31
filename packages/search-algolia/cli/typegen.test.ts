@@ -28,7 +28,7 @@ describe(buildAlgoliaCommercetoolsProductSource, () => {
     expect(source).toContain('readonly "capacity"?: number;');
     expect(source).toContain('readonly "model"?: number;');
     expect(source).toContain(
-      'readonly "color"?: LocalizedStringByAlgoliaConnectorLocale;'
+      'readonly "color"?: LocalizedStringByAlgoliaConnectorLocale | string;'
     );
     expect(source).toContain("export interface AlgoliaProductRecord {");
     expect(source).toContain(

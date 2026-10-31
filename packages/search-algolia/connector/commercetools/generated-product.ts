@@ -61,8 +61,16 @@ export interface AlgoliaCommercetoolsRootAttributes {
 }
 
 export interface AlgoliaCommercetoolsVariantAttributes {
-  readonly color?: LocalizedStringByAlgoliaConnectorLocale;
+  readonly capacity?: number;
+  readonly care?: string;
+  readonly color?: LocalizedStringByAlgoliaConnectorLocale | string;
+  readonly insulated?: boolean;
+  readonly material?: string;
   readonly model?: number;
+  readonly relatedProducts?: readonly string[];
+  readonly size?: string;
+  readonly volumeMl?: number;
+  readonly weightGrams?: number;
 }
 
 export interface AlgoliaCommercetoolsRawPriceValue {

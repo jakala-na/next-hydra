@@ -6,7 +6,11 @@ import { Console, Effect } from "effect";
 
 import { contentIndexSettings } from "../../content-mapping";
 import { createAlgoliaIndexGraph } from "../../index-graph";
-import type { AlgoliaIndexGraph, StoreConfiguration } from "../../index-graph";
+import type {
+  AlgoliaIndexGraph,
+  StoreConfiguration,
+  ProductIndexScope,
+} from "../../index-graph";
 import { AlgoliaAdministration } from "./administration";
 import { AlgoliaProvisioningConfig } from "./config";
 import { managedAlgoliaResourceNames } from "./managed-resource-names";
@@ -23,7 +27,8 @@ export interface ProvisionAlgoliaOptions {
   readonly products?:
     | {
         readonly storefronts: StoreConfiguration;
-        readonly priceCustomerGroupIds: readonly string[];
+        readonly indexScope?: ProductIndexScope;
+        readonly priceCustomerGroupIds?: readonly string[];
         readonly provision: (graph: AlgoliaIndexGraph) => Effect.Effect<
           {
             readonly connectors: number;
@@ -52,7 +57,8 @@ export const provisionAlgolia = Effect.fn("AlgoliaProvisioning.provision")(
       options.indexPrefix,
       options.locales,
       options.contentProjection,
-      options.products?.storefronts
+      options.products?.storefronts,
+      options.products?.indexScope
     );
     const { contentProjection } = options;
     const managedNames = managedAlgoliaResourceNames(graph.prefix);
@@ -71,7 +77,7 @@ export const provisionAlgolia = Effect.fn("AlgoliaProvisioning.provision")(
       manifest: [
         ...searchRuntimeEnvironmentManifest(
           graph.prefix,
-          options.products !== undefined
+          options.products?.priceCustomerGroupIds !== undefined
         ),
         ...contentRuntimeEnvironmentManifest(contentIndexName !== undefined),
       ],

@@ -1,0 +1,4 @@
+import { commerceSearchIndexingSource } from "@repo/commerce-provider/cli";
+{{imports}}
+
+export const commerceSearch = {{integration}}(commerceSearchIndexingSource);

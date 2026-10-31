@@ -11,6 +11,8 @@ export type StoreConfiguration = readonly {
   readonly isDefault?: boolean;
 }[];
 
+export type ProductIndexScope = "store" | "store-locale";
+
 export const ALGOLIA_PRODUCT_REPLICA_SORTS = [
   "price-asc",
   "price-desc",
@@ -36,6 +38,7 @@ export interface AlgoliaProductPrimaryDefinition {
   readonly indexName: string;
   readonly replicas: readonly AlgoliaProductReplicaDefinition[];
   readonly storeKey: string;
+  readonly locale?: string;
   readonly storefronts: readonly AlgoliaProductStorefrontDefinition[];
 }
 
@@ -139,16 +142,19 @@ export const contentIndexName = (prefix: string | undefined): string =>
 
 export const productPrimaryIndexName = (
   prefix: string | undefined,
-  storeKey: string
-): string => algoliaIndexName(prefix, "products", storeKey);
+  storeKey: string,
+  locale?: string
+): string =>
+  algoliaIndexName(prefix, "products", storeKey, ...(locale ? [locale] : []));
 
 export const productReplicaIndexName = (
   prefix: string | undefined,
   storeKey: string,
   currency: string,
-  sort: AlgoliaProductReplicaSort
+  sort: AlgoliaProductReplicaSort,
+  locale?: string
 ): string =>
-  `${productPrimaryIndexName(prefix, storeKey)}--${currency}--${sort}`;
+  `${productPrimaryIndexName(prefix, storeKey, locale)}--${currency}--${sort}`;
 
 export const querySuggestionsIndexName = (
   prefix: string | undefined,
@@ -169,23 +175,32 @@ const productAudience = (audience: SearchAudience) => {
   return audience.product;
 };
 
-export const createAlgoliaSearchIndices = (prefix: string | undefined) => ({
+export const createAlgoliaSearchIndices = (
+  prefix: string | undefined,
+  scope: ProductIndexScope = "store"
+) => ({
   priceAscending: (audience: SearchAudience) =>
     productReplicaIndexName(
       prefix,
       productAudience(audience).storeKey,
       productAudience(audience).currency,
-      "price-asc"
+      "price-asc",
+      scope === "store-locale" ? audience.locale : undefined
     ),
   priceDescending: (audience: SearchAudience) =>
     productReplicaIndexName(
       prefix,
       productAudience(audience).storeKey,
       productAudience(audience).currency,
-      "price-desc"
+      "price-desc",
+      scope === "store-locale" ? audience.locale : undefined
     ),
   products: (audience: SearchAudience) =>
-    productPrimaryIndexName(prefix, productAudience(audience).storeKey),
+    productPrimaryIndexName(
+      prefix,
+      productAudience(audience).storeKey,
+      scope === "store-locale" ? audience.locale : undefined
+    ),
   querySuggestions: (audience: SearchAudience) =>
     querySuggestionsIndexName(
       prefix,
@@ -199,7 +214,8 @@ export const createAlgoliaIndexGraph = Effect.fn("AlgoliaIndexGraph.create")(
     prefix: string | undefined,
     locales: readonly string[],
     contentProjection: ContentSearchProjection,
-    configuration: StoreConfiguration = []
+    configuration: StoreConfiguration = [],
+    scope: ProductIndexScope = "store"
   ) {
     const normalizedPrefix = yield* indexPrefix(prefix);
     const stores = new Map<string, AlgoliaProductPrimaryDefinition>();
@@ -288,8 +304,13 @@ export const createAlgoliaIndexGraph = Effect.fn("AlgoliaIndexGraph.create")(
     } of selectedStorefronts) {
       const storeKey = yield* segment(configuredStore.storeKey, "Store key");
       const productLocale = yield* segment(configuredStore.locale, "Locale");
-
-      const current = stores.get(storeKey);
+      const indexLocale = scope === "store-locale" ? productLocale : undefined;
+      const primaryName = productPrimaryIndexName(
+        normalizedPrefix,
+        storeKey,
+        indexLocale
+      );
+      const current = stores.get(primaryName);
       const replicas = current?.replicas.some(
         ({ currency }) => currency === configuredStore.currency
       )
@@ -300,7 +321,8 @@ export const createAlgoliaIndexGraph = Effect.fn("AlgoliaIndexGraph.create")(
               normalizedPrefix,
               storeKey,
               configuredStore.currency,
-              sort
+              sort,
+              indexLocale
             ),
             sort,
             storeKey,
@@ -314,8 +336,9 @@ export const createAlgoliaIndexGraph = Effect.fn("AlgoliaIndexGraph.create")(
             ...(current?.storefronts ?? []),
             { currency: configuredStore.currency, locale: productLocale },
           ];
-      stores.set(storeKey, {
-        indexName: productPrimaryIndexName(normalizedPrefix, storeKey),
+      stores.set(primaryName, {
+        indexName: primaryName,
+        locale: indexLocale,
         replicas: [...(current?.replicas ?? []), ...replicas],
         storeKey,
         storefronts,
@@ -335,7 +358,7 @@ export const createAlgoliaIndexGraph = Effect.fn("AlgoliaIndexGraph.create")(
               normalizedPrefix,
               requestedLocale
             ),
-            indexName: productPrimaryIndexName(normalizedPrefix, storeKey),
+            indexName: primaryName,
           },
           {
             analyticsTags: algoliaSearchAnalyticsTags(

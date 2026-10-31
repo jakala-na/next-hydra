@@ -2,19 +2,21 @@ import type { ContentSearchProjection } from "@repo/search/content-search-projec
 import { Effect } from "effect";
 
 import { createAlgoliaIndexGraph } from "../../index-graph";
-import type { StoreConfiguration } from "../../index-graph";
+import type { StoreConfiguration, ProductIndexScope } from "../../index-graph";
 
 export const formatAlgoliaProvisioningPlan = (
   indexPrefix: string | undefined,
   locales: readonly string[],
   contentProjection: ContentSearchProjection,
-  storefronts?: StoreConfiguration
+  storefronts?: StoreConfiguration,
+  indexScope?: ProductIndexScope
 ) =>
   createAlgoliaIndexGraph(
     indexPrefix,
     locales,
     contentProjection,
-    storefronts
+    storefronts,
+    indexScope
   ).pipe(
     Effect.map((graph) => {
       const lines = [
@@ -51,7 +53,7 @@ export const formatAlgoliaProvisioningPlan = (
       if (graph.productPrimaries.length > 0) {
         lines.push(
           `  Restricted connector key: ${graph.productPrimaries.length} Product primaries`,
-          "  Managed commerce API Client: connector read and subscription scopes",
+          "  Product ingestion: selected Commerce provider integration",
           `  Initial full reindexes: ${graph.productPrimaries.length} Store connectors`
         );
       }

@@ -1,0 +1,135 @@
+/* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unknown-parameters, anti-slop/no-unsafe-dictionary-type -- Algolia runs this self-contained mapper against external connector JSON without schema imports. */
+
+export interface ShopifySearchContext {
+  readonly currency: string;
+  readonly locale: string;
+  readonly shopCurrency: string;
+}
+
+const nativeIdentity = (value: unknown): string => {
+  if (
+    typeof value === "string" &&
+    /^(?:\d+|gid:\/\/shopify\/(?:Product|ProductVariant)\/\d+)$/u.test(value)
+  ) {
+    return value;
+  }
+  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) {
+    return String(value);
+  }
+  throw new Error("Shopify search requires an exact native product/variant ID");
+};
+
+const requiredText = (value: unknown, name: string): string => {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new Error(`Shopify search is missing ${name}`);
+  }
+  return value;
+};
+
+const requiredPrice = (value: unknown, name: string): number => {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    throw new Error(`Shopify search requires an explicit numeric ${name}`);
+  }
+  return value;
+};
+
+const nativeImage = (record: Record<string, unknown>): string | undefined => {
+  const image = record.product_image ?? record.image;
+  if (typeof image === "string" && image.length > 0) {
+    return image;
+  }
+  if (Array.isArray(record.images)) {
+    const first: unknown = record.images[0];
+    if (
+      typeof first === "object" &&
+      first !== null &&
+      "url" in first &&
+      typeof first.url === "string"
+    ) {
+      return first.url;
+    }
+  }
+  return undefined;
+};
+
+/** One input keeps its objectID so native updates and deletions target the same record. */
+export const projectShopifyRecord = (
+  record: Record<string, unknown>,
+  context: ShopifySearchContext
+) => {
+  const objectID = nativeIdentity(record.objectID);
+  const productId = nativeIdentity(
+    record.id ?? (Array.isArray(record.variants) ? record.objectID : undefined)
+  );
+  if (
+    productId.startsWith("gid://") &&
+    !productId.startsWith("gid://shopify/Product/")
+  ) {
+    throw new Error("Expected a Shopify Product ID");
+  }
+  let prices: Record<string, unknown> = record;
+  if (context.currency !== context.shopCurrency) {
+    const marketPrice =
+      record[`market_pricing_${context.currency.toLowerCase()}`];
+    if (
+      typeof marketPrice !== "object" ||
+      marketPrice === null ||
+      Array.isArray(marketPrice)
+    ) {
+      throw new Error(
+        `Shopify search is missing market pricing for ${context.currency}`
+      );
+    }
+    // Values are checked below at this external JSON boundary.
+    prices = Object.fromEntries(Object.entries(marketPrice));
+  }
+  // The native variant and product-level Market schemas name this field differently.
+  const minimumPrice = requiredPrice(
+    prices.variants_min_price ?? prices.variant_min_price,
+    "product minimum price"
+  );
+  const price = requiredPrice(prices.price ?? minimumPrice, "price");
+  if (typeof record.inventory_available !== "boolean") {
+    throw new TypeError("Shopify search requires native inventory_available");
+  }
+  const imageUrl = nativeImage(record);
+  const precision =
+    new Intl.NumberFormat("en", {
+      currency: context.currency,
+      style: "currency",
+    }).resolvedOptions().maximumFractionDigits ?? 2;
+  const centAmount = Math.round(minimumPrice * 10 ** precision);
+  if (!Number.isSafeInteger(centAmount)) {
+    throw new TypeError(
+      "Shopify search price exceeds the supported money range"
+    );
+  }
+  // Match the Shopify provider's conversion to the currency's native minor units.
+  return {
+    availability: record.inventory_available ? "in-stock" : "out-of-stock",
+    // Native Product records contain collection handles, not localized collection titles.
+    categories: [],
+    category: Array.isArray(record.collections)
+      ? record.collections.filter(
+          (key): key is string => typeof key === "string"
+        )
+      : [],
+    objectID,
+    price,
+    priceAudienceIds: ["public"],
+    productCard: {
+      availableForSale: record.inventory_available,
+      description:
+        typeof record.body_html_safe === "string"
+          ? record.body_html_safe
+          : undefined,
+      featuredImage: imageUrl === undefined ? undefined : { url: imageUrl },
+      id: productId.startsWith("gid://")
+        ? productId
+        : `gid://shopify/Product/${productId}`,
+      slug: requiredText(record.handle, "handle"),
+      startingPrice: { centAmount, currencyCode: context.currency },
+      title: requiredText(record.title, "title"),
+    },
+  };
+};

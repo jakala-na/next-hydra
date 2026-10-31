@@ -67,12 +67,12 @@ const collectAttributeTypes = (
       }
       const type = valueType(attribute.type);
       const existing = fields.get(attribute.name);
-      if (existing !== undefined && existing !== type) {
-        throw new Error(
-          `Product Attribute ${attribute.name} has incompatible Algolia types ${existing} and ${type}`
-        );
-      }
-      fields.set(attribute.name, type);
+      fields.set(
+        attribute.name,
+        existing === undefined
+          ? type
+          : [...new Set([...existing.split(" | "), type])].join(" | ")
+      );
     }
   }
   return fields;
