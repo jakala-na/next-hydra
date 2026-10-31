@@ -1,6 +1,8 @@
 import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { clerkClient } from "@clerk/nextjs/server";
+import { mergePermissionGrant } from "@repo/auth-contract/data-provisioning";
 import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
+import type { PermissionGrants } from "@repo/auth-contract/permissions";
 import {
   Email,
   InvitationId,
@@ -12,7 +14,10 @@ import {
   RevokedInvitation,
 } from "@repo/company-registration/domain/invitations";
 import { sameCompanyRoles } from "@repo/company-registration/domain/roles";
-import { CompanyMemberIdentityProjection } from "@repo/company-registration/services/company-member-identity-projection";
+import {
+  companyMembershipPermissionGrant,
+  CompanyMemberIdentityProjection,
+} from "@repo/company-registration/services/company-member-identity-projection";
 import type { ProjectCompanyMembershipIdentityInput } from "@repo/company-registration/services/company-member-identity-projection";
 import {
   CompanyMemberInvitations,
@@ -49,6 +54,7 @@ import {
   ClerkInvitationMetadata,
   clerkInvitationMetadataFromIntent,
 } from "./invitation-metadata";
+import type { ClerkPermissionMetadata } from "./permissions";
 
 type ClerkInvitationIssueInput =
   | RegistrationInvitationIssueInput
@@ -90,10 +96,15 @@ export interface ClerkInvitationsApi {
 }
 
 export interface ClerkUserMetadataApi {
+  readonly getUser: (userId: string) => Promise<{
+    readonly id: string;
+    readonly publicMetadata: ClerkPermissionMetadata;
+  }>;
   readonly updateUserMetadata: (
     userId: string,
     input: {
       readonly publicMetadata: {
+        readonly application_permissions?: typeof PermissionGrants.Type;
         readonly invitation?: null;
         readonly membership?: {
           readonly businessUnitId: string;
@@ -154,9 +165,9 @@ const isClerkMembershipProjectionUnavailable = (cause: unknown) =>
       cause.status === RATE_LIMIT_STATUS_CODE ||
       cause.status >= SERVER_ERROR_STATUS_CODE));
 
-const identityMembershipProjection = (
+const identityMembershipProjection = <A>(
   operation: IdentityMembershipProjectionFailure["operation"],
-  run: () => Promise<void>
+  run: () => Promise<A>
 ) =>
   Effect.tryPromise({ catch: (error) => error, try: run }).pipe(
     Effect.catch((error) =>
@@ -620,6 +631,10 @@ const clerkInvitationsApi: ClerkInvitationsApi = {
 };
 
 const clerkUserMetadataApi: ClerkUserMetadataApi = {
+  getUser: async (userId) => {
+    const client = await clerkClient();
+    return await client.users.getUser(userId);
+  },
   updateUserMetadata: async (userId, input) => {
     const client = await clerkClient();
     await client.users.updateUserMetadata(userId, input);
@@ -661,24 +676,73 @@ export const makeClerkCompanyMemberIdentityProjection = (
     projectAcceptedInvitation: () => Effect.void,
     projectMembership: Effect.fn(
       "CompanyMemberIdentityProjection.Clerk.projectMembership"
-    )((input) =>
-      identityMembershipProjection("project", async () => {
+    )(function* (input) {
+      const user = yield* identityMembershipProjection(
+        "project",
+        async () => await users.getUser(input.authUserId)
+      );
+      if (user.id !== input.authUserId) {
+        return yield* Effect.die("Clerk membership identity mismatch");
+      }
+      const document = yield* mergePermissionGrant(
+        user.publicMetadata.application_permissions,
+        companyMembershipPermissionGrant(input),
+        "initialize"
+      ).pipe(
+        Effect.mapError(
+          (cause) =>
+            new IdentityMembershipProjectionFailure({
+              cause,
+              message: "Company permissions could not be initialized.",
+              operation: "project",
+              reason: "unavailable",
+            })
+        )
+      );
+      yield* identityMembershipProjection("project", async () => {
         await users.updateUserMetadata(input.authUserId, {
           publicMetadata: {
+            application_permissions: document,
             membership: clerkCompanyMembershipMetadata(input),
           },
         });
-      })
-    ),
+      });
+    }),
     removeMembership: Effect.fn(
       "CompanyMemberIdentityProjection.Clerk.removeMembership"
-    )((input) =>
-      identityMembershipProjection("remove", async () => {
+    )(function* (input) {
+      const user = yield* identityMembershipProjection(
+        "remove",
+        async () => await users.getUser(input.authUserId)
+      );
+      if (user.id !== input.authUserId) {
+        return yield* Effect.die("Clerk membership identity mismatch");
+      }
+      const document = yield* mergePermissionGrant(
+        user.publicMetadata.application_permissions,
+        companyMembershipPermissionGrant(input),
+        "remove"
+      ).pipe(
+        Effect.mapError(
+          (cause) =>
+            new IdentityMembershipProjectionFailure({
+              cause,
+              message: "Company permissions could not be removed.",
+              operation: "remove",
+              reason: "unavailable",
+            })
+        )
+      );
+      yield* identityMembershipProjection("remove", async () => {
         await users.updateUserMetadata(input.authUserId, {
-          publicMetadata: { invitation: null, membership: null },
+          publicMetadata: {
+            application_permissions: document,
+            invitation: null,
+            membership: null,
+          },
         });
-      })
-    ),
+      });
+    }),
   });
 
 export const companyMemberIdentityProjectionLayer = Layer.succeed(

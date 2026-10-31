@@ -1,4 +1,6 @@
+import { mergePermissionGrant } from "@repo/auth-contract/data-provisioning";
 import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
+import { PermissionGrants } from "@repo/auth-contract/permissions";
 import {
   CompanyMemberInvitationId,
   CommerceBusinessUnitId,
@@ -13,7 +15,10 @@ import {
   RevokedInvitation,
 } from "@repo/company-registration/domain/invitations";
 import { CompanyRoles } from "@repo/company-registration/domain/roles";
-import { CompanyMemberIdentityProjection } from "@repo/company-registration/services/company-member-identity-projection";
+import {
+  companyMembershipPermissionGrant,
+  CompanyMemberIdentityProjection,
+} from "@repo/company-registration/services/company-member-identity-projection";
 import type {
   ProjectAcceptedCompanyMemberIdentityInput,
   ProjectCompanyMembershipIdentityInput,
@@ -74,6 +79,10 @@ type WorkosInvitationIssueInput =
   | RegistrationInvitationIssueInput
   | CompanyMemberInvitationIssueInput;
 
+export type WorkosCompanyMetadata = Awaited<
+  ReturnType<WorkosSdk["userManagement"]["getUser"]>
+>["metadata"];
+
 export type WorkosInvitationSender = Pick<
   WorkosSdk["userManagement"],
   "sendInvitation"
@@ -87,7 +96,7 @@ export type WorkosCompanyMemberInvitationUserManagement = Pick<
 export type WorkosInvitationUserManagement = WorkosInvitationSender &
   Pick<
     WorkosSdk["userManagement"],
-    "getInvitation" | "revokeInvitation" | "updateUser"
+    "getInvitation" | "revokeInvitation" | "getUser" | "updateUser"
   > & {
     readonly listInvitations: (input: { readonly email: string }) => Promise<{
       readonly autoPagination?: (() => Promise<WorkosInvitation[]>) | undefined;
@@ -225,9 +234,9 @@ const isWorkosMembershipProjectionUnavailable = (cause: unknown) =>
     (cause.status === REQUEST_TIMEOUT_STATUS_CODE ||
       cause.status >= SERVER_ERROR_STATUS_CODE));
 
-const identityMembershipProjection = (
+const identityMembershipProjection = <A>(
   operation: IdentityMembershipProjectionFailure["operation"],
-  run: () => Promise<void>
+  run: () => Promise<A>
 ) =>
   Effect.tryPromise({ catch: (error) => error, try: run }).pipe(
     Effect.catch((error) =>
@@ -623,8 +632,27 @@ export const companyMemberInvitationsLayer = Layer.effectContext(
   )
 );
 
+const encodeMembershipPermissions = (
+  document: typeof PermissionGrants.Type,
+  operation: "project" | "remove"
+) =>
+  Effect.gen(function* () {
+    const encoded = yield* Schema.encodeEffect(
+      Schema.fromJsonString(PermissionGrants)
+    )(document).pipe(Effect.orDie);
+    if (encoded.length > 600 || !/^[\u0020-\u007E]*$/u.test(encoded)) {
+      return yield* new IdentityMembershipProjectionFailure({
+        cause: new Error("WorkOS permission metadata capacity exceeded"),
+        message: "Company permissions exceed WorkOS metadata capacity.",
+        operation,
+        reason: "unavailable",
+      });
+    }
+    return encoded;
+  });
+
 export const makeWorkosCompanyMemberIdentityProjection = (
-  userManagement: Pick<WorkosInvitationUserManagement, "updateUser">
+  userManagement: Pick<WorkosInvitationUserManagement, "getUser" | "updateUser">
 ) =>
   CompanyMemberIdentityProjection.of({
     projectAcceptedInvitation: Effect.fn(
@@ -644,26 +672,81 @@ export const makeWorkosCompanyMemberIdentityProjection = (
     ),
     projectMembership: Effect.fn(
       "CompanyMemberIdentityProjection.Workos.projectMembership"
-    )((input) =>
-      identityMembershipProjection("project", async () => {
-        await userManagement.updateUser({
-          metadata: {
-            membership: workosCompanyMembershipMetadata(input),
-          },
-          userId: input.authUserId,
-        });
-      })
-    ),
+    )(function* (input) {
+      const user = yield* identityMembershipProjection(
+        "project",
+        async () => await userManagement.getUser(input.authUserId)
+      );
+      if (user.id !== input.authUserId) {
+        return yield* Effect.die("WorkOS membership identity mismatch");
+      }
+      const document = yield* mergePermissionGrant(
+        user.metadata.application_permissions,
+        companyMembershipPermissionGrant(input),
+        "initialize"
+      ).pipe(
+        Effect.mapError(
+          (cause) =>
+            new IdentityMembershipProjectionFailure({
+              cause,
+              message: "Company permissions could not be initialized.",
+              operation: "project",
+              reason: "unavailable",
+            })
+        )
+      );
+      const encoded = yield* encodeMembershipPermissions(document, "project");
+      yield* identityMembershipProjection(
+        "project",
+        async () =>
+          await userManagement.updateUser({
+            metadata: {
+              application_permissions: encoded,
+              membership: workosCompanyMembershipMetadata(input),
+            },
+            userId: input.authUserId,
+          })
+      );
+    }),
     removeMembership: Effect.fn(
       "CompanyMemberIdentityProjection.Workos.removeMembership"
-    )((input) =>
-      identityMembershipProjection("remove", async () => {
-        await userManagement.updateUser({
-          metadata: { invitation: null, membership: null },
-          userId: input.authUserId,
-        });
-      })
-    ),
+    )(function* (input) {
+      const user = yield* identityMembershipProjection(
+        "remove",
+        async () => await userManagement.getUser(input.authUserId)
+      );
+      if (user.id !== input.authUserId) {
+        return yield* Effect.die("WorkOS membership identity mismatch");
+      }
+      const document = yield* mergePermissionGrant(
+        user.metadata.application_permissions,
+        companyMembershipPermissionGrant(input),
+        "remove"
+      ).pipe(
+        Effect.mapError(
+          (cause) =>
+            new IdentityMembershipProjectionFailure({
+              cause,
+              message: "Company permissions could not be removed.",
+              operation: "remove",
+              reason: "unavailable",
+            })
+        )
+      );
+      const encoded = yield* encodeMembershipPermissions(document, "remove");
+      yield* identityMembershipProjection(
+        "remove",
+        async () =>
+          await userManagement.updateUser({
+            metadata: {
+              application_permissions: encoded,
+              invitation: null,
+              membership: null,
+            },
+            userId: input.authUserId,
+          })
+      );
+    }),
   });
 
 export const companyMemberIdentityProjectionLayer = Layer.effect(

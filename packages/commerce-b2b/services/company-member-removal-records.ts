@@ -16,7 +16,7 @@ import {
 export class CompanyMemberRemovalRecord extends Schema.Class<CompanyMemberRemovalRecord>(
   "CompanyMemberRemovalRecord"
 )({
-  authUserId: AuthUserId,
+  authUserId: Schema.optional(AuthUserId),
   businessUnitId: CommerceBusinessUnitId,
   customerId: CommerceCustomerId,
   status: Schema.Literals(["pending", "completed"]),
@@ -33,7 +33,7 @@ export class CompanyMemberRemovalPersistenceFailure extends Schema.TaggedError<C
 ) {}
 
 export interface BeginCompanyMemberRemovalInput {
-  readonly authUserId: AuthUserId;
+  readonly authUserId?: AuthUserId | undefined;
   readonly businessUnitId: CommerceBusinessUnitId;
   readonly customerId: CommerceCustomerId;
 }

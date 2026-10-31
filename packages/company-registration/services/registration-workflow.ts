@@ -1,3 +1,4 @@
+import { CompanyPurchasingPolicyKey } from "@repo/commerce-core/domain/company-purchasing-policy";
 import { Context, Schema } from "effect";
 import type { Effect } from "effect";
 
@@ -35,6 +36,7 @@ export type RegistrationReviewWorkflowReviewer =
   typeof RegistrationReviewWorkflowReviewer.Type;
 
 export const RegistrationReviewWorkflowDecision = Schema.Struct({
+  purchasingPolicyKey: Schema.optional(CompanyPurchasingPolicyKey),
   decision: Schema.Literals(["approved", "rejected"]),
   reason: Schema.optional(Schema.String),
   reviewer: RegistrationReviewWorkflowReviewer,

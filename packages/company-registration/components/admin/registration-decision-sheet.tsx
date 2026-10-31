@@ -1,6 +1,7 @@
 "use client";
 
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
+import { CompanyPurchasingPolicyKey } from "@repo/commerce-core/domain/company-purchasing-policy";
 import { Button } from "@repo/design-system/components/ui/button";
 import {
   Form,
@@ -131,6 +132,7 @@ export function RegistrationDecisionSheet({
   const registrationId = registration?.registrationId;
   const form = useForm<DecisionFormValues>({
     defaultValues: {
+      purchasingPolicyKey: registration?.purchasingPolicyKey ?? "",
       reason: registration?.approvalReason ?? "",
     },
     resolver: standardSchemaResolver(
@@ -143,9 +145,15 @@ export function RegistrationDecisionSheet({
     setIsOpen(Boolean(registrationId));
     form.clearErrors("root");
     form.reset({
+      purchasingPolicyKey: registration?.purchasingPolicyKey ?? "",
       reason: registration?.approvalReason ?? "",
     });
-  }, [form, registration?.approvalReason, registrationId]);
+  }, [
+    form,
+    registration?.approvalReason,
+    registration?.purchasingPolicyKey,
+    registrationId,
+  ]);
 
   if (!registration) {
     return null;
@@ -169,8 +177,28 @@ export function RegistrationDecisionSheet({
         return;
       }
 
+      const choices = registration.purchasingPolicies ?? [];
+      if (
+        decision === "approved" &&
+        choices.length > 0 &&
+        !choices.some(({ key }) => key === values.purchasingPolicyKey)
+      ) {
+        setReactHookFormRootError(
+          form,
+          "Select the company's pricing group and assortment before approving."
+        );
+        return;
+      }
+
       const result = await action({
         registrationId: registration.registrationId,
+        ...(decision === "approved" && values.purchasingPolicyKey
+          ? {
+              purchasingPolicyKey: CompanyPurchasingPolicyKey.make(
+                values.purchasingPolicyKey
+              ),
+            }
+          : {}),
         ...(values.reason ? { reason: values.reason } : {}),
       });
 
@@ -346,6 +374,33 @@ export function RegistrationDecisionSheet({
                   event.preventDefault();
                 }}
               >
+                {registration.purchasingPolicies?.length ? (
+                  <FormField
+                    control={form.control}
+                    name="purchasingPolicyKey"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Pricing group and assortment</FormLabel>
+                        <FormControl>
+                          <select
+                            {...field}
+                            value={field.value ?? ""}
+                            className="h-10 rounded-md border bg-background px-3 text-sm"
+                            disabled={!canSubmitDecision || isSubmitting}
+                          >
+                            <option value="">Select purchasing access</option>
+                            {registration.purchasingPolicies?.map((policy) => (
+                              <option key={policy.key} value={policy.key}>
+                                {policy.label} ({policy.currency})
+                              </option>
+                            ))}
+                          </select>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ) : null}
                 <FormField
                   control={form.control}
                   name="reason"

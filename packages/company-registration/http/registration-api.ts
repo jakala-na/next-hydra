@@ -1,3 +1,7 @@
+import {
+  CompanyPurchasingPolicy,
+  CompanyPurchasingPolicyKey,
+} from "@repo/commerce-core/domain/company-purchasing-policy";
 import { StoreKey } from "@repo/commerce-core/store";
 import { InputInvalid } from "@repo/errors";
 import { UnexpectedHttpErrors } from "@repo/errors/http";
@@ -98,8 +102,10 @@ export {
   PublicRegistrationQueryInvalidCursor,
 } from "../public-errors";
 
-export const REGISTRATION_READ_PERMISSION = "registration.read";
-export const REGISTRATION_DECIDE_PERMISSION = "registration.decide";
+export {
+  REGISTRATION_DECIDE_PERMISSION,
+  REGISTRATION_READ_PERMISSION,
+} from "../permissions";
 
 export const RegistrationApiValidationReason =
   RegistrationIntakeValidationReason;
@@ -149,6 +155,7 @@ export class CreateRegistrationResponse extends Schema.Class<CreateRegistrationR
 export class RegistrationDecisionRequest extends Schema.Class<RegistrationDecisionRequest>(
   "RegistrationDecisionRequest"
 )({
+  purchasingPolicyKey: Schema.optionalKey(CompanyPurchasingPolicyKey),
   reason: Schema.optionalKey(Schema.String),
 }) {}
 
@@ -174,6 +181,8 @@ export type RegistrationDecisionResponse =
 export class RegistrationDetailResponse extends Schema.Class<RegistrationDetailResponse>(
   "RegistrationDetailResponse"
 )({
+  purchasingPolicyKey: Schema.optional(CompanyPurchasingPolicyKey),
+  purchasingPolicies: Schema.optional(Schema.Array(CompanyPurchasingPolicy)),
   actorEmail: Schema.optional(Schema.String),
   actorName: Schema.optional(Schema.String),
   address: Schema.Struct({
@@ -428,6 +437,10 @@ const decisionFields = (
   return {
     actorEmail: reviewerEmail(registration.decision.actor),
     actorName: registration.decision.actor.name,
+    ...(registration.decision.decision === "approved" &&
+    registration.decision.purchasingPolicyKey !== undefined
+      ? { purchasingPolicyKey: registration.decision.purchasingPolicyKey }
+      : {}),
     ...(registration.decision.reason
       ? { approvalReason: registration.decision.reason }
       : {}),

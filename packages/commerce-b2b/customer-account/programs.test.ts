@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { PermissionAdapter } from "@repo/auth-contract/permissions";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
@@ -14,6 +15,7 @@ import {
   CustomerCommercePrincipal,
 } from "@repo/commerce-core/domain/commerce-request-context";
 import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import {
   CommerceCompanyMembershipChanged,
   CommerceCompanyMembershipRevision,
@@ -25,6 +27,8 @@ import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
 import { DateTime, Effect, Layer, Logger, Redacted, Ref } from "effect";
 
+import { companyPermissions } from "../permissions";
+import type { CompanyPermission } from "../permissions";
 import { CompanyMemberRemovalRecords } from "../services/company-member-removal-records";
 import {
   CustomerAccountCompanyMemberInvitationId,
@@ -53,11 +57,13 @@ const layer = (
   members = CustomerAccountMembers.of({
     cancelInvitation: () => Effect.die("not used"),
     invite: () => Effect.die("not used"),
+    isMemberProvisioning: () => Effect.succeed(false),
     listInvitations: () => Effect.succeed([]),
     projectMemberIdentity: () => Effect.void,
     reissueInvitation: () => Effect.die("not used"),
     removeMemberIdentity: () => Effect.void,
-  })
+  }),
+  permissions: readonly CompanyPermission[] = companyPermissions
 ) => {
   const principal = new CustomerCommercePrincipal({
     authUserId: AuthUserId.make("auth-user-1"),
@@ -98,8 +104,20 @@ const layer = (
       ]),
   });
   return Layer.mergeAll(
+    Layer.succeed(PermissionAdapter, {
+      has: (permissionContext, permission) =>
+        Effect.succeed(
+          permissionContext.authUserId === principal.authUserId &&
+            permissionContext.scope.type === "business-unit" &&
+            permissionContext.scope.id === businessUnitId &&
+            permissions.some((declared) => declared === permission)
+        ),
+    }),
     Layer.succeed(CommerceContext, context),
     Layer.succeed(CommerceAccounts, accounts),
+    CommerceBuyerAccounts.layerFromAccounts.pipe(
+      Layer.provide(Layer.succeed(CommerceAccounts, accounts))
+    ),
     CompanyMemberRemovalRecords.layerMemory,
     membershipsLayer,
     Layer.succeed(CustomerAccountMembers, members)
@@ -118,7 +136,34 @@ describe("customer account programs", () => {
     }).pipe(Effect.provide(layer(["admin", "buyer"])))
   );
 
-  it.effect("keeps account members without Admin read-only", () =>
+  it.effect("shows only the actions granted to a buyer", () =>
+    Effect.gen(function* () {
+      const overview = yield* getCustomerAccountOverview();
+      expect(overview).toMatchObject({
+        canInvite: true,
+        people: { invitations: [] },
+      });
+    }).pipe(
+      Effect.provide(
+        layer(["buyer"], undefined, undefined, ["company.members.invite"])
+      )
+    )
+  );
+
+  it.effect(
+    "denies an administrator's removal without permission before changing membership",
+    () =>
+      Effect.gen(function* () {
+        const failure = yield* removeCompanyMember(
+          CommerceCustomerId.make("member-1")
+        ).pipe(Effect.flip);
+        expect(failure._tag).toBe("CompanyMemberManagementForbidden");
+      }).pipe(
+        Effect.provide(layer(["admin", "buyer"], undefined, undefined, []))
+      )
+  );
+
+  it.effect("keeps account members without permissions read-only", () =>
     Effect.gen(function* () {
       const overview = yield* getCustomerAccountOverview();
 
@@ -126,7 +171,7 @@ describe("customer account programs", () => {
         canInvite: false,
         companyLabel: "Acme Brewery",
       });
-    }).pipe(Effect.provide(layer(["buyer"])))
+    }).pipe(Effect.provide(layer(["buyer"], undefined, undefined, [])))
   );
 
   it.effect(
@@ -135,6 +180,7 @@ describe("customer account programs", () => {
       const members = CustomerAccountMembers.of({
         cancelInvitation: () => Effect.die("not used"),
         invite: () => Effect.die("not used"),
+        isMemberProvisioning: () => Effect.succeed(false),
         listInvitations: () =>
           Effect.succeed([
             new CustomerAccountInvitationListItem({
@@ -212,10 +258,11 @@ describe("customer account programs", () => {
       const members = CustomerAccountMembers.of({
         cancelInvitation: () => Effect.die("not used"),
         invite: () => Effect.die("not used"),
+        isMemberProvisioning: () => Effect.succeed(true),
         listInvitations: () =>
           Effect.succeed([
             new CustomerAccountInvitationListItem({
-              acceptedAuthUserId: AuthUserId.make(invitedMember.authUserId),
+              acceptedAuthUserId: AuthUserId.make("auth-invited-1"),
               companyMemberInvitationId:
                 CustomerAccountCompanyMemberInvitationId.make(
                   "company-member-invitation-1"
@@ -261,46 +308,106 @@ describe("customer account programs", () => {
     }
   );
 
-  it.effect("removes only the selected company membership", () => {
-    const member = new CommerceCompanyMember({
-      authUserId: "auth-member-1",
-      businessUnitId,
-      customerId: CommerceCustomerId.make("customer-member-1"),
-      directlyAssociated: true,
-      email: Redacted.make("member@example.com", { label: "email" }),
-      inheritedRoles: [],
-      roles: ["buyer"],
-    });
-    const administrator = new CommerceCompanyMember({
-      authUserId: "auth-user-1",
-      businessUnitId,
-      customerId,
-      directlyAssociated: true,
-      email: Redacted.make("administrator@example.com", { label: "email" }),
-      inheritedRoles: [],
-      roles: ["admin", "buyer"],
-    });
-    const membershipsLayer = CommerceCompanyMemberships.layerMemoryFrom({
-      rosters: [
-        new CommerceCompanyMembershipRoster({
-          businessUnitId,
-          members: [administrator, member],
-          revision: CommerceCompanyMembershipRevision.make("1"),
-        }),
-      ],
-    });
-
-    return Effect.gen(function* () {
-      yield* removeCompanyMember(member.customerId);
-      const roster = yield* CommerceCompanyMemberships.pipe(
-        Effect.flatMap((memberships) => memberships.getRoster(businessUnitId))
-      );
-
-      expect(roster.members.map(({ customerId: id }) => id)).toStrictEqual([
+  it.effect(
+    "removes an unlinked native member without projecting a fabricated auth identity",
+    () => {
+      const member = new CommerceCompanyMember({
+        businessUnitId,
+        customerId: CommerceCustomerId.make("native-only-member"),
+        directlyAssociated: true,
+        email: Redacted.make("native@example.com", { label: "email" }),
+        inheritedRoles: [],
+        roles: ["buyer"],
+      });
+      const administrator = new CommerceCompanyMember({
+        authUserId: "auth-user-1",
+        businessUnitId,
         customerId,
-      ]);
-    }).pipe(Effect.provide(layer(["admin", "buyer"], membershipsLayer)));
-  });
+        directlyAssociated: true,
+        email: Redacted.make("admin@example.com", { label: "email" }),
+        inheritedRoles: [],
+        roles: ["admin", "buyer"],
+      });
+      const memberships = CommerceCompanyMemberships.layerMemoryFrom({
+        rosters: [
+          new CommerceCompanyMembershipRoster({
+            businessUnitId,
+            members: [administrator, member],
+            revision: CommerceCompanyMembershipRevision.make("1"),
+          }),
+        ],
+      });
+      const members = CustomerAccountMembers.of({
+        cancelInvitation: () => Effect.die("not used"),
+        invite: () => Effect.die("not used"),
+        isMemberProvisioning: () => Effect.succeed(false),
+        listInvitations: () => Effect.succeed([]),
+        projectMemberIdentity: () =>
+          Effect.die("No auth identity may be projected"),
+        reissueInvitation: () => Effect.die("not used"),
+        removeMemberIdentity: () =>
+          Effect.die("No auth identity may be projected"),
+      });
+      return Effect.gen(function* () {
+        yield* removeCompanyMember(member.customerId);
+        const roster = yield* CommerceCompanyMemberships.pipe(
+          Effect.flatMap((service) => service.getRoster(businessUnitId))
+        );
+        expect(roster.members.map((member) => member.customerId)).toEqual([
+          customerId,
+        ]);
+      }).pipe(Effect.provide(layer(["admin", "buyer"], memberships, members)));
+    }
+  );
+  it.effect(
+    "lets a metadata-authorized manager with a native Buyer role remove only the selected membership",
+    () => {
+      const member = new CommerceCompanyMember({
+        authUserId: "auth-member-1",
+        businessUnitId,
+        customerId: CommerceCustomerId.make("customer-member-1"),
+        directlyAssociated: true,
+        email: Redacted.make("member@example.com", { label: "email" }),
+        inheritedRoles: [],
+        roles: ["buyer"],
+      });
+      const administrator = new CommerceCompanyMember({
+        authUserId: "auth-user-1",
+        businessUnitId,
+        customerId,
+        directlyAssociated: true,
+        email: Redacted.make("administrator@example.com", { label: "email" }),
+        inheritedRoles: [],
+        roles: ["buyer"],
+      });
+      const membershipsLayer = CommerceCompanyMemberships.layerMemoryFrom({
+        rosters: [
+          new CommerceCompanyMembershipRoster({
+            businessUnitId,
+            members: [administrator, member],
+            revision: CommerceCompanyMembershipRevision.make("1"),
+          }),
+        ],
+      });
+
+      return Effect.gen(function* () {
+        yield* removeCompanyMember(member.customerId);
+        const roster = yield* CommerceCompanyMemberships.pipe(
+          Effect.flatMap((memberships) => memberships.getRoster(businessUnitId))
+        );
+
+        expect(roster.members.map(({ customerId: id }) => id)).toStrictEqual([
+          customerId,
+        ]);
+      }).pipe(
+        Effect.provide(
+          layer(["buyer"], membershipsLayer, undefined, [
+            "company.members.remove",
+          ])
+        )
+      );
+    }
+  );
 
   it.effect(
     "retries final customer retirement after the membership is already absent",
@@ -454,6 +561,7 @@ describe("customer account programs", () => {
         const members = CustomerAccountMembers.of({
           cancelInvitation: () => Effect.die("not used"),
           invite: () => Effect.die("not used"),
+          isMemberProvisioning: () => Effect.succeed(false),
           listInvitations: () => Effect.succeed([]),
           projectMemberIdentity: () => Effect.void,
           reissueInvitation: () => Effect.die("not used"),
@@ -530,13 +638,14 @@ describe("customer account programs", () => {
       const members = CustomerAccountMembers.of({
         cancelInvitation: () => Effect.die("not used"),
         invite: () => Effect.die("not used"),
+        isMemberProvisioning: () => Effect.succeed(false),
         listInvitations: () => Effect.succeed([]),
         projectMemberIdentity: (input) =>
           Effect.sync(() => {
             projectedMemberships.push(input);
           }),
         reissueInvitation: () => Effect.die("not used"),
-        removeMemberIdentity: () => Effect.die("not used"),
+        removeMemberIdentity: () => Effect.void,
       });
 
       return Effect.gen(function* () {
@@ -602,7 +711,7 @@ describe("customer account programs", () => {
   });
 
   it.effect(
-    "rechecks final-administrator policy after a concurrent change",
+    "rechecks the acting manager membership after a concurrent change",
     () =>
       Effect.gen(function* () {
         const target = new CommerceCompanyMember({
@@ -662,8 +771,8 @@ describe("customer account programs", () => {
           )
         );
 
-        expect(failure._tag).toBe("CompanyMemberRemovalConflict");
-        expect(failure.message).toContain("final company administrator");
+        expect(failure._tag).toBe("CompanyMemberManagementForbidden");
+        expect(failure.message).toContain("no longer belong");
         expect(yield* Ref.get(reads)).toBe(2);
         expect(yield* Ref.get(removals)).toBe(1);
       })
@@ -690,6 +799,7 @@ describe("customer account programs", () => {
             })
           ),
         invite: () => Effect.die("not used"),
+        isMemberProvisioning: () => Effect.succeed(false),
         listInvitations: () => Effect.succeed([]),
         projectMemberIdentity: () => Effect.void,
         reissueInvitation: () =>

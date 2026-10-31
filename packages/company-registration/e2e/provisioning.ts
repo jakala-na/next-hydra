@@ -1,4 +1,5 @@
 import type { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
+import type { PermissionCheckFailure } from "@repo/auth-contract/permissions";
 import type { CommerceAssociateMembership } from "@repo/commerce-core/domain/commerce-account";
 import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
 import type {
@@ -66,7 +67,8 @@ export const provisionScenarioCompanyMember = (
   | CommerceCustomerEmailConflict
   | IdentityMembershipProjectionFailure
   | InvitationConflict
-  | InvitationPolicyError,
+  | InvitationPolicyError
+  | PermissionCheckFailure,
   CommerceAccounts | CompanyInvitationPolicy | CompanyMemberIdentityProjection
 > =>
   Effect.gen(function* () {

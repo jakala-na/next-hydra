@@ -1,18 +1,18 @@
 import type { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
-import { hasCompanyRole } from "@repo/commerce-core/domain/commerce-account";
 import type {
   CommerceCompanyMember,
   CommerceCustomerId,
   CompanyRoles,
 } from "@repo/commerce-core/domain/commerce-account";
 import { AuthUserId as CustomerAccountAuthUserId } from "@repo/commerce-core/domain/commerce-request-context";
-import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
 import type { CommerceAccountUnavailable } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import { CommerceCompanyMemberships } from "@repo/commerce-core/services/commerce-company-memberships";
 import type { CommerceCompanyMemberRemoval } from "@repo/commerce-core/services/commerce-company-memberships";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { Effect, Option, Redacted } from "effect";
 
+import { hasCompanyPermission } from "../permissions";
 import { CompanyMemberRemovalRecords } from "../services/company-member-removal-records";
 import type {
   CompanyMemberRemovalPersistenceFailure,
@@ -46,6 +46,7 @@ type CustomerAccountInvitationFailure =
 
 const logInvitationDiagnostic = (error: CustomerAccountInvitationFailure) => {
   if (
+    error._tag === "PermissionCheckFailure" ||
     error._tag === "CompanyMemberInvitationPersistenceFailure" ||
     error._tag === "InvitationIssueOutcomeUnknown" ||
     error._tag === "InvitationProviderFailure"
@@ -132,9 +133,9 @@ export const removeCompanyMember = Effect.fn(
   "CustomerAccount.removeCompanyMember"
 )(function* (customerId: CommerceCustomerId) {
   const actor = yield* getCustomerAccountActor();
-  if (!hasCompanyRole(actor.roles, "admin")) {
+  if (!(yield* hasCompanyPermission("company.members.remove"))) {
     return yield* new CompanyMemberManagementForbidden({
-      message: "Only company administrators can remove members",
+      message: "You do not have permission to remove company members.",
     });
   }
 
@@ -142,6 +143,7 @@ export const removeCompanyMember = Effect.fn(
   const removalRecords = yield* CompanyMemberRemovalRecords;
   const customerAccountMembers = yield* CustomerAccountMembers;
   const targetCustomerId = customerId;
+  const principal = yield* CommerceContext.companyPrincipal();
 
   const finishRemoval = (
     record: CompanyMemberRemovalRecord,
@@ -151,17 +153,19 @@ export const removeCompanyMember = Effect.fn(
     CompanyMemberRemovalPersistenceFailure | IdentityMembershipProjectionFailure
   > =>
     Effect.gen(function* () {
-      // oxlint-disable-next-line unicorn/prefer-ternary -- Keep the two identity projection Effects explicit.
+      if (record.authUserId === undefined) {
+        yield* removalRecords.complete(record);
+        return;
+      }
+      yield* customerAccountMembers.removeMemberIdentity({
+        authUserId: record.authUserId,
+        businessUnitId: record.businessUnitId,
+      });
       if (removal.customerDisposition === "retained") {
         yield* customerAccountMembers.projectMemberIdentity({
           authUserId: record.authUserId,
           businessUnitId: removal.remainingMembership.businessUnitId,
           roles: removal.remainingMembership.roles,
-        });
-      } else {
-        yield* customerAccountMembers.removeMemberIdentity({
-          authUserId: record.authUserId,
-          businessUnitId: record.businessUnitId,
         });
       }
 
@@ -200,6 +204,7 @@ export const removeCompanyMember = Effect.fn(
     remainingAttempts: number
   ): Effect.Effect<
     void,
+    | CompanyMemberManagementForbidden
     | CompanyMemberRemovalConflict
     | CompanyMemberRemovalPersistenceFailure
     | CommerceAccountUnavailable
@@ -217,25 +222,36 @@ export const removeCompanyMember = Effect.fn(
           "This member no longer belongs to the current company"
         );
       }
+      if (
+        !roster.members.some(
+          (member) => member.customerId === principal.customerId
+        )
+      ) {
+        return yield* new CompanyMemberManagementForbidden({
+          message: "You no longer belong to this company.",
+        });
+      }
       if (!target.directlyAssociated) {
         return yield* resumeAuthorizedRemoval(
           "This company member is inherited and must be managed by the owning company"
         );
       }
-      if (target.authUserId === actor.authUserId) {
+      if (
+        target.customerId === principal.customerId ||
+        target.authUserId === actor.authUserId
+      ) {
         return yield* new CompanyMemberRemovalConflict({
           message: "Company administrators cannot remove themselves",
         });
       }
-      const invitations = yield* customerAccountMembers
-        .listInvitations(actor)
-        .pipe(Effect.tapError(logInvitationDiagnostic));
       if (
-        invitations.some(
-          (invitation) =>
-            invitation.status === "accepted" &&
-            invitation.acceptedAuthUserId === target.authUserId
-        )
+        target.authUserId !== undefined &&
+        (yield* customerAccountMembers
+          .isMemberProvisioning({
+            authUserId: CustomerAccountAuthUserId.make(target.authUserId),
+            businessUnitId: actor.businessUnitId,
+          })
+          .pipe(Effect.tapError(logInvitationDiagnostic)))
       ) {
         return yield* new CompanyMemberRemovalConflict({
           message:
@@ -243,19 +259,19 @@ export const removeCompanyMember = Effect.fn(
         });
       }
 
-      const hasAdministratorAfterRemoval = roster.members.some((member) =>
-        member.customerId === targetCustomerId
-          ? hasCompanyRole(member.inheritedRoles, "admin")
-          : hasCompanyRole(member.roles, "admin")
-      );
-      if (!hasAdministratorAfterRemoval) {
+      if (target.canRemove === false) {
         return yield* new CompanyMemberRemovalConflict({
-          message: "The final company administrator cannot be removed",
+          message:
+            "This company membership must be managed in the provider administration",
         });
       }
+      // The authorized acting manager remains: self-removal is rejected above.
 
       const removal = yield* removalRecords.begin({
-        authUserId: CustomerAccountAuthUserId.make(target.authUserId),
+        authUserId:
+          target.authUserId === undefined
+            ? undefined
+            : CustomerAccountAuthUserId.make(target.authUserId),
         businessUnitId: actor.businessUnitId,
         customerId: targetCustomerId,
       });
@@ -311,11 +327,11 @@ export const getCustomerAccountOverview = Effect.fn(
 )(function* () {
   const context = yield* CommerceContext;
   const principal = yield* CommerceContext.companyPrincipal();
-  const accounts = yield* CommerceAccounts;
+  const accounts = yield* CommerceBuyerAccounts;
   const memberships =
     yield* accounts.listBusinessUnitMembershipsForCustomerInStore(
       principal.customerId,
-      context.store.storeKey
+      context.store
     );
   const membership = memberships.find(
     ({ businessUnitId }) => businessUnitId === principal.businessUnitId
@@ -325,7 +341,15 @@ export const getCustomerAccountOverview = Effect.fn(
     return null;
   }
 
-  const canManageMembers = hasCompanyRole(principal.roles, "admin");
+  const [canInvite, canRemoveMembers, canManageInvitations] = yield* Effect.all(
+    [
+      hasCompanyPermission("company.members.invite"),
+      hasCompanyPermission("company.members.remove"),
+      hasCompanyPermission("company.invitations.manage"),
+    ]
+  );
+  const canManageMembers =
+    canInvite || canRemoveMembers || canManageInvitations;
   const people = canManageMembers
     ? yield* Effect.gen(function* () {
         const actor = yield* getCustomerAccountActor();
@@ -333,7 +357,9 @@ export const getCustomerAccountOverview = Effect.fn(
         const membershipCapability = yield* CommerceCompanyMemberships;
         const [invitations, roster] = yield* Effect.all(
           [
-            invitationService.listInvitations(actor),
+            canManageInvitations
+              ? invitationService.listInvitations(actor)
+              : Effect.succeed([]),
             membershipCapability.getRoster(actor.businessUnitId),
           ],
           { concurrency: 2 }
@@ -352,6 +378,7 @@ export const getCustomerAccountOverview = Effect.fn(
           members: roster.members
             .filter(
               (member) =>
+                member.authUserId === undefined ||
                 !provisioningAuthUserIds.has(
                   CustomerAccountAuthUserId.make(member.authUserId)
                 )
@@ -359,8 +386,13 @@ export const getCustomerAccountOverview = Effect.fn(
             .map(
               (member) =>
                 new CustomerAccountMemberListItem({
-                  authUserId: CustomerAccountAuthUserId.make(member.authUserId),
-                  canRemove: member.directlyAssociated,
+                  authUserId:
+                    member.authUserId === undefined
+                      ? undefined
+                      : CustomerAccountAuthUserId.make(member.authUserId),
+                  canRemove:
+                    canRemoveMembers &&
+                    (member.canRemove ?? member.directlyAssociated),
                   customerId: member.customerId,
                   email: member.email,
                   ...memberNames(member),
@@ -372,7 +404,7 @@ export const getCustomerAccountOverview = Effect.fn(
     : new CustomerAccountPeople({ invitations: [], members: [] });
 
   return {
-    canInvite: canManageMembers,
+    canInvite,
     canManageMembers,
     companyLabel: membership.businessUnitLabel,
     currentAuthUserId: principal.authUserId,

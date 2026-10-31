@@ -98,6 +98,12 @@ const toRegistrationDetailView = (
   registration: RegistrationDetailResponse
 ): RegistrationDetailView => {
   const detail: RegistrationDetailView = {
+    ...(registration.purchasingPolicyKey === undefined
+      ? {}
+      : { purchasingPolicyKey: registration.purchasingPolicyKey }),
+    ...(registration.purchasingPolicies === undefined
+      ? {}
+      : { purchasingPolicies: registration.purchasingPolicies }),
     address: registration.address,
     companyName: registration.companyName,
     companyPhone: registration.companyPhone,

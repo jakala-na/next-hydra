@@ -10,6 +10,7 @@ import type {
   InvitationNotFound,
   InvitationProviderFailure,
 } from "@repo/auth-contract/invitations";
+import type { PermissionCheckFailure } from "@repo/auth-contract/permissions";
 import {
   CompanyRoles,
   CommerceBusinessUnitId,
@@ -83,7 +84,7 @@ export class CustomerAccountInvitationListItem extends Schema.Class<CustomerAcco
 export class CustomerAccountMemberListItem extends Schema.Class<CustomerAccountMemberListItem>(
   "CustomerAccountMemberListItem"
 )({
-  authUserId: AuthUserId,
+  authUserId: Schema.optional(AuthUserId),
   canRemove: Schema.Boolean,
   customerId: CommerceCustomerId,
   email: Schema.Redacted(Schema.NonEmptyString, { label: "email" }),
@@ -148,6 +149,7 @@ export class CompanyMemberManagementForbidden extends Schema.TaggedError<Company
 export { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
 
 export type InviteCustomerAccountMemberFailure =
+  | PermissionCheckFailure
   | CommerceAccountUnavailable
   | CommerceCustomerEmailConflict
   | CustomerAccountIdentityLookupFailure
@@ -212,6 +214,10 @@ export class CustomerAccountMembers extends Context.Service<
       CustomerAccountMemberAddResult,
       InviteCustomerAccountMemberFailure
     >;
+    /** Internal consistency check used after the member-removal permission guard. */
+    readonly isMemberProvisioning: (
+      input: RemoveCustomerAccountMemberIdentityInput
+    ) => Effect.Effect<boolean, CompanyMemberInvitationPersistenceFailure>;
     readonly listInvitations: (
       actor: CustomerAccountCompanyActor
     ) => Effect.Effect<

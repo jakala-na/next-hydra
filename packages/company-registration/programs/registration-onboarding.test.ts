@@ -10,6 +10,7 @@ import {
   CommerceAccounts,
 } from "@repo/commerce-core/services/commerce-accounts";
 import type { AcceptedCommerceIdentity } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
 import { StoreKey } from "@repo/commerce-core/store";
 import { Effect, Exit, Layer, Redacted } from "effect";
 import { TestClock } from "effect/testing";
@@ -93,6 +94,7 @@ const identityProjectionLayer = Layer.succeed(
 );
 
 const layerMemory = Layer.mergeAll(
+  CompanyPurchasingPolicies.layerManual,
   Registrations.layerMemory,
   CommerceAccounts.layerMemory,
   invitationCapabilitiesLayerMemory,
@@ -198,6 +200,7 @@ describe("registration onboarding", () => {
         })
       );
       const directLayer = Layer.mergeAll(
+        CompanyPurchasingPolicies.layerManual,
         Registrations.layerMemory,
         CommerceAccounts.layerMemory,
         invitationCapabilitiesLayerMemory,
@@ -251,6 +254,7 @@ describe("registration onboarding", () => {
       const submittedAuthUserId = AuthUserId.make("auth-existing-1");
       const notified: string[] = [];
       const directLayer = Layer.mergeAll(
+        CompanyPurchasingPolicies.layerManual,
         layerMemory,
         IdentityUsers.layerMemoryFrom(
           [],
@@ -324,6 +328,7 @@ describe("registration onboarding", () => {
         })
       );
       const directLayer = Layer.mergeAll(
+        CompanyPurchasingPolicies.layerManual,
         Registrations.layerMemory,
         CommerceAccounts.layerMemory,
         invitationCapabilitiesLayerMemory,
@@ -511,6 +516,7 @@ describe("registration onboarding", () => {
         ),
     });
     const layer = Layer.mergeAll(
+      CompanyPurchasingPolicies.layerManual,
       Registrations.layerMemory,
       commerceFailureLayer,
       invitationCapabilitiesLayerMemory,
@@ -561,6 +567,7 @@ describe("registration onboarding", () => {
       revoke: () => Effect.die("not used in this test"),
     });
     const failingLayer = Layer.mergeAll(
+      CompanyPurchasingPolicies.layerManual,
       Registrations.layerMemory,
       CommerceAccounts.layerMemory,
       flakyInvitationsLayer,
@@ -657,7 +664,15 @@ describe("registration onboarding", () => {
         });
 
         expect(sent).toStrictEqual([String(approved.id)]);
-      }).pipe(Effect.provide(Layer.mergeAll(layerMemory, emailsLayer)));
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            CompanyPurchasingPolicies.layerManual,
+            layerMemory,
+            emailsLayer
+          )
+        )
+      );
     }
   );
 
@@ -749,6 +764,7 @@ describe("registration onboarding", () => {
         })
       );
       const layer = Layer.mergeAll(
+        CompanyPurchasingPolicies.layerManual,
         Registrations.layerMemory,
         commerceLayer,
         invitationCapabilitiesLayerMemory,
@@ -904,7 +920,11 @@ describe("registration onboarding", () => {
         resumeReview: () => Effect.void,
         start: () => Effect.void,
       });
-      const layer = Layer.mergeAll(layerMemory, workflowLayer);
+      const layer = Layer.mergeAll(
+        CompanyPurchasingPolicies.layerManual,
+        layerMemory,
+        workflowLayer
+      );
 
       return Effect.gen(function* () {
         const registration = yield* createRegistration;
@@ -947,7 +967,11 @@ describe("registration onboarding", () => {
         resumeReview: () => Effect.void,
         start: () => Effect.void,
       });
-      const layer = Layer.mergeAll(layerMemory, workflowLayer);
+      const layer = Layer.mergeAll(
+        CompanyPurchasingPolicies.layerManual,
+        layerMemory,
+        workflowLayer
+      );
 
       return Effect.gen(function* () {
         const registration = yield* createRegistration;
@@ -982,7 +1006,11 @@ describe("registration onboarding", () => {
         resumeReview: () => Effect.void,
         start: () => Effect.void,
       });
-      const layer = Layer.mergeAll(layerMemory, workflowLayer);
+      const layer = Layer.mergeAll(
+        CompanyPurchasingPolicies.layerManual,
+        layerMemory,
+        workflowLayer
+      );
 
       return Effect.gen(function* () {
         const registration = yield* createRegistration;

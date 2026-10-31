@@ -1,5 +1,5 @@
 import type { CommerceAccountUnavailable } from "@repo/commerce-core/services/commerce-accounts";
-import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyRegistrationEligibility } from "@repo/commerce-core/services/company-registration-eligibility";
 import type { StoreKey } from "@repo/commerce-core/store";
 import { Effect } from "effect";
 
@@ -58,25 +58,6 @@ const toNonEmptyValidationReasons = (
   return first === undefined ? undefined : [first, ...remaining];
 };
 
-const hasCustomerWithEmail = (details: CompanyRegistrationDetails) =>
-  Effect.gen(function* () {
-    const commerceAccounts = yield* CommerceAccounts;
-    return yield* commerceAccounts.hasCustomerWithEmail(details.email);
-  });
-
-const hasCustomerForAuthUserId = (authUserId?: AuthUserId) =>
-  authUserId === undefined
-    ? Effect.succeed(false)
-    : CommerceAccounts.pipe(
-        Effect.flatMap((commerceAccounts) =>
-          commerceAccounts.getCustomerIdByAuthUserId(authUserId)
-        ),
-        Effect.as(true),
-        Effect.catchTag("CommerceCustomerIdNotFound", () =>
-          Effect.succeed(false)
-        )
-      );
-
 const hasIdentityUserWithEmail = (details: CompanyRegistrationDetails) =>
   Effect.gen(function* () {
     const identityUsers = yield* IdentityUsers;
@@ -124,23 +105,28 @@ export const checkRegistrationEligibility = Effect.fn(
 ): Effect.fn.Return<
   void,
   RegistrationEligibilityProviderError | RegistrationIntakeValidationError,
-  | CommerceAccounts
+  | CompanyRegistrationEligibility
   | IdentityUsers
   | RegistrationMarketPolicy
   | RegistrationQueries
   | VatValidator
 > {
   const [
-    hasCustomerWithSubmittedEmail,
-    hasCustomerForSubmittedIdentity,
+    hasExistingCommerceAccount,
     hasIdentityUser,
     hasBlockingEmailRegistration,
     unsupportedRegistrationCountry,
     invalidVatId,
   ] = yield* Effect.all(
     [
-      hasCustomerWithEmail(details),
-      hasCustomerForAuthUserId(submittedByAuthUserId),
+      CompanyRegistrationEligibility.pipe(
+        Effect.flatMap((eligibility) =>
+          eligibility.hasExistingAccount({
+            authUserId: submittedByAuthUserId,
+            email: details.email,
+          })
+        )
+      ),
       hasIdentityUserWithEmail(details),
       hasBlockingRegistrationWithEmail(details, submittedByAuthUserId),
       isUnsupportedRegistrationCountry(details),
@@ -149,8 +135,7 @@ export const checkRegistrationEligibility = Effect.fn(
     { concurrency: "unbounded" }
   );
   const validationReasons = toNonEmptyValidationReasons([
-    ...(hasCustomerWithSubmittedEmail ||
-    hasCustomerForSubmittedIdentity ||
+    ...(hasExistingCommerceAccount ||
     (hasIdentityUser && submittedByAuthUserId === undefined) ||
     hasBlockingEmailRegistration
       ? [
@@ -184,8 +169,6 @@ export const checkRegistrationEligibility = Effect.fn(
       reasons: validationReasons,
     });
   }
-
-  return;
 });
 
 export const submitRegistrationForReview = Effect.fn(
@@ -198,7 +181,7 @@ export const submitRegistrationForReview = Effect.fn(
   | RegistrationIntakeValidationError
   | RegistrationCreateError
   | RegistrationWorkflowStartUnavailable,
-  | CommerceAccounts
+  | CompanyRegistrationEligibility
   | IdentityUsers
   | RegistrationMarketPolicy
   | RegistrationQueries

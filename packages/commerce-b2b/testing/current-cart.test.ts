@@ -142,7 +142,6 @@ describe(CurrentCart, () => {
     const setIds: CartId[] = [];
     return Effect.gen(function* () {
       const state = yield* CurrentCart.addItem({
-        productId: ProductId.make("product-1"),
         quantity: 2,
         variantId: VariantId.make("variant-1"),
       });
@@ -217,7 +216,6 @@ describe(CurrentCart, () => {
 
       const error = yield* currentCart
         .addItem({
-          productId: ProductId.make("product-1"),
           quantity: 1,
           variantId: VariantId.make("variant-1"),
         })
@@ -353,7 +351,6 @@ describe(CurrentCart, () => {
       const currentCart = yield* CurrentCart;
       const error = yield* currentCart
         .addItem({
-          productId: ProductId.make("product-1"),
           quantity: 1,
           variantId: VariantId.make("variant-1"),
         })
@@ -378,39 +375,38 @@ describe(CurrentCart, () => {
     );
   });
 
-  it.effect(
-    "delegates Contact persistence even when the semantic projection matches",
-    () => {
-      const contact = {
-        buyerContact: {
-          email: "buyer@example.com",
-          firstName: "Ada",
-          lastName: "Lovelace",
-        },
-        source: "manual" as const,
-      };
-      const cart = {
-        ...emptyCart("cart-1"),
-        checkoutDetails: { contact },
-      };
+  it.effect("lets a server-side extension update the selected cart", () => {
+    const contact = {
+      buyerContact: {
+        email: "buyer@example.com",
+        firstName: "Ada",
+        lastName: "Lovelace",
+      },
+      source: "manual" as const,
+    };
+    const cart = {
+      ...emptyCart("cart-1"),
+      checkoutDetails: { contact },
+    };
 
-      return Effect.gen(function* () {
-        const currentCart = yield* CurrentCart;
-        const state = yield* currentCart.saveContact(contact);
-
-        expect(state.cart.checkoutDetails.contact).toStrictEqual(contact);
-      }).pipe(
-        Effect.provide(
-          currentCartLayer(
-            anonymousRequest({ anonymousCartId: cart.id }),
-            Carts.layerMemory({
-              carts: [cart],
-            })
-          )
-        )
+    return Effect.gen(function* () {
+      const currentCart = yield* CurrentCart;
+      const state = yield* currentCart.modify((_target, selected) =>
+        Effect.succeed({ ...selected, checkoutDetails: { contact } })
       );
-    }
-  );
+
+      expect(state.cart.checkoutDetails.contact).toStrictEqual(contact);
+    }).pipe(
+      Effect.provide(
+        currentCartLayer(
+          anonymousRequest({ anonymousCartId: cart.id }),
+          Carts.layerMemory({
+            carts: [cart],
+          })
+        )
+      )
+    );
+  });
 
   it.effect(
     "forgets an anonymous Cart and clears its cookie, never reusing it",

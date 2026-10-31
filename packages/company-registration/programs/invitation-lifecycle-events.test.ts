@@ -1,7 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-member-provisioning";
 import { StoreKey } from "@repo/commerce-core/store";
-import { Effect, Layer, Redacted } from "effect";
+import { Effect, Layer, Option, Redacted } from "effect";
 
 import { CompanyActor } from "../domain/actors";
 import {
@@ -26,7 +27,17 @@ import { CompanyMemberInvitationRecords } from "../services/company-member-invit
 import { RegistrationQueries } from "../services/registration-queries";
 import { RegistrationWorkflow } from "../services/registration-workflow";
 import { Registrations } from "../services/registrations";
-import { dispatchInvitationLifecycleEvent } from "./invitation-lifecycle-events";
+import {
+  dispatchCompanyMemberInvitationEvent,
+  dispatchInvitationLifecycleEvent as dispatchInvitationLifecycleEventProgram,
+} from "./invitation-lifecycle-events";
+
+const dispatchInvitationLifecycleEvent = (
+  ...args: Parameters<typeof dispatchInvitationLifecycleEventProgram>
+) =>
+  dispatchInvitationLifecycleEventProgram(...args).pipe(
+    Effect.provide(CompanyMemberProvisioning.layerFromAccounts)
+  );
 
 const businessUnitId = CommerceBusinessUnitId.make("business-unit-1");
 const companyMemberInvitationId = CompanyMemberInvitationId.make(
@@ -119,6 +130,37 @@ const prepareInvitation = Effect.gen(function* () {
 });
 
 describe("invitation lifecycle events", () => {
+  it.effect(
+    "ignores unrelated auth invitations without a registration runtime",
+    () =>
+      Effect.gen(function* () {
+        const result = yield* dispatchCompanyMemberInvitationEvent({
+          invitationId: InvitationId.make("unrelated-invitation"),
+          event: { event: "revoked", revokedAt: new Date(30_000) },
+        });
+        expect(Option.isNone(result)).toBeTruthy();
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            CompanyMemberInvitationRecords.layerMemory,
+            Layer.succeed(CompanyMemberProvisioning, {
+              canAddMember: () =>
+                Effect.die("Unrelated events cannot provision"),
+              addMember: () => Effect.die("Unrelated events cannot provision"),
+            }),
+            Layer.succeed(CompanyMemberIdentityProjection, {
+              projectAcceptedInvitation: () =>
+                Effect.die("Unrelated events cannot project"),
+              projectMembership: () =>
+                Effect.die("Unrelated events cannot project"),
+              removeMembership: () =>
+                Effect.die("Unrelated events cannot project"),
+            })
+          )
+        )
+      )
+  );
+
   it.effect("persists WorkOS company-member revocation idempotently", () =>
     Effect.gen(function* () {
       yield* prepareInvitation;

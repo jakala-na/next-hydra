@@ -6,6 +6,7 @@ export { AuthSessionReadFailure } from "@repo/auth-contract/session";
 
 export interface ClerkSessionSource {
   readonly accessToken: string | null;
+  readonly organizationId?: string | undefined;
   readonly permissions: AuthPermissionAdapter;
   readonly sessionId: string;
   readonly user: ClerkUserSource | null;
@@ -51,6 +52,7 @@ export const clerkSessionToAuthSession = (
   session: ClerkSessionSource
 ): AuthSession => {
   const authSession = {
+    organizationId: session.organizationId,
     permissions: session.permissions,
     sessionId: session.sessionId,
     user: clerkUserToAuthUser(session.user, session.userId),

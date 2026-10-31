@@ -1,4 +1,5 @@
 import { makeDisplayActionResultSchema } from "@repo/actions";
+import type { PermissionCheckFailure } from "@repo/auth-contract/permissions";
 import type { CommerceRequestContextNotFound } from "@repo/commerce-core/domain/commerce-request-context";
 import type {
   CommerceAccountUnavailable,
@@ -291,6 +292,7 @@ export type CompanyMemberManagementAction = (
 ) => Promise<CompanyMemberManagementActionResult>;
 
 export type IssueCompanyMemberExpectedFailure =
+  | PermissionCheckFailure
   | CommerceAccountUnavailable
   | CommerceCustomerEmailConflict
   | CommerceCustomerProfileNotFound
@@ -318,6 +320,11 @@ export const projectCompanyMemberInvitationFailure = (
   error: IssueCompanyMemberExpectedFailure
 ): InviteCompanyMemberActionError => {
   switch (error._tag) {
+    case "PermissionCheckFailure": {
+      return CustomerAccountProviderFailureDefinition.make({
+        message: "Company access could not be verified right now.",
+      });
+    }
     case "InvitationPolicyError": {
       return InvitationPolicyErrorDefinition.make({
         message: error.message,
@@ -432,6 +439,7 @@ export const projectCompanyMemberManagementFailure = (
     case "CustomerAccountProfileIncomplete":
     case "InvitationConflict":
     case "InvitationIssueOutcomeUnknown":
+    case "PermissionCheckFailure":
     case "InvitationPolicyError":
     case "IdentityMembershipProjectionFailure":
     case "InvitationProviderFailure": {

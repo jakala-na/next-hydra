@@ -35,6 +35,7 @@ import {
   ADMIN_REGISTRATION_DECIDE_PERMISSION,
   ADMIN_REGISTRATION_READ_PERMISSION,
   requireAdminPermission,
+  hasAdminPermission,
 } from "@/lib/admin-auth";
 import {
   getAdminRegistration,
@@ -150,7 +151,8 @@ export default async function AdminRegistrationsPage({
       .filter((value) => value.length > 0) ?? [];
   const status = isStatus(rawStatus) ? rawStatus : "awaiting_approval";
   const search = rawSearch && rawSearch.length > 0 ? rawSearch : undefined;
-  const canDecide = session.permissions.has(
+  const canDecide = await hasAdminPermission(
+    session,
     ADMIN_REGISTRATION_DECIDE_PERMISSION
   );
 

@@ -6,6 +6,7 @@ import {
   CommerceCustomerIdNotFound,
 } from "@repo/commerce-core/services/commerce-accounts";
 import type { CommerceAccountRegistrationInput } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyRegistrationEligibility } from "@repo/commerce-core/services/company-registration-eligibility";
 import { StoreKey } from "@repo/commerce-core/store";
 import type { Context } from "effect";
 import { Effect, Exit, Layer, Redacted } from "effect";
@@ -45,9 +46,15 @@ import {
   DuplicateRegistrationEmail,
   InvalidRegistrationVatId,
   RegistrationIntakeValidationError,
-  submitRegistrationForReview,
+  submitRegistrationForReview as submitRegistrationForReviewProgram,
   UnsupportedRegistrationCountry,
 } from "./registration-intake";
+const submitRegistrationForReview = (
+  ...args: Parameters<typeof submitRegistrationForReviewProgram>
+) =>
+  submitRegistrationForReviewProgram(...args).pipe(
+    Effect.provide(CompanyRegistrationEligibility.layerFromAccounts)
+  );
 
 const details = ({
   companyName = "Hydra Supplies",

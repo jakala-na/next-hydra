@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
+import { PermissionAdapter } from "@repo/auth-contract/permissions";
+import { companyPermissions } from "@repo/commerce-b2b/permissions";
 import {
   CompanyMemberInvitationNotFound,
   CustomerAccountCompanyActor,
@@ -16,6 +18,7 @@ import {
 import type { CompanyRoles } from "@repo/commerce-core/domain/commerce-account";
 import { AuthUserId as CommerceAuthUserId } from "@repo/commerce-core/domain/commerce-request-context";
 import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-member-provisioning";
 import { DateTime, Effect, Layer, Redacted, Ref, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -30,7 +33,7 @@ import { PendingInvitation } from "../domain/invitations";
 import { CompanyInvitationPolicy } from "./company-invitation-policy";
 import { CompanyMemberIdentityProjection } from "./company-member-identity-projection";
 import { CompanyMemberInvitationRecords } from "./company-member-invitation-records";
-import { customerAccountMembersLayer } from "./customer-account-members";
+import { customerAccountMembersLayer as memberLayer } from "./customer-account-members";
 import { IdentityUserLookupFailure, IdentityUsers } from "./identity-users";
 import type { CompanyMemberInvitationIssueInput } from "./invitations";
 import {
@@ -39,11 +42,28 @@ import {
   invitationCapabilitiesLayerMemory,
 } from "./invitations";
 
+const customerAccountMembersLayer = memberLayer.pipe(
+  Layer.provide(CompanyMemberProvisioning.layerFromAccounts)
+);
+
 const unusedDeliveriesLayer = Layer.succeed(
   InvitationDeliveries,
   InvitationDeliveries.of({
     get: () => Effect.die("not used in this test"),
   })
+);
+
+const permissionAdapterLayer = Layer.succeed(PermissionAdapter, {
+  has: (context, permission) =>
+    Effect.succeed(
+      context.authUserId === "auth-admin-1" &&
+        context.scope.type === "business-unit" &&
+        context.scope.id === "business-unit-1" &&
+        companyPermissions.some((declared) => declared === permission)
+    ),
+});
+const policyLayer = CompanyInvitationPolicy.layer.pipe(
+  Layer.provide(permissionAdapterLayer)
 );
 
 const identityProjectionLayer = Layer.succeed(
@@ -83,7 +103,7 @@ const provideAdapter = (
     Layer.provide(
       Layer.mergeAll(
         providerLayer,
-        CompanyInvitationPolicy.layer,
+        policyLayer,
         CompanyMemberInvitationRecords.layerMemory,
         commerceLayer,
         identityProjectionLayer,
@@ -259,7 +279,7 @@ describe("customer account members adapter", () => {
         Layer.provide(
           Layer.mergeAll(
             invitationCapabilitiesLayerMemory,
-            CompanyInvitationPolicy.layer,
+            policyLayer,
             CompanyMemberInvitationRecords.layerMemory,
             CommerceAccounts.layerMemory,
             identityProjectionLayer,
@@ -309,7 +329,7 @@ describe("customer account members adapter", () => {
       Layer.provide(
         Layer.mergeAll(
           invitationCapabilitiesLayerMemory,
-          CompanyInvitationPolicy.layer,
+          policyLayer,
           CompanyMemberInvitationRecords.layerMemory,
           CommerceAccounts.layerMemory,
           identityProjectionLayer,
@@ -390,7 +410,7 @@ describe("customer account members adapter", () => {
         Layer.provide(
           Layer.mergeAll(
             invitationCapabilitiesLayerMemory,
-            CompanyInvitationPolicy.layer,
+            policyLayer,
             recordsLayer,
             CommerceAccounts.layerMemory,
             identityProjectionLayer,
@@ -440,6 +460,24 @@ describe("customer account members adapter", () => {
           },
         ]);
 
+        const member = {
+          authUserId: CommerceAuthUserId.make("auth-member-1"),
+          businessUnitId: CommerceBusinessUnitId.make("business-unit-1"),
+        };
+        expect(
+          yield* Effect.all([
+            members.isMemberProvisioning(member),
+            members.isMemberProvisioning({
+              ...member,
+              businessUnitId: CommerceBusinessUnitId.make("other-company"),
+            }),
+            members.isMemberProvisioning({
+              ...member,
+              authUserId: CommerceAuthUserId.make("other-user"),
+            }),
+          ])
+        ).toEqual([true, false, false]);
+
         yield* records.markProvisioned({
           companyMemberInvitationId: issued.intent.companyMemberInvitationId,
           customerId: CommerceCustomerId.make("customer-member-1"),
@@ -449,6 +487,7 @@ describe("customer account members adapter", () => {
         expect(
           yield* members.listInvitations(actor(["admin", "buyer"]))
         ).toStrictEqual([]);
+        expect(yield* members.isMemberProvisioning(member)).toBeFalsy();
       }).pipe(Effect.provide(Layer.mergeAll(adapterLayer, recordsLayer)));
     }
   );

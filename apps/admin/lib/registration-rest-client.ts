@@ -44,26 +44,68 @@ export const makeRegistrationRestClient = Effect.fn(
     Effect.map((client) => ({
       registrations: {
         approve: (
-          request: Parameters<typeof client.registrations.approve>[number]
+          request: Omit<
+            NonNullable<
+              Parameters<typeof client.registrations.approve>[number]
+            >,
+            "responseMode"
+          >
         ) =>
           exposeRegistrationResponseError(
-            client.registrations.approve(request)
+            client.registrations.approve({
+              ...request,
+              responseMode: "decoded-only",
+            })
           ),
-        get: (request: Parameters<typeof client.registrations.get>[number]) =>
-          exposeRegistrationResponseError(client.registrations.get(request)),
-        list: (request: Parameters<typeof client.registrations.list>[number]) =>
-          exposeRegistrationResponseError(client.registrations.list(request)),
-        reject: (
-          request: Parameters<typeof client.registrations.reject>[number]
-        ) =>
-          exposeRegistrationResponseError(client.registrations.reject(request)),
-        revokeInvitation: (
-          request: Parameters<
-            typeof client.registrations.revokeInvitation
-          >[number]
+        get: (
+          request: Omit<
+            NonNullable<Parameters<typeof client.registrations.get>[number]>,
+            "responseMode"
+          >
         ) =>
           exposeRegistrationResponseError(
-            client.registrations.revokeInvitation(request)
+            client.registrations.get({
+              ...request,
+              responseMode: "decoded-only",
+            })
+          ),
+        list: (
+          request: Omit<
+            NonNullable<Parameters<typeof client.registrations.list>[number]>,
+            "responseMode"
+          >
+        ) =>
+          exposeRegistrationResponseError(
+            client.registrations.list({
+              ...request,
+              responseMode: "decoded-only",
+            })
+          ),
+        reject: (
+          request: Omit<
+            NonNullable<Parameters<typeof client.registrations.reject>[number]>,
+            "responseMode"
+          >
+        ) =>
+          exposeRegistrationResponseError(
+            client.registrations.reject({
+              ...request,
+              responseMode: "decoded-only",
+            })
+          ),
+        revokeInvitation: (
+          request: Omit<
+            NonNullable<
+              Parameters<typeof client.registrations.revokeInvitation>[number]
+            >,
+            "responseMode"
+          >
+        ) =>
+          exposeRegistrationResponseError(
+            client.registrations.revokeInvitation({
+              ...request,
+              responseMode: "decoded-only",
+            })
           ),
       },
     })),

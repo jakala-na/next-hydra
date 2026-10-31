@@ -1,3 +1,5 @@
+import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
+import { permissionGrantFromDocument } from "@repo/auth-contract/permissions";
 import {
   CompanyActor,
   registrationSystemActor,
@@ -28,6 +30,7 @@ import {
   makeClerkInvitationCapabilities,
 } from "./invitations";
 import type { ClerkInvitationsApi, ClerkUserMetadataApi } from "./invitations";
+import type { ClerkPermissionMetadata } from "./permissions";
 
 const inviteeEmail = Redacted.make(Email.make("invitee@example.com"), {
   label: "email",
@@ -160,6 +163,7 @@ describe(makeClerkInvitationCapabilities, () => {
       | Parameters<ClerkUserMetadataApi["updateUserMetadata"]>
       | undefined;
     const projection = makeClerkCompanyMemberIdentityProjection({
+      getUser: async (id) => await Promise.resolve({ id, publicMetadata: {} }),
       updateUserMetadata: async (...input) => {
         update = input;
         await Promise.resolve();
@@ -178,6 +182,15 @@ describe(makeClerkInvitationCapabilities, () => {
       acceptedIdentity.authUserId,
       {
         publicMetadata: {
+          application_permissions: {
+            grants: [
+              {
+                permissions: [],
+                scope: { type: "business-unit", id: "business-unit-1" },
+              },
+            ],
+            version: 1,
+          },
           membership: {
             businessUnitId: "business-unit-1",
             roles: ["buyer", "approver"],
@@ -192,6 +205,7 @@ describe(makeClerkInvitationCapabilities, () => {
       | Parameters<ClerkUserMetadataApi["updateUserMetadata"]>
       | undefined;
     const projection = makeClerkCompanyMemberIdentityProjection({
+      getUser: async (id) => await Promise.resolve({ id, publicMetadata: {} }),
       updateUserMetadata: async (...input) => {
         update = input;
         await Promise.resolve();
@@ -207,7 +221,13 @@ describe(makeClerkInvitationCapabilities, () => {
 
     expect(update).toStrictEqual([
       acceptedIdentity.authUserId,
-      { publicMetadata: { invitation: null, membership: null } },
+      {
+        publicMetadata: {
+          application_permissions: { grants: [], version: 1 },
+          invitation: null,
+          membership: null,
+        },
+      },
     ]);
   });
 
@@ -216,6 +236,7 @@ describe(makeClerkInvitationCapabilities, () => {
       code: "ETIMEDOUT",
     });
     const recoverableProjection = makeClerkCompanyMemberIdentityProjection({
+      getUser: async (id) => await Promise.resolve({ id, publicMetadata: {} }),
       updateUserMetadata: async () => {
         await Promise.resolve();
         throw unavailable;
@@ -238,6 +259,7 @@ describe(makeClerkInvitationCapabilities, () => {
     });
 
     const defectiveProjection = makeClerkCompanyMemberIdentityProjection({
+      getUser: async (id) => await Promise.resolve({ id, publicMetadata: {} }),
       updateUserMetadata: async () => {
         await Promise.resolve();
         throw new Error("invalid Clerk configuration");
@@ -251,10 +273,7 @@ describe(makeClerkInvitationCapabilities, () => {
       })
     );
 
-    expect(Exit.isFailure(exit)).toBeTruthy();
-    if (Exit.isFailure(exit)) {
-      expect(Cause.hasDies(exit.cause)).toBeTruthy();
-    }
+    expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBeTruthy();
   });
 
   it("issues a Clerk invitation with domain correlation metadata", async () => {
@@ -709,4 +728,76 @@ describe(makeClerkInvitationCapabilities, () => {
     expect(revokeCalls).toBe(1);
   });
 });
-import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
+
+describe("company permission lifecycle", () => {
+  it("initializes scoped company grants, preserves explicit grants on retry, and revokes only the removed scope", async () => {
+    let metadata: ClerkPermissionMetadata = {
+      application_permissions: {
+        grants: [
+          {
+            scope: { type: "business-unit", id: "other-company" },
+            permissions: ["company.profile.update"],
+          },
+        ],
+        version: 1,
+      },
+    };
+    const projection = makeClerkCompanyMemberIdentityProjection({
+      getUser: async (id) =>
+        await Promise.resolve({ id, publicMetadata: metadata }),
+      updateUserMetadata: async (_id, input) => {
+        metadata = { ...metadata, ...input.publicMetadata };
+        await Promise.resolve();
+      },
+    });
+    const input = {
+      authUserId: acceptedIdentity.authUserId,
+      businessUnitId: companyActor.businessUnitId,
+      roles: ["admin", "buyer"] as const,
+    };
+    await Effect.runPromise(projection.projectMembership(input));
+    const context = {
+      authUserId: input.authUserId,
+      scope: { id: input.businessUnitId, type: "business-unit" },
+    };
+    const readGrant = async () =>
+      await Effect.runPromise(
+        permissionGrantFromDocument(
+          context,
+          JSON.stringify(metadata.application_permissions)
+        )
+      );
+    const initialized = await readGrant();
+    expect(initialized?.permissions).toEqual(
+      expect.arrayContaining([
+        "company.members.invite",
+        "company.members.remove",
+      ])
+    );
+    metadata = {
+      ...metadata,
+      application_permissions: {
+        grants: [
+          { scope: context.scope, permissions: ["company.profile.update"] },
+          {
+            scope: { type: "business-unit", id: "other-company" },
+            permissions: ["company.profile.update"],
+          },
+        ],
+        version: 1,
+      },
+    };
+    await Effect.runPromise(projection.projectMembership(input));
+    const explicit = await readGrant();
+    expect(explicit?.permissions).toEqual(["company.profile.update"]);
+    await Effect.runPromise(projection.removeMembership(input));
+    await expect(readGrant()).resolves.toBeUndefined();
+    const otherGrant = await Effect.runPromise(
+      permissionGrantFromDocument(
+        { ...context, scope: { id: "other-company", type: "business-unit" } },
+        JSON.stringify(metadata.application_permissions)
+      )
+    );
+    expect(otherGrant?.permissions).toEqual(["company.profile.update"]);
+  });
+});

@@ -46,6 +46,7 @@ describe(AccessTokenVerifier, () => {
 
         return {
           hasPermission: (permission) => permission === "org:registration:read",
+          organizationId: "org-admin",
           sessionId: "session-1",
           userId: "user-1",
         };
@@ -60,6 +61,7 @@ describe(AccessTokenVerifier, () => {
     expect(verifiedToken).toBe("jwt-1");
     expect(result).toMatchObject({
       authUserId: "user-1",
+      organizationId: "org-admin",
       sessionId: "session-1",
     });
     expect(result.permissions.has("registration.read")).toBeTruthy();

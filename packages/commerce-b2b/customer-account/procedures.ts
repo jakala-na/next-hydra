@@ -1,6 +1,7 @@
 import "server-only";
 /* oxlint-disable typescript/no-unsafe-return -- Effect Schema tagged errors are fully typed by tsc; the lint analyzer loses their constructor types across generator yields. */
 import { normalizeActionSchemaIssuePath } from "@repo/actions";
+import type { PermissionAdapter } from "@repo/auth-contract/permissions";
 import {
   COMPANY_ROLES,
   CompanyRole,
@@ -18,6 +19,7 @@ import type { CustomerAccountMembers } from "../services/customer-account-member
 import {
   CustomerAccountCompanyMemberInvitationId,
   CustomerAccountMemberInvitation,
+  InvitationPolicyError,
 } from "../services/customer-account-members";
 import type {
   IssueCompanyMemberExpectedFailure,
@@ -154,18 +156,16 @@ const projectExpectedFailure = (error: IssueCompanyMemberExpectedFailure) =>
 const projectManagementFailure = (error: ManageCompanyMemberExpectedFailure) =>
   projectCompanyMemberManagementFailure(error);
 
-export const makeCustomerAccountProcedures = <
+export const makeCompanyInvitationProcedures = <
   RuntimeServices,
   Context extends { readonly locale: string },
 >(
   actions: CommerceActionClient<
     CommerceContext,
-    | CommerceCompanyMemberships
-    | CompanyMemberRemovalRecords
-    | RuntimeServices
-    | CustomerAccountMembers,
+    RuntimeServices | CustomerAccountMembers | PermissionAdapter,
     Context
-  >
+  >,
+  options?: { readonly allowedRoles: readonly string[] }
 ) => ({
   cancelCompanyMemberInvitationProcedure: actions
     .procedure("CustomerAccount.cancelCompanyMemberInvitation")
@@ -187,7 +187,15 @@ export const makeCustomerAccountProcedures = <
     .mapInputIssues(inviteInputIssues)
     .mapError<IssueCompanyMemberExpectedFailure>(projectExpectedFailure)
     .handle((input) =>
-      issueCompanyMemberInvitation(input).pipe(
+      (options &&
+      input.roles.some((role) => !options.allowedRoles.includes(role))
+        ? Effect.fail(
+            new InvitationPolicyError({
+              message: "The requested company role cannot be invited",
+            })
+          )
+        : issueCompanyMemberInvitation(input)
+      ).pipe(
         Effect.map((result) => {
           if (Schema.is(CustomerAccountMemberInvitation)(result)) {
             return new InviteCompanyMemberSuccess({
@@ -216,6 +224,24 @@ export const makeCustomerAccountProcedures = <
         Effect.as({ operation: "reissue" as const })
       )
     ),
+});
+
+export const makeCustomerAccountProcedures = <
+  RuntimeServices,
+  Context extends { readonly locale: string },
+>(
+  actions: CommerceActionClient<
+    CommerceContext,
+    | CommerceCompanyMemberships
+    | CompanyMemberRemovalRecords
+    | RuntimeServices
+    | PermissionAdapter
+    | CustomerAccountMembers,
+    Context
+  >,
+  options?: { readonly allowedRoles: readonly string[] }
+) => ({
+  ...makeCompanyInvitationProcedures(actions, options),
   removeCompanyMemberProcedure: actions
     .procedure("CustomerAccount.removeCompanyMember")
     .input(RemoveCompanyMemberForm)

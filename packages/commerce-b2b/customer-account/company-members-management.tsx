@@ -38,8 +38,9 @@ export interface CompanyInvitationRow {
 }
 
 export interface CompanyMemberRow {
-  readonly authUserId: string;
+  readonly authUserId?: string;
   readonly canRemove: boolean;
+  readonly removalUnavailableReason?: "inherited" | "provider";
   readonly customerId: string;
   readonly email: string;
   readonly firstName?: string;
@@ -53,7 +54,7 @@ export interface CompanyMembersManagementProps {
   readonly invitations: readonly CompanyInvitationRow[];
   readonly members: readonly CompanyMemberRow[];
   readonly reissueInvitationAction: CompanyMemberManagementAction;
-  readonly removeMemberAction: CompanyMemberManagementAction;
+  readonly removeMemberAction?: CompanyMemberManagementAction;
 }
 
 const ActionFailure = ({
@@ -155,7 +156,11 @@ const MemberActions = ({
   } else {
     actionControl = (
       <span className="text-muted-foreground text-xs">
-        {t("inheritedMembership")}
+        {t(
+          member.removalUnavailableReason === "provider"
+            ? "noAction"
+            : "inheritedMembership"
+        )}
       </span>
     );
   }
@@ -245,11 +250,13 @@ export const CompanyMembersManagement = ({
                   </TableCell>
                   <TableCell className="text-muted-foreground">—</TableCell>
                   <TableCell className="text-right">
-                    <MemberActions
-                      currentAuthUserId={currentAuthUserId}
-                      member={member}
-                      removeAction={removeMemberAction}
-                    />
+                    {removeMemberAction ? (
+                      <MemberActions
+                        currentAuthUserId={currentAuthUserId}
+                        member={member}
+                        removeAction={removeMemberAction}
+                      />
+                    ) : null}
                   </TableCell>
                 </TableRow>
               ))}

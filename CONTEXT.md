@@ -26,6 +26,8 @@ The Company Registration context describes how a company asks for access and how
 
 **Company Provisioning**: Creation of the Commerce customer and business unit after Registration Invitation Acceptance or approval of a Registration bound to a Verified Registrant Identity. Approval alone does not provision an anonymous registrant. _Avoid_: Registration approval
 
+**Approved Purchasing Policy**: The Company Purchasing Policy selected by a reviewer and retained with the approval decision. Its pricing group and selling context remain fixed across onboarding retries. _Avoid_: Company membership, inferred pricing group
+
 **Registration Invitation Expiration**: The terminal end of a Registration Invitation after its provider-owned acceptance deadline passes. It ends that onboarding attempt before Company Provisioning and requires the registrant to submit a new Registration; it does not reverse the prior approval or authorize resending the invitation. _Avoid_: Registration rejection, Invitation resend
 
 ## Relationships
@@ -47,6 +49,7 @@ The Company Registration context describes how a company asks for access and how
 - Removing a Company Member never deletes the authentication identity.
 - A revoked **Company Member Invitation** no longer offers company access and may be replaced by a new invitation.
 - The initial company member receives the Admin and Buyer **Company Roles**.
+- When an approval selects an **Approved Purchasing Policy**, its assignment precedes the final initial-member access grant. A failed assignment remains pending for reconciliation; onboarding does not substitute different buying terms.
 - Identity providers preserve the complete **Company Role** set in business metadata; provider-native authorization does not narrow the Invitation's business intent.
 
 ## Example Dialogue

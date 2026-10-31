@@ -7,6 +7,7 @@ export { AuthSessionReadFailure } from "@repo/auth-contract/session";
 
 interface WorkosAuthSessionFields {
   accessToken?: string;
+  organizationId?: string;
   permissions: AuthPermissionAdapter;
   sessionId?: string;
   user: AuthUser | null;
@@ -32,6 +33,9 @@ export const workosSessionToAuthSession = (
 
   if (session.accessToken !== undefined) {
     authSession.accessToken = session.accessToken;
+  }
+  if (session.organizationId !== undefined) {
+    authSession.organizationId = session.organizationId;
   }
   if (session.sessionId !== undefined) {
     authSession.sessionId = session.sessionId;

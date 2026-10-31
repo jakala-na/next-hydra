@@ -179,6 +179,11 @@ export {
   PublicRegistrationWorkflowInvitationResumeOutcomeUnknown,
 } from "./http/registration-api";
 export {
+  registrationAuthorization,
+  registrationPermissions,
+} from "./permissions";
+export type { RegistrationPermission } from "./permissions";
+export {
   type IssueCompanyMemberInviteInput,
   issueCompanyMemberInvite,
   type ListCompanyMemberInvitationsError,

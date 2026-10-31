@@ -24,6 +24,7 @@ describe(clerkSessionToAuthSession, () => {
     };
     const session = clerkSessionToAuthSession({
       accessToken: "access-token",
+      organizationId: "org-admin",
       permissions,
       sessionId: "session-1",
       user: {
@@ -38,6 +39,7 @@ describe(clerkSessionToAuthSession, () => {
 
     expect(session).toMatchObject({
       accessToken: "access-token",
+      organizationId: "org-admin",
       permissions,
       sessionId: "session-1",
       user: {

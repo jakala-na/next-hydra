@@ -12,6 +12,7 @@ describe(workosSessionToAuthSession, () => {
   it("maps an authenticated WorkOS session to the auth domain", () => {
     const session = workosSessionToAuthSession({
       accessToken: "access-token",
+      organizationId: "org-admin",
       permissions: ["registration.read"],
       sessionId: "session-1",
       user: {
@@ -33,6 +34,7 @@ describe(workosSessionToAuthSession, () => {
 
     expect(session).toMatchObject({
       accessToken: "access-token",
+      organizationId: "org-admin",
       sessionId: "session-1",
       user: {
         email: "ada@example.com",

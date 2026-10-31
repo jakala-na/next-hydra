@@ -7,11 +7,14 @@ import {
   authPermissionsFrom,
 } from "@repo/auth/access-token";
 import { CommerceCustomerId } from "@repo/commerce-core/domain/commerce-account";
+import { CompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
 import {
   CommerceAccountUnavailable,
   CommerceAccounts,
   CommerceCustomerIdNotFound,
 } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
+import { CompanyRegistrationEligibility } from "@repo/commerce-core/services/company-registration-eligibility";
 import { StoreKey } from "@repo/commerce-core/store";
 import { RegistrationReviewerActor } from "@repo/company-registration/domain/actors";
 import { ApprovedDecision } from "@repo/company-registration/domain/approval";
@@ -203,6 +206,7 @@ const makeApiLayer = (
       | InvitationExpired
       | InvitationNotFound;
     readonly listFailure?: RegistrationQueryFailure;
+    readonly purchasingPolicies?: readonly CompanyPurchasingPolicy[];
     readonly supportedRegistrationCountries?: readonly string[];
   } = {}
 ) => {
@@ -265,7 +269,11 @@ const makeApiLayer = (
           registrations.delete(String(registrationId));
         }),
       get,
-      markApprovalProcessing: ({ registrationId, decision }) =>
+      markApprovalProcessing: ({
+        registrationId,
+        decision,
+        purchasingPolicy,
+      }) =>
         Effect.gen(function* markApprovalProcessing() {
           const current = registrations.get(String(registrationId));
 
@@ -302,6 +310,7 @@ const makeApiLayer = (
             details: current.details,
             id: current.id,
             requestedDecision: decision,
+            requestedPurchasingPolicy: purchasingPolicy,
             status: "approval_processing",
             storeKey: current.storeKey,
             updatedAt: new Date("2026-03-22T00:00:01.000Z"),
@@ -384,7 +393,7 @@ const makeApiLayer = (
       list,
     })
   );
-  const commerceAccountsLayer = Layer.succeed(
+  const rawCommerceAccountsLayer = Layer.succeed(
     CommerceAccounts,
     CommerceAccounts.of({
       addAssociate: () => Effect.die("not used"),
@@ -408,6 +417,10 @@ const makeApiLayer = (
         Effect.die("not used"),
     })
   );
+  const commerceAccountsLayer =
+    CompanyRegistrationEligibility.layerFromAccounts.pipe(
+      Layer.provideMerge(rawCommerceAccountsLayer)
+    );
   const identityUsersLayer = Layer.succeed(
     IdentityUsers,
     IdentityUsers.of({
@@ -467,6 +480,10 @@ const makeApiLayer = (
   return {
     get,
     layer: Layer.mergeAll(
+      Layer.succeed(CompanyPurchasingPolicies, {
+        assign: () => Effect.die("not used"),
+        list: () => Effect.succeed(options.purchasingPolicies ?? []),
+      }),
       registrationsLayer,
       queriesLayer,
       commerceAccountsLayer,
@@ -523,7 +540,18 @@ const makeHandler = async (
         return Effect.succeed(
           new VerifiedAccessToken({
             authUserId: AccessTokenAuthUserId.make("auth-reviewer-1"),
-            permissions: authPermissionsFrom(permissions),
+            organizationId:
+              token === "no-organization-token"
+                ? undefined
+                : "admin-organization",
+            permissions:
+              token === "permission-check-failed-token"
+                ? {
+                    has: () => {
+                      throw new Error("Native permission checker unavailable");
+                    },
+                  }
+                : authPermissionsFrom(permissions),
           })
         );
       },
@@ -1195,6 +1223,40 @@ test("GET /registrations requires registration.read permission", async () => {
   }
 });
 
+describe("registration review permission capability", () => {
+  test("GET /registrations denies review grants without an active Admin organization", async () => {
+    const api = makeApiLayer();
+    const { dispose, handler } = await makeHandler(api.layer);
+    try {
+      const response = await handler(
+        request("GET", "/registrations", undefined, {
+          authorization: "Bearer no-organization-token",
+        }),
+        emptyContext()
+      );
+      expect(response.status).toBe(HTTP_FORBIDDEN);
+    } finally {
+      await dispose();
+    }
+  });
+
+  test("returns an authentication-unavailable response when permission resolution fails", async () => {
+    const api = makeApiLayer();
+    const { dispose, handler } = await makeHandler(api.layer);
+    try {
+      const response = await handler(
+        request("GET", "/registrations", undefined, {
+          authorization: "Bearer permission-check-failed-token",
+        }),
+        emptyContext()
+      );
+      expect(response.status).toBe(503);
+    } finally {
+      await dispose();
+    }
+  });
+});
+
 test("GET /registrations maps invalid cursors to bad requests", async () => {
   const api = makeApiLayer();
   const { dispose, handler } = await makeHandler(api.layer);
@@ -1231,6 +1293,49 @@ test("GET /registrations/:id loads a registration through Registrations", async 
     expect(response.status).toBe(HTTP_OK);
     expect(api.get).toHaveBeenCalledWith(registration.id);
     expect(body.registrationId).toBe(String(registration.id));
+  } finally {
+    await dispose();
+  }
+});
+
+test("registration review exposes configured policies and retains the approved pairing", async () => {
+  workflowMocks.resumeReview.mockResolvedValue(undefined);
+  const registration = makeAwaitingRegistration(crypto.randomUUID());
+  const policy = Schema.decodeSync(CompanyPurchasingPolicy)({
+    assortmentKey: "equipment",
+    currency: "USD",
+    key: "contractors-standard",
+    label: "Contractors · Equipment",
+    locale: "en-US",
+    pricingGroupKey: "contractors",
+    storeKey: registration.storeKey,
+  });
+  const api = makeApiLayer([registration], { purchasingPolicies: [policy] });
+  const { dispose, handler } = await makeHandler(api.layer);
+  try {
+    const detail = await handler(
+      request("GET", `/registrations/${registration.id}`),
+      emptyContext()
+    );
+    expect(await detail.json()).toMatchObject({ purchasingPolicies: [policy] });
+
+    const response = await handler(
+      request("POST", `/registrations/${registration.id}/approve`, {
+        ...reviewerPayload,
+        purchasingPolicyKey: policy.key,
+      }),
+      emptyContext()
+    );
+    expect(response.status).toBe(HTTP_OK);
+    expect(workflowMocks.resumeReview).toHaveBeenCalledWith(registration.id, {
+      decision: "approved",
+      purchasingPolicyKey: policy.key,
+      reason: reviewerPayload.reason,
+      reviewer: reviewerWorkflowPayload,
+    });
+    expect(api.registrations.get(String(registration.id))).toMatchObject({
+      requestedPurchasingPolicy: policy,
+    });
   } finally {
     await dispose();
   }

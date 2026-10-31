@@ -1,6 +1,8 @@
 import type { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
+import type { CompanyPurchasingPolicyKey } from "@repo/commerce-core/domain/company-purchasing-policy";
 import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
 import type { CommerceAccountUnavailable } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
 import { Clock, Effect } from "effect";
 
 import type { RegistrationReviewerActor } from "../domain/actors";
@@ -39,12 +41,14 @@ import type {
   RegistrationOnboardingTransitionError,
   RegistrationReadError,
 } from "../services/registrations";
+import { validateRegistrationPurchasingPolicy } from "./registration-purchasing";
 
 const nowDate = Clock.currentTimeMillis.pipe(
   Effect.map((time) => new Date(time))
 );
 
 export interface ApproveRegistrationInput {
+  readonly purchasingPolicyKey?: CompanyPurchasingPolicyKey;
   readonly registrationId: RegistrationId;
   readonly actor: RegistrationReviewerActor;
   readonly reason?: string;
@@ -91,6 +95,14 @@ const completeApprovedRegistrationOnboarding = Effect.fn(
     input.registration
   );
 
+  if (input.registration.decision.purchasingPolicy !== undefined) {
+    const policies = yield* CompanyPurchasingPolicies;
+    yield* policies.assign({
+      account: commerceAccount,
+      policy: input.registration.decision.purchasingPolicy,
+    });
+  }
+
   yield* commerceAccounts.linkRegistrantIdentity({
     acceptedIdentity: input.acceptedIdentity,
     commerceAccount,
@@ -115,6 +127,7 @@ export const approveRegistration = (
   | RegistrationDecisionTransitionError
   | InvitationIssueError,
   | CommerceAccounts
+  | CompanyPurchasingPolicies
   | CompanyMemberIdentityProjection
   | IdentityUsers
   | Registrations
@@ -126,6 +139,12 @@ export const approveRegistration = (
     const identityUsers = yield* IdentityUsers;
 
     const registration = yield* registrations.get(input.registrationId);
+
+    const purchasingPolicy = yield* validateRegistrationPurchasingPolicy(
+      registration,
+      "approved",
+      input.purchasingPolicyKey
+    );
 
     if (registration._tag === "ApprovedRegistration") {
       if (
@@ -156,6 +175,7 @@ export const approveRegistration = (
       actor: input.actor,
       decidedAt,
       decision: "approved",
+      purchasingPolicy,
       reason: input.reason,
     });
 
@@ -239,6 +259,7 @@ export const acceptRegistrationInvitation = (
   | RegistrationReadError
   | RegistrationOnboardingTransitionError
   | RegistrationNotFoundByInvitationId,
+  | CompanyPurchasingPolicies
   | RegistrationInvitations
   | CommerceAccounts
   | CompanyMemberIdentityProjection

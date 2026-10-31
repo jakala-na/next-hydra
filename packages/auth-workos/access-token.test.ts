@@ -37,6 +37,7 @@ describe(AccessTokenVerifier, () => {
         return {
           client_id: "client_1",
           iss: "https://api.workos.com",
+          org_id: "org-admin",
           permissions: ["checkout:read", "checkout:write"],
           sid: "session-1",
           sub: "user-1",
@@ -54,6 +55,7 @@ describe(AccessTokenVerifier, () => {
     expect(verifiedToken).toBe("jwt-1");
     expect(result).toMatchObject({
       authUserId: "user-1",
+      organizationId: "org-admin",
       sessionId: "session-1",
     });
     expect(result.permissions.has("checkout:read")).toBeTruthy();

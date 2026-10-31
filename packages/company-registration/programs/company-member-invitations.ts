@@ -1,10 +1,11 @@
 import type { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
+import type { PermissionCheckFailure } from "@repo/auth-contract/permissions";
 import type { CommerceAssociateMembership } from "@repo/commerce-core/domain/commerce-account";
-import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
 import type {
   CommerceAccountUnavailable,
   CommerceCustomerEmailConflict,
 } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-member-provisioning";
 import { Clock, DateTime, Effect, Option, Random, Redacted } from "effect";
 
 import type { CompanyActor } from "../domain/actors";
@@ -86,7 +87,8 @@ export type ListCompanyMemberInvitationsError =
   | CompanyMemberInvitationNotFound
   | CompanyMemberInvitationPersistenceFailure
   | CompanyMemberInvitationRecordConflict
-  | InvitationPolicyError;
+  | InvitationPolicyError
+  | PermissionCheckFailure;
 
 export type ReissueCompanyMemberInviteError =
   | CommerceAccountUnavailable
@@ -94,14 +96,16 @@ export type ReissueCompanyMemberInviteError =
   | CompanyMemberInvitationPersistenceFailure
   | CompanyMemberInvitationRecordConflict
   | CompanyMemberInvitationIssueError
-  | InvitationPolicyError;
+  | InvitationPolicyError
+  | PermissionCheckFailure;
 
 export type RevokeCompanyMemberInviteError =
   | CompanyMemberInvitationNotFound
   | CompanyMemberInvitationPersistenceFailure
   | CompanyMemberInvitationRecordConflict
   | CompanyMemberInvitationRevokeError
-  | InvitationPolicyError;
+  | InvitationPolicyError
+  | PermissionCheckFailure;
 
 const materializeExpiration = (
   records: CompanyMemberInvitationRecords["Service"],
@@ -130,20 +134,18 @@ const issueCompanyMemberInviteWithId = (
   replacesInvitationId?: CompanyMemberInvitationType["id"]
 ) =>
   Effect.gen(function* () {
-    const commerceAccounts = yield* CommerceAccounts;
-    const policy = yield* CompanyInvitationPolicy;
+    const commerceAccounts = yield* CompanyMemberProvisioning;
     const invitations = yield* CompanyMemberInvitations;
     const records = yield* CompanyMemberInvitationRecords;
 
-    yield* policy.authorizeIssueInvite({
-      actor: input.actor,
-      inviteeEmail: input.inviteeEmail,
-      roles: input.roles,
-    });
-
-    if (yield* commerceAccounts.hasCustomerWithEmail(input.inviteeEmail)) {
+    if (
+      !(yield* commerceAccounts.canAddMember({
+        businessUnitId: input.actor.businessUnitId,
+        email: input.inviteeEmail,
+      }))
+    ) {
       return yield* new InvitationConflict({
-        message: "A Commerce customer already exists for the invited email",
+        message: "The invited customer cannot be added to this company",
       });
     }
 
@@ -187,13 +189,20 @@ export const issueCompanyMemberInvite = (
   PendingCompanyMemberInvitation,
   | CommerceAccountUnavailable
   | InvitationPolicyError
+  | PermissionCheckFailure
   | CompanyMemberInvitationIssueError,
   | CompanyInvitationPolicy
   | CompanyMemberInvitationRecords
   | CompanyMemberInvitations
-  | CommerceAccounts
+  | CompanyMemberProvisioning
 > =>
   Effect.gen(function* () {
+    const policy = yield* CompanyInvitationPolicy;
+    yield* policy.authorizeIssueInvite({
+      actor: input.actor,
+      inviteeEmail: input.inviteeEmail,
+      roles: input.roles,
+    });
     return yield* issueCompanyMemberInviteWithId(
       input,
       yield* makeCompanyMemberInvitationId
@@ -209,11 +218,12 @@ export const addCompanyMember = (
   | IdentityMembershipProjectionFailure
   | IdentityUserLookupFailure
   | InvitationPolicyError
+  | PermissionCheckFailure
   | CompanyMemberInvitationIssueError,
   | CompanyInvitationPolicy
   | CompanyMemberInvitationRecords
   | CompanyMemberInvitations
-  | CommerceAccounts
+  | CompanyMemberProvisioning
   | CompanyMemberIdentityProjection
   | IdentityUsers
 > =>
@@ -238,9 +248,9 @@ export const addCompanyMember = (
           existingIdentity.value.firstName ?? input.inviteeName.firstName,
         lastName: existingIdentity.value.lastName ?? input.inviteeName.lastName,
       });
-      const commerceAccounts = yield* CommerceAccounts;
+      const commerceAccounts = yield* CompanyMemberProvisioning;
       const identityProjection = yield* CompanyMemberIdentityProjection;
-      const membership = yield* commerceAccounts.addAssociate({
+      const membership = yield* commerceAccounts.addMember({
         acceptedIdentity,
         businessUnitId: input.actor.businessUnitId,
         roles: input.roles,
@@ -258,7 +268,10 @@ export const addCompanyMember = (
       };
     }
 
-    return yield* issueCompanyMemberInvite(input);
+    return yield* issueCompanyMemberInviteWithId(
+      input,
+      yield* makeCompanyMemberInvitationId
+    );
   });
 
 export const revokeCompanyMemberInvite = (
@@ -400,7 +413,7 @@ export const reissueCompanyMemberInvite = (
 ): Effect.Effect<
   PendingCompanyMemberInvitation,
   ReissueCompanyMemberInviteError,
-  | CommerceAccounts
+  | CompanyMemberProvisioning
   | CompanyInvitationPolicy
   | CompanyMemberInvitationRecords
   | CompanyMemberInvitations

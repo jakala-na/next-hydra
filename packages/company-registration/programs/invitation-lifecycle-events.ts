@@ -1,8 +1,13 @@
+import type { CommerceAssociateMembership } from "@repo/commerce-core/domain/commerce-account";
 import type { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import type { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-member-provisioning";
 import { Effect, Option } from "effect";
 
 import type { InvitationId } from "../domain/identity";
-import type { InvitationLifecycleEvent } from "../domain/invitations";
+import type {
+  InvitationLifecycleEvent,
+  RevokedCompanyMemberInvitation,
+} from "../domain/invitations";
 import type { CompanyMemberIdentityProjection } from "../services/company-member-identity-projection";
 import { CompanyMemberInvitationRecords } from "../services/company-member-invitation-records";
 import type { RegistrationQueries } from "../services/registration-queries";
@@ -43,8 +48,12 @@ const compactAcceptedIdentity = (identity: AcceptedIdentityEvidence) => {
   return required;
 };
 
-export const dispatchInvitationLifecycleEvent = Effect.fn(
-  "dispatchInvitationLifecycleEvent"
+type MemberEventResult =
+  | CommerceAssociateMembership
+  | RevokedCompanyMemberInvitation;
+
+export const dispatchCompanyMemberInvitationEvent = Effect.fn(
+  "dispatchCompanyMemberInvitationEvent"
 )(function* (input: DispatchInvitationLifecycleEventInput) {
   const records = yield* CompanyMemberInvitationRecords;
   const companyMemberInvitation = yield* records
@@ -57,6 +66,34 @@ export const dispatchInvitationLifecycleEvent = Effect.fn(
     );
 
   if (Option.isNone(companyMemberInvitation)) {
+    return Option.none<MemberEventResult>();
+  }
+
+  const invitation = companyMemberInvitation.value;
+  if (input.event.event === "revoked") {
+    const revoked = yield* records.markRevoked({
+      companyMemberInvitationId: invitation.intent.companyMemberInvitationId,
+      revokedAt: input.event.revokedAt,
+    });
+    return Option.some<MemberEventResult>(revoked);
+  }
+
+  const membership = yield* acceptCompanyMemberInvitation({
+    acceptedAt: input.event.acceptedAt,
+    acceptedIdentity: compactAcceptedIdentity(input.event.acceptedIdentity),
+    reference: {
+      companyMemberInvitationId: invitation.intent.companyMemberInvitationId,
+      referenceType: "company_member_invitation",
+    },
+  });
+  return Option.some<MemberEventResult>(membership);
+});
+
+export const dispatchInvitationLifecycleEvent = Effect.fn(
+  "dispatchInvitationLifecycleEvent"
+)(function* (input: DispatchInvitationLifecycleEventInput) {
+  const result = yield* dispatchCompanyMemberInvitationEvent(input);
+  if (Option.isNone(result)) {
     return yield* resumeRegistrationInvitationForInvitation({
       event:
         input.event.event === "revoked"
@@ -68,26 +105,11 @@ export const dispatchInvitationLifecycleEvent = Effect.fn(
       invitationId: input.invitationId,
     });
   }
-
-  const invitation = companyMemberInvitation.value;
-  if (input.event.event === "revoked") {
-    return yield* records.markRevoked({
-      companyMemberInvitationId: invitation.intent.companyMemberInvitationId,
-      revokedAt: input.event.revokedAt,
-    });
-  }
-
-  return yield* acceptCompanyMemberInvitation({
-    acceptedAt: input.event.acceptedAt,
-    acceptedIdentity: compactAcceptedIdentity(input.event.acceptedIdentity),
-    reference: {
-      companyMemberInvitationId: invitation.intent.companyMemberInvitationId,
-      referenceType: "company_member_invitation",
-    },
-  });
+  return result.value;
 });
 
 export type InvitationLifecycleEventRequirements =
+  | CompanyMemberProvisioning
   | CommerceAccounts
   | CompanyMemberIdentityProjection
   | CompanyMemberInvitationRecords

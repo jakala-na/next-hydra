@@ -9,6 +9,7 @@ import { Context, Effect, Layer, Redacted } from "effect";
 export interface CurrentAuthSnapshot {
   readonly accessToken?: Redacted.Redacted;
   readonly permissions: AuthPermissionAdapter;
+  readonly organizationId?: string | undefined;
   readonly userId?: string;
 }
 
@@ -24,6 +25,7 @@ export class CurrentAuth extends Context.Service<
 
 const toCurrentAuthSnapshot = (session: AuthSession): CurrentAuthSnapshot => {
   const snapshot: CurrentAuthSnapshot = {
+    organizationId: session.organizationId,
     permissions: session.permissions,
   };
   if (session.accessToken !== undefined) {

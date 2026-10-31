@@ -1,5 +1,6 @@
-/* oxlint-disable eslint/require-await -- WorkOS SDK test doubles intentionally implement asynchronous provider interfaces without network I/O. */
 import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
+/* oxlint-disable eslint/require-await -- WorkOS SDK test doubles intentionally implement asynchronous provider interfaces without network I/O. */
+import { permissionGrantFromDocument } from "@repo/auth-contract/permissions";
 import {
   CompanyActor,
   registrationSystemActor,
@@ -47,7 +48,10 @@ import {
   makeWorkosCompanyMemberIdentityProjection,
   makeWorkosInvitationCapabilities,
 } from "./invitations";
-import type { WorkosInvitationUserManagement } from "./invitations";
+import type {
+  WorkosCompanyMetadata,
+  WorkosInvitationUserManagement,
+} from "./invitations";
 
 type WorkosInvitationState = "pending" | "accepted" | "expired" | "revoked";
 
@@ -143,6 +147,7 @@ const makeUserManagement = (
   } = {}
 ): WorkosInvitationUserManagement => ({
   getInvitation: async () => makeWorkosInvitation("accepted"),
+  getUser: async () => await Promise.resolve(makeWorkosUser()),
   listInvitations: async () => ({ data: [] }),
   revokeInvitation: async () => makeWorkosInvitation("revoked"),
   sendInvitation: async (input) => {
@@ -267,6 +272,8 @@ describe(makeWorkosInvitationCapabilities, () => {
 
     expect(updatedUser).toStrictEqual({
       metadata: {
+        application_permissions:
+          '{"grants":[{"permissions":[],"scope":{"id":"business-unit-1","type":"business-unit"}}],"version":1}',
         membership:
           '{"businessUnitId":"business-unit-1","roles":["buyer","approver"]}',
       },
@@ -295,7 +302,11 @@ describe(makeWorkosInvitationCapabilities, () => {
     );
 
     expect(updatedUser).toStrictEqual({
-      metadata: { invitation: null, membership: null },
+      metadata: {
+        application_permissions: '{"grants":[],"version":1}',
+        invitation: null,
+        membership: null,
+      },
       userId: acceptedIdentity.authUserId,
     });
   });
@@ -342,10 +353,7 @@ describe(makeWorkosInvitationCapabilities, () => {
       })
     );
 
-    expect(Exit.isFailure(exit)).toBeTruthy();
-    if (Exit.isFailure(exit)) {
-      expect(Cause.hasDies(exit.cause)).toBeTruthy();
-    }
+    expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBeTruthy();
   });
 
   it("issues invitations through the WorkOS SDK and returns the domain issue context", async () => {
@@ -890,5 +898,78 @@ describe(makeWorkosInvitationCapabilities, () => {
         )
       )
     );
+  });
+});
+
+describe("company permission lifecycle", () => {
+  it("initializes company action grants, preserves explicit grants on retry and revokes only the selected scope", async () => {
+    let metadata: WorkosCompanyMetadata = {
+      application_permissions: JSON.stringify({
+        grants: [
+          {
+            scope: { type: "business-unit", id: "other-company" },
+            permissions: ["company.profile.update"],
+          },
+        ],
+        version: 1,
+      }),
+    };
+    const projection = makeWorkosCompanyMemberIdentityProjection(
+      makeUserManagement({
+        getUser: async () => await Promise.resolve(makeWorkosUser(metadata)),
+        updateUser: async (input) => {
+          metadata = Object.fromEntries(
+            Object.entries({ ...metadata, ...input.metadata }).flatMap(
+              ([key, value]) =>
+                value === null || value === undefined ? [] : [[key, value]]
+            )
+          );
+          return await Promise.resolve(makeWorkosUser(metadata));
+        },
+      })
+    );
+    const input = {
+      authUserId: acceptedIdentity.authUserId,
+      businessUnitId: actor.businessUnitId,
+      roles: ["admin", "buyer"] as const,
+    };
+    const context = {
+      authUserId: input.authUserId,
+      scope: { id: input.businessUnitId, type: "business-unit" },
+    };
+    const readGrant = async () =>
+      await Effect.runPromise(
+        permissionGrantFromDocument(context, metadata.application_permissions)
+      );
+    await Effect.runPromise(projection.projectMembership(input));
+    const initialized = await readGrant();
+    expect(initialized?.permissions).toEqual(
+      expect.arrayContaining([
+        "company.members.invite",
+        "company.members.remove",
+      ])
+    );
+    metadata.application_permissions = JSON.stringify({
+      grants: [
+        { scope: context.scope, permissions: ["company.profile.update"] },
+        {
+          scope: { type: "business-unit", id: "other-company" },
+          permissions: ["company.profile.update"],
+        },
+      ],
+      version: 1,
+    });
+    await Effect.runPromise(projection.projectMembership(input));
+    const explicit = await readGrant();
+    expect(explicit?.permissions).toEqual(["company.profile.update"]);
+    await Effect.runPromise(projection.removeMembership(input));
+    await expect(readGrant()).resolves.toBeUndefined();
+    const otherGrant = await Effect.runPromise(
+      permissionGrantFromDocument(
+        { ...context, scope: { id: "other-company", type: "business-unit" } },
+        metadata.application_permissions
+      )
+    );
+    expect(otherGrant?.permissions).toEqual(["company.profile.update"]);
   });
 });

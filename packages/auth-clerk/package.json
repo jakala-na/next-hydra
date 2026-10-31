@@ -10,6 +10,7 @@
     "typecheck:composition": "pnpm --workspace-root exec tsc --noEmit --project packages/auth-clerk/tsconfig.web.json && pnpm --workspace-root exec tsc --noEmit --project packages/auth-clerk/tsconfig.admin.json && pnpm --workspace-root exec tsc --noEmit --project packages/auth-clerk/tsconfig.api.json && pnpm --workspace-root exec tsc --noEmit --project packages/auth-clerk/tsconfig.feature-flags.json"
   },
   "dependencies": {
+    "@repo/cli-core": "workspace:*",
     "@clerk/nextjs": "^7.8.0",
     "@repo/analytics": "workspace:*",
     "@repo/auth-contract": "workspace:*",
@@ -23,15 +24,17 @@
     "react-dom": "catalog:",
     "server-only": "catalog:",
     "svix": "^1.84.1",
-    "zod": "^3.25.28"
+    "zod": "^3.25.28",
+    "@clerk/backend": "^3.16.10"
   },
   "peerDependencies": {
     "effect": "catalog:",
     "next": "catalog:"
   },
   "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
     "@repo/testing": "workspace:*",
-    "@clerk/backend": "^3.16.10",
     "@clerk/shared": "^4.30.2",
     "@clerk/testing": "^2.2.23",
     "@repo/e2e-testing": "workspace:*",

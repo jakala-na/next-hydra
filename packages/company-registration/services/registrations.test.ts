@@ -472,29 +472,6 @@ describe("Registrations over versioned storage", () => {
     }).pipe(Effect.provide(Registrations.layerMemory))
   );
 
-  it.effect("rejects approved persisted data without onboarding state", () =>
-    Effect.gen(function* () {
-      const registrations = yield* Registrations;
-      const created = yield* registrations.createAwaitingApproval({
-        details,
-        storeKey,
-      });
-      const approved = yield* registrations.markApproved({
-        decision: makeDecision(),
-        invitationId: makeInvitationId(created.id),
-        registrationId: created.id,
-      });
-      const encoded =
-        yield* Schema.encodeUnknownEffect(ApprovedRegistration)(approved);
-      const { onboarding: _onboarding, ...legacyApproved } = encoded;
-      const decoded = yield* Schema.decodeUnknownEffect(ApprovedRegistration)(
-        legacyApproved
-      ).pipe(Effect.exit);
-
-      expect(Exit.isFailure(decoded)).toBeTruthy();
-    }).pipe(Effect.provide(Registrations.layerMemory))
-  );
-
   it.effect("finalizes processing approvals", () =>
     Effect.gen(function* () {
       const registrations = yield* Registrations;

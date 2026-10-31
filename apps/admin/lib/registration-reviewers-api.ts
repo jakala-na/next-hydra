@@ -1,11 +1,15 @@
+import { AuthUserId } from "@repo/auth-contract/access-token";
+import { organizationPermissionsLayer } from "@repo/auth-contract/permissions";
 import type {
   ApproveRegistrationInput,
   RegistrationDecisionSuccess,
 } from "@repo/company-registration/components/admin/registration-view-models";
 import { REGISTRATION_DECIDE_PERMISSION } from "@repo/company-registration/http/registration-api";
+import { registrationAuthorization } from "@repo/company-registration/permissions";
 import type { RegistrationDecisionPublicError } from "@repo/company-registration/public-errors";
 import {
   registrationForbidden,
+  registrationAuthenticationUnavailable,
   registrationUnauthorized,
 } from "@repo/company-registration/public-errors";
 import { Context, Effect, Layer, Redacted } from "effect";
@@ -39,6 +43,7 @@ export const registrationReviewersLayerFrom = (
   RegistrationReviewers,
   | ReturnType<typeof registrationUnauthorized>
   | ReturnType<typeof registrationForbidden>
+  | ReturnType<typeof registrationAuthenticationUnavailable>
 > =>
   Layer.effect(
     RegistrationReviewers,
@@ -47,7 +52,22 @@ export const registrationReviewersLayerFrom = (
         return yield* Effect.fail(registrationUnauthorized());
       }
 
-      if (!session.permissions.has(REGISTRATION_DECIDE_PERMISSION)) {
+      const allowed = yield* registrationAuthorization
+        .has(REGISTRATION_DECIDE_PERMISSION)
+        .pipe(
+          Effect.provide(
+            organizationPermissionsLayer({
+              authUserId: AuthUserId.make(session.userId),
+              organizationId: session.organizationId,
+              permissions: session.permissions,
+            })
+          ),
+          Effect.tapError((error) =>
+            Effect.logError(error.message, error.cause)
+          ),
+          Effect.mapError(() => registrationAuthenticationUnavailable())
+        );
+      if (!allowed) {
         return yield* Effect.fail(registrationForbidden());
       }
 

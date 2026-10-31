@@ -4,6 +4,7 @@ import {
   AuthTestControl,
   AuthTestFailure,
 } from "@repo/auth-contract/e2e/auth-test-control";
+import { PermissionAdapter } from "@repo/auth-contract/permissions";
 import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
 import { StoreKey } from "@repo/commerce-core/store";
 import { Effect, Layer, ManagedRuntime } from "effect";
@@ -35,7 +36,17 @@ describe("RegistrationContext", () => {
     const runtime = ManagedRuntime.make(
       Layer.mergeAll(
         CommerceAccounts.layerMemory,
-        CompanyInvitationPolicy.layer,
+        CompanyInvitationPolicy.layer.pipe(
+          Layer.provide(
+            Layer.succeed(PermissionAdapter, {
+              has: (context) =>
+                Effect.succeed(
+                  context.scope.type === "business-unit" &&
+                    ["user-ada", "user-charles"].includes(context.authUserId)
+                ),
+            })
+          )
+        ),
         Layer.succeed(CompanyMemberIdentityProjection, identityProjection)
       )
     );
@@ -163,7 +174,17 @@ describe("RegistrationContext", () => {
     const runtime = ManagedRuntime.make(
       Layer.mergeAll(
         CommerceAccounts.layerMemory,
-        CompanyInvitationPolicy.layer,
+        CompanyInvitationPolicy.layer.pipe(
+          Layer.provide(
+            Layer.succeed(PermissionAdapter, {
+              has: (context) =>
+                Effect.succeed(
+                  context.scope.type === "business-unit" &&
+                    ["user-ada", "user-charles"].includes(context.authUserId)
+                ),
+            })
+          )
+        ),
         Layer.succeed(CompanyMemberIdentityProjection, identityProjection)
       )
     );
@@ -276,7 +297,17 @@ describe("RegistrationContext", () => {
     const runtime = ManagedRuntime.make(
       Layer.mergeAll(
         CommerceAccounts.layerMemory,
-        CompanyInvitationPolicy.layer,
+        CompanyInvitationPolicy.layer.pipe(
+          Layer.provide(
+            Layer.succeed(PermissionAdapter, {
+              has: (context) =>
+                Effect.succeed(
+                  context.scope.type === "business-unit" &&
+                    ["user-ada", "user-charles"].includes(context.authUserId)
+                ),
+            })
+          )
+        ),
         Layer.succeed(CompanyMemberIdentityProjection, identityProjection)
       )
     );

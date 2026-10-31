@@ -1,3 +1,5 @@
+import { sameCompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
+import type { CompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
 import type { StoreKey } from "@repo/commerce-core/store";
 import {
   StoreFailureReason,
@@ -133,6 +135,7 @@ const submittedIdentityFields = (submittedByAuthUserId?: AuthUserId) =>
   submittedByAuthUserId === undefined ? {} : { submittedByAuthUserId };
 
 export interface MarkRegistrationApprovalProcessingInput {
+  readonly purchasingPolicy?: CompanyPurchasingPolicy | undefined;
   readonly registrationId: RegistrationId;
   readonly decision: "approved" | "rejected";
 }
@@ -350,7 +353,11 @@ export class Registrations extends Context.Service<
 
         if (
           current.value._tag === "ApprovalProcessingRegistration" &&
-          current.value.requestedDecision !== "approved"
+          (current.value.requestedDecision !== "approved" ||
+            !sameCompanyPurchasingPolicy(
+              current.value.requestedPurchasingPolicy,
+              input.decision.purchasingPolicy
+            ))
         ) {
           return yield* new RegistrationTransitionConflict({
             attemptedDecision: "approved",
@@ -540,7 +547,11 @@ export class Registrations extends Context.Service<
 
         if (
           current.value._tag === "ApprovalProcessingRegistration" &&
-          current.value.requestedDecision === input.decision
+          current.value.requestedDecision === input.decision &&
+          sameCompanyPurchasingPolicy(
+            current.value.requestedPurchasingPolicy,
+            input.purchasingPolicy
+          )
         ) {
           return { registration: current.value, transitioned: false };
         }
@@ -570,6 +581,7 @@ export class Registrations extends Context.Service<
           details: current.value.details,
           id: current.value.id,
           requestedDecision: input.decision,
+          requestedPurchasingPolicy: input.purchasingPolicy,
           status: "approval_processing",
           storeKey: current.value.storeKey,
           ...submittedIdentityFields(current.value.submittedByAuthUserId),

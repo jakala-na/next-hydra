@@ -16,6 +16,23 @@ This package also owns customer account pages, member management forms/actions, 
 
 The current Commerce selection brings this package through its registry dependencies. The applications also compose `commerce-b2c` for B2C purchasing. Company-only capabilities explicitly require company authority; having authenticated B2C purchasing authority does not authorize member management or company-owned addresses. Publicly selectable purchasing recipes remain follow-up work.
 
+## Company account permissions
+
+Feature programs use `companyAuthorization.has(permission)` through `hasCompanyPermission`, bound to the verified Commerce principal and the selected `business-unit` scope. Invitation policy uses the same typed definitions and actor scope. The WorkOS and Clerk web compositions supply their metadata permission adapter, reading `app_permissions` from the current verified session. No company roles or memberships are loaded when the shared adapter is constructed.
+
+| Action                              | Required permission          |
+| ----------------------------------- | ---------------------------- |
+| Invite or add a member              | `company.members.invite`     |
+| List, cancel or reissue invitations | `company.invitations.manage` |
+| Remove a member                     | `company.members.remove`     |
+| Edit company profile                | `company.profile.update`     |
+
+UI visibility uses these checks, and server mutations enforce them independently. Member removal checks provisioning status through a focused internal port and does not require invitation-management permission. Role assignments, inherited memberships, self-removal and final-administrator rules remain domain constraints.
+
+Storefronts need server-managed `application_permissions` metadata exposed as `app_permissions` in verified sessions; see the selected [WorkOS](../auth-workos/README.md) or [Clerk](../auth-clerk/README.md) setup. The grant scope ID is the selected commercetools Business Unit ID or Shopify Company Location ID, with type `business-unit`. A native `admin` role alone grants none of these actions. Missing grants deny; failed permission reads fail closed. Existing users need explicit grants and refreshed sessions. Composition installs definitions and adapters, but does not provision grants or token templates.
+
+Merchant registration review uses the separate Admin realm and its organization permissions. It never uses the shopper's company grant.
+
 Validation:
 
 ```sh

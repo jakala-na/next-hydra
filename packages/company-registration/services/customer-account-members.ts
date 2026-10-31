@@ -10,7 +10,7 @@ import {
 } from "@repo/commerce-b2b/services/customer-account-members";
 import type { CustomerAccountCompanyActor } from "@repo/commerce-b2b/services/customer-account-members";
 /* oxlint-disable typescript/no-unsafe-assignment -- Effect Schema branded invitation fields are checked by tsc but appear opaque to the lint analyzer across the bounded-context adapter. */
-import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-member-provisioning";
 import { Effect, Layer, Redacted, Schema } from "effect";
 
 import { CompanyActor } from "../domain/actors";
@@ -111,7 +111,7 @@ const invitationListItem = (invitation: CompanyMemberInvitation) => {
 export const customerAccountMembersLayer = Layer.effect(
   CustomerAccountMembers,
   Effect.gen(function* () {
-    const commerceAccounts = yield* CommerceAccounts;
+    const commerceAccounts = yield* CompanyMemberProvisioning;
     const deliveries = yield* InvitationDeliveries;
     const invitations = yield* CompanyMemberInvitations;
     const identityUsers = yield* IdentityUsers;
@@ -127,7 +127,7 @@ export const customerAccountMembersLayer = Layer.effect(
         Effect.provideService(InvitationDeliveries, deliveries),
         Effect.provideService(CompanyMemberInvitationRecords, records),
         Effect.provideService(CompanyInvitationPolicy, policy),
-        Effect.provideService(CommerceAccounts, commerceAccounts),
+        Effect.provideService(CompanyMemberProvisioning, commerceAccounts),
         Effect.provideService(IdentityUsers, identityUsers),
         Effect.provideService(
           CompanyMemberIdentityProjection,
@@ -196,6 +196,22 @@ export const customerAccountMembersLayer = Layer.effect(
             })
           : invitationReceipt(invitation, input.inviteeEmail);
       }),
+      isMemberProvisioning: Effect.fn(
+        "CustomerAccountMembers.isMemberProvisioning"
+      )((input) =>
+        records
+          .listByBusinessUnit(input.businessUnitId)
+          .pipe(
+            Effect.map((stored) =>
+              stored.some(
+                (invitation) =>
+                  invitation._tag === "AcceptedInvitation" &&
+                  invitation.provisionedMembership === undefined &&
+                  invitation.acceptedBy.authUserId === input.authUserId
+              )
+            )
+          )
+      ),
       listInvitations: Effect.fn("CustomerAccountMembers.listInvitations")(
         function* (actor) {
           const companyActor = toCompanyActor(actor);

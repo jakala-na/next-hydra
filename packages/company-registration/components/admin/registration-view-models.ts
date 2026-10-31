@@ -1,4 +1,6 @@
 import { makeActionResultSchema } from "@repo/actions";
+import { CompanyPurchasingPolicyKey } from "@repo/commerce-core/domain/company-purchasing-policy";
+import type { CompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
 import { Redacted, Schema } from "effect";
 
 import type { RegistrationReviewerActor } from "../../domain/actors";
@@ -16,6 +18,8 @@ export type RegistrationDetailStatus =
   | "approval_processing";
 
 export type RegistrationDetailView = {
+  readonly purchasingPolicyKey?: CompanyPurchasingPolicyKey;
+  readonly purchasingPolicies?: readonly CompanyPurchasingPolicy[];
   readonly registrationId: string;
   readonly status: RegistrationDetailStatus;
   readonly companyName: string;
@@ -59,6 +63,7 @@ export const registrationStatusFilters = [
 ] as const satisfies readonly RegistrationDetailStatus[];
 
 export const DecisionFormSchema = Schema.Struct({
+  purchasingPolicyKey: Schema.optional(Schema.String),
   reason: Schema.Trim.pipe(
     Schema.check(
       Schema.isMaxLength(REGISTRATION_FIELD_LIMITS.approvalReason, {
@@ -75,7 +80,11 @@ const RegistrationDecisionInput = Schema.Struct({
   registrationId: RegistrationId,
 });
 
-export const ApproveRegistrationInputSchema = RegistrationDecisionInput;
+export const ApproveRegistrationInputSchema =
+  RegistrationDecisionInput.mapFields((fields) => ({
+    ...fields,
+    purchasingPolicyKey: Schema.optional(CompanyPurchasingPolicyKey),
+  }));
 export type ApproveRegistrationInput =
   typeof ApproveRegistrationInputSchema.Encoded;
 export const RejectRegistrationInputSchema = RegistrationDecisionInput;

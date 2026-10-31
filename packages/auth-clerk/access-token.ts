@@ -48,6 +48,7 @@ export {
 
 export interface ClerkAccessTokenAuthentication {
   readonly hasPermission: (permission: `org:${string}:${string}`) => boolean;
+  readonly organizationId?: string;
   readonly sessionId?: string;
   readonly userId: string;
 }
@@ -122,6 +123,7 @@ const toVerifiedAccessToken = (
 ) => {
   const token = Schema.decodeSync(VerifiedAccessToken)({
     authUserId: AuthUserId.make(authentication.userId),
+    organizationId: authentication.organizationId,
     permissions: {
       has: (permission: string) => {
         const clerkPermission = domainPermissionToClerkPermission(permission);
@@ -137,6 +139,7 @@ const toVerifiedAccessToken = (
     ? token
     : Schema.decodeSync(VerifiedAccessToken)({
         authUserId: token.authUserId,
+        organizationId: token.organizationId,
         permissions: token.permissions,
         sessionId: authentication.sessionId,
       });
@@ -225,6 +228,7 @@ export const accessTokenVerifierLayer = ({
 
           return {
             hasPermission: (permission) => authentication.has({ permission }),
+            organizationId: authentication.orgId ?? undefined,
             sessionId: authentication.sessionId,
             userId: authentication.userId,
           };

@@ -58,6 +58,7 @@ const makeInvitationAction = () => {
   const members = CustomerAccountMembers.of({
     cancelInvitation: () => Effect.die("not used"),
     invite,
+    isMemberProvisioning: () => Effect.succeed(false),
     listInvitations: () => Effect.die("not used"),
     projectMemberIdentity: () => Effect.void,
     reissueInvitation: () => Effect.die("not used"),

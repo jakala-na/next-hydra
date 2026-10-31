@@ -44,6 +44,27 @@ const makeClient = (
 });
 
 describe("admin registration client", () => {
+  it("passes the selected purchasing policy to the approval API", async () => {
+    const requests: Parameters<
+      RegistrationHttpApiClient["registrations"]["approve"]
+    >[0][] = [];
+    await Effect.runPromise(
+      decideAdminRegistrationWithClient(
+        makeClient((request) => {
+          requests.push(request);
+          return Effect.succeed({
+            registrationId: RegistrationId.make(input.registrationId),
+            status: "approval_processing",
+          });
+        }),
+        { ...input, purchasingPolicyKey: "contractors-standard" }
+      )
+    );
+    expect(requests).toMatchObject([
+      { payload: { purchasingPolicyKey: "contractors-standard" } },
+    ]);
+  });
+
   it("returns outcome unknown for a refused connection", async () => {
     const error = await Effect.runPromise(
       decideAdminRegistrationWithClient(

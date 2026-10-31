@@ -1,5 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
+import { CompanyPurchasingPolicyKey } from "@repo/commerce-core/domain/company-purchasing-policy";
+import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
 import { StoreKey } from "@repo/commerce-core/store";
+import { CommerceLocale } from "@repo/commerce-core/store";
 import { Effect, Exit, Layer, Redacted } from "effect";
 
 import { RegistrationReviewerActor } from "../domain/actors";
@@ -65,6 +68,68 @@ const createRegistration = Effect.gen(function* () {
 });
 
 describe(acceptRegistrationReviewDecision, () => {
+  it.effect(
+    "requires a Store-specific policy and pins its terms before handing approval to the workflow",
+    () =>
+      Effect.gen(function* () {
+        let policy = {
+          key: CompanyPurchasingPolicyKey.make("gold-earthworks"),
+          label: "Gold dealers / Earthworks",
+          storeKey: StoreKey.make("default-store"),
+          locale: CommerceLocale.make("en-US"),
+          currency: "USD",
+          pricingGroupKey: "gold-dealers",
+        };
+        const resumed: unknown[] = [];
+        const purchasing = Layer.succeed(CompanyPurchasingPolicies, {
+          list: () => Effect.succeed([policy]),
+          assign: () =>
+            Effect.die("Approval intake must not assign native resources"),
+        });
+        const workflow = Layer.succeed(RegistrationWorkflow, {
+          start: () => Effect.void,
+          resumeInvitation: () => Effect.void,
+          resumeReview: (_id, decision) =>
+            Effect.sync(() => {
+              resumed.push(decision);
+            }),
+        });
+        yield* Effect.gen(function* () {
+          const registration = yield* createRegistration;
+          const missing = yield* acceptRegistrationReviewDecision({
+            decision: "approved",
+            registrationId: registration.id,
+            reviewer,
+          }).pipe(Effect.flip);
+          expect(missing._tag).toBe("RegistrationTransitionConflict");
+          expect(resumed).toEqual([]);
+          const accepted = yield* acceptRegistrationReviewDecision({
+            decision: "approved",
+            registrationId: registration.id,
+            reviewer,
+            purchasingPolicyKey: policy.key,
+          });
+          expect(
+            accepted._tag === "ApprovalProcessingRegistration" &&
+              accepted.requestedPurchasingPolicy
+          ).toEqual(policy);
+          expect(resumed).toMatchObject([{ purchasingPolicyKey: policy.key }]);
+          policy = { ...policy, pricingGroupKey: "another-group" };
+          const changed = yield* acceptRegistrationReviewDecision({
+            decision: "approved",
+            registrationId: registration.id,
+            reviewer,
+            purchasingPolicyKey: policy.key,
+          }).pipe(Effect.flip);
+          expect(changed._tag).toBe("RegistrationTransitionConflict");
+          expect(resumed).toHaveLength(1);
+        }).pipe(
+          Effect.provide(
+            Layer.mergeAll(Registrations.layerMemory, purchasing, workflow)
+          )
+        );
+      })
+  );
   it.effect("marks approval processing before resuming workflow", () => {
     const resumed: unknown[] = [];
 
@@ -100,6 +165,7 @@ describe(acceptRegistrationReviewDecision, () => {
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
+          CompanyPurchasingPolicies.layerManual,
           Registrations.layerMemory,
           Layer.succeed(
             RegistrationWorkflow,
@@ -141,6 +207,7 @@ describe(acceptRegistrationReviewDecision, () => {
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
+          CompanyPurchasingPolicies.layerManual,
           Registrations.layerMemory,
           Layer.succeed(
             RegistrationWorkflow,
@@ -178,6 +245,7 @@ describe(acceptRegistrationReviewDecision, () => {
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
+          CompanyPurchasingPolicies.layerManual,
           Registrations.layerMemory,
           Layer.succeed(
             RegistrationWorkflow,
@@ -226,6 +294,7 @@ describe(acceptRegistrationReviewDecision, () => {
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
+            CompanyPurchasingPolicies.layerManual,
             Registrations.layerMemory,
             Layer.succeed(
               RegistrationWorkflow,

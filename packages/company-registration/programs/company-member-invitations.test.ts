@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
+import { PermissionAdapter } from "@repo/auth-contract/permissions";
+import { companyPermissions } from "@repo/commerce-b2b/permissions";
 import {
   CommerceAssociateMembership,
   CommerceCustomerId,
@@ -7,6 +9,7 @@ import {
   CommerceAccounts,
   CommerceCustomerEmailConflict,
 } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-member-provisioning";
 import { StoreConflict, VersionedKeyValueStore } from "@repo/versioned-store";
 import { DateTime, Effect, Exit, Layer, Redacted, Ref } from "effect";
 import { TestClock } from "effect/testing";
@@ -34,12 +37,44 @@ import {
 } from "../services/invitations";
 import type { CompanyMemberInvitationIssueInput } from "../services/invitations";
 import {
-  addCompanyMember,
-  issueCompanyMemberInvite,
+  addCompanyMember as addCompanyMemberProgram,
+  issueCompanyMemberInvite as issueCompanyMemberInviteProgram,
   listCompanyMemberInvitations,
-  reissueCompanyMemberInvite,
+  reissueCompanyMemberInvite as reissueCompanyMemberInviteProgram,
   revokeCompanyMemberInvite,
 } from "./company-member-invitations";
+
+const addCompanyMember = (
+  ...args: Parameters<typeof addCompanyMemberProgram>
+) =>
+  addCompanyMemberProgram(...args).pipe(
+    Effect.provide(CompanyMemberProvisioning.layerFromAccounts)
+  );
+const issueCompanyMemberInvite = (
+  ...args: Parameters<typeof issueCompanyMemberInviteProgram>
+) =>
+  issueCompanyMemberInviteProgram(...args).pipe(
+    Effect.provide(CompanyMemberProvisioning.layerFromAccounts)
+  );
+const reissueCompanyMemberInvite = (
+  ...args: Parameters<typeof reissueCompanyMemberInviteProgram>
+) =>
+  reissueCompanyMemberInviteProgram(...args).pipe(
+    Effect.provide(CompanyMemberProvisioning.layerFromAccounts)
+  );
+
+const permissionAdapterLayer = Layer.succeed(PermissionAdapter, {
+  has: (context, permission) =>
+    Effect.succeed(
+      context.authUserId === "auth-admin-1" &&
+        context.scope.type === "business-unit" &&
+        context.scope.id === "business-unit-1" &&
+        companyPermissions.some((declared) => declared === permission)
+    ),
+});
+const policyLayer = CompanyInvitationPolicy.layer.pipe(
+  Layer.provide(permissionAdapterLayer)
+);
 
 const identityProjectionLayer = Layer.succeed(
   CompanyMemberIdentityProjection,
@@ -52,7 +87,7 @@ const identityProjectionLayer = Layer.succeed(
 
 const layerMemory = Layer.mergeAll(
   invitationCapabilitiesLayerMemory,
-  CompanyInvitationPolicy.layer,
+  policyLayer,
   CompanyMemberInvitationRecords.layerMemory,
   CommerceAccounts.layerMemory,
   identityProjectionLayer,
@@ -80,7 +115,7 @@ const existingCustomerLayer = Layer.effect(
 
 const existingCustomerInvitationLayer = Layer.mergeAll(
   invitationCapabilitiesLayerMemory,
-  CompanyInvitationPolicy.layer,
+  policyLayer,
   CompanyMemberInvitationRecords.layerMemory,
   existingCustomerLayer,
   IdentityUsers.layerMemory
@@ -147,7 +182,7 @@ const retryableReissueLayer = Layer.mergeAll(
         ),
     })
   ),
-  CompanyInvitationPolicy.layer,
+  policyLayer,
   CompanyMemberInvitationRecords.layerMemory,
   CommerceAccounts.layerMemory,
   IdentityUsers.layerMemory
@@ -188,7 +223,7 @@ const missingExpiredDeliveryLayer = Layer.mergeAll(
         ),
     })
   ),
-  CompanyInvitationPolicy.layer,
+  policyLayer,
   CompanyMemberInvitationRecords.layerMemory,
   CommerceAccounts.layerMemory,
   IdentityUsers.layerMemory
@@ -238,7 +273,7 @@ const acceptedBeforeReissueLayer = Layer.mergeAll(
         ),
     })
   ),
-  CompanyInvitationPolicy.layer,
+  policyLayer,
   CompanyMemberInvitationRecords.layerMemory,
   CommerceAccounts.layerMemory,
   IdentityUsers.layerMemory
@@ -275,7 +310,7 @@ const releaseConflictStoreLayer = Layer.effect(
 
 const releaseConflictLayer = Layer.mergeAll(
   invitationCapabilitiesLayerMemory,
-  CompanyInvitationPolicy.layer,
+  policyLayer,
   CompanyMemberInvitationRecords.layerStorage.pipe(
     Layer.provide(releaseConflictStoreLayer)
   ),
@@ -364,7 +399,7 @@ describe("company member invitations", () => {
       );
       const directLayer = Layer.mergeAll(
         invitationCapabilitiesLayerMemory,
-        CompanyInvitationPolicy.layer,
+        policyLayer,
         CompanyMemberInvitationRecords.layerMemory,
         directCommerceLayer,
         directProjectionLayer,
@@ -410,7 +445,7 @@ describe("company member invitations", () => {
       );
       const directLayer = Layer.mergeAll(
         invitationCapabilitiesLayerMemory,
-        CompanyInvitationPolicy.layer,
+        policyLayer,
         CompanyMemberInvitationRecords.layerMemory,
         existingCustomerLayer,
         identityProjectionLayer,
@@ -459,20 +494,22 @@ describe("company member invitations", () => {
     }).pipe(Effect.provide(layerMemory))
   );
 
-  it.effect("rejects non-administrators attempting to issue invitations", () =>
-    Effect.gen(function* () {
-      const exit = yield* issueCompanyMemberInvite({
-        actor: buyer,
-        inviteeEmail,
-        inviteeName,
-        roles: ["buyer"],
-      }).pipe(Effect.exit);
+  it.effect(
+    "rejects members without permission attempting to issue invitations",
+    () =>
+      Effect.gen(function* () {
+        const exit = yield* issueCompanyMemberInvite({
+          actor: buyer,
+          inviteeEmail,
+          inviteeName,
+          roles: ["buyer"],
+        }).pipe(Effect.exit);
 
-      expect(Exit.isFailure(exit)).toBeTruthy();
-      if (Exit.isFailure(exit)) {
-        expect(exit.cause.toString()).toContain("InvitationPolicyError");
-      }
-    }).pipe(Effect.provide(layerMemory))
+        expect(Exit.isFailure(exit)).toBeTruthy();
+        if (Exit.isFailure(exit)) {
+          expect(exit.cause.toString()).toContain("InvitationPolicyError");
+        }
+      }).pipe(Effect.provide(layerMemory))
   );
 
   it.effect("rejects invitations to the administrator's own email", () =>
@@ -502,7 +539,7 @@ describe("company member invitations", () => {
         }).pipe(Effect.flip);
 
         expect(failure._tag).toBe("InvitationConflict");
-        expect(failure.message).toContain("Commerce customer already exists");
+        expect(failure.message).toContain("cannot be added to this company");
       }).pipe(Effect.provide(existingCustomerInvitationLayer))
   );
 
@@ -658,6 +695,39 @@ describe("company member invitations", () => {
           issued.intent.companyMemberInvitationId
         );
         expect(all).toHaveLength(2);
+      }).pipe(Effect.provide(layerMemory))
+  );
+
+  it.effect(
+    "reissues with invitation-management permission without requiring permission to invite new members",
+    () =>
+      Effect.gen(function* () {
+        const issued = yield* issueCompanyMemberInvite({
+          actor: administrator,
+          inviteeEmail,
+          inviteeName,
+          roles: ["buyer"],
+        });
+        yield* TestClock.adjust("31 days");
+        const manageOnly = Layer.fresh(CompanyInvitationPolicy.layer).pipe(
+          Layer.provide(
+            Layer.succeed(PermissionAdapter, {
+              has: (context, permission) =>
+                Effect.succeed(
+                  context.authUserId === buyer.authUserId &&
+                    context.scope.id === businessUnitId &&
+                    context.scope.type === "business-unit" &&
+                    permission === "company.invitations.manage"
+                ),
+            })
+          )
+        );
+        const replacement = yield* reissueCompanyMemberInvite({
+          actor: buyer,
+          companyMemberInvitationId: issued.intent.companyMemberInvitationId,
+        }).pipe(Effect.provide(manageOnly));
+        expect(replacement._tag).toBe("PendingInvitation");
+        expect(replacement.id).not.toBe(issued.id);
       }).pipe(Effect.provide(layerMemory))
   );
 

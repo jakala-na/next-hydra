@@ -1,6 +1,8 @@
 import { ActionClient, ActionMiddleware } from "@repo/actions";
 import type { EmptyActionContext } from "@repo/actions";
+import { PermissionAdapter } from "@repo/auth-contract/permissions";
 import { makeCustomerAccountProcedures } from "@repo/commerce-b2b/customer-account/procedures";
+import { companyPermissions } from "@repo/commerce-b2b/permissions";
 import { CompanyMemberRemovalRecords } from "@repo/commerce-b2b/services/company-member-removal-records";
 import {
   CommerceBusinessUnitId,
@@ -20,6 +22,7 @@ import {
   CommerceCompanyMemberships,
 } from "@repo/commerce-core/services/commerce-company-memberships";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-member-provisioning";
 import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
 import {
   CompanyInvitationPolicy,
@@ -33,6 +36,19 @@ import {
 import { Effect, Layer, ManagedRuntime, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import { describe, expect, it } from "vitest";
+
+const permissionAdapterLayer = Layer.succeed(PermissionAdapter, {
+  has: (context, permission) =>
+    Effect.succeed(
+      context.authUserId === "auth-admin-1" &&
+        context.scope.type === "business-unit" &&
+        context.scope.id === "business-unit-1" &&
+        companyPermissions.some((declared) => declared === permission)
+    ),
+});
+const policyLayer = CompanyInvitationPolicy.layer.pipe(
+  Layer.provide(permissionAdapterLayer)
+);
 
 const identityProjectionLayer = Layer.succeed(
   CompanyMemberIdentityProjection,
@@ -139,6 +155,7 @@ export function customerAccountProviderContract(
         ],
       });
       const membersLayer = customerAccountMembersLayer.pipe(
+        Layer.provide(CompanyMemberProvisioning.layerFromAccounts),
         Layer.provide(
           Layer.mergeAll(
             Layer.succeed(CompanyMemberInvitations, provider.invitations),
@@ -149,11 +166,12 @@ export function customerAccountProviderContract(
             IdentityUsers.layerMemory
           )
         ),
-        Layer.provide(CompanyInvitationPolicy.layer)
+        Layer.provide(policyLayer)
       );
       const runtime = ManagedRuntime.make(
         Layer.mergeAll(
           membersLayer,
+          permissionAdapterLayer,
           recordsLayer,
           membershipLayer,
           CompanyMemberRemovalRecords.layerMemory,

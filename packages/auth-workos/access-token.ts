@@ -44,6 +44,7 @@ const WorkosAccessTokenPayload = Schema.Struct({
   aud: Schema.optional(WorkosAccessTokenAudience),
   client_id: Schema.optional(Schema.NonEmptyString),
   iss: Schema.optional(Schema.NonEmptyString),
+  org_id: Schema.optional(Schema.NonEmptyString),
   permissions: Schema.optional(Schema.Array(Schema.String)),
   sid: Schema.optional(Schema.NonEmptyString),
   sub: AuthUserId,
@@ -212,6 +213,7 @@ const makeWorkosAccessTokenVerifier = ({
         Effect.map((payload) => {
           const verifiedTokenFields = {
             authUserId: payload.sub,
+            organizationId: payload.org_id,
             permissions: authPermissionsFrom(payload.permissions ?? []),
           };
 

@@ -137,19 +137,24 @@ describe(CommerceContext, () => {
     );
   });
 
-  it.effect("falls back when a selected Business Unit is not eligible", () =>
+  it.effect("rejects a selected Business Unit that is not eligible", () =>
     provideCommerceContext(
-      Effect.gen(function* () {
-        const customerPrincipal = yield* CommerceContext.companyPrincipal();
-        expect(customerPrincipal.businessUnitId).toBe(
-          businessUnit.businessUnitId
-        );
-      }),
+      CommerceContext.companyPrincipal(),
       new CustomerCommerceContextRequest({
         authUserId,
         businessUnitId: CommerceBusinessUnitId.make("business-unit-2"),
         store,
       })
+    ).pipe(
+      Effect.flip,
+      Effect.tap((error) =>
+        Effect.sync(() => {
+          expect(error).toMatchObject({
+            _tag: "CommerceRequestContextNotFound",
+            reason: "noBuyingContext",
+          });
+        })
+      )
     )
   );
 

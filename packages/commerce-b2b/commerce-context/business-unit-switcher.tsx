@@ -1,6 +1,6 @@
 import "server-only";
-import { HeaderCommerceRuntime } from "@repo/commerce-core/runtime/header-runtime";
-import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { NextCommerce } from "@repo/commerce-b2b/bindings";
+import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { BusinessUnitSwitcher as BusinessUnitSwitcherView } from "@repo/design-system/components/layout/business-unit-switcher";
 import type { Locale } from "@repo/i18n/types";
@@ -27,19 +27,18 @@ async function loadBusinessUnitSwitcherData(
   locale: Locale
 ): Promise<BusinessUnitSwitcherData | null> {
   try {
-    const result = await HeaderCommerceRuntime.run(
-      locale,
+    const result = await NextCommerce.runPromise(
       Effect.gen(function* () {
         const context = yield* CommerceContext;
         if (context.principal._tag === "AnonymousCommercePrincipal") {
           return null;
         }
 
-        const accounts = yield* CommerceAccounts;
+        const accounts = yield* CommerceBuyerAccounts;
         const memberships =
           yield* accounts.listBusinessUnitMembershipsForCustomerInStore(
             context.principal.customerId,
-            context.store.storeKey
+            context.store
           );
 
         return {
@@ -62,7 +61,8 @@ async function loadBusinessUnitSwitcherData(
             Effect.annotateLogs({ operation: "buyingContext.switcher.load" })
           )
         ),
-        Effect.result
+        Effect.result,
+        NextCommerce.provide(locale)
       )
     );
 

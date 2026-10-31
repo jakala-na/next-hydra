@@ -1,10 +1,14 @@
+import { organizationPermissionsLayer } from "@repo/auth-contract/permissions";
 import { AccessTokenVerifier } from "@repo/auth/access-token";
 import type {
   AccessTokenInvalid,
   AccessTokenVerificationFailure,
   VerifiedAccessToken,
 } from "@repo/auth/access-token";
+import type { CompanyPurchasingPolicyKey } from "@repo/commerce-core/domain/company-purchasing-policy";
 import type { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
+import type { CompanyRegistrationEligibility } from "@repo/commerce-core/services/company-registration-eligibility";
 import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
 import { registrationReviewerActorFromIdentityUser } from "@repo/company-registration/domain/actors";
 import { AuthUserId } from "@repo/company-registration/domain/identity";
@@ -16,6 +20,7 @@ import {
   REGISTRATION_READ_PERMISSION,
   RegistrationDecisionAccessMiddleware,
   RegistrationDecisionAcceptedResponse,
+  RegistrationDetailResponse,
   RegistrationHttpApi,
   RegistrationInvitationRevokedResponse,
   RegistrationReadAccessMiddleware,
@@ -30,6 +35,8 @@ import {
   toRegistrationReadApiError,
   toRegistrationTransitionApiError,
 } from "@repo/company-registration/http/registration-api";
+import { registrationAuthorization } from "@repo/company-registration/permissions";
+import type { RegistrationPermission } from "@repo/company-registration/permissions";
 import { submitRegistrationForReview } from "@repo/company-registration/programs/registration-intake";
 import type { RegistrationEligibilityProviderError } from "@repo/company-registration/programs/registration-intake";
 import { revokeRegistrationInvitation } from "@repo/company-registration/programs/registration-onboarding";
@@ -77,6 +84,8 @@ import {
 } from "../auth/bearer-token";
 
 type RegistrationRuntimeLayer = Layer.Layer<
+  | CompanyRegistrationEligibility
+  | CompanyPurchasingPolicies
   | Registrations
   | RegistrationQueries
   | CommerceAccounts
@@ -170,7 +179,7 @@ interface RegistrationAccessTokenVerifier {
 const verifyRegistrationAccess = (
   verifier: RegistrationAccessTokenVerifier,
   credential: Redacted.Redacted,
-  requiredPermission: string
+  requiredPermission: RegistrationPermission
 ) =>
   Effect.gen(function* verifyRegistrationAccessEffect() {
     const request = yield* HttpServerRequest.HttpServerRequest;
@@ -199,9 +208,17 @@ const verifyRegistrationAccess = (
           ),
       }),
       Effect.flatMap((verifiedToken) =>
-        verifiedToken.permissions.has(requiredPermission)
-          ? Effect.succeed(verifiedToken)
-          : Effect.fail(forbidden())
+        registrationAuthorization.has(requiredPermission).pipe(
+          Effect.provide(organizationPermissionsLayer(verifiedToken)),
+          Effect.catchTag("PermissionCheckFailure", (error) =>
+            Effect.logError(error.message, error.cause).pipe(
+              Effect.andThen(Effect.fail(authenticationUnavailable()))
+            )
+          ),
+          Effect.flatMap((allowed) =>
+            allowed ? Effect.succeed(verifiedToken) : Effect.fail(forbidden())
+          )
+        )
       )
     );
   });
@@ -323,6 +340,7 @@ const makeRegistrationHttpHandlers = () =>
       });
 
       const acceptDecision = (input: {
+        readonly purchasingPolicyKey?: CompanyPurchasingPolicyKey;
         readonly decision: "approved" | "rejected";
         readonly reason?: string;
         readonly registrationId: RegistrationId;
@@ -336,6 +354,11 @@ const makeRegistrationHttpHandlers = () =>
           };
           if (input.reason !== undefined) {
             Object.assign(decision, { reason: input.reason });
+          }
+          if (input.purchasingPolicyKey !== undefined) {
+            Object.assign(decision, {
+              purchasingPolicyKey: input.purchasingPolicyKey,
+            });
           }
           yield* acceptRegistrationReviewDecision(decision);
 
@@ -367,6 +390,9 @@ const makeRegistrationHttpHandlers = () =>
           Effect.mapError((error) => {
             if (error._tag === "RegistrationWorkflowResumeOutcomeUnknown") {
               return registrationDecisionOutcomeUnknown(error.registrationId);
+            }
+            if (error._tag === "CommerceAccountUnavailable") {
+              return registrationUnavailable("en-US");
             }
 
             return toRegistrationTransitionApiError(error);
@@ -512,16 +538,30 @@ const makeRegistrationHttpHandlers = () =>
           );
         })
         .handle("get", ({ params }) =>
-          registrations
-            .get(params.registrationId)
-            .pipe(
-              Effect.catchTag(
-                "RegistrationPersistenceFailure",
-                retainRecoverableRegistrationInfrastructureFailure
-              ),
-              Effect.map(toRegistrationDetailResponse),
-              Effect.mapError(toRegistrationReadApiError)
+          registrations.get(params.registrationId).pipe(
+            Effect.catchTag(
+              "RegistrationPersistenceFailure",
+              retainRecoverableRegistrationInfrastructureFailure
+            ),
+            Effect.mapError(toRegistrationReadApiError),
+            Effect.flatMap((registration) =>
+              CompanyPurchasingPolicies.pipe(
+                Effect.flatMap((policies) =>
+                  policies.list(registration.storeKey)
+                ),
+                Effect.map(
+                  (policies) =>
+                    new RegistrationDetailResponse({
+                      ...toRegistrationDetailResponse(registration),
+                      ...(policies.length
+                        ? { purchasingPolicies: policies }
+                        : {}),
+                    })
+                ),
+                Effect.mapError(() => registrationUnavailable("en-US"))
+              )
             )
+          )
         )
         .handle("approve", ({ params, payload }) => {
           const decision: Parameters<typeof acceptDecision>[0] = {
@@ -530,6 +570,11 @@ const makeRegistrationHttpHandlers = () =>
           };
           if (payload.reason !== undefined) {
             Object.assign(decision, { reason: payload.reason });
+          }
+          if (payload.purchasingPolicyKey !== undefined) {
+            Object.assign(decision, {
+              purchasingPolicyKey: payload.purchasingPolicyKey,
+            });
           }
           return acceptDecision(decision);
         })
@@ -540,6 +585,11 @@ const makeRegistrationHttpHandlers = () =>
           };
           if (payload.reason !== undefined) {
             Object.assign(decision, { reason: payload.reason });
+          }
+          if (payload.purchasingPolicyKey !== undefined) {
+            Object.assign(decision, {
+              purchasingPolicyKey: payload.purchasingPolicyKey,
+            });
           }
           return acceptDecision(decision);
         })

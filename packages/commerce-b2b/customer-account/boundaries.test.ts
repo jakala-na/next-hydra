@@ -24,7 +24,7 @@ import {
   InvitationProviderFailure,
 } from "../services/customer-account-members";
 import { inviteCompanyMemberFailureMessageKey } from "./action-contract";
-import { makeCustomerAccountProcedures } from "./procedures";
+import { makeCompanyInvitationProcedures } from "./procedures";
 
 const customerId = CommerceCustomerId.make("customer-1");
 const businessUnitId = CommerceBusinessUnitId.make("business-unit-1");
@@ -37,6 +37,7 @@ type InvitationIssue = CustomerAccountMembers["Service"]["invite"];
 interface HarnessOptions {
   readonly cancel?: CustomerAccountMembers["Service"]["cancelInvitation"];
   readonly issue?: InvitationIssue;
+  readonly allowedRoles?: readonly string[];
 }
 
 const defaultIssue: InvitationIssue = (input) =>
@@ -56,6 +57,7 @@ const makeHarness = (options: HarnessOptions = {}) => {
   const members = CustomerAccountMembers.of({
     cancelInvitation: options.cancel ?? (() => Effect.die("not used")),
     invite: issueInvitation,
+    isMemberProvisioning: () => Effect.succeed(false),
     listInvitations: () => Effect.die("not used"),
     projectMemberIdentity: () => Effect.void,
     reissueInvitation: () => Effect.die("not used"),
@@ -90,7 +92,9 @@ const makeHarness = (options: HarnessOptions = {}) => {
   const {
     cancelCompanyMemberInvitationProcedure,
     inviteCompanyMemberProcedure,
-  } = makeCustomerAccountProcedures(actions);
+  } = makeCompanyInvitationProcedures(actions, {
+    allowedRoles: options.allowedRoles ?? ["admin", "approver", "buyer"],
+  });
 
   return {
     action: inviteCompanyMemberProcedure.toFormAction({
@@ -120,6 +124,25 @@ const invitationForm = (
 };
 
 describe("Customer account invitation boundaries", () => {
+  it("rejects tampered role selections before issuing a Buyer-only invitation", async () => {
+    const harness = makeHarness({ allowedRoles: ["buyer"] });
+    const result = await harness.action(
+      null,
+      invitationForm("new.user@example.com", ["admin", "buyer"])
+    );
+    expect(result).toMatchObject({
+      _tag: "Failure",
+      failure: { error: { _tag: "InvitationPolicyError" } },
+    });
+    expect(harness.issueInvitation).not.toHaveBeenCalled();
+    const buyer = await harness.action(
+      null,
+      invitationForm("new.user@example.com", ["buyer"])
+    );
+    expect(buyer._tag).toBe("Success");
+    expect(harness.issueInvitation).toHaveBeenCalledOnce();
+  });
+
   it("lets an administrator invite a user with multiple company roles", async () => {
     const harness = makeHarness();
 

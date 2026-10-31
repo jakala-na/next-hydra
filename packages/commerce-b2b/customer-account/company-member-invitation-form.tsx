@@ -1,5 +1,6 @@
 "use client";
 
+import type { CompanyRole } from "@repo/commerce-core/domain/commerce-account";
 import { COMPANY_ROLES } from "@repo/commerce-core/domain/commerce-account";
 import {
   Alert,
@@ -24,12 +25,14 @@ import type { InviteCompanyMemberAction } from "./action-contract";
 
 export interface CompanyMemberInvitationFormProps {
   readonly canInvite: boolean;
+  readonly allowedRoles?: readonly CompanyRole[];
   readonly inviteAction: InviteCompanyMemberAction;
 }
 
 export const CompanyMemberInvitationForm = ({
   canInvite,
   inviteAction,
+  allowedRoles = COMPANY_ROLES,
 }: CompanyMemberInvitationFormProps) => {
   const t = useTranslations("web.customerArea");
   const [result, formAction, isPending] = useActionState(inviteAction, null);
@@ -148,7 +151,7 @@ export const CompanyMemberInvitationForm = ({
               {t("users.invite.rolesDescription")}
             </p>
             <div className="grid gap-3 sm:grid-cols-3">
-              {COMPANY_ROLES.map((role) => {
+              {allowedRoles.map((role) => {
                 const id = `company-member-role-${role}`;
 
                 return (

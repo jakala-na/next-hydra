@@ -209,6 +209,9 @@ async function approveRegistrationStep(
 
   const registration = await runWorkflowStep(
     approveRegistration({
+      ...(decision.purchasingPolicyKey === undefined
+        ? {}
+        : { purchasingPolicyKey: decision.purchasingPolicyKey }),
       actor: registrationReviewerActorFromWorkflow(decision.reviewer),
       registrationId: RegistrationId.make(input.registrationId),
       ...(decision.reason === undefined ? {} : { reason: decision.reason }),

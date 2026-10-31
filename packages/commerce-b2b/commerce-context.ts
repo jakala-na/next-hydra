@@ -10,7 +10,7 @@ import type {
   CommercePrincipal,
   CustomerCommerceContextRequest,
 } from "@repo/commerce-core/domain/commerce-request-context";
-import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { Effect, Layer } from "effect";
 
@@ -26,26 +26,22 @@ const selectBusinessUnit = (
   requestedBusinessUnitId:
     | CustomerCommerceContextRequest["businessUnitId"]
     | undefined
-) => {
-  const selectedMembership =
-    requestedBusinessUnitId === undefined
-      ? undefined
-      : memberships.find(
-          ({ businessUnitId }) => businessUnitId === requestedBusinessUnitId
-        );
-
-  return selectedMembership ?? memberships[0];
-};
+) =>
+  requestedBusinessUnitId === undefined
+    ? memberships[0]
+    : memberships.find(
+        ({ businessUnitId }) => businessUnitId === requestedBusinessUnitId
+      );
 
 /** Resolve a company buyer using verified, Store-eligible memberships. */
-export const companyCommerceContextLayer = (request: CommerceContextRequest) =>
+export const companyBuyingContextLayer = (request: CommerceContextRequest) =>
   Layer.effect(
     CommerceContext,
     Effect.gen(function* () {
       if (request._tag === "B2CPurchasingContextRequest") {
         return yield* noBuyingContext();
       }
-      const accounts = yield* CommerceAccounts;
+      const accounts = yield* CommerceBuyerAccounts;
       const principal: CommercePrincipal =
         request instanceof AnonymousCommerceContextRequest
           ? new AnonymousCommercePrincipal(
@@ -70,7 +66,7 @@ export const companyCommerceContextLayer = (request: CommerceContextRequest) =>
               const memberships =
                 yield* accounts.listBusinessUnitMembershipsForCustomerInStore(
                   customerId,
-                  request.store.storeKey
+                  request.store
                 );
               const businessUnit = selectBusinessUnit(
                 memberships,
@@ -114,4 +110,10 @@ export const companyCommerceContextLayer = (request: CommerceContextRequest) =>
         store: request.store,
       });
     })
+  );
+
+/** Account-backed providers retain their existing company composition. */
+export const companyCommerceContextLayer = (request: CommerceContextRequest) =>
+  companyBuyingContextLayer(request).pipe(
+    Layer.provide(CommerceBuyerAccounts.layerFromAccounts)
   );

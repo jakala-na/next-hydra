@@ -1,5 +1,6 @@
 /* oxlint-disable anti-slop/no-chained-type-assertions, anti-slop/no-module-mocking, anti-slop/require-safety-comment-for-type-assertion, typescript/no-unsafe-type-assertion -- This generated-application composition test replaces external persistence and Commerce while retaining the selected auth projection, application runtime, durable invitation repository, and provider-specific acceptance entry point. */
 import type { AddAssociateInput } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
 import type { CompanyMemberIdentityProjection as CompanyMemberIdentityProjectionService } from "@repo/company-registration";
 import type { VersionedKeyValueStore } from "@repo/versioned-store";
 import { describe, expect, it, vi } from "vitest";
@@ -115,15 +116,17 @@ vi.mock(import("@repo/auth/invitations"), async (importOriginal) => {
   return actual;
 });
 
-vi.mock(import("@repo/commerce-provider/commerce-accounts"), async () => {
-  const { CommerceAssociateMembership, CommerceCustomerId } =
-    await import("@repo/commerce-core/domain/commerce-account");
-  const { CommerceAccounts } =
-    await import("@repo/commerce-core/services/commerce-accounts");
-  const { Effect, Layer } = await import("effect");
+vi.mock(
+  import("@repo/commerce-provider/commerce-accounts"),
+  async (importOriginal) => {
+    const actual = await importOriginal();
+    const { CommerceAssociateMembership, CommerceCustomerId } =
+      await import("@repo/commerce-core/domain/commerce-account");
+    const { CommerceAccounts } =
+      await import("@repo/commerce-core/services/commerce-accounts");
+    const { Effect, Layer } = await import("effect");
 
-  return {
-    commerceAccountsLayer: Layer.succeed(
+    const accountsLayer = Layer.succeed(
       CommerceAccounts,
       CommerceAccounts.of({
         addAssociate: (input) => {
@@ -147,32 +150,47 @@ vi.mock(import("@repo/commerce-provider/commerce-accounts"), async () => {
         listBusinessUnitMembershipsForCustomerInStore: () =>
           Effect.die("not used"),
       })
-    ),
-  };
-});
+    );
+    const { CompanyMemberProvisioning } =
+      await import("@repo/commerce-core/services/company-member-provisioning");
+    const { CompanyRegistrationEligibility } =
+      await import("@repo/commerce-core/services/company-registration-eligibility");
+    const { CommerceBuyerAccounts } =
+      await import("@repo/commerce-core/services/commerce-buyer-accounts");
+    return {
+      ...actual,
+      commerceAccountsLayer: Layer.mergeAll(
+        CompanyPurchasingPolicies.layerManual,
+        CompanyMemberProvisioning.layerFromAccounts,
+        CompanyRegistrationEligibility.layerFromAccounts,
+        CommerceBuyerAccounts.layerFromAccounts
+      ).pipe(Layer.provideMerge(accountsLayer)),
+    };
+  }
+);
 
-vi.mock(import("@repo/commerce-provider/versioned-store"), async () => {
-  const { VersionedKeyValueStore } = await import("@repo/versioned-store");
-  const { Effect, Layer, ManagedRuntime } = await import("effect");
-  const storeRuntime = ManagedRuntime.make(VersionedKeyValueStore.layerMemory);
-  const storeService = await storeRuntime.runPromise(
-    Effect.gen(function* () {
-      return yield* VersionedKeyValueStore;
-    })
-  );
-  harness.storeService = storeService;
-  const companyMemberInvitationContainer =
-    "customer-company-member-invitations" as const;
-  const registrationContainer = "b2b-registration-by-id" as const;
-
-  return {
-    DEFAULT_COMPANY_MEMBER_INVITATION_CONTAINER:
-      companyMemberInvitationContainer,
-    DEFAULT_REGISTRATION_CONTAINER: registrationContainer,
-    versionedKeyValueStoreLayer: () =>
-      Layer.succeed(VersionedKeyValueStore, storeService),
-  };
-});
+vi.mock(
+  import("@repo/commerce-provider/versioned-store"),
+  async (importOriginal) => {
+    const actual = await importOriginal();
+    const { VersionedKeyValueStore } = await import("@repo/versioned-store");
+    const { Effect, Layer, ManagedRuntime } = await import("effect");
+    const storeRuntime = ManagedRuntime.make(
+      VersionedKeyValueStore.layerMemory
+    );
+    const storeService = await storeRuntime.runPromise(
+      Effect.gen(function* () {
+        return yield* VersionedKeyValueStore;
+      })
+    );
+    harness.storeService = storeService;
+    return {
+      ...actual,
+      versionedKeyValueStoreLayer: () =>
+        Layer.succeed(VersionedKeyValueStore, storeService),
+    };
+  }
+);
 
 vi.mock(import("./registration/workflow-runtime"), async () => {
   const {
@@ -185,6 +203,7 @@ vi.mock(import("./registration/workflow-runtime"), async () => {
 
   return {
     registrationInvitationLayer: Layer.mergeAll(
+      CompanyPurchasingPolicies.layerManual,
       RegistrationInvitationIssueAttempts.layerMemory,
       RegistrationQueries.layerMemoryFrom([]),
       Registrations.layerMemory,

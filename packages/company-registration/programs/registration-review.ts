@@ -1,3 +1,6 @@
+import type { CompanyPurchasingPolicyKey } from "@repo/commerce-core/domain/company-purchasing-policy";
+import type { CommerceAccountUnavailable } from "@repo/commerce-core/services/commerce-accounts";
+import type { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
 import { Effect, Redacted } from "effect";
 
 import { RegistrationReviewerActor } from "../domain/actors";
@@ -10,6 +13,7 @@ import type {
 } from "../services/registration-workflow";
 import { Registrations } from "../services/registrations";
 import type { RegistrationDecisionTransitionError } from "../services/registrations";
+import { validateRegistrationPurchasingPolicy } from "./registration-purchasing";
 
 export {
   RegistrationReviewWorkflowDecision,
@@ -27,6 +31,7 @@ export const registrationReviewerActorFromWorkflow = (
   });
 
 export interface AcceptRegistrationReviewDecisionInput {
+  readonly purchasingPolicyKey?: CompanyPurchasingPolicyKey;
   readonly registrationId: RegistrationId;
   readonly decision: "approved" | "rejected";
   readonly reviewer: RegistrationReviewerActor;
@@ -48,14 +53,22 @@ export const acceptRegistrationReviewDecision = Effect.fn(
 ): Effect.fn.Return<
   Registration,
   | RegistrationDecisionTransitionError
+  | CommerceAccountUnavailable
   | RegistrationWorkflowResumeOutcomeUnknown,
-  Registrations | RegistrationWorkflow
+  Registrations | RegistrationWorkflow | CompanyPurchasingPolicies
 > {
   const registrations = yield* Registrations;
   const workflow = yield* RegistrationWorkflow;
+  const current = yield* registrations.get(input.registrationId);
+  const purchasingPolicy = yield* validateRegistrationPurchasingPolicy(
+    current,
+    input.decision,
+    input.purchasingPolicyKey
+  );
   const { registration, transitioned } =
     yield* registrations.markApprovalProcessing({
       decision: input.decision,
+      purchasingPolicy,
       registrationId: input.registrationId,
     });
 
@@ -65,6 +78,9 @@ export const acceptRegistrationReviewDecision = Effect.fn(
 
   yield* workflow.resumeReview(input.registrationId, {
     decision: input.decision,
+    ...(input.purchasingPolicyKey === undefined
+      ? {}
+      : { purchasingPolicyKey: input.purchasingPolicyKey }),
     reviewer: toWorkflowReviewer(input.reviewer),
     ...(input.reason === undefined ? {} : { reason: input.reason }),
   });

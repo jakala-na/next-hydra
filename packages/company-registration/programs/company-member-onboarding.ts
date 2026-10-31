@@ -1,11 +1,11 @@
 import type { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
 import type { InvitationProviderFailure } from "@repo/auth-contract/invitations";
 import { CommerceAssociateMembership } from "@repo/commerce-core/domain/commerce-account";
-import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
 import type {
   CommerceAccountUnavailable,
   CommerceCustomerEmailConflict,
 } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-member-provisioning";
 import { DateTime, Effect, Redacted, Schema } from "effect";
 
 import {
@@ -68,11 +68,11 @@ export const acceptCompanyMemberInvitation = (
   AcceptCompanyMemberInvitationError,
   | CompanyMemberIdentityProjection
   | CompanyMemberInvitationRecords
-  | CommerceAccounts
+  | CompanyMemberProvisioning
 > =>
   Effect.gen(function* () {
     const records = yield* CompanyMemberInvitationRecords;
-    const commerceAccounts = yield* CommerceAccounts;
+    const commerceAccounts = yield* CompanyMemberProvisioning;
     const identityProjection = yield* CompanyMemberIdentityProjection;
     const invitation =
       input.reference.referenceType === "company_member_invitation"
@@ -136,12 +136,13 @@ export const acceptCompanyMemberInvitation = (
     if (
       (invitation._tag === "PendingInvitation" ||
         invitation._tag === "ExpiredInvitation") &&
-      (yield* commerceAccounts.hasCustomerWithEmail(
-        invitation.intent.inviteeEmail
-      ))
+      !(yield* commerceAccounts.canAddMember({
+        businessUnitId: invitation.intent.businessUnitId,
+        email: invitation.intent.inviteeEmail,
+      }))
     ) {
       return yield* new InvitationConflict({
-        message: "A Commerce customer already exists for the invited email",
+        message: "The invited customer cannot be added to this company",
       });
     }
 
@@ -165,7 +166,7 @@ export const acceptCompanyMemberInvitation = (
       intent: invitation.intent,
     });
 
-    const membership = yield* commerceAccounts.addAssociate({
+    const membership = yield* commerceAccounts.addMember({
       acceptedIdentity: accepted.acceptedBy,
       businessUnitId: invitation.intent.businessUnitId,
       roles: invitation.intent.roles,

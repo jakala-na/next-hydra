@@ -3,6 +3,7 @@ import {
   CommerceAccounts,
   CommerceCustomerEmailConflict,
 } from "@repo/commerce-core/services/commerce-accounts";
+import { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-member-provisioning";
 import { StoreKey } from "@repo/commerce-core/store";
 import { StoreConflict, VersionedKeyValueStore } from "@repo/versioned-store";
 import { Effect, Layer, Redacted } from "effect";
@@ -28,7 +29,14 @@ import {
 } from "../domain/invitations";
 import { CompanyMemberIdentityProjection } from "../services/company-member-identity-projection";
 import { CompanyMemberInvitationRecords } from "../services/company-member-invitation-records";
-import { acceptCompanyMemberInvitation } from "./company-member-onboarding";
+import { acceptCompanyMemberInvitation as acceptCompanyMemberInvitationProgram } from "./company-member-onboarding";
+
+const acceptCompanyMemberInvitation = (
+  ...args: Parameters<typeof acceptCompanyMemberInvitationProgram>
+) =>
+  acceptCompanyMemberInvitationProgram(...args).pipe(
+    Effect.provide(CompanyMemberProvisioning.layerFromAccounts)
+  );
 
 const businessUnitId = CommerceBusinessUnitId.make(
   "business-unit-registration-1"
@@ -331,7 +339,7 @@ describe("company member onboarding", () => {
         }).pipe(Effect.flip);
 
         expect(failure._tag).toBe("InvitationConflict");
-        expect(failure.message).toContain("Commerce customer already exists");
+        expect(failure.message).toContain("cannot be added to this company");
       }).pipe(Effect.provide(layer))
   );
 
