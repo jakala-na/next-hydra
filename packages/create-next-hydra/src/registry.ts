@@ -196,6 +196,13 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
         observedNames.add(name);
         queue.push(...(index.items.get(name)?.registryDependencies ?? []));
         const metadata = index.metadataByName.get(name);
+        if (inspect) {
+          queue.push(
+            ...(metadata?.recipeGroups ?? []).flatMap((group) =>
+              group.choices.map((choice) => choice.recipe)
+            )
+          );
+        }
         queue.push(
           ...(inspect
             ? (metadata?.conditionalDependencies ?? []).flatMap(

@@ -3,6 +3,7 @@ import { Effect, FileSystem, Schema } from "effect";
 import { applyEdits, modify } from "jsonc-parser";
 
 import { acquireRegistry } from "../src/registry.ts";
+import { recipeChoiceGroups } from "../src/selection.ts";
 import { Workspaces } from "../src/workspaces.ts";
 import { memoryWorkspace } from "./fixtures/memory-workspace.ts";
 
@@ -87,6 +88,94 @@ it.effect(
         expect(
           yield* fs.readFileString("/application/apps/web/experience.ts")
         ).toBe('export const experience = "consumer";\n');
+      }).pipe(Effect.provide(layer));
+    })
+);
+
+it.effect(
+  "inspects nested external choices before their parent recipe is selected",
+  () =>
+    Effect.gen(function* () {
+      const layer = yield* memoryWorkspace("editorial");
+      yield* Effect.gen(function* () {
+        yield* authoredChoices;
+        const fs = yield* FileSystem.FileSystem;
+        const consumer = yield* fs.readFileString("/artifacts/consumer.json");
+        yield* fs.writeFileString(
+          "/artifacts/consumer.json",
+          applyEdits(
+            consumer,
+            modify(
+              consumer,
+              ["meta", "nextHydra", "recipeGroups"],
+              [
+                {
+                  id: "contact",
+                  title: "Customer contact",
+                  order: 2,
+                  min: 1,
+                  max: 1,
+                  choices: [
+                    {
+                      value: "email",
+                      title: "Email",
+                      recipe: "/artifacts/email.json",
+                    },
+                  ],
+                },
+              ],
+              {}
+            )
+          )
+        );
+        yield* fs.writeFileString(
+          "/artifacts/email.json",
+          `{
+          "name": "email",
+          "type": "registry:item",
+          "meta": { "nextHydra": { "id": "example/email", "kind": "recipe" } },
+          "files": [{ "path": "email.ts", "target": "~/apps/web/email.ts", "type": "registry:file", "content": "export const email = true;" }]
+        }`
+        );
+        const workspaces = yield* Workspaces;
+        yield* workspaces.withSource(
+          { kind: "working-tree", root: "/source" },
+          ({ source, registry }) =>
+            Effect.gen(function* () {
+              const acquired = yield* acquireRegistry(source.root, {
+                inspect: true,
+                registry,
+                selection: { ...selection, recipes: {} },
+              });
+              const groups = yield* recipeChoiceGroups(
+                acquired.registry,
+                selection,
+                acquired.references
+              );
+              expect(
+                groups.find(({ id }) => id === "contact")?.choices
+              ).toEqual([
+                expect.objectContaining({
+                  value: "email",
+                  disabledReason: undefined,
+                }),
+              ]);
+              const workspace = yield* workspaces.fresh({
+                destination: "/application",
+                inspection: { acquired, sourceRegistry: registry },
+                name: "shop",
+                selection: {
+                  ...selection,
+                  recipes: { ...selection.recipes, contact: ["email"] },
+                },
+                source: { kind: "working-tree", root: source.root },
+              });
+              yield* workspace.materialize({ install: "skip" });
+              expect(
+                yield* fs.readFileString("/application/apps/web/email.ts")
+              ).toBe("export const email = true;");
+            })
+        );
       }).pipe(Effect.provide(layer));
     })
 );
