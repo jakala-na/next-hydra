@@ -10,7 +10,6 @@ import type { CommerceRequestServices } from "@repo/commerce-checkout/runtime";
 import { makeCartProcedures } from "@repo/commerce-core/cart/procedures";
 import {
   PositiveCartQuantity,
-  ProductId,
   VariantId,
 } from "@repo/commerce-core/domain/cart";
 import {
@@ -30,6 +29,7 @@ import {
   CommerceAccountUnavailable,
   CommerceAccounts,
 } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import { CommerceCompanyMemberships } from "@repo/commerce-core/services/commerce-company-memberships";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
@@ -82,28 +82,36 @@ const makeTestCommerceApp = (options?: {
     checkoutPaymentsLayer: CheckoutPayments.unavailableLayer,
     checkoutPoliciesLayer: CheckoutPolicies.layer,
     commerce: makeCommerceBaseApp({
-      cartPoliciesLayer: CartPolicies.layer,
-      cartsLayer: Carts.layerMemory(),
-      commerceAccountsLayer: Layer.effect(
-        CommerceAccounts,
-        CommerceAccounts.pipe(
-          Effect.map((accounts) =>
-            CommerceAccounts.of({
-              ...accounts,
-              getCustomerIdByAuthUserId: (requestedAuthUserId) =>
-                options?.commerceAccountFailure === undefined
-                  ? accounts.getCustomerIdByAuthUserId(requestedAuthUserId)
-                  : Effect.fail(
-                      new CommerceAccountUnavailable({
-                        cause: options.commerceAccountFailure,
-                        message: "Failed to resolve Commerce account",
-                      })
-                    ),
-            })
+      layer: Layer.mergeAll(
+        CartPolicies.layer,
+        Carts.layerMemory(),
+        Layer.effect(
+          CommerceAccounts,
+          CommerceAccounts.pipe(
+            Effect.map((accounts) =>
+              CommerceAccounts.of({
+                ...accounts,
+                getCustomerIdByAuthUserId: (requestedAuthUserId) =>
+                  options?.commerceAccountFailure === undefined
+                    ? accounts.getCustomerIdByAuthUserId(requestedAuthUserId)
+                    : Effect.fail(
+                        new CommerceAccountUnavailable({
+                          cause: options.commerceAccountFailure,
+                          message: "Failed to resolve Commerce account",
+                        })
+                      ),
+              })
+            )
           )
+        ).pipe(Layer.provide(memoryAccountsLayer))
+      ).pipe((accounts) =>
+        CommerceBuyerAccounts.layerFromAccounts.pipe(
+          Layer.provideMerge(accounts)
         )
-      ).pipe(Layer.provide(memoryAccountsLayer)),
+      ),
       commerceContextLayer: companyCommerceContextLayer,
+      currentCartLayer: (request) =>
+        CurrentCart.layer(request.currentCartCookie),
       productDiscoveryLayer: ProductDiscovery.testLayer(),
     }),
     deliveryPlanningLayer: DeliveryPlanning.emptyLayer,
@@ -246,7 +254,6 @@ describe("Next Commerce request adapter", () => {
 
     await runPromise(
       CurrentCart.addItem({
-        productId: ProductId.make("product-1"),
         quantity: PositiveCartQuantity.make(1),
         variantId: VariantId.make("variant-1"),
       }).pipe(Effect.exit, provide("en-US"))
@@ -272,7 +279,6 @@ describe("Next Commerce request adapter", () => {
 
     await expect(
       addToCart({
-        productId: "product-1",
         quantity: 1,
         variantId: "variant-1",
       })

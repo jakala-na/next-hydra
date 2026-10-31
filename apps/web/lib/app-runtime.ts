@@ -3,20 +3,24 @@ import {
   companyMemberIdentityProjectionLayer,
   companyMemberInvitationsLayer as authCompanyMemberInvitationsLayer,
 } from "@repo/auth/invitations";
+import { storefrontPermissionAdapterLayer } from "@repo/auth/permissions-server";
 import { authSessionAdapterLayer } from "@repo/auth/server";
-import "server-only";
 import { companyCommerceContextLayer } from "@repo/commerce-b2b/commerce-context";
+import "server-only";
 import { makePurchasingCommerceContextLayer } from "@repo/commerce-b2c/commerce-context/purchasing-context";
 import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
 import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
-import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
+import type { CommerceBaseStableServices } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import { CurrentCart } from "@repo/commerce-core/services/current-cart";
 import {
   addressBookLayer,
   cartsLayer,
+  cartPoliciesLayer,
   commercetoolsClientsLayer,
   commerceAccountsLayer,
   customerProfilesLayer,
+  companyProfilesLayer,
   commerceCompanyMembershipsLayer,
   deliveryPlanningLayer,
   ordersLayer,
@@ -49,13 +53,16 @@ const checkoutPaymentsLayer = Layer.orDie(
   commercetoolsStripeCheckoutPaymentsLayer
 );
 
-const commerce = makeCommerceBaseApp({
-  cartPoliciesLayer: CartPolicies.layer,
-  cartsLayer: Layer.orDie(
-    cartsLayer.pipe(Layer.provide(commercetoolsClientsLayer))
-  ),
-  commerceAccountsLayer: commerceAccounts,
+const commerceLayer: Layer.Layer<CommerceBaseStableServices> = Layer.mergeAll(
+  Layer.orDie(cartPoliciesLayer),
+  Layer.orDie(cartsLayer.pipe(Layer.provide(commercetoolsClientsLayer))),
+  commerceAccounts
+);
+
+export const CommerceBaseApp = makeCommerceBaseApp({
+  layer: commerceLayer,
   commerceContextLayer: purchasingCommerceContextLayer,
+  currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
   productDiscoveryLayer: Layer.orDie(productDiscoveryLayer),
 });
 
@@ -63,7 +70,7 @@ export const CommerceApp = makeCheckoutApp({
   addressBookLayer: Layer.orDie(addressBookLayer),
   checkoutPaymentsLayer,
   checkoutPoliciesLayer: CheckoutPolicies.layer,
-  commerce,
+  commerce: CommerceBaseApp,
   deliveryPlanningLayer: Layer.orDie(
     deliveryPlanningLayer.pipe(Layer.provide(commercetoolsClientsLayer))
   ),
@@ -100,7 +107,9 @@ const customerAccountMembers = customerAccountMembersLayer.pipe(
   Layer.provide(
     Layer.mergeAll(
       Layer.orDie(authCompanyMemberInvitationsLayer),
-      CompanyInvitationPolicy.layer,
+      CompanyInvitationPolicy.layer.pipe(
+        Layer.provide(storefrontPermissionAdapterLayer)
+      ),
       Layer.orDie(companyMemberInvitationRecordsLayer),
       commerceAccounts,
       Layer.orDie(companyMemberIdentityProjectionLayer),
@@ -110,8 +119,10 @@ const customerAccountMembers = customerAccountMembersLayer.pipe(
 );
 
 export const appLayer = Layer.mergeAll(
+  storefrontPermissionAdapterLayer,
   CommerceApp.layer,
   Layer.orDie(customerProfilesLayer),
+  Layer.orDie(companyProfilesLayer),
   authSessionAdapterLayer,
   Layer.orDie(commerceCompanyMembershipsLayer),
   Layer.orDie(companyMemberRemovalRecordsLayer),

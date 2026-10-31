@@ -1,4 +1,7 @@
-import { AddressBookReference } from "@repo/commerce-core/domain/address-book";
+import {
+  AddressBookReference,
+  AddressBookMutationRejected,
+} from "@repo/commerce-core/domain/address-book";
 import { CartId } from "@repo/commerce-core/domain/cart";
 import { CheckoutCustomerProfileField } from "@repo/commerce-core/domain/checkout";
 import type {
@@ -598,6 +601,7 @@ export function projectSaveCheckoutContactFailure(
 }
 
 export const SaveCheckoutDeliveryDetailsOperationPublicErrors = [
+  AddressBookMutationRejected,
   deliverySourceFailure.schema,
   PublicCheckoutAddressBookEntryUnavailable.schema,
   PublicCheckoutCartMismatch.schema,
@@ -634,6 +638,9 @@ export function projectSaveCheckoutDeliveryDetailsFailure(
   locale: string
 ): SaveCheckoutDeliveryDetailsPublicError {
   switch (error._tag) {
+    case "AddressBookMutationRejected": {
+      return error;
+    }
     case "CheckoutMutationSourceUnavailable": {
       return deliverySourceFailure.make({
         message: message(locale, "checkout.deliveryDetails.sourceUnavailable"),

@@ -69,6 +69,7 @@ import type {
   DeliveryPlanSelection,
   SelectedDeliveryPlan,
 } from "@repo/commerce-core/domain/delivery-plan";
+import type { CurrencyCode } from "@repo/commerce-core/domain/money";
 import {
   OrderId,
   OrderPlacementOutcomeUnknown,
@@ -92,11 +93,13 @@ import {
   CommerceAccounts,
   CommerceCustomerIdNotFound,
 } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { CurrentCart } from "@repo/commerce-core/services/current-cart";
 import { DeliveryPlanning } from "@repo/commerce-core/services/delivery-planning";
 import { Orders } from "@repo/commerce-core/services/orders";
 import { CommerceLocale, Store, StoreKey } from "@repo/commerce-core/store";
-import type { CurrencyCode, Locale } from "@repo/i18n/types";
+import type { Locale } from "@repo/i18n/types";
 import {
   CardBrand,
   CardLastFour,
@@ -1023,15 +1026,20 @@ const makeTestCommerceApp = (
       CheckoutPolicies
     ).pipe(Layer.provide(layer)),
     commerce: makeCommerceBaseApp({
-      cartPoliciesLayer: Layer.effect(CartPolicies, CartPolicies).pipe(
-        Layer.provide(layer)
+      layer: Layer.mergeAll(
+        Layer.effect(CartPolicies, CartPolicies).pipe(Layer.provide(layer)),
+        Layer.effect(Carts, Carts).pipe(Layer.provide(layer)),
+        Layer.effect(CommerceAccounts, CommerceAccounts).pipe(
+          Layer.provide(layer)
+        )
+      ).pipe((accounts) =>
+        CommerceBuyerAccounts.layerFromAccounts.pipe(
+          Layer.provideMerge(accounts)
+        )
       ),
-      cartsLayer: Layer.effect(Carts, Carts).pipe(Layer.provide(layer)),
-      commerceAccountsLayer: Layer.effect(
-        CommerceAccounts,
-        CommerceAccounts
-      ).pipe(Layer.provide(layer)),
       commerceContextLayer: purchasingCommerceContextLayer,
+      currentCartLayer: (request) =>
+        CurrentCart.layer(request.currentCartCookie),
       productDiscoveryLayer: ProductDiscovery.testLayer(),
     }),
     deliveryPlanningLayer: Layer.effect(
@@ -1091,6 +1099,39 @@ describe("Checkout REST API", () => {
         carts: [{ ...currentCart, customerId: customerProfile.customerId }],
       })
     );
+
+  test("mounts the same authenticated B2C checkout under an optional web API prefix", async () => {
+    const { makeCheckoutHttpHandler } =
+      await import("@repo/commerce-checkout/http/runtime");
+    const layer = b2cLayer(cart());
+    const { handler, dispose } = makeCheckoutHttpHandler({
+      authenticationLayer: makeAuthenticationLayer(layer),
+      commerceApp: makeTestCommerceApp(layer),
+      basePath: "/api",
+    });
+    try {
+      const response = await handler(
+        new Request("https://store.example/api/checkout/current", {
+          headers: { ...b2cHeaders, "x-context-locale": "en-US" },
+        }),
+        emptyContext()
+      );
+      expect(response.status).toBe(HTTP_OK);
+      expect((await response.json()).scope).toMatchObject({
+        channel: "storefrontPersonal",
+        locale: "en-US",
+      });
+      const absent = await handler(
+        new Request("https://store.example/checkout/current", {
+          headers: { ...b2cHeaders, "x-context-locale": "en-US" },
+        }),
+        emptyContext()
+      );
+      expect(absent.status).toBe(404);
+    } finally {
+      await dispose();
+    }
+  });
 
   test("personal checkout resolves Customer Profile without company membership", async () => {
     const { handler, dispose } = await makeHandler(b2cLayer(cart()));
@@ -2857,7 +2898,7 @@ describe("Checkout REST API", () => {
     }
   });
 
-  test("GET /checkout/current falls back when the Business Unit selector is outside the verified memberships", async () => {
+  test("GET /checkout/current rejects a Business Unit selector outside the verified memberships", async () => {
     const layer = Layer.mergeAll(
       makeCheckoutLayer(),
       makeCommerceAccountsLayer(),
@@ -2875,11 +2916,12 @@ describe("Checkout REST API", () => {
       );
       const body = await response.json();
 
-      expect(response.status).toBe(HTTP_OK);
-      expect(body.scope).toStrictEqual({
-        channel: "storefrontCustomer",
-        locale: "en-US",
+      expect(response.status).toBe(HTTP_NOT_FOUND);
+      expect(body).toMatchObject({
+        _tag: "CommerceRequestContextNotFound",
+        reason: "noBuyingContext",
       });
+      expect(body).not.toHaveProperty("scope");
     } finally {
       await dispose();
     }

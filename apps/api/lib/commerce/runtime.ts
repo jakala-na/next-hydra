@@ -3,10 +3,13 @@ import { makeExplicitPurchasingCommerceContextLayer } from "@repo/commerce-b2c/c
 import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
 import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
-import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
+import type { CommerceBaseStableServices } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import { CurrentCart } from "@repo/commerce-core/services/current-cart";
+import { makeCommerceHttpHandler } from "@repo/commerce-provider/http/runtime";
 import {
   addressBookLayer,
   cartsLayer,
+  cartPoliciesLayer,
   commercetoolsClientsLayer,
   commerceAccountsLayer,
   deliveryPlanningLayer,
@@ -16,17 +19,27 @@ import {
 import { commercetoolsStripeCheckoutPaymentsLayer } from "@repo/payments-stripe/server/commercetools";
 import { Layer } from "effect";
 
+import { apiAuthenticationLayer } from "../auth/runtime";
+
 const checkoutPaymentsLayer = Layer.orDie(
   commercetoolsStripeCheckoutPaymentsLayer
 );
 
-const commerce = makeCommerceBaseApp({
-  cartPoliciesLayer: CartPolicies.layer,
-  cartsLayer: cartsLayer.pipe(Layer.provide(commercetoolsClientsLayer)),
-  commerceAccountsLayer,
+const commerceLayer: Layer.Layer<
+  CommerceBaseStableServices,
+  Layer.Error<typeof commerceAccountsLayer | typeof commercetoolsClientsLayer>
+> = Layer.mergeAll(
+  cartPoliciesLayer,
+  cartsLayer.pipe(Layer.provide(commercetoolsClientsLayer)),
+  commerceAccountsLayer
+);
+
+export const commerceBaseApp = makeCommerceBaseApp({
   commerceContextLayer: makeExplicitPurchasingCommerceContextLayer(
     companyCommerceContextLayer
   ),
+  currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
+  layer: commerceLayer,
   productDiscoveryLayer,
 });
 
@@ -34,9 +47,18 @@ export const commerceApp = makeCheckoutApp({
   addressBookLayer,
   checkoutPaymentsLayer,
   checkoutPoliciesLayer: CheckoutPolicies.layer,
-  commerce,
+  commerce: commerceBaseApp,
   deliveryPlanningLayer: deliveryPlanningLayer.pipe(
     Layer.provide(commercetoolsClientsLayer)
   ),
   ordersLayer: ordersLayer.pipe(Layer.provide(commercetoolsClientsLayer)),
 });
+
+const commerceHttp = makeCommerceHttpHandler({
+  authenticationLayer: apiAuthenticationLayer,
+  commerceApp: commerceBaseApp,
+});
+
+export const commerceHttpHandler = async (
+  request: Request
+): Promise<Response> => await commerceHttp.handler(request);

@@ -1,4 +1,5 @@
 import type { NextServer } from "@repo/actions/next-server";
+import type { PermissionAdapter } from "@repo/auth-contract/permissions";
 import type { AuthSessionAdapter } from "@repo/auth-contract/session";
 import { CompanyMemberRemovalRecords } from "@repo/commerce-b2b/services/company-member-removal-records";
 import "server-only";
@@ -33,6 +34,7 @@ export {
 } from "./commerce-request";
 
 type CommerceRuntimeServices =
+  | PermissionAdapter
   | CommerceStableServices
   | AuthSessionAdapter
   | CustomerProfiles
@@ -66,6 +68,7 @@ const provide =
       | CommerceCompanyMemberships
       | CompanyMemberRemovalRecords
       | CustomerAccountMembers
+      | PermissionAdapter
     >
   ): Effect.Effect<
     A,

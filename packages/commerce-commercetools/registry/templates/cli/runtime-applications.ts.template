@@ -1,0 +1,2 @@
+{{imports}}
+export const commerceRuntimeApplications = ["web", {{applications}}] as const;

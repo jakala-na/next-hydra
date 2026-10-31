@@ -25,10 +25,11 @@ const securityOptions = {
 // these strings, but its beta declarations require literal hostname patterns.
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Provider origins are validated HTTP(S) URLs accepted by Nosecone's serializer.
 const securityProxy = noseconeProxy(securityOptions as NoseconeOptions);
+const localizeRequest = {{localeProxy.open}}i18nProxy{{localeProxy.close}};
 
 const globalMiddlewares: GlobalMiddlewareConfig = {
   before: [securityProxy, cmsProxy, (request) => {
-    if (!request.nextUrl.pathname.startsWith("/api")) { return i18nProxy(request); }
+    if (!request.nextUrl.pathname.startsWith("/api")) { return localizeRequest(request); }
   }],
 };
 const middlewares: MiddlewareConfig = { "/": () => undefined };

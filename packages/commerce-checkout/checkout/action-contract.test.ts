@@ -1,4 +1,7 @@
-import { AddressBookReference } from "@repo/commerce-core/domain/address-book";
+import {
+  AddressBookReference,
+  addressBookMutationRejected,
+} from "@repo/commerce-core/domain/address-book";
 import { CartId } from "@repo/commerce-core/domain/cart";
 import { CartProviderFailure } from "@repo/commerce-core/domain/cart-errors";
 import {
@@ -115,6 +118,13 @@ const contactFailures = [
 
 const deliveryFailures = [
   inputInvalid,
+  projectSaveCheckoutDeliveryDetailsFailure(
+    addressBookMutationRejected({
+      message: "Check the address fields.",
+      reference: AddressBookReference.make("office"),
+    }),
+    "en-US"
+  ),
   projectSaveCheckoutDeliveryDetailsFailure(sourceUnavailable, "en-US"),
   projectSaveCheckoutDeliveryDetailsFailure(
     new CheckoutMutationAddressBookEntryUnavailable({

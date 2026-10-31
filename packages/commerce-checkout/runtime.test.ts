@@ -27,6 +27,7 @@ import { AddressBook } from "@repo/commerce-core/services/address-book";
 import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
 import { Carts } from "@repo/commerce-core/services/carts";
 import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
 import { DeliveryPlanning } from "@repo/commerce-core/services/delivery-planning";
@@ -133,30 +134,36 @@ const makeApp = (
   });
 
   const commerce = makeCommerceBaseApp({
-    cartPoliciesLayer: CartPolicies.layer,
-    cartsLayer:
+    commerceContextLayer,
+    currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
+    layer: Layer.mergeAll(
+      CartPolicies.layer,
       onStableLayerBuild === undefined
         ? cartsLayer
         : Layer.mergeAll(
             cartsLayer,
             Layer.effectDiscard(Effect.sync(onStableLayerBuild))
           ),
-    commerceAccountsLayer: CommerceAccounts.layerMemoryFrom({
-      businessUnitMemberships: [
-        {
-          customerId,
-          membership: membership("business-unit-1", "Business Unit One"),
-          storeKey: StoreKey.make("default-store"),
-        },
-        {
-          customerId,
-          membership: membership("business-unit-2", "Business Unit Two"),
-          storeKey: StoreKey.make("default-store"),
-        },
-      ],
-      customers: [{ authUserId, customerId }],
-    }),
-    commerceContextLayer,
+      CommerceBuyerAccounts.layerFromAccounts.pipe(
+        Layer.provideMerge(
+          CommerceAccounts.layerMemoryFrom({
+            businessUnitMemberships: [
+              {
+                customerId,
+                membership: membership("business-unit-1", "Business Unit One"),
+                storeKey: StoreKey.make("default-store"),
+              },
+              {
+                customerId,
+                membership: membership("business-unit-2", "Business Unit Two"),
+                storeKey: StoreKey.make("default-store"),
+              },
+            ],
+            customers: [{ authUserId, customerId }],
+          })
+        )
+      )
+    ),
     productDiscoveryLayer: ProductDiscovery.testLayer(),
   });
 
@@ -308,7 +315,6 @@ describe("CommerceApp composition", () => {
       app,
       anonymousRequest(cookie.adapter),
       CurrentCart.addItem({
-        productId: ProductId.make("product-1"),
         quantity: PositiveCartQuantity.make(1),
         variantId: VariantId.make("variant-1"),
       }).pipe(Effect.exit)

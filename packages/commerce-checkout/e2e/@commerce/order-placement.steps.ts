@@ -1,4 +1,3 @@
-import "@repo/commerce-b2b/e2e/business-unit-lookup";
 import { CartDriver } from "@repo/commerce-core/e2e/drivers/cart.driver";
 import { expect, Then, When, test } from "@repo/e2e-testing";
 import type { DataTable } from "@repo/e2e-testing";
@@ -202,38 +201,5 @@ Then(
   "Order Confirmation shows that Payment finalization is pending",
   async ({ page }) => {
     await new CheckoutDriver(page).expectPaymentFinalizationPending();
-  }
-);
-
-Then(
-  "Company {string} has a {string} ledger debit in currency {string} for the Order",
-  async (
-    { businessUnits, checkoutScenario },
-    companyName: string,
-    amount: string,
-    currency: string
-  ) => {
-    await checkoutScenario.expectNetTermsLedgerDebit({
-      amount,
-      businessUnitId: businessUnits.idForCompany(companyName),
-      currency,
-    });
-  }
-);
-
-Then(
-  "Company {string} has {string} available to spend in currency {string}",
-  async (
-    { businessUnits, checkoutScenario },
-    companyName: string,
-    amount: string,
-    currency: string
-  ) => {
-    await checkoutScenario.expectNetTerms({
-      amount,
-      businessUnitId: businessUnits.idForCompany(companyName),
-      currency,
-      termsInDays: 30,
-    });
   }
 );

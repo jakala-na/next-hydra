@@ -16,6 +16,7 @@ import { makeHeaderCommerceLayer } from "@repo/commerce-core/runtime/header-laye
 import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
 import { Carts } from "@repo/commerce-core/services/carts";
 import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
 import { StoreKey } from "@repo/commerce-core/store";
@@ -56,7 +57,9 @@ function testHeader(userId?: string, businessUnitId?: string) {
         customerId: CommerceCustomerId.make("customer-1"),
       },
     ],
-  });
+  }).pipe((accounts) =>
+    CommerceBuyerAccounts.layerFromAccounts.pipe(Layer.provideMerge(accounts))
+  );
   const layer = Layer.unwrap(
     makeCommerceRequest("en-US", cookieStore, userId).pipe(
       Effect.orDie,
@@ -107,7 +110,6 @@ describe("composed header commerce boundary", () => {
       const result = await makeCartProcedures(
         actions
       ).addToCartProcedure.toAction()({
-        productId: "",
         quantity: 0,
         variantId: "1",
       });

@@ -11,9 +11,8 @@ Applications create shared commerce with `makeCommerceBaseApp` from `@repo/comme
 ```ts
 const commerce = makeCommerceBaseApp({
   commerceContextLayer,
-  cartPoliciesLayer,
-  cartsLayer,
-  commerceAccountsLayer,
+  layer: Layer.mergeAll(cartPoliciesLayer, cartsLayer, commerceAccountsLayer),
+  currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
   productDiscoveryLayer,
 });
 
@@ -27,7 +26,7 @@ const checkout = makeCheckoutApp({
 });
 ```
 
-Concrete client and Layer wiring stays in the applications. `checkout.layer` contains stable capabilities; `checkout.provide(request)` supplies request-scoped capabilities. `provideAddressBook` remains independently usable without a Cart cookie. A single resolved Commerce Context and Current Cart are shared across shopping and checkout within the request.
+Concrete client and Layer wiring stays in the applications. `checkout.layer` contains stable capabilities; `checkout.provide(request)` supplies request-scoped capabilities. `provideAddressBook` remains independently usable without a Cart cookie. A single resolved Commerce Context and Current Cart are shared across shopping and checkout within the request. `CheckoutCart` owns checkout-specific cart commands and applies them through Core's server-side `CurrentCart.modify` extension.
 
 Package-owned Next.js views use `@repo/commerce-checkout/bindings`. The selected recipe aliases that binding to application-owned composition. There are no legacy umbrella exports.
 
@@ -35,7 +34,15 @@ Provider-managed checkout lives in its provider package and complete recipe. Com
 
 ## Recipe ownership and current scope
 
-`commerce-checkout` installs this provider-neutral package. The Commercetools provider currently selects an internal `commerce-commercetools-custom-checkout` integration recipe. It brings the custom web/API recipe files, the workflow package and the web Stripe environment/dependency bindings. The web/API applications still choose and wire the Commercetools/Stripe bridge explicitly.
+`commerce-checkout` installs this provider-neutral package. The internal `commerce-commercetools-custom-checkout` recipe selects the web checkout integration and the provider's Stripe integration recipe. Checkout supplies the steps, forms, policies, order placement and recovery. Application composition selects the purchasing context, delivery, payment and order implementations.
+
+Purchasing/account routes belong to the selected B2C or B2B recipe. Company registration, approval and Admin have their own recipe. The complete storefront assembly preserves the existing blended experience and backend APIs; those are not dependencies of the checkout recipe. Web checkout runs the package procedures through server actions without requiring a separate API application. The cart/catalog HTTP add-on is independently selectable. `commerce-commercetools-checkout-api` additionally exposes custom-checkout operations inside the web app through this package’s HTTP handler; it does not install the separate API application.
+
+The B2C recipe uses `CheckoutPayments.cardOnlyLayer` through the Stripe adapter, without initializing an account-credit store. Company checkout retains card and Net Terms support. Payment field rendering remains gateway-owned; delivery selection rendering and the workflow remain checkout-owned. Commercetools delivery integration currently quotes and persists native Shipping Methods. External shipping quotes would also need a compatible cart-persistence adapter.
+
+Company checkout fixtures and their B2B development dependency are owned by the `commerce-checkout-company` recipe. B2B and complete assemblies select it; standalone B2C checkout keeps the generic card fixtures without pulling in the company package. The canonical source manifest retains the dependency for authoring these optional fixtures; composition removes it unless that recipe is selected.
+
+Standalone checkout does not require `NEXT_PUBLIC_API_URL`. Company self-registration adds the separate approval API and its required URL through the registration recipe. The optional cart and checkout HTTP routes inside the web app do not require that separate API origin.
 
 Select the `commerce-commercetools-checkout` Add-on for the alternative B2C Complete Checkout assembly. The default remains application-managed checkout. See [the provider guide](../commerce-commercetools/checkout/README.md) for configuration and limits.
 

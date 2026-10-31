@@ -76,11 +76,7 @@ import type {
 } from "@repo/commerce-core/services/address-book";
 import type { CommerceCustomerProfileNotFound } from "@repo/commerce-core/services/commerce-accounts";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
-import type {
-  CurrentCartReadFailure,
-  SaveCurrentCartDetailsFailure,
-  SaveCurrentCartShippingOptionsFailure,
-} from "@repo/commerce-core/services/current-cart";
+import type { CurrentCartReadFailure } from "@repo/commerce-core/services/current-cart";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
 import { DeliveryPlanning } from "@repo/commerce-core/services/delivery-planning";
 import { Orders } from "@repo/commerce-core/services/orders";
@@ -109,6 +105,11 @@ import {
   Redacted,
 } from "effect";
 
+import type {
+  CheckoutCartDetailsFailure,
+  CheckoutCartShippingOptionsFailure,
+} from "./checkout-cart";
+import { CheckoutCart } from "./checkout-cart";
 import { CheckoutPolicies } from "./checkout-policy";
 import { allowedContactSourcesForCheckout } from "./contact-source-policy";
 import {
@@ -398,6 +399,9 @@ const addressBookWriteOutcomeUnknown = (
 
 const mapAddressBookSaveError = (error: AddressBookSaveFailure) => {
   switch (error._tag) {
+    case "AddressBookMutationRejected": {
+      return error;
+    }
     case "AddressBookAccessDenied":
     case "CommerceRequestContextNotFound": {
       return addressBookSourceUnavailable();
@@ -671,7 +675,7 @@ const checkoutMutationFailure =
       | "savePaymentOptions"
       | "saveShippingOptions"
   ) =>
-  (error: SaveCurrentCartDetailsFailure) => {
+  (error: CheckoutCartDetailsFailure) => {
     // oxlint-disable-next-line typescript/switch-exhaustiveness-check -- All remaining Cart failures become one Checkout provider failure.
     switch (error._tag) {
       case "CurrentCartUnavailable": {
@@ -714,7 +718,7 @@ const checkoutMutationFailure =
 
 const checkoutShippingMutationFailure =
   (selection: DeliveryPlanSelection) =>
-  (error: SaveCurrentCartShippingOptionsFailure) => {
+  (error: CheckoutCartShippingOptionsFailure) => {
     if (error._tag === "CartShippingSelectionUnavailable") {
       return unavailableShippingSelection(selection);
     }
@@ -962,6 +966,7 @@ export class CheckoutSession extends Context.Service<
     CheckoutSession,
     Effect.gen(function* () {
       const currentCart = yield* CurrentCart;
+      const checkoutCart = yield* CheckoutCart;
       const policies = yield* CheckoutPolicies;
       const commerceContext = yield* CommerceContext;
       const addressBook = yield* AddressBook;
@@ -1141,7 +1146,7 @@ export class CheckoutSession extends Context.Service<
               error: E,
               operation: string
             ) =>
-              currentCart.clearPaymentOptions().pipe(
+              checkoutCart.clearPaymentOptions().pipe(
                 // oxlint-disable-next-line promise/no-promise-in-callback -- Effect.catch handles a typed Effect failure; this callback does not receive or return a Promise.
                 Effect.catch((clearError) =>
                   Effect.logError(
@@ -1262,7 +1267,7 @@ export class CheckoutSession extends Context.Service<
               )
             );
             yield* ensureCurrentCartIdentity(current.cart, input.cart);
-            const updated = yield* currentCart
+            const updated = yield* checkoutCart
               .saveContact(contact)
               .pipe(Effect.mapError(checkoutMutationFailure("saveContact")));
             return yield* buildSnapshot(updated).pipe(
@@ -1296,7 +1301,7 @@ export class CheckoutSession extends Context.Service<
               normalizedInput,
               addressBook
             );
-            const updated = yield* currentCart
+            const updated = yield* checkoutCart
               .saveDeliveryDetails(resolved.deliveryDetails)
               .pipe(
                 Effect.mapError((error) =>
@@ -1355,7 +1360,7 @@ export class CheckoutSession extends Context.Service<
                 selection: input.selection.payment,
               })
               .pipe(Effect.mapError(paymentSaveFailure));
-            const updated = yield* currentCart
+            const updated = yield* checkoutCart
               .savePaymentOptions(preparedPayment)
               .pipe(
                 Effect.mapError(checkoutMutationFailure("savePaymentOptions"))
@@ -1387,7 +1392,7 @@ export class CheckoutSession extends Context.Service<
               input.selection,
               deliveryPlanQuote
             );
-            const updated = yield* currentCart
+            const updated = yield* checkoutCart
               .saveShippingOptions(selectedDeliveryPlan)
               .pipe(
                 Effect.mapError(
@@ -1416,5 +1421,5 @@ export class CheckoutSession extends Context.Service<
           }),
       });
     })
-  );
+  ).pipe(Layer.provide(CheckoutCart.layer));
 }

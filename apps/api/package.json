@@ -42,7 +42,8 @@
     "@repo/commerce-b2c": "workspace:*",
     "@repo/commerce-core": "workspace:*",
     "@repo/commerce-b2b": "workspace:*",
-    "@repo/commerce-checkout": "workspace:*"
+    "@repo/commerce-checkout": "workspace:*",
+    "@repo/auth-contract": "workspace:*"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

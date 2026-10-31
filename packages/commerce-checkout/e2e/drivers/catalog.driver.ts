@@ -4,10 +4,13 @@ import type {
 } from "@repo/commerce-checkout/e2e/checkout-scenario";
 import { matchesVariantAttributes } from "@repo/commerce-core/e2e/checkout-expectations";
 import { expectMoney } from "@repo/commerce-core/e2e/drivers/money.driver";
-import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
+import {
+  CommerceLocale,
+  resolveStore,
+  storeConfiguration,
+} from "@repo/commerce-core/store";
 import { expect } from "@repo/e2e-testing";
 import type { Locator, Page } from "@repo/e2e-testing";
-import { regions } from "@repo/i18n/config";
 
 export class CatalogDriver {
   readonly #page: Page;
@@ -17,9 +20,12 @@ export class CatalogDriver {
   }
 
   async switchStore(store: StoreExpectation): Promise<void> {
-    const region = regions.find(
-      ({ currency, localeCode }) =>
-        currency === store.currency && localeCode === store.locale
+    const region = storeConfiguration.find(
+      ({ currency, locale, storeKey, isDefault }) =>
+        currency === store.currency &&
+        locale === store.locale &&
+        storeKey === store.key &&
+        isDefault
     );
     if (region === undefined) {
       throw new Error(
@@ -28,7 +34,7 @@ export class CatalogDriver {
     }
 
     const resolvedStore = resolveStore({
-      locale: CommerceLocale.make(region.localeCode),
+      locale: CommerceLocale.make(region.locale),
     });
     if (
       resolvedStore.storeKey !== store.key ||
@@ -46,7 +52,7 @@ export class CatalogDriver {
     await regionSelector.click();
     await this.#page
       .getByRole("menuitem")
-      .filter({ hasText: region.displayName })
+      .filter({ hasText: region.displayName ?? region.storeKey })
       .click();
 
     await expect(this.#page.locator("html")).toHaveAttribute(
@@ -55,7 +61,7 @@ export class CatalogDriver {
     );
     await expect(
       this.#page.getByRole("button", {
-        name: `Current region ${region.displayName}`,
+        name: `Current region ${region.displayName ?? region.storeKey}`,
       })
     ).toBeVisible();
     await this.#expectCommerceContext(store);
