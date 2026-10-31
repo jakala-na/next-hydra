@@ -33,6 +33,7 @@
   "exclude": [
     "../../apps/web/.next",
     "../../apps/web/app/api/auth",
-    "../../apps/web/node_modules"
+    "../../apps/web/node_modules",
+    "**/*.template.*"
   ]
 }

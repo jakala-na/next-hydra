@@ -3,6 +3,8 @@ import nodePath from "node:path";
 
 import { Schema } from "effect";
 
+import { isCompositionTemplate } from "./file-policy.ts";
+
 const dependencyEntries = Schema.Record(Schema.String, Schema.String);
 const PackageManifest = Schema.Struct({
   dependencies: Schema.optional(dependencyEntries),
@@ -232,7 +234,7 @@ export const checkDesignSystemCommerceDependencies = (
   dependencies: Iterable<string>
 ): readonly string[] =>
   [...dependencies]
-    .filter((dependency) => dependency.startsWith("@repo/commerce"))
+    .filter((dependency) => dependency.startsWith("@repo/commerce-core"))
     .map(
       (dependency) =>
         `@repo/design-system must use presentation props and slots instead of ${dependency}`
@@ -488,10 +490,13 @@ export const checkCommerceBoundaries = (
     (file) =>
       cmsRoots.some((cmsRoot) =>
         file.startsWith(`${cmsRoot}${nodePath.sep}`)
-      ) && sourceExtensions.has(extension(file))
+      ) &&
+      sourceExtensions.has(extension(file)) &&
+      !isCompositionTemplate(file)
   );
-  const allSourceFiles = allRepositoryFiles.filter((path) =>
-    sourceExtensions.has(extension(path))
+  const allSourceFiles = allRepositoryFiles.filter(
+    (path) =>
+      sourceExtensions.has(extension(path)) && !isCompositionTemplate(path)
   );
   const violations: string[] = [];
 

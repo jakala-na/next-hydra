@@ -6,6 +6,7 @@ import { Argument, CliError, Command, Flag } from "effect/cli";
 import { MigrationDefinitionRegistry } from "migrate-sdk";
 import { FileMigrationStore } from "migrate-sdk/stores/file";
 
+import { phase, renderReport, withCommandOutput } from "./command-output";
 import {
   jsonInputSchema,
   // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- This command composes SDK definitions; the factory is not an Effect service constructor.
@@ -18,6 +19,7 @@ import {
   composeProvisioningInputModels,
   ProvisioningInputModels,
 } from "./provisioning-input-models";
+import { migrationPlanReport, migrationRunReport } from "./provisioning-output";
 
 const userError = (cause: unknown) =>
   new CliError.UserError({
@@ -56,39 +58,62 @@ export const makeJsonProvisionCommand = <A, I, B, BI, E, R>(options: {
       ),
     },
     ({ input, plan, stateDirectory }) =>
-      Effect.gen(function* () {
-        const items = yield* readJsonInputs(options.schema, input);
-        const { target, destination } = yield* options.prepare;
-        const path = yield* Path.Path;
-        const namespace = createHash("sha256")
-          .update(JSON.stringify([options.id, target]))
-          .digest("hex");
-        const definition = yield* makeJsonMigration({
-          destination,
-          group: "provision",
-          id: options.id,
-          input: { items, key: options.key, schema: options.schema },
-          revision: options.revision,
-          store: FileMigrationStore.layer({
-            directory: path.resolve(stateDirectory, namespace),
-          }),
-        });
-        const registry = MigrationDefinitionRegistry.make({
-          definitions: [definition],
-        });
-        if (plan) {
-          const selected = yield* registry.planRun({
-            group: "provision",
-            withDependencies: true,
-          });
-          yield* Console.log(
-            `Provisioning plan: ${items.length} source records; ${selected.includedDefinitionIds.join(", ")}. No destination reads or writes.`
-          );
-          return;
-        }
-        const summary = yield* provisionMigrationGroup(registry, "provision");
-        yield* Console.log(`Provisioning succeeded: ${summary.runId}`);
-      }).pipe(Effect.mapError(userError))
+      withCommandOutput(
+        {
+          title: "Provision data",
+          context: options.id,
+          failureNote:
+            "Earlier writes may remain. Inspect the recorded Migrate run before retrying.",
+        },
+        (style) =>
+          Effect.gen(function* () {
+            const items = yield* phase(
+              { group: "Inputs", title: "Read and validate source records" },
+              readJsonInputs(options.schema, input)
+            );
+            const { target, destination } = yield* options.prepare;
+            const path = yield* Path.Path;
+            const namespace = createHash("sha256")
+              .update(JSON.stringify([options.id, target]))
+              .digest("hex");
+            const definition = yield* makeJsonMigration({
+              destination,
+              group: "provision",
+              id: options.id,
+              input: { items, key: options.key, schema: options.schema },
+              revision: options.revision,
+              store: FileMigrationStore.layer({
+                directory: path.resolve(stateDirectory, namespace),
+              }),
+            });
+            const registry = MigrationDefinitionRegistry.make({
+              definitions: [definition],
+            });
+            if (plan) {
+              const selected = yield* registry.planRun({
+                group: "provision",
+                withDependencies: true,
+              });
+              yield* Console.log(
+                renderReport(
+                  migrationPlanReport(
+                    selected.includedDefinitionIds,
+                    `${input} · ${items.length} records`
+                  ),
+                  style
+                )
+              );
+              return;
+            }
+            const summary = yield* phase(
+              { group: "Data", title: "Apply migration stages" },
+              provisionMigrationGroup(registry, "provision")
+            );
+            yield* Console.log(
+              renderReport(migrationRunReport(summary, stateDirectory), style)
+            );
+          }).pipe(Effect.mapError(userError))
+      )
   );
 
 export const makeJsonSchemaCommand = (

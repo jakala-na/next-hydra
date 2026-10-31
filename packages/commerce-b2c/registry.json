@@ -274,7 +274,7 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-core/registry/templates/registration-page.tsx.template",
+              "source": "packages/commerce-core/registry/templates/registration-page.template.tsx",
               "target": "apps/web/app/[locale]/register/personal/page.tsx",
               "slots": {
                 "registration": "call",

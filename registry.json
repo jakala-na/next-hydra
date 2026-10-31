@@ -125,6 +125,10 @@
     "packages/commerce-b2c/registry.json",
     "packages/commerce-checkout/registry.json",
     "packages/company-registration/registry.json",
-    "packages/commerce-shopify/registry.json"
+    "packages/commerce-shopify/registry.json",
+    "packages/analytics/registry.json",
+    "packages/observability/registry.json",
+    "packages/payments-stripe/registry.json",
+    "packages/email/registry.json"
   ]
 }

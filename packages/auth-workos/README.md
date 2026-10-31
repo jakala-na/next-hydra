@@ -63,3 +63,20 @@ Metadata changes are reflected when WorkOS issues or refreshes tokens containing
 `storefrontPermissionAdapterLayer` binds the metadata adapter to the verified request session. B2B account-management flows use this adapter with the selected Business Unit scope. Admin registration-review checks use the verified native organization permissions, with the active organization retained in both web sessions and verified bearer tokens. Company onboarding initializes company-scoped management grants for the administrator preset, preserves explicit grants on retry, and revokes only the removed company scope. JWT-template provisioning remains a separate setup step. Native commerce membership and operation restrictions still apply. The generic service does not turn an application grant into a new Shopify native role.
 
 Sources: [JWT templates](https://workos.com/docs/authkit/jwt-templates), [user metadata](https://workos.com/docs/authkit/metadata), [organization session claims](https://workos.com/docs/authkit/sessions).
+
+## Provisioning webhooks and Admin configuration
+
+Complete this section when company registration/approval is selected. That composition includes `apps/admin`, `apps/api` and the customer webhook route. Existing-company storefronts can use their package-owned web invitation webhook without these applications.
+
+Create a separate WorkOS project for `apps/admin` with its own credentials, cookie password and callback URL. Keep its cookies host-only too. The API uses `ADMIN_WORKOS_API_KEY` and `ADMIN_WORKOS_CLIENT_ID` from the admin project to verify reviewer access.
+
+From the project root, register the customer webhook using the customer `WORKOS_API_KEY`:
+
+```sh
+pnpm --filter cli cli auth provision \
+  --api-url <public-api-url> --output auth.env
+```
+
+Replace the placeholder before running the command. Relative output paths resolve in `apps/cli`. Configure the returned signing secret in the API application's environment. The endpoint is create-only; an exact existing endpoint can be read on rerun to recover its secret.
+
+For Vercel publication use `--store vercel` and repeat `--environment` for the required deployment environments. The command checks the linked API project and publishes the webhook signing secret there. Existing variables require explicit `--overwrite`; redeploy after publication.

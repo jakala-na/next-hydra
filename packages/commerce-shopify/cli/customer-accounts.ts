@@ -1,10 +1,14 @@
 import { randomBytes } from "node:crypto";
 
 import {
+  phase,
+  renderReport,
+  withCommandOutput,
+} from "@repo/cli-core/command-output";
+import {
   RuntimeEnvironmentPublisher,
   runtimeEnvironmentManifestFromSchema,
   runtimeEnvironmentPublisherLayer,
-  runtimeEnvironmentReceiptDescription,
 } from "@repo/cli-core/runtime-environment";
 import type { RuntimeEnvironmentValues } from "@repo/cli-core/runtime-environment";
 import {
@@ -27,6 +31,7 @@ import { DestinationError } from "migrate-sdk";
 import { prepareAdminSettings } from "../admin/provisioning";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- The provider CLI composes its Admin client.
 import { makeCatalogAdmin } from "../catalog/admin";
+import { shopifyCustomerAccountsReport } from "./output";
 
 const fail = (message: string) => new DestinationError({ message });
 export const customerAccountOrigin = (value: string) =>
@@ -185,37 +190,42 @@ export const createCustomerAccountsCommand = <E, R>(
       ),
     },
     ({ clientId, origin, ...destinationFlags }) =>
-      Effect.gen(function* () {
-        const result = yield* configureCustomerAccounts({
-          clientId,
-          config: yield* provider,
-          destination: runtimeEnvironmentDestinationFromFlags(destinationFlags),
-          origin,
-        });
-        yield* Console.log(
-          `Shopify customer-session configuration: ${runtimeEnvironmentReceiptDescription(result.receipt)}`
-        );
-        yield* Console.log(
-          `Register this storefront callback in the Headless client: ${result.callback}`
-        );
-        yield* Console.log(
-          `Register this Logout URI in the Headless client: ${result.logoutCallback}`
-        );
-        yield* Console.log(
-          `When using WorkOS, also register this Sign-out URI in WorkOS: ${result.signOutContinuation}`
-        );
-        yield* Console.log(
-          "Shopify's Clerk identity-provider callback is a separate URL. Complete that connection in Shopify Admin before testing sign-in."
-        );
-      }).pipe(
-        Effect.mapError(
-          (error) =>
-            new CliError.UserError({
-              cause: undefined,
-              userMessage: Schema.is(DestinationError)(error)
-                ? error.message
-                : "Customer Account configuration failed. Check credentials, output settings and the selected store.",
-            })
-        )
+      withCommandOutput(
+        {
+          title: "Configure Shopify Customer Accounts",
+          context: origin,
+          failureNote:
+            "The credential destination may already contain values. Check the selected origin and publication settings before retrying.",
+        },
+        (style) =>
+          Effect.gen(function* () {
+            const result = yield* phase(
+              {
+                group: "Customer accounts",
+                title: "Publish the storefront configuration",
+                interactive: true,
+              },
+              configureCustomerAccounts({
+                clientId,
+                config: yield* provider,
+                destination:
+                  runtimeEnvironmentDestinationFromFlags(destinationFlags),
+                origin,
+              })
+            );
+            yield* Console.log(
+              renderReport(shopifyCustomerAccountsReport(result), style)
+            );
+          }).pipe(
+            Effect.mapError(
+              (error) =>
+                new CliError.UserError({
+                  cause: undefined,
+                  userMessage: Schema.is(DestinationError)(error)
+                    ? error.message
+                    : "Customer Account configuration failed. Check credentials, output settings and the selected store.",
+                })
+            )
+          )
       )
   ).pipe(Command.provide(runtimeEnvironmentPublisherLayer));

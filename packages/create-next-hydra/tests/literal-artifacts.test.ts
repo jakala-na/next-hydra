@@ -44,8 +44,8 @@ const configureTemplate = Effect.gen(function* () {
     )
   );
   yield* fs.writeFileString(
-    "/source/tokens.ts.template",
-    "{{imports}}\nexport const permissions = {{values}};"
+    "/source/tokens.template.ts",
+    "/*{% echo imports %}*/\nexport const permissions = {/*{{ slots.values }}*/};"
   );
 });
 

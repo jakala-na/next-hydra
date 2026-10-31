@@ -354,20 +354,23 @@ for (const auth of ["workos", "clerk"]) {
         const targets = selected.selectedItems.flatMap((item) =>
           (item.files ?? []).map((file) => file.target)
         );
-        expect(targets).not.toContain(
-          "~/apps/web/app/[locale]/account/company/page.tsx"
-        );
-        expect(
-          targets.some((target) => target?.startsWith("~/apps/api/"))
-        ).toBeFalsy();
-        expect(
-          targets.some((target) => target?.includes("register/personal/page"))
-        ).toBeFalsy();
-        expect(
-          targets.some((target) =>
+        expect({
+          companyPage: targets.includes(
+            "~/apps/web/app/[locale]/account/company/page.tsx"
+          ),
+          apiApp: targets.some((target) => target?.startsWith("~/apps/api/")),
+          personalRegistration: targets.some((target) =>
+            target?.includes("register/personal/page")
+          ),
+          otherAuthGuide: targets.some((target) =>
             target?.endsWith("/docs/shopify-customer-accounts.md")
-          )
-        ).toBeFalsy();
+          ),
+        }).toEqual({
+          companyPage: false,
+          apiApp: false,
+          personalRegistration: false,
+          otherAuthGuide: false,
+        });
       })
   );
 }
@@ -484,18 +487,17 @@ for (const auth of ["clerk", "workos"]) {
             )
             .map((template) => template.source)
         ).toEqual([
-          "packages/commerce-shopify/registry/templates/company/app-runtime.ts.template",
+          "packages/commerce-shopify/registry/templates/company/app-runtime.template.ts",
         ]);
-        expect(
-          selected.selectedItems
-            .flatMap((item) => item.files ?? [])
-            .some((file) => file.target?.startsWith("~/apps/api/"))
-        ).toBeFalsy();
-        expect(
-          selected.selectedItems
-            .flatMap((item) => item.files ?? [])
-            .map((file) => file.target)
-        ).toContain(`~/apps/web/app/api/webhooks/${auth}/route.ts`);
+        const targets = selected.selectedItems.flatMap((item) =>
+          (item.files ?? []).map((file) => file.target)
+        );
+        expect({
+          api: targets.some((target) => target?.startsWith("~/apps/api/")),
+          invitationWebhook: targets.includes(
+            `~/apps/web/app/api/webhooks/${auth}/route.ts`
+          ),
+        }).toEqual({ api: false, invitationWebhook: true });
       })
   );
 }

@@ -41,6 +41,44 @@
               "order": 20
             }
           ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · Shopify",
+          "order": 30,
+          "steps": [
+            {
+              "id": "shopify.access",
+              "title": "Configure Shopify access",
+              "order": 10,
+              "detail": "Configure the Headless channel, Storefront credentials and on-demand Admin client credentials in packages/commerce-shopify/README.md. Enable the documented Storefront scopes, including product inventory access."
+            },
+            {
+              "id": "shopify.markets",
+              "title": "Configure Markets for the selected Stores",
+              "order": 20,
+              "detail": "Store, locale, country and currency mappings are explicit in the provider configuration. Review the Market plan before applying it.",
+              "commands": [
+                "pnpm --filter cli cli commerce project provision --dry-run",
+                "pnpm --filter cli cli commerce project provision"
+              ]
+            },
+            {
+              "id": "shopify.data",
+              "title": "Import catalog and customer data",
+              "order": 30,
+              "detail": "Choose the B2C or B2B JSON provisioning directory. Publish imported products to the configured Headless publication. Add Online Store publication when the selected search connector requires it.",
+              "commands": [
+                "pnpm --filter cli cli commerce data setup --directory <provisioning-directory> --state-directory .migrate"
+              ]
+            },
+            {
+              "id": "shopify.checkout",
+              "title": "Complete hosted checkout setup",
+              "order": 40,
+              "detail": "This assembly uses Shopify-hosted checkout. Configure shipping and test payments in Shopify Admin, then place a test order. Custom checkout is not installed."
+            }
+          ]
         }
       },
       "files": [
@@ -272,6 +310,16 @@
         {
           "path": "cli/markets.ts",
           "target": "~/packages/commerce-shopify/cli/markets.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/output.test.ts",
+          "target": "~/packages/commerce-shopify/cli/output.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/output.ts",
+          "target": "~/packages/commerce-shopify/cli/output.ts",
           "type": "registry:file"
         },
         {
@@ -721,32 +769,32 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-shopify/registry/templates/app-runtime.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/commerce-runtime.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/commerce-runtime.template.ts",
               "target": "apps/web/lib/commerce-runtime.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/commerce-request-input.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/commerce-request-input.template.ts",
               "target": "apps/web/lib/commerce-request-input.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/commerce-config.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/commerce-config.template.ts",
               "target": "apps/web/lib/commerce-config.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/commerce-account-links.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/commerce-account-links.template.ts",
               "target": "apps/web/components/layout/commerce-account-links.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/checkout-page.tsx.template",
+              "source": "packages/commerce-shopify/registry/templates/checkout-page.template.tsx",
               "target": "apps/web/app/[locale]/checkout/page.tsx",
               "slots": {}
             }
@@ -806,39 +854,55 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/app-runtime.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/customer-account/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-runtime.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-runtime.template.ts",
               "target": "apps/web/lib/commerce-runtime.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-request-input.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-request-input.template.ts",
               "target": "apps/web/lib/commerce-request-input.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/commerce-config.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/commerce-config.template.ts",
               "target": "apps/web/lib/commerce-config.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-account-links.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-account-links.template.ts",
               "target": "apps/web/components/layout/commerce-account-links.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/checkout-page.tsx.template",
+              "source": "packages/commerce-shopify/registry/templates/customer-account/checkout-page.template.tsx",
               "target": "apps/web/app/[locale]/checkout/page.tsx",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/account-page.tsx.template",
+              "source": "packages/commerce-shopify/registry/templates/customer-account/account-page.template.tsx",
               "target": "apps/web/app/[locale]/account/page.tsx",
               "slots": {}
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · Shopify",
+          "order": 30,
+          "steps": [
+            {
+              "id": "shopify.customer-accounts",
+              "title": "Connect authenticated customer checkout",
+              "order": 45,
+              "detail": "Requires Shopify Plus, the selected Clerk or WorkOS identity-provider connection, and a Headless Customer Account client. Register the callback and logout URLs printed by this command.",
+              "commands": [
+                "pnpm --filter cli cli commerce customer-accounts --client-id <client-id> --origin <https-storefront-origin> --output shopify-customer-accounts.env"
+              ]
             }
           ]
         }
@@ -920,27 +984,27 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/route.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/customer-account/route.template.ts",
               "target": "apps/web/app/account/login/route.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/route.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/customer-account/route.template.ts",
               "target": "apps/web/app/account/authorize/route.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/route.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/customer-account/route.template.ts",
               "target": "apps/web/app/account/refresh/route.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/route.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/customer-account/route.template.ts",
               "target": "apps/web/app/account/logout/continue/route.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/route.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/customer-account/route.template.ts",
               "target": "apps/web/app/account/logout/complete/route.ts",
               "slots": {}
             }
@@ -1057,37 +1121,37 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-shopify/registry/templates/company/app-runtime.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/company/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/commerce-runtime.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/commerce-runtime.template.ts",
               "target": "apps/web/lib/commerce-runtime.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/company/commerce-request-input.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/company/commerce-request-input.template.ts",
               "target": "apps/web/lib/commerce-request-input.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/commerce-config.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/commerce-config.template.ts",
               "target": "apps/web/lib/commerce-config.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/customer-account/checkout-page.tsx.template",
+              "source": "packages/commerce-shopify/registry/templates/customer-account/checkout-page.template.tsx",
               "target": "apps/web/app/[locale]/checkout/page.tsx",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/company/company-page.tsx.template",
+              "source": "packages/commerce-shopify/registry/templates/company/company-page.template.tsx",
               "target": "apps/web/app/[locale]/company/page.tsx",
               "slots": { "registration": "element" }
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/company/account-page.tsx.template",
+              "source": "packages/commerce-shopify/registry/templates/company/account-page.template.tsx",
               "target": "apps/web/app/[locale]/account/page.tsx",
               "slots": {}
             }
@@ -1111,6 +1175,19 @@
               "module": "@repo/commerce-provider/provisioning/b2b-profile",
               "export": "b2bProvisioningProfileLayer",
               "order": 30
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · Shopify",
+          "order": 30,
+          "steps": [
+            {
+              "id": "shopify.b2b",
+              "title": "Prepare company purchasing",
+              "order": 46,
+              "detail": "Configure native Companies, authorized company locations, Customer Accounts and the selected identity-provider connection. Use the B2B provisioning profile for company memberships, pricing groups and Market/catalog assignments. Follow packages/commerce-shopify/README.md; buyer memberships do not require paid identity-provider Organizations."
             }
           ]
         }
@@ -1158,17 +1235,17 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-shopify/registry/templates/company/api-env.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/company/api-env.template.ts",
               "target": "apps/api/env.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/company/api-openapi.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/company/api-openapi.template.ts",
               "target": "apps/api/lib/openapi.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/company/registration-account-links.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/company/registration-account-links.template.ts",
               "target": "apps/web/components/layout/commerce-account-links.ts",
               "slots": {}
             }
@@ -1180,6 +1257,19 @@
               "module": "@repo/company-registration/components/registration-link",
               "export": "CompanyRegistrationLink",
               "order": 0
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · Shopify",
+          "order": 30,
+          "steps": [
+            {
+              "id": "shopify.company-registration",
+              "title": "Configure company registration and approval",
+              "order": 50,
+              "detail": "Configure the installed API/Admin origins, separate reviewer identities, email delivery, registration role IDs and the signed customer webhook. This recipe installs the approval applications; existing-company purchasing does not require them."
             }
           ]
         }
@@ -1214,7 +1304,7 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-shopify/registry/templates/company/commerce-account-links.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/company/commerce-account-links.template.ts",
               "target": "apps/web/components/layout/commerce-account-links.ts",
               "slots": {}
             }
@@ -1245,14 +1335,27 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-shopify/registry/templates/http/route.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/http/route.template.ts",
               "target": "apps/web/app/api/commerce/[[...rest]]/route.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-shopify/registry/templates/http/openapi-route.ts.template",
+              "source": "packages/commerce-shopify/registry/templates/http/openapi-route.template.ts",
               "target": "apps/web/app/api/commerce/openapi.json/route.ts",
               "slots": {}
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · Shopify",
+          "order": 30,
+          "steps": [
+            {
+              "id": "shopify.api",
+              "title": "Verify the commerce HTTP API",
+              "order": 60,
+              "detail": "Operations are installed at /api/commerce under the storefront origin. Native clients supply independently verified site and Shopify customer tokens. Check /api/commerce/openapi.json and packages/commerce-shopify/http/README.md."
             }
           ]
         }

@@ -22,9 +22,22 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/auth-workos/registry/templates/sign-out-route.ts.template",
+              "source": "packages/auth-workos/registry/templates/sign-out-route.template.ts",
               "target": "apps/web/app/api/auth/signout/route.ts",
               "slots": { "preparation": "members" }
+            }
+          ]
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Identity · WorkOS",
+          "order": 20,
+          "steps": [
+            {
+              "id": "auth.configure",
+              "title": "Configure customer access",
+              "order": 10,
+              "detail": "Configure WorkOS credentials for apps/web and its actual origin. Keep cookies host-only. See packages/auth-workos/README.md."
             }
           ]
         }
@@ -240,6 +253,28 @@
         "nextHydra": {
           "id": "next-hydra/recipe/auth-workos-commerce",
           "kind": "recipe"
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Identity · WorkOS",
+          "order": 20,
+          "steps": [
+            {
+              "id": "auth.admin",
+              "title": "Configure administration access",
+              "order": 15,
+              "detail": "Use a separate WorkOS project for apps/admin. Configure its credentials in apps/admin and the matching ADMIN_WORKOS_* credentials in apps/api. See packages/auth-workos/README.md."
+            },
+            {
+              "id": "auth.provision",
+              "title": "Register the customer webhook",
+              "order": 20,
+              "detail": "Use the customer provider credentials and your public API URL.",
+              "commands": [
+                "pnpm --filter cli cli auth provision \\\n  --api-url <api-url> --output auth.env"
+              ]
+            }
+          ]
         }
       },
       "title": "WorkOS Commerce identity recipe",
@@ -298,6 +333,19 @@
               "next-hydra/recipe/shopify-customer-session"
             ]
           }
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Identity · WorkOS",
+          "order": 20,
+          "steps": [
+            {
+              "id": "auth.workos.shopify",
+              "title": "Connect Shopify to the selected identity provider",
+              "order": 30,
+              "detail": "Configure WorkOS as the shop identity provider using packages/auth-workos/docs/shopify-customer-accounts.md, then complete the shared Headless client setup in packages/commerce-shopify/README.md. Composition does not configure remote services. Verify session continuity against the configured WorkOS application and Shopify Plus store."
+            }
+          ]
         }
       },
       "files": [

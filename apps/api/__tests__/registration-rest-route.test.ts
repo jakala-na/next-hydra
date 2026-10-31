@@ -1302,7 +1302,6 @@ test("registration review exposes configured policies and retains the approved p
   workflowMocks.resumeReview.mockResolvedValue(undefined);
   const registration = makeAwaitingRegistration(crypto.randomUUID());
   const policy = Schema.decodeSync(CompanyPurchasingPolicy)({
-    assortmentKey: "equipment",
     currency: "USD",
     key: "contractors-standard",
     label: "Contractors · Equipment",

@@ -4,16 +4,23 @@
     "allowImportingTsExtensions": true,
     "noUnusedLocals": true,
     "plugins": [
-      { "name": "next" },
+      {
+        "name": "next"
+      },
       {
         "name": "@effect/language-service",
         "diagnostics": false,
         "includeSuggestionsInTsc": false
       },
-      { "name": "@shopify/hydrogen/ts-plugin" }
+      {
+        "name": "@shopify/hydrogen/ts-plugin"
+      }
     ],
-    "paths": { "@repo/commerce-shopify/*": ["./*"], "@repo/*": ["../*"] }
+    "paths": {
+      "@repo/commerce-shopify/*": ["./*"],
+      "@repo/*": ["../*"]
+    }
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "registry"]
+  "exclude": ["node_modules", "registry", "**/*.template.*"]
 }

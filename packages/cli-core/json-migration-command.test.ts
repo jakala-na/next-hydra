@@ -86,7 +86,7 @@ describe("Domain provisioning", () => {
             },
           })
         );
-        expect(output.flat().join(" ")).toContain("1 source records");
+        expect(output.flat().join(" ")).toContain("1 records");
         expect(yield* fs.exists(`${directory}/state`)).toBeFalsy();
         expect(writes).toBe(0);
       }).pipe(Effect.provide(NodeServices.layer))

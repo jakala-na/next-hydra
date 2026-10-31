@@ -52,9 +52,31 @@
           ],
           "templates": [
             {
-              "source": "packages/commerce-commercetools/registry/templates/cli/runtime-applications.ts.template",
+              "source": "packages/commerce-commercetools/registry/templates/cli/runtime-applications.template.ts",
               "target": "packages/commerce-commercetools/cli/project-provisioning/runtime-applications.ts",
               "slots": { "applications": "string-array" }
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · commercetools",
+          "order": 30,
+          "steps": [
+            {
+              "id": "commerce.access",
+              "title": "Configure project access",
+              "order": 10,
+              "detail": "Provide bootstrap credentials as described in packages/commerce-commercetools/README.md."
+            },
+            {
+              "id": "commerce.provision",
+              "title": "Provision the project",
+              "order": 20,
+              "detail": "Applies starter migrations, publishes runtime credentials and revokes the bootstrap API Client.",
+              "commands": [
+                "pnpm --filter cli cli commerce project provision \\\n  --output commerce.env"
+              ]
             }
           ]
         }
@@ -356,6 +378,16 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/project-provisioning/output.test.ts",
+          "target": "~/packages/commerce-commercetools/cli/project-provisioning/output.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/project-provisioning/output.ts",
+          "target": "~/packages/commerce-commercetools/cli/project-provisioning/output.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli/project-provisioning/provision.test.ts",
           "target": "~/packages/commerce-commercetools/cli/project-provisioning/provision.test.ts",
           "type": "registry:file"
@@ -383,6 +415,11 @@
         {
           "path": "cli/project-provisioning/seed.ts",
           "target": "~/packages/commerce-commercetools/cli/project-provisioning/seed.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/provision-command.test.ts",
+          "target": "~/packages/commerce-commercetools/cli/provision-command.test.ts",
           "type": "registry:file"
         },
         {
@@ -1046,42 +1083,42 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-commercetools/checkout/registry/templates/app-runtime.ts.template",
+              "source": "packages/commerce-commercetools/checkout/registry/templates/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-core/registry/templates/commerce-runtime.ts.template",
+              "source": "packages/commerce-core/registry/templates/commerce-runtime.template.ts",
               "target": "apps/web/lib/commerce-runtime.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-b2c/registry/templates/commerce-request-input.ts.template",
+              "source": "packages/commerce-b2c/registry/templates/commerce-request-input.template.ts",
               "target": "apps/web/lib/commerce-request-input.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-commercetools/checkout/registry/templates/commerce-config.ts.template",
+              "source": "packages/commerce-commercetools/checkout/registry/templates/commerce-config.template.ts",
               "target": "apps/web/lib/commerce-config.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-b2c/registry/templates/account-links.ts.template",
+              "source": "packages/commerce-b2c/registry/templates/account-links.template.ts",
               "target": "apps/web/components/layout/commerce-account-links.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-commercetools/checkout/registry/templates/checkout-page.tsx.template",
+              "source": "packages/commerce-commercetools/checkout/registry/templates/checkout-page.template.tsx",
               "target": "apps/web/app/[locale]/checkout/page.tsx",
               "slots": {}
             },
             {
-              "source": "packages/commerce-commercetools/checkout/registry/templates/order-page.tsx.template",
+              "source": "packages/commerce-commercetools/checkout/registry/templates/order-page.template.tsx",
               "target": "apps/web/app/[locale]/checkout/orders/[orderId]/page.tsx",
               "slots": {}
             },
             {
-              "source": "packages/commerce-b2c/registry/templates/account-page.tsx.template",
+              "source": "packages/commerce-b2c/registry/templates/account-page.template.tsx",
               "target": "apps/web/app/[locale]/account/page.tsx",
               "slots": {}
             }
@@ -1094,6 +1131,19 @@
               "export": "keys",
               "as": "checkout",
               "order": 30
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · commercetools",
+          "order": 30,
+          "steps": [
+            {
+              "id": "commercetools.hosted-checkout",
+              "title": "Configure provider-managed B2C Checkout",
+              "order": 40,
+              "detail": "This recipe replaces custom checkout with the embedded Commercetools Complete Checkout SDK. Configure its Checkout Application key, Sessions API scopes and payment Connector. See packages/commerce-commercetools/checkout/README.md; company checkout is outside this assembly."
             }
           ]
         }
@@ -1211,14 +1261,27 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-commercetools/registry/templates/http/route.ts.template",
+              "source": "packages/commerce-commercetools/registry/templates/http/route.template.ts",
               "target": "apps/web/app/api/commerce/[[...rest]]/route.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-commercetools/registry/templates/http/openapi-route.ts.template",
+              "source": "packages/commerce-commercetools/registry/templates/http/openapi-route.template.ts",
               "target": "apps/web/app/api/commerce/openapi.json/route.ts",
               "slots": {}
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · commercetools",
+          "order": 30,
+          "steps": [
+            {
+              "id": "commerce-commercetools-api.http",
+              "title": "Verify the selected storefront HTTP API",
+              "order": 60,
+              "detail": "Operations are installed at /api/commerce under the storefront origin. Check /api/commerce/openapi.json. This API does not require a separately deployed API application."
             }
           ]
         }
@@ -1238,12 +1301,12 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-commercetools/registry/templates/http/backend-cart-route.ts.template",
+              "source": "packages/commerce-commercetools/registry/templates/http/backend-cart-route.template.ts",
               "target": "apps/api/app/cart/[[...rest]]/route.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-commercetools/registry/templates/http/backend-products-route.ts.template",
+              "source": "packages/commerce-commercetools/registry/templates/http/backend-products-route.template.ts",
               "target": "apps/api/app/products/[[...rest]]/route.ts",
               "slots": {}
             }
@@ -1292,36 +1355,37 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-commercetools/registry/templates/custom/app-runtime.ts.template",
+              "source": "packages/commerce-commercetools/registry/templates/custom/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
               "slots": {
                 "purchasingContext": "members",
                 "checkoutPayments": "members",
-                "company": "members"
+                "company": "members",
+                "companyAuth": "members"
               }
             },
             {
-              "source": "packages/commerce-core/registry/templates/commerce-runtime.ts.template",
+              "source": "packages/commerce-core/registry/templates/commerce-runtime.template.ts",
               "target": "apps/web/lib/commerce-runtime.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-commercetools/registry/templates/custom/b2c-config.ts.template",
+              "source": "packages/commerce-commercetools/registry/templates/custom/b2c-config.template.ts",
               "target": "apps/web/lib/commerce-config.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-b2c/registry/templates/commerce-request-input.ts.template",
+              "source": "packages/commerce-b2c/registry/templates/commerce-request-input.template.ts",
               "target": "apps/web/lib/commerce-request-input.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-b2c/registry/templates/account-page.tsx.template",
+              "source": "packages/commerce-b2c/registry/templates/account-page.template.tsx",
               "target": "apps/web/app/[locale]/account/page.tsx",
               "slots": {}
             },
             {
-              "source": "packages/commerce-b2c/registry/templates/account-links.ts.template",
+              "source": "packages/commerce-b2c/registry/templates/account-links.template.ts",
               "target": "apps/web/components/layout/commerce-account-links.ts",
               "slots": {}
             }
@@ -1338,6 +1402,19 @@
               "slot": "checkoutPayments",
               "module": "@repo/payments-stripe/server/commercetools",
               "export": "commercetoolsStripeCardCheckoutPaymentsLayer"
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · commercetools",
+          "order": 30,
+          "steps": [
+            {
+              "id": "commerce-commercetools-b2c.checkout",
+              "title": "Configure the selected custom checkout",
+              "order": 40,
+              "detail": "This assembly installs B2C card checkout using the application-managed Checkout package. Configure the Stripe bridge and selected delivery options. Hosted Checkout is a separate B2C recipe; do not install both implementations."
             }
           ]
         }
@@ -1418,36 +1495,37 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-commercetools/registry/templates/custom/app-runtime.ts.template",
+              "source": "packages/commerce-commercetools/registry/templates/custom/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
               "slots": {
                 "purchasingContext": "members",
                 "checkoutPayments": "members",
-                "company": "members"
+                "company": "members",
+                "companyAuth": "members"
               }
             },
             {
-              "source": "packages/commerce-core/registry/templates/commerce-runtime.ts.template",
+              "source": "packages/commerce-core/registry/templates/commerce-runtime.template.ts",
               "target": "apps/web/lib/commerce-runtime.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-commercetools/registry/templates/custom/b2b-config.ts.template",
+              "source": "packages/commerce-commercetools/registry/templates/custom/b2b-config.template.ts",
               "target": "apps/web/lib/commerce-config.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-b2b/registry/templates/company-request.ts.template",
+              "source": "packages/commerce-b2b/registry/templates/company-request.template.ts",
               "target": "apps/web/lib/commerce-request-input.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-b2b/registry/templates/account-page.tsx.template",
+              "source": "packages/commerce-b2b/registry/templates/account-page.template.tsx",
               "target": "apps/web/app/[locale]/account/page.tsx",
               "slots": {}
             },
             {
-              "source": "packages/commerce-b2b/registry/templates/account-links.ts.template",
+              "source": "packages/commerce-b2b/registry/templates/account-links.template.ts",
               "target": "apps/web/components/layout/commerce-account-links.ts",
               "slots": { "registration": "members" }
             }
@@ -1482,6 +1560,47 @@
               "slot": "cartProvider",
               "module": "@repo/commerce-b2b/commerce-context/company-navigation",
               "export": "CompanyCommerceProvider"
+            },
+            {
+              "target": "apps/web/lib/app-runtime.ts",
+              "slot": "companyAuth",
+              "module": "@repo/auth/permissions-server",
+              "export": "storefrontPermissionAdapterLayer",
+              "order": 0
+            },
+            {
+              "target": "apps/web/lib/app-runtime.ts",
+              "slot": "companyAuth",
+              "module": "@repo/auth/identity-users",
+              "export": "identityUsersLayer",
+              "order": 1
+            },
+            {
+              "target": "apps/web/lib/app-runtime.ts",
+              "slot": "companyAuth",
+              "module": "@repo/auth/invitations",
+              "export": "companyMemberIdentityProjectionLayer",
+              "order": 2
+            },
+            {
+              "target": "apps/web/lib/app-runtime.ts",
+              "slot": "companyAuth",
+              "module": "@repo/auth/invitations",
+              "export": "companyMemberInvitationsLayer",
+              "order": 3
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · commercetools",
+          "order": 30,
+          "steps": [
+            {
+              "id": "commerce-commercetools-b2b.checkout",
+              "title": "Configure the selected custom checkout",
+              "order": 40,
+              "detail": "This assembly installs company checkout with cards and Net Terms using the application-managed Checkout package. Configure the Stripe bridge and selected delivery options. Hosted Checkout is a separate B2C recipe; do not install both implementations."
             }
           ]
         }
@@ -1634,12 +1753,12 @@
           ],
           "templates": [
             {
-              "source": "packages/commerce-commercetools/registry/templates/company/api-env.ts.template",
+              "source": "packages/commerce-commercetools/registry/templates/company/api-env.template.ts",
               "target": "apps/api/env.ts",
-              "slots": { "environments": "members" }
+              "slots": { "environments": "factory" }
             },
             {
-              "source": "packages/company-registration/registry/templates/api-openapi.ts.template",
+              "source": "packages/company-registration/registry/templates/api-openapi.template.ts",
               "target": "apps/api/lib/openapi.ts",
               "slots": {
                 "checkout": "members",
@@ -1855,6 +1974,19 @@
               "next-hydra/add-on/commercetools-checkout"
             ]
           }
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · commercetools",
+          "order": 30,
+          "steps": [
+            {
+              "id": "commerce-commercetools-complete.checkout",
+              "title": "Configure the selected custom checkout",
+              "order": 40,
+              "detail": "This assembly installs the complete B2C/B2B storefront using the application-managed Checkout package. Configure the Stripe bridge and selected delivery options. Hosted Checkout is a separate B2C recipe; do not install both implementations."
+            }
+          ]
         }
       },
       "files": []
@@ -1882,6 +2014,19 @@
               "export": "companyRegistrationPath"
             }
           ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · commercetools",
+          "order": 30,
+          "steps": [
+            {
+              "id": "commercetools.registration",
+              "title": "Configure company registration and approval",
+              "order": 50,
+              "detail": "Configure the installed API/Admin origins, reviewer identities, email delivery and the customer webhook. Keep Admin and storefront credentials separate. This assembly requires NEXT_PUBLIC_API_URL; lean purchasing assemblies do not."
+            }
+          ]
         }
       },
       "files": []
@@ -1902,14 +2047,27 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-commercetools/registry/templates/custom/checkout-api-route.ts.template",
+              "source": "packages/commerce-commercetools/registry/templates/custom/checkout-api-route.template.ts",
               "target": "apps/web/app/api/checkout/[[...rest]]/route.ts",
               "slots": {}
             },
             {
-              "source": "packages/commerce-commercetools/registry/templates/custom/checkout-openapi-route.ts.template",
+              "source": "packages/commerce-commercetools/registry/templates/custom/checkout-openapi-route.template.ts",
               "target": "apps/web/app/api/checkout/openapi.json/route.ts",
               "slots": {}
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · commercetools",
+          "order": 30,
+          "steps": [
+            {
+              "id": "commerce-commercetools-checkout-api.http",
+              "title": "Verify the selected storefront HTTP API",
+              "order": 60,
+              "detail": "Operations are installed at /api/checkout under the storefront origin. Check /api/checkout/openapi.json. This API does not require a separately deployed API application."
             }
           ]
         }

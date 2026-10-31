@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+import { renderReport } from "@repo/cli-core/command-output";
 import { Schema } from "effect";
 
 import { generateProductModel } from "./generate";
@@ -13,6 +14,22 @@ import {
   productModelJsonSchema,
 } from "./product-model";
 import { decodeSellingCatalog, sellingCatalogJsonSchema } from "./selling";
+
+const printCatalogResult = (summary: string) =>
+  process.stdout.write(
+    `${renderReport(
+      {
+        outcome: "ready",
+        summary,
+        sections: [],
+        tasks: [],
+      },
+      {
+        color: process.stdout.isTTY ?? false,
+        width: process.stdout.columns ?? 80,
+      }
+    )}\n`
+  );
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -72,16 +89,16 @@ if (values.help) {
       Schema.Struct({ sourceCatalog: Schema.String })
     )(input);
     decodeSellingCatalog(input, { [sourceCatalog]: catalog });
-    process.stdout.write(
-      "Selling catalog, Store mappings, assortments and prices are valid.\n"
+    printCatalogResult(
+      "Selling catalog, Store mappings, assortments and prices are valid."
     );
   } else if (command === "generate") {
     await generateProductModel(
       model,
       fileURLToPath(new URL("../", import.meta.url))
     );
-    process.stdout.write(
-      "Product model and Core types generated. Rebuild the storefront before using new types.\n"
+    printCatalogResult(
+      "Product model and Core types generated. Rebuild the storefront before using new types."
     );
   } else if (
     command === "schema" ||
@@ -102,6 +119,6 @@ if (values.help) {
       await writeFile(path.resolve(values.output), output);
     }
   } else {
-    process.stdout.write("Product model and supplied catalog are valid.\n");
+    printCatalogResult("Product model and supplied catalog are valid.");
   }
 }

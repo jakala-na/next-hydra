@@ -1,0 +1,79 @@
+/*{% echo imports %}*/
+import "server-only";
+import { authSessionAdapterLayer } from "@repo/auth/server";
+import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
+import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
+import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import type { CommerceBaseStableServices } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import { CurrentCart } from "@repo/commerce-core/services/current-cart";
+import {
+  addressBookLayer,
+  cartsLayer,
+  cartPoliciesLayer,
+  commercetoolsClientsLayer,
+  commerceAccountsLayer,
+  customerProfilesLayer,
+  deliveryPlanningLayer,
+  ordersLayer,
+  productDiscoveryLayer,
+} from "@repo/commerce-provider/provider";
+import { sentryEffectTelemetryLayer } from "@repo/observability/effect";
+import { Layer, ManagedRuntime } from "effect";
+
+import { currentAuthLayer } from "./current-auth";
+import { nextRequestApiLayer } from "./next-request";
+import { nextServerLayer } from "./next-server";
+
+const commerceLayer: Layer.Layer<CommerceBaseStableServices> = Layer.mergeAll(
+  Layer.orDie(cartPoliciesLayer),
+  Layer.orDie(cartsLayer),
+  Layer.orDie(commerceAccountsLayer)
+);
+
+export const CommerceBaseApp = makeCommerceBaseApp({
+  layer: commerceLayer,
+  commerceContextLayer: {/*{{ slots.purchasingContext }}*/},
+  currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
+  productDiscoveryLayer: Layer.orDie(productDiscoveryLayer),
+});
+
+export const CommerceApp = makeCheckoutApp({
+  commerce: CommerceBaseApp,
+  addressBookLayer: Layer.orDie(addressBookLayer),
+  checkoutPaymentsLayer: Layer.orDie({/*{{ slots.checkoutPayments }}*/}),
+  checkoutPoliciesLayer: CheckoutPolicies.layer,
+  deliveryPlanningLayer: Layer.orDie(
+    deliveryPlanningLayer.pipe(Layer.provide(commercetoolsClientsLayer))
+  ),
+  ordersLayer: Layer.orDie(
+    ordersLayer.pipe(Layer.provide(commercetoolsClientsLayer))
+  ),
+});
+
+/*{% if enabled.company %}*/
+const [companyPermissions, ...companyIdentityLayers] = [
+  {/*{{ slots.companyAuth }}*/},
+] as const;
+const companyServices = {/*{{ slots.company }}*/}.pipe(
+  Layer.provideMerge(
+    Layer.mergeAll(companyPermissions, ...companyIdentityLayers)
+  ),
+  Layer.orDie
+);
+/*{% endif %}*/
+
+export const appLayer = Layer.mergeAll(
+  CommerceApp.layer,
+  Layer.orDie(customerProfilesLayer),
+  /*{% if enabled.company %}*/
+  /*{% echo 'companyServices, companyPermissions,' %}*/
+  /*{% endif %}*/
+  authSessionAdapterLayer,
+  currentAuthLayer,
+  nextRequestApiLayer,
+  nextServerLayer,
+  sentryEffectTelemetryLayer
+);
+export const AppRuntime = ManagedRuntime.make(appLayer);
+/*{% if enabled.company %}*/ export const companyMemberInvitationRuntime =
+  AppRuntime; /*{% endif %}*/

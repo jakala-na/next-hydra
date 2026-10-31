@@ -157,7 +157,7 @@ A Selection Definition declares:
 - exact pnpm patch entries and their patch-file assets;
 - composition templates, named insertion slots, and ordered slot bindings;
 - selection-owned TypeScript aliases needed for composed modules to resolve inside the workspace;
-- setup instructions through the registry item's standard `docs` field.
+- short setup steps through `meta.setup`, with the registry item's standard `docs` field as a fallback.
 
 Every copied registry file must have an explicit workspace-root target such as `~/packages/cms-drupal/src/index.ts`. The source `path` remains relative to the colocated registry, so maintainers edit and test canonical Provider code in its normal package or application.
 
@@ -179,6 +179,26 @@ Standard ShadCN `dependencies` and `devDependencies` apply to the workspace root
 Project creation and named `compose` record those standard dependency fields through the same manifest logic before the final package install, including with `--no-install`. Only selected registry items and their transitive dependencies participate. Bare package names preserve existing requirements; a new bare name uses `latest` until installation resolves it. Explicit versions, tags, and named aliases are preserved, and conflicting explicit requirements fail during preparation. URL or local-path requirements must include a package name (`name@specifier`); unnamed sources cannot be resolved in an install-free plan. `add` continues to use ShadCN's dependency installer.
 
 Use `meta.composition.templates` for shared-file structure and `meta.composition.slotBindings` for references to ordinary module exports. This renderer is shared by `compose` and initial scaffolding. Modules remain normal TypeScript/TSX source, and targets have ordinary filenames with no ongoing generation step in scaffolded projects. A selection may declare `typeScriptAliases` for application-level module overrides that must persist in both named and scaffolded workspaces. Both target and alias are catalog-governed. `add` rejects composition recipes and template recomposition because it cannot safely regenerate files you may have edited.
+
+Author composition templates as `name.template.ts` or `name.template.tsx`. Editors and GitHub recognize the native language. LiquidJS parses ordinary block-comment directives; use JSX comments for inserted JSX and `echo` for inserted JavaScript:
+
+```tsx
+/*{% echo imports %}*/
+export const content = <main>{/*{{ slots.account }}*/}</main>;
+```
+
+The renderer supplies `imports`, `enabled.<slot>` booleans, and `slots.<slot>` source. Wrapper/call slots expose `.open` and `.close`; GraphQL slots expose `.spreads` and `.documents`. Use `/*{% if enabled.account %}*/` and `/*{% endif %}*/` around statements or object properties. Optional JSX attributes belong in a literal object spread so the authored file remains valid TSX. Keep each optional array element's comma inside its conditional block, on a line before `endif`. Keep inserted JavaScript expressions in `echo` comments; `prepend` and `append` can emit the surrounding statement or property syntax without a placeholder that formatting might split. For a call wrapper, place its closing directive before the inner call's final `)` so formatters cannot move it past the statement's semicolon.
+
+Composition validates native syntax, every template variable (including inactive branches), and exactly one output for each declared slot. Only the primary output path counts toward that requirement; referencing a slot in a filter argument does not emit it. Paths preserve property boundaries: `slots["commerce.open"]` differs from `slots.commerce.open`. The supported Liquid tags are `if`, `unless`, and `echo`; locals, partials, loops and dynamic paths are rejected so static validation remains complete. Formatting must preserve rendering; tests cover every production template with empty and selected bindings and all 128 layout combinations. GraphQL directives inside template strings remain opaque to TypeScript until rendered.
+
+Raw templates are excluded from semantic TypeScript/lint checks and package copying. Normal code completion and formatting work for the visible source, but comment contents have no TypeScript completion or diagnostics. After composition, run the same preflight used by CI:
+
+```sh
+pnpm --filter create-next-hydra compose storefront-drupal
+pnpm --filter create-next-hydra workspace:check storefront-drupal
+```
+
+This requires fresh files and installed dependencies, generates local Canvas and Next route declarations, and typechecks the installed web, CLI, API and Admin applications, the E2E project, and the owning package projects for public generated modules. Route generation uses the shared base Next configuration in a temporary project, then copies its generated route declarations back. The workspace's Next and TypeScript configurations and existing `next-env.d.ts` stay untouched, including editor saves during generation. Preflight uses fresh route declarations even when an earlier development session left stale types behind. It does not validate remote provider services or replace a production build. Type checking reads selected provider modules through the application graph, and the gate verifies that every rendered template is covered by an installed application or its owning package TypeScript program, including CLI-only templates and public permission manifests that an application has not imported.
 
 Contentstack declares `conditionalDependencies: [{ providers: ["commerce"], items: ["cms-contentstack-commerce"] }]`; Drupal uses `cms-drupal-commerce` in the same way. These `kind: "recipe"` items connect the selected CMS to Commerce core, not to a specific Commerce provider. They install the CMS mapping and `@repo/commerce-core` dependency automatically when both capabilities are selected, rather than exposing product collection as a selectable Add-on. Registry discovery fetches possible recipes, while planning installs only applicable ones. Contentstack's `recipe/recipes/product-collection.json` remains a feature-specific provisioning recipe: the provisioning command applies it to the base content type and seed entry before importing the stack.
 
@@ -222,4 +242,39 @@ ShadCN registry mappings, including private registry URLs and environment-backed
 - Composition installs local code and JavaScript dependencies. External service setup runs separately through explicit provider administration commands or manual setup; composition never provisions remote systems.
 - Selection Definitions are declarative and cannot run arbitrary hooks.
 
-For Commercetools B2C with provider-managed Complete Checkout, add `commerce-commercetools-checkout` (canonical ID `next-hydra/add-on/commercetools-checkout`) to `addOns`. This replaces the default application-managed checkout assembly and its company/API/payment integrations. The provider owns the alternative workflow; application templates still choose concrete Layers. Conditional recipe dependencies may use `excludeAddOns: ["canonical/add-on/id"]` to suppress defaults when that Add-on is explicitly selected. Exclusions do not remove an explicitly requested dependency; ordinary compatibility and target-conflict checks still apply.
+## Author setup instructions
+
+Registry items can declare `meta.setup` for concise terminal instructions. Each package owns its steps; the CLI owns frames, colors and spacing. This is CLI metadata, separate from CMS content schemas and command inputs.
+
+```json
+{
+  "meta": {
+    "setup": {
+      "group": "search",
+      "title": "Search · Algolia",
+      "order": 40,
+      "steps": [
+        {
+          "id": "search.provision",
+          "title": "Provision search",
+          "order": 20,
+          "detail": "Pass every deployment locale explicitly.",
+          "commands": [
+            "pnpm --filter cli cli search provision --locale <locale>"
+          ]
+        }
+      ]
+    }
+  }
+}
+```
+
+Selected recipes can add steps to the same `group`. Use the same group title and distinct step IDs. Groups and steps sort by `order`, then ID. Order only controls presentation; it does not execute commands or check whether earlier steps have been completed. CMS, Identity and Commerce preparation appear before Search in the supplied packages.
+
+Keep terminal details short and link to a materialized package README for credentials, optional flags and technical background. Author multiline shell commands with explicit continuation characters when needed; the renderer preserves command lines. Detailed ShadCN `docs` remain available, but `meta.setup` replaces them in this CLI's output. Third-party items that only supply `docs` still render inside a frame as setup notes. Creation, named composition, watch and addition use the same renderer, after successful materialization or installation.
+
+Set `optional: true` on a group or individual step to label it **Optional** and render it in yellow. The label remains visible in piped and no-color output. Optional groups follow required groups; optional steps follow required steps within their group, then use the normal order/ID sorting.
+
+An optional recipe contributing to a required group keeps its own steps optional. A merged group is optional only when all contributing groups are optional. This is presentation metadata: it does not change environment validation, enable/disable a runtime integration, or execute optional work.
+
+The web baseline includes package-owned setup guidance from `packages/analytics/registry.json` and `packages/observability/registry.json`. PostHog setup remains required by the existing analytics configuration. Sentry setup is optional.

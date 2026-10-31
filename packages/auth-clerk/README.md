@@ -74,3 +74,20 @@ Select `permissionAdapterLayer({ source: "metadata" })`. No active Organization 
 Permissions reflect the signed token snapshot. Backend metadata edits take effect when that token refreshes; sensitive revocation flows must account for that delay. Clerk documents an 8 KB metadata limit and approximately 1.2 KB for custom session claims, so avoid growing this document into an unbounded membership directory. Larger grants need a backend lookup strategy. See [session token customization](https://clerk.com/docs/guides/sessions/customize-session-tokens).
 
 `storefrontPermissionAdapterLayer` supplies the metadata adapter with the verified Clerk request session. B2B account-management flows bind it to the selected Business Unit. Admin registration review uses typed checks over the SDK native organization checker; web sessions and verified bearer tokens retain the active organization ID. Missing active organization denies Admin access. Company onboarding initializes company-scoped management grants for the administrator preset, preserves explicit grants on retry, and revokes only the removed company scope. Token-template provisioning and live configuration verification remain separate setup steps. Customer Organizations are not required, and the Shopify SSO flow is unchanged.
+
+## Provisioning webhooks and Admin configuration
+
+Complete this section when company registration/approval is selected. That composition includes `apps/admin`, `apps/api` and the customer webhook route. Existing-company storefronts can use their package-owned web invitation webhook without these applications.
+
+Create a separate Clerk application for `apps/admin` with its own credentials and host-only cookies. Do not configure the admin host as a satellite of the customer application. The API uses the admin application's `ADMIN_CLERK_*` credentials and `ADMIN_CLERK_AUTHORIZED_PARTIES` to verify reviewer access.
+
+From the project root, register the customer webhook using the customer `CLERK_SECRET_KEY`:
+
+```sh
+pnpm --filter cli cli auth provision \
+  --api-url <public-api-url> --output auth.env
+```
+
+Replace the placeholder before running the command. Relative output paths resolve in `apps/cli`. Configure the returned signing secret in the API application's environment. The endpoint is create-only; an exact managed endpoint can be read on rerun to recover its secret.
+
+For Vercel publication use `--store vercel` and repeat `--environment` for the required deployment environments. The command checks the linked API project and publishes the webhook signing secret there. Existing variables require explicit `--overwrite`; redeploy after publication.

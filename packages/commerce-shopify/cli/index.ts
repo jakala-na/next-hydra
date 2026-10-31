@@ -1,3 +1,8 @@
+import {
+  phase,
+  renderReport,
+  withCommandOutput,
+} from "@repo/cli-core/command-output";
 import { ConfigProvider, Console, Effect, Layer, Option } from "effect";
 import type { Effect as EffectType } from "effect";
 import { CliError, Command, Flag } from "effect/cli";
@@ -5,6 +10,7 @@ import { CliError, Command, Flag } from "effect/cli";
 import { createCustomerAccountsCommand } from "./customer-accounts";
 import { createDataCommand } from "./data";
 import { ShopifyMarkets } from "./markets";
+import { shopifyMarketsReport } from "./output";
 
 export { commerceSearchIndexingSource } from "./search-indexing";
 
@@ -29,36 +35,43 @@ export const createCommerceCommand = <E, R>(
       ),
     },
     ({ stores, dryRun }) =>
-      Effect.gen(function* () {
-        const markets = yield* ShopifyMarkets;
-        const requested = stores.pipe(
-          Option.map((value) => value.split(",").map((key) => key.trim()))
-        );
-        const changes = yield* markets.provision({
-          dryRun,
-          storeKeys: Option.getOrUndefined(requested),
-        });
-        yield* Console.log(
-          dryRun
-            ? "Shopify Markets plan (no changes applied)"
-            : "Shopify Markets provisioned"
-        );
-        for (const change of changes) {
-          yield* Console.log(
-            `  ${change.action}: ${change.key} (${change.handle}), ${change.countries.join(", ")} → ${change.currency}`
-          );
-        }
-        yield* Console.log(
-          "Payment-provider activation, shipping rates and catalog import are separate setup steps."
-        );
-      }).pipe(
-        Effect.mapError(
-          (cause) =>
-            new CliError.UserError({
-              cause,
-              userMessage: cause.message,
-            })
-        )
+      withCommandOutput(
+        {
+          title: "Configure Shopify Markets",
+          context: "Shopify",
+          failureNote:
+            "Some Markets may already be configured. Review the plan before retrying.",
+        },
+        (style) =>
+          Effect.gen(function* () {
+            const markets = yield* ShopifyMarkets;
+            const requested = stores.pipe(
+              Option.map((value) => value.split(",").map((key) => key.trim()))
+            );
+            const changes = yield* phase(
+              {
+                group: "Markets",
+                title: dryRun
+                  ? "Read the Market plan"
+                  : "Apply Market configuration",
+              },
+              markets.provision({
+                dryRun,
+                storeKeys: Option.getOrUndefined(requested),
+              })
+            );
+            yield* Console.log(
+              renderReport(shopifyMarketsReport(changes, dryRun), style)
+            );
+          }).pipe(
+            Effect.mapError(
+              (cause) =>
+                new CliError.UserError({
+                  cause,
+                  userMessage: cause.message,
+                })
+            )
+          )
       )
   ).pipe(
     Command.provide(

@@ -14,6 +14,11 @@ import {
   ProvisionedAuthUser,
 } from "@repo/auth-contract/user-input";
 import {
+  phase,
+  renderReport,
+  withCommandOutput,
+} from "@repo/cli-core/command-output";
+import {
   makeJsonMigration,
   readJsonInputs,
 } from "@repo/cli-core/json-migrations";
@@ -25,6 +30,10 @@ import {
   provisionMigrationGroup,
   ProvisioningRunFailed,
 } from "@repo/cli-core/provision-migrations";
+import {
+  migrationPlanReport,
+  migrationRunReport,
+} from "@repo/cli-core/provisioning-output";
 import {
   Console,
   Context,
@@ -511,67 +520,89 @@ export const makeSetupCommand = <E, R>(
       ),
     },
     ({ directory, bindingsFile, plan, stateDirectory }) =>
-      Effect.gen(function* () {
-        const config = yield* source;
-        const provider = yield* Effect.serviceOption(AuthDataProvisioner);
-        if (Option.isNone(provider)) {
-          return yield* new DestinationError({
-            message:
-              "Install the selected auth provider's provisioning recipe.",
-          });
-        }
-        const auth = yield* provider.value.prepare(config);
-        const selected = yield* Effect.serviceOption(
-          CommerceProvisioningProfile
-        );
-        const profile = yield* (
-          Option.isSome(selected) ? selected.value.prepare : prepare
-        )({
-          auth,
-          bindingsFile: Option.getOrUndefined(bindingsFile),
-          config,
-          directory,
-        });
-        const path = yield* Path.Path;
-        const namespace = sourceRevision([
-          "profile-v1",
-          profile.target,
-          auth.target,
-        ]);
-        const registry = yield* profile.build(
-          FileMigrationStore.layer({
-            directory: path.resolve(stateDirectory, namespace),
-          })
-        );
-        if (plan) {
-          const planned = yield* registry.planRun({
-            group: "provision",
-            withDependencies: true,
-          });
-          yield* Console.log(
-            `Provisioning plan: ${planned.includedDefinitionIds.join(", ")}. No destination reads or writes.`
-          );
-          return;
-        }
-        // One root group includes catalog prerequisites as explicit dependencies below.
-        const summary = yield* provisionMigrationGroup(registry, "provision");
-        yield* Console.log(`Provisioning succeeded: ${summary.runId}`);
-      }).pipe(
-        Effect.mapError((cause) => {
-          let userMessage =
-            "Setup failed. Check profile files and provider configuration.";
-          if (cause instanceof DestinationError) {
-            userMessage = cause.message;
-          }
-          if (cause instanceof ProvisioningRunFailed) {
-            const failed = cause.failedDefinitions ?? [];
-            const stages = failed.length ? failed.join(", ") : "startup";
-            const diagnostics = (cause.failures ?? [])
-              .map(({ definitionId, message }) => `${definitionId}: ${message}`)
-              .join("\n");
-            userMessage = `Setup failed. Run: ${cause.runId ?? "not started"}. Failed stages: ${stages}.${diagnostics ? `\n${diagnostics}` : " Inspect Migrate progress before retrying."}`;
-          }
-          return new CliError.UserError({ cause: undefined, userMessage });
-        })
+      withCommandOutput(
+        {
+          title: "Set up commerce data",
+          context: directory,
+          failureNote:
+            "Earlier stages may have completed. Inspect Migrate progress and the failed stage before retrying.",
+        },
+        (style) =>
+          Effect.gen(function* () {
+            const config = yield* source;
+            const provider = yield* Effect.serviceOption(AuthDataProvisioner);
+            if (Option.isNone(provider)) {
+              return yield* new DestinationError({
+                message:
+                  "Install the selected auth provider's provisioning recipe.",
+              });
+            }
+            const auth = yield* provider.value.prepare(config);
+            const selected = yield* Effect.serviceOption(
+              CommerceProvisioningProfile
+            );
+            const profile = yield* (
+              Option.isSome(selected) ? selected.value.prepare : prepare
+            )({
+              auth,
+              bindingsFile: Option.getOrUndefined(bindingsFile),
+              config,
+              directory,
+            });
+            const path = yield* Path.Path;
+            const namespace = sourceRevision([
+              "profile-v1",
+              profile.target,
+              auth.target,
+            ]);
+            const registry = yield* profile.build(
+              FileMigrationStore.layer({
+                directory: path.resolve(stateDirectory, namespace),
+              })
+            );
+            if (plan) {
+              const planned = yield* registry.planRun({
+                group: "provision",
+                withDependencies: true,
+              });
+              yield* Console.log(
+                renderReport(
+                  migrationPlanReport(planned.includedDefinitionIds, directory),
+                  style
+                )
+              );
+              return;
+            }
+            // One root group includes catalog prerequisites as explicit dependencies below.
+            const summary = yield* phase(
+              {
+                group: "Commerce data",
+                title: "Apply the selected provisioning profile",
+              },
+              provisionMigrationGroup(registry, "provision")
+            );
+            yield* Console.log(
+              renderReport(migrationRunReport(summary, stateDirectory), style)
+            );
+          }).pipe(
+            Effect.mapError((cause) => {
+              let userMessage =
+                "Setup failed. Check profile files and provider configuration.";
+              if (cause instanceof DestinationError) {
+                userMessage = cause.message;
+              }
+              if (cause instanceof ProvisioningRunFailed) {
+                const failed = cause.failedDefinitions ?? [];
+                const stages = failed.length ? failed.join(", ") : "startup";
+                const diagnostics = (cause.failures ?? [])
+                  .map(
+                    ({ definitionId, message }) => `${definitionId}: ${message}`
+                  )
+                  .join("\n");
+                userMessage = `Setup failed. Run: ${cause.runId ?? "not started"}. Failed stages: ${stages}.${diagnostics ? `\n${diagnostics}` : " Inspect Migrate progress before retrying."}`;
+              }
+              return new CliError.UserError({ cause: undefined, userMessage });
+            })
+          )
       )
   );

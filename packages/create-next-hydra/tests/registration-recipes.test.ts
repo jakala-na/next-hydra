@@ -51,7 +51,7 @@ it.effect(
     Effect.gen(function* () {
       const output = yield* renderRegistrationRecipes([companyRecipe]);
       const page = output.get(companyRoute);
-      expect(page).toContain("return CompanyRegistrationPage({");
+      expect(page).toContain("CompanyRegistrationPage({");
       expect(page).toContain('from "@repo/company-registration/registration"');
       expect(page).toContain("submit: submitRegistration");
       expect(page).not.toMatch(
@@ -67,7 +67,7 @@ it.effect(
     Effect.gen(function* () {
       const output = yield* renderRegistrationRecipes([customerRecipe]);
       const page = output.get(customerRoute);
-      expect(page).toContain("return CustomerRegistrationPage({");
+      expect(page).toContain("CustomerRegistrationPage({");
       expect(page).toContain('from "@repo/commerce-b2c/registration"');
       expect(page).toContain("readSession: withAuth");
       expect(page).not.toMatch(

@@ -22,9 +22,22 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/auth-clerk/registry/templates/sign-out-page.tsx.template",
+              "source": "packages/auth-clerk/registry/templates/sign-out-page.template.tsx",
               "target": "apps/web/app/[locale]/sign-out/page.tsx",
               "slots": { "preparation": "members" }
+            }
+          ]
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Identity · Clerk",
+          "order": 20,
+          "steps": [
+            {
+              "id": "auth.configure",
+              "title": "Configure customer access",
+              "order": 10,
+              "detail": "Configure Clerk credentials for apps/web and its actual origin. Keep cookies host-only. See packages/auth-clerk/README.md."
             }
           ]
         }
@@ -98,6 +111,16 @@
         {
           "path": "oauth-cli.ts",
           "target": "~/packages/auth-clerk/oauth-cli.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "oauth-output.test.ts",
+          "target": "~/packages/auth-clerk/oauth-output.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "oauth-output.ts",
+          "target": "~/packages/auth-clerk/oauth-output.ts",
           "type": "registry:file"
         },
         {
@@ -260,6 +283,28 @@
         "nextHydra": {
           "id": "next-hydra/recipe/auth-clerk-commerce",
           "kind": "recipe"
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Identity · Clerk",
+          "order": 20,
+          "steps": [
+            {
+              "id": "auth.admin",
+              "title": "Configure administration access",
+              "order": 15,
+              "detail": "Use a separate Clerk application for apps/admin. Configure its credentials in apps/admin and the matching ADMIN_CLERK_* credentials in apps/api. See packages/auth-clerk/README.md."
+            },
+            {
+              "id": "auth.provision",
+              "title": "Register the customer webhook",
+              "order": 20,
+              "detail": "Use the customer provider credentials and your public API URL.",
+              "commands": [
+                "pnpm --filter cli cli auth provision \\\n  --api-url <api-url> --output auth.env"
+              ]
+            }
+          ]
         }
       },
       "title": "Clerk Commerce identity recipe",
@@ -313,6 +358,19 @@
               "next-hydra/recipe/shopify-customer-session"
             ]
           }
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Identity · Clerk",
+          "order": 20,
+          "steps": [
+            {
+              "id": "auth.clerk.shopify",
+              "title": "Connect Shopify to the selected identity provider",
+              "order": 30,
+              "detail": "Configure Clerk as the shop identity provider using packages/auth-clerk/docs/shopify-customer-accounts.md, then complete the shared Headless client setup in packages/commerce-shopify/README.md. Composition does not configure remote services. Verify session continuity against the configured Clerk application and Shopify Plus store."
+            }
+          ]
         }
       },
       "files": [

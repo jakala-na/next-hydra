@@ -333,7 +333,7 @@ describe("dependency synchronization", () => {
     "records bounded pnpm settings and reinstalls only when they change",
     () =>
       Effect.gen(function* () {
-        const install = vi.fn(() => installed);
+        const install = vi.fn<() => typeof installed>(() => installed);
         const layer = yield* memoryWorkspace("application", {
           processes: Layer.effect(
             ChildProcessSpawner.ChildProcessSpawner,
@@ -349,10 +349,10 @@ describe("dependency synchronization", () => {
           vi.stubEnv("npm_config_store_dir", "/local/pnpm-store");
           vi.stubEnv("PNPM_SCRIPT_SRC_DIR", "/source/packages/cli");
           yield* (yield* named).sync({});
-          expect(install).toHaveBeenCalledTimes(1);
+          const installationCounts = [install.mock.calls.length];
           vi.stubEnv("PNPM_SCRIPT_SRC_DIR", "/source");
           yield* (yield* named).sync({});
-          expect(install).toHaveBeenCalledTimes(1);
+          installationCounts.push(install.mock.calls.length);
           const receipt = yield* fs.readFileString(
             `${root}/.workspace-composition.json`
           );
@@ -362,13 +362,14 @@ describe("dependency synchronization", () => {
             "//registry.npmjs.org/:_authToken=bounded-rotated-token\nallow-scripts=esbuild,sharp\n"
           );
           yield* (yield* named).sync({});
-          expect(install).toHaveBeenCalledTimes(1);
+          installationCounts.push(install.mock.calls.length);
           yield* fs.writeFileString("/source/.npmrc", "allow-scripts=sharp\n");
           yield* (yield* named).sync({});
-          expect(install).toHaveBeenCalledTimes(2);
+          installationCounts.push(install.mock.calls.length);
           vi.stubEnv("npm_config_store_dir", "/local/another-store");
           yield* (yield* named).sync({});
-          expect(install).toHaveBeenCalledTimes(3);
+          installationCounts.push(install.mock.calls.length);
+          expect(installationCounts).toEqual([1, 1, 1, 2, 3]);
         }).pipe(Effect.provide(layer));
       })
   );
@@ -537,10 +538,10 @@ describe("dependency synchronization", () => {
             ready: true,
           });
           const template = yield* fs.readFileString(
-            "/source/layout.tsx.template"
+            "/source/layout.template.tsx"
           );
           yield* fs.writeFileString(
-            "/source/layout.tsx.template",
+            "/source/layout.template.tsx",
             template.replace("Hello", "Welcome")
           );
           expect(yield* check).toMatchObject({
@@ -968,8 +969,8 @@ describe("dependency synchronization", () => {
           yield* (yield* named).sync({});
           const lockfile = yield* fs.readFileString(`${root}/pnpm-lock.yaml`);
           yield* fs.writeFileString(
-            "/source/layout.tsx.template",
-            (yield* fs.readFileString("/source/layout.tsx.template")).replace(
+            "/source/layout.template.tsx",
+            (yield* fs.readFileString("/source/layout.template.tsx")).replace(
               "Hello",
               "Welcome"
             )

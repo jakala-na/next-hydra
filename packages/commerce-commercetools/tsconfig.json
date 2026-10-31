@@ -26,5 +26,5 @@
     "declarationMap": false
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "checkout/registry"]
+  "exclude": ["node_modules", "checkout/registry", "**/*.template.*"]
 }

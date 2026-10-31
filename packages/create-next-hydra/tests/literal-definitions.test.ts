@@ -68,7 +68,7 @@ it.effect(
       const rendered = yield* renderTemplate(
         {
           slots: { permissions: "string-array" },
-          source: "manifest.ts.template",
+          source: "manifest.template.ts",
           target: "core/manifest.ts",
         },
         [
@@ -87,7 +87,7 @@ it.effect(
             target: "core/manifest.ts",
           },
         ],
-        "{{imports}}\nexport const permissions = {{permissions}};",
+        "/*{% echo imports %}*/\nexport const permissions = {/*{{ slots.permissions }}*/};",
         (source) =>
           Effect.succeed(
             source === "feature/a.ts"
@@ -109,7 +109,7 @@ it.effect(
       const failure = yield* renderTemplate(
         {
           slots: { permissions: "string-array" },
-          source: "manifest.ts.template",
+          source: "manifest.template.ts",
           target: "core/manifest.ts",
         },
         [
@@ -121,7 +121,7 @@ it.effect(
             target: "core/manifest.ts",
           },
         ],
-        "{{imports}}\nexport const permissions = {{permissions}};",
+        "/*{% echo imports %}*/\nexport const permissions = {/*{{ slots.permissions }}*/};",
         () =>
           Effect.sync(() => {
             reads += 1;

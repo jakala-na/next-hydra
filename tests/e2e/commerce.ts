@@ -5,6 +5,7 @@ import { createAuthScenario } from "@repo/auth-contract/e2e/auth-scenario";
 import type { AuthScenario } from "@repo/auth-contract/e2e/auth-scenario";
 import { AuthTestControl } from "@repo/auth-contract/e2e/auth-test-control";
 import type { companyMemberIdentityProjectionLayer as CompanyMemberIdentityProjectionLayer } from "@repo/auth/invitations";
+import type { storefrontPermissionAdapterLayer as StorefrontPermissionAdapterLayer } from "@repo/auth/permissions-server";
 import type {
   adminAuthTestControlLayer as AdminAuthTestControlLayer,
   authTestControlLayer as AuthTestControlLayer,
@@ -48,6 +49,10 @@ import { createJiti } from "jiti";
 
 interface AuthInvitationsModule {
   readonly companyMemberIdentityProjectionLayer: typeof CompanyMemberIdentityProjectionLayer;
+}
+
+interface AuthPermissionsModule {
+  readonly storefrontPermissionAdapterLayer: typeof StorefrontPermissionAdapterLayer;
 }
 
 interface AuthTestingModule {
@@ -251,6 +256,7 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
     async ({ browserName: _browserName }, provide) => {
       const [
         { companyMemberIdentityProjectionLayer },
+        { storefrontPermissionAdapterLayer },
         { adminAuthTestControlLayer, authTestControlLayer },
         { commerceAccountsLayer },
         { commercetoolsClientsLayer },
@@ -265,6 +271,9 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
         { makeStripeCardPaymentsTestControl },
       ] = await Promise.all([
         importLiveModule<AuthInvitationsModule>("@repo/auth/invitations"),
+        importLiveModule<AuthPermissionsModule>(
+          "@repo/auth/permissions-server"
+        ),
         importLiveModule<AuthTestingModule>("@repo/auth/testing"),
         importLiveModule<CommerceProviderAccountsModule>(
           "@repo/commerce-provider/commerce-accounts"
@@ -287,7 +296,9 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
         commerceAccountsLayer,
         companyMemberIdentityProjectionLayer,
         commerceTestingLayer,
-        CompanyInvitationPolicy.layer
+        CompanyInvitationPolicy.layer.pipe(
+          Layer.provide(storefrontPermissionAdapterLayer)
+        )
       );
       const runtime = ManagedRuntime.make(liveRegistrationLayer);
       const adminAuthRuntime = ManagedRuntime.make(adminAuthTestControlLayer);
