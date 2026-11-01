@@ -1,3 +1,5 @@
+import { createRequire } from "node:module";
+
 import ts from "typescript";
 
 /** Check emitted application modules against their selected aliases and permission manifests. */
@@ -7,6 +9,7 @@ export const composedWebTypeErrors = (
   auth: string,
   commerce = "commercetools"
 ): readonly string[] => {
+  const require = createRequire(import.meta.url);
   const sources = new Map(
     [...rendered].map(([target, source]) => [`${root}${target}`, source])
   );
@@ -28,9 +31,9 @@ export const composedWebTypeErrors = (
       "@repo/commerce-b2c/bindings": [runtime],
       "@repo/commerce-checkout/bindings": [runtime],
       "@repo/commerce-core/bindings": [runtime],
-      "@repo/commerce-shopify/customer-account/bindings": [runtime],
       "@repo/commerce-provider": [`${root}packages/commerce-${commerce}`],
       "@repo/commerce-provider/*": [`${root}packages/commerce-${commerce}/*`],
+      "@repo/commerce-shopify/customer-account/bindings": [runtime],
       "@repo/company-registration/member-invitation-runtime": [
         `${root}apps/web/lib/app-runtime.ts`,
       ],
@@ -78,15 +81,19 @@ export const composedWebTypeErrors = (
     "apps/web/app/[locale]/account/orders/[id]/page.tsx",
     "apps/web/app/[locale]/checkout/page.tsx",
     "apps/web/app/api/commerce/[[...rest]]/route.ts",
+    "apps/web/app/api/commerce/order-events/route.ts",
     "apps/web/app/api/checkout/[[...rest]]/route.ts",
     `apps/web/app/api/webhooks/${auth}/route.ts`,
     "apps/api/env.ts",
     "apps/api/lib/openapi.ts",
   ];
   const program = ts.createProgram(
-    targets
-      .filter((target) => rendered.has(target))
-      .map((target) => `${root}${target}`),
+    [
+      require.resolve("next/types/global.d.ts", { paths: [`${root}apps/web`] }),
+      ...targets
+        .filter((target) => rendered.has(target))
+        .map((target) => `${root}${target}`),
+    ],
     options,
     host
   );

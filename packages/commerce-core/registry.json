@@ -916,6 +916,115 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "commerce-order-workflow",
+      "type": "registry:item",
+      "title": "Custom order workflows",
+      "description": "Customize order processing with Workflow SDK, including confirmation and shipping emails. Shopify's native order handling works without this add-on.",
+      "registryDependencies": ["commerce-core", "email-order-notifications"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/commerce-order-workflow",
+          "kind": "add-on",
+          "compatibility": { "requires": ["next-hydra/commerce/core"] },
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/commerce/commercetools"],
+              "items": ["commerce-commercetools-order-workflow"]
+            },
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/commerce/shopify"],
+              "items": ["commerce-shopify-order-workflow"]
+            }
+          ],
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "name": "workflow",
+              "specifier": "4.8.0",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "packages/commerce-core",
+              "name": "@repo/email",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-core/registry/templates/order-events.template.ts",
+              "target": "apps/web/app/api/commerce/order-events/route.ts",
+              "slots": { "receiver": "call" }
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Custom order workflows",
+          "order": 35,
+          "steps": [
+            {
+              "id": "commerce.order-workflow",
+              "title": "Configure order email delivery",
+              "order": 10,
+              "detail": "This opt-in recipe installs application-owned order processing and emails. Set RESEND_TOKEN and a verified RESEND_FROM in the web application. Follow the selected commerce provider event setup, and test creation, shipping, payment terms and cancellation with a sandbox order. Shopify does not require this recipe for native order handling; coordinate its native notifications before enabling these emails. See packages/commerce-core/orders/README.md."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "domain/order-lifecycle.ts",
+          "target": "~/packages/commerce-core/domain/order-lifecycle.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/order-processing.ts",
+          "target": "~/packages/commerce-core/services/order-processing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/orders/process-order.ts",
+          "target": "~/packages/commerce-core/lib/orders/process-order.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/emails.tsx",
+          "target": "~/packages/commerce-core/orders/emails.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/orders/process-order.test.ts",
+          "target": "~/packages/commerce-core/lib/orders/process-order.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/emails.test.tsx",
+          "target": "~/packages/commerce-core/orders/emails.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/README.md",
+          "target": "~/packages/commerce-core/orders/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/orders/workflow-execution.ts",
+          "target": "~/packages/commerce-core/lib/orders/workflow-execution.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/orders/workflow-execution.test.ts",
+          "target": "~/packages/commerce-core/lib/orders/workflow-execution.test.ts",
+          "type": "registry:file"
+        }
+      ]
     }
   ]
 }

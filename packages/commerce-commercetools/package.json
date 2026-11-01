@@ -41,7 +41,14 @@
     "./http/runtime": "./http/runtime.ts",
     "./provisioning/b2b-profile": "./provisioning/b2b-profile.ts",
     "./company/member-management": "./company/member-management.ts",
-    "./orders/queries": "./orders/queries.ts"
+    "./orders/queries": "./orders/queries.ts",
+    "./orders/processing": "./orders/processing.ts",
+    "./orders/workflow": "./orders/workflow.ts",
+    "./orders/workflow-dispatch": "./orders/workflow-dispatch.ts",
+    "./orders/events": "./orders/events.ts",
+    "./orders/next-config": "./orders/next-config.ts",
+    "./connect-proxy/events": "./connect-proxy/events.ts",
+    "./orders/connect-events": "./orders/connect-events.ts"
   },
   "dependencies": {
     "@commercetools/platform-sdk": "^8.16.0",
@@ -71,7 +78,9 @@
     "migrate-sdk": "0.17.1",
     "@effect/platform-node": "catalog:",
     "@repo/auth-contract": "workspace:*",
-    "@repo/commerce-b2b": "workspace:*"
+    "@repo/commerce-b2b": "workspace:*",
+    "@repo/email": "workspace:*",
+    "workflow": "4.8.0"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

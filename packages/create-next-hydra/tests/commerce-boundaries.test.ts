@@ -147,6 +147,25 @@ describe("Commerce provider boundaries", () => {
     ).toHaveLength(1);
   });
 
+  it("allows background order assembly to compose domain programs and its email renderer", () => {
+    expect(
+      checkProviderCoreImports(
+        [
+          "@repo/commerce-core/lib/orders/process-order",
+          "@repo/commerce-core/lib/orders/process-order",
+          "@repo/commerce-core/orders/emails",
+        ],
+        "orders/workflow-runtime.ts"
+      )
+    ).toEqual([]);
+    expect(
+      checkProviderCoreImports(
+        ["@repo/commerce-core/orders/emails"],
+        "orders/processing.ts"
+      )
+    ).toHaveLength(1);
+  });
+
   it("allows shared storefront UI while keeping optional features outside core", () => {
     expect(
       checkCommerceCoreDependencies(["next", "react", "@repo/design-system"])

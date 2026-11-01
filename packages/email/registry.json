@@ -5,7 +5,7 @@
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "email-resend-setup",
       "type": "registry:item",
-      "title": "Email · Resend setup",
+      "title": "Email \u00b7 Resend setup",
       "meta": {
         "nextHydra": {
           "id": "next-hydra/recipe/email-resend-setup",
@@ -13,7 +13,7 @@
         },
         "setup": {
           "group": "email",
-          "title": "Email · Resend",
+          "title": "Email \u00b7 Resend",
           "order": 36,
           "steps": [
             {
@@ -32,6 +32,25 @@
         }
       },
       "files": []
+    },
+    {
+      "name": "email-order-notifications",
+      "type": "registry:item",
+      "title": "Order notification templates",
+      "registryDependencies": ["email-resend-setup"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/email-order-notifications",
+          "kind": "recipe"
+        }
+      },
+      "files": [
+        {
+          "path": "templates/order-notification.tsx",
+          "target": "~/packages/email/templates/order-notification.tsx",
+          "type": "registry:file"
+        }
+      ]
     }
   ]
 }

@@ -1605,6 +1605,124 @@
         }
       },
       "files": []
+    },
+    {
+      "name": "commerce-shopify-order-workflow",
+      "type": "registry:item",
+      "title": "Shopify custom order workflow adapter",
+      "description": "Optional Workflow SDK integration for application-owned Shopify order logic; native checkout and order history work independently.",
+      "registryDependencies": ["commerce-shopify"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-shopify-order-workflow",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/commerce-shopify",
+              "name": "@repo/email",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "packages/commerce-shopify",
+              "name": "workflow",
+              "specifier": "4.8.0",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/next.config.ts",
+              "slot": "configuration",
+              "module": "@repo/commerce-provider/orders/next-config",
+              "export": "withOrderWorkflow",
+              "order": -20
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Custom order workflows · Shopify",
+          "order": 36,
+          "steps": [
+            {
+              "id": "commerce.orders.shopify",
+              "title": "Connect native order events",
+              "order": 20,
+              "detail": "Enable this integration only for custom order processing. Shopify handles its standard order lifecycle without it. Set SHOPIFY_ORDER_WEBHOOK_SECRET to the signing app client secret and SHOPIFY_STORE_DOMAIN to its shop. The Admin app needs write_orders, read_all_orders and protected order/email access. Subscribe orders/create to the storefront HTTPS /api/commerce/order-events endpoint. The included workflow sends confirmation and shipping emails; coordinate Shopify's native notifications to avoid duplicate messages. See packages/commerce-core/orders/README.md."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "orders/processing.ts",
+          "target": "~/packages/commerce-shopify/orders/processing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/lifecycle-records.ts",
+          "target": "~/packages/commerce-shopify/orders/lifecycle-records.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-runtime.ts",
+          "target": "~/packages/commerce-shopify/orders/workflow-runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow.ts",
+          "target": "~/packages/commerce-shopify/orders/workflow.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-dispatch.ts",
+          "target": "~/packages/commerce-shopify/orders/workflow-dispatch.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/events.ts",
+          "target": "~/packages/commerce-shopify/orders/events.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/next-config.ts",
+          "target": "~/packages/commerce-shopify/orders/next-config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/processing.test.ts",
+          "target": "~/packages/commerce-shopify/orders/processing.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/events.test.ts",
+          "target": "~/packages/commerce-shopify/orders/events.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/lifecycle-records.test.ts",
+          "target": "~/packages/commerce-shopify/orders/lifecycle-records.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-dispatch.test.ts",
+          "target": "~/packages/commerce-shopify/orders/workflow-dispatch.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/event.ts",
+          "target": "~/packages/commerce-shopify/orders/event.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow.env.example",
+          "target": "~/packages/commerce-shopify/orders/workflow.env.example",
+          "type": "registry:file"
+        }
+      ]
     }
   ]
 }

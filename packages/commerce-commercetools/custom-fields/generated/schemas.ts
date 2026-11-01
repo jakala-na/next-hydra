@@ -10,6 +10,7 @@ export const OrderCustomFields = CustomFields.define({
   fields: {
     "checkoutContact": Schema.optionalKey(Schema.String),
     "checkoutDeliveryDetails": Schema.optionalKey(Schema.String),
+    "orderWorkflow": Schema.optionalKey(Schema.String),
   },
 });
 export type OrderCustomFields = typeof OrderCustomFields.schema.Type;

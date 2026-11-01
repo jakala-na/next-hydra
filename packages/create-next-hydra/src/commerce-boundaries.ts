@@ -264,6 +264,10 @@ export const checkProviderCoreImports = (
           specifier === "@repo/commerce-core/catalog/files"
         ) &&
         !(
+          sourcePath === "orders/workflow-runtime.ts" &&
+          ["@repo/commerce-core/orders/emails"].includes(specifier)
+        ) &&
+        !(
           sourcePath.startsWith("cli/") &&
           specifier === "@repo/commerce-core/catalog/generate"
         ) &&

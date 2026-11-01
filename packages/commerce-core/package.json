@@ -102,7 +102,12 @@
     "./runtime/current-cart-cookie": "./runtime/current-cart-cookie.ts",
     "./lib/orders/cursor": "./lib/orders/cursor.ts",
     "./orders/pages": "./orders/pages.tsx",
-    "./orders/presentation": "./orders/presentation.ts"
+    "./orders/presentation": "./orders/presentation.ts",
+    "./domain/order-lifecycle": "./domain/order-lifecycle.ts",
+    "./services/order-processing": "./services/order-processing.ts",
+    "./orders/emails": "./orders/emails.tsx",
+    "./lib/orders/process-order": "./lib/orders/process-order.ts",
+    "./lib/orders/workflow-execution": "./lib/orders/workflow-execution.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
@@ -122,7 +127,8 @@
     "react": "catalog:",
     "server-only": "catalog:",
     "sonner": "^2.0.3",
-    "migrate-sdk": "0.17.1"
+    "migrate-sdk": "0.17.1",
+    "@repo/email": "workspace:*"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

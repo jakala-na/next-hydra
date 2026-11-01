@@ -47,7 +47,12 @@
     "./customer-account/sign-out": "./customer-account/sign-out.ts",
     "./customer-account/sign-out-action": "./customer-account/sign-out-action.ts",
     "./customer-account/logout": "./customer-account/logout.ts",
-    "./orders/queries": "./orders/queries.ts"
+    "./orders/queries": "./orders/queries.ts",
+    "./orders/processing": "./orders/processing.ts",
+    "./orders/workflow": "./orders/workflow.ts",
+    "./orders/workflow-dispatch": "./orders/workflow-dispatch.ts",
+    "./orders/events": "./orders/events.ts",
+    "./orders/next-config": "./orders/next-config.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",
@@ -72,7 +77,9 @@
     "@repo/company-registration": "workspace:*",
     "@repo/commerce-b2c": "workspace:*",
     "@repo/errors": "workspace:*",
-    "@repo/commerce-b2b": "workspace:*"
+    "@repo/commerce-b2b": "workspace:*",
+    "@repo/email": "workspace:*",
+    "workflow": "4.8.0"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

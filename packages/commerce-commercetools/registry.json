@@ -2252,6 +2252,241 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "commerce-commercetools-order-workflow",
+      "type": "registry:item",
+      "title": "commercetools order workflow adapter",
+      "registryDependencies": ["commerce-commercetools"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-commercetools-order-workflow",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/commerce-commercetools",
+              "name": "@repo/email",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "packages/commerce-commercetools",
+              "name": "workflow",
+              "specifier": "4.8.0",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/next.config.ts",
+              "slot": "configuration",
+              "module": "@repo/commerce-provider/orders/next-config",
+              "export": "withOrderWorkflow",
+              "order": -20
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Orders · commercetools",
+          "order": 36,
+          "steps": [
+            {
+              "id": "commerce.orders.commercetools",
+              "title": "Connect native order events",
+              "order": 20,
+              "detail": "Configure an order event source. The optional commerce-commercetools-connect-proxy add-on connects the Connect-hosted proxy; a customer-supplied queue consumer and HTTP forwarder can instead send native Messages using COMMERCETOOLS_ORDER_EVENTS_SECRET. Run commerce migrate to add orderCustomFields.orderWorkflow. Runtime credentials need view_orders, manage_orders, view_payments and view_types. The workflow reconciles captured Card Payments; Net Terms commitments remain unpaid until collection is recorded. See packages/commerce-core/orders/README.md."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "orders/processing.ts",
+          "target": "~/packages/commerce-commercetools/orders/processing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/lifecycle-records.ts",
+          "target": "~/packages/commerce-commercetools/orders/lifecycle-records.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-runtime.ts",
+          "target": "~/packages/commerce-commercetools/orders/workflow-runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow.ts",
+          "target": "~/packages/commerce-commercetools/orders/workflow.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-dispatch.ts",
+          "target": "~/packages/commerce-commercetools/orders/workflow-dispatch.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/events.ts",
+          "target": "~/packages/commerce-commercetools/orders/events.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/next-config.ts",
+          "target": "~/packages/commerce-commercetools/orders/next-config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/processing.test.ts",
+          "target": "~/packages/commerce-commercetools/orders/processing.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/events.test.ts",
+          "target": "~/packages/commerce-commercetools/orders/events.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/lifecycle-records.test.ts",
+          "target": "~/packages/commerce-commercetools/orders/lifecycle-records.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-dispatch.test.ts",
+          "target": "~/packages/commerce-commercetools/orders/workflow-dispatch.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/event.ts",
+          "target": "~/packages/commerce-commercetools/orders/event.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow.env.example",
+          "target": "~/packages/commerce-commercetools/orders/workflow.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/scripts/2026-11-01-120000-add-order-workflow-field.ts",
+          "target": "~/packages/commerce-commercetools/migrations/scripts/2026-11-01-120000-add-order-workflow-field.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/lifecycle-migration.test.ts",
+          "target": "~/packages/commerce-commercetools/orders/lifecycle-migration.test.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-commercetools-connect-proxy",
+      "type": "registry:item",
+      "title": "Commercetools Connect proxy events",
+      "description": "Optional Connect-hosted event transport. Consuming feature recipes provide event handling.",
+      "registryDependencies": ["commerce-commercetools-connect-proxy-core"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/commercetools-connect-proxy",
+          "kind": "add-on",
+          "compatibility": {
+            "requires": ["next-hydra/commerce/commercetools"]
+          },
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/commerce-order-workflow"],
+              "items": ["commerce-commercetools-order-workflow-connect-proxy"]
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Events · optional Connect proxy",
+          "order": 37,
+          "steps": [
+            {
+              "id": "commerce.connect-proxy",
+              "title": "Deploy the optional Connect event source",
+              "order": 10,
+              "detail": "Deploy jakala-na/commercetools-connect-proxy with a dedicated manage_subscriptions client, unique SUBSCRIPTION_SUFFIX, API_ENDPOINT, SUBSCRIPTION_CONFIG and secured WEBHOOK_SECRET. Set the matching COMMERCETOOLS_WEBHOOK_SECRET in the web app. With commerce-order-workflow, target /api/commerce/order-events; other consumers can use their existing API endpoint. See packages/commerce-commercetools/connect-proxy/README.md."
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-commercetools-connect-proxy-core",
+      "type": "registry:item",
+      "title": "Commercetools Connect proxy protocol",
+      "registryDependencies": ["commerce-commercetools"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commercetools-connect-proxy-core",
+          "kind": "recipe"
+        }
+      },
+      "files": [
+        {
+          "path": "connect-proxy/events.ts",
+          "target": "~/packages/commerce-commercetools/connect-proxy/events.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connect-proxy/events.test.ts",
+          "target": "~/packages/commerce-commercetools/connect-proxy/events.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connect-proxy/.env.example",
+          "target": "~/packages/commerce-commercetools/connect-proxy/.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "connect-proxy/README.md",
+          "target": "~/packages/commerce-commercetools/connect-proxy/README.md",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-commercetools-order-workflow-connect-proxy",
+      "type": "registry:item",
+      "title": "Order workflow · Connect proxy integration",
+      "registryDependencies": [
+        "commerce-commercetools-order-workflow",
+        "commerce-commercetools-connect-proxy-core"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commercetools-order-workflow-connect-proxy",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/app/api/commerce/order-events/route.ts",
+              "slot": "receiver",
+              "module": "@repo/commerce-provider/orders/connect-events",
+              "export": "withConnectOrderEvents"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "orders/connect-events.ts",
+          "target": "~/packages/commerce-commercetools/orders/connect-events.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/connect-events.test.ts",
+          "target": "~/packages/commerce-commercetools/orders/connect-events.test.ts",
+          "type": "registry:file"
+        }
+      ]
     }
   ]
 }

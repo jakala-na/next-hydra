@@ -14,7 +14,15 @@ Store and currency derive from the configured locale mapping at storefront HTTP 
 
 Core owns transport-neutral Cart and Product Discovery HTTP contracts and programs. A provider recipe can apply its own authentication and request middleware to those groups. Shopify's optional HTTP assembly requires verified site and native customer credentials, resolves authorized company locations, keeps native cart credentials private and returns a fresh hosted Checkout Destination. Its native-client transport is separate from Next.js cookie persistence; it does not install custom CheckoutSession payment or Order placement commands.
 
+Application-owned Order Lifecycle processing is installed only through the optional `commerce-order-workflow` add-on. Shopify uses its native order handling by default; a custom workflow is an explicit choice for additional application logic. Order listing and detail do not depend on that choice. Selecting the add-on installs its workflow runtime, event receiver, native Order checkpoints and application emails together, with provider-specific setup to coordinate native notifications.
+
 ## Language
+
+**Order Lifecycle**: Background processing that acknowledges an Order, observes fulfillment and payment, and completes the Order when no fulfillment or payment work remains.
+
+**Order Notification**: A message to the Order's recorded recipient based on recorded purchase data and a proven lifecycle transition.
+
+**Order Completion**: The end of fulfillment and payment work for an Order. Shipping alone does not complete an Order on payment terms.
 
 **Checkout**: The buyer-facing process for completing the information and choices required before placing an order. _Avoid_: Checkout page, checkout wizard
 
