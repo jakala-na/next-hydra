@@ -8,11 +8,14 @@ import { Effect } from "effect";
 
 /** Application actions for company account management, independent of native roles. */
 export const companyPermissions = [
+  "company.orders.read",
   "company.members.invite",
   "company.members.remove",
   "company.invitations.manage",
   "company.profile.update",
 ] as const;
+
+export const companyBuyerPermissions = ["company.orders.read"] as const;
 
 export type CompanyPermission = (typeof companyPermissions)[number];
 export const companyAuthorization = defineAuthorization(companyPermissions);

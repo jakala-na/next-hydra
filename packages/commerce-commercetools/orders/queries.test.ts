@@ -1,0 +1,217 @@
+import { createApiBuilderFromCtpClient } from "@commercetools/platform-sdk";
+import { describe, expect, it } from "@effect/vitest";
+import {
+  CommerceBusinessUnitId,
+  CommerceBusinessUnitKey,
+  CommerceCustomerId,
+} from "@repo/commerce-core/domain/commerce-account";
+import {
+  AuthUserId,
+  B2CPurchasingPrincipal,
+  CustomerCommercePrincipal,
+} from "@repo/commerce-core/domain/commerce-request-context";
+import {
+  FindOrderDetailInput,
+  ListOrdersInput,
+} from "@repo/commerce-core/domain/order-history";
+import { OrderQueries } from "@repo/commerce-core/services/order-queries";
+import { StoreKey } from "@repo/commerce-core/store";
+import { Effect, Option, Schema } from "effect";
+
+import { orderMoney, orderQueriesLayerFrom } from "./queries";
+
+const customer = new B2CPurchasingPrincipal({
+  authUserId: AuthUserId.make("user-1"),
+  customerId: CommerceCustomerId.make("customer-1"),
+});
+const company = new CustomerCommercePrincipal({
+  authUserId: customer.authUserId,
+  businessUnitId: CommerceBusinessUnitId.make("unit-1"),
+  businessUnitKey: CommerceBusinessUnitKey.make("unit-key"),
+  customerId: customer.customerId,
+  roles: ["buyer"],
+});
+const input = Schema.decodeUnknownSync(ListOrdersInput)({
+  limit: 2,
+  locale: "en-US",
+  stores: { _tag: "AllStores" },
+});
+const money = {
+  centAmount: 12_345,
+  currencyCode: "BHD",
+  fractionDigits: 3,
+  type: "centPrecision",
+} as const;
+const order = (overrides = {}) => ({
+  createdAt: "2026-10-20T10:00:00Z",
+  customLineItems: [],
+  customerId: "customer-1",
+  id: "order-1",
+  lastModifiedAt: "2026-10-21T10:00:00Z",
+  lineItems: [],
+  orderNumber: "R-1001",
+  orderState: "Confirmed",
+  paymentState: "Paid",
+  shipmentState: "Shipped",
+  store: { key: "origin" },
+  totalPrice: money,
+  ...overrides,
+});
+const detailInput = Schema.decodeUnknownSync(FindOrderDetailInput)({
+  id: "order-1",
+  locale: "en-US",
+  stores: { _tag: "AllStores" },
+});
+const fixture = (read: (uri: string) => object) => {
+  // The real SDK builds paths/query predicates; only its transport is replaced.
+  const root = createApiBuilderFromCtpClient({
+    execute: async (request: { readonly uri: string }) =>
+      await Promise.resolve({
+        body: read(request.uri),
+        statusCode: 200,
+      }),
+  }).withProjectKey({ projectKey: "project" });
+  return orderQueriesLayerFrom(root);
+};
+
+describe("commercetools order history", () => {
+  it.effect(
+    "queries personal ownership independently of locale and retains original currency",
+    () =>
+      Effect.gen(function* () {
+        const result = yield* (yield* OrderQueries).list(customer, input);
+        expect(result.items[0]?.total.money).toEqual({
+          amount: "12.345",
+          currencyCode: "BHD",
+        });
+      }).pipe(
+        Effect.provide(
+          fixture((uri) => {
+            const where = new URL(uri, "https://example.test").searchParams
+              .getAll("where")
+              .join(" ");
+            expect(where).toContain(
+              'customerId="customer-1" and businessUnit is not defined'
+            );
+            expect(where).not.toContain("store(");
+            return { results: [order()] };
+          })
+        )
+      )
+  );
+  it.effect(
+    "filters a selected Store and company while including a colleague's order",
+    () =>
+      Effect.gen(function* () {
+        const result = yield* (yield* OrderQueries).list(company, {
+          ...input,
+          stores: { _tag: "SingleStore", storeKey: StoreKey.make("origin") },
+        });
+        expect(result.items).toHaveLength(1);
+      }).pipe(
+        Effect.provide(
+          fixture((uri) => {
+            expect(decodeURIComponent(uri)).toContain(
+              'businessUnit(key="unit-key")'
+            );
+            return {
+              results: [
+                order({
+                  businessUnit: { key: "unit-key" },
+                  customerId: "colleague",
+                  store: { key: "origin" },
+                }),
+              ],
+            };
+          })
+        )
+      )
+  );
+  it.effect("does not expose a detail ID owned by a different customer", () =>
+    Effect.gen(function* () {
+      const result = yield* (yield* OrderQueries).findById(
+        customer,
+        detailInput
+      );
+      expect(Option.isNone(result)).toBeTruthy();
+    }).pipe(Effect.provide(fixture(() => order({ customerId: "other" }))))
+  );
+  it.effect(
+    "reads custom historical items and partial addresses without current product data",
+    () =>
+      Effect.gen(function* () {
+        const result = yield* (yield* OrderQueries).findById(
+          customer,
+          detailInput
+        );
+        expect(Option.isSome(result)).toBeTruthy();
+        if (Option.isSome(result)) {
+          expect(result.value.lineItems[0]).toMatchObject({
+            name: "Recorded service",
+            orderedQuantity: 1,
+          });
+          expect(result.value.shippingAddress?.addressLine1).toBe(
+            "14 High Street"
+          );
+        }
+      }).pipe(
+        Effect.provide(
+          fixture(() =>
+            order({
+              customLineItems: [
+                {
+                  id: "service",
+                  name: { "en-US": "Recorded service" },
+                  quantity: 1,
+                  totalPrice: money,
+                },
+              ],
+              shippingAddress: { country: "GB", streetName: "14 High Street" },
+            })
+          )
+        )
+      )
+  );
+  it.effect(
+    "binds keyset continuations to the reader and rejects a different company",
+    () =>
+      Effect.gen(function* () {
+        const queries = yield* OrderQueries;
+        const first = yield* queries.list(customer, input);
+        expect(first.nextCursor).toBeDefined();
+        const error = yield* queries
+          .list(company, { ...input, after: first.nextCursor })
+          .pipe(Effect.flip);
+        expect(error.reason).toBe("invalidCursor");
+      }).pipe(
+        Effect.provide(
+          fixture(() => ({
+            results: [
+              order(),
+              order({ id: "order-2" }),
+              order({ id: "order-3" }),
+            ],
+          }))
+        )
+      )
+  );
+
+  it("converts zero-decimal and high precision amounts without assuming cents", () => {
+    expect(
+      orderMoney({
+        ...money,
+        centAmount: 1234,
+        currencyCode: "JPY",
+        fractionDigits: 0,
+      })
+    ).toEqual({ amount: "1234", currencyCode: "JPY" });
+    expect(
+      orderMoney({
+        ...money,
+        fractionDigits: 6,
+        preciseAmount: 123_456_789,
+        type: "highPrecision",
+      })
+    ).toEqual({ amount: "123.456789", currencyCode: "BHD" });
+  });
+});

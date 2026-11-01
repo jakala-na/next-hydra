@@ -18,12 +18,17 @@ import type { ShopifyRequestFailure } from "../client/storefront";
 import { ShopifyStorefrontClient } from "../client/storefront";
 import { storefrontContext } from "../store";
 import {
+  ShopifyStoreAttribution,
+  storeAttributionMetafield,
+} from "../store-attribution";
+import {
   cartQuery,
   createCartMutation,
   addLinesMutation,
   updateLinesMutation,
   removeLinesMutation,
   updateBuyerMutation,
+  setStoreAttributionMutation,
 } from "./graphql";
 import { mapCart } from "./mapping";
 import { ShopifyCartPersistence } from "./persistence";
@@ -219,6 +224,67 @@ export const cartStorageLayerWith = <R>(
               : new CurrentCartUnavailable({ reason: "noCart" })
           )
         );
+      const attributeCreatedCart = (
+        cart: ShopifyCart,
+        operation: CartOperation
+      ) =>
+        Effect.gen(function* () {
+          // Never relabel a Cart already attributed to another Store.
+          if (
+            cart.storeAttribution !== null &&
+            cart.storeAttribution.value !== store.storeKey
+          ) {
+            return yield* new CartWriteOutcomeUnknown({ operation });
+          }
+          const data = yield* client
+            .execute(
+              async (sdk, signal) =>
+                await sdk.graphql(setStoreAttributionMutation, {
+                  signal,
+                  variables: {
+                    metafields: [
+                      {
+                        key: `${storeAttributionMetafield.namespace}.${storeAttributionMetafield.key}`,
+                        ownerId: cart.id,
+                        type: storeAttributionMetafield.type,
+                        value: store.storeKey,
+                      },
+                    ],
+                  },
+                })
+            )
+            .pipe(
+              execute,
+              Effect.mapError(() => new CartWriteOutcomeUnknown({ operation }))
+            );
+          const result = yield* Schema.decodeUnknownEffect(
+            Schema.Struct({
+              metafields: Schema.Array(
+                Schema.Struct({
+                  ...ShopifyStoreAttribution.fields,
+                  key: Schema.Literal(storeAttributionMetafield.key),
+                  namespace: Schema.Literal(
+                    storeAttributionMetafield.namespace
+                  ),
+                })
+              ),
+              userErrors: Schema.Array(
+                Schema.Struct({ message: Schema.String })
+              ),
+            })
+          )(data.cartMetafieldsSet).pipe(
+            Effect.mapError(() => new CartWriteOutcomeUnknown({ operation }))
+          );
+          const [attribution] = result.metafields;
+          if (
+            result.userErrors.length > 0 ||
+            result.metafields.length !== 1 ||
+            attribution?.value !== store.storeKey
+          ) {
+            return yield* new CartWriteOutcomeUnknown({ operation });
+          }
+          return { ...cart, storeAttribution: attribution };
+        });
       const checkTarget = (id: string) =>
         Effect.gen(function* () {
           const cart = yield* read();
@@ -271,6 +337,7 @@ export const cartStorageLayerWith = <R>(
           const remoteCompany =
             existing.value.buyerIdentity.purchasingCompany?.location.id;
           if (
+            existing.value.storeAttribution?.value !== store.storeKey ||
             (remoteCustomer && remoteCustomer !== buyer.customerId) ||
             (remoteCompany !== undefined &&
               remoteCompany !== buyer.companyLocationId) ||
@@ -358,7 +425,7 @@ export const cartStorageLayerWith = <R>(
             const createOperation = buyer.customerId
               ? "createForCustomer"
               : "createAnonymous";
-            const cart = yield* mutate(
+            const created = yield* mutate(
               createOperation,
               client
                 .execute(
@@ -379,9 +446,10 @@ export const cartStorageLayerWith = <R>(
                 )
                 .pipe(Effect.map((data) => data.cartCreate))
             );
+            const cart = yield* attributeCreatedCart(created, createOperation);
+            const snapshot = yield* mapWrittenCart(cart, createOperation);
             yield* persist(cart.id);
             yield* Ref.set(credential, cart.id);
-            const snapshot = yield* mapWrittenCart(cart, createOperation);
             yield* completeSynchronization();
             return snapshot;
           }),

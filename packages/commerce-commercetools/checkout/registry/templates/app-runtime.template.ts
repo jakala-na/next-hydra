@@ -8,6 +8,7 @@ import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-b
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
 import { checkoutCartsLayer } from "@repo/commerce-provider/cart";
 import { checkoutClientLive } from "@repo/commerce-provider/checkout/client";
+import { orderQueriesLayer } from "@repo/commerce-provider/orders/queries";
 import {
   addressBookLayer,
   cartPoliciesLayer,
@@ -56,6 +57,7 @@ export const CommerceApp = {
 };
 
 export const appLayer = Layer.mergeAll(
+  orderQueriesLayer.pipe(Layer.provide(commercetoolsClientsLayer), Layer.orDie),
   CommerceBaseApp.layer,
   Layer.orDie(checkoutClientLive),
   Layer.orDie(customerProfilesLayer),

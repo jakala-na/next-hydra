@@ -52,6 +52,8 @@ export interface ShopifyCustomerIdentity {
 export type ShopifyCustomerAuthenticationDestination =
   `/account/${"login" | "refresh"}?${string}`;
 
+const AuthenticationPurpose = Schema.Literals(["account", "checkout"]);
+type AuthenticationPurpose = typeof AuthenticationPurpose.Type;
 export const safeReturnTo = (value: string | null, origin: string) => {
   if (
     !value ||
@@ -64,6 +66,21 @@ export const safeReturnTo = (value: string | null, origin: string) => {
   }
   const url = new URL(value, origin);
   return url.origin === origin ? `${url.pathname}${url.search}` : "/";
+};
+
+const authenticationPath = (
+  path: "login" | "refresh",
+  returnTo: string,
+  purpose: AuthenticationPurpose,
+  origin: string
+): ShopifyCustomerAuthenticationDestination => {
+  const query = new URLSearchParams({
+    return_to: safeReturnTo(returnTo, origin),
+  });
+  if (purpose === "account") {
+    query.set("purpose", purpose);
+  }
+  return `/account/${path}?${query}`;
 };
 
 const contextFor = (locale: CommerceLocale, cookies: NextCookieStore) => {
@@ -113,6 +130,13 @@ export class ShopifyCustomerAccounts extends Context.Service<
     /** Writable only: reloads native names after a profile edit without changing buyer identity. */
     readonly refreshProfile: Effect.Effect<
       typeof Customer.Type,
+      ShopifyCustomerSessionFailure
+    >;
+    /** Read-only identity handoff. A pending cart attachment does not block account reads. */
+    readonly accountDestination: (
+      returnTo: string
+    ) => Effect.Effect<
+      ShopifyCustomerAuthenticationDestination | undefined,
       ShopifyCustomerSessionFailure
     >;
     readonly checkoutDestination: (
@@ -340,34 +364,47 @@ export class ShopifyCustomerAccounts extends Context.Service<
             });
             return Redacted.make(token);
           });
-        return ShopifyCustomerAccounts.of({
-          cartAccessToken: refresh(),
-          checkoutDestination: (returnTo) =>
-            Effect.gen(function* () {
-              const loaded = yield* load;
-              if (!loaded) {
+        const authenticationDestination = (
+          returnTo: string,
+          purpose: AuthenticationPurpose
+        ) =>
+          Effect.gen(function* () {
+            const loaded = yield* load;
+            if (!loaded) {
+              return undefined;
+            }
+            const identity = yield* read;
+            if (identity?.accessToken) {
+              // A locally unexpired token can have been revoked at Shopify.
+              const customer = yield* profile(
+                Redacted.value(identity.accessToken),
+                loaded.i18n
+              );
+              if (customer.id !== identity.customer.id) {
+                return yield* new ShopifyCustomerSessionFailure({
+                  reason: "identityMismatch",
+                });
+              }
+              if (
+                purpose === "account" ||
+                !identity.cartSynchronizationPending
+              ) {
                 return undefined;
               }
-              const identity = yield* read;
-              if (identity?.accessToken) {
-                // A locally unexpired token can have been revoked at Shopify.
-                const customer = yield* profile(
-                  Redacted.value(identity.accessToken),
-                  loaded.i18n
-                );
-                if (customer.id !== identity.customer.id) {
-                  return yield* new ShopifyCustomerSessionFailure({
-                    reason: "identityMismatch",
-                  });
-                }
-                if (!identity.cartSynchronizationPending) {
-                  return undefined;
-                }
-              }
-              const path = identity ? "/account/refresh" : "/account/login";
-              const destination: ShopifyCustomerAuthenticationDestination = `${path}?${new URLSearchParams({ return_to: safeReturnTo(returnTo, origin) })}`;
-              return destination;
-            }),
+            }
+            return authenticationPath(
+              identity ? "refresh" : "login",
+              returnTo,
+              purpose,
+              origin
+            );
+          });
+        return ShopifyCustomerAccounts.of({
+          accountDestination: (returnTo) =>
+            authenticationDestination(returnTo, "account"),
+          checkoutDestination: (returnTo) =>
+            authenticationDestination(returnTo, "checkout"),
+          cartAccessToken: refresh(),
           completeCartSynchronization: Effect.gen(function* () {
             const loaded = yield* requireSession;
             yield* Effect.sync(() => {
@@ -453,6 +490,7 @@ export class ShopifyCustomerAccounts extends Context.Service<
                 const pending = Schema.decodeUnknownOption(
                   Schema.Struct({
                     returnTo: Schema.String,
+                    purpose: AuthenticationPurpose,
                     scope: Schema.String,
                     stage: Schema.Literals(["logout", "retry"]),
                   })
@@ -476,11 +514,22 @@ export class ShopifyCustomerAccounts extends Context.Service<
                   recovery.commit();
                 });
                 return {
-                  destination: `/account/login?${new URLSearchParams({ return_to: safeReturnTo(pending.value.returnTo, origin) })}`,
+                  destination: authenticationPath(
+                    "login",
+                    pending.value.returnTo,
+                    pending.value.purpose,
+                    origin
+                  ),
                   synchronizeCart: false,
                 };
               }
               const loaded = yield* requireSession;
+              const purpose = Option.getOrElse(
+                Schema.decodeUnknownOption(AuthenticationPurpose)(
+                  url.searchParams.get("purpose")
+                ),
+                () => "checkout"
+              );
               if (url.pathname === "/account/login") {
                 const pendingRecovery = transientSession(
                   loaded.cookies,
@@ -526,11 +575,23 @@ export class ShopifyCustomerAccounts extends Context.Service<
                     )
                 );
                 yield* Effect.sync(() => {
+                  loaded.storage.manager.setSessionItem(
+                    "authenticationPurpose",
+                    purpose
+                  );
                   loaded.storage.commit();
                 });
                 return { destination, synchronizeCart: false };
               }
               if (url.pathname === "/account/authorize") {
+                const loginPurpose = Option.getOrElse(
+                  Schema.decodeUnknownOption(AuthenticationPurpose)(
+                    loaded.storage.manager.getSessionItem(
+                      "authenticationPurpose"
+                    )
+                  ),
+                  () => "checkout"
+                );
                 const destination = yield* attempt(
                   async () =>
                     await sdk.handleOAuthCallback(
@@ -613,6 +674,7 @@ export class ShopifyCustomerAccounts extends Context.Service<
                     loaded.storage.clear();
                     recovery.manager.setSessionItem("recovery", {
                       returnTo: safeReturnTo(destination, origin),
+                      purpose: loginPurpose,
                       scope: loaded.scope,
                       stage: "logout",
                     });
@@ -628,18 +690,24 @@ export class ShopifyCustomerAccounts extends Context.Service<
                   loaded.storage.manager.removeSessionItem(
                     "identityRecoveryAttempted"
                   );
+                  loaded.storage.manager.removeSessionItem(
+                    "authenticationPurpose"
+                  );
                   loaded.storage.setCustomer(customer);
                   loaded.storage.setCartSynchronizationPending(true);
                   loaded.storage.commit();
                 });
                 return {
                   destination: safeReturnTo(destination, origin),
-                  synchronizeCart: true,
+                  synchronizeCart: loginPurpose === "checkout",
                 };
               }
               if (url.pathname === "/account/refresh") {
                 yield* refresh(request);
-                return { destination: returnTo, synchronizeCart: true };
+                return {
+                  destination: returnTo,
+                  synchronizeCart: purpose === "checkout",
+                };
               }
               return yield* new ShopifyCustomerSessionFailure({
                 reason: "unauthenticated",

@@ -46,7 +46,7 @@ export const CustomerAccountView = async ({
           label: navigation("accountManagement"),
         },
         { href: "#addresses", label: navigation("addresses") },
-        { label: navigation("orders"), statusLabel: navigation("comingSoon") },
+        { href: `/${locale}/account/orders`, label: navigation("orders") },
       ]}
     >
       <div className="grid gap-6">

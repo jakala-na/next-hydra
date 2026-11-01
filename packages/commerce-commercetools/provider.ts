@@ -20,3 +20,5 @@ export {
 } from "./commerce-accounts";
 export { productDiscoveryLayer } from "./product";
 export { companyProfilesLayer } from "./company/profiles";
+
+export { orderQueriesLayer } from "./orders/queries";

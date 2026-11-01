@@ -18,6 +18,16 @@ const settings = {
   publicationId: "gid://shopify/Publication/1",
   token: "admin-secret",
 };
+const storeAttributionDefinition = {
+  capabilities: {
+    adminFilterable: { enabled: true },
+    cartToOrderCopyable: { enabled: true },
+  },
+  key: "store_key",
+  namespace: "commerce",
+  ownerType: "ORDER",
+  type: { name: "single_line_text_field" },
+};
 const fields = (nodes: ProductResource["metafields"]["nodes"] = []) => ({
   nodes,
   pageInfo: { hasNextPage: false },
@@ -96,6 +106,7 @@ const adminFixture = (
   ]
 ) => {
   const shopLocales = initialLocales.map((locale) => ({ ...locale }));
+  let attributionConfigured = false;
   let current: ProductResource | null = null;
   let loseResponse = false;
   const members = new Set<string>();
@@ -181,8 +192,8 @@ const adminFixture = (
   ): Schema.Json | undefined => {
     if (query.includes("query CatalogLocales")) {
       return {
-        shopLocales,
         availableLocales: ["en", "fr"].map((isoCode) => ({ isoCode })),
+        shopLocales,
       };
     } else if (query.includes("shopLocaleEnable(")) {
       const enabled = {
@@ -203,10 +214,25 @@ const adminFixture = (
       locale.published = true;
       writes.push("shopLocaleUpdate");
       return { shopLocaleUpdate: { shopLocale: locale, userErrors: [] } };
+    } else if (query.includes("query StoreAttributionDefinition")) {
+      return {
+        metafieldDefinition: attributionConfigured
+          ? storeAttributionDefinition
+          : null,
+      };
     } else if (query.includes("metafieldDefinitions(")) {
       return { metafieldDefinitions: { nodes: [] } };
     } else if (query.includes("metafieldDefinitionCreate(")) {
       writes.push("metafieldDefinitionCreate");
+      if (query.includes("CreateStoreAttribution")) {
+        attributionConfigured = true;
+        return {
+          metafieldDefinitionCreate: {
+            createdDefinition: storeAttributionDefinition,
+            userErrors: [],
+          },
+        };
+      }
       return { metafieldDefinitionCreate: { userErrors: [] } };
     }
     return undefined;
@@ -684,6 +710,11 @@ describe("Shopify catalog destination", () => {
                   { locale: "fr", primary: false, published: true },
                 ],
               },
+            });
+          }
+          if (query.includes("query StoreAttributionDefinition")) {
+            return Response.json({
+              data: { metafieldDefinition: storeAttributionDefinition },
             });
           }
           if (query.includes("metafieldDefinitions(")) {

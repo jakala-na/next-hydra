@@ -19,6 +19,7 @@ import { prepareAdminSettings } from "../admin/provisioning";
 import { attributeDefinitions } from "../product/attributes";
 import { modelMetafields, attributeField } from "../product/model";
 import { OptionBindings } from "../product/options";
+import { provisionStoreAttribution } from "../provisioning/store-attribution";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- This transport factory is a plain Admin client, not a contextual Effect service.
 import { makeCatalogAdmin } from "./admin";
 import { provisionCatalogLocales } from "./locales";
@@ -285,6 +286,7 @@ export const makeCatalogDestination = (options: {
         }
       }
       yield* preflight(name);
+      yield* provisionStoreAttribution(admin, { dryRun: false });
       for (const { ownerType, namespace, entries } of [
         ...["PRODUCT", "PRODUCTVARIANT", "COLLECTION"].map((ownerType) => ({
           entries: definitionsFor(ownerType),

@@ -8,9 +8,11 @@ export const CommerceLocale = Schema.Literals(locales).pipe(
 );
 export type CommerceLocale = typeof CommerceLocale.Type;
 
+/** Stable selling-context identity, independent of locale, currency and pricing group. */
 export const StoreKey = Schema.NonEmptyString.pipe(Schema.brand("StoreKey"));
 export type StoreKey = typeof StoreKey.Type;
 
+/** The selected Store's current presentation and selling settings. */
 export class Store extends Schema.Class<Store>("Store")({
   currency: CurrencyCode,
   locale: CommerceLocale,

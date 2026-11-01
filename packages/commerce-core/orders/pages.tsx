@@ -1,0 +1,470 @@
+import { CustomerArea } from "@repo/design-system/components/layout/customer-area";
+import { getTranslations } from "@repo/i18n";
+import type { Locale } from "@repo/i18n/types";
+import { DateTime, Option, Schema } from "effect";
+import type { Route } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+
+import { FindOrderDetailInput, ListOrdersInput } from "../domain/order-history";
+import type {
+  OrderAddress,
+  OrderDetail,
+  OrderPage,
+} from "../domain/order-history";
+import { storeConfiguration } from "../store";
+import { formatOrderMoney } from "./presentation";
+import type { OrderPageResult } from "./presentation";
+
+export type OrderSearchParams = Readonly<
+  Record<string, string | readonly string[] | undefined>
+>;
+const SearchSelection = Schema.Struct({
+  after: Schema.optional(Schema.NonEmptyString),
+  store: Schema.optional(Schema.String),
+});
+const selection = (search: OrderSearchParams) => {
+  const parsed = Schema.decodeUnknownOption(SearchSelection)(search);
+  if (Option.isNone(parsed)) {
+    notFound();
+  }
+  const { store, after } = parsed.value;
+  if (store && !storeConfiguration.some((item) => item.storeKey === store)) {
+    notFound();
+  }
+  return {
+    after,
+    stores: store
+      ? { _tag: "SingleStore", storeKey: store }
+      : { _tag: "AllStores" },
+  };
+};
+const href = (locale: Locale, store?: string, after?: string) => {
+  const query = new URLSearchParams();
+  if (store) {
+    query.set("store", store);
+  }
+  if (after) {
+    query.set("after", after);
+  }
+  // SAFETY: This path is authored here; selector values are encoded as URL parameters.
+  return `/${locale}/account/orders${query.size ? `?${query}` : ""}` as Route;
+};
+const historyMessages = async (locale: Locale) =>
+  await getTranslations({ locale, namespace: "web.orderHistory" });
+type OrderText = (
+  key: Parameters<Awaited<ReturnType<typeof historyMessages>>>[0]
+) => string;
+const ReadFailure = ({
+  locale,
+  reason,
+  t,
+}: {
+  readonly locale: Locale;
+  readonly reason: string;
+  readonly t: OrderText;
+}) => {
+  let message = t("unavailable");
+  switch (reason) {
+    case "accessDenied": {
+      message = t("accessDenied");
+      break;
+    }
+    case "configuration": {
+      message = t("configuration");
+      break;
+    }
+    case "invalidCursor": {
+      message = t("invalidCursor");
+      break;
+    }
+    default: {
+      break;
+    }
+  }
+  return (
+    <section className="mx-auto grid max-w-4xl gap-4 px-4 py-8">
+      <h1 className="font-semibold text-2xl">{t("title")}</h1>
+      <p role="alert">{message}</p>
+      <Link href={href(locale)}>{t("firstPage")}</Link>
+      <Link href={`/${locale}/account`}>{t("account")}</Link>
+    </section>
+  );
+};
+/** Presentation receives an explicit read result and has no request or provider dependencies. */
+export function OrderListingView({
+  locale,
+  input,
+  result,
+  t,
+}: {
+  readonly locale: Locale;
+  readonly input: ListOrdersInput;
+  readonly result: OrderPageResult<OrderPage>;
+  readonly t: OrderText;
+}) {
+  if (result.error !== undefined) {
+    return <ReadFailure locale={locale} reason={result.error} t={t} />;
+  }
+  const store =
+    input.stores._tag === "SingleStore" ? input.stores.storeKey : undefined;
+  const stores = [...new Set(storeConfiguration.map((item) => item.storeKey))];
+  const date = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+  return (
+    <CustomerArea
+      accountLabel={t("account")}
+      description={t("description")}
+      navigation={[
+        { href: `/${locale}/account`, label: t("account") },
+        { current: true, href: href(locale, store), label: t("title") },
+      ]}
+      title={t("title")}
+    >
+      <form className="mb-6 flex flex-wrap items-end gap-3" method="get">
+        <label className="grid gap-1" htmlFor="order-store">
+          {t("store")}
+          <select
+            className="rounded-md border bg-background px-3 py-2"
+            defaultValue={store ?? ""}
+            id="order-store"
+            name="store"
+          >
+            <option value="">{t("allStores")}</option>
+            {stores.map((key) => (
+              <option key={key} value={key}>
+                {key}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="rounded-md border px-4 py-2" type="submit">
+          {t("apply")}
+        </button>
+      </form>
+      {result.value.items.length === 0 ? (
+        <p role="status">
+          {result.value.nextCursor ? t("emptyPage") : t("empty")}
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr>
+                {(
+                  [
+                    "order",
+                    "date",
+                    "store",
+                    "payment",
+                    "fulfillment",
+                    "total",
+                  ] as const
+                ).map((key) => (
+                  <th className="border-b p-3" key={key} scope="col">
+                    {t(key)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {result.value.items.map((order) => {
+                // SAFETY: IDs are opaque provider values encoded into a single route segment.
+                const destination =
+                  `/${locale}/account/orders/${encodeURIComponent(order.id)}${store ? `?${new URLSearchParams({ store })}` : ""}` as Route;
+                return (
+                  <tr key={order.id}>
+                    <th className="border-b p-3" scope="row">
+                      <Link className="underline" href={destination}>
+                        {order.number ?? order.id}
+                      </Link>
+                      {order.status.cancellation === "cancelled" ? (
+                        <span className="block">{t("status.cancelled")}</span>
+                      ) : null}
+                    </th>
+                    <td className="border-b p-3">
+                      <time dateTime={DateTime.formatIso(order.createdAt)}>
+                        {date.format(DateTime.toDateUtc(order.createdAt))}
+                      </time>
+                    </td>
+                    <td className="border-b p-3">
+                      {order.storeKey ?? t("unattributed")}
+                    </td>
+                    <td className="border-b p-3">
+                      {t(`status.${order.status.payment}`)}
+                    </td>
+                    <td className="border-b p-3">
+                      {t(`status.${order.status.fulfillment}`)}
+                    </td>
+                    <td className="whitespace-nowrap border-b p-3">
+                      {formatOrderMoney(order.total.money, locale)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {result.value.nextCursor ? (
+        <Link
+          className="mt-6 inline-block underline"
+          href={href(locale, store, result.value.nextCursor)}
+        >
+          {t("nextPage")}
+        </Link>
+      ) : null}
+    </CustomerArea>
+  );
+}
+const Address = ({ value }: { readonly value: OrderAddress }) => (
+  <address className="not-italic">
+    {[
+      value.recipient,
+      value.company,
+      value.addressLine1,
+      value.addressLine2,
+      [value.city, value.region, value.postalCode].filter(Boolean).join(" "),
+      value.country,
+    ]
+      .filter(Boolean)
+      .map((line, index) => (
+        <p key={`${index}:${line}`}>{line}</p>
+      ))}
+  </address>
+);
+export function OrderDetailView({
+  locale,
+  input,
+  result,
+  t,
+}: {
+  readonly locale: Locale;
+  readonly input: FindOrderDetailInput;
+  readonly result: OrderPageResult<Option.Option<OrderDetail>>;
+  readonly t: OrderText;
+}) {
+  if (result.error !== undefined) {
+    return <ReadFailure locale={locale} reason={result.error} t={t} />;
+  }
+  if (Option.isNone(result.value)) {
+    notFound();
+  }
+  const order = result.value.value;
+  const store =
+    input.stores._tag === "SingleStore" ? input.stores.storeKey : undefined;
+  return (
+    <CustomerArea
+      accountLabel={t("account")}
+      description={t("detailDescription")}
+      navigation={[
+        { href: `/${locale}/account`, label: t("account") },
+        { current: true, href: href(locale, store), label: t("title") },
+      ]}
+      title={`${t("order")} ${order.number ?? order.id}`}
+    >
+      <Link className="underline" href={href(locale, store)}>
+        {t("back")}
+      </Link>
+      <dl className="my-6 grid gap-3 sm:grid-cols-2">
+        <div>
+          <dt>{t("date")}</dt>
+          <dd>
+            {new Intl.DateTimeFormat(locale, {
+              dateStyle: "long",
+              timeZone: "UTC",
+            }).format(DateTime.toDateUtc(order.createdAt))}
+          </dd>
+        </div>
+        <div>
+          <dt>{t("store")}</dt>
+          <dd>{order.storeKey ?? t("unattributed")}</dd>
+        </div>
+        {(["payment", "fulfillment", "delivery", "cancellation"] as const).map(
+          (key) => (
+            <div key={key}>
+              <dt>{t(key)}</dt>
+              <dd>{t(`status.${order.status[key]}`)}</dd>
+            </div>
+          )
+        )}
+        {order.purchaseOrderNumber ? (
+          <div>
+            <dt>{t("purchaseOrder")}</dt>
+            <dd>{order.purchaseOrderNumber}</dd>
+          </div>
+        ) : null}
+      </dl>
+      <h2 className="mb-3 font-semibold text-xl">{t("items")}</h2>
+      <ul className="divide-y rounded-md border">
+        {order.lineItems.map((line) => (
+          <li className="grid gap-2 p-4 sm:grid-cols-[1fr_auto]" key={line.id}>
+            <div>
+              <p className="font-medium">{line.name}</p>
+              {line.variantLabel ? <p>{line.variantLabel}</p> : null}
+              {line.sku ? (
+                <p>
+                  {t("sku")}: {line.sku}
+                </p>
+              ) : null}
+              <p>
+                {t("quantity")}: {line.orderedQuantity}
+                {line.currentQuantity !== undefined &&
+                line.currentQuantity !== line.orderedQuantity
+                  ? ` · ${t("currentQuantity")}: ${line.currentQuantity}`
+                  : ""}
+              </p>
+            </div>
+            <div>
+              {line.total ? formatOrderMoney(line.total.money, locale) : null}
+              {!line.total && line.unitPrice
+                ? `${formatOrderMoney(line.unitPrice, locale)} ${t("each")}`
+                : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <dl className="my-6 grid gap-2">
+        {(
+          [
+            "subtotal",
+            "shipping",
+            "tax",
+            "discounts",
+            "refunded",
+            "outstanding",
+          ] as const
+        ).map((key) => {
+          const amount = order.amounts[key];
+          if (!amount) {
+            return null;
+          }
+          return (
+            <div className="flex justify-between gap-4" key={key}>
+              <dt>{t(key)}</dt>
+              <dd>
+                {formatOrderMoney(
+                  "money" in amount ? amount.money : amount,
+                  locale
+                )}
+              </dd>
+            </div>
+          );
+        })}
+        <div className="flex justify-between gap-4 border-t pt-3 font-semibold">
+          <dt>{t("total")}</dt>
+          <dd>{formatOrderMoney(order.total.money, locale)}</dd>
+        </div>
+      </dl>
+      <div className="my-6 grid gap-6 sm:grid-cols-2">
+        {order.shippingAddress ? (
+          <section>
+            <h2 className="mb-2 font-semibold">{t("shippingAddress")}</h2>
+            <Address value={order.shippingAddress} />
+          </section>
+        ) : null}
+        {order.billingAddress ? (
+          <section>
+            <h2 className="mb-2 font-semibold">{t("billingAddress")}</h2>
+            <Address value={order.billingAddress} />
+          </section>
+        ) : null}
+      </div>
+      {order.fulfillments.length ? (
+        <section>
+          <h2 className="mb-3 font-semibold text-xl">{t("shipments")}</h2>
+          <ul className="grid gap-3">
+            {order.fulfillments.map((shipment) => (
+              <li className="rounded-md border p-4" key={shipment.id}>
+                <p>
+                  {t(`status.${shipment.status}`)} ·{" "}
+                  {t(`status.${shipment.deliveryStatus}`)}
+                </p>
+                <ul>
+                  {shipment.lineItems.map((item, index) => (
+                    <li key={`${item.lineItemId}:${index}`}>
+                      {order.lineItems.find(
+                        (line) => line.id === item.lineItemId
+                      )?.name ?? item.lineItemId}{" "}
+                      × {item.quantity}
+                    </li>
+                  ))}
+                </ul>
+                {shipment.tracking.map((tracking, index) => (
+                  <p key={`${tracking.number}:${index}`}>
+                    {tracking.carrier}{" "}
+                    {tracking.url ? (
+                      <a
+                        className="underline"
+                        href={tracking.url}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                      >
+                        {tracking.number ?? t("track")}
+                      </a>
+                    ) : (
+                      tracking.number
+                    )}
+                  </p>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </CustomerArea>
+  );
+}
+
+export const OrderListingPage = async ({
+  locale,
+  searchParams,
+  load,
+}: {
+  readonly locale: Locale;
+  readonly searchParams: OrderSearchParams;
+  readonly load: (
+    input: ListOrdersInput
+  ) => Promise<OrderPageResult<OrderPage>>;
+}) => {
+  await connection();
+  const input = Schema.decodeUnknownSync(ListOrdersInput)({
+    ...selection(searchParams),
+    limit: 20,
+    locale,
+  });
+  const result = await load(input);
+  const t = await historyMessages(locale);
+  return (
+    <OrderListingView locale={locale} input={input} result={result} t={t} />
+  );
+};
+
+export const OrderDetailPage = async ({
+  locale,
+  orderId,
+  searchParams,
+  load,
+}: {
+  readonly locale: Locale;
+  readonly orderId: string;
+  readonly searchParams: OrderSearchParams;
+  readonly load: (
+    input: FindOrderDetailInput
+  ) => Promise<OrderPageResult<Option.Option<OrderDetail>>>;
+}) => {
+  await connection();
+  const input = Schema.decodeUnknownSync(FindOrderDetailInput)({
+    id: orderId,
+    locale,
+    stores: selection(searchParams).stores,
+  });
+  const result = await load(input);
+  const t = await historyMessages(locale);
+  return (
+    <OrderDetailView locale={locale} input={input} result={result} t={t} />
+  );
+};

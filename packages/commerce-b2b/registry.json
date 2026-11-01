@@ -261,6 +261,21 @@
           "type": "registry:file"
         },
         {
+          "path": "orders/pages.tsx",
+          "target": "~/packages/commerce-b2b/orders/pages.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/programs.test.ts",
+          "target": "~/packages/commerce-b2b/orders/programs.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/programs.ts",
+          "target": "~/packages/commerce-b2b/orders/programs.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "package.json",
           "target": "~/packages/commerce-b2b/package.json",
           "type": "registry:file"
@@ -413,6 +428,40 @@
         }
       },
       "registryDependencies": ["auth-contract"]
+    },
+    {
+      "name": "commerce-b2b-orders-web",
+      "type": "registry:item",
+      "title": "Company order history",
+      "registryDependencies": ["commerce-b2b"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2b/orders/web",
+          "kind": "recipe",
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-b2b/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-b2b/registry/templates/orders-listing.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-b2b/registry/templates/orders-detail.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/[id]/page.tsx",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }

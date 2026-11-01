@@ -12,6 +12,10 @@ import { liveWorkspace } from "./fixtures/live-workspace.ts";
 const sourceRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const selections: readonly Selection[] = [
   {
+    addOns: ["commerce-shopify-customer-accounts"],
+    providers: { auth: "clerk", cms: "contentstack", commerce: "shopify" },
+  },
+  {
     addOns: [],
     providers: { cms: "contentstack", search: "algolia" },
   },
@@ -98,6 +102,22 @@ for (const selection of selections) {
         });
         expect(report.environmentFilesCreated).toEqual([]);
         const files = new Set(report.files);
+        const history = files.has(
+          "apps/web/app/[locale]/account/orders/page.tsx"
+        );
+        const authenticatedHistory =
+          selection.providers.commerce === "commercetools" ||
+          selection.addOns.some((item) =>
+            [
+              "commerce-shopify-customer-accounts",
+              "commerce-shopify-b2b",
+              "commerce-shopify-company-registration",
+            ].includes(item)
+          );
+        expect(history).toBe(authenticatedHistory);
+        expect(
+          files.has("apps/web/app/[locale]/account/orders/[id]/page.tsx")
+        ).toBe(authenticatedHistory);
         const customCheckout = files.has(
           "packages/commerce-checkout/package.json"
         );

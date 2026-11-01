@@ -13,6 +13,7 @@ import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import type { CommerceBaseStableServices } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
+import { orderQueriesLayer } from "@repo/commerce-provider/orders/queries";
 import {
   addressBookLayer,
   cartsLayer,
@@ -60,9 +61,9 @@ const commerceLayer: Layer.Layer<CommerceBaseStableServices> = Layer.mergeAll(
 );
 
 export const CommerceBaseApp = makeCommerceBaseApp({
-  layer: commerceLayer,
   commerceContextLayer: purchasingCommerceContextLayer,
   currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
+  layer: commerceLayer,
   productDiscoveryLayer: Layer.orDie(productDiscoveryLayer),
 });
 
@@ -119,6 +120,7 @@ const customerAccountMembers = customerAccountMembersLayer.pipe(
 );
 
 export const appLayer = Layer.mergeAll(
+  orderQueriesLayer.pipe(Layer.provide(commercetoolsClientsLayer), Layer.orDie),
   storefrontPermissionAdapterLayer,
   CommerceApp.layer,
   Layer.orDie(customerProfilesLayer),

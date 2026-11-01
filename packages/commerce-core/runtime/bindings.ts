@@ -62,6 +62,16 @@ export const unconfiguredNextCommerceBinding = <
       .use(actionContext)
       .provide(requestLayer),
     NextCommerce: {
+      provide:
+        (_locale: Locale, _options?: CommerceRequestOptions) =>
+        <A, E>(
+          _program: Effect.Effect<A, E, RequestServices | StableServices>
+        ): Effect.Effect<
+          A,
+          E | NextCommerceRequestError,
+          StableServices | NextServer
+        > =>
+          Effect.die(new CommerceRuntimeNotConfigured()),
       provideAddressBook:
         (_request: CommerceContextRequest) =>
         <A, E>(
@@ -72,10 +82,10 @@ export const unconfiguredNextCommerceBinding = <
           StableServices | NextServer
         > =>
           Effect.die(new CommerceRuntimeNotConfigured()),
-      provide:
+      provideContext:
         (_locale: Locale, _options?: CommerceRequestOptions) =>
         <A, E>(
-          _program: Effect.Effect<A, E, RequestServices | StableServices>
+          _program: Effect.Effect<A, E, CommerceContext | StableServices>
         ): Effect.Effect<
           A,
           E | NextCommerceRequestError,

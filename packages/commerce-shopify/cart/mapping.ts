@@ -19,6 +19,7 @@ export const mapCart = (
   companyLocationId?: string
 ) => {
   if (
+    cart.storeAttribution?.value !== store.storeKey ||
     cart.buyerIdentity.purchasingCompany?.location.id !== companyLocationId ||
     cart.buyerIdentity.countryCode !== storefrontContext(store).country ||
     (cart.buyerIdentity.customer?.id ?? undefined) !== customerId
@@ -59,7 +60,7 @@ export const mapCart = (
       },
     })),
     status: "active",
-    storeKey: store.storeKey,
+    storeKey: cart.storeAttribution.value,
     totalLineItemQuantity: cart.totalQuantity,
     totalPrice: mapMoney(cart.cost.totalAmount, store),
   });

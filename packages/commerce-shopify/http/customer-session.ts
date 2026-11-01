@@ -82,6 +82,7 @@ export const mobileCustomerSession = ({
       identity,
       layer: Layer.succeed(ShopifyCustomerAccounts, {
         cartAccessToken: Effect.succeed(identity.accessToken),
+        accountDestination: () => Effect.succeed(undefined),
         checkoutDestination: () => Effect.succeed(undefined),
         completeCartSynchronization: Effect.void,
         handle: () =>

@@ -19,6 +19,8 @@ Set `SHOPIFY_ADMIN_CLIENT_ID` and `SHOPIFY_ADMIN_CLIENT_SECRET` for the installe
 
 The CLI can plan and list definitions without credentials. Composition installs the files; it never executes the import.
 
+Catalog prerequisites also provision the `commerce.store_key` Order metafield definition used by hosted checkout. Grant `read_orders` and `write_orders` to the provisioning app in addition to the catalog scopes above. The definition enables native cart-to-order copying and Admin filtering; both B2C and B2B imports install it. It is independent of the product attribute model and does not create orders or assign company pricing groups. See [Store attribution](../README.md#cart-and-checkout).
+
 Before testing the imported catalog, follow the provider's [Headless Storefront permission setup](../README.md#setup). In particular, enable `unauthenticated_read_product_inventory` on the storefront that issued the web app's private token. The Admin import scopes above do not grant that access. The final import stages publish products, the grouping collection and category collections to `SHOPIFY_CATALOG_PUBLICATION_ID`; that ID must belong to the same Headless storefront.
 
 ## Run from the workspace root

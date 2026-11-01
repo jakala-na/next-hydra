@@ -30,6 +30,14 @@ Web and API import their application environment from `next.config.ts`, so the T
 
 Raw clients, schemas, migrations, and generators are intentionally not package exports.
 
+## Order history
+
+B2C and B2B storefront recipes install `/[locale]/account/orders` and `/[locale]/account/orders/[id]` for custom and hosted checkout. The legacy blended assembly dispatches through its verified purchasing context. Listing defaults to all Stores; `?store=<Store key>` selects an explicit native Store without changing presentation locale. Each order retains its recorded currency.
+
+The `orders/queries` Layer uses the existing project REST client with `view_orders` (or `manage_orders`). B2C reads the verified Customer's personal orders, excluding orders attached to a Business Unit. B2B reads the selected Business Unit's shared order pool after the domain verifies `company.orders.read` for that Business Unit. Project credentials do not establish the buyer's permission; the application checks it before calling the provider. Default onboarding grants this permission to company buyers and administrators.
+
+Listing uses stable descending creation-time/ID pagination. Detail reads verify ownership and the explicit Store filter, use historical line items and addresses, and do not require a current Cart, catalog Product, payment reference or custom-checkout session. The read capability is separate from `Orders`, which still owns order placement and recovery.
+
 ## Schema and migration tooling
 
 Run the commands from the installed workspace root. pnpm runs the CLI in `apps/cli`, so relative environment-file and output paths below resolve there:

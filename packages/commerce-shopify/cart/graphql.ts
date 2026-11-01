@@ -1,7 +1,7 @@
 import { gql } from "@shopify/hydrogen";
 
 const cart = gql(
-  `fragment CartFields on Cart { id checkoutUrl totalQuantity buyerIdentity { countryCode customer { id } purchasingCompany { company { id } location { id } } } cost { totalAmount { amount currencyCode } } lines(first: 250, after: $after) { nodes { id quantity cost { amountPerQuantity { amount currencyCode } totalAmount { amount currencyCode } } merchandise { ... on ProductVariant { id sku selectedOptions { name value } image { url altText } product { id title } } } } pageInfo { hasNextPage endCursor } } }`
+  `fragment CartFields on Cart { id checkoutUrl totalQuantity storeAttribution: metafield(namespace: "commerce", key: "store_key") { type value } buyerIdentity { countryCode customer { id } purchasingCompany { company { id } location { id } } } cost { totalAmount { amount currencyCode } } lines(first: 250, after: $after) { nodes { id quantity cost { amountPerQuantity { amount currencyCode } totalAmount { amount currencyCode } } merchandise { ... on ProductVariant { id sku selectedOptions { name value } image { url altText } product { id title } } } } pageInfo { hasNextPage endCursor } } }`
 );
 
 export const cartQuery = gql(
@@ -32,4 +32,8 @@ export const removeLinesMutation = gql(
 export const updateBuyerMutation = gql(
   `mutation cartBuyerIdentityUpdate($id: ID!, $buyerIdentity: CartBuyerIdentityInput!, $after: String, $language: LanguageCode!) @inContext(language: $language) { cartBuyerIdentityUpdate(cartId: $id, buyerIdentity: $buyerIdentity) { cart { ...CartFields } userErrors { code field message } warnings { code message } } }`,
   [cart]
+);
+
+export const setStoreAttributionMutation = gql(
+  `mutation cartStoreAttribution($metafields: [CartMetafieldsSetInput!]!) { cartMetafieldsSet(metafields: $metafields) { metafields { namespace key type value } userErrors { message } } }`
 );

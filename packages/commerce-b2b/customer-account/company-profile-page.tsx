@@ -30,6 +30,7 @@ export async function CompanyProfilePage({
       title={t("companyProfile.title")}
       description={t("companyProfile.description")}
       navigation={[
+        { href: `/${locale}/account/orders`, label: t("navigation.orders") },
         {
           href: `/${locale}/account`,
           label: t("navigation.accountManagement"),

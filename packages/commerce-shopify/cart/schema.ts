@@ -2,6 +2,7 @@ import { Schema } from "effect";
 
 import { PageInfo, ShopifyImage, ShopifyMoney } from "../client/schema";
 import { SelectedOptions } from "../product/attributes";
+import { ShopifyStoreAttribution } from "../store-attribution";
 
 const Merchandise = Schema.Struct({
   id: Schema.String,
@@ -34,6 +35,7 @@ export const ShopifyCart = Schema.Struct({
   cost: Schema.Struct({ totalAmount: ShopifyMoney }),
   id: Schema.String,
   lines: Schema.Struct({ nodes: Schema.Array(Line), pageInfo: PageInfo }),
+  storeAttribution: Schema.NullOr(ShopifyStoreAttribution),
   totalQuantity: Schema.Int,
 });
 export type ShopifyCart = typeof ShopifyCart.Type;
@@ -54,10 +56,10 @@ export const MutationResult = Schema.Struct({
 export const CartCookie = Schema.Struct({
   buyer: Schema.optional(Schema.String),
   companyLocationId: Schema.optional(Schema.String),
-  tokenFingerprint: Schema.optional(Schema.String),
   id: Schema.String,
   locale: Schema.String,
   shop: Schema.String,
   storeKey: Schema.String,
+  tokenFingerprint: Schema.optional(Schema.String),
 });
 export const CartCookieJson = Schema.fromJsonString(CartCookie);

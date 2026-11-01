@@ -61,26 +61,52 @@ const fixture = () => {
         nodes: cart.quantity
           ? [
               {
-                id: "line-1",
-                quantity: cart.quantity,
                 cost: { amountPerQuantity: money, totalAmount: money },
+                id: "line-1",
                 merchandise: {
                   id: "variant-1",
-                  sku: "ATTACH-STD",
-                  selectedOptions: [],
                   image: null,
                   product: { id: "product-1", title: "Attachment" },
+                  selectedOptions: [],
+                  sku: "ATTACH-STD",
                 },
+                quantity: cart.quantity,
               },
             ]
           : [],
         pageInfo: { endCursor: null, hasNextPage: false },
+      },
+      storeAttribution: {
+        type: "single_line_text_field",
+        value: "default-store",
       },
       totalQuantity: cart.quantity,
     };
   };
   const native = storefrontFixture((request) =>
     Effect.sync((): Schema.Json => {
+      if (request.query.includes("cartMetafieldsSet(")) {
+        expect(request.variables.metafields).toMatchObject([
+          {
+            key: "commerce.store_key",
+            type: "single_line_text_field",
+            value: "default-store",
+          },
+        ]);
+        return {
+          cartMetafieldsSet: {
+            metafields: [
+              {
+                key: "store_key",
+                namespace: "commerce",
+                type: "single_line_text_field",
+                value: "default-store",
+              },
+            ],
+            userErrors: [],
+          },
+        };
+      }
       if (request.query.includes("cartCreate(")) {
         const input = Schema.decodeUnknownSync(
           Schema.Struct({ buyerIdentity: NativeBuyer })
@@ -142,15 +168,15 @@ const fixture = () => {
         connect: () => Effect.void,
         getCookies: () =>
           Effect.succeed({
+            delete: (name: string) => {
+              cookies.delete(name);
+            },
             get: (name: string) => {
               const value = cookies.get(name);
               return value ? { value } : undefined;
             },
             set: (name: string, value: string) => {
               cookies.set(name, value);
-            },
-            delete: (name: string) => {
-              cookies.delete(name);
             },
           }),
         getLocale: () => Effect.succeed("en-US"),

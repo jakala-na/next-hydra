@@ -3,15 +3,10 @@ import type { PaymentReference } from "@repo/payments";
 import { Schema } from "effect";
 
 import { CartId, CartMoney } from "./cart";
+import { OrderId, OrderNumber } from "./order-identity";
 import { ProviderFailureReason } from "./provider-failure";
 
-export const OrderId = Schema.NonEmptyString.pipe(Schema.brand("OrderId"));
-export type OrderId = typeof OrderId.Type;
-
-export const OrderNumber = Schema.NonEmptyString.pipe(
-  Schema.brand("OrderNumber")
-);
-export type OrderNumber = typeof OrderNumber.Type;
+export { OrderId, OrderNumber } from "./order-identity";
 
 export const OrderSnapshot = Schema.Struct({
   cartId: CartId,

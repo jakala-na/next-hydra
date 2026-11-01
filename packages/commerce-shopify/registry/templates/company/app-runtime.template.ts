@@ -22,6 +22,7 @@ import { companyMemberProvisioningLayer } from "@repo/commerce-provider/company/
 import { companyStorageLayer } from "@repo/commerce-provider/company/storage";
 import { ShopifyCustomerAccounts } from "@repo/commerce-provider/customer-account/accounts";
 import { authenticatedCurrentCartLayer } from "@repo/commerce-provider/customer-account/cart";
+import { orderQueriesLayer } from "@repo/commerce-provider/orders/queries";
 import { ShopifyStorefrontClient } from "@repo/commerce-provider/provider";
 import { DEFAULT_COMPANY_MEMBER_INVITATION_CONTAINER } from "@repo/commerce-provider/versioned-store";
 import { makeCompanyMemberInvitationLayer } from "@repo/company-registration/member-invitation-app";
@@ -71,6 +72,7 @@ export const CommerceApp = makeCommerceBaseApp({
   productDiscoveryLayer: companyProductDiscoveryLayer,
 });
 export const appLayer = Layer.mergeAll(
+  orderQueriesLayer,
   storefrontPermissionAdapterLayer,
   CommerceApp.layer,
   companyInvitations,

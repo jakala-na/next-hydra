@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./domain/order-history": "./domain/order-history.ts",
+    "./domain/order-identity": "./domain/order-identity.ts",
+    "./services/order-queries": "./services/order-queries.ts",
     "./domain/customer": "./domain/customer.ts",
     "./domain/customer-identity-link": "./domain/customer-identity-link.ts",
     "./provisioning/input-models": "./provisioning/input-models.ts",
@@ -96,7 +99,10 @@
     "./http/cart-api": "./http/cart-api.ts",
     "./http/product-api": "./http/product-api.ts",
     "./provisioning/pipeline": "./provisioning/pipeline.ts",
-    "./runtime/current-cart-cookie": "./runtime/current-cart-cookie.ts"
+    "./runtime/current-cart-cookie": "./runtime/current-cart-cookie.ts",
+    "./lib/orders/cursor": "./lib/orders/cursor.ts",
+    "./orders/pages": "./orders/pages.tsx",
+    "./orders/presentation": "./orders/presentation.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

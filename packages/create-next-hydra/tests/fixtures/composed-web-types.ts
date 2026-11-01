@@ -4,7 +4,8 @@ import ts from "typescript";
 export const composedWebTypeErrors = (
   root: string,
   rendered: ReadonlyMap<string, string>,
-  auth: string
+  auth: string,
+  commerce = "commercetools"
 ): readonly string[] => {
   const sources = new Map(
     [...rendered].map(([target, source]) => [`${root}${target}`, source])
@@ -27,8 +28,9 @@ export const composedWebTypeErrors = (
       "@repo/commerce-b2c/bindings": [runtime],
       "@repo/commerce-checkout/bindings": [runtime],
       "@repo/commerce-core/bindings": [runtime],
-      "@repo/commerce-provider": [`${root}packages/commerce-commercetools`],
-      "@repo/commerce-provider/*": [`${root}packages/commerce-commercetools/*`],
+      "@repo/commerce-shopify/customer-account/bindings": [runtime],
+      "@repo/commerce-provider": [`${root}packages/commerce-${commerce}`],
+      "@repo/commerce-provider/*": [`${root}packages/commerce-${commerce}/*`],
       "@repo/company-registration/member-invitation-runtime": [
         `${root}apps/web/lib/app-runtime.ts`,
       ],
@@ -72,6 +74,8 @@ export const composedWebTypeErrors = (
     "apps/web/lib/app-runtime.ts",
     "apps/web/lib/commerce-runtime.ts",
     "apps/web/app/[locale]/account/page.tsx",
+    "apps/web/app/[locale]/account/orders/page.tsx",
+    "apps/web/app/[locale]/account/orders/[id]/page.tsx",
     "apps/web/app/[locale]/checkout/page.tsx",
     "apps/web/app/api/commerce/[[...rest]]/route.ts",
     "apps/web/app/api/checkout/[[...rest]]/route.ts",

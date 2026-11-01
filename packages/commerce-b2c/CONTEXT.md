@@ -16,3 +16,5 @@
 - Customer Registration creates no company membership and requires no company approval.
 - The same Customer may use B2C purchasing and also belong to one or more companies.
 - Removing company membership does not retire a Customer enrolled for B2C purchasing.
+
+- Customer order history reads only personal purchases, excluding the same Customer’s company purchases. Store filtering is explicit and independent of presentation locale; recorded currencies remain unchanged. B2C owns these programs and account routes and uses Core’s `OrderQueries` capability.

@@ -36,6 +36,7 @@ export async function CompanyInvitationsPage({
       description={t("description")}
       accountLabel={account.companyLabel}
       navigation={[
+        { href: `/${locale}/account/orders`, label: t("navigation.orders") },
         {
           current: true,
           href: `/${locale}/account`,

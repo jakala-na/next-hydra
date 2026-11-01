@@ -39,6 +39,19 @@ const store = resolveStore(
 );
 const privateId = "gid://shopify/Cart/example?key=private-example";
 const money = { amount: "12.00", currencyCode: "USD" };
+const attributionResult = {
+  cartMetafieldsSet: {
+    metafields: [
+      {
+        key: "store_key",
+        namespace: "commerce",
+        type: "single_line_text_field",
+        value: store.storeKey,
+      },
+    ],
+    userErrors: [],
+  },
+};
 const cart = (quantity = 1) => ({
   buyerIdentity: { countryCode: "US", customer: null, purchasingCompany: null },
   checkoutUrl: "https://example.myshopify.com/checkouts/current",
@@ -51,13 +64,13 @@ const cart = (quantity = 1) => ({
             cost: { amountPerQuantity: money, totalAmount: money },
             id: "line-1",
             merchandise: {
+              id: "variant-1",
+              image: null,
+              product: { id: "product-1", title: "Example" },
               selectedOptions: [
                 { name: "Size", value: "M" },
                 { name: "Color", value: "Blue" },
               ],
-              id: "variant-1",
-              image: null,
-              product: { id: "product-1", title: "Example" },
               sku: "SKU",
             },
             quantity,
@@ -66,6 +79,7 @@ const cart = (quantity = 1) => ({
       : [],
     pageInfo: { endCursor: null, hasNextPage: false },
   },
+  storeAttribution: { type: "single_line_text_field", value: store.storeKey },
   totalQuantity: quantity,
 });
 
@@ -166,6 +180,9 @@ it.effect(
       const f = fixture((request) =>
         Effect.sync((): Schema.Json => {
           requests.push(request);
+          if (request.query.includes("cartMetafieldsSet(")) {
+            return attributionResult;
+          }
           if (request.query.includes("cartCreate(")) {
             return {
               cartCreate: { cart: cart(0), userErrors: [], warnings: [] },
@@ -189,9 +206,21 @@ it.effect(
         path: "/",
         sameSite: "lax",
       });
-      expect(requests[0]?.variables).toMatchObject({
-        input: { buyerIdentity: { countryCode: "US" } },
-      });
+      expect(
+        requests.slice(0, 2).map(({ variables }) => variables)
+      ).toMatchObject([
+        { input: { buyerIdentity: { countryCode: "US" } } },
+        {
+          metafields: [
+            {
+              key: "commerce.store_key",
+              ownerId: privateId,
+              type: "single_line_text_field",
+              value: store.storeKey,
+            },
+          ],
+        },
+      ]);
       expect(requests.at(-1)?.variables).toMatchObject({
         id: privateId,
         lines: [{ merchandiseId: "variant-1", quantity: 1 }],
@@ -294,6 +323,98 @@ for (const overrides of [
       })
   );
 }
+
+for (const storeAttribution of [
+  null,
+  { type: "single_line_text_field", value: "another-store" },
+]) {
+  it.effect(
+    `rejects native Cart attribution outside the selected Store: ${JSON.stringify(storeAttribution)}`,
+    () =>
+      Effect.gen(function* () {
+        const requests: ShopifyRequest[] = [];
+        const f = fixture((request) => {
+          requests.push(request);
+          return Effect.succeed({ cart: { ...cart(), storeAttribution } });
+        }, cookie());
+        const exit = yield* CurrentCart.addItem(item).pipe(
+          Effect.provide(f.layer),
+          Effect.exit
+        );
+        expect(exit._tag).toBe("Failure");
+        expect(requests).toHaveLength(1);
+        expect(requests[0]?.query).toContain("query Cart(");
+        expect(f.writes).toHaveLength(0);
+      })
+  );
+}
+
+it.effect(
+  "does not persist a created Cart whose Store attribution cannot be confirmed",
+  () =>
+    Effect.gen(function* () {
+      const f = fixture((request) =>
+        Effect.succeed<Schema.Json>(
+          request.query.includes("cartCreate(")
+            ? {
+                cartCreate: {
+                  cart: { ...cart(0), storeAttribution: null },
+                  userErrors: [],
+                  warnings: [],
+                },
+              }
+            : {
+                cartMetafieldsSet: {
+                  metafields: null,
+                  userErrors: [{ message: "Not available" }],
+                },
+              }
+        )
+      );
+      const outcome = yield* CurrentCart.addItem(item).pipe(
+        Effect.provide(f.layer),
+        Effect.result
+      );
+      expect(outcome).toMatchObject({
+        _tag: "Failure",
+        failure: { _tag: "CartWriteOutcomeUnknown" },
+      });
+      expect(f.writes).toHaveLength(0);
+    })
+);
+
+it.effect(
+  "does not retry or persist an uncertain Store attribution write",
+  () =>
+    Effect.gen(function* () {
+      let writes = 0;
+      const f = fixture((request) => {
+        if (request.query.includes("cartCreate(")) {
+          return Effect.succeed({
+            cartCreate: {
+              cart: { ...cart(0), storeAttribution: null },
+              userErrors: [],
+              warnings: [],
+            },
+          });
+        }
+        writes += 1;
+        return Effect.fail(
+          new ShopifyRequestFailure({ reason: "unavailable" })
+        );
+      });
+      const outcome = yield* CurrentCart.addItem(item).pipe(
+        Effect.provide(f.layer),
+        Effect.result
+      );
+      expect(outcome).toMatchObject({
+        _tag: "Failure",
+        failure: { _tag: "CartWriteOutcomeUnknown" },
+      });
+      expect(writes).toBe(1);
+      expect(f.writes).toHaveLength(0);
+    })
+);
 
 it.effect(
   "reads every cart page without exposing the private pagination credential",
@@ -443,6 +564,9 @@ it.effect(
       const f = fixture(
         (request) =>
           Effect.sync((): Schema.Json => {
+            if (request.query.includes("cartMetafieldsSet(")) {
+              return attributionResult;
+            }
             if (request.query.includes("cartCreate(")) {
               created = true;
               return {
@@ -648,6 +772,9 @@ it.effect(
       const f = fixture(
         (request) => {
           requests.push(request);
+          if (request.query.includes("cartMetafieldsSet(")) {
+            return Effect.succeed(attributionResult);
+          }
           if (request.query.includes("mutation cartCreate")) {
             return Effect.succeed({
               cartCreate: { cart: snapshot(0), userErrors: [], warnings: [] },

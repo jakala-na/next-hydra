@@ -21,7 +21,10 @@
     "./bindings": "./bindings.ts",
     "./customer-account/action-contract": "./customer-account/action-contract.ts",
     "./commerce-context/request": "./commerce-context/request.ts",
-    "./permissions": "./permissions.ts"
+    "./permissions": "./permissions.ts",
+    "./orders/pages": "./orders/pages.tsx",
+    "./orders/programs": "./orders/programs.ts",
+    "./orders/blended-pages": "./orders/blended-pages.tsx"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",

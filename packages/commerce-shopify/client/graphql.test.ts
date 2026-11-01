@@ -15,6 +15,7 @@ import {
   removeLinesMutation,
   updateBuyerMutation,
   updateLinesMutation,
+  setStoreAttributionMutation,
 } from "../cart/graphql";
 import {
   collectionProductsQuery,
@@ -31,6 +32,7 @@ const documents = {
   productQuery,
   productsQuery,
   removeLinesMutation,
+  setStoreAttributionMutation,
   updateBuyerMutation,
   updateLinesMutation,
   variantsQuery,

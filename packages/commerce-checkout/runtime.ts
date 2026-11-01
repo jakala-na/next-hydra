@@ -85,6 +85,10 @@ export interface CommerceApplication<
   AddressBookProvisionError = ProvisionError,
 > {
   readonly layer: Layer.Layer<CommerceStableServices, LayerError>;
+  readonly contextLayer: CommerceBaseApplication<
+    LayerError,
+    ProvisionError
+  >["contextLayer"];
   readonly requestLayer: (
     request: CommerceRequestInput
   ) => Layer.Layer<
@@ -141,6 +145,7 @@ export const makeCheckoutApp = <
   };
 
   return {
+    contextLayer: bindings.commerce.contextLayer,
     layer: Layer.mergeAll(
       bindings.commerce.layer,
       bindings.checkoutPoliciesLayer,

@@ -95,6 +95,10 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
           : [],
         pageInfo: { endCursor: null, hasNextPage: false },
       },
+      storeAttribution: {
+        type: "single_line_text_field",
+        value: "default-store",
+      },
       totalQuantity: value.quantity,
     };
   };
@@ -129,6 +133,30 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
       expect(headers.get("authorization")).toBeNull();
       const request = Schema.decodeSync(RawRequest)(rawBody);
       requests.push(request);
+      if (request.query.includes("cartMetafieldsSet(")) {
+        expect(request.variables.metafields).toMatchObject([
+          {
+            key: "commerce.store_key",
+            type: "single_line_text_field",
+            value: "default-store",
+          },
+        ]);
+        return Response.json({
+          data: {
+            cartMetafieldsSet: {
+              metafields: [
+                {
+                  key: "store_key",
+                  namespace: "commerce",
+                  type: "single_line_text_field",
+                  value: "default-store",
+                },
+              ],
+              userErrors: [],
+            },
+          },
+        });
+      }
       if (request.query.includes("cartCreate(")) {
         const { buyerIdentity } = Schema.decodeUnknownSync(NativeInput)(
           request.variables.input
@@ -264,7 +292,6 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
       })
   );
   const transport = makeShopifyHttpHandler({
-    identityStoreLayer: VersionedKeyValueStore.layerMemory,
     authUsersLayer: Layer.succeed(AuthUsers, {
       getById: (id) =>
         Effect.succeed({
@@ -316,6 +343,7 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
       SHOPIFY_STOREFRONT_ORIGIN: origin,
     },
     fetchApi,
+    identityStoreLayer: VersionedKeyValueStore.layerMemory,
     mode,
     storefrontEnvironment: {
       SHOPIFY_BUYER_IP_HEADER: "x-vercel-forwarded-for",

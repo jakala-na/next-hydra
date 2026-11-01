@@ -40,7 +40,8 @@
     "./http/api": "./http/api.ts",
     "./http/runtime": "./http/runtime.ts",
     "./provisioning/b2b-profile": "./provisioning/b2b-profile.ts",
-    "./company/member-management": "./company/member-management.ts"
+    "./company/member-management": "./company/member-management.ts",
+    "./orders/queries": "./orders/queries.ts"
   },
   "dependencies": {
     "@commercetools/platform-sdk": "^8.16.0",

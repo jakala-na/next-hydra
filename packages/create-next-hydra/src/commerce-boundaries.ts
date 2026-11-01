@@ -173,9 +173,13 @@ export const checkCommerceCoreDependencies = (
 const isDomainEntry = (path: string): boolean => {
   const entry = path.replace(/\.[cm]?[jt]sx?$/u, "").replace(/\/index$/u, "");
   return (
-    ["domain/", "services/", "lib/checkout/", "lib/current-cart/"].some(
-      (prefix) => entry.startsWith(prefix)
-    ) ||
+    [
+      "domain/",
+      "services/",
+      "lib/checkout/",
+      "lib/current-cart/",
+      "lib/orders/",
+    ].some((prefix) => entry.startsWith(prefix)) ||
     [
       "store",
       "product",

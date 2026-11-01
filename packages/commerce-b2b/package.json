@@ -30,7 +30,9 @@
     "./customer-account/company-invitations-page": "./customer-account/company-invitations-page.tsx",
     "./customer-account/company-profile-page": "./customer-account/company-profile-page.tsx",
     "./permissions": "./permissions.ts",
-    "./provisioning/pipeline": "./provisioning/pipeline.ts"
+    "./provisioning/pipeline": "./provisioning/pipeline.ts",
+    "./orders/pages": "./orders/pages.tsx",
+    "./orders/programs": "./orders/programs.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",

@@ -106,6 +106,26 @@ Core owns transport-neutral Cart and Product Discovery HTTP contracts and progra
 
 **Checkout Receipt**: An authorized observation that an Order exists, with its separately reported payment status. It does not require an application-owned Payment Reference. _Avoid_: Paid receipt, browser success callback
 
+**Order**: A recorded purchase with its own identity, recorded amounts and purchased item descriptions. A draft awaiting acceptance is not yet an Order. _Avoid_: Cart, Payment, checkout callback
+
+**Order History**: The Orders visible to a Customer buying on their own behalf or acting in a selected Business Unit, for an explicitly selected Store or across all Stores. Ownership and permission always constrain visibility; presentation locale does not select the Store, and amounts retain their recorded currencies. _Avoid_: Current Cart history, locale-derived history
+
+**Order Summary**: A compact observation of an Order's identity, creation date, purchasing context, current recorded total and independent status observations. _Avoid_: Cart projection, payment receipt
+
+**Order Detail**: An observation of an Order's purchased items, recorded addresses, financial amounts and fulfillment records. Catalog changes do not rewrite purchased descriptions. _Avoid_: Current Product Detail, Checkout State
+
+**Order Line Item**: A purchased item description and quantity recorded on an Order. It remains valid when its Product or Variant is custom, deleted or otherwise unavailable in the current catalog. _Avoid_: Current Product Variant, Cart Line Item
+
+**Order Amount**: An exact monetary observation in its recorded currency, with explicit tax treatment when applicable. Original total, current total, collected funds, refunds and outstanding balance have different meanings. _Avoid_: Current catalog price, converted Store amount
+
+**Order Payment Status**: The observed financial state of an Order, independently of cancellation, fulfillment and delivery. An accepted Order can still have an outstanding balance. _Avoid_: Order status, shipment status
+
+**Order Fulfillment Status**: The observed progress of preparing and fulfilling an Order's items. Fulfillment alone does not establish physical delivery. _Avoid_: Delivery status, payment status
+
+**Order Delivery Status**: The observed physical shipping and delivery progress of an Order or fulfillment. _Avoid_: Checkout Shipping Option, fulfillment status
+
+**Order Workflow State**: A merchant's labeled business state for an Order. Its meaning is independent of payment, fulfillment and delivery observations. _Avoid_: Universal order status, payment status
+
 **Checkout Use-Case Program**: An externally meaningful Checkout operation exposed by `CheckoutSession`, such as getting current Checkout State or saving Contact. _Avoid_: Mapper, decoder, implementation helper
 
 **Checkout State Builder**: The internal function that builds `CheckoutState` from already-resolved Checkout inputs. _Avoid_: Fetcher, Service, use-case program
@@ -134,7 +154,9 @@ Core owns transport-neutral Cart and Product Discovery HTTP contracts and progra
 
 **Contact Source**: The selected strategy for resolving Buyer Contact, such as manual entry or customer profile. _Avoid_: Guest, provider field name, field-level provenance
 
-**Store**: The commerce selling context in which a buyer browses, owns a Current Cart, and checks out. _Avoid_: Locale, sales channel
+**Store**: A named commerce selling context in which a buyer browses, owns a Current Cart, and begins a purchase. Its identity is separate from its eligible locales, currencies, destination countries and Company Pricing Groups. _Avoid_: Locale, sales channel, Company Pricing Group, merchant tenant
+
+**Store Attribution**: The recorded Store in which a Cart originated and to which its Order remains attributed. Changing a delivery address or applicable pricing does not reassign that origin. An Order created without a recorded Store has unknown attribution. _Avoid_: Final checkout region, currency-derived Store, Company Pricing Group
 
 **Store Key**: The stable domain identifier used to select a Store across request and commerce-provider boundaries. _Avoid_: Locale, provider Store payload
 

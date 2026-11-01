@@ -33,6 +33,7 @@ export const customerAccountFixture = (
     cartAccessToken: identity?.accessToken
       ? Effect.succeed(identity.accessToken)
       : Effect.die("A customer token is required"),
+    accountDestination: () => Effect.succeed(undefined),
     checkoutDestination: () => Effect.succeed(undefined),
     completeCartSynchronization: Effect.void,
     refreshProfile:

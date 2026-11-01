@@ -46,7 +46,8 @@
     "./provisioning/b2b-profile": "./provisioning/b2b-profile.ts",
     "./customer-account/sign-out": "./customer-account/sign-out.ts",
     "./customer-account/sign-out-action": "./customer-account/sign-out-action.ts",
-    "./customer-account/logout": "./customer-account/logout.ts"
+    "./customer-account/logout": "./customer-account/logout.ts",
+    "./orders/queries": "./orders/queries.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",

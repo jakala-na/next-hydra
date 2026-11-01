@@ -6,6 +6,7 @@ import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import type { CommerceBaseStableServices } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
+import { orderQueriesLayer } from "@repo/commerce-provider/orders/queries";
 import {
   addressBookLayer,
   cartsLayer,
@@ -63,6 +64,7 @@ const companyServices = {/*{{ slots.company }}*/}.pipe(
 /*{% endif %}*/
 
 export const appLayer = Layer.mergeAll(
+  orderQueriesLayer.pipe(Layer.provide(commercetoolsClientsLayer), Layer.orDie),
   CommerceApp.layer,
   Layer.orDie(customerProfilesLayer),
   /*{% if enabled.company %}*/

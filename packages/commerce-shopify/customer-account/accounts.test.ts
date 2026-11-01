@@ -175,8 +175,8 @@ const fixture = () => {
         )
       )
     );
-  const login = async () => {
-    const result = await handle("/account/login?return_to=/en-US/checkout");
+  const login = async (path = "/account/login?return_to=/en-US/checkout") => {
+    const result = await handle(path);
     const url = new URL(result.destination);
     nonce = url.searchParams.get("nonce") ?? "";
     return url;
@@ -270,6 +270,7 @@ const customerCartFixture = () => {
       ],
       pageInfo: { endCursor: null, hasNextPage: false },
     },
+    storeAttribution: { type: "single_line_text_field", value: store.storeKey },
     totalQuantity: quantity,
   });
   const client = storefrontFixture((request) =>
@@ -329,14 +330,6 @@ const customerCartFixture = () => {
     ...f,
     attachedToken: () => attachedToken,
     attempts: () => attempts,
-    detachBuyer: async () => {
-      await f.runtime.runPromise(
-        ShopifyCartSession.pipe(
-          Effect.flatMap((session) => session.detachBuyer()),
-          Effect.provide(services)
-        )
-      );
-    },
     changeQuantity: async () =>
       await f.runtime.runPromise(
         CurrentCart.setLineItemQuantity({
@@ -356,6 +349,14 @@ const customerCartFixture = () => {
           )
         )
       ),
+    detachBuyer: async () => {
+      await f.runtime.runPromise(
+        ShopifyCartSession.pipe(
+          Effect.flatMap((session) => session.detachBuyer()),
+          Effect.provide(services)
+        )
+      );
+    },
     lineWrites: () => lineWrites,
     readCart: async () =>
       await f.runtime.runPromise(
@@ -377,6 +378,106 @@ const customerCartFixture = () => {
       ),
   };
 };
+
+describe("Customer account authentication", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("opens order history without attaching a cart and retains the checkout attachment requirement", async () => {
+    const f = fixture();
+    try {
+      const history = "/en-US/account/orders?store=default-store&after=page-2";
+      const destination = await f.runtime.runPromise(
+        ShopifyCustomerAccounts.pipe(
+          Effect.flatMap((accounts) => accounts.accountDestination(history))
+        )
+      );
+      expect(destination).toBeDefined();
+      const login = await f.login(destination);
+      const callback = await f.authorize(login.searchParams.get("state") ?? "");
+      expect(callback).toEqual({
+        destination: history,
+        synchronizeCart: false,
+      });
+      const identity = await f.read();
+      expect(identity?.cartSynchronizationPending).toBeTruthy();
+      await expect(
+        f.runtime.runPromise(
+          ShopifyCustomerAccounts.pipe(
+            Effect.flatMap((accounts) => accounts.accountDestination(history))
+          )
+        )
+      ).resolves.toBeUndefined();
+      await expect(
+        f.runtime.runPromise(
+          ShopifyCustomerAccounts.pipe(
+            Effect.flatMap((accounts) =>
+              accounts.checkoutDestination("/en-US/checkout")
+            )
+          )
+        )
+      ).resolves.toContain("/account/refresh?");
+    } finally {
+      await f.runtime.dispose();
+    }
+  });
+
+  it("refreshes an account session without requiring cart or discovery services", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const f = fixture();
+    try {
+      const login = await f.login(
+        "/account/login?purpose=account&return_to=/en-US/account/orders"
+      );
+      await f.authorize(login.searchParams.get("state") ?? "");
+      vi.setSystemTime(Date.now() + 301_000);
+      const destination = await f.runtime.runPromise(
+        ShopifyCustomerAccounts.pipe(
+          Effect.flatMap((accounts) =>
+            accounts.accountDestination("/en-US/account/orders")
+          )
+        )
+      );
+      expect(destination).toContain("/account/refresh?");
+      expect(destination).toContain("purpose=account");
+      if (!destination) {
+        throw new Error("Account refresh destination is required");
+      }
+      const callback = await f.handle(destination);
+      expect(callback).toEqual({
+        destination: "/en-US/account/orders",
+        synchronizeCart: false,
+      });
+      const identity = await f.read();
+      expect(identity?.accessToken).toBeDefined();
+      expect(identity?.cartSynchronizationPending).toBeTruthy();
+    } finally {
+      await f.runtime.dispose();
+    }
+  });
+
+  it("preserves the account purpose through mismatched native identity recovery", async () => {
+    const f = fixture();
+    try {
+      const history = "/en-US/account/orders/order-1";
+      const login = await f.login(
+        `/account/login?purpose=account&return_to=${encodeURIComponent(history)}`
+      );
+      f.setCustomerEmail("other@example.com");
+      await f.authorize(login.searchParams.get("state") ?? "");
+      const reset = await f.handle("/account/logout/complete");
+      expect(reset.destination).toContain("purpose=account");
+      const retry = await f.login(reset.destination);
+      f.setCustomerEmail("buyer@example.com");
+      await expect(
+        f.authorize(retry.searchParams.get("state") ?? "")
+      ).resolves.toEqual({ destination: history, synchronizeCart: false });
+      const identity = await f.read();
+      expect(identity?.cartSynchronizationPending).toBeTruthy();
+    } finally {
+      await f.runtime.dispose();
+    }
+  });
+});
 
 describe("Customer cart connection recovery", () => {
   it("detaches the authenticated cart before discarding its browser credential", async () => {

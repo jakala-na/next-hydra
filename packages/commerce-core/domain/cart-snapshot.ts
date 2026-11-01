@@ -95,6 +95,7 @@ export const CartSnapshot = Schema.Struct({
   id: CartId,
   lineItems: Schema.Array(CartLineItem),
   status: CartStatus,
+  /** Recorded Store of origin; independent of destination and company pricing. */
   storeKey: StoreKey,
   totalLineItemQuantity: CartQuantity,
   totalPrice: CartMoney,

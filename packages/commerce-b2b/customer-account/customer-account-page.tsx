@@ -102,8 +102,8 @@ export const CustomerAccountPage = async ({
           label: t("navigation.accountManagement"),
         },
         {
+          href: `/${locale}/account/orders`,
           label: t("navigation.orders"),
-          statusLabel: t("navigation.comingSoon"),
         },
         {
           href: `/${locale}/account/company`,

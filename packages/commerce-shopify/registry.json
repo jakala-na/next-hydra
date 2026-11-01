@@ -635,6 +635,21 @@
           "type": "registry:file"
         },
         {
+          "path": "orders/native.ts",
+          "target": "~/packages/commerce-shopify/orders/native.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/queries.test.ts",
+          "target": "~/packages/commerce-shopify/orders/queries.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/queries.ts",
+          "target": "~/packages/commerce-shopify/orders/queries.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "package.json",
           "target": "~/packages/commerce-shopify/package.json",
           "type": "registry:file"
@@ -730,8 +745,23 @@
           "type": "registry:file"
         },
         {
+          "path": "provisioning/store-attribution.test.ts",
+          "target": "~/packages/commerce-shopify/provisioning/store-attribution.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/store-attribution.ts",
+          "target": "~/packages/commerce-shopify/provisioning/store-attribution.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "README.md",
           "target": "~/packages/commerce-shopify/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "store-attribution.ts",
+          "target": "~/packages/commerce-shopify/store-attribution.ts",
           "type": "registry:file"
         },
         {
@@ -1307,6 +1337,16 @@
               "source": "packages/commerce-shopify/registry/templates/customer-account/account-page.template.tsx",
               "target": "apps/web/app/[locale]/account/page.tsx",
               "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/orders-listing.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/orders-detail.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/[id]/page.tsx",
+              "slots": {}
             }
           ]
         },
@@ -1392,7 +1432,7 @@
       "name": "commerce-shopify-b2b-web",
       "type": "registry:item",
       "title": "Shopify company storefront wiring",
-      "registryDependencies": [],
+      "registryDependencies": ["commerce-b2b-orders-web"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/shopify/b2b/web",

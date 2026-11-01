@@ -87,7 +87,7 @@ export const makeCatalogRegistry = (options: {
             key: "commerce-attributes",
           },
         ],
-        "catalog-locales-v1"
+        "catalog-locales-and-store-attribution-v2"
       ),
       store,
     });

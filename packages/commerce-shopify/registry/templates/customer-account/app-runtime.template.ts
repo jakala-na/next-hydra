@@ -12,6 +12,7 @@ import { customerAddressBookLayer } from "@repo/commerce-provider/customer-accou
 import { authenticatedCurrentCartLayer } from "@repo/commerce-provider/customer-account/cart";
 import { b2cPurchasingContextLayer } from "@repo/commerce-provider/customer-account/commerce-context";
 import { customerProfilesLayer } from "@repo/commerce-provider/customer-account/profiles";
+import { orderQueriesLayer } from "@repo/commerce-provider/orders/queries";
 import {
   ShopifyStorefrontClient,
   productDiscoveryLayer,
@@ -50,6 +51,7 @@ export const CommerceApp = {
     Effect.provide(addressBook(request)),
 };
 export const appLayer = Layer.mergeAll(
+  orderQueriesLayer,
   CommerceApp.layer,
   customerProfilesLayer.pipe(Layer.provide(customerAccounts)),
   authSessionAdapterLayer,

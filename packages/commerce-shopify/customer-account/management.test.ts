@@ -201,6 +201,7 @@ const fixture = (anonymous = false) => {
         return cached;
       }),
       handle: () => Effect.die("Authentication is exercised by session tests"),
+      accountDestination: () => Effect.succeed(undefined),
       checkoutDestination: () => Effect.succeed(undefined),
     })
   );

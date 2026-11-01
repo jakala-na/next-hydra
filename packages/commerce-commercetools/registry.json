@@ -787,6 +787,16 @@
           "type": "registry:file"
         },
         {
+          "path": "orders/queries.test.ts",
+          "target": "~/packages/commerce-commercetools/orders/queries.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/queries.ts",
+          "target": "~/packages/commerce-commercetools/orders/queries.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "package.json",
           "target": "~/packages/commerce-commercetools/package.json",
           "type": "registry:file"
@@ -1443,7 +1453,8 @@
         "commerce-e2e",
         "commerce-commercetools-api-backend",
         "commerce-commercetools-complete-web",
-        "commerce-checkout-company"
+        "commerce-checkout-company",
+        "commerce-blended-orders-web"
       ],
       "meta": {
         "nextHydra": {
@@ -1719,7 +1730,7 @@
       "name": "commerce-commercetools-b2c-custom-web",
       "type": "registry:item",
       "title": "Commercetools B2C custom checkout wiring",
-      "registryDependencies": [],
+      "registryDependencies": ["commerce-b2c-orders-web"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/commercetools/b2c/custom-web",
@@ -1852,7 +1863,10 @@
       "name": "commerce-commercetools-b2b-custom-web",
       "type": "registry:item",
       "title": "Commercetools B2B custom checkout wiring",
-      "registryDependencies": ["commerce-checkout-company"],
+      "registryDependencies": [
+        "commerce-checkout-company",
+        "commerce-b2b-orders-web"
+      ],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/commercetools/b2b/custom-web",
@@ -2021,7 +2035,7 @@
       "name": "commerce-commercetools-hosted-checkout",
       "type": "registry:item",
       "title": "Commercetools hosted Checkout for B2C",
-      "registryDependencies": [],
+      "registryDependencies": ["commerce-b2c-orders-web"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/commercetools/hosted-checkout",

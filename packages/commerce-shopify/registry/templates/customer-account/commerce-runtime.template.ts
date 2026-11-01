@@ -18,6 +18,15 @@ export const CommerceActions = Actions.provide(({ locale }) =>
   )
 );
 export const NextCommerce = {
+  provideContext:
+    (locale: Locale, options?: NextCommerceRequestOptions) =>
+    <A, E, R>(program: Effect.Effect<A, E, R>) =>
+      Effect.gen(function* () {
+        const request = yield* nextCommerceRequest(locale, options);
+        return yield* program.pipe(
+          Effect.provide(CommerceApp.contextLayer(request.context))
+        );
+      }),
   provideAddressBook: CommerceApp.provideAddressBook,
   provide:
     (locale: Locale, options?: NextCommerceRequestOptions) =>
