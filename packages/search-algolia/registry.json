@@ -489,13 +489,26 @@
     },
     {
       "name": "search-algolia-shopify",
-      "title": "Shopify public market search indexing",
+      "title": "Shopify model-driven product search indexing",
       "type": "registry:item",
       "registryDependencies": [],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/search/algolia-shopify",
-          "kind": "recipe"
+          "kind": "recipe",
+          "conditionalDependencies": [
+            {
+              "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2b"],
+              "items": ["search-algolia-shopify-b2b"],
+              "providers": ["commerce"]
+            },
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/shopify-b2b"],
+              "legacy": true,
+              "items": ["search-algolia-shopify-b2b"]
+            }
+          ]
         },
         "composition": {
           "slotBindings": [
@@ -509,27 +522,78 @@
               "target": "packages/search-algolia/composition.ts",
               "slot": "productProvider",
               "module": "./connector/shopify/product-provider",
-              "export": "withShopifyProductAvailability"
+              "export": "withShopifyProductCards"
             },
             {
               "target": "apps/cli/src/commerce-search.ts",
               "slot": "integration",
               "module": "@repo/search-provider/cli/shopify",
               "export": "createShopifyCommerceSearch"
+            },
+            {
+              "target": "packages/search/product-discovery.ts",
+              "slot": "attributes",
+              "module": "./product-attribute-discovery",
+              "export": "productAttributeFacets"
             }
           ]
         }
       },
-      "docs": "Install and connect the Algolia Shopify app, publish products to Online Store and Headless, and enable Markets indexing for the requested selling contexts. Provide Shopify Admin credentials to resolve the shop currency; optionally pin ALGOLIA_SHOPIFY_SOURCE_ID. Run search provision to create owned Store/locale product indices, transformations, replicas and subscriptions using that installed source. Search uses public market prices for B2C and B2B; company price search remains deferred. See packages/search-algolia/connector/shopify/README.md.",
+      "docs": "Install and connect the Algolia Shopify app, publish products to Online Store and Headless, and enable Markets indexing for the requested selling contexts. Provide Shopify Admin credentials to resolve the shop currency; optionally pin ALGOLIA_SHOPIFY_SOURCE_ID. Run search provision to create owned Store/locale product indices, transformations, replicas and subscriptions using that installed source. Search maps every Product Model attribute from commerce metafields. B2C uses public market prices; B2B creates pricing-group records from explicit Company Purchasing Policy bindings, with ordinary shared price-sort replicas. Enable and re-sync B2B indexing in the Algolia Shopify app first; provisioning requires company/Market read access. B2B uses daily full replacement, with immediate refresh on re-provisioning. See packages/search-algolia/connector/shopify/README.md. For B2B search, the storefront runtime Admin app also requires read_markets. The provider checks configured pricing Markets and their native company-location conditions lazily for the selected buyer, retaining only that membership match; CompanyLocation.catalogs excludes Market Catalogs.",
       "files": [
+        {
+          "path": ".env.shopify.example",
+          "target": "~/packages/search-algolia/.env.shopify.example",
+          "type": "registry:file"
+        },
         {
           "path": "cli/shopify.ts",
           "target": "~/packages/search-algolia/cli/shopify.ts",
           "type": "registry:file"
         },
         {
+          "path": "connector/shopify/README.md",
+          "target": "~/packages/search-algolia/connector/shopify/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/attributes.test.ts",
+          "target": "~/packages/search-algolia/connector/shopify/attributes.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/attributes.ts",
+          "target": "~/packages/search-algolia/connector/shopify/attributes.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/company-search.test.ts",
+          "target": "~/packages/search-algolia/connector/shopify/company-search.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/pricing-groups.test.ts",
+          "target": "~/packages/search-algolia/connector/shopify/pricing-groups.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/pricing.ts",
+          "target": "~/packages/search-algolia/connector/shopify/pricing.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "connector/shopify/product-provider.ts",
           "target": "~/packages/search-algolia/connector/shopify/product-provider.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/provision.test.ts",
+          "target": "~/packages/search-algolia/connector/shopify/provision.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/search.test.ts",
+          "target": "~/packages/search-algolia/connector/shopify/search.test.ts",
           "type": "registry:file"
         },
         {
@@ -541,28 +605,30 @@
           "path": "connector/shopify/transformation-source.ts",
           "target": "~/packages/search-algolia/connector/shopify/transformation-source.ts",
           "type": "registry:file"
-        },
-        {
-          "path": "connector/shopify/README.md",
-          "target": "~/packages/search-algolia/connector/shopify/README.md",
-          "type": "registry:file"
-        },
-        {
-          "path": ".env.shopify.example",
-          "target": "~/packages/search-algolia/.env.shopify.example",
-          "type": "registry:file"
-        },
-        {
-          "path": "connector/shopify/search.test.ts",
-          "target": "~/packages/search-algolia/connector/shopify/search.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "connector/shopify/provision.test.ts",
-          "target": "~/packages/search-algolia/connector/shopify/provision.test.ts",
-          "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "search-algolia-shopify-b2b",
+      "title": "Shopify company search pricing",
+      "type": "registry:item",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/search/algolia-shopify-b2b",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/cli/src/commerce-search.ts",
+              "slot": "source",
+              "module": "@repo/commerce-provider/cli",
+              "export": "withCompanySearchIndexing"
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }

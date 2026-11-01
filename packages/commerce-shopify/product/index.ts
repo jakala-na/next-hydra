@@ -1,4 +1,5 @@
 import type { ProductCard } from "@repo/commerce-core/product/model";
+import type { ProductSearchAudience } from "@repo/commerce-core/product/product-discovery";
 import {
   ProductDiscovery,
   ProductDiscoveryFailure,
@@ -66,6 +67,10 @@ const VariantsResponse = Schema.Struct({
 export interface ShopifyProductBuyer {
   readonly customerAccessToken: string;
   readonly companyLocationId: string;
+  readonly searchAudience: Effect.Effect<
+    ProductSearchAudience,
+    ProductDiscoveryFailure
+  >;
 }
 export const productDiscoveryLayerWith = <R>(
   buyerSource: Effect.Effect<ShopifyProductBuyer | undefined, never, R>
@@ -79,7 +84,14 @@ export const productDiscoveryLayerWith = <R>(
       const execute = <A>(
         request: Effect.Effect<A, ShopifyRequestFailure, CommerceContext>
       ) => request.pipe(Effect.provideService(CommerceContext, context));
-      const buyer = yield* buyerSource;
+      const identity = yield* buyerSource;
+      const buyer =
+        identity === undefined
+          ? undefined
+          : {
+              companyLocationId: identity.companyLocationId,
+              customerAccessToken: identity.customerAccessToken,
+            };
       if (
         principal._tag === "CustomerCommercePrincipal" &&
         buyer?.companyLocationId !== principal.businessUnitId
@@ -129,9 +141,9 @@ export const productDiscoveryLayerWith = <R>(
                     await sdk.graphql(variantsQuery, {
                       signal,
                       variables: {
-                        buyer,
                         after,
                         attributeIdentifiers,
+                        buyer,
                         id: product.id,
                       },
                     })
@@ -163,8 +175,8 @@ export const productDiscoveryLayerWith = <R>(
             let after: string | null = null;
             do {
               const variables = {
-                buyer,
                 after,
+                buyer,
                 first: Math.min(input.limit + 1, 250),
               };
               const { categoryId } = input;
@@ -219,9 +231,8 @@ export const productDiscoveryLayerWith = <R>(
             } while (cards.length < input.limit);
             return cards.slice(0, input.limit);
           }).pipe(Effect.mapError(failure("listCards"))),
-        // External search currently indexes public market prices for both buying modes.
-        // Product detail, Cart and Checkout still use the verified native buyer context.
-        searchAudience: () => Effect.succeed({ priceAudienceIds: [] }),
+        searchAudience: () =>
+          identity?.searchAudience ?? Effect.succeed({ priceAudienceIds: [] }),
       });
     })
   );

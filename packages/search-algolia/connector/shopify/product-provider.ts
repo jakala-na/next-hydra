@@ -1,4 +1,5 @@
 import type { SearchProvider } from "@repo/search/contract";
+import { productAttributeFacets } from "@repo/search/product-attribute-discovery";
 import {
   decodeProductSearchHit,
   isProductIndexAlias,
@@ -10,6 +11,7 @@ import { Schema } from "effect";
 import { createAlgoliaAnalyticsTags } from "../../analytics-tags";
 import { createAlgoliaSearchIndices } from "../../index-graph";
 import type { AlgoliaIndexStrategy } from "../../provider";
+import { minorUnits, selectedPricingGroup } from "./pricing";
 
 export const shopifyProductIndexScope = "store-locale" as const;
 const availabilityIndex = "shopify-product-availability";
@@ -19,7 +21,7 @@ const decodeProductHits = Schema.decodeUnknownSync(
 );
 
 /** Variant hits keep their filtering semantics; the displayed Card describes the whole Product. */
-export const withShopifyProductAvailability = (
+export const withShopifyProductCards = (
   provider: SearchProvider
 ): SearchProvider => ({
   search: async (batch, audience, signal) => {
@@ -32,6 +34,104 @@ export const withShopifyProductAvailability = (
       ) {
         productResults.set(index, decodeProductHits(result.hits));
       }
+    }
+    const company =
+      productResults.size > 0 ? selectedPricingGroup(audience) : undefined;
+    if (company !== undefined && productResults.size > 0) {
+      const hits = [...productResults.values()].flat();
+      const ids = [...new Set(hits.map((hit) => hit.productCard.id))];
+      const chunks = Array.from(
+        { length: Math.ceil(ids.length / 50) },
+        (_, index) => ids.slice(index * 50, (index + 1) * 50)
+      );
+      const summaryBatches = await Promise.all(
+        chunks.map(async (chunk) => {
+          const details = await provider.search(
+            chunk.map((id) => ({
+              indexName: availabilityIndex,
+              params: {
+                analytics: false,
+                clickAnalytics: false,
+                distinct: false,
+                facetFilters: [`productId:${id}`],
+                facetingAfterDistinct: false,
+                facets: ["availability", "price", "priceCurrency"],
+                hitsPerPage: 0,
+                query: "",
+              },
+            })),
+            audience,
+            signal
+          );
+          return details.results.map((result, index) => {
+            const id = chunk[index];
+            const stats = Schema.decodeUnknownSync(
+              Schema.Struct({
+                facets_stats: Schema.Struct({
+                  price: Schema.Struct({ min: Schema.Finite }),
+                }),
+              })
+            )(result);
+            if (!id || result.exhaustiveFacetsCount === false) {
+              throw new Error("Incomplete Shopify company Product summary");
+            }
+            const currencies = Object.keys(
+              ("facets" in result ? result.facets?.priceCurrency : undefined) ??
+                {}
+            );
+            if (
+              currencies.length !== 1 ||
+              currencies[0] !== audience.product?.currency
+            ) {
+              throw new Error(
+                "Shopify company Product prices have inconsistent currencies; re-sync B2B pricing"
+              );
+            }
+            return [
+              id,
+              {
+                available:
+                  (("facets" in result
+                    ? result.facets?.availability?.["in-stock"]
+                    : undefined) ?? 0) > 0,
+                price: stats.facets_stats.price.min,
+              },
+            ] as const;
+          });
+        })
+      );
+      const summaries = new Map(summaryBatches.flat());
+      return {
+        ...response,
+        results: response.results.map((result, index) => {
+          const items = productResults.get(index);
+          return items === undefined
+            ? result
+            : {
+                ...result,
+                hits: items.map((hit) => {
+                  const summary = summaries.get(hit.productCard.id);
+                  if (!summary || !audience.product) {
+                    throw new Error("Missing Shopify company Product summary");
+                  }
+                  return {
+                    ...hit,
+                    productCard: {
+                      ...hit.productCard,
+                      availableForSale: summary.available,
+                      startingPrice: {
+                        centAmount: minorUnits(
+                          summary.price,
+                          audience.product.currency
+                        ),
+                        currencyCode: audience.product.currency,
+                      },
+                    },
+                  };
+                }),
+              };
+        }),
+      };
     }
     const productIds = [
       ...new Set(
@@ -114,7 +214,7 @@ export const withShopifyProductAvailability = (
   },
 });
 
-/** Public market search is shared by consumers and company buyers in this first slice. */
+/** All company selectors arrive from the verified Commerce Context, never browser parameters. */
 export const shopifyProductStrategiesFromEnvironment = (
   prefix: string | undefined
 ) => {
@@ -124,21 +224,43 @@ export const shopifyProductStrategiesFromEnvironment = (
   ): AlgoliaIndexStrategy => ({
     analyticsTags: createAlgoliaAnalyticsTags(prefix),
     attributesToRetrieve: PRODUCT_HIT_ATTRIBUTES,
-    audienceFilter: () => 'priceAudienceIds:"public"',
-    normalizeHit: (record) => decodeProductSearchHit(record),
+    audienceFilter: (audience) =>
+      `priceAudienceIds:${JSON.stringify(selectedPricingGroup(audience) ?? "public")}`,
+    normalizeHit: (record, audience) => {
+      const hit = decodeProductSearchHit(record);
+      if (
+        hit.productCard.startingPrice?.currencyCode !==
+        audience.product?.currency
+      ) {
+        throw new Error(
+          "Shopify search price currency does not match the Store; re-sync pricing"
+        );
+      }
+      return hit;
+    },
     physicalIndex,
     productFacetFields: () => ({
       availability: "availability",
       category: "category",
       price: "price",
+      ...Object.fromEntries(
+        productAttributeFacets().map(({ attribute, id }) => [
+          id,
+          `attributeFacets.${attribute.key}`,
+        ])
+      ),
     }),
   });
+  const availability = strategy(indices.products);
   return {
     [availabilityIndex]: {
-      ...strategy(indices.products),
+      ...availability,
       analyticsTags: undefined,
-      productFacetFields: () => ({
-        availability: "availability",
+      productFacetFields: (
+        audience: Parameters<typeof selectedPricingGroup>[0]
+      ) => ({
+        ...availability.productFacetFields?.(audience),
+        priceCurrency: "priceCurrency",
         productId: "productCard.id",
       }),
     },

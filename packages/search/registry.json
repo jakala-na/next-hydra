@@ -276,6 +276,13 @@
               "export": "ProductResultCard",
               "as": "products"
             }
+          ],
+          "templates": [
+            {
+              "source": "packages/search/registry/templates/product-discovery.template.ts",
+              "target": "packages/search/product-discovery.ts",
+              "slots": { "attributes": "factory" }
+            }
           ]
         }
       },
@@ -338,11 +345,6 @@
         {
           "path": "product-card.tsx",
           "target": "~/packages/search/product-card.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "product-discovery.ts",
-          "target": "~/packages/search/product-discovery.ts",
           "type": "registry:file"
         },
         {
@@ -423,6 +425,11 @@
         {
           "path": "product-collection.ts",
           "target": "~/packages/search/product-collection.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product-attribute-discovery.ts",
+          "target": "~/packages/search/product-attribute-discovery.ts",
           "type": "registry:file"
         }
       ]

@@ -14,13 +14,13 @@ import { createAlgoliaSearchProvider } from "../../provider";
 import type { AlgoliaSearchProviderOptions } from "../../provider";
 import {
   shopifyProductStrategiesFromEnvironment,
-  withShopifyProductAvailability,
+  withShopifyProductCards,
 } from "./product-provider";
 import { projectShopifyRecord } from "./transform";
 import { shopifyTransformationSource } from "./transformation-source";
 
 const record = {
-  _bp: { c_1: { p: 5, cu: "USD" } },
+  _bp: { c_1: { cu: "USD", p: 5 } },
   body_html_safe: "A durable daypack",
   clids: [1],
   collections: ["outdoor-packs"],
@@ -62,10 +62,10 @@ describe("Shopify public catalog search", () => {
       .fn<AlgoliaSearchProviderOptions["client"]["search"]>()
       .mockResolvedValue({
         results: [
-          { hits: [document], facets: { category: { "outdoor-packs": 1 } } },
+          { facets: { category: { "outdoor-packs": 1 } }, hits: [document] },
         ],
       });
-    const provider = withShopifyProductAvailability(
+    const provider = withShopifyProductCards(
       createAlgoliaSearchProvider({
         additionalStrategies: shopifyProductStrategiesFromEnvironment("demo"),
         client: { search },
@@ -78,26 +78,26 @@ describe("Shopify public catalog search", () => {
       [
         {
           indexName: "products",
-          params: { query: "daypack", facets: ["category"] },
+          params: { facets: ["category"], query: "daypack" },
         },
       ],
       {
         locale: "en-US",
         product: {
           currency: "USD",
-          priceAudienceIds: ["company-pricing-is-deferred"],
+          priceAudienceIds: [],
           storeKey: "default-store",
         },
       }
     );
     expect(result.results[0]).toMatchObject({ hits: [hit] });
-    expect(search).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledOnce();
     expect(search).toHaveBeenCalledWith({
       requests: [
         expect.objectContaining({
-          indexName: "demo--products--default-store--en-US",
-          filters: 'priceAudienceIds:"public"',
           facets: ["category"],
+          filters: 'priceAudienceIds:"public"',
+          indexName: "demo--products--default-store--en-US",
         }),
       ],
     });
@@ -111,12 +111,12 @@ describe("Shopify public catalog search", () => {
         createCanonicalContentSearchProjection("content"),
         [
           {
-            storeKey: "global",
             currency: "USD",
-            locale: "en-US",
             isDefault: true,
+            locale: "en-US",
+            storeKey: "global",
           },
-          { storeKey: "global", currency: "EUR", locale: "fr-FR" },
+          { currency: "EUR", locale: "fr-FR", storeKey: "global" },
         ],
         "store-locale"
       )
@@ -134,8 +134,8 @@ describe("Shopify public catalog search", () => {
     );
     expect(localized.productCard).toMatchObject({
       slug: "sac-a-dos",
-      title: "Sac à dos",
       startingPrice: { centAmount: 4550, currencyCode: "EUR" },
+      title: "Sac à dos",
     });
     expect(localized.objectID).toBe(record.objectID);
     expect(() =>
@@ -151,8 +151,8 @@ describe("Shopify public catalog search", () => {
     const expensiveVariant = projectShopifyRecord(
       {
         ...record,
-        price: 150,
         inventory_available: false,
+        price: 150,
         variants_min_price: 50,
       },
       context
@@ -167,7 +167,7 @@ describe("Shopify public catalog search", () => {
       cheapVariant.productCard.startingPrice
     );
     const unavailableProduct = projectShopifyRecord(
-      { ...record, id: 789, objectID: "790", inventory_available: false },
+      { ...record, id: 789, inventory_available: false, objectID: "790" },
       context
     );
     const search = vi
@@ -178,12 +178,12 @@ describe("Shopify public catalog search", () => {
       .mockResolvedValueOnce({
         results: [
           {
-            hits: [],
             facets: { "productCard.id": { [cheapVariant.productCard.id]: 1 } },
+            hits: [],
           },
         ],
       });
-    const provider = withShopifyProductAvailability(
+    const provider = withShopifyProductCards(
       createAlgoliaSearchProvider({
         additionalStrategies: shopifyProductStrategiesFromEnvironment("demo"),
         client: { search },
@@ -196,9 +196,9 @@ describe("Shopify public catalog search", () => {
         {
           indexName: "products@price-desc",
           params: {
-            query: "daypack",
             facetFilters: ["availability:out-of-stock"],
             numericFilters: ["price>=100"],
+            query: "daypack",
           },
         },
       ],
@@ -212,7 +212,6 @@ describe("Shopify public catalog search", () => {
       }
     );
     expect(response.results[0]).toMatchObject({
-      nbHits: 2,
       hits: [
         {
           productCard: {
@@ -222,16 +221,15 @@ describe("Shopify public catalog search", () => {
         },
         { productCard: { availableForSale: false } },
       ],
+      nbHits: 2,
     });
     expect(search).toHaveBeenCalledTimes(2);
     expect(search).toHaveBeenNthCalledWith(2, {
       requests: [
         expect.objectContaining({
-          indexName: "demo--products--default-store--en-US",
           analytics: false,
           clickAnalytics: false,
           distinct: false,
-          facets: ["productCard.id"],
           facetFilters: [
             "availability:in-stock",
             [
@@ -239,8 +237,10 @@ describe("Shopify public catalog search", () => {
               "productCard.id:gid://shopify/Product/789",
             ],
           ],
+          facets: ["productCard.id"],
           filters: 'priceAudienceIds:"public"',
           hitsPerPage: 0,
+          indexName: "demo--products--default-store--en-US",
           query: "",
         }),
       ],
@@ -252,22 +252,22 @@ describe("Shopify public catalog search", () => {
       {
         ...record,
         id: undefined,
+        market_pricing_eur: {
+          variants_max_price: 72.5,
+          variants_min_price: 45.5,
+        },
         objectID: "123",
+        price: undefined,
         variants: [
           { inventory_available: false },
           { inventory_available: true },
         ],
-        price: undefined,
-        market_pricing_eur: {
-          variants_min_price: 45.5,
-          variants_max_price: 72.5,
-        },
       },
       { currency: "EUR", locale: "fr-FR", shopCurrency: "USD" }
     );
     expect(product.productCard).toMatchObject({
-      id: "gid://shopify/Product/123",
       availableForSale: true,
+      id: "gid://shopify/Product/123",
       startingPrice: { centAmount: 4550, currencyCode: "EUR" },
     });
     expect(() =>
@@ -286,7 +286,7 @@ describe("Shopify public catalog search", () => {
     const search = vi
       .fn<AlgoliaSearchProviderOptions["client"]["search"]>()
       .mockResolvedValue({ results: [{ hits: [] }] });
-    const provider = withShopifyProductAvailability(
+    const provider = withShopifyProductCards(
       createAlgoliaSearchProvider({
         additionalStrategies:
           shopifyProductStrategiesFromEnvironment(undefined),
@@ -299,6 +299,6 @@ describe("Shopify public catalog search", () => {
       [{ indexName: "content", params: { query: "company" } }],
       { locale: "en-US" }
     );
-    expect(search).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledOnce();
   });
 });

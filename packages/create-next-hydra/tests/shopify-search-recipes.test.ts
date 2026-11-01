@@ -12,118 +12,137 @@ import { liveWorkspace } from "./fixtures/live-workspace.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
-for (const cms of ["contentstack", "drupal"]) {
-  for (const flavor of ["b2c", "b2b"]) {
-    it.effect(
-      `composes Shopify ${flavor} product indexing with ${cms} content search`,
-      () =>
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const registry = yield* Effect.promise(
-            async () =>
-              await loadRegistry({ cwd: root, registryFile: "registry.json" })
-          );
-          const selected = yield* selectRegistryItems(registry, {
-            providers: {
-              auth: "clerk",
-              cms,
-              commerce: "shopify",
-              search: "algolia",
-            },
-            addOns: flavor === "b2b" ? ["commerce-shopify-b2b"] : [],
-          });
-          const names = new Set(selected.selectedItems.map(({ name }) => name));
-          const installed = selected.selectedItems
-            .flatMap(({ files }) => files ?? [])
-            .map(({ target }) => target);
-          expect({
-            shopify: names.has("search-algolia-shopify"),
-            commercetools: names.has("search-algolia-commercetools"),
-            shopifyCommand: installed.includes(
-              "~/packages/search-algolia/cli/shopify.ts"
-            ),
-            commercetoolsCommand: installed.includes(
-              "~/packages/search-algolia/cli/commerce.ts"
-            ),
-            commercetoolsFiles: installed.some((target) =>
-              target?.includes("connector/commercetools/")
-            ),
-          }).toEqual({
-            shopify: true,
-            commercetools: false,
-            shopifyCommand: true,
-            commercetoolsCommand: false,
-            commercetoolsFiles: false,
-          });
-          const definitions = yield* readTemplateDefinitions(
-            selected.selectedItems,
-            new Set()
-          );
-          const bindings = [...definitions].flatMap(([owner, definition]) =>
-            (definition.slotBindings ?? []).map((binding) => ({
-              ...binding,
-              owner,
-            }))
-          );
-          const rendered = new Map<string, string>();
-          for (const definition of definitions.values()) {
-            for (const template of definition.templates ?? []) {
-              if (
-                ![
-                  "apps/cli/src/commerce-search.ts",
-                  "apps/cli/src/search-command.ts",
-                  "packages/search-algolia/composition.ts",
-                  "apps/web/app/[locale]/layout.tsx",
-                ].includes(template.target)
-              ) {
-                continue;
+for (const auth of ["clerk", "workos"]) {
+  for (const cms of ["contentstack", "drupal"]) {
+    for (const flavor of ["b2c", "b2b"]) {
+      it.effect(
+        `composes Shopify ${flavor} product indexing with ${cms} content search and ${auth}`,
+        () =>
+          Effect.gen(function* () {
+            const fs = yield* FileSystem.FileSystem;
+            const registry = yield* Effect.promise(
+              async () =>
+                await loadRegistry({ cwd: root, registryFile: "registry.json" })
+            );
+            const selected = yield* selectRegistryItems(registry, {
+              addOns: [],
+              providers: {
+                auth,
+                cms,
+                commerce: "shopify",
+                search: "algolia",
+              },
+              recipes: {
+                "commerce.checkout": ["hosted"],
+                "commerce.purchasing": [flavor],
+              },
+            });
+            const names = new Set(
+              selected.selectedItems.map(({ name }) => name)
+            );
+            const installed = selected.selectedItems
+              .flatMap(({ files }) => files ?? [])
+              .map(({ target }) => target);
+            expect({
+              commercetools: names.has("search-algolia-commercetools"),
+              commercetoolsCommand: installed.includes(
+                "~/packages/search-algolia/cli/commerce.ts"
+              ),
+              commercetoolsFiles: installed.some((target) =>
+                target?.includes("connector/commercetools/")
+              ),
+              shopify: names.has("search-algolia-shopify"),
+              shopifyCommand: installed.includes(
+                "~/packages/search-algolia/cli/shopify.ts"
+              ),
+            }).toEqual({
+              commercetools: false,
+              commercetoolsCommand: false,
+              commercetoolsFiles: false,
+              shopify: true,
+              shopifyCommand: true,
+            });
+            const definitions = yield* readTemplateDefinitions(
+              selected.selectedItems,
+              new Set()
+            );
+            const bindings = [...definitions].flatMap(([owner, definition]) =>
+              (definition.slotBindings ?? []).map((binding) => ({
+                ...binding,
+                owner,
+              }))
+            );
+            const rendered = new Map<string, string>();
+            for (const definition of definitions.values()) {
+              for (const template of definition.templates ?? []) {
+                if (
+                  ![
+                    "apps/cli/src/commerce-search.ts",
+                    "apps/cli/src/search-command.ts",
+                    "packages/search-algolia/composition.ts",
+                    "packages/search/product-discovery.ts",
+                    "apps/web/app/[locale]/layout.tsx",
+                  ].includes(template.target)
+                ) {
+                  continue;
+                }
+                rendered.set(
+                  template.target,
+                  yield* renderTemplate(
+                    template,
+                    bindings.filter(({ target }) => target === template.target),
+                    yield* fs.readFileString(`${root}${template.source}`),
+                    (file) => fs.readFileString(`${root}${file}`)
+                  )
+                );
               }
-              rendered.set(
-                template.target,
-                yield* renderTemplate(
-                  template,
-                  bindings.filter(({ target }) => target === template.target),
-                  yield* fs.readFileString(`${root}${template.source}`),
-                  (file) => fs.readFileString(`${root}${file}`)
-                )
-              );
             }
-          }
-          expect({
-            commerceCommand:
-              /createShopifyCommerceSearch\(\s*commerceSearchIndexingSource\s*\)/u.test(
-                rendered.get("apps/cli/src/commerce-search.ts") ?? ""
-              ),
-            strategies: rendered
-              .get("packages/search-algolia/composition.ts")
-              ?.includes("shopifyProductStrategiesFromEnvironment"),
-            availability:
-              /withShopifyProductAvailability\(\s*createAlgoliaSearchProviderFromEnvironment/u.test(
-                rendered.get("packages/search-algolia/composition.ts") ?? ""
-              ),
-            contentCommand: rendered
-              .get("apps/cli/src/search-command.ts")
-              ?.includes("content:"),
-            productCommand: rendered
-              .get("apps/cli/src/search-command.ts")
-              ?.includes("products: commerceSearch"),
-            desktopSearch: rendered
-              .get("apps/web/app/[locale]/layout.tsx")
-              ?.includes("<ProductSearch />"),
-            mobileSearch: rendered
-              .get("apps/web/app/[locale]/layout.tsx")
-              ?.includes("<MobileProductSearch />"),
-          }).toEqual({
-            commerceCommand: true,
-            strategies: true,
-            availability: true,
-            contentCommand: true,
-            productCommand: true,
-            desktopSearch: true,
-            mobileSearch: true,
-          });
-        }).pipe(Effect.provide(NodeServices.layer))
-    );
+            expect({
+              availability:
+                /withShopifyProductCards\(\s*createAlgoliaSearchProviderFromEnvironment/u.test(
+                  rendered.get("packages/search-algolia/composition.ts") ?? ""
+                ),
+              commerceCommand:
+                /createShopifyCommerceSearch\(\s*(?:withCompanySearchIndexing\(\s*)?commerceSearchIndexingSource/u.test(
+                  rendered.get("apps/cli/src/commerce-search.ts") ?? ""
+                ),
+              companyPricing:
+                (rendered
+                  .get("apps/cli/src/commerce-search.ts")
+                  ?.includes("withCompanySearchIndexing") ?? false) ===
+                (flavor === "b2b"),
+              contentCommand: rendered
+                .get("apps/cli/src/search-command.ts")
+                ?.includes("content:"),
+              attributes: rendered
+                .get("packages/search/product-discovery.ts")
+                ?.includes("...productAttributeFacets()"),
+              desktopSearch: rendered
+                .get("apps/web/app/[locale]/layout.tsx")
+                ?.includes("<ProductSearch />"),
+              mobileSearch: rendered
+                .get("apps/web/app/[locale]/layout.tsx")
+                ?.includes("<MobileProductSearch />"),
+              productCommand: rendered
+                .get("apps/cli/src/search-command.ts")
+                ?.includes("products: commerceSearch"),
+              strategies: rendered
+                .get("packages/search-algolia/composition.ts")
+                ?.includes("shopifyProductStrategiesFromEnvironment"),
+            }).toEqual({
+              availability: true,
+              commerceCommand: true,
+              companyPricing: true,
+              contentCommand: true,
+              attributes: true,
+              desktopSearch: true,
+              mobileSearch: true,
+              productCommand: true,
+              strategies: true,
+            });
+          }).pipe(Effect.provide(NodeServices.layer))
+      );
+    }
   }
 }
 
@@ -158,6 +177,9 @@ for (const company of [false, true]) {
         expect(report.files).toContain(
           "packages/search-algolia/connector/shopify/transform.ts"
         );
+        expect(report.files).toContain(
+          "packages/commerce-shopify/company/purchasing-policy-bindings.ts"
+        );
         const source = yield* fs.readFileString(
           `${destination}/apps/cli/src/commerce-search.ts`
         );
@@ -168,7 +190,7 @@ for (const company of [false, true]) {
         expect(composition).toContain(
           "shopifyProductStrategiesFromEnvironment"
         );
-        expect(composition).toContain("withShopifyProductAvailability(");
+        expect(composition).toContain("withShopifyProductCards(");
         expect(
           yield* fs.exists(
             `${destination}/packages/search-algolia/connector/commercetools/generated-product.ts`
@@ -180,5 +202,46 @@ for (const company of [false, true]) {
         )
       ),
     { timeout: 120_000 }
+  );
+}
+
+for (const flavor of ["b2c", "b2b"]) {
+  it.effect(
+    `keeps commercetools ${flavor} pricing implementation independent of Shopify`,
+    () =>
+      Effect.gen(function* () {
+        const registry = yield* Effect.promise(
+          async () =>
+            await loadRegistry({ cwd: root, registryFile: "registry.json" })
+        );
+        const selected = yield* selectRegistryItems(registry, {
+          addOns: [],
+          providers: {
+            auth: "workos",
+            cms: "contentstack",
+            commerce: "commercetools",
+            search: "algolia",
+          },
+          recipes: {
+            "commerce.checkout": ["custom"],
+            "commerce.purchasing": [flavor],
+          },
+        });
+        const installed = selected.selectedItems
+          .flatMap(({ files }) => files ?? [])
+          .map(({ target }) => target);
+        expect(installed).toContain(
+          "~/packages/search-algolia/connector/commercetools/transform.ts"
+        );
+        expect(installed).toContain(
+          "~/packages/search-algolia/connector/commercetools/company-pricing.test.ts"
+        );
+        expect(installed).toContain(
+          "~/packages/commerce-commercetools/company/purchasing-policy-bindings.ts"
+        );
+        expect(
+          installed.some((target) => target?.includes("connector/shopify/"))
+        ).toBeFalsy();
+      }).pipe(Effect.provide(NodeServices.layer))
   );
 }

@@ -360,6 +360,11 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/search-indexing.test.ts",
+          "target": "~/packages/commerce-shopify/cli/search-indexing.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli/search-indexing.ts",
           "target": "~/packages/commerce-shopify/cli/search-indexing.ts",
           "type": "registry:file"
@@ -482,6 +487,11 @@
         {
           "path": "company/purchasing-policies.ts",
           "target": "~/packages/commerce-shopify/company/purchasing-policies.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/purchasing-policy-bindings.ts",
+          "target": "~/packages/commerce-shopify/company/purchasing-policy-bindings.ts",
           "type": "registry:file"
         },
         {

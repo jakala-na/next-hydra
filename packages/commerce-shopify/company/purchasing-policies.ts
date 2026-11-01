@@ -1,8 +1,6 @@
 import "server-only";
-import {
-  CompanyPurchasingPolicy,
-  sameCompanyPurchasingPolicy,
-} from "@repo/commerce-core/domain/company-purchasing-policy";
+import type { CompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
+import { sameCompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
 import { CommerceAccountUnavailable } from "@repo/commerce-core/services/commerce-accounts";
 import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
 import { resolveStore } from "@repo/commerce-core/store";
@@ -13,16 +11,10 @@ import {
   decodeCompanyResource,
   companyMutationResult,
 } from "./admin";
+import { ShopifyPurchasingPolicyBindings } from "./purchasing-policy-bindings";
 
-export const ShopifyPurchasingPolicyBindings = Schema.Array(
-  Schema.Struct({
-    ...CompanyPurchasingPolicy.fields,
-    pricingCatalogId: Schema.NonEmptyString,
-    pricingMarketId: Schema.NonEmptyString,
-  })
-);
-export type ShopifyPurchasingPolicyBindings =
-  typeof ShopifyPurchasingPolicyBindings.Type;
+export { ShopifyPurchasingPolicyBindings } from "./purchasing-policy-bindings";
+
 const Resource = Schema.Struct({ id: Schema.String });
 const Page = Schema.Struct({
   endCursor: Schema.optional(Schema.NullOr(Schema.String)),

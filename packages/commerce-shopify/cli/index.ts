@@ -12,7 +12,10 @@ import { createDataCommand } from "./data";
 import { ShopifyMarkets } from "./markets";
 import { shopifyMarketsReport } from "./output";
 
-export { commerceSearchIndexingSource } from "./search-indexing";
+export {
+  commerceSearchIndexingSource,
+  withCompanySearchIndexing,
+} from "./search-indexing";
 
 /** The selected commerce provider contributes this command to the workspace CLI. */
 export const createCommerceCommand = <E, R>(
@@ -37,10 +40,10 @@ export const createCommerceCommand = <E, R>(
     ({ stores, dryRun }) =>
       withCommandOutput(
         {
-          title: "Configure Shopify Markets",
           context: "Shopify",
           failureNote:
             "Some Markets may already be configured. Review the plan before retrying.",
+          title: "Configure Shopify Markets",
         },
         (style) =>
           Effect.gen(function* () {

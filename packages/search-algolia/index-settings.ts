@@ -92,6 +92,13 @@ const productAttributesForFaceting = (
     const fields = facetFieldsForLocale(locale, currency);
     for (const facet of PRODUCT_DISCOVERY.facets) {
       const field = fields[facet.id];
+      // Model attributes are installed only by providers that supply a matching projection.
+      if (field === undefined) {
+        if (facet.id.startsWith("attribute.")) {
+          continue;
+        }
+        throw new Error(`Missing Product facet mapping: ${facet.id}`);
+      }
       attributes.add(
         facet.control === "refinement-list" &&
           "facetValueSearch" in facet &&

@@ -1,10 +1,12 @@
 import { productFieldPath } from "@repo/commerce-core/product";
 import type { ProductFieldPath } from "@repo/commerce-core/product";
 
+import { productAttributeFacets } from "./product-attribute-discovery";
+
 interface ProductFacetBase {
   readonly id: string;
   readonly route: string;
-  readonly source: ProductFieldPath;
+  readonly source?: ProductFieldPath;
 }
 
 export interface ProductRefinementFacetDefinition extends ProductFacetBase {
@@ -58,6 +60,7 @@ export const PRODUCT_DISCOVERY = defineProductDiscovery({
       route: "price",
       source: productFieldPath("variants.price.regular.centAmount"),
     },
+    ...productAttributeFacets(),
   ],
 } as const);
 

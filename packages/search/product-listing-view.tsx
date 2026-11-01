@@ -15,6 +15,7 @@ import {
   Configure,
   RangeInput,
   useHits,
+  useRange,
   useInstantSearch,
   useRefinementList,
   useSearchBox,
@@ -23,6 +24,10 @@ import {
 } from "react-instantsearch";
 
 import { humanizeSearchValue } from "./presentation";
+import {
+  attributeFacetLabel,
+  attributeFacetValueLabel,
+} from "./product-attribute-discovery";
 import { SearchProductCard } from "./product-card";
 import type { ProductSearchHit } from "./product-contract";
 import type { ProductRefinementFacet } from "./product-discovery";
@@ -41,9 +46,33 @@ export interface ProductListingViewProps {
 
 interface FacetListProps {
   readonly attribute: ProductRefinementFacet["id"];
+  readonly locale: Locale;
+  readonly heading?: string;
 }
 
-function FacetList({ attribute }: FacetListProps) {
+function AttributeFilterFrame({
+  label,
+  children,
+}: {
+  readonly label: string;
+  readonly children: React.ReactNode;
+}) {
+  return (
+    <SidebarGroup>
+      <fieldset>
+        <SidebarGroupLabel
+          asChild
+          className="mb-3 h-auto px-0 font-semibold text-base text-foreground"
+        >
+          <legend>{label}</legend>
+        </SidebarGroupLabel>
+        <SidebarGroupContent>{children}</SidebarGroupContent>
+      </fieldset>
+    </SidebarGroup>
+  );
+}
+
+function FacetList({ attribute, locale, heading }: FacetListProps) {
   const t = useTranslations("web.search.productListing");
   const { canToggleShowMore, isShowingMore, items, refine, toggleShowMore } =
     useRefinementList({
@@ -51,7 +80,10 @@ function FacetList({ attribute }: FacetListProps) {
       ...productListingRefinementListOptions(attribute),
     });
 
-  return (
+  if (heading && items.length === 0) {
+    return null;
+  }
+  const controls = (
     <div>
       <div className="space-y-3">
         {items.map((item) => {
@@ -69,7 +101,11 @@ function FacetList({ attribute }: FacetListProps) {
                 className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 text-sm"
                 htmlFor={id}
               >
-                <span>{humanizeSearchValue(item.label)}</span>
+                <span>
+                  {attribute.startsWith("attribute.")
+                    ? attributeFacetValueLabel(attribute, item.value, locale)
+                    : humanizeSearchValue(item.label)}
+                </span>
                 <span className="text-muted-foreground tabular-nums">
                   {item.count}
                 </span>
@@ -91,10 +127,59 @@ function FacetList({ attribute }: FacetListProps) {
       ) : null}
     </div>
   );
+  return heading ? (
+    <AttributeFilterFrame label={heading}>{controls}</AttributeFilterFrame>
+  ) : (
+    controls
+  );
 }
 
-function ProductFilters() {
+function FacetRange({ attribute }: { readonly attribute: string }) {
+  return (
+    <RangeInput
+      attribute={attribute}
+      classNames={{
+        form: "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2",
+        input:
+          "h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+        label: "min-w-0",
+        separator: "text-muted-foreground",
+        submit:
+          "col-span-3 h-9 w-full rounded-md bg-primary px-3 font-medium text-primary-foreground text-sm shadow-xs hover:bg-primary/90",
+      }}
+      translations={{
+        separatorElementText: "to",
+        submitButtonText: "Apply",
+      }}
+    />
+  );
+}
+
+function AttributeRangeFilter({
+  attribute,
+  label,
+}: {
+  readonly attribute: string;
+  readonly label: string;
+}) {
+  const { canRefine } = useRange({ attribute });
+  if (!canRefine) {
+    return null;
+  }
+  return (
+    <AttributeFilterFrame label={label}>
+      <FacetRange attribute={attribute} />
+    </AttributeFilterFrame>
+  );
+}
+
+function ProductFilters({ locale }: { readonly locale: Locale }) {
   const t = useTranslations("web.search.productListing.facets");
+  const baseLabels = new Map([
+    ["category", t("category")],
+    ["availability", t("availability")],
+    ["price", t("price")],
+  ]);
 
   return (
     <aside aria-label="Product filters" className="w-full shrink-0 lg:w-64">
@@ -103,40 +188,47 @@ function ProductFilters() {
         collapsible="none"
       >
         <SidebarContent className="gap-6 overflow-visible">
-          {PRODUCT_LISTING_FACETS.map((facet) => (
-            <SidebarGroup key={facet.id}>
-              <fieldset>
-                <SidebarGroupLabel
-                  asChild
-                  className="mb-3 h-auto px-0 font-semibold text-base text-foreground"
-                >
-                  <legend>{t(facet.id)}</legend>
-                </SidebarGroupLabel>
-                <SidebarGroupContent>
-                  {facet.control === "refinement-list" ? (
-                    <FacetList attribute={facet.id} />
-                  ) : (
-                    <RangeInput
-                      attribute={facet.id}
-                      classNames={{
-                        form: "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2",
-                        input:
-                          "h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-                        label: "min-w-0",
-                        separator: "text-muted-foreground",
-                        submit:
-                          "col-span-3 h-9 w-full rounded-md bg-primary px-3 font-medium text-primary-foreground text-sm shadow-xs hover:bg-primary/90",
-                      }}
-                      translations={{
-                        separatorElementText: "to",
-                        submitButtonText: "Apply",
-                      }}
-                    />
-                  )}
-                </SidebarGroupContent>
-              </fieldset>
-            </SidebarGroup>
-          ))}
+          {PRODUCT_LISTING_FACETS.map((facet) => {
+            if (facet.id.startsWith("attribute.")) {
+              const label = attributeFacetLabel(facet.id, locale) ?? facet.id;
+              if (facet.control === "range") {
+                return (
+                  <AttributeRangeFilter
+                    key={facet.id}
+                    attribute={facet.id}
+                    label={label}
+                  />
+                );
+              }
+              return (
+                <FacetList
+                  key={facet.id}
+                  attribute={facet.id}
+                  locale={locale}
+                  heading={label}
+                />
+              );
+            }
+            return (
+              <SidebarGroup key={facet.id}>
+                <fieldset>
+                  <SidebarGroupLabel
+                    asChild
+                    className="mb-3 h-auto px-0 font-semibold text-base text-foreground"
+                  >
+                    <legend>{baseLabels.get(facet.id)}</legend>
+                  </SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    {facet.control === "refinement-list" ? (
+                      <FacetList attribute={facet.id} locale={locale} />
+                    ) : (
+                      <FacetRange attribute={facet.id} />
+                    )}
+                  </SidebarGroupContent>
+                </fieldset>
+              </SidebarGroup>
+            );
+          })}
         </SidebarContent>
       </Sidebar>
     </aside>
@@ -236,7 +328,7 @@ export function ProductListingView({ locale }: ProductListingViewProps) {
         <ProductSort />
       </div>
       <SidebarProvider className="min-h-0 flex-col items-start gap-8 bg-transparent lg:flex-row">
-        <ProductFilters />
+        <ProductFilters locale={locale} />
         <SidebarInset className="min-w-0 bg-transparent">
           <ProductResults locale={locale} />
         </SidebarInset>

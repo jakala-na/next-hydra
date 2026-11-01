@@ -8,10 +8,12 @@ import type { ShopifySearchContext } from "./transform";
 export const shopifyTransformationSource = async (
   context: ShopifySearchContext
 ): Promise<string> => {
-  const source = await readFile(
-    new URL("transform.ts", import.meta.url),
-    "utf-8"
+  const modules = await Promise.all(
+    ["attributes.ts", "transform.ts"].map(
+      async (file) => await readFile(new URL(file, import.meta.url), "utf-8")
+    )
   );
+  const source = modules.join("\n").replaceAll(/^import[\s\S]*?;\n/gmu, "");
   const compiled = ts
     .transpileModule(source, {
       compilerOptions: {
@@ -21,5 +23,5 @@ export const shopifyTransformationSource = async (
       },
     })
     .outputText.replaceAll(/^export\s+/gmu, "");
-  return `${compiled}\nasync function transform(record) { return projectShopifyRecord(record, ${JSON.stringify(context)}); }`;
+  return `${compiled}\nasync function transform(record) { return projectShopifyRecords(record, ${JSON.stringify(context)}); }`;
 };

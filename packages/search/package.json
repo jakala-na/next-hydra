@@ -30,7 +30,8 @@
     "./search-page": "./search-page.tsx",
     "./search-route": "./search-route.ts",
     "./server": "./server.ts",
-    "./validation": "./validation.ts"
+    "./validation": "./validation.ts",
+    "./product-attribute-discovery": "./product-attribute-discovery.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

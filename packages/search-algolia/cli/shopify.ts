@@ -1,6 +1,9 @@
-/* oxlint-disable unicorn/no-array-method-this-argument -- Effect.forEach takes an iterable and callback, not an Array thisArg. */
 import { ingestionClient } from "@algolia/ingestion";
 import type { IngestionClient } from "@algolia/ingestion";
+/* oxlint-disable unicorn/no-array-method-this-argument -- Effect.forEach takes an iterable and callback, not an Array thisArg. */
+import type { ProductAttributeDefinition } from "@repo/commerce-core/catalog/product-model";
+import { productModel } from "@repo/commerce-core/catalog/product-model";
+import { productAttributeFacets } from "@repo/search/product-attribute-discovery";
 import {
   Config,
   ConfigProvider,
@@ -23,6 +26,27 @@ import {
 } from "./provisioning/administration-live-shared";
 import { AlgoliaProvisioningConfig } from "./provisioning/config";
 
+export type ShopifySearchClient = Pick<
+  IngestionClient,
+  | "listAuthentications"
+  | "listSources"
+  | "listTasks"
+  | "listDestinations"
+  | "listTransformations"
+  | "createDestination"
+  | "updateDestination"
+  | "createTransformation"
+  | "updateTransformation"
+  | "createTask"
+  | "replaceTask"
+  | "runTask"
+  | "getRun"
+  | "listEvents"
+>;
+type ShopifySearchClientFactory = (
+  ...args: Parameters<typeof ingestionClient>
+) => ShopifySearchClient;
+
 export interface ShopifySearchSource<E> {
   readonly storefronts: StoreConfiguration;
   readonly create: (
@@ -31,6 +55,13 @@ export interface ShopifySearchSource<E> {
     {
       readonly domain: string;
       readonly shopCurrency: string;
+      readonly priceGroups?: readonly {
+        readonly key: string;
+        readonly currency: string;
+        readonly locale: string;
+        readonly storeKey: string;
+        readonly companyLocationIds: readonly string[];
+      }[];
       readonly contexts: readonly {
         readonly storeKey: string;
         readonly locale: string;
@@ -42,6 +73,16 @@ export interface ShopifySearchSource<E> {
     E
   >;
 }
+
+const searchMetafieldConversion = (attribute: ProductAttributeDefinition) => {
+  if (attribute.list) {
+    return "json";
+  }
+  if (attribute.type === "number" || attribute.type === "integer") {
+    return "number";
+  }
+  return "string";
+};
 
 const ShopifyTaskInput = Schema.Struct({
   market: Schema.Struct({
@@ -61,7 +102,7 @@ const SourceInput = Schema.Struct({ shopURL: Schema.String });
 const managedName = (index: string) => `Commerce search / ${index}`;
 
 const waitForRun = Effect.fn("ShopifySearch.waitForRun")(function* (
-  client: IngestionClient,
+  client: ShopifySearchClient,
   runID: string
 ) {
   for (let attempt = 0; attempt < 900; attempt += 1) {
@@ -99,7 +140,8 @@ const waitForRun = Effect.fn("ShopifySearch.waitForRun")(function* (
 
 /** Shopify's app owns extraction and authentication. We own additional tasks and domain indices. */
 export const createShopifyCommerceSearch = <E>(
-  source: ShopifySearchSource<E>
+  source: ShopifySearchSource<E>,
+  createClient: ShopifySearchClientFactory = ingestionClient
 ) => ({
   indexScope: shopifyProductIndexScope,
   prepare: (provider: Effect.Effect<ConfigProvider.ConfigProvider>) => {
@@ -111,7 +153,7 @@ export const createShopifyCommerceSearch = <E>(
         Config.withDefault("")
       );
       const { shopCurrency } = native;
-      const client = ingestionClient(
+      const client = createClient(
         config.applicationId,
         Redacted.value(config.adminApiKey),
         config.region
@@ -195,9 +237,7 @@ export const createShopifyCommerceSearch = <E>(
                     !task.enabled ||
                     !destination ||
                     destination.name.startsWith("Commerce search / ") ||
-                    !["product", "variant"].includes(
-                      destination.input.recordType ?? ""
-                    )
+                    destination.input.recordType !== "variant"
                   ) {
                     return [];
                   }
@@ -225,7 +265,29 @@ export const createShopifyCommerceSearch = <E>(
                               currencies: [currency],
                               locales: [locale],
                             },
-                            metafields: [...input.metafields],
+                            metafields: [
+                              ...new Map(
+                                [
+                                  ...input.metafields,
+                                  {
+                                    key: "productType",
+                                    namespace: "commerce",
+                                    value: "string",
+                                  },
+                                  ...productAttributeFacets().map(
+                                    ({ attribute }) => ({
+                                      key: attribute.key,
+                                      namespace: "commerce",
+                                      value:
+                                        searchMetafieldConversion(attribute),
+                                    })
+                                  ),
+                                ].map((field) => [
+                                  `${field.namespace}.${field.key}`,
+                                  field,
+                                ])
+                              ).values(),
+                            ],
                           },
                           recordType: destination.input.recordType,
                           subscriptionAction: task.subscriptionAction,
@@ -238,7 +300,21 @@ export const createShopifyCommerceSearch = <E>(
                   return yield* operationError(
                     "Shopify market binding",
                     new Error(
-                      `Enable exactly one Products task for ${context.country}/${context.locale}/${context.currency} in the Algolia Shopify app's Markets indexing. Publish products to Online Store as well as Headless.`
+                      `Enable exactly one variant-level Products task for ${context.country}/${context.locale}/${context.currency} in the Algolia Shopify app's Markets indexing. Publish products to Online Store as well as Headless.`
+                    )
+                  );
+                }
+                const priceGroups = native.priceGroups?.filter(
+                  (group) =>
+                    group.storeKey === primary.storeKey &&
+                    group.locale === primary.locale &&
+                    group.currency === currency
+                );
+                if (priceGroups?.length === 0) {
+                  return yield* operationError(
+                    "Shopify pricing groups",
+                    new Error(
+                      `No pricing groups are bound to ${primary.storeKey}/${primary.locale}/${currency}`
                     )
                   );
                 }
@@ -248,6 +324,13 @@ export const createShopifyCommerceSearch = <E>(
                     await shopifyTransformationSource({
                       currency,
                       locale: context.locale,
+                      model: productModel,
+                      priceGroups: priceGroups?.map(
+                        ({ key, companyLocationIds }) => ({
+                          companyLocationIds,
+                          key,
+                        })
+                      ),
                       shopCurrency,
                     })
                 );
@@ -268,8 +351,9 @@ export const createShopifyCommerceSearch = <E>(
             });
 
           for (const { primary, binding, code } of plans) {
+            const { replicas } = primary;
             yield* Console.log(
-              `  Indexing Shopify public products into ${primary.indexName}...`
+              `  Indexing Shopify products into ${primary.indexName}...`
             );
             const fields = {
               attributeForDistinct: "productCard.id",
@@ -277,8 +361,14 @@ export const createShopifyCommerceSearch = <E>(
                 "searchable(category)",
                 "availability",
                 "price",
+                "priceCurrency",
                 "productCard.id",
                 "filterOnly(priceAudienceIds)",
+                ...productAttributeFacets().map(({ attribute, control }) =>
+                  control === "refinement-list"
+                    ? `searchable(attributeFacets.${attribute.key})`
+                    : `attributeFacets.${attribute.key}`
+                ),
               ],
               attributesToRetrieve: ["objectID", "productCard", "categories"],
               distinct: 1,
@@ -286,6 +376,7 @@ export const createShopifyCommerceSearch = <E>(
                 "productCard.title",
                 "unordered(productCard.description)",
                 "category",
+                "unordered(attributeFacets)",
               ],
               unretrievableAttributes: ["priceAudienceIds"],
             };
@@ -293,10 +384,10 @@ export const createShopifyCommerceSearch = <E>(
               indexName: primary.indexName,
               settings: {
                 ...fields,
-                replicas: primary.replicas.map(({ indexName }) => indexName),
+                replicas: replicas.map(({ indexName }) => indexName),
               },
             });
-            for (const replica of primary.replicas) {
+            for (const replica of replicas) {
               yield* administration.configureIndex({
                 indexName: replica.indexName,
                 settings: {
@@ -327,7 +418,7 @@ export const createShopifyCommerceSearch = <E>(
             );
             const transformation = {
               description:
-                "Maps Shopify public market records to the shared Product Card search contract",
+                "Maps Shopify attributes and shared pricing group records to domain search",
               input: { code },
               name,
               type: "code" as const,
@@ -387,7 +478,11 @@ export const createShopifyCommerceSearch = <E>(
               enabled: true,
               failureThreshold: 0,
               input: binding.input,
-              subscriptionAction: binding.subscriptionAction,
+              // Fanout deletions cannot be keyed by the original variant ID. A full replacement
+              // reconciles removed products and obsolete group copies. B2C remains one-to-one.
+              ...(native.priceGroups === undefined
+                ? { subscriptionAction: binding.subscriptionAction }
+                : { cron: "0 2 * * *" }),
             };
             const taskID = existingTask
               ? (yield* tryClient(

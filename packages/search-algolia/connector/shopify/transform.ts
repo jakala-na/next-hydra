@@ -1,9 +1,17 @@
 /* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unknown-parameters, anti-slop/no-unsafe-dictionary-type -- Algolia runs this self-contained mapper against external connector JSON without schema imports. */
+import type { ProductModel } from "@repo/commerce-core/catalog/product-model";
+
+import { objectValue, shopifySearchAttributes } from "./attributes";
 
 export interface ShopifySearchContext {
   readonly currency: string;
   readonly locale: string;
   readonly shopCurrency: string;
+  readonly model?: ProductModel;
+  readonly priceGroups?: readonly {
+    readonly key: string;
+    readonly companyLocationIds: readonly string[];
+  }[];
 }
 
 const nativeIdentity = (value: unknown): string => {
@@ -52,7 +60,7 @@ const nativeImage = (record: Record<string, unknown>): string | undefined => {
   return undefined;
 };
 
-/** One input keeps its objectID so native updates and deletions target the same record. */
+/** Public records preserve native identity; private price groups are projected separately below. */
 export const projectShopifyRecord = (
   record: Record<string, unknown>,
   context: ShopifySearchContext
@@ -105,7 +113,7 @@ export const projectShopifyRecord = (
     );
   }
   // Match the Shopify provider's conversion to the currency's native minor units.
-  return {
+  const projection = {
     availability: record.inventory_available ? "in-stock" : "out-of-stock",
     // Native Product records contain collection handles, not localized collection titles.
     categories: [],
@@ -116,6 +124,7 @@ export const projectShopifyRecord = (
       : [],
     objectID,
     price,
+    priceCurrency: context.currency,
     priceAudienceIds: ["public"],
     productCard: {
       availableForSale: record.inventory_available,
@@ -132,4 +141,87 @@ export const projectShopifyRecord = (
       title: requiredText(record.title, "title"),
     },
   };
+  return context.model
+    ? { ...projection, ...shopifySearchAttributes(record, context.model) }
+    : projection;
+};
+
+/** Fan out by an explicit shared pricing group, never by company or equality of prices. */
+export const projectShopifyRecords = (
+  record: Record<string, unknown>,
+  context: ShopifySearchContext
+) => {
+  const publicRecord = projectShopifyRecord(record, context);
+  if (context.priceGroups === undefined) {
+    return publicRecord;
+  }
+  if (!Array.isArray(record.clids)) {
+    throw new TypeError(
+      "Enable B2B indexing and re-sync company data before provisioning group search"
+    );
+  }
+  const visible = new Set(record.clids.map(nativeIdentity));
+  const prices = record._bp === undefined ? {} : objectValue(record._bp);
+  const keys = context.priceGroups.map(({ key }) => key);
+  if (keys.some((key) => !key) || new Set(keys).size !== keys.length) {
+    throw new Error("Search pricing groups require unique nonempty keys");
+  }
+  const groups = context.priceGroups.flatMap((group) => {
+    const ids = group.companyLocationIds.map((id) => {
+      const match =
+        /^gid:\/\/shopify\/CompanyLocation\/(?<location>\d+)$/u.exec(id);
+      if (!match?.groups?.location) {
+        throw new Error("Invalid pricing group company location ID");
+      }
+      return match.groups.location;
+    });
+    const members = ids.filter((id) => visible.has(id));
+    if (members.length === 0) {
+      return [];
+    }
+    if (members.length !== ids.length) {
+      throw new Error(
+        `Inconsistent assortment in pricing group ${group.key}; re-sync B2B data`
+      );
+    }
+    const groupPrices = members.map((id) => {
+      const native = prices[`c_${id}`];
+      if (native === undefined) {
+        return publicRecord.price;
+      }
+      const value = objectValue(native);
+      if (requiredText(value.cu, "company currency") !== context.currency) {
+        throw new Error(`Currency mismatch in pricing group ${group.key}`);
+      }
+      return requiredPrice(value.p, "company price");
+    });
+    const [price] = groupPrices;
+    if (price === undefined || groupPrices.some((value) => value !== price)) {
+      throw new Error(
+        `Inconsistent prices in pricing group ${group.key}; check catalog overrides and re-sync B2B data`
+      );
+    }
+    const precision =
+      new Intl.NumberFormat("en", {
+        currency: context.currency,
+        style: "currency",
+      }).resolvedOptions().maximumFractionDigits ?? 2;
+    const centAmount = Math.round(price * 10 ** precision);
+    if (!Number.isSafeInteger(centAmount)) {
+      throw new TypeError("Invalid pricing group money");
+    }
+    return [
+      {
+        ...publicRecord,
+        objectID: `${publicRecord.objectID}::group:${encodeURIComponent(group.key)}`,
+        price,
+        priceAudienceIds: [`group:${group.key}`],
+        productCard: {
+          ...publicRecord.productCard,
+          startingPrice: { centAmount, currencyCode: context.currency },
+        },
+      },
+    ];
+  });
+  return [publicRecord, ...groups];
 };
