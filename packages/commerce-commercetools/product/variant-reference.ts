@@ -1,35 +1,35 @@
 import { ProductId, VariantId } from "@repo/commerce-core/product/identity";
 import { Option, Schema } from "effect";
 
-const prefix = "ctv1.";
-const referenceSchema = Schema.StringFromBase64Url.pipe(
-  Schema.decodeTo(
-    Schema.fromJsonString(
-      Schema.Struct({
-        productId: ProductId,
-        variantId: Schema.Int.check(
-          Schema.isGreaterThan(0),
-          Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER)
-        ),
-      })
-    )
-  )
-);
+const referenceSchema = Schema.Struct({
+  productId: ProductId,
+  variantId: Schema.Int.check(
+    Schema.isGreaterThan(0),
+    Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER)
+  ),
+});
 
 /** Native variant numbers are only unique within their product. */
 export const variantReference = (
   productId: string,
   variantId: number
-): VariantId =>
-  VariantId.make(
-    `${prefix}${Schema.encodeSync(referenceSchema)({
-      productId: ProductId.make(productId),
-      variantId,
-    })}`
-  );
+): VariantId => {
+  const reference = Schema.decodeSync(referenceSchema)({
+    productId,
+    variantId,
+  });
+  return VariantId.make(`ct:${reference.productId}:${reference.variantId}`);
+};
 
 /** Only this provider interprets the public purchasable reference. */
-export const resolveVariantReference = (reference: VariantId) =>
-  reference.startsWith(prefix)
-    ? Schema.decodeOption(referenceSchema)(reference.slice(prefix.length))
+export const resolveVariantReference = (reference: VariantId) => {
+  const match = /^ct:(?<productId>.+):(?<variantId>[1-9]\d*)$/su.exec(
+    reference
+  );
+  return match
+    ? Schema.decodeUnknownOption(referenceSchema)({
+        productId: match.groups?.productId,
+        variantId: Number(match.groups?.variantId),
+      })
     : Option.none<typeof referenceSchema.Type>();
+};

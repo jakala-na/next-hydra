@@ -9,7 +9,8 @@ describe("commercetools purchasable variant references", () => {
     const first = variantReference("product-1", 3);
     const second = variantReference("product-2", 3);
 
-    expect(first).not.toBe(second);
+    expect(first).toBe("ct:product-1:3");
+    expect(second).toBe("ct:product-2:3");
     expect(Option.getOrThrow(resolveVariantReference(first))).toEqual({
       productId: "product-1",
       variantId: 3,
@@ -23,12 +24,20 @@ describe("commercetools purchasable variant references", () => {
   it.each([
     "3",
     "gid://shopify/ProductVariant/3",
-    "ctv2.unknown",
-    "ctv1.invalid",
-    ...[0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1].map(
-      (variantId) =>
-        `ctv1.${Buffer.from(JSON.stringify({ productId: "product-1", variantId })).toString("base64url")}`
-    ),
+    "ct:product-1",
+    "ct::3",
+    "ct:product-1:",
+    "ct:product-1:abc",
+    "ct:product-1:01",
+    "ct:product-1:1e2",
+    ...[
+      0,
+      -1,
+      1.5,
+      Number.MAX_SAFE_INTEGER + 1,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+    ].map((variantId) => `ct:product-1:${variantId}`),
   ])("rejects malformed or foreign reference %s", (reference) => {
     expect(resolveVariantReference(VariantId.make(reference))).toEqual(
       Option.none()
