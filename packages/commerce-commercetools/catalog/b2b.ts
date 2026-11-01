@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import type {
   ByProjectKeyRequestBuilder,
   ProductSelection,
@@ -6,16 +8,16 @@ import type {
   ProductUpdateAction,
 } from "@commercetools/platform-sdk";
 import type { CompanyCatalogPlan } from "@repo/commerce-core/catalog/company";
-import { CompanyPurchasingPolicyKey } from "@repo/commerce-core/domain/company-purchasing-policy";
 import { Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
-import { saveCompanyPurchasing } from "../company/purchasing";
+import { assignBusinessUnitCustomerGroup } from "../company/purchasing";
 import { variantKey } from "./mapping";
 
 export const CompanyCatalogBindings = Schema.Array(
   Schema.Struct({
     assignmentKey: Schema.NonEmptyString,
+    customerGroupKey: Schema.NonEmptyString,
     distributionChannelKey: Schema.NonEmptyString,
     supplyChannelKey: Schema.NonEmptyString,
   })
@@ -38,32 +40,47 @@ export const validateCompanyCatalogBindings = (
       "Set COMMERCE_B2B_BINDINGS_FILE with exactly one explicit native binding for every company catalog assignment before planning or importing"
     );
   }
-  const channelsByGroup = new Map<string, string>();
-  const groupsByChannel = new Map<string, string>();
+  const groupsByKey = new Map<string, string>();
+  const groupsByBusinessUnit = new Map<string, string>();
+  const distributionByStore = new Map<string, string>();
+  const keysByGroup = new Map<string, string>();
   const supplyByStore = new Map<string, string>();
   for (const plan of plans) {
     const binding = bindings.find(
       ({ assignmentKey }) => assignmentKey === plan.assignment.key
     );
     if (!binding) {
-      throw new Error("Missing company channel binding");
+      throw new Error("Missing company catalog binding");
     }
-    const group = `${plan.pricingGroup.key}/${plan.priceList.currency}`;
-    const channel = `${binding.distributionChannelKey}/${plan.priceList.currency}`;
+    const group = plan.pricingGroup.key;
     if (
-      (channelsByGroup.has(group) &&
-        channelsByGroup.get(group) !== binding.distributionChannelKey) ||
-      (groupsByChannel.has(channel) &&
-        groupsByChannel.get(channel) !== plan.pricingGroup.key) ||
+      (groupsByBusinessUnit.has(plan.assignment.businessUnitKey) &&
+        groupsByBusinessUnit.get(plan.assignment.businessUnitKey) !==
+          binding.customerGroupKey) ||
+      (groupsByKey.has(group) &&
+        groupsByKey.get(group) !== binding.customerGroupKey) ||
+      (keysByGroup.has(binding.customerGroupKey) &&
+        keysByGroup.get(binding.customerGroupKey) !== group) ||
+      (distributionByStore.has(plan.store.storeKey) &&
+        distributionByStore.get(plan.store.storeKey) !==
+          binding.distributionChannelKey) ||
       (supplyByStore.has(plan.store.storeKey) &&
         supplyByStore.get(plan.store.storeKey) !== binding.supplyChannelKey)
     ) {
       throw new Error(
-        "Company pricing groups require consistent explicit price channels; assignments in one Store must share its supply channel."
+        "Company pricing groups require one consistent Customer Group per Business Unit and explicit group keys; assignments in one Store must share distribution and supply channels"
       );
     }
-    channelsByGroup.set(group, binding.distributionChannelKey);
-    groupsByChannel.set(channel, plan.pricingGroup.key);
+    groupsByBusinessUnit.set(
+      plan.assignment.businessUnitKey,
+      binding.customerGroupKey
+    );
+    groupsByKey.set(group, binding.customerGroupKey);
+    keysByGroup.set(binding.customerGroupKey, group);
+    distributionByStore.set(
+      plan.store.storeKey,
+      binding.distributionChannelKey
+    );
     supplyByStore.set(plan.store.storeKey, binding.supplyChannelKey);
   }
 };
@@ -78,13 +95,41 @@ const request = <A>(operation: () => Promise<A>) =>
     try: operation,
   });
 const whereKey = (key: string) => `key=${JSON.stringify(key)}`;
+const resolveCustomerGroup = (
+  api: ByProjectKeyRequestBuilder,
+  key: string,
+  groupName: string
+) =>
+  Effect.gen(function* () {
+    const response = yield* request(
+      async () =>
+        await api
+          .customerGroups()
+          .get({ queryArgs: { limit: 2, where: whereKey(key) } })
+          .execute()
+    );
+    if (response.body.results.length > 1) {
+      return yield* fail("Ambiguous native Customer Group key");
+    }
+    return (
+      response.body.results[0] ??
+      (yield* request(
+        async () =>
+          await api
+            .customerGroups()
+            .post({ body: { groupName, key } })
+            .execute()
+      )).body
+    );
+  });
 
 const usesCompanyCatalog = (
   store: NativeStore,
   distributionId: string,
   supplyId: string
 ) =>
-  store.distributionChannels.some(({ id }) => id === distributionId) &&
+  store.distributionChannels.length === 1 &&
+  store.distributionChannels[0]?.id === distributionId &&
   store.supplyChannels.length === 1 &&
   store.supplyChannels[0]?.id === supplyId;
 
@@ -104,13 +149,23 @@ export const makeCompanyCatalogDestination =
       const [binding] = matches;
       if (matches.length !== 1 || !binding) {
         return yield* fail(
-          `Exactly one channel binding is required for ${plan.assignment.key}`
+          `Exactly one catalog binding is required for ${plan.assignment.key}`
         );
       }
       const api = yield* client;
       const selectionKey = `company-catalog-${sellingKey}-${plan.assortment.key}`;
       const priceKey = (sku: string) =>
-        `company-pricing-${sellingKey}-${plan.pricingGroup.key}-${plan.priceList.currency}-${sku}`;
+        `company-pricing-${createHash("sha256")
+          .update(
+            JSON.stringify([
+              sellingKey,
+              plan.pricingGroup.key,
+              binding.distributionChannelKey,
+              plan.priceList.currency,
+              sku,
+            ])
+          )
+          .digest("hex")}`;
       const channels = yield* Effect.forEach(
         [
           {
@@ -153,6 +208,11 @@ export const makeCompanyCatalogDestination =
       if (!distribution || !supply) {
         return yield* fail("Channel provisioning did not return both channels");
       }
+      const customerGroup = yield* resolveCustomerGroup(
+        api,
+        binding.customerGroupKey,
+        plan.pricingGroup.key
+      );
       const [initialSelection] = (yield* request(
         async () =>
           await api
@@ -195,7 +255,9 @@ export const makeCompanyCatalogDestination =
       }
       if (
         store &&
-        (store.supplyChannels.length !== 1 ||
+        (store.distributionChannels.length !== 1 ||
+          store.distributionChannels[0]?.id !== distribution.id ||
+          store.supplyChannels.length !== 1 ||
           store.supplyChannels[0]?.id !== supply.id)
       ) {
         return yield* fail(
@@ -266,13 +328,12 @@ export const makeCompanyCatalogDestination =
                   .execute()
             );
           }
-          const priorPriceKey = `company-catalog-${sellingKey}-${plan.assignment.key}-${variant.sku}`;
           const collision = (native.prices ?? []).find(
             (price) =>
               price.channel?.id === distribution.id &&
+              price.customerGroup?.id === customerGroup.id &&
               price.value.currencyCode === plan.priceList.currency &&
-              price.key !== priceKey(variant.sku) &&
-              price.key !== priorPriceKey
+              price.key !== priceKey(variant.sku)
           );
           if (collision) {
             return yield* fail(
@@ -283,11 +344,14 @@ export const makeCompanyCatalogDestination =
             action: "setPrices",
             prices: [
               ...(native.prices ?? []).filter(
-                ({ key }) =>
-                  key !== priceKey(variant.sku) && key !== priorPriceKey
+                ({ key }) => key !== priceKey(variant.sku)
               ),
               {
                 channel: { id: distribution.id, typeId: "channel" },
+                customerGroup: {
+                  id: customerGroup.id,
+                  typeId: "customer-group",
+                },
                 key: priceKey(variant.sku),
                 value: {
                   centAmount: fixed.centAmount,
@@ -398,32 +462,6 @@ export const makeCompanyCatalogDestination =
             })
             .execute()
       )).body;
-      if (
-        !store.distributionChannels.some(({ id }) => id === distribution.id)
-      ) {
-        const currentStore = store;
-        store = (yield* request(
-          async () =>
-            await api
-              .stores()
-              .withId({ ID: currentStore.id })
-              .post({
-                body: {
-                  actions: [
-                    {
-                      action: "addDistributionChannel",
-                      distributionChannel: {
-                        typeId: "channel",
-                        id: distribution.id,
-                      },
-                    },
-                  ],
-                  version: currentStore.version,
-                },
-              })
-              .execute()
-        )).body;
-      }
       if (!usesCompanyCatalog(store, distribution.id, supply.id)) {
         return yield* fail(
           `Store ${plan.store.storeKey} must use the declared distribution and supply channels`
@@ -520,19 +558,11 @@ export const makeCompanyCatalogDestination =
               .execute()
         )).body;
       }
-      yield* saveCompanyPurchasing(api, {
-        businessUnitId: unit.id,
-        distributionChannelId: distribution.id,
-        distributionChannelKey: binding.distributionChannelKey,
-        policy: {
-          currency: plan.priceList.currency,
-          key: CompanyPurchasingPolicyKey.make(plan.assignment.key),
-          label: plan.assignment.pricingGroupKey,
-          locale: plan.store.locale,
-          pricingGroupKey: plan.assignment.pricingGroupKey,
-          storeKey: plan.store.storeKey,
-        },
-      }).pipe(
+      yield* assignBusinessUnitCustomerGroup(
+        api,
+        unit.id,
+        customerGroup.id
+      ).pipe(
         Effect.mapError(() =>
           fail(
             "Company purchasing assignment could not be confirmed; retry the catalog import to reconcile it."

@@ -14,9 +14,9 @@ import { defineMigrationCliConfig } from "migrate-sdk/cli";
 import { InMemorySource } from "migrate-sdk/sources/in-memory";
 import { FileMigrationStore } from "migrate-sdk/stores/file";
 
-// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Provider-owned migration composition root.
 import {
   CompanyCatalogBindings,
+  // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Provider-owned migration composition root.
   makeCompanyCatalogDestination,
   validateCompanyCatalogBindings,
 } from "./b2b";
@@ -80,7 +80,7 @@ const definition = MigrationDefinition.make({
     items: setup.plans.map(({ assignment }) => ({
       identityKey: assignment.key,
       item: assignment.key,
-      version: `company-prices-v3:${revision}`,
+      version: `company-customer-groups-v1:${revision}`,
     })),
     sourceSchema: Schema.String,
   }),

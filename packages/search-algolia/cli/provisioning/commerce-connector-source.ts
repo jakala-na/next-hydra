@@ -3,6 +3,7 @@ import type { Effect, Redacted } from "effect";
 
 export interface AlgoliaCommerceConnectorStore {
   readonly storeKey: string;
+  readonly publicPriceChannelIds?: readonly string[];
 }
 
 export interface AlgoliaCommerceConnectorContext {

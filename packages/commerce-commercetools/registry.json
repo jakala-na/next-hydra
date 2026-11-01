@@ -572,6 +572,11 @@
           "type": "registry:file"
         },
         {
+          "path": "company/purchasing-policy-bindings.ts",
+          "target": "~/packages/commerce-commercetools/company/purchasing-policy-bindings.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "company/purchasing.ts",
           "target": "~/packages/commerce-commercetools/company/purchasing.ts",
           "type": "registry:file"

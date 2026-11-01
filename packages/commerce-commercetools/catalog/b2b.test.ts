@@ -9,7 +9,10 @@ import { loadCompanyCatalogSetup } from "@repo/commerce-core/catalog/files";
 import { Money } from "@repo/commerce-core/domain/money";
 import { Effect, Schema } from "effect";
 
-import { makeCompanyCatalogDestination } from "./b2b";
+import {
+  makeCompanyCatalogDestination,
+  validateCompanyCatalogBindings,
+} from "./b2b";
 import { variantKey } from "./mapping";
 
 const sourceSetup = loadCompanyCatalogSetup({
@@ -27,11 +30,13 @@ const setup = {
 const bindings = [
   {
     assignmentKey: "earthworks-trade",
+    customerGroupKey: "gold-dealers",
     distributionChannelKey: "earthworks-prices",
     supplyChannelKey: "machinery-stock",
   },
   {
     assignmentKey: "warehouse-trade",
+    customerGroupKey: "standard-dealers",
     distributionChannelKey: "warehouse-prices",
     supplyChannelKey: "machinery-stock",
   },
@@ -78,7 +83,7 @@ const list = (results: readonly object[]) =>
     results,
     total: results.length,
   });
-const fixture = () => {
+const fixture = (selectedBindings = bindings) => {
   const channels = new Map<
     string,
     { id: string; key: string; roles: readonly string[] }
@@ -115,6 +120,7 @@ const fixture = () => {
       version: number;
       storeMode: string;
       stores: { key: string; typeId: string }[];
+      customerGroupAssignments?: { customerGroup: { id: string } }[];
     }
   >();
   const inventories = new Map<string, Schema.Json>();
@@ -142,7 +148,7 @@ const fixture = () => {
       },
     ])
   );
-  const assignments = new Map<string, object>();
+  const customerGroups = new Map<string, { id: string; key: string }>();
   let writes = 0;
   const updateStore = (
     identifier: string,
@@ -182,6 +188,23 @@ const fixture = () => {
     current.version += 1;
     return current;
   };
+  const customerGroupResponse = (
+    method: string,
+    key: string,
+    body: typeof Resource.Type
+  ) => {
+    if (method === "GET") {
+      return list(
+        [...customerGroups.values()].filter((group) => group.key === key)
+      );
+    }
+    const group = {
+      id: `group-${customerGroups.size + 1}`,
+      key: readString(body.key),
+    };
+    customerGroups.set(group.id, group);
+    return Response.json(group);
+  };
   const fetcher: typeof fetch = async (input, init) => {
     const url = new URL(new Request(input).url);
     const [kind, identifier, child] = url.pathname
@@ -203,20 +226,30 @@ const fixture = () => {
     if (method === "POST") {
       writes += 1;
     }
-    if (kind === "custom-objects") {
-      if (method === "GET") {
-        const record = assignments.get(child ?? "");
-        return record
-          ? Response.json(record)
-          : Response.json({ message: "Not found" }, { status: 404 });
+    if (kind === "customer-groups") {
+      return customerGroupResponse(method, key, body);
+    }
+    if (kind === "graphql") {
+      const variables = Schema.decodeUnknownSync(Resource)(body.variables);
+      const unit = units.get(readString(variables.id));
+      if (!unit) {
+        throw new Error("Unknown unit");
       }
-      const storedKey = readString(body.key);
-      if (assignments.has(storedKey)) {
-        return Response.json({ message: "Conflict" }, { status: 409 });
+      if (readString(body.query).includes("mutation")) {
+        unit.customerGroupAssignments = [
+          { customerGroup: { id: readString(variables.groupId) } },
+        ];
+        unit.version += 1;
+        return Response.json({ data: { updateBusinessUnit: unit } });
       }
-      const object = { value: body.value, version: 1 };
-      assignments.set(storedKey, object);
-      return Response.json(object);
+      return Response.json({
+        data: {
+          businessUnit: {
+            ...unit,
+            customerGroupAssignments: unit.customerGroupAssignments ?? null,
+          },
+        },
+      });
     }
     if (kind === "channels") {
       if (method === "GET") {
@@ -381,14 +414,14 @@ const fixture = () => {
   });
   const apply = makeCompanyCatalogDestination(
     Effect.succeed(api),
-    bindings,
+    selectedBindings,
     "b2b",
     setup.selling.key
   );
   return {
     apply,
-    assignments,
     channels,
+    customerGroups,
     inventories,
     products,
     selections,
@@ -410,9 +443,27 @@ describe("Commercetools company catalog import through the native SDK", () => {
         const attachment = target.products.get(
           "equipment-replacement-attachment"
         );
-        expect(
-          attachment?.variants[0]?.prices.map(({ value }) => value.centAmount)
-        ).toEqual([18_000, 15_000, 16_500]);
+        expect({
+          assignments: [...target.units.values()].map(
+            ({ customerGroupAssignments }) => customerGroupAssignments
+          ),
+          prices: attachment?.variants[0]?.prices.map(
+            ({ customerGroup, value }) => ({
+              amount: value.centAmount,
+              group: customerGroup?.id,
+            })
+          ),
+        }).toEqual({
+          assignments: [
+            [{ customerGroup: { id: "group-1" } }],
+            [{ customerGroup: { id: "group-2" } }],
+          ],
+          prices: [
+            { amount: 18_000, group: undefined },
+            { amount: 15_000, group: "group-1" },
+            { amount: 16_500, group: "group-2" },
+          ],
+        });
         expect(
           [...target.selections.values()].map(({ products }) => products.length)
         ).toEqual([2, 3]);
@@ -438,4 +489,76 @@ describe("Commercetools company catalog import through the native SDK", () => {
         }).toEqual({ channels: 3, prices: 3, stores: 2, units: 2 });
       })
   );
+
+  it.effect(
+    "shares the Store sales channel while isolating prices by Business Unit Customer Group",
+    () =>
+      Effect.gen(function* () {
+        const [first, second] = setup.plans;
+        if (!first || !second) {
+          throw new Error("Missing company plans");
+        }
+        const sharedProduct = first.products.find((product) =>
+          second.products.some((other) => other.key === product.key)
+        );
+        if (!sharedProduct) {
+          throw new Error("Missing shared product");
+        }
+        const productKeys: [string, ...string[]] = [sharedProduct.key];
+        const products = [sharedProduct];
+        const assortment = { ...first.assortment, productKeys };
+        const sameStorePlans = [
+          { ...first, assortment, products },
+          {
+            ...second,
+            assortment,
+            products,
+            store: first.store,
+          },
+        ];
+        const sameStoreBindings = bindings.map((binding) => ({
+          ...binding,
+          distributionChannelKey: "shared-sales",
+        }));
+        validateCompanyCatalogBindings(sameStoreBindings, sameStorePlans);
+        const target = fixture(sameStoreBindings);
+        for (const plan of sameStorePlans) {
+          yield* target.apply(plan);
+        }
+        expect(target.stores.size).toBe(1);
+        expect(target.channels.size).toBe(2);
+        expect(
+          target.products
+            .get("equipment-replacement-attachment")
+            ?.variants[0]?.prices.map(({ channel, customerGroup, value }) => ({
+              amount: value.centAmount,
+              channel: channel?.id,
+              group: customerGroup?.id,
+            }))
+        ).toEqual([
+          { amount: 18_000, channel: "base-distribution", group: undefined },
+          { amount: 15_000, channel: "channel-1", group: "group-1" },
+          { amount: 16_500, channel: "channel-1", group: "group-2" },
+        ]);
+      })
+  );
+
+  it("rejects different pricing groups for one Business Unit before provisioning", () => {
+    const [first, second] = setup.plans;
+    if (!first || !second) {
+      throw new Error("Missing company plans");
+    }
+    expect(() => {
+      validateCompanyCatalogBindings(bindings, [
+        first,
+        {
+          ...second,
+          assignment: {
+            ...second.assignment,
+            businessUnitKey: first.assignment.businessUnitKey,
+          },
+        },
+      ]);
+    }).toThrow("one consistent Customer Group per Business Unit");
+  });
 });

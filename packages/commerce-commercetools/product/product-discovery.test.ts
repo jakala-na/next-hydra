@@ -218,6 +218,70 @@ describe("Commercetools Product Discovery", () => {
       })
   );
 
+  it.effect(
+    "uses the selected company's native Customer Group for search instead of the employee Customer Group",
+    () =>
+      Effect.gen(function* () {
+        const company = yield* runWithClient(
+          Effect.flatMap(ProductDiscovery, (service) =>
+            service.searchAudience()
+          ),
+          makeClientLayer({
+            resolveProductContext: () =>
+              Effect.succeed({
+                ...context,
+                customerGroupIds: ["gold"],
+                customerGroupId: "employee-group",
+              }),
+          }),
+          true
+        );
+        const customer = yield* runWithClient(
+          Effect.flatMap(ProductDiscovery, (service) =>
+            service.searchAudience()
+          ),
+          makeClientLayer({
+            resolveProductContext: () =>
+              Effect.succeed({
+                ...context,
+                customerGroupId: "trade-customers",
+              }),
+          }),
+          true
+        );
+        expect(company).toEqual({ priceAudienceIds: ["group:gold"] });
+        expect(customer).toEqual({
+          priceAudienceIds: ["group:trade-customers"],
+        });
+      })
+  );
+
+  it.effect(
+    "rejects unsupported combined company search prices rather than choosing a group",
+    () =>
+      Effect.gen(function* () {
+        const result = yield* runWithClient(
+          Effect.flatMap(ProductDiscovery, (service) =>
+            service.searchAudience()
+          ).pipe(Effect.flip),
+          makeClientLayer({
+            resolveProductContext: () =>
+              Effect.succeed({
+                ...context,
+                customerGroupIds: ["gold", "regional"],
+              }),
+          }),
+          true
+        );
+        expect(result).toMatchObject({
+          _tag: "ProductDiscoveryFailure",
+          operation: "searchAudience",
+          message:
+            "Company search requires one pricing Customer Group; multiple native assignments need a combined search audience",
+        });
+      })
+  );
+
   it.effect("maps eligible variants into a typed Product Detail", () =>
     Effect.gen(function* () {
       const clientLayer = makeClientLayer({

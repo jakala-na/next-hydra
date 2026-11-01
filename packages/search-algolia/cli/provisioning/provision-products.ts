@@ -249,6 +249,7 @@ export const provisionAlgoliaProducts = Effect.fn(
         }
         const transformationConfiguration = {
           priceCustomerGroupIds: indexingContext.priceCustomerGroupIds,
+          publicPriceChannelIds: store.publicPriceChannelIds ?? [],
         } satisfies AlgoliaCommercetoolsTransformationConfiguration;
 
         return Effect.gen(function* () {

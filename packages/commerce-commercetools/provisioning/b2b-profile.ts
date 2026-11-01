@@ -25,7 +25,7 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
         if (!options.bindingsFile) {
           return yield* new DestinationError({
             message:
-              "Supply --bindings with explicit Commercetools price and stock channel mappings.",
+              "Supply --bindings with explicit Commercetools Customer Group and Store channel mappings.",
           });
         }
         const bindings = yield* readProfileDocument(
@@ -72,7 +72,11 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
                     })
                   ),
           },
-          sourceRevision([bindings, role])
+          sourceRevision([
+            "native-business-unit-customer-groups-v1",
+            bindings,
+            role,
+          ])
         );
       }).pipe(
         Effect.mapError(

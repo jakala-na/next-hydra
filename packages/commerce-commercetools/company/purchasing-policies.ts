@@ -1,8 +1,6 @@
 import type { ByProjectKeyRequestBuilder } from "@commercetools/platform-sdk";
-import {
-  CompanyPurchasingPolicy,
-  sameCompanyPurchasingPolicy,
-} from "@repo/commerce-core/domain/company-purchasing-policy";
+import type { CompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
+import { sameCompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
 import { CommerceAccountUnavailable } from "@repo/commerce-core/services/commerce-accounts";
 import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
 import { resolveStore } from "@repo/commerce-core/store";
@@ -10,17 +8,11 @@ import { Effect, Layer, Schema } from "effect";
 
 import { commercetoolsRestClientLayer } from "../client/layers";
 import { CommercetoolsRestClient } from "../client/rest-client";
-import { saveCompanyPurchasing } from "./purchasing";
+import { assignBusinessUnitCustomerGroup } from "./purchasing";
+import { CommercetoolsPurchasingPolicyBindings } from "./purchasing-policy-bindings";
 
-export const CommercetoolsPurchasingPolicyBindings = Schema.Array(
-  Schema.Struct({
-    ...CompanyPurchasingPolicy.fields,
-    distributionChannelId: Schema.NonEmptyString,
-    supplyChannelId: Schema.NonEmptyString,
-  })
-);
-export type CommercetoolsPurchasingPolicyBindings =
-  typeof CommercetoolsPurchasingPolicyBindings.Type;
+export { CommercetoolsPurchasingPolicyBindings } from "./purchasing-policy-bindings";
+
 const fail = (message: string) => new CommerceAccountUnavailable({ message });
 const publicPolicy = ({
   key,
@@ -75,8 +67,8 @@ export const companyPurchasingPoliciesLayerFrom = (
               await Promise.all([
                 api.stores().withKey({ key: storeKey }).get().execute(),
                 api
-                  .channels()
-                  .withId({ ID: policy.distributionChannelId })
+                  .customerGroups()
+                  .withId({ ID: policy.customerGroupId })
                   .get()
                   .execute(),
                 api
@@ -87,19 +79,13 @@ export const companyPurchasingPoliciesLayerFrom = (
               ]),
           });
           const nativeStore = result[0].body;
-          const nativeChannel = result[1].body;
+          const nativeGroup = result[1].body;
           const nativeUnit = result[2].body;
           if (
             nativeStore.key !== storeKey ||
-            nativeChannel.id !== policy.distributionChannelId ||
-            !nativeChannel.key ||
-            !nativeChannel.roles.includes("ProductDistribution") ||
+            nativeGroup.id !== policy.customerGroupId ||
             nativeUnit.id !== account.businessUnitId ||
-            !nativeStore.distributionChannels.some(
-              ({ id }) => id === policy.distributionChannelId
-            ) ||
-            nativeStore.supplyChannels.length !== 1 ||
-            nativeStore.supplyChannels[0]?.id !== policy.supplyChannelId
+            nativeStore.distributionChannels.length !== 1
           ) {
             return yield* fail(
               "The native Store does not match the approved pricing policy."
@@ -149,12 +135,11 @@ export const companyPurchasingPoliciesLayerFrom = (
               );
             }
           }
-          yield* saveCompanyPurchasing(api, {
-            businessUnitId: account.businessUnitId,
-            distributionChannelId: policy.distributionChannelId,
-            distributionChannelKey: nativeChannel.key,
-            policy: publicPolicy(policy),
-          }).pipe(
+          yield* assignBusinessUnitCustomerGroup(
+            api,
+            account.businessUnitId,
+            policy.customerGroupId
+          ).pipe(
             Effect.mapError(() =>
               fail(
                 "Company purchasing assignment could not be confirmed; retry onboarding to reconcile it."

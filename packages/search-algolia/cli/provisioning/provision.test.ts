@@ -122,7 +122,10 @@ describe(provisionAlgolia, () => {
           authUrl: "https://auth.us-central1.gcp.commercetools.com",
           priceCustomerGroupIds,
           projectKey: "project-key",
-          stores: storeKeys.map((storeKey) => ({ storeKey })),
+          stores: storeKeys.map((storeKey) => ({
+            storeKey,
+            publicPriceChannelIds: ["retail-channel"],
+          })),
         }),
     };
     const prepare = vi.fn<RuntimeEnvironmentPublisher["Service"]["prepare"]>(
@@ -395,7 +398,8 @@ describe(provisionAlgolia, () => {
       transformationCode: ALGOLIA_COMMERCETOOLS_TRANSFORMATION_SOURCE,
       transformationConfiguration: {
         priceCustomerGroupIds: ["contractors-id"],
-        version: 4,
+        version: 6,
+        publicPriceChannelIds: ["retail-channel"],
       },
       transformationSecrets: {
         [ALGOLIA_COMMERCETOOLS_CONFIGURATION_SECRET_NAME]:

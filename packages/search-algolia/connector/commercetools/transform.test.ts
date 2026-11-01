@@ -83,6 +83,7 @@ const product = {
 
 const configuration = {
   priceCustomerGroupIds: ["contractors-id"],
+  publicPriceChannelIds: ["north-america-id"],
 } satisfies AlgoliaCommercetoolsTransformationConfiguration;
 
 describe(transform, () => {
@@ -128,9 +129,9 @@ describe(transform, () => {
         variants: [{ attributes: { model: 100 }, id: "variant-1" }],
       },
       {
-        objectID: "product-1--contractors-id",
+        objectID: "product-1--group%3Acontractors-id",
         price: { EUR: 70, USD: 80 },
-        priceAudienceIds: ["contractors-id"],
+        priceAudienceIds: ["group:contractors-id"],
         productCard: {
           startingPrice: {
             EUR: { centAmount: 7000, currencyCode: "EUR" },
@@ -187,7 +188,7 @@ describe(transform, () => {
       { price: { USD: 10 }, priceAudienceIds: ["public"] },
       {
         price: { USD: 50 },
-        priceAudienceIds: ["contractors-id"],
+        priceAudienceIds: ["group:contractors-id"],
         productCard: {
           startingPrice: { USD: { centAmount: 5000, currencyCode: "USD" } },
         },

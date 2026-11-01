@@ -18,7 +18,7 @@ const audience = {
   locale: "en-US",
   product: {
     currency: "USD",
-    priceAudienceIds: ["contractors-id"],
+    priceAudienceIds: ["group:contractors-id"],
     storeKey: "default-store",
   },
 } as const;
@@ -92,11 +92,11 @@ describe(createAlgoliaSearchProvider, () => {
     expect(search).toHaveBeenCalledWith({
       requests: [
         {
-          analytics: true,
-          analyticsTags: ["environment:acceptance|locale:en-us"],
+          analytics: false,
+          clickAnalytics: false,
           attributesToRetrieve: [...PRODUCT_HIT_ATTRIBUTES],
           facetFilters: ["category.en-US:excavators"],
-          filters: 'priceAudienceIds:"contractors-id"',
+          filters: 'priceAudienceIds:"group:contractors-id"',
           hitsPerPage: 12,
           indexName: "catalog_price_asc_en-US",
           restrictSearchableAttributes: [
@@ -106,10 +106,10 @@ describe(createAlgoliaSearchProvider, () => {
           ],
         },
         {
-          analytics: true,
-          analyticsTags: ["environment:acceptance|locale:en-us"],
+          analytics: false,
+          clickAnalytics: false,
           attributesToRetrieve: [...PRODUCT_HIT_ATTRIBUTES],
-          filters: 'priceAudienceIds:"contractors-id"',
+          filters: 'priceAudienceIds:"group:contractors-id"',
           hitsPerPage: 12,
           indexName: "catalog_price_desc_en-US",
           restrictSearchableAttributes: [
@@ -571,52 +571,62 @@ describe(createAlgoliaSearchProvider, () => {
     });
   });
 
-  it("falls back to public when the resolved price audience is not provisioned", async () => {
+  it("restricts private searches to the verified pricing group and disables analytics", async () => {
     const search = vi
       .fn<AlgoliaSearchProviderOptions["client"]["search"]>()
-      .mockResolvedValue({
-        results: [
-          {
-            hits: [],
-            hitsPerPage: 12,
-            index: "catalog_en-US",
-            nbHits: 0,
-            nbPages: 0,
-            page: 0,
-            processingTimeMS: 1,
-            query: "",
-          },
-        ],
-      });
+      .mockResolvedValue({ results: [{ hits: [] }, { hits: [] }] });
     const provider = createAlgoliaSearchProvider({
       client: { search },
       contentProjection: canonicalContentProjection,
       indices: {
+        products: localizedIndex("catalog"),
         priceAscending: localizedIndex("catalog_price_asc"),
         priceDescending: localizedIndex("catalog_price_desc"),
-        products: localizedIndex("catalog"),
         querySuggestions: localizedIndex("query_suggestions"),
       },
-      priceCustomerGroupIds: ["contractors-id"],
+      priceCustomerGroupIds: [],
     });
-
     await provider.search(
-      [{ indexName: "products", params: { hitsPerPage: 12 } }],
+      [
+        {
+          indexName: "products@price-asc",
+          params: {
+            numericFilters: ["price>=20"],
+            attributesToRetrieve: ["*"],
+          },
+        },
+        { indexName: "content", params: { query: "private procurement" } },
+      ],
       {
         ...audience,
-        product: {
-          ...audience.product,
-          priceAudienceIds: ["unconfigured-id"],
-        },
+        product: { ...audience.product, priceAudienceIds: ["group:gold"] },
       }
     );
-
-    expect(search).toHaveBeenCalledWith({
+    expect(search.mock.calls[0]?.[0]).toMatchObject({
       requests: [
-        expect.objectContaining({
-          filters: 'priceAudienceIds:"public"',
-        }),
+        {
+          filters: 'priceAudienceIds:"group:gold"',
+          indexName: "catalog_price_asc_en-US",
+          numericFilters: ["price.USD>=20"],
+          attributesToRetrieve: ["objectID", "productCard", "categories"],
+          analytics: false,
+          clickAnalytics: false,
+        },
+        { analytics: false, clickAnalytics: false },
       ],
+    });
+    await provider.search(
+      [
+        { indexName: "products", params: {} },
+        { indexName: "content", params: {} },
+      ],
+      {
+        ...audience,
+        product: { ...audience.product, priceAudienceIds: ["group:unindexed"] },
+      }
+    );
+    expect(search.mock.calls[1]?.[0]).toMatchObject({
+      requests: [{ filters: 'priceAudienceIds:"group:unindexed"' }, {}],
     });
   });
 });

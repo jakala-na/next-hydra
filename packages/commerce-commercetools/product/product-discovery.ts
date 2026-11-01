@@ -128,19 +128,38 @@ const productDiscoveryImplementationLayer = Layer.effect(
       ),
       searchAudience: Effect.fn("ProductDiscovery.searchAudience")(() =>
         resolveProductContext.pipe(
-          Effect.map((context) => ({
-            priceAudienceIds:
-              context.customerGroupId === undefined
-                ? []
-                : [context.customerGroupId],
-          })),
-          Effect.mapError(
-            (cause) =>
-              new ProductDiscoveryFailure({
-                cause,
-                message: "Commercetools Product search audience failed",
-                operation: "searchAudience",
-              })
+          Effect.flatMap((context) => {
+            if (context.customerGroupIds !== undefined) {
+              if (context.customerGroupIds.length > 1) {
+                return Effect.fail(
+                  new ProductDiscoveryFailure({
+                    operation: "searchAudience",
+                    message:
+                      "Company search requires one pricing Customer Group; multiple native assignments need a combined search audience",
+                  })
+                );
+              }
+              return Effect.succeed({
+                priceAudienceIds: context.customerGroupIds.map(
+                  (id) => `group:${id}`
+                ),
+              });
+            }
+            return Effect.succeed({
+              priceAudienceIds:
+                context.customerGroupId === undefined
+                  ? []
+                  : [`group:${context.customerGroupId}`],
+            });
+          }),
+          Effect.mapError((cause) =>
+            cause._tag === "ProductDiscoveryFailure"
+              ? cause
+              : new ProductDiscoveryFailure({
+                  cause,
+                  message: "Commercetools Product search audience failed",
+                  operation: "searchAudience",
+                })
           )
         )
       ),

@@ -1,17 +1,20 @@
 [
   {
     "assignmentKey": "earthworks-trade",
-    "distributionChannelKey": "earthworks-prices",
-    "supplyChannelKey": "machinery-stock"
+    "distributionChannelKey": "earthworks-sales",
+    "supplyChannelKey": "machinery-stock",
+    "customerGroupKey": "gold-dealers"
   },
   {
     "assignmentKey": "earthworks-service-trade",
-    "distributionChannelKey": "earthworks-prices",
-    "supplyChannelKey": "machinery-stock"
+    "distributionChannelKey": "earthworks-sales",
+    "supplyChannelKey": "machinery-stock",
+    "customerGroupKey": "gold-dealers"
   },
   {
     "assignmentKey": "warehouse-trade",
-    "distributionChannelKey": "warehouse-prices",
-    "supplyChannelKey": "machinery-stock"
+    "distributionChannelKey": "warehouse-sales",
+    "supplyChannelKey": "machinery-stock",
+    "customerGroupKey": "standard-dealers"
   }
 ]

@@ -302,7 +302,7 @@ const mapBatch = (
       attributesToRetrieve: [...strategy.attributesToRetrieve],
       indexName: strategy.physicalIndex(audience),
     };
-    const request =
+    const requestWithAnalytics =
       analyticsTags === undefined
         ? baseRequest
         : {
@@ -310,6 +310,10 @@ const mapBatch = (
             analytics: true,
             analyticsTags: [...analyticsTags],
           };
+    const request =
+      params.analytics === false
+        ? { ...baseRequest, analytics: false, clickAnalytics: false }
+        : requestWithAnalytics;
     const requestWithSearchableAttributes =
       restrictSearchableAttributes === undefined
         ? request
@@ -347,7 +351,20 @@ export const createAlgoliaSearchProvider = ({
   return {
     search: async (batch, audience) => {
       const response = await client.search({
-        requests: mapBatch(batch, audience, strategies),
+        requests: mapBatch(
+          (audience.product?.priceAudienceIds.length ?? 0) > 0
+            ? batch.map((request) => ({
+                ...request,
+                params: {
+                  ...request.params,
+                  analytics: false,
+                  clickAnalytics: false,
+                },
+              }))
+            : batch,
+          audience,
+          strategies
+        ),
       });
       const envelope = decodeAlgoliaSearchResponse(response);
       if (envelope.results.length !== batch.length) {

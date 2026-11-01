@@ -7,6 +7,7 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
 import { ALGOLIA_COMMERCETOOLS_TRANSFORMATION_SOURCE } from "../connector/commercetools/generated-transform";
+import { serializeAlgoliaCommercetoolsTransformationConfiguration } from "../connector/commercetools/transform";
 import { buildAlgoliaCommercetoolsTransformationSource } from "./transform-generator";
 
 describe(buildAlgoliaCommercetoolsTransformationSource, () => {
@@ -24,9 +25,8 @@ describe(buildAlgoliaCommercetoolsTransformationSource, () => {
           secrets: {
             get: (name: string) =>
               name === "CONFIGURATION"
-                ? JSON.stringify({
-                    priceCustomerGroupIds: ["contractors-id"],
-                    version: 4,
+                ? serializeAlgoliaCommercetoolsTransformationConfiguration({
+                    priceCustomerGroupIds: ["contractors-id", "gold-id"],
                   })
                 : undefined,
           },
@@ -43,6 +43,7 @@ describe(buildAlgoliaCommercetoolsTransformationSource, () => {
                   min: 8000,
                   priceValues: [
                     { id: "public", value: 10_000 },
+                    { id: "gold", value: 6000, customerGroupID: "gold-id" },
                     {
                       customerGroupID: "contractors-id",
                       id: "contractors",
@@ -69,9 +70,14 @@ describe(buildAlgoliaCommercetoolsTransformationSource, () => {
         priceAudienceIds: ["public"],
       },
       {
-        objectID: "product-1--contractors-id",
+        objectID: "product-1--group%3Acontractors-id",
         price: { USD: 80 },
-        priceAudienceIds: ["contractors-id"],
+        priceAudienceIds: ["group:contractors-id"],
+      },
+      {
+        objectID: "product-1--group%3Agold-id",
+        price: { USD: 60 },
+        priceAudienceIds: ["group:gold-id"],
       },
     ]);
   });

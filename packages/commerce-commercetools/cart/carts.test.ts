@@ -78,9 +78,6 @@ const makeScriptedClients = (
     variables: GraphqlVariables
   ): Promise<ScriptedResponse> => {
     const operation = operationName(document);
-    if (operation === "CompanyPurchasingAssignment" && !queues.has(operation)) {
-      return Promise.resolve({ data: { customObject: null } });
-    }
     calls.push({ operation, variables });
     const next = queues.get(operation)?.shift();
     if (next !== undefined) {
@@ -1577,114 +1574,99 @@ describe("completed guest cart lifecycle", () => {
   }
 });
 
-it.effect("uses the selected company price channel", () =>
-  Effect.gen(function* () {
-    for (const [unit, channel] of [
-      ["business-unit-1", "gold-prices"],
-      ["business-unit-2", "silver-prices"],
-    ] as const) {
-      const requests: { distributionChannel?: { key: string } }[] = [];
-      const fetcher: typeof fetch = async (_url, init) => {
-        const body = Schema.decodeSync(
-          Schema.fromJsonString(
-            Schema.Struct({
-              actions: Schema.Array(
-                Schema.Struct({
-                  distributionChannel: Schema.optional(
-                    Schema.Struct({ key: Schema.String })
-                  ),
-                })
-              ),
-            })
-          )
-        )(Schema.decodeUnknownSync(Schema.String)(init?.body));
-        requests.push(...body.actions);
-        return await Promise.resolve(
-          Response.json({ id: "cart-1", version: 2 })
-        );
-      };
-      const native = new ClientBuilder()
-        .withProjectKey("test")
-        .withHttpMiddleware({
-          host: "https://ct.example",
-          httpClient: fetcher,
-          enableRetry: false,
-        })
-        .build();
-      const source = makeScriptedClients(
-        createApiBuilderFromCtpClient(native).withProjectKey({
-          projectKey: "test",
-        })
-      );
-      const policy = {
-        businessUnitId: unit,
-        distributionChannelId: channel,
-        distributionChannelKey: channel,
-        policy: {
-          key: `${channel}-equipment`,
-          label: channel,
-          storeKey: "us-store",
-          locale: "en-US",
-          currency: "USD",
-          pricingGroupKey: channel,
-        },
-      };
-      source.on("CompanyPurchasingAssignment", {
-        data: { customObject: { value: policy } },
-      });
-      const empty = {
-        ...rawActiveCart,
-        businessUnit: { id: unit },
-        customerId: "customer-1",
-      };
-      const filled = {
-        ...empty,
-        lineItems: [
-          {
-            ...rawCartLineItem,
-            distributionChannel: { id: channel },
-            price: { ...rawCartLineItem.price, customerGroup: null },
-          },
-        ],
-        totalLineItemQuantity: 1,
-      };
-      source.on("CartById", cartByIdData(empty), cartByIdData(filled));
-      source.on("ProviderCartDistributionChannel", {
-        data: {
-          store: {
-            distributionChannels: [
-              { key: "gold-prices" },
-              { key: "silver-prices" },
-            ],
-          },
-        },
-      });
-      const result = yield* Carts.pipe(
-        Effect.flatMap((carts) =>
-          carts.addItem({
-            variantId: variantReference("product-1", 3),
-            quantity: PositiveCartQuantity.make(1),
-            target: {
-              _tag: "BusinessUnitCartTarget",
-              id: CartId.make("cart-1"),
-              businessUnitId: CommerceBusinessUnitId.make(unit),
-              businessUnitKey: CommerceBusinessUnitKey.make(unit),
-              customerId: CommerceCustomerId.make("customer-1"),
-              store: new Store({
-                storeKey: StoreKey.make("us-store"),
-                locale: CommerceLocale.make("en-US"),
-                currency: "USD",
-              }),
-            },
+it.effect(
+  "accepts native Customer Group prices for company carts while using the Store distribution channel",
+  () =>
+    Effect.gen(function* () {
+      for (const [unit, group] of [
+        ["business-unit-1", "gold"],
+        ["business-unit-2", "silver"],
+      ] as const) {
+        const requests: { distributionChannel?: { key: string } }[] = [];
+        const fetcher: typeof fetch = async (_url, init) => {
+          const body = Schema.decodeSync(
+            Schema.fromJsonString(
+              Schema.Struct({
+                actions: Schema.Array(
+                  Schema.Struct({
+                    distributionChannel: Schema.optional(
+                      Schema.Struct({ key: Schema.String })
+                    ),
+                  })
+                ),
+              })
+            )
+          )(Schema.decodeUnknownSync(Schema.String)(init?.body));
+          requests.push(...body.actions);
+          return await Promise.resolve(
+            Response.json({ id: "cart-1", version: 2 })
+          );
+        };
+        const native = new ClientBuilder()
+          .withProjectKey("test")
+          .withHttpMiddleware({
+            host: "https://ct.example",
+            httpClient: fetcher,
+            enableRetry: false,
           })
-        ),
-        Effect.result,
-        Effect.provide(source.layer)
-      );
-      expect(result).toMatchObject({ _tag: "Success" });
-      expect(
-        requests.some((action) => action.distributionChannel?.key === channel)
-      ).toBeTruthy();
-    }
-  })
+          .build();
+        const source = makeScriptedClients(
+          createApiBuilderFromCtpClient(native).withProjectKey({
+            projectKey: "test",
+          })
+        );
+        const empty = {
+          ...rawActiveCart,
+          businessUnit: { id: unit },
+          customerId: "customer-1",
+        };
+        const filled = {
+          ...empty,
+          lineItems: [
+            {
+              ...rawCartLineItem,
+              distributionChannel: { id: "store-sales" },
+              price: { ...rawCartLineItem.price, customerGroup: { id: group } },
+            },
+          ],
+          totalLineItemQuantity: 1,
+        };
+        source.on("CartById", cartByIdData(empty), cartByIdData(filled));
+        source.on("ProviderCartDistributionChannel", {
+          data: {
+            store: {
+              distributionChannels: [{ key: "store-sales" }],
+            },
+          },
+        });
+        const result = yield* Carts.pipe(
+          Effect.flatMap((carts) =>
+            carts.addItem({
+              variantId: variantReference("product-1", 3),
+              quantity: PositiveCartQuantity.make(1),
+              target: {
+                _tag: "BusinessUnitCartTarget",
+                id: CartId.make("cart-1"),
+                businessUnitId: CommerceBusinessUnitId.make(unit),
+                businessUnitKey: CommerceBusinessUnitKey.make(unit),
+                customerId: CommerceCustomerId.make("customer-1"),
+                store: new Store({
+                  storeKey: StoreKey.make("us-store"),
+                  locale: CommerceLocale.make("en-US"),
+                  currency: "USD",
+                }),
+              },
+            })
+          ),
+          Effect.result,
+          Effect.provide(source.layer)
+        );
+        expect(result).toMatchObject({ _tag: "Success" });
+        expect(
+          requests.some(
+            (action) => action.distributionChannel?.key === "store-sales"
+          )
+        ).toBeTruthy();
+      }
+    })
 );

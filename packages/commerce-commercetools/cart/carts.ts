@@ -103,7 +103,6 @@ import type {
   CommercetoolsConcurrentModification,
   VersionedWriteConflictResolution,
 } from "../client/versioned-write";
-import { readCompanyPurchasing } from "../company/purchasing";
 import { customFieldsReader, PaymentCustomFields } from "../custom-fields";
 import type { GraphqlCustomFieldsInput } from "../custom-fields";
 import {
@@ -1269,28 +1268,6 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
           return yield* accessDenied(operation, target.id);
         }
 
-        if (target._tag === "BusinessUnitCartTarget") {
-          const policy = yield* readCompanyPurchasing(
-            client,
-            target.businessUnitId,
-            target.store
-          ).pipe(
-            Effect.mapError((cause) =>
-              providerFailure(operation, cause, "unavailable")
-            )
-          );
-          if (
-            policy &&
-            cart.lineItems.some(
-              (line) =>
-                line.distributionChannel?.id !== policy.distributionChannelId ||
-                (line.price.customerGroup !== null &&
-                  line.price.customerGroup !== undefined)
-            )
-          ) {
-            return yield* accessDenied(operation, target.id);
-          }
-        }
         return cart;
       });
 
@@ -1528,15 +1505,6 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
         "Carts.findActiveForBusinessUnit"
       )(function* (input: FindActiveCartsForBusinessUnit) {
         const operation: CartOperation = "findActiveForBusinessUnit";
-        const policy = yield* readCompanyPurchasing(
-          client,
-          input.businessUnitId,
-          input.store
-        ).pipe(
-          Effect.mapError((cause) =>
-            providerFailure(operation, cause, "unavailable")
-          )
-        );
         const result = yield* readRequest(operation, () =>
           client.query(GetActiveCartForBusinessUnitAsAssociateQuery, {
             associateId: input.customerId,
@@ -1561,20 +1529,7 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
           result.data.asAssociate.carts.results,
           (cart) => decodeCommercetoolsCart(cart, input.store.locale, operation)
         );
-        const eligible = policy
-          ? carts.filter((cart) =>
-              cart.lineItems.every(
-                (line) =>
-                  line.distributionChannel?.id ===
-                    policy.distributionChannelId &&
-                  (line.price.customerGroup === null ||
-                    line.price.customerGroup === undefined)
-              )
-            )
-          : carts;
-        return yield* Effect.forEach(eligible, (cart) =>
-          toCart(cart, operation)
-        );
+        return yield* Effect.forEach(carts, (cart) => toCart(cart, operation));
       });
 
       const createAnonymous = Effect.fn("Carts.createAnonymous")(function* (
@@ -1611,15 +1566,6 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
       const createForBusinessUnit = Effect.fn("Carts.createForBusinessUnit")(
         function* (input: CreateBusinessUnitCart) {
           const operation = "createForBusinessUnit" as const;
-          yield* readCompanyPurchasing(
-            client,
-            input.businessUnitId,
-            input.store
-          ).pipe(
-            Effect.mapError((cause) =>
-              providerFailure(operation, cause, "unavailable")
-            )
-          );
           const response = yield* commercetoolsRequest(
             "Failed to create Cart as associate",
             async () =>
@@ -1672,18 +1618,6 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
         const { productId, variantId } = reference.value;
 
         const cart = yield* loadTargetCart(input.target, operation);
-        const policy =
-          input.target._tag === "BusinessUnitCartTarget"
-            ? yield* readCompanyPurchasing(
-                client,
-                input.target.businessUnitId,
-                input.target.store
-              ).pipe(
-                Effect.mapError((cause) =>
-                  providerFailure(operation, cause, "unavailable")
-                )
-              )
-            : undefined;
         const store = yield* readRequest(operation, () =>
           client.query(CartDistributionChannelQuery, {
             storeKey: input.target.store.storeKey,
@@ -1695,15 +1629,9 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
         }
 
         const distributionChannelKey =
-          policy?.distributionChannelKey ??
           store.data?.store?.distributionChannels[0]?.key;
-
         if (
-          (policy === undefined
-            ? store.data?.store?.distributionChannels.length !== 1
-            : !store.data?.store?.distributionChannels.some(
-                ({ key }) => key === policy.distributionChannelKey
-              )) ||
+          store.data?.store?.distributionChannels.length !== 1 ||
           distributionChannelKey === undefined
         ) {
           return yield* dieOnContractViolation(
@@ -1715,7 +1643,10 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
           ...clearSelectedDeliveryPlanActions(cart),
           ...clearSelectedPaymentActions(cart),
         ];
-        if (clearActions.length > 0 || policy !== undefined) {
+        if (
+          clearActions.length > 0 ||
+          input.target._tag === "BusinessUnitCartTarget"
+        ) {
           const actions: CartUpdateAction[] = [
             ...clearActions,
             {

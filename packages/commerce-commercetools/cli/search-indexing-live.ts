@@ -191,12 +191,23 @@ export const createCommercetoolsSearchIndexingSource = <E, R>(
               const uniqueStoreKeys = [...new Set(input.storeKeys)];
               const stores = await Promise.all(
                 uniqueStoreKeys.map(async (storeKey) => {
-                  await apiRoot
+                  const response = await apiRoot
                     .stores()
                     .withKey({ key: storeKey })
                     .get()
                     .execute();
-                  return { storeKey };
+                  const channelIds = response.body.distributionChannels.map(
+                    ({ id }) => id
+                  );
+                  if (channelIds.length !== 1) {
+                    throw new Error(
+                      `Store ${storeKey} must use one distribution channel; pricing groups now use native Customer Groups`
+                    );
+                  }
+                  return {
+                    publicPriceChannelIds: channelIds,
+                    storeKey,
+                  };
                 })
               );
               const priceCustomerGroupIds = await Promise.all(
@@ -207,6 +218,9 @@ export const createCommercetoolsSearchIndexingSource = <E, R>(
                       .withId({ ID: customerGroupId })
                       .get()
                       .execute();
+                    if (response.body.id !== customerGroupId) {
+                      throw new Error("Customer Group identity did not match");
+                    }
                     return response.body.id;
                   } catch (error) {
                     throw new Error(

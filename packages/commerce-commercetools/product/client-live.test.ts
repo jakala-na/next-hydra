@@ -34,15 +34,20 @@ import { productDiscoveryLayerWithClient } from "./product-discovery";
 
 const query = vi.fn();
 const mutation = vi.fn();
-let companyAssignment: object | null = null;
+let businessUnitGroups: string[] | null = null;
 const queryWithCompanyAssignment: CommercetoolsGraphQLClient["Service"]["query"] =
   (document, variables) => {
     const name = getOperationName(createRequest(document, variables).query);
-    if (name === "CompanyPurchasingAssignment") {
+    if (name === "BusinessUnitPricingGroups") {
       return Promise.resolve({
         data: {
-          customObject:
-            companyAssignment === null ? null : { value: companyAssignment },
+          businessUnit: {
+            id: variables?.id,
+            customerGroupAssignments:
+              businessUnitGroups === null
+                ? null
+                : businessUnitGroups.map((id) => ({ customerGroup: { id } })),
+          },
         },
       });
     }
@@ -110,7 +115,7 @@ beforeEach(() => {
     storeKey: StoreKey.make(`catalog-test-${++storeSequence}`),
   });
   query.mockReset();
-  companyAssignment = null;
+  businessUnitGroups = null;
 });
 
 describe("Commercetools Product Discovery GraphQL client", () => {
@@ -131,6 +136,7 @@ describe("Commercetools Product Discovery GraphQL client", () => {
         expect(query.mock.calls[1]?.[1]).toStrictEqual({
           currency: "USD",
           customerGroupId: undefined,
+          customerGroupIds: undefined,
           distributionChannelId: "distribution-channel-1",
           query: {
             filter: [
@@ -284,55 +290,77 @@ describe("Commercetools Product Discovery GraphQL client", () => {
 });
 
 it.effect(
-  "resolves different company price channels in the same Store without the employee customer group",
+  "resolves native Business Unit groups independently of the employee group",
   () =>
     Effect.gen(function* () {
-      for (const [unit, channel] of [
-        ["company-gold", "gold-channel"],
-        ["company-silver", "silver-channel"],
-      ] as const) {
-        companyAssignment = {
-          businessUnitId: unit,
-          distributionChannelId: channel,
-          distributionChannelKey: channel,
-          policy: {
-            key: `${unit}-equipment`,
-            label: unit,
+      businessUnitGroups = ["company-group"];
+      query.mockResolvedValueOnce({
+        data: {
+          store: {
+            id: "company-store",
+            distributionChannels: [{ id: "sales", key: "sales" }],
+            supplyChannels: [],
+          },
+        },
+      });
+      const context = yield* CommercetoolsProductDiscoveryClient.pipe(
+        Effect.flatMap((client) =>
+          client.resolveProductContext({
             storeKey: store.storeKey,
             locale: store.locale,
             currency: store.currency,
-            pricingGroupKey: unit,
-          },
-        };
-        if (unit === "company-gold") {
-          query.mockResolvedValueOnce({
-            data: {
-              store: {
-                id: "company-store",
-                distributionChannels: [
-                  { id: "gold-channel", key: "gold-channel" },
-                  { id: "silver-channel", key: "silver-channel" },
-                ],
-                supplyChannels: [{ id: "stock", key: "stock" }],
-              },
-            },
-          });
-        }
-        const context = yield* CommercetoolsProductDiscoveryClient.pipe(
-          Effect.flatMap((client) =>
-            client.resolveProductContext({
-              storeKey: store.storeKey,
-              locale: store.locale,
-              currency: store.currency,
-              customerId: CommerceCustomerId.make("same-buyer"),
-              businessUnitId: CommerceBusinessUnitId.make(unit),
-            })
-          ),
-          Effect.provide(productClientLayer)
-        );
-        expect(context).toMatchObject({ distributionChannelId: channel });
-        expect(context.customerGroupId).toBeUndefined();
-      }
+            customerId: CommerceCustomerId.make("employee"),
+            businessUnitId: CommerceBusinessUnitId.make("company"),
+          })
+        ),
+        Effect.provide(productClientLayer)
+      );
+      expect(context.customerGroupIds).toEqual(["company-group"]);
+      expect(context.customerGroupId).toBeUndefined();
       expect(query).toHaveBeenCalledOnce();
+    })
+);
+
+it.effect(
+  "keeps an empty Business Unit assignment distinct from customer inheritance",
+  () =>
+    Effect.gen(function* () {
+      businessUnitGroups = [];
+      query
+        .mockResolvedValueOnce(storeResponse)
+        .mockResolvedValueOnce({ data: { productsSearch: { results: [] } } });
+      yield* run(
+        Effect.flatMap(ProductDiscovery, (service) =>
+          service.findBySlug(ProductSlug.make("machine"))
+        ),
+        true
+      );
+      expect(query).toHaveBeenCalledTimes(2);
+      expect(query.mock.calls[1]?.[1]).toMatchObject({
+        customerGroupIds: [],
+        customerGroupId: undefined,
+      });
+    })
+);
+
+it.effect(
+  "passes all native Business Unit groups to product price selection",
+  () =>
+    Effect.gen(function* () {
+      businessUnitGroups = ["gold-id", "regional-id", "gold-id"];
+      query
+        .mockResolvedValueOnce(storeResponse)
+        .mockResolvedValueOnce({ data: { productsSearch: { results: [] } } });
+      yield* run(
+        Effect.flatMap(ProductDiscovery, (service) =>
+          service.findBySlug(ProductSlug.make("machine"))
+        ),
+        true
+      );
+      expect(query).toHaveBeenCalledTimes(2);
+      expect(query.mock.calls[1]?.[1]).toMatchObject({
+        customerGroupIds: ["gold-id", "regional-id"],
+        customerGroupId: undefined,
+      });
     })
 );

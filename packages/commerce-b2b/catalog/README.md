@@ -38,7 +38,7 @@ Company jobs depend on successful product publication. Commercetools tracks each
 
 ## Shopping verification
 
-For Commercetools, select the selling profile's Store configuration in Core and use verified Associate memberships in the provisioned Business Units. Discovery and Cart resolve the selected company's price channel. Native Store Product Selections constrain the public market assortment; Product Search returns the matching variants without application-side company filtering. Different company pricing groups can share that same assortment. The company-member workflows continue to own membership creation and verification.
+For Commercetools, select the selling profile's Store configuration in Core and use verified Associate memberships in the provisioned Business Units. Discovery and Cart use the selected Business Unit's native Customer Group assignments for pricing; companies share the Store's sales channel. Native Store Product Selections constrain the public market assortment; Product Search returns the matching variants without application-side company filtering. Different company pricing groups can share that same assortment. The company-member workflows continue to own membership creation and verification.
 
 For Shopify, the `commerce-shopify-b2b` recipe supplies verified company purchasing, company-context product prices, separate company carts and hosted checkout. Import creates shared price-only B2B Markets. Product availability stays with the regional Markets and Headless publication, and company setup does not publish or unpublish products. Companies, company locations and buyer contact access must already exist; import does not grant employee membership. The guest B2C recipe does not provide company buying authority.
 

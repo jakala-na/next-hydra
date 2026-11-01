@@ -118,7 +118,7 @@ Hosted sessions, SDK UI and verified receipts live in `checkout/`; application t
 
 The shared B2B account route `/[locale]/account/company` uses `companyProfilesLayer`. It reads the selected Business Unit through the verified Associate context. Administrators can change its name, contact phone and default billing/shipping addresses. Phone is stored with the default addresses. Existing address/contact fields and unrelated saved addresses are preserved. Legacy native street numbers are combined with the street name on read; saves put the complete line into `streetName` and clear `streetNumber`; a shared default address is split when billing and shipping are edited differently. A provider revision binds both Business Unit ID and native version. Updates use the native version and never retry a stale edit automatically.
 
-Optional approval choices use `COMMERCETOOLS_COMPANY_PURCHASING_POLICIES`, a JSON array with these fields:
+Optional company-registration approval choices use `COMMERCETOOLS_COMPANY_PURCHASING_POLICIES`, a JSON array with these fields. This configures the reviewer’s choices of Store, currency and Customer Group for a newly approved company; it is not a storefront pricing database and is not required for search or shopping:
 
 ```json
 [
@@ -129,17 +129,16 @@ Optional approval choices use `COMMERCETOOLS_COMPANY_PURCHASING_POLICIES`, a JSO
     "locale": "en-US",
     "currency": "USD",
     "pricingGroupKey": "gold-dealers",
-    "distributionChannelId": "replace-with-native-channel-id",
-    "supplyChannelId": "replace-with-native-channel-id"
+    "customerGroupId": "replace-with-native-customer-group-id"
   }
 ]
 ```
 
-Use an explicit Core Store and the exact price/supply channel IDs provisioned for it. Approval verifies those channels and associates the Store with the company, preserving its other Stores. A provider-owned Custom Object records company pricing terms. Product discovery uses native Product Search with `variants.stores`, `markMatchingVariants` and `allVariants(onlyMatching: true)`. The Store controls the public market assortment; there is no company Product Selection lookup, add-to-cart assortment check or company-assortment checkout policy. Company context selects the price channel for product reads and Cart writes. Companies in the same group share a price channel, and different groups can use the same Store. Employee Customer Groups remain unchanged. Assignment retries preserve approved pricing terms.
+Use an explicit Core Store and native Customer Group ID. Approval validates the Store and group, preserves the company's other Stores, and writes native Business Unit `customerGroupAssignments`. Existing conflicting assignments require explicit reconciliation. Employees' Customer Groups remain unchanged. The Store has one shared distribution channel; group-specific embedded prices carry the native Customer Group reference. No custom pricing record or per-company sales channel is required.
 
-Company Registration persists the reviewer's selected pricing group, Store, locale and currency. Onboarding assigns the policy before its final initial-member access grant; retries reconcile native state and reject changed buying terms rather than selecting a fallback. No sandbox was used to validate the HTTP fixtures.
+Product discovery uses native Product Search with `variants.stores`, `markMatchingVariants` and `allVariants(onlyMatching: true)`. The Store controls the public market assortment. Product reads pass the selected Business Unit's Customer Group IDs into native price selection; Cart uses its native Business Unit association. Unset assignments inherit customer pricing, while an empty array disables group pricing. Native assignments are a commercetools beta feature, accessed through the official SDK's GraphQL endpoint where the installed REST SDK lacks types. Company Registration persists the reviewer's selected pricing group, Store, locale and currency. Onboarding assigns the policy before its final initial-member access grant; retries reconcile native state and reject changed buying terms rather than selecting a fallback. No sandbox was used to validate the HTTP fixtures.
 
-Stores with several company channels require a verified company purchasing assignment; the adapter does not guess a default company price channel for guests or consumer shopping. Existing Store-only configurations with one channel keep their previous behavior.
+Stores use one common sales channel for consumer and company shopping. Fresh catalog provisioning creates native Customer Groups and assigns them to Business Units. See [catalog setup](catalog/README.md#company-assortments-and-fixed-prices) and [Algolia setup](../search-algolia/connector/commercetools/README.md).
 
 ## Cart and catalog HTTP API
 

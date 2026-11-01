@@ -15,124 +15,105 @@ import { companyPurchasingPoliciesLayerFrom } from "./purchasing-policies";
 
 const policy = {
   currency: "USD",
-  distributionChannelId: "distribution-1",
-  key: CompanyPurchasingPolicyKey.make("gold-earthworks"),
-  label: "Gold dealers / Earthworks",
+  customerGroupId: "gold-id",
+  key: CompanyPurchasingPolicyKey.make("gold"),
+  label: "Gold",
   locale: CommerceLocale.make("en-US"),
-  pricingGroupKey: "gold-dealers",
+  pricingGroupKey: "gold",
   storeKey: StoreKey.make("default-store"),
-  supplyChannelId: "supply-1",
 };
 const account = new CommerceAccount({
   businessUnitId: CommerceBusinessUnitId.make("company-1"),
   customerId: CommerceCustomerId.make("customer-1"),
   registrationId: "registration-1",
 });
+const Resource = Schema.Record(Schema.String, Schema.Json);
+const text = Schema.decodeUnknownSync(Schema.String);
+type UnitFixture = {
+  id: string;
+  version: number;
+  storeMode: string;
+  stores: { key: string; typeId: string }[];
+  customerGroupAssignments: { customerGroup: { id: string } }[] | null;
+};
 const fixture = (bindings = [policy]) => {
-  let unit = {
-    id: "company-1",
-    storeMode: "Explicit",
-    stores: [{ key: "other-store", typeId: "store" }],
-    version: 1,
-  };
-  let wrongChannel = false;
+  const units = new Map<string, UnitFixture>(
+    ["company-1", "company-2"].map((id) => [
+      id,
+      {
+        customerGroupAssignments: null,
+        id,
+        storeMode: "Explicit",
+        stores: [{ key: "other-store", typeId: "store" }],
+        version: 1,
+      },
+    ])
+  );
+  let wrong = false;
   let lose = false;
   let writes = 0;
   let reads = 0;
-  const units = new Map([
-    ["company-1", unit],
-    ["company-2", { ...unit, id: "company-2" }],
-  ]);
-  const stored = new Map<string, object>();
-  const fetchApi: typeof fetch = async (url, init) => {
-    const href = new Request(url).url;
-    if (href.includes("/channels/")) {
-      const id = href.split("/").at(-1);
+  const fetchApi: typeof fetch = async (input, init) => {
+    const request = new Request(input, init);
+    const { pathname } = new URL(request.url);
+    if (pathname.includes("/customer-groups/")) {
+      reads += 1;
       return Response.json({
-        id: wrongChannel ? "wrong-channel" : id,
-        key: `prices-${id}`,
-        roles: ["ProductDistribution"],
+        id: wrong ? "wrong" : pathname.split("/").at(-1),
       });
     }
-    const unitId = href.includes("/business-units/")
-      ? href.split("/").at(-1)
-      : undefined;
-    if (unitId) {
-      unit = units.get(unitId) ?? unit;
+    if (pathname.includes("/stores/")) {
+      reads += 1;
+      return Response.json({
+        distributionChannels: [{ id: "sales" }],
+        key: policy.storeKey,
+        supplyChannels: [],
+      });
     }
-    if (href.includes("/custom-objects")) {
-      if (init?.method === "POST") {
-        const body = Schema.decodeSync(
-          Schema.fromJsonString(
-            Schema.Struct({
-              key: Schema.String,
-              value: Schema.Record(Schema.String, Schema.Json),
-            })
-          )
-        )(Schema.decodeUnknownSync(Schema.String)(init.body));
-        const record = { value: body.value, version: 1 };
-        stored.set(body.key, record);
-        return Response.json(record);
+    if (pathname.endsWith("/graphql")) {
+      const body = Schema.decodeUnknownSync(Resource)(await request.json());
+      const variables = Schema.decodeUnknownSync(Resource)(body.variables);
+      const unit = units.get(text(variables.id));
+      if (!unit) {
+        throw new Error("Missing unit");
       }
-      const key = new URL(href).pathname.split("/").at(-1) ?? "";
-      const current = stored.get(key);
-      return current
-        ? Response.json(current)
-        : Response.json({ message: "Not found" }, { status: 404 });
+      if (text(body.query).includes("mutation")) {
+        writes += 1;
+        unit.customerGroupAssignments = [
+          { customerGroup: { id: text(variables.groupId) } },
+        ];
+        unit.version += 1;
+        if (lose) {
+          lose = false;
+          throw new Error("Lost after commit");
+        }
+        return Response.json({ data: { updateBusinessUnit: unit } });
+      }
+      return Response.json({ data: { businessUnit: unit } });
     }
-    if (init?.method === "POST") {
-      const bodyText = Schema.decodeUnknownSync(Schema.String)(init.body);
-      const { actions, version } = Schema.decodeSync(
-        Schema.fromJsonString(
-          Schema.Struct({
-            actions: Schema.NonEmptyArray(
-              Schema.Struct({
-                action: Schema.Literal("setStoreMode"),
-                storeMode: Schema.Literal("Explicit"),
-                stores: Schema.Array(
-                  Schema.Struct({
-                    key: Schema.String,
-                    typeId: Schema.Literal("store"),
-                  })
-                ),
-              })
-            ),
-            version: Schema.Finite,
-          })
-        )
-      )(bodyText);
-      expect(version).toBe(unit.version);
-      writes += 1;
-      unit = {
-        ...unit,
-        storeMode: actions[0].storeMode,
-        stores: [...actions[0].stores],
-        version: unit.version + 1,
-      };
-      if (unitId) {
-        units.set(unitId, unit);
-      }
-      if (lose) {
-        lose = false;
-        throw new Error("Lost after commit");
-      }
-      return await Promise.resolve(Response.json(unit));
+    const unit = units.get(pathname.split("/").at(-1) ?? "");
+    if (!unit) {
+      throw new Error("Unexpected request");
     }
-    reads += 1;
-    if (href.includes("/stores/")) {
-      return await Promise.resolve(
-        Response.json({
-          distributionChannels: bindings.map((binding) => ({
-            id: binding.distributionChannelId,
-          })),
-          key: policy.storeKey,
-          supplyChannels: [{ id: policy.supplyChannelId }],
-        })
+    if (request.method === "POST") {
+      const body = Schema.decodeUnknownSync(Resource)(await request.json());
+      const actions = Schema.decodeUnknownSync(Schema.Array(Resource))(
+        body.actions
       );
+      const stores = Schema.decodeUnknownSync(
+        Schema.Array(
+          Schema.Struct({ key: Schema.String, typeId: Schema.String })
+        )
+      )(actions[0]?.stores);
+      unit.stores = [...stores];
+      unit.version += 1;
+      writes += 1;
+    } else {
+      reads += 1;
     }
-    return await Promise.resolve(Response.json(unit));
+    return Response.json(unit);
   };
-  const client = new ClientBuilder()
+  const sdk = new ClientBuilder()
     .withProjectKey("test")
     .withHttpMiddleware({
       enableRetry: false,
@@ -140,48 +121,72 @@ const fixture = (bindings = [policy]) => {
       httpClient: fetchApi,
     })
     .build();
-  const api = createApiBuilderFromCtpClient(client).withProjectKey({
+  const api = createApiBuilderFromCtpClient(sdk).withProjectKey({
     projectKey: "test",
   });
   return {
     invalidate: () => {
-      wrongChannel = true;
+      wrong = true;
     },
     layer: companyPurchasingPoliciesLayerFrom(api, bindings),
     lose: () => {
       lose = true;
     },
     reads: () => reads,
-    stored,
-    unit: () => units.get("company-1"),
+    units,
     writes: () => writes,
   };
 };
 
-describe("Commercetools approval purchasing assignment", () => {
+describe("native Business Unit purchasing assignments", () => {
   it.effect(
-    "attaches the preprovisioned native Store, preserves other Stores and reconciles a lost response",
+    "preserves existing group assignments that conflict with an approval policy",
+    () =>
+      Effect.gen(function* () {
+        const source = fixture();
+        const unit = source.units.get("company-1");
+        if (!unit) {
+          throw new Error("Missing fixture Business Unit");
+        }
+        unit.stores.push({ key: policy.storeKey, typeId: "store" });
+        unit.customerGroupAssignments = [
+          { customerGroup: { id: "existing-group" } },
+        ];
+        yield* Effect.gen(function* () {
+          const policies = yield* CompanyPurchasingPolicies;
+          yield* policies.assign({ account, policy }).pipe(Effect.flip);
+          expect(unit.customerGroupAssignments).toEqual([
+            { customerGroup: { id: "existing-group" } },
+          ]);
+          expect(source.writes()).toBe(0);
+        }).pipe(Effect.provide(source.layer));
+      })
+  );
+  it.effect(
+    "assigns the Customer Group, preserves Stores and reconciles a lost response",
     () =>
       Effect.gen(function* () {
         const source = fixture();
         yield* Effect.gen(function* () {
           const policies = yield* CompanyPurchasingPolicies;
           expect((yield* policies.list(policy.storeKey))[0]).not.toHaveProperty(
-            "distributionChannelId"
+            "customerGroupId"
           );
           source.lose();
           yield* policies.assign({ account, policy }).pipe(Effect.flip);
           yield* policies.assign({ account, policy });
-          expect(source.unit()?.stores.map(({ key }) => key)).toEqual([
-            "other-store",
-            policy.storeKey,
-          ]);
-          expect(source.writes()).toBe(1);
+          expect(
+            source.units.get("company-1")?.customerGroupAssignments
+          ).toEqual([{ customerGroup: { id: "gold-id" } }]);
+          expect(
+            source.units.get("company-1")?.stores.map(({ key }) => key)
+          ).toEqual(["other-store", policy.storeKey]);
+          expect(source.writes()).toBe(2);
         }).pipe(Effect.provide(source.layer));
       })
   );
   it.effect(
-    "rejects changed buying terms and a mismatched native pricing channel before assignment",
+    "rejects changed terms and mismatched native groups before assigning",
     () =>
       Effect.gen(function* () {
         const source = fixture();
@@ -190,7 +195,7 @@ describe("Commercetools approval purchasing assignment", () => {
           yield* policies
             .assign({
               account,
-              policy: { ...policy, pricingGroupKey: "another-group" },
+              policy: { ...policy, pricingGroupKey: "other" },
             })
             .pipe(Effect.flip);
           expect(source.reads()).toBe(0);
@@ -200,23 +205,17 @@ describe("Commercetools approval purchasing assignment", () => {
         }).pipe(Effect.provide(source.layer));
       })
   );
-});
-
-it.effect(
-  "approves different company pricing groups in the same public Store catalog",
-  () =>
+  it.effect("assigns different native groups to companies in one Store", () =>
     Effect.gen(function* () {
       const silver = {
         ...policy,
-        distributionChannelId: "distribution-2",
-        key: CompanyPurchasingPolicyKey.make("silver-earthworks"),
-        label: "Silver dealers / Earthworks",
-        pricingGroupKey: "silver-dealers",
+        customerGroupId: "silver-id",
+        key: CompanyPurchasingPolicyKey.make("silver"),
+        pricingGroupKey: "silver",
       };
       const source = fixture([policy, silver]);
       yield* Effect.gen(function* () {
         const policies = yield* CompanyPurchasingPolicies;
-        expect(yield* policies.list(policy.storeKey)).toHaveLength(2);
         yield* policies.assign({ account, policy });
         yield* policies.assign({
           account: new CommerceAccount({
@@ -226,7 +225,15 @@ it.effect(
           }),
           policy: silver,
         });
-        expect(source.stored.size).toBe(2);
+        expect(
+          [...source.units.values()].map(
+            (unit) => unit.customerGroupAssignments
+          )
+        ).toEqual([
+          [{ customerGroup: { id: "gold-id" } }],
+          [{ customerGroup: { id: "silver-id" } }],
+        ]);
       }).pipe(Effect.provide(source.layer));
     })
-);
+  );
+});

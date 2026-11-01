@@ -30,6 +30,7 @@ export interface CommercetoolsProductContext {
   readonly distributionChannelId: string;
   readonly supplyChannelIds: readonly string[];
   readonly customerGroupId?: string;
+  readonly customerGroupIds?: readonly string[];
 }
 
 export interface FindCommercetoolsProductBySlugInput {
@@ -138,11 +139,11 @@ export class CommercetoolsProductDiscoveryClient extends Context.Service<
         resolveProductContext: (input) =>
           handlers.resolveProductContext?.(input) ??
           Effect.succeed({
-            storeId: "",
-            distributionChannelKey: "",
-            supplyChannelKeys: [],
             distributionChannelId: "",
+            distributionChannelKey: "",
+            storeId: "",
             supplyChannelIds: [],
+            supplyChannelKeys: [],
           }),
       })
     );

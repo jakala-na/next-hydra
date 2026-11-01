@@ -1,140 +1,192 @@
-import { createHash } from "node:crypto";
-
 import type { ByProjectKeyRequestBuilder } from "@commercetools/platform-sdk";
 import type { CommerceBusinessUnitId } from "@repo/commerce-core/domain/commerce-account";
-import {
-  CompanyPurchasingPolicy,
-  sameCompanyPurchasingPolicy,
-} from "@repo/commerce-core/domain/company-purchasing-policy";
-import type { Store } from "@repo/commerce-core/store";
-import { Effect, Option, Schema } from "effect";
+import { stringifyDocument } from "@urql/core";
+import { Effect, Schema } from "effect";
 
 import type { CommercetoolsGraphQLClient } from "../client/graphql-client";
 import { graphql } from "../graphql";
 
-type GraphqlClient = CommercetoolsGraphQLClient["Service"];
+class BusinessUnitPricingFailure extends Schema.TaggedError<BusinessUnitPricingFailure>()(
+  "BusinessUnitPricingFailure",
+  {
+    cause: Schema.optional(Schema.Defect()),
+    message: Schema.String,
+  }
+) {}
 
-export const COMPANY_PURCHASING_CONTAINER = "company-purchasing";
-export const CompanyPurchasingAssignment = Schema.Struct({
-  businessUnitId: Schema.NonEmptyString,
-  distributionChannelId: Schema.NonEmptyString,
-  distributionChannelKey: Schema.NonEmptyString,
-  policy: CompanyPurchasingPolicy,
-});
-export type CompanyPurchasingAssignment =
-  typeof CompanyPurchasingAssignment.Type;
-export const companyPurchasingKey = (
-  businessUnitId: string,
-  storeKey: string
-) =>
-  createHash("sha256")
-    .update(JSON.stringify([businessUnitId, storeKey]))
-    .digest("hex");
-const assignmentQuery = graphql(`
-  query CompanyPurchasingAssignment($key: String!) {
-    customObject(container: "company-purchasing", key: $key) {
-      value
+const groupsQuery = graphql(`
+  query BusinessUnitPricingGroups($id: String!) {
+    businessUnit(id: $id) {
+      id
+      customerGroupAssignments {
+        customerGroup {
+          id
+        }
+      }
     }
   }
 `);
 
-/** Provider-owned company terms. Never changes the employee's own Customer Group. */
-export const readCompanyPurchasing = (
-  client: GraphqlClient,
-  businessUnitId: CommerceBusinessUnitId,
-  store: Pick<Store, "storeKey" | "currency">
+/** null inherits Customer pricing; [] explicitly opts out of Customer Group pricing. */
+export const readBusinessUnitCustomerGroups = (
+  client: CommercetoolsGraphQLClient["Service"],
+  businessUnitId: CommerceBusinessUnitId
 ) =>
   Effect.gen(function* () {
     const response = yield* Effect.tryPromise(
-      async () =>
-        await client.query(assignmentQuery, {
-          key: companyPurchasingKey(businessUnitId, store.storeKey),
-        })
+      async () => await client.query(groupsQuery, { id: businessUnitId })
     );
-    if (response.error || !response.data) {
-      return yield* Effect.fail(
-        new Error("Company purchasing assignment could not be read.")
-      );
-    }
-    const object = response.data.customObject;
-    if (object === null) {
-      return undefined;
-    }
-    const assignment = yield* Schema.decodeUnknownEffect(
-      CompanyPurchasingAssignment
-    )(object.value);
     if (
-      assignment.businessUnitId !== businessUnitId ||
-      assignment.policy.storeKey !== store.storeKey ||
-      assignment.policy.currency !== store.currency
+      response.error ||
+      !response.data?.businessUnit ||
+      response.data.businessUnit.id !== businessUnitId
     ) {
-      return yield* Effect.fail(
-        new Error(
-          "Company purchasing assignment does not match this company, Store and currency."
-        )
-      );
+      return yield* new BusinessUnitPricingFailure({
+        message: "Business Unit Customer Group assignments could not be read",
+      });
     }
-    return assignment;
+    const groups = response.data.businessUnit.customerGroupAssignments;
+    if (groups === null) {
+      return null;
+    }
+    const ids: string[] = [];
+    for (const assignment of groups) {
+      if (!assignment.customerGroup) {
+        return yield* new BusinessUnitPricingFailure({
+          message: "A Business Unit Customer Group reference is unavailable",
+        });
+      }
+      ids.push(assignment.customerGroup.id);
+    }
+    return [...new Set(ids)];
   });
 
-export const saveCompanyPurchasing = (
+const Unit = Schema.Struct({
+  customerGroupAssignments: Schema.NullOr(
+    Schema.Array(
+      Schema.Struct({ customerGroup: Schema.Struct({ id: Schema.String }) })
+    )
+  ),
+  id: Schema.String,
+  version: Schema.Int,
+});
+const Response = Schema.Struct({
+  data: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        businessUnit: Schema.optionalKey(Schema.NullOr(Unit)),
+        updateBusinessUnit: Schema.optionalKey(Schema.NullOr(Unit)),
+      })
+    )
+  ),
+  errors: Schema.optionalKey(Schema.Array(Schema.Unknown)),
+});
+
+const assignmentQuery = graphql(`
+  query AssignedBusinessUnitPricing($id: String!) {
+    businessUnit(id: $id) {
+      id
+      version
+      customerGroupAssignments {
+        customerGroup {
+          id
+        }
+      }
+    }
+  }
+`);
+const assignGroupMutation = graphql(`
+  mutation AssignBusinessUnitPricing(
+    $id: String!
+    $version: Long!
+    $groupId: String!
+  ) {
+    updateBusinessUnit(
+      id: $id
+      version: $version
+      actions: [
+        {
+          setCustomerGroupAssignments: {
+            customerGroupAssignments: [{ customerGroup: { id: $groupId } }]
+          }
+        }
+      ]
+    ) {
+      id
+      version
+      customerGroupAssignments {
+        customerGroup {
+          id
+        }
+      }
+    }
+  }
+`);
+
+/** The REST SDK has not exposed this beta action; its authenticated GraphQL endpoint has. */
+export const assignBusinessUnitCustomerGroup = (
   api: ByProjectKeyRequestBuilder,
-  assignment: CompanyPurchasingAssignment
+  businessUnitId: string,
+  customerGroupId: string
 ) =>
   Effect.gen(function* () {
-    const key = companyPurchasingKey(
-      assignment.businessUnitId,
-      assignment.policy.storeKey
-    );
-    const current = yield* Effect.tryPromise(async () => {
-      const response = await api
-        .customObjects()
-        .withContainerAndKey({ container: COMPANY_PURCHASING_CONTAINER, key })
-        .get()
-        .execute();
-      return Schema.decodeUnknownSync(Schema.Struct({ value: Schema.Unknown }))(
-        response.body
+    const execute = (
+      query: string,
+      variables: Record<string, string | number>
+    ) =>
+      Effect.tryPromise(
+        async () =>
+          await api.graphql().post({ body: { query, variables } }).execute()
+      ).pipe(
+        Effect.flatMap((result) =>
+          Schema.decodeUnknownEffect(Response)(result.body)
+        ),
+        Effect.flatMap((response) =>
+          (response.errors?.length ?? 0) > 0 || !response.data
+            ? new BusinessUnitPricingFailure({
+                message:
+                  "Business Unit Customer Group assignment could not be confirmed",
+              })
+            : Effect.succeed(response.data)
+        )
       );
-    }).pipe(
-      Effect.catchTag("UnknownError", (error) => {
-        const status = Schema.decodeUnknownOption(
-          Schema.Struct({ statusCode: Schema.Finite })
-        )(error.cause);
-        return Option.isSome(status) && status.value.statusCode === 404
-          ? Effect.void
-          : Effect.fail(error);
-      })
-    );
-    if (current !== undefined) {
-      const prior = yield* Schema.decodeUnknownEffect(
-        CompanyPurchasingAssignment
-      )(current.value);
-      if (
-        !sameCompanyPurchasingPolicy(prior.policy, assignment.policy) ||
-        prior.businessUnitId !== assignment.businessUnitId ||
-        prior.distributionChannelId !== assignment.distributionChannelId ||
-        prior.distributionChannelKey !== assignment.distributionChannelKey
-      ) {
-        return yield* Effect.fail(
-          new Error(
-            "Company purchasing terms have already been assigned differently."
-          )
-        );
-      }
+    const data = yield* execute(stringifyDocument(assignmentQuery), {
+      id: businessUnitId,
+    });
+    const unit = data.businessUnit;
+    if (!unit || unit.id !== businessUnitId) {
+      return yield* new BusinessUnitPricingFailure({
+        message: "Business Unit identity did not match",
+      });
+    }
+    const groups =
+      unit.customerGroupAssignments?.map(
+        (assignment) => assignment.customerGroup.id
+      ) ?? [];
+    if (groups.length === 1 && groups[0] === customerGroupId) {
       return;
     }
-    yield* Effect.tryPromise(
-      async () =>
-        await api
-          .customObjects()
-          .post({
-            body: {
-              container: COMPANY_PURCHASING_CONTAINER,
-              key,
-              value: assignment,
-              version: 0,
-            },
-          })
-          .execute()
-    );
+    if (groups.length > 0) {
+      return yield* new BusinessUnitPricingFailure({
+        message:
+          "Business Unit already has different Customer Group assignments; reconcile them before assigning this purchasing policy",
+      });
+    }
+    const saved = yield* execute(stringifyDocument(assignGroupMutation), {
+      groupId: customerGroupId,
+      id: businessUnitId,
+      version: unit.version,
+    });
+    const updated = saved.updateBusinessUnit;
+    if (
+      !updated ||
+      updated.id !== businessUnitId ||
+      updated.customerGroupAssignments?.length !== 1 ||
+      updated.customerGroupAssignments[0]?.customerGroup.id !== customerGroupId
+    ) {
+      return yield* new BusinessUnitPricingFailure({
+        message:
+          "Business Unit Customer Group assignment could not be confirmed; retry to reconcile it",
+      });
+    }
   });

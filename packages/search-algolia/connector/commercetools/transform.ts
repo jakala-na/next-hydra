@@ -17,6 +17,8 @@ import {
 
 export interface AlgoliaCommercetoolsTransformationConfiguration {
   readonly priceCustomerGroupIds: readonly string[];
+  /** Only these Store channels can contribute to public/native Customer Group prices. */
+  readonly publicPriceChannelIds?: readonly string[];
 }
 
 interface AlgoliaTransformationHelper {
@@ -27,7 +29,7 @@ interface AlgoliaTransformationHelper {
 
 export const ALGOLIA_COMMERCETOOLS_CONFIGURATION_SECRET_NAME = "CONFIGURATION";
 
-const ALGOLIA_COMMERCETOOLS_CONFIGURATION_VERSION = 4;
+const ALGOLIA_COMMERCETOOLS_CONFIGURATION_VERSION = 6;
 
 export const serializeAlgoliaCommercetoolsTransformationConfiguration = (
   configuration: AlgoliaCommercetoolsTransformationConfiguration
@@ -35,11 +37,13 @@ export const serializeAlgoliaCommercetoolsTransformationConfiguration = (
   JSON.stringify({
     version: ALGOLIA_COMMERCETOOLS_CONFIGURATION_VERSION,
     ...configuration,
+    publicPriceChannelIds: configuration.publicPriceChannelIds ?? [],
   });
 
 interface PriceCandidate {
   centAmount: number;
   customerGroupID?: string;
+  channelID?: string;
 }
 
 interface PriceSlice {
@@ -85,6 +89,9 @@ const priceCandidates = (
       const candidate: PriceCandidate = {
         centAmount: price.discountedValue ?? price.value,
       };
+      if (price.channelID !== undefined) {
+        candidate.channelID = price.channelID;
+      }
       if (price.customerGroupID !== undefined) {
         candidate.customerGroupID = price.customerGroupID;
       }
@@ -92,24 +99,46 @@ const priceCandidates = (
     }
   );
 
-const priceForAudience = (
-  candidates: readonly PriceCandidate[],
-  audienceID: string | undefined
+const lowestPrice = (
+  candidates: readonly PriceCandidate[]
 ): number | undefined => {
-  const audiencePrices = candidates.filter(
-    ({ customerGroupID }) => customerGroupID === audienceID
-  );
-  const fallbackPrices = candidates.filter(
-    ({ customerGroupID }) => customerGroupID === undefined
-  );
-  const selected = audiencePrices.length > 0 ? audiencePrices : fallbackPrices;
   let lowest: number | undefined;
-  for (const candidate of selected) {
+  for (const candidate of candidates) {
+    if (
+      !Number.isSafeInteger(candidate.centAmount) ||
+      candidate.centAmount < 0
+    ) {
+      throw new Error("Invalid commercetools search price amount");
+    }
     if (lowest === undefined || candidate.centAmount < lowest) {
       lowest = candidate.centAmount;
     }
   }
   return lowest;
+};
+
+const priceForAudience = (
+  candidates: readonly PriceCandidate[],
+  audienceID: string | undefined,
+  publicPriceChannelIds: readonly string[]
+): number | undefined => {
+  const eligible = candidates.filter(
+    (candidate) =>
+      candidate.channelID === undefined ||
+      publicPriceChannelIds.includes(candidate.channelID)
+  );
+  const audiencePrices = eligible.filter(
+    ({ customerGroupID }) => customerGroupID === audienceID
+  );
+  const fallbackPrices = eligible.filter(
+    ({ customerGroupID }) => customerGroupID === undefined
+  );
+  // Native Customer Group specificity precedes channel specificity.
+  const grouped = audiencePrices.length > 0 ? audiencePrices : fallbackPrices;
+  const channelPrices = grouped.filter(
+    (candidate) => candidate.channelID !== undefined
+  );
+  return lowestPrice(channelPrices.length > 0 ? channelPrices : grouped);
 };
 
 const categoriesFromRecord = (
@@ -133,69 +162,51 @@ const categoriesFromRecord = (
   return { categories: [...categories.values()], category };
 };
 
-const priceBagSignature = (
-  startingPrice: Partial<Record<AlgoliaConnectorCurrency, AlgoliaProductMoney>>
-): string =>
-  JSON.stringify(
-    Object.entries(startingPrice).map(([currency, money]) => [
-      currency,
-      money.currencyCode,
-      money.centAmount,
-    ])
-  );
-
 const priceSlices = (
   variants: readonly AlgoliaCommercetoolsRawVariant[],
   currencies: readonly AlgoliaConnectorCurrency[],
-  priceCustomerGroupIds: readonly string[]
+  configuration: AlgoliaCommercetoolsTransformationConfiguration
 ): PriceSlice[] => {
-  const candidatesByCurrency = new Map<
-    AlgoliaConnectorCurrency,
-    PriceCandidate[][]
-  >();
-  for (const currency of currencies) {
-    candidatesByCurrency.set(
-      currency,
-      variants.map((variant) => priceCandidates(variant, currency))
-    );
-  }
-  const slices = new Map<string, PriceSlice>();
-  const audienceIds = [undefined, ...priceCustomerGroupIds];
-  for (const audienceId of audienceIds) {
+  const audiences = [
+    { customerGroupId: undefined, id: publicAudience },
+    ...configuration.priceCustomerGroupIds.map((id) => ({
+      customerGroupId: id,
+      id: `group:${id}`,
+    })),
+  ];
+  return audiences.map((audience) => {
     const price: Partial<Record<AlgoliaConnectorCurrency, number>> = {};
     const startingPrice: Partial<
       Record<AlgoliaConnectorCurrency, AlgoliaProductMoney>
     > = {};
     for (const currency of currencies) {
       let centAmount: number | undefined;
-      for (const candidates of candidatesByCurrency.get(currency) ?? []) {
-        const variantPrice = priceForAudience(candidates, audienceId);
+      for (const variant of variants) {
+        const candidates = priceCandidates(variant, currency);
+        const amount = priceForAudience(
+          candidates,
+          audience.customerGroupId,
+          configuration.publicPriceChannelIds ?? []
+        );
         if (
-          variantPrice !== undefined &&
-          (centAmount === undefined || variantPrice < centAmount)
+          amount !== undefined &&
+          (centAmount === undefined || amount < centAmount)
         ) {
-          centAmount = variantPrice;
+          centAmount = amount;
         }
       }
       if (centAmount !== undefined) {
-        price[currency] = centAmount / 100;
+        const digits =
+          new Intl.NumberFormat("en", {
+            currency,
+            style: "currency",
+          }).resolvedOptions().maximumFractionDigits ?? 2;
+        price[currency] = centAmount / 10 ** digits;
         startingPrice[currency] = { centAmount, currencyCode: currency };
       }
     }
-    const signature = priceBagSignature(startingPrice);
-    const existing = slices.get(signature);
-    const resolvedAudienceId = audienceId ?? publicAudience;
-    if (existing) {
-      existing.audienceIds.push(resolvedAudienceId);
-    } else {
-      slices.set(signature, {
-        audienceIds: [resolvedAudienceId],
-        price,
-        startingPrice,
-      });
-    }
-  }
-  return [...slices.values()];
+    return { audienceIds: [audience.id], price, startingPrice };
+  });
 };
 
 const transformProduct = (
@@ -225,49 +236,47 @@ const transformProduct = (
     return sku === undefined ? variantWithKey : { ...variantWithKey, sku };
   });
 
-  return priceSlices(
-    record.variants,
-    currencies,
-    configuration.priceCustomerGroupIds
-  ).map(({ audienceIds, price, startingPrice }) => {
-    const objectID = audienceIds.includes(publicAudience)
-      ? record.objectID
-      : `${record.objectID}--${audienceIds.join("-")}`;
-    const productCardCore = {
-      availableForSale,
-      id: record.objectID,
-      slug,
-      title,
-    };
-    const productCardWithDescription =
-      Object.keys(description).length === 0
-        ? productCardCore
-        : { ...productCardCore, description };
-    const productCardWithImage =
-      featuredImage === undefined
-        ? productCardWithDescription
-        : { ...productCardWithDescription, featuredImage };
-    const productCard =
-      Object.keys(startingPrice).length === 0
-        ? productCardWithImage
-        : { ...productCardWithImage, startingPrice };
-    const productCore = {
-      availability,
-      categories,
-      category,
-      objectID,
-      priceAudienceIds: audienceIds,
-      productCard,
-      variants,
-    };
-    const productWithAttributes =
-      record.attributes === undefined
-        ? productCore
-        : { ...productCore, attributes: record.attributes };
-    return Object.keys(price).length === 0
-      ? productWithAttributes
-      : { ...productWithAttributes, price };
-  });
+  return priceSlices(record.variants, currencies, configuration).map(
+    ({ audienceIds, price, startingPrice }) => {
+      const objectID = audienceIds.includes(publicAudience)
+        ? record.objectID
+        : `${record.objectID}--${encodeURIComponent(audienceIds[0] ?? publicAudience)}`;
+      const productCardCore = {
+        availableForSale,
+        id: record.objectID,
+        slug,
+        title,
+      };
+      const productCardWithDescription =
+        Object.keys(description).length === 0
+          ? productCardCore
+          : { ...productCardCore, description };
+      const productCardWithImage =
+        featuredImage === undefined
+          ? productCardWithDescription
+          : { ...productCardWithDescription, featuredImage };
+      const productCard =
+        Object.keys(startingPrice).length === 0
+          ? productCardWithImage
+          : { ...productCardWithImage, startingPrice };
+      const productCore = {
+        availability,
+        categories,
+        category,
+        objectID,
+        priceAudienceIds: audienceIds,
+        productCard,
+        variants,
+      };
+      const productWithAttributes =
+        record.attributes === undefined
+          ? productCore
+          : { ...productCore, attributes: record.attributes };
+      return Object.keys(price).length === 0
+        ? productWithAttributes
+        : { ...productWithAttributes, price };
+    }
+  );
 };
 
 const configuredSecret = (
@@ -336,12 +345,26 @@ const transformationConfiguration = (
       `Unsupported Algolia transformation configuration version ${String(configuration.version)}`
     );
   }
-  return {
-    priceCustomerGroupIds: configuredIds(
-      configuration.priceCustomerGroupIds,
-      "configuration.priceCustomerGroupIds"
-    ),
-  };
+  const priceCustomerGroupIds = configuredIds(
+    configuration.priceCustomerGroupIds,
+    "configuration.priceCustomerGroupIds"
+  );
+  const publicPriceChannelIds = configuredIds(
+    configuration.publicPriceChannelIds,
+    "configuration.publicPriceChannelIds"
+  );
+  if (
+    publicPriceChannelIds.length > 1 ||
+    new Set(priceCustomerGroupIds).size !== priceCustomerGroupIds.length ||
+    priceCustomerGroupIds.some(
+      (id) => id === publicAudience || id.startsWith("group:")
+    )
+  ) {
+    throw new Error(
+      "Ambiguous Algolia native pricing audience or public channel configuration"
+    );
+  }
+  return { priceCustomerGroupIds, publicPriceChannelIds };
 };
 
 // Algolia requires this global function name.

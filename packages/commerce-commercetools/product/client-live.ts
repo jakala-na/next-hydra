@@ -1,9 +1,8 @@
-import { Store } from "@repo/commerce-core/store";
 import type { StoreKey } from "@repo/commerce-core/store";
 import { Cache, Data, Duration, Effect, Exit, Layer } from "effect";
 
 import { CommercetoolsGraphQLClient } from "../client/graphql-client";
-import { readCompanyPurchasing } from "../company/purchasing";
+import { readBusinessUnitCustomerGroups } from "../company/purchasing";
 import { CommercetoolsConfig } from "../config/config";
 import { graphql, readFragment } from "../graphql";
 import type { FragmentOf, ResultOf } from "../graphql";
@@ -54,6 +53,7 @@ const productDataFragment = graphql(`
         currency: $currency
         channelId: $distributionChannelId
         customerGroupId: $customerGroupId
+        customerGroupAssignmentIds: $customerGroupIds
       ) {
         value {
           centAmount
@@ -105,6 +105,7 @@ const findProductBySlugQuery = graphql(
       $distributionChannelId: String!
       $supplyChannelIds: [String!]
       $customerGroupId: String
+      $customerGroupIds: [String!]
     ) {
       productsSearch(query: $query, limit: 1, markMatchingVariants: true) {
         results {
@@ -130,6 +131,7 @@ const listProductsQuery = graphql(
       $distributionChannelId: String!
       $supplyChannelIds: [String!]
       $customerGroupId: String
+      $customerGroupIds: [String!]
     ) {
       productsSearch(
         query: $query
@@ -267,6 +269,10 @@ const productQueryVariables = (
 ) => ({
   currency: input.currency,
   customerGroupId: input.context.customerGroupId,
+  customerGroupIds:
+    input.context.customerGroupIds === undefined
+      ? undefined
+      : [...input.context.customerGroupIds],
   distributionChannelId: input.context.distributionChannelId,
   locale: input.locale,
   supplyChannelIds: [...input.context.supplyChannelIds],
@@ -312,9 +318,9 @@ const readProductStore = Effect.fn(
     supplyChannelKeys.push(channel.key);
   }
   return {
-    distributionChannels: store.distributionChannels,
     distributionChannelId: distributionChannel.id,
     distributionChannelKey: distributionChannel.key,
+    distributionChannels: store.distributionChannels,
     storeId: store.id,
     supplyChannelIds: store.supplyChannels.map(({ id }) => id),
     supplyChannelKeys,
@@ -439,17 +445,12 @@ export const commercetoolsProductDiscoveryClientLayer = Layer.effect(
         "CommercetoolsProductDiscoveryClient.resolveProductContext"
       )((input: ResolveCommercetoolsProductContextInput) =>
         Effect.gen(function* () {
-          const company =
+          const companyGroups =
             input.businessUnitId === undefined
-              ? undefined
-              : yield* readCompanyPurchasing(
+              ? null
+              : yield* readBusinessUnitCustomerGroups(
                   client,
-                  input.businessUnitId,
-                  new Store({
-                    storeKey: input.storeKey,
-                    locale: input.locale,
-                    currency: input.currency,
-                  })
+                  input.businessUnitId
                 );
           const { distributionChannels, ...storeContext } = yield* Cache.get(
             productStores,
@@ -459,21 +460,14 @@ export const commercetoolsProductDiscoveryClientLayer = Layer.effect(
               storeKey: input.storeKey,
             })
           ).pipe(Effect.provideService(CommercetoolsGraphQLClient, client));
-          let distributionChannel =
-            company === undefined
-              ? undefined
-              : distributionChannels.find(
-                  ({ id }) => id === company.distributionChannelId
-                );
-          if (company === undefined && distributionChannels.length === 1) {
-            [distributionChannel] = distributionChannels;
-          }
+          const [distributionChannel] = distributionChannels;
           if (
+            distributionChannels.length !== 1 ||
             distributionChannel === undefined ||
             distributionChannel.key === null
           ) {
             return yield* new CommercetoolsProductRequestFailure({
-              message: `Commercetools Store ${input.storeKey} must have exactly one distribution channel or contain the company's assigned channel`,
+              message: `Commercetools Store ${input.storeKey} must have exactly one distribution channel`,
             });
           }
           const context = {
@@ -481,8 +475,8 @@ export const commercetoolsProductDiscoveryClientLayer = Layer.effect(
             distributionChannelId: distributionChannel.id,
             distributionChannelKey: distributionChannel.key,
           };
-          if (company !== undefined) {
-            return context;
+          if (companyGroups !== null) {
+            return { ...context, customerGroupIds: companyGroups };
           }
           let customerGroupId: string | undefined;
           const { customerId } = input;
@@ -501,8 +495,8 @@ export const commercetoolsProductDiscoveryClientLayer = Layer.effect(
             cause instanceof CommercetoolsProductRequestFailure
               ? cause
               : new CommercetoolsProductRequestFailure({
-                  message: "Company purchasing context could not be resolved",
                   cause,
+                  message: "Company purchasing context could not be resolved",
                 })
           )
         )
