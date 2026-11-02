@@ -1,6 +1,6 @@
 import "server-only";
 import { RegistrationHttpApi } from "@repo/company-registration/http/registration-api";
-import { Context, Effect, Layer } from "effect";
+import { Config, Context, Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 
@@ -16,10 +16,16 @@ const resolveApiBaseUrl = (baseUrl?: string) => {
     return Effect.succeed(baseUrl.replace(TRAILING_SLASH_PATTERN, ""));
   }
 
-  return Effect.promise(async () => {
-    const { env } = await import("@/env");
-    return env.NEXT_PUBLIC_API_URL.replace(TRAILING_SLASH_PATTERN, "");
-  });
+  return Config.String("NEXT_PUBLIC_API_URL").pipe(
+    Effect.map((value) => {
+      const url = new URL(value);
+      if (!["https:", "http:"].includes(url.protocol)) {
+        throw new Error("Registration API URL must use HTTP or HTTPS");
+      }
+      return value.replace(TRAILING_SLASH_PATTERN, "");
+    }),
+    Effect.orDie
+  );
 };
 
 export const makeRegistrationRestClient = Effect.fn(

@@ -28,6 +28,16 @@
       "registryDependencies": ["commerce-b2b"],
       "files": [
         {
+          "path": "admin/permissions.ts",
+          "target": "~/packages/company-registration/admin/permissions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "admin/screens.ts",
+          "target": "~/packages/company-registration/admin/screens.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "components/admin/registration-decision-sheet.tsx",
           "target": "~/packages/company-registration/components/admin/registration-decision-sheet.tsx",
           "type": "registry:file"

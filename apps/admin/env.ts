@@ -7,13 +7,9 @@ import { z } from "zod";
 configurePortlessEnvironment("admin");
 
 export const env = createEnv({
-  client: {
-    NEXT_PUBLIC_API_URL: z.string().url(),
-  },
   extends: [auth(), observability()],
   runtimeEnv: {
     ANALYZE: process.env.ANALYZE,
-    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
     VERCEL: process.env.VERCEL,
   },
   server: {

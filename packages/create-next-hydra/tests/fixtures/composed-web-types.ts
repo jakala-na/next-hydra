@@ -7,7 +7,8 @@ export const composedWebTypeErrors = (
   root: string,
   rendered: ReadonlyMap<string, string>,
   auth: string,
-  commerce = "commercetools"
+  commerce = "commercetools",
+  application: "web" | "admin" = "web"
 ): readonly string[] => {
   const require = createRequire(import.meta.url);
   const sources = new Map(
@@ -22,7 +23,7 @@ export const composedWebTypeErrors = (
     noEmit: true,
     noUncheckedIndexedAccess: true,
     paths: {
-      "@/*": [`${root}apps/web/*`],
+      "@/*": [`${root}apps/${application}/*`],
       "@repo/*": [`${root}packages/*`],
       "@repo/auth": [`${root}packages/auth-${auth}`],
       "@repo/auth/*": [`${root}packages/auth-${auth}/*`],
@@ -73,25 +74,36 @@ export const composedWebTypeErrors = (
           true
         );
   };
-  const targets = [
-    "apps/web/lib/app-runtime.ts",
-    "apps/web/lib/commerce-runtime.ts",
-    "apps/web/app/[locale]/account/page.tsx",
-    "apps/web/app/[locale]/account/orders/page.tsx",
-    "apps/web/app/[locale]/account/orders/[id]/page.tsx",
-    "apps/web/app/[locale]/orders/[id]/page.tsx",
-    "apps/web/app/[locale]/orders/[id]/access/route.ts",
-    "apps/web/app/[locale]/checkout/page.tsx",
-    "apps/web/app/api/commerce/[[...rest]]/route.ts",
-    "apps/web/app/api/commerce/order-events/route.ts",
-    "apps/web/app/api/checkout/[[...rest]]/route.ts",
-    `apps/web/app/api/webhooks/${auth}/route.ts`,
-    "apps/api/env.ts",
-    "apps/api/lib/openapi.ts",
-  ];
+  const targets =
+    application === "admin"
+      ? [
+          "apps/admin/app/(workspace)/layout.tsx",
+          "apps/admin/app/(workspace)/page.tsx",
+          "apps/admin/app/(workspace)/registration-approvals/page.tsx",
+          "apps/admin/lib/admin-registration-actions.ts",
+          "apps/admin/next.config.ts",
+        ]
+      : [
+          "apps/web/lib/app-runtime.ts",
+          "apps/web/lib/commerce-runtime.ts",
+          "apps/web/app/[locale]/account/page.tsx",
+          "apps/web/app/[locale]/account/orders/page.tsx",
+          "apps/web/app/[locale]/account/orders/[id]/page.tsx",
+          "apps/web/app/[locale]/orders/[id]/page.tsx",
+          "apps/web/app/[locale]/orders/[id]/access/route.ts",
+          "apps/web/app/[locale]/checkout/page.tsx",
+          "apps/web/app/api/commerce/[[...rest]]/route.ts",
+          "apps/web/app/api/commerce/order-events/route.ts",
+          "apps/web/app/api/checkout/[[...rest]]/route.ts",
+          `apps/web/app/api/webhooks/${auth}/route.ts`,
+          "apps/api/env.ts",
+          "apps/api/lib/openapi.ts",
+        ];
   const program = ts.createProgram(
     [
-      require.resolve("next/types/global.d.ts", { paths: [`${root}apps/web`] }),
+      require.resolve("next/types/global.d.ts", {
+        paths: [`${root}apps/${application}`],
+      }),
       ...targets
         .filter((target) => rendered.has(target))
         .map((target) => `${root}${target}`),

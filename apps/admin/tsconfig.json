@@ -8,6 +8,7 @@
       "@repo/*": ["../../packages/*"]
     }
   },
+  "exclude": ["node_modules", "registry/templates/**"],
   "include": [
     "next-env.d.ts",
     "next.config.ts",

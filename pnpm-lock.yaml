@@ -299,6 +299,9 @@ importers:
       '@repo/auth':
         specifier: workspace:@repo/auth-workos@*
         version: link:../../packages/auth-workos
+      '@repo/auth-contract':
+        specifier: workspace:*
+        version: link:../../packages/auth-contract
       '@repo/company-registration':
         specifier: workspace:*
         version: link:../../packages/company-registration

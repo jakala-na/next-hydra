@@ -18,10 +18,11 @@
   "dependencies": {
     "@repo/actions": "workspace:*",
     "@repo/auth": "workspace:@repo/auth-workos@*",
+    "@repo/auth-contract": "workspace:*",
+    "@repo/company-registration": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/next-config": "workspace:*",
     "@repo/observability": "workspace:*",
-    "@repo/company-registration": "workspace:*",
     "@sentry/nextjs": "^10.22.0",
     "@t3-oss/env-nextjs": "catalog:",
     "effect": "catalog:",

@@ -14,8 +14,8 @@ import { Effect, Schema } from "effect";
 
 import {
   ADMIN_REGISTRATION_READ_PERMISSION,
-  requireAdminPermission,
-} from "./admin-auth";
+  requireRegistrationPermission,
+} from "./registration-auth";
 import {
   RegistrationClient,
   registrationClientLayer,
@@ -147,7 +147,7 @@ const toRegistrationDetailView = (
 export async function listAdminRegistrations(
   input: ListAdminRegistrationsInput
 ): Promise<ListAdminRegistrationsResult> {
-  const session = await requireAdminPermission(
+  const session = await requireRegistrationPermission(
     ADMIN_REGISTRATION_READ_PERMISSION
   );
 
@@ -171,7 +171,7 @@ export async function listAdminRegistrations(
 export async function getAdminRegistration(input: {
   readonly registrationId: string;
 }): Promise<RegistrationDetailView | null> {
-  const session = await requireAdminPermission(
+  const session = await requireRegistrationPermission(
     ADMIN_REGISTRATION_READ_PERMISSION
   );
 

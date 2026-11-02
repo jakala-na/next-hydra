@@ -1351,7 +1351,7 @@
       "registryDependencies": [
         "commerce-registration-company-web",
         "commerce-registration-api",
-        "commerce-admin"
+        "commerce-registration-admin"
       ],
       "meta": {
         "nextHydra": {

@@ -32,12 +32,6 @@ import {
 } from "@repo/design-system/components/ui/table";
 
 import {
-  ADMIN_REGISTRATION_DECIDE_PERMISSION,
-  ADMIN_REGISTRATION_READ_PERMISSION,
-  requireAdminPermission,
-  hasAdminPermission,
-} from "@/lib/admin-auth";
-import {
   getAdminRegistration,
   listAdminRegistrations,
 } from "@/lib/admin-registration";
@@ -45,6 +39,12 @@ import {
   approveRegistration,
   rejectRegistration,
 } from "@/lib/admin-registration-actions";
+import {
+  ADMIN_REGISTRATION_DECIDE_PERMISSION,
+  ADMIN_REGISTRATION_READ_PERMISSION,
+  requireRegistrationPermission,
+  hasRegistrationPermission,
+} from "@/lib/registration-auth";
 
 type AdminSearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -137,7 +137,7 @@ export default async function AdminRegistrationsPage({
 }: {
   searchParams: AdminSearchParams;
 }) {
-  const session = await requireAdminPermission(
+  const session = await requireRegistrationPermission(
     ADMIN_REGISTRATION_READ_PERMISSION
   );
   const params = await searchParams;
@@ -151,7 +151,7 @@ export default async function AdminRegistrationsPage({
       .filter((value) => value.length > 0) ?? [];
   const status = isStatus(rawStatus) ? rawStatus : "awaiting_approval";
   const search = rawSearch && rawSearch.length > 0 ? rawSearch : undefined;
-  const canDecide = await hasAdminPermission(
+  const canDecide = await hasRegistrationPermission(
     session,
     ADMIN_REGISTRATION_DECIDE_PERMISSION
   );
