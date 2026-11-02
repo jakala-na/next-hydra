@@ -103,6 +103,7 @@ describe("commercetools HTTP API recipes", () => {
           ).toEqual([
             "apps/api/app/cart/[[...rest]]/route.ts",
             "apps/api/app/products/[[...rest]]/route.ts",
+            "apps/api/app/orders/[[...rest]]/route.ts",
           ]);
           expect(definitions.has("commerce-commercetools-api")).toBeFalsy();
           const checkout = selected.selectedItems.find(

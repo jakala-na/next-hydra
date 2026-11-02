@@ -11,6 +11,34 @@ import {
 } from "./access-token";
 
 describe(AccessTokenVerifier, () => {
+  it("retains scoped application grants from authenticated token claims", async () => {
+    const document = {
+      grants: [
+        {
+          permissions: ["company.orders.read"],
+          scope: { id: "company-1", type: "business-unit" },
+        },
+      ],
+      version: 1,
+    };
+    const result = await Effect.runPromise(
+      AccessTokenVerifier.verify("verified-token").pipe(
+        Effect.provide(
+          accessTokenVerifierLayerFromJwtVerifier({
+            verifyAccessToken: async () =>
+              await Promise.resolve({
+                app_permissions: document,
+                sid: "session-1",
+                sub: "user-1",
+              }),
+          })
+        )
+      )
+    );
+    expect(result.permissionGrants).toEqual(document);
+    expect(result.organizationId).toBeUndefined();
+  });
+
   it("loads verifier credentials from the isolated admin namespace", async () => {
     const configProvider = ConfigProvider.fromUnknown({
       ADMIN_WORKOS_CLIENT_ID: "client_test_admin",

@@ -1154,7 +1154,7 @@
       "name": "commerce-shopify-api",
       "type": "registry:item",
       "title": "Shopify commerce HTTP API",
-      "description": "Native-client catalog, company selection, cart operations and authenticated hosted-checkout handoff.",
+      "description": "Native-client catalog, company selection, cart, authenticated Order history and hosted-checkout handoff.",
       "registryDependencies": ["commerce-shopify-customer-session"],
       "meta": {
         "nextHydra": {
@@ -1193,7 +1193,7 @@
               "id": "shopify.api",
               "title": "Verify the commerce HTTP API",
               "order": 60,
-              "detail": "Operations are installed at /api/commerce under the storefront origin. Native clients supply independently verified site and Shopify customer tokens. Check /api/commerce/openapi.json and packages/commerce-shopify/http/README.md."
+              "detail": "Operations are installed at /api/commerce under the storefront origin. Native clients supply independently verified site and Shopify customer tokens. Order history also needs read_orders, read_all_orders and protected Order data access; company reads require company.orders.read in signed app_permissions. Check /api/commerce/openapi.json and packages/commerce-shopify/http/README.md."
             }
           ]
         }

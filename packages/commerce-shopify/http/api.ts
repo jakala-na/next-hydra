@@ -1,6 +1,8 @@
+import type { PermissionAdapter } from "@repo/auth-contract/permissions";
 import { CommerceBusinessUnitMembership } from "@repo/commerce-core/domain/commerce-account";
 import { makeCartApiGroup } from "@repo/commerce-core/http/cart-api";
 import { CommerceRequestHeaders } from "@repo/commerce-core/http/commerce-request";
+import { makeOrderApiGroup } from "@repo/commerce-core/http/order-api";
 import { makeProductApiGroup } from "@repo/commerce-core/http/product-api";
 import type { ProductDiscovery } from "@repo/commerce-core/product/product-discovery";
 import type { CartPolicies } from "@repo/commerce-core/services/cart-policies";
@@ -72,7 +74,7 @@ export const checkoutUnavailable = definePublicError({
 export class ShopifyHttpIdentity extends HttpApiMiddleware.Service<
   ShopifyHttpIdentity,
   {
-    readonly provides: ShopifyHttpSession;
+    readonly provides: ShopifyHttpSession | PermissionAdapter;
     readonly requires: never;
   }
 >()("@repo/commerce-shopify/http/Identity", {
@@ -145,6 +147,9 @@ export class ShopifyCommerceHttpApi extends HttpApi.make(
       .middleware(ShopifyHttpCart)
       .middleware(ShopifyHttpBuyer),
     makeProductApiGroup(ShopifyCommerceRequestHeaders).middleware(
+      ShopifyHttpBuyer
+    ),
+    makeOrderApiGroup(ShopifyCommerceRequestHeaders).middleware(
       ShopifyHttpBuyer
     ),
     ShopifyCheckoutApiGroup,

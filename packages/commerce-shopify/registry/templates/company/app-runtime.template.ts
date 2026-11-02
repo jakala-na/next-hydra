@@ -1,5 +1,9 @@
 /*{% echo imports %}*/
 import "server-only";
+import {
+  findOrderDetail as companyOrderDetail,
+  listOrders as companyOrders,
+} from "@repo/commerce-b2b/orders/programs";
 
 export const purchasingMode = "b2b" as const;
 import { identityUsersLayer } from "@repo/auth/identity-users";
@@ -93,3 +97,7 @@ export const appLayer = Layer.mergeAll(
 export const AppRuntime = ManagedRuntime.make(appLayer);
 
 export const companyMemberInvitationRuntime = AppRuntime;
+
+export const orderPrograms = {
+  company: { findOrderDetail: companyOrderDetail, listOrders: companyOrders },
+};

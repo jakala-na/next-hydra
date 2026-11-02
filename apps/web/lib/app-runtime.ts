@@ -6,8 +6,16 @@ import {
 import { storefrontPermissionAdapterLayer } from "@repo/auth/permissions-server";
 import { authSessionAdapterLayer } from "@repo/auth/server";
 import { companyCommerceContextLayer } from "@repo/commerce-b2b/commerce-context";
-import "server-only";
+import {
+  findOrderDetail as companyOrderDetail,
+  listOrders as companyOrders,
+} from "@repo/commerce-b2b/orders/programs";
 import { makePurchasingCommerceContextLayer } from "@repo/commerce-b2c/commerce-context/purchasing-context";
+import "server-only";
+import {
+  findOrderDetail as personalOrderDetail,
+  listOrders as personalOrders,
+} from "@repo/commerce-b2c/orders/programs";
 import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
 import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
@@ -136,3 +144,11 @@ export const appLayer = Layer.mergeAll(
 );
 
 export const AppRuntime = ManagedRuntime.make(appLayer);
+
+export const orderPrograms = {
+  company: { findOrderDetail: companyOrderDetail, listOrders: companyOrders },
+  personal: {
+    findOrderDetail: personalOrderDetail,
+    listOrders: personalOrders,
+  },
+};

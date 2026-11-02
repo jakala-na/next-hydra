@@ -1,6 +1,17 @@
 /*{% echo imports %}*/
 import "server-only";
 import { authSessionAdapterLayer } from "@repo/auth/server";
+/*{% if enabled.company %}*/
+import {
+  findOrderDetail as companyOrderDetail,
+  listOrders as companyOrders,
+} from "@repo/commerce-b2b/orders/programs";
+/*{% else %}*/
+import {
+  findOrderDetail as personalOrderDetail,
+  listOrders as personalOrders,
+} from "@repo/commerce-b2c/orders/programs";
+/*{% endif %}*/
 import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
 import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
@@ -79,3 +90,14 @@ export const appLayer = Layer.mergeAll(
 export const AppRuntime = ManagedRuntime.make(appLayer);
 /*{% if enabled.company %}*/ export const companyMemberInvitationRuntime =
   AppRuntime; /*{% endif %}*/
+
+export const orderPrograms = {
+  /*{% if enabled.company %}*/
+  company: { findOrderDetail: companyOrderDetail, listOrders: companyOrders },
+  /*{% else %}*/
+  personal: {
+    findOrderDetail: personalOrderDetail,
+    listOrders: personalOrders,
+  },
+  /*{% endif %}*/
+};

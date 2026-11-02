@@ -2,6 +2,10 @@
 import { authSessionAdapterLayer } from "@repo/auth/server";
 import "server-only";
 import { b2cPurchasingContextLayer } from "@repo/commerce-b2c/commerce-context";
+import {
+  findOrderDetail as personalOrderDetail,
+  listOrders as personalOrders,
+} from "@repo/commerce-b2c/orders/programs";
 import type { CommerceContextRequest } from "@repo/commerce-core/domain/commerce-request-context";
 import type { CommerceRequestInput } from "@repo/commerce-core/runtime/commerce-request";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
@@ -68,3 +72,10 @@ export const appLayer = Layer.mergeAll(
   sentryEffectTelemetryLayer
 );
 export const AppRuntime = ManagedRuntime.make(appLayer);
+
+export const orderPrograms = {
+  personal: {
+    findOrderDetail: personalOrderDetail,
+    listOrders: personalOrders,
+  },
+};

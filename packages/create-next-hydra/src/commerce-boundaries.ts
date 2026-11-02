@@ -286,6 +286,7 @@ export const checkProviderCoreImports = (
             "@repo/commerce-core/http/cart-api",
             "@repo/commerce-core/http/commerce-request",
             "@repo/commerce-core/http/product-api",
+            "@repo/commerce-core/http/order-api",
             "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies",
             "@repo/commerce-core/runtime/commerce-request",
             "@repo/commerce-core/runtime/make-commerce-base-app",

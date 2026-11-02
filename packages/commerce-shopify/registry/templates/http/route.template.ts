@@ -5,11 +5,12 @@ import { customerAccountKeys } from "@repo/commerce-provider/customer-account/ke
 import { makeShopifyHttpHandler } from "@repo/commerce-provider/http/runtime";
 import { keys } from "@repo/commerce-provider/keys";
 
-import { purchasingMode } from "@/lib/app-runtime";
+import { purchasingMode, orderPrograms } from "@/lib/app-runtime";
 
 export const runtime = "nodejs";
 const commerceHttp = makeShopifyHttpHandler({
   authenticationLayer: accessTokenVerifierLayer(),
+  orderPrograms,
   authUsersLayer,
   mode: purchasingMode,
   customerEnvironment: customerAccountKeys(),

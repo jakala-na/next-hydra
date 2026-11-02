@@ -548,8 +548,23 @@
           "type": "registry:file"
         },
         {
+          "path": "http/order-api.test.ts",
+          "target": "~/packages/commerce-core/http/order-api.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/order-api.ts",
+          "target": "~/packages/commerce-core/http/order-api.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "http/product-api.ts",
           "target": "~/packages/commerce-core/http/product-api.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/README.md",
+          "target": "~/packages/commerce-core/http/README.md",
           "type": "registry:file"
         },
         {

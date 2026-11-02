@@ -1,8 +1,10 @@
 import { Effect, Layer } from "effect";
+import type { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 import { AuthUserId } from "./access-token";
 import {
+  accessTokenPermissionAdapterLayer,
   defineAuthorization,
   organizationPermissionsLayer,
   PermissionAdapter,
@@ -46,6 +48,60 @@ const readWithGrant = (
   );
 
 describe(Permissions, () => {
+  it("uses verified bearer metadata only for its subject and requested company scope", async () => {
+    const layer = accessTokenPermissionAdapterLayer({
+      authUserId: alice,
+      permissionGrants: {
+        grants: [
+          { permissions: ["company.orders.read"], scope: context.scope },
+        ],
+        version: 1,
+      },
+    });
+    const check = (scope: PermissionContext) =>
+      PermissionAdapter.pipe(
+        Effect.flatMap((adapter) => adapter.has(scope, "company.orders.read")),
+        Effect.provide(layer)
+      );
+    await expect(Effect.runPromise(check(context))).resolves.toBeTruthy();
+    await expect(
+      Effect.runPromise(
+        check({ ...context, scope: { id: "other", type: "business-unit" } })
+      )
+    ).resolves.toBeFalsy();
+    await expect(
+      Effect.runPromise(
+        check({ ...context, authUserId: bob }).pipe(Effect.flip)
+      )
+    ).resolves.toMatchObject({ reason: "invalidGrant" });
+  });
+
+  it("denies missing bearer grants and fails closed on malformed scoped grants", async () => {
+    const check = (permissionGrants?: Schema.Json) =>
+      PermissionAdapter.pipe(
+        Effect.flatMap((adapter) =>
+          adapter.has(context, "company.orders.read")
+        ),
+        Effect.provide(
+          accessTokenPermissionAdapterLayer({
+            authUserId: alice,
+            permissionGrants,
+          })
+        )
+      );
+    await expect(Effect.runPromise(check())).resolves.toBeFalsy();
+    await expect(
+      Effect.runPromise(
+        check({
+          grants: [
+            { permissions: "company.orders.read", scope: context.scope },
+          ],
+          version: 1,
+        }).pipe(Effect.flip)
+      )
+    ).resolves.toMatchObject({ reason: "invalidGrant" });
+  });
+
   it("accepts its adapter through Effect requirements", async () => {
     const adapterLayer = Layer.succeed(
       PermissionAdapter,

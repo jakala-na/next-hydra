@@ -10,7 +10,9 @@ Core also owns the provider-neutral JSON Product Model, catalog input schema and
 
 Core's `CustomerProfiles` capability saves a Customer profile for a server-authenticated identity without provisioning a Business Unit. Authentication owns the identity and email; the account form owns editable names. B2C supplies Customer Registration and account programs and UI, while the application composes its authentication and commerce provider Layers.
 
-Store and currency derive from the configured locale mapping at storefront HTTP boundaries. API clients supply locale and an explicit Business Unit for company purchasing. An explicitly requested unavailable Business Unit is rejected; only an omitted web selection may use the first eligible membership.
+Shopping Store and currency derive from the configured locale mapping at storefront HTTP boundaries. API clients supply locale and an explicit Business Unit for company purchasing. An explicitly requested unavailable Business Unit is rejected; only an omitted web selection may use the first eligible membership.
+
+Historical Order HTTP requests explicitly select one Store or all Stores independently of presentation locale. Core owns the common Order transport schema and error mapping; buying recipes supply the existing B2C/B2B read programs and provider API add-ons optionally mount them. Company history checks the selected Business Unit permission against verified bearer metadata, separate from Admin authorization. See [HTTP contracts](http/README.md).
 
 Core owns transport-neutral Cart and Product Discovery HTTP contracts and programs. A provider recipe can apply its own authentication and request middleware to those groups. Shopify's optional HTTP assembly requires verified site and native customer credentials, resolves authorized company locations, keeps native cart credentials private and returns a fresh hosted Checkout Destination. Its native-client transport is separate from Next.js cookie persistence; it does not install custom CheckoutSession payment or Order placement commands.
 

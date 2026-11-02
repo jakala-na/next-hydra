@@ -4,6 +4,7 @@ import {
   AuthUserId as TokenAuthUserId,
   VerifiedAccessToken,
 } from "@repo/auth-contract/access-token";
+import { PermissionAdapter } from "@repo/auth-contract/permissions";
 import { CartPublicState } from "@repo/commerce-core/cart/public-state";
 import { CartId, ProductId, VariantId } from "@repo/commerce-core/domain/cart";
 import { CartWriteOutcomeUnknown } from "@repo/commerce-core/domain/cart-errors";
@@ -11,6 +12,8 @@ import { ProductTypeKey } from "@repo/commerce-core/domain/cart-snapshot";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
+  CommerceBusinessUnitLabel,
+  CommerceBusinessUnitMembership,
   CommerceCustomerId,
 } from "@repo/commerce-core/domain/commerce-account";
 import {
@@ -20,6 +23,7 @@ import {
   CommerceRequestContextNotFound,
 } from "@repo/commerce-core/domain/commerce-request-context";
 import type { CommerceContextRequest } from "@repo/commerce-core/domain/commerce-request-context";
+import type { ListOrdersInput } from "@repo/commerce-core/domain/order-history";
 import { ANONYMOUS_CART_COOKIE_NAME } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
 import { ProductDiscovery } from "@repo/commerce-core/product/product-discovery";
 import type { CommerceBaseStableServices } from "@repo/commerce-core/runtime/make-commerce-base-app";
@@ -30,9 +34,11 @@ import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts
 import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
-import { Effect, Layer, Schema } from "effect";
+import { OrderQueries } from "@repo/commerce-core/services/order-queries";
+import { Effect, Layer, Option, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
+import { orderContextLayerWith } from "./order-context";
 import { makeCommerceHttpHandler } from "./runtime";
 
 const profileUnavailable = () =>
@@ -67,7 +73,46 @@ const principalFor = (request: CommerceContextRequest) => {
 
 const fixture = (uncertain = false, basePath?: `/${string}`) => {
   const contexts: CommerceContextRequest[] = [];
-  const accounts = CommerceAccounts.layerMemoryFrom();
+  const orderReads: {
+    input: ListOrdersInput;
+    principal: string;
+    companyPermission: boolean | undefined;
+  }[] = [];
+  const orderPrograms = {
+    findOrderDetail: () => Effect.succeed(Option.none()),
+    listOrders: (input: ListOrdersInput) =>
+      Effect.gen(function* () {
+        const { principal } = yield* CommerceContext;
+        const adapter = yield* PermissionAdapter;
+        const companyPermission =
+          principal._tag === "CustomerCommercePrincipal"
+            ? yield* adapter.has(
+                {
+                  authUserId: principal.authUserId,
+                  scope: {
+                    id: principal.businessUnitId,
+                    type: "business-unit",
+                  },
+                },
+                "company.orders.read"
+              )
+            : undefined;
+        orderReads.push({
+          companyPermission,
+          input,
+          principal: principal._tag,
+        });
+        return { items: [] };
+      }),
+  };
+  const accounts = CommerceAccounts.layerMemoryFrom({
+    customers: [
+      {
+        authUserId: TokenAuthUserId.make("user-1"),
+        customerId: CommerceCustomerId.make("customer-1"),
+      },
+    ],
+  });
   const stable: Layer.Layer<CommerceBaseStableServices> = Layer.mergeAll(
     accounts,
     CommerceBuyerAccounts.layerFromAccounts.pipe(Layer.provide(accounts)),
@@ -130,6 +175,15 @@ const fixture = (uncertain = false, basePath?: `/${string}`) => {
           ? Effect.succeed(
               new VerifiedAccessToken({
                 authUserId: TokenAuthUserId.make("user-1"),
+                permissionGrants: {
+                  version: 1,
+                  grants: [
+                    {
+                      scope: { type: "business-unit", id: "company-1" },
+                      permissions: ["company.orders.read"],
+                    },
+                  ],
+                },
               })
             )
           : Effect.fail(
@@ -139,8 +193,35 @@ const fixture = (uncertain = false, basePath?: `/${string}`) => {
               })
             ),
     }),
-    commerceApp: commerce,
     basePath,
+    commerceApp: commerce,
+    orderContextLayer: Layer.unwrap(
+      CommerceAccounts.pipe(
+        Effect.map((account) =>
+          orderContextLayerWith(account, (_customerId, businessUnitId) =>
+            Effect.succeed(
+              ["company-1", "company-2"].includes(businessUnitId)
+                ? Option.some(
+                    new CommerceBusinessUnitMembership({
+                      businessUnitId,
+                      businessUnitKey:
+                        CommerceBusinessUnitKey.make(businessUnitId),
+                      businessUnitLabel:
+                        CommerceBusinessUnitLabel.make(businessUnitId),
+                      roles: ["buyer"],
+                    })
+                  )
+                : Option.none()
+            )
+          )
+        )
+      )
+    ).pipe(Layer.provide(accounts)),
+    orderPrograms: { company: orderPrograms, personal: orderPrograms },
+    ordersLayer: Layer.succeed(OrderQueries, {
+      findById: () => Effect.die("Unused native Order fixture"),
+      list: () => Effect.die("Unused native Order fixture"),
+    }),
   });
   let cookie: string | undefined;
   const send = async (
@@ -157,7 +238,7 @@ const fixture = (uncertain = false, basePath?: `/${string}`) => {
     if (cookie) {
       requestHeaders.set("cookie", cookie);
     }
-    const init: RequestInit = { method, headers: requestHeaders };
+    const init: RequestInit = { headers: requestHeaders, method };
     if (body !== undefined) {
       init.body = JSON.stringify(body);
     }
@@ -170,7 +251,7 @@ const fixture = (uncertain = false, basePath?: `/${string}`) => {
     }
     return response;
   };
-  return { contexts, cookie: () => cookie, send, transport };
+  return { contexts, cookie: () => cookie, orderReads, send, transport };
 };
 const item = { quantity: 1, variantId: "opaque/purchase:reference" };
 const personal = {
@@ -195,6 +276,99 @@ const readCart = async (response: Promise<Response>) => {
 };
 
 describe("commercetools commerce HTTP API", () => {
+  it("exposes authenticated Order reads independently of cart credentials", async () => {
+    const f = fixture();
+    try {
+      const response = await f.send(
+        "/orders?allStores=true&purchaseOrderNumber=PO-42&limit=2",
+        "GET",
+        undefined,
+        personal
+      );
+      expect(response.status).toBe(200);
+      expect(f.orderReads[0]).toMatchObject({
+        input: {
+          filters: { purchaseOrderNumber: "PO-42" },
+          limit: 2,
+          stores: { _tag: "AllStores" },
+        },
+        principal: "B2CPurchasingPrincipal",
+      });
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(f.cookie()).toBeUndefined();
+      await expect(statusOf(f.send("/orders?allStores=true"))).resolves.toBe(
+        401
+      );
+    } finally {
+      await f.transport.dispose();
+    }
+  });
+
+  it("passes an explicitly selected company and Store to Order reads and uses safe missing-detail responses", async () => {
+    const f = fixture();
+    try {
+      await expect(
+        statusOf(f.send("/orders?storeKey=historic", "GET", undefined, company))
+      ).resolves.toBe(200);
+      expect(f.orderReads[0]).toMatchObject({
+        companyPermission: true,
+        input: { stores: { _tag: "SingleStore", storeKey: "historic" } },
+        principal: "CustomerCommercePrincipal",
+      });
+      await expect(
+        statusOf(
+          f.send(
+            "/orders/opaque%2Fid?allStores=true",
+            "GET",
+            undefined,
+            personal
+          )
+        )
+      ).resolves.toBe(404);
+      await expect(
+        statusOf(f.send("/orders", "GET", undefined, personal))
+      ).resolves.toBe(400);
+    } finally {
+      await f.transport.dispose();
+    }
+  });
+
+  it.each(["allStores=true", "storeKey=historic"])(
+    "reads company history in a different presentation Store with %s",
+    async (selection) => {
+      const f = fixture();
+      try {
+        const response = await f.send(
+          `/orders?${selection}`,
+          "GET",
+          undefined,
+          {
+            ...company,
+            "x-context-locale": "fr-FR",
+          }
+        );
+        expect(response.status).toBe(200);
+        expect(f.orderReads[0]).toMatchObject({
+          companyPermission: true,
+          input: { locale: "fr-FR" },
+          principal: "CustomerCommercePrincipal",
+        });
+        expect(f.contexts).toHaveLength(0);
+        await expect(
+          statusOf(
+            f.send(`/orders?${selection}`, "GET", undefined, {
+              ...company,
+              "x-context-business-unit-id": "not-a-member",
+            })
+          )
+        ).resolves.toBe(403);
+        expect(f.orderReads).toHaveLength(1);
+      } finally {
+        await f.transport.dispose();
+      }
+    }
+  );
+
   const buyingContexts: readonly [string, Record<string, string>][] = [
     ["guest", {}],
     ["B2C", personal],

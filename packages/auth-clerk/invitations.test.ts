@@ -185,7 +185,7 @@ describe(makeClerkInvitationCapabilities, () => {
           application_permissions: {
             grants: [
               {
-                permissions: [],
+                permissions: ["company.orders.read"],
                 scope: { type: "business-unit", id: "business-unit-1" },
               },
             ],

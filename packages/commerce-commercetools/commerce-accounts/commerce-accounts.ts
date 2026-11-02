@@ -56,7 +56,7 @@ import { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-
 import { CompanyRegistrationEligibility } from "@repo/commerce-core/services/company-registration-eligibility";
 import { CustomerProfiles } from "@repo/commerce-core/services/customer-profiles";
 import type { StoreKey } from "@repo/commerce-core/store";
-import { Effect, Layer, Redacted, Schema } from "effect";
+import { Effect, Layer, Option, Redacted, Schema } from "effect";
 
 import { toCommercetoolsAddressKey } from "../address-book/address-book-key";
 import { commercetoolsClientsLayer } from "../client/layers";
@@ -537,6 +537,52 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
           businessUnitLabel: CommerceBusinessUnitLabel.make(businessUnit.name),
           roles: companyRolesForCustomer(businessUnit, customerId),
         })
+    );
+  });
+
+  const findBusinessUnitMembershipForCustomer = Effect.fn(
+    "CommercetoolsCommerceAccounts.findBusinessUnitMembershipForCustomer"
+  )(function* (
+    customerId: CommerceCustomerId,
+    businessUnitId: CommerceBusinessUnitId
+  ) {
+    const businessUnit = yield* commerceAccountRequest(
+      "Failed to verify Commercetools Business Unit membership",
+      async () => {
+        const response = await apiRoot
+          .businessUnits()
+          .get({
+            queryArgs: {
+              limit: 1,
+              where: `id=${JSON.stringify(String(businessUnitId))} and (${businessUnitForCustomerPredicate(customerId)})`,
+            },
+          })
+          .execute();
+        return response.body.results[0];
+      }
+    );
+    if (businessUnit === undefined) {
+      return Option.none<CommerceBusinessUnitMembership>();
+    }
+    if (
+      businessUnit.id !== businessUnitId ||
+      (roleKeysForCustomer(businessUnit.associates, customerId).length === 0 &&
+        roleKeysForCustomer(businessUnit.inheritedAssociates, customerId)
+          .length === 0)
+    ) {
+      return yield* Effect.die(
+        new Error(
+          "The returned Business Unit membership does not match the requested buyer"
+        )
+      );
+    }
+    return Option.some(
+      new CommerceBusinessUnitMembership({
+        businessUnitId: CommerceBusinessUnitId.make(businessUnit.id),
+        businessUnitKey: CommerceBusinessUnitKey.make(businessUnit.key),
+        businessUnitLabel: CommerceBusinessUnitLabel.make(businessUnit.name),
+        roles: companyRolesForCustomer(businessUnit, customerId),
+      })
     );
   });
 
@@ -1412,7 +1458,12 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
     ),
   });
 
-  return { accounts, companyMemberships, customerProfiles };
+  return {
+    accounts,
+    companyMemberships,
+    customerProfiles,
+    findBusinessUnitMembershipForCustomer,
+  };
 };
 
 export const commerceAccountsLayerFrom = (
@@ -1474,3 +1525,8 @@ export const customerProfilesLayer = Layer.effect(
     return makeCommerceCapabilities(apiRoot).customerProfiles;
   })
 ).pipe(Layer.provide(commercetoolsClientsLayer));
+
+/** Verify only the requested company's direct or inherited membership, independently of selling Stores. */
+export const businessUnitMembershipForCustomerWith = (
+  apiRoot: ByProjectKeyRequestBuilder
+) => makeCommerceCapabilities(apiRoot).findBusinessUnitMembershipForCustomer;

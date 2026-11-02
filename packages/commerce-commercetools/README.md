@@ -148,9 +148,9 @@ Product discovery uses native Product Search with `variants.stores`, `markMatchi
 
 Stores use one common sales channel for consumer and company shopping. Fresh catalog provisioning creates native Customer Groups and assigns them to Business Units. See [catalog setup](catalog/README.md#company-assortments-and-fixed-prices) and [Algolia setup](../search-algolia/connector/commercetools/README.md).
 
-## Cart and catalog HTTP API
+## Commerce HTTP API
 
-Select the optional `commerce-commercetools-api` add-on to install cart and catalog HTTP routes at the storefront origin under `/api/commerce`, with OpenAPI at `/api/commerce/openapi.json`. It works with either custom checkout or Commercetools hosted Checkout. For hosted B2C, select both add-ons:
+Select the optional `commerce-commercetools-api` add-on to install cart, catalog and Order HTTP routes at the storefront origin under `/api/commerce`, with OpenAPI at `/api/commerce/openapi.json`. It works with either custom checkout or Commercetools hosted Checkout. For hosted B2C, select both add-ons:
 
 ```json
 {
@@ -163,9 +163,9 @@ Select the optional `commerce-commercetools-api` add-on to install cart and cata
 }
 ```
 
-WorkOS is also supported. The add-on reuses `CommerceBaseApp` from the selected storefront runtime, including its purchasing context and cart implementation. Hosted B2C therefore uses the same single-shipping carts in HTTP and web shopping. It does not install the custom checkout workflow, Stripe, company administration or a separate API application. Checkout completion remains with the selected checkout implementation; this add-on exposes cart and catalog operations only.
+WorkOS is also supported. The add-on reuses `CommerceBaseApp` from the selected storefront runtime, including its purchasing context and cart implementation. Hosted B2C therefore uses the same single-shipping carts in HTTP and web shopping. It does not install the custom checkout workflow, Stripe, company administration or a separate API application. Checkout completion remains with the selected checkout implementation; this add-on exposes cart, catalog and Order read operations.
 
-The existing custom checkout assembly retains its separate API application and its `/cart` and `/products` routes through the provider-owned internal `commerce-commercetools-api-backend` recipe. Both hosts use the same package-owned handlers and Core contracts/programs. Application routes remain thin bindings. The following paths are relative to `/api/commerce` for the optional storefront add-on, or to the separate API origin for the existing backend:
+The existing custom checkout assembly retains its separate API application and its `/cart`, `/products` and `/orders` routes through the provider-owned internal `commerce-commercetools-api-backend` recipe. Both hosts use the same package-owned handlers and Core contracts/programs. Application routes remain thin bindings. The following paths are relative to `/api/commerce` for the optional storefront add-on, or to the separate API origin for the existing backend:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -175,10 +175,14 @@ The existing custom checkout assembly retains its separate API application and i
 | DELETE | `/cart/items` | Remove `{ lineItemId }` |
 | GET | `/products` | Product cards; optional `categoryId`, `excludeProductId`, `limit` (1–100) |
 | GET | `/products/:slug` | Product Detail or `null` |
+| GET | `/orders?allStores=true` | Authorized personal or selected-company history |
+| GET | `/orders/:id?storeKey=...` | Authorized Order detail |
 
-Every request supplies `X-Context-Locale`; Store and currency derive from its configured default mapping. Authenticated requests use the selected Auth Provider's bearer token, plus `X-Context-Purchasing-Context: personal` for B2C or `company` with `X-Context-Business-Unit-Id` for B2B. Company access is verified through the composed buying context. An invalid bearer never falls back to guest purchasing.
+Every request supplies `X-Context-Locale`; shopping Store and currency derive from its configured default mapping. Authenticated requests use the selected Auth Provider's bearer token, plus `X-Context-Purchasing-Context: personal` for B2C or `company` with `X-Context-Business-Unit-Id` for B2B. Shopping company access is verified through the composed buying context. Order reads verify direct or inherited membership for the selected Business Unit independently of the locale-derived shopping Store, then apply the explicit historical Store selection and `company.orders.read` permission. An invalid bearer never falls back to guest purchasing.
 
 Guests retain the returned HTTP-only `cart` cookie in a cookie jar. Authenticated cart selection uses verified Customer or Business Unit ownership and ignores guest cart credentials. Cart, catalog and checkout operate on the same current cart. Catalog reads do not create carts. An uncertain write returns `CartWriteOutcomeUnknown`; retain the cookie and refresh before deciding whether to repeat a mutation. Each host’s OpenAPI document includes its installed routes and path prefix.
+
+Order reads require a bearer token and `view_orders` (or `manage_orders`) on the integration credentials. Company reads also require the verified subject's signed `app_permissions` grant for `company.orders.read` in the selected Business Unit. History explicitly selects `allStores=true` or `storeKey`, independently of locale. It retains each Order's original currency and does not touch carts. Filters, pagination, error responses and request examples are documented in [Core's HTTP contract](../commerce-core/http/README.md). Order HTTP reads do not require the optional Order workflow.
 
 ## Explicit purchasing and checkout recipes
 

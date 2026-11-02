@@ -273,7 +273,7 @@ describe(makeWorkosInvitationCapabilities, () => {
     expect(updatedUser).toStrictEqual({
       metadata: {
         application_permissions:
-          '{"grants":[{"permissions":[],"scope":{"id":"business-unit-1","type":"business-unit"}}],"version":1}',
+          '{"grants":[{"permissions":["company.orders.read"],"scope":{"id":"business-unit-1","type":"business-unit"}}],"version":1}',
         membership:
           '{"businessUnitId":"business-unit-1","roles":["buyer","approver"]}',
       },

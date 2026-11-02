@@ -28,6 +28,8 @@ export class VerifiedAccessToken extends Schema.Class<VerifiedAccessToken>(
 )({
   authUserId: AuthUserId,
   organizationId: Schema.optional(Schema.NonEmptyString),
+  /** Application grants copied only from authenticated token claims. */
+  permissionGrants: Schema.optional(Schema.Json),
   permissions: AuthPermissionAdapterSchema.pipe(
     Schema.withConstructorDefault(Effect.succeed(noPermissions))
   ),

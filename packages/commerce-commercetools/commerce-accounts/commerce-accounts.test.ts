@@ -23,11 +23,12 @@ import {
 } from "@repo/commerce-core/services/commerce-company-memberships";
 import { CustomerProfiles } from "@repo/commerce-core/services/customer-profiles";
 import { StoreKey } from "@repo/commerce-core/store";
-import { Cause, Effect, Exit, Redacted } from "effect";
+import { Cause, Effect, Exit, Option, Redacted } from "effect";
 import { beforeEach, vi } from "vitest";
 
 import {
   customerProfilesLayerFrom,
+  businessUnitMembershipForCustomerWith,
   commerceAccountsLayerFrom,
   commerceCompanyMembershipsLayerFrom,
 } from "./commerce-accounts";
@@ -786,6 +787,79 @@ describe("layerCommercetoolsCommerceAccounts", () => {
         message: "Failed to read Commercetools customer profile",
       });
     }).pipe(Effect.provide(layerCommercetoolsCommerceAccounts))
+  );
+
+  it.effect(
+    "verifies the selected company membership outside selling Store eligibility",
+    () =>
+      Effect.gen(function* () {
+        mocks.businessUnitQueryGetExecute.mockResolvedValueOnce({
+          body: {
+            results: [
+              {
+                id: "business-unit-1",
+                key: "business-unit-key-1",
+                name: "Industrial Supply",
+                inheritedAssociates: [
+                  {
+                    customer: { id: "customer-1", typeId: "customer" },
+                    associateRoleAssignments: [
+                      {
+                        associateRole: {
+                          key: "buyer",
+                          typeId: "associate-role",
+                        },
+                        source: {
+                          key: "parent-company",
+                          typeId: "business-unit",
+                        },
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        });
+        const membership = yield* businessUnitMembershipForCustomerWith(
+          apiRoot
+        )(
+          CommerceCustomerId.make("customer-1"),
+          CommerceBusinessUnitId.make("business-unit-1")
+        );
+        expect(membership).toEqual(
+          Option.some(
+            expect.objectContaining({
+              businessUnitId: "business-unit-1",
+              roles: ["buyer"],
+            })
+          )
+        );
+        expect(mocks.businessUnitQueryGet).toHaveBeenCalledWith({
+          queryArgs: {
+            limit: 1,
+            where:
+              'id="business-unit-1" and (associates(customer(id="customer-1")) or inheritedAssociates(customer(id="customer-1")))',
+          },
+        });
+      })
+  );
+
+  it.effect(
+    "does not grant company access when no matching membership exists",
+    () =>
+      Effect.gen(function* () {
+        mocks.businessUnitQueryGetExecute.mockResolvedValueOnce({
+          body: { results: [] },
+        });
+        const membership = yield* businessUnitMembershipForCustomerWith(
+          apiRoot
+        )(
+          CommerceCustomerId.make("customer-1"),
+          CommerceBusinessUnitId.make("business-unit-1")
+        );
+        expect(Option.isNone(membership)).toBeTruthy();
+      })
   );
 
   it.effect("lists associated Business Units inside the Store", () =>

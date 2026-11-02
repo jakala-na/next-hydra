@@ -722,6 +722,11 @@
           "type": "registry:file"
         },
         {
+          "path": "http/order-context.ts",
+          "target": "~/packages/commerce-commercetools/http/order-context.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "http/runtime.test.ts",
           "target": "~/packages/commerce-commercetools/http/runtime.test.ts",
           "type": "registry:file"
@@ -1116,8 +1121,8 @@
     {
       "name": "commerce-commercetools-api",
       "type": "registry:item",
-      "title": "Commercetools cart and catalog HTTP API",
-      "description": "Optional HTTP cart and catalog operations for custom or hosted checkout, using the storefront purchasing context and cart implementation.",
+      "title": "Commercetools commerce HTTP API",
+      "description": "Optional cart, catalog and authenticated Order history HTTP operations with custom or hosted checkout.",
       "meta": {
         "nextHydra": {
           "id": "next-hydra/add-on/commercetools-api",
@@ -1147,7 +1152,7 @@
               "id": "commerce-commercetools-api.http",
               "title": "Verify the selected storefront HTTP API",
               "order": 60,
-              "detail": "Operations are installed at /api/commerce under the storefront origin. Check /api/commerce/openapi.json. This API does not require a separately deployed API application."
+              "detail": "Operations are installed at /api/commerce under the storefront origin. Check /api/commerce/openapi.json. Order endpoints require bearer authentication and an explicit allStores=true or storeKey query selection; company reads require company.orders.read in the signed app_permissions claim. This API does not require a separately deployed API application."
             }
           ]
         }
@@ -1157,7 +1162,7 @@
     {
       "name": "commerce-commercetools-api-backend",
       "type": "registry:item",
-      "title": "Commercetools backend cart and catalog routes",
+      "title": "Commercetools backend commerce routes",
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/commercetools/api/backend",
@@ -1174,6 +1179,11 @@
             {
               "source": "packages/commerce-commercetools/registry/templates/http/backend-products-route.template.ts",
               "target": "apps/api/app/products/[[...rest]]/route.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/http/backend-orders-route.template.ts",
+              "target": "apps/api/app/orders/[[...rest]]/route.ts",
               "slots": {}
             }
           ]

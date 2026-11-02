@@ -4,6 +4,7 @@ import {
   AuthUserId as VerifiedAuthUserId,
   VerifiedAccessToken,
 } from "@repo/auth-contract/access-token";
+import { PermissionAdapter } from "@repo/auth-contract/permissions";
 import { AuthUser } from "@repo/auth-contract/session";
 import { AuthUsers } from "@repo/auth-contract/users";
 import {
@@ -12,13 +13,16 @@ import {
   CommerceBusinessUnitLabel,
   CommerceBusinessUnitMembership,
 } from "@repo/commerce-core/domain/commerce-account";
+import type { ListOrdersInput } from "@repo/commerce-core/domain/order-history";
 import {
   CommerceCustomerIdNotFound,
   CommerceCustomerProfileNotFound,
 } from "@repo/commerce-core/services/commerce-accounts";
 import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import { VersionedKeyValueStore } from "@repo/versioned-store";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 import { CART_SESSION_HEADER } from "./cart-session";
@@ -40,6 +44,38 @@ const NativeInput = Schema.Struct({
 const origin = "https://store.example";
 const fixture = (mode: "b2b" | "b2c" = "b2c") => {
   let userId = "user-1";
+  const orderReads: {
+    input: ListOrdersInput;
+    principal: string;
+    companyPermission: boolean | undefined;
+  }[] = [];
+  const orderPrograms = {
+    findOrderDetail: () => Effect.succeed(Option.none()),
+    listOrders: (input: ListOrdersInput) =>
+      Effect.gen(function* () {
+        const { principal } = yield* CommerceContext;
+        const adapter = yield* PermissionAdapter;
+        const companyPermission =
+          principal._tag === "CustomerCommercePrincipal"
+            ? yield* adapter.has(
+                {
+                  authUserId: principal.authUserId,
+                  scope: {
+                    type: "business-unit",
+                    id: principal.businessUnitId,
+                  },
+                },
+                "company.orders.read"
+              )
+            : undefined;
+        orderReads.push({
+          input,
+          principal: principal._tag,
+          companyPermission,
+        });
+        return { items: [] };
+      }),
+  };
   let email = "buyer@example.com";
   let customerId = "gid://shopify/Customer/1";
   let sessionId = "session-1";
@@ -311,6 +347,18 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
           ? Effect.succeed(
               new VerifiedAccessToken({
                 authUserId: VerifiedAuthUserId.make(userId),
+                permissionGrants: {
+                  version: 1,
+                  grants: [
+                    {
+                      scope: {
+                        type: "business-unit",
+                        id: "gid://shopify/CompanyLocation/1",
+                      },
+                      permissions: ["company.orders.read"],
+                    },
+                  ],
+                },
                 sessionId,
               })
             )
@@ -345,6 +393,11 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
     fetchApi,
     identityStoreLayer: VersionedKeyValueStore.layerMemory,
     mode,
+    orderPrograms: { company: orderPrograms, personal: orderPrograms },
+    ordersLayer: Layer.succeed(OrderQueries, {
+      findById: () => Effect.die("Unused native Order fixture"),
+      list: () => Effect.die("Unused native Order fixture"),
+    }),
     storefrontEnvironment: {
       SHOPIFY_BUYER_IP_HEADER: "x-vercel-forwarded-for",
       SHOPIFY_STOREFRONT_API_VERSION: "2026-10",
@@ -398,6 +451,7 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
     failBuyerUpdate: () => {
       failBuyerUpdate = true;
     },
+    orderReads,
     rejectAdd: () => {
       failAdd = true;
     },
@@ -451,6 +505,40 @@ const bodyOf = async (request: Promise<Response>) => {
 };
 
 describe("Shopify mobile HTTP cart and checkout", () => {
+  it.each(["b2c", "b2b"] as const)(
+    "reads %s history without opening or synchronizing a cart",
+    async (mode) => {
+      const f = fixture(mode);
+      try {
+        const response = await f.send(
+          "/orders?allStores=true&purchaseOrderNumber=PO-42",
+          {
+            headers: mode === "b2b" ? company(1) : {},
+            session: "unrelated-cart-credential",
+          }
+        );
+        expect(response.status).toBe(200);
+        expect(f.orderReads[0]).toMatchObject({
+          input: {
+            filters: { purchaseOrderNumber: "PO-42" },
+            stores: { _tag: "AllStores" },
+          },
+          principal:
+            mode === "b2b"
+              ? "CustomerCommercePrincipal"
+              : "B2CPurchasingPrincipal",
+        });
+        expect(f.orderReads[0]?.companyPermission).toBe(
+          mode === "b2b" ? true : undefined
+        );
+        expect(response.headers.get(CART_SESSION_HEADER)).toBeNull();
+        expect(f.carts.size).toBe(0);
+      } finally {
+        await f.transport.dispose();
+      }
+    }
+  );
+
   it("shops and starts authenticated B2C checkout without Next cookies", async () => {
     const f = fixture();
     try {

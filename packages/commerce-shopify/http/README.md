@@ -4,13 +4,13 @@ Select `commerce-shopify-api` with the Shopify provider. It installs thin routes
 
 The API can accompany a guest web storefront while serving authenticated native clients. Shared identity-provider setup is installed independently of browser OAuth routes; those routes belong to the authenticated web storefront recipes.
 
-Core owns cart/catalog HTTP schemas and programs. Shopify owns customer-token validation, native company access, private cart persistence and the hosted-checkout endpoint. The selected Auth Provider supplies bearer verification and `AuthUsers`, a lookup of the verified token subject and primary-email verification status. This lookup does not depend on company onboarding.
+Core owns cart/catalog/Order HTTP schemas and transport programs; the buying domain supplies Order authorization. Shopify owns customer-token validation, native company access, private cart persistence and the hosted-checkout endpoint. The selected Auth Provider supplies bearer verification and `AuthUsers`, a lookup of the verified token subject and primary-email verification status. This lookup does not depend on company onboarding.
 
 Authenticated recipes also require `SHOPIFY_STORE_DOMAIN` and runtime Admin credentials to persist private identity records. Configure `SHOPIFY_ADMIN_CLIENT_ID` and `SHOPIFY_ADMIN_CLIENT_SECRET` for lazy token acquisition and renewal, or `SHOPIFY_ADMIN_ACCESS_TOKEN` alone for a separately managed token. See [runtime Admin credentials](../README.md#runtime-admin-credentials). Use credentials from the same Shopify app that owns the existing company identity records. B2C does not require company registration or company administration routes.
 
 ## Request authentication and context
 
-This first API assembly requires authenticated shoppers. Existing guest web shopping is unchanged. Native applications authenticate through the selected Clerk or WorkOS application and complete Shopify Customer Account OAuth with PKCE using a registered public mobile client. The shop must use the same configured identity provider. A Clerk/WorkOS token is not a Shopify customer token. The native application owns its mobile OAuth callback, secure token storage and token refresh; the web `/account/authorize` route is not its mobile callback.
+This API requires authenticated shoppers. Existing guest web shopping is unchanged. Native applications authenticate through the selected Clerk or WorkOS application and complete Shopify Customer Account OAuth with PKCE using a registered public mobile client. The shop must use the same configured identity provider. A Clerk/WorkOS token is not a Shopify customer token. The native application owns its mobile OAuth callback, secure token storage and token refresh; the web `/account/authorize` route is not its mobile callback.
 
 Send these headers on every request:
 
@@ -39,6 +39,8 @@ All paths below are relative to `/api/commerce`.
 | --- | --- | --- |
 | GET | `/products?limit=20&categoryId=...` | Core product cards in the current buying context; limit 1–100 |
 | GET | `/products/:slug` | Core product detail and variants, or `null` when absent |
+| GET | `/orders?allStores=true` | Authorized personal or selected-company history |
+| GET | `/orders/:id?storeKey=...` | Authorized Order detail |
 | GET | `/companies` | Authorized company-location options; empty for B2C |
 | GET | `/cart` | Current public cart state, or `null` before a cart exists |
 | POST | `/cart/items` | Add `{ variantId, quantity }` using the exact opaque `variant.id` returned by Product Detail |
@@ -47,13 +49,21 @@ All paths below are relative to `/api/commerce`.
 | POST | `/checkout/start` | Recheck cart policies and return `{ checkoutUrl }` |
 | GET | `/openapi.json` | Public schema for client generation |
 
-Cart mutation responses contain Core's public cart and policy violations. Shopify's full native cart ID is a private credential and is never returned in the JSON body. The response `X-Commerce-Cart-Session` contains just the current cart credential, encrypted and bound to the shop, verified customer, site session, Store, locale and selected company. It does not accumulate a map of buying contexts. Retain the latest value after **both successful and failed cart/checkout responses**. Catalog and company-list responses do not issue cart credentials.
+Cart mutation responses contain Core's public cart and policy violations. Shopify's full native cart ID is a private credential and is never returned in the JSON body. The response `X-Commerce-Cart-Session` contains just the current cart credential, encrypted and bound to the shop, verified customer, site session, Store, locale and selected company. It does not accumulate a map of buying contexts. Retain the latest value after **both successful and failed cart/checkout responses**. Catalog, company-list and Order responses do not issue cart credentials.
 
 When changing Store, locale or company, the client sends a credential it retained for that exact context, or omits the header to start without a cart. Reusing another context's credential is rejected with 409; authorization is verified independently. Clients that want to remember carts across company switches can retain those individual credentials locally. Serialize cart writes and retain responses in request order.
 
 Treat the opaque session as a credential and keep it in secure application storage. It expires after seven days and is unusable under another site session or customer. This is not cross-device cart recovery, a shared employee cart, or synchronization with the web browser's cart. Do not send it in URLs. If the API rejects an expired session, explicitly discard that local cart session before starting a new one; do not silently discard it after an uncertain write.
 
 An uncertain native cart write returns `CartWriteOutcomeUnknown`. Preserve the returned session and refresh `/cart` before deciding what to do next. Never blindly repeat an add after an uncertain result. A definite `CartMutationRejected` is distinct. Provider error payloads and tokens are not included in public failures. If the entire API response is lost during first cart creation, the client cannot recover a newly issued cart credential; this client-held persistence does not provide durable recovery for that case.
+
+## Order history and detail
+
+Order requests use the same verified site and Shopify customer tokens, with no cart credential required. The selected company must be an authorized Shopify location. B2B also requires `company.orders.read` in the verified site's signed `app_permissions` claim for that exact location ID; configure metadata claim projection and refresh the token after changing grants. Auth Provider organizations are not required.
+
+Runtime Admin credentials need `read_orders` (or `write_orders`), `read_all_orders` and protected Order data access. This implementation requires `read_all_orders` for every Order read, including recent orders, so history is never silently limited to sixty days. The provider uses backend Admin reads after application authorization, allowing the selected company to share its Order pool under our domain permission policy. B2C remains limited to that linked Customer's personal Orders.
+
+History requires exactly one of `allStores=true` or `storeKey=...`, independent of the locale-derived shopping Store. It retains recorded currencies, does not load or synchronize a cart and emits no cart credential. See [Core's HTTP contract](../../commerce-core/http/README.md) for filters, cursor handling, examples and errors. Guest email tokens cannot authorize this API. Order reads do not require the optional Order workflow.
 
 ## Checkout presentation and completion
 
@@ -67,7 +77,7 @@ Shopify documents the mobile architecture, PKCE authentication and lifecycle cal
 - [Checkout callbacks](https://shopify.dev/docs/storefronts/mobile/checkout-kit/monitor-checkout-lifecycle)
 - [App return from offsite payments](https://shopify.dev/docs/storefronts/mobile/checkout-kit/offsite-payments)
 
-Configure Universal Links/App Links when the payment provider leaves the app. A completed native callback updates presentation; it must not be trusted by the backend as payment authority. B2B terms may defer payment, and native review settings can produce draft orders. An authorized receipt/order API, Shopify order webhooks and durable post-purchase workflows are not installed by this first recipe. Native account/member-management endpoints are also separate follow-up work; this recipe exposes catalog, company selection, cart and checkout start.
+Configure Universal Links/App Links when the payment provider leaves the app. A completed native callback updates presentation; it must not be trusted by the backend as payment authority. B2B terms may defer payment, and native review settings can produce draft orders. Order listing and detail are available through this API. Shopify order webhooks and custom post-purchase workflows belong to the optional Order workflow recipe. Native account/member-management endpoints remain separate.
 
 ## Verification
 

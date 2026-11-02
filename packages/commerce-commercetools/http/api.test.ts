@@ -13,6 +13,16 @@ describe("commercetools commerce OpenAPI", () => {
     expect(spec.paths["/products"]?.get?.security).toContainEqual({});
   });
 
+  it("requires bearer authentication for Order history", () => {
+    const spec = OpenApi.fromApi(CommercetoolsCommerceHttpApi);
+    expect(spec.paths["/orders"]?.get?.security).not.toContainEqual({});
+    expect(
+      Object.keys(spec.paths["/orders/{id}"]?.get?.responses ?? {})
+    ).toEqual(
+      expect.arrayContaining(["200", "400", "401", "403", "404", "503"])
+    );
+  });
+
   it("documents the storefront route prefix", () => {
     const spec = OpenApi.fromApi(
       CommercetoolsCommerceHttpApi.prefix("/api/commerce")
@@ -22,6 +32,8 @@ describe("commercetools commerce OpenAPI", () => {
       "/api/commerce/cart/items",
       "/api/commerce/products",
       "/api/commerce/products/{slug}",
+      "/api/commerce/orders",
+      "/api/commerce/orders/{id}",
     ]);
   });
 });

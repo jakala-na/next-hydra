@@ -1,7 +1,10 @@
+import type { PermissionAdapter } from "@repo/auth-contract/permissions";
 import { makeCartApiGroup } from "@repo/commerce-core/http/cart-api";
 import { CommerceRequestHeaders } from "@repo/commerce-core/http/commerce-request";
+import { makeOrderApiGroup } from "@repo/commerce-core/http/order-api";
 import { makeProductApiGroup } from "@repo/commerce-core/http/product-api";
 import type { CommerceBaseRequestServices } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import type { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { definePublicError, InputInvalid } from "@repo/errors";
 import {
   HttpApi,
@@ -38,10 +41,27 @@ export const commerceUnavailable = definePublicError({
 export class CommerceHttpSession extends HttpApiMiddleware.Service<
   CommerceHttpSession,
   {
-    readonly provides: CommerceBaseRequestServices;
+    readonly provides: CommerceBaseRequestServices | PermissionAdapter;
     readonly requires: never;
   }
 >()("@repo/commerce-commercetools/http/Session", {
+  error: [
+    InputInvalid,
+    commerceUnauthorized.schema,
+    commerceForbidden.schema,
+    commerceUnavailable.schema,
+  ],
+  security: { accessToken: HttpApiSecurity.bearer },
+}) {}
+
+/** Order authority is independent of the shopping Store, Cart and Product Discovery. */
+export class CommerceHttpOrderSession extends HttpApiMiddleware.Service<
+  CommerceHttpOrderSession,
+  {
+    readonly provides: CommerceContext | PermissionAdapter;
+    readonly requires: never;
+  }
+>()("@repo/commerce-commercetools/http/OrderSession", {
   error: [
     InputInvalid,
     commerceUnauthorized.schema,
@@ -80,6 +100,11 @@ export class CommercetoolsCommerceHttpApi extends HttpApi.make("commerce-api")
     makeProductApiGroup(CommerceRequestHeaders)
       .middleware(CommerceHttpSession)
       .annotateEndpointsMerge(optionalAccessToken)
+  )
+  .add(
+    makeOrderApiGroup(CommerceRequestHeaders).middleware(
+      CommerceHttpOrderSession
+    )
   )
   .middleware(CommerceHttpSchemaErrors)
   .annotateMerge(

@@ -10,6 +10,7 @@ import {
 import { hasTransientTransportCode } from "@repo/errors/transport";
 import { Config, Effect, Layer, Option, Schema } from "effect";
 
+import { ClerkPermissionClaims } from "./permissions";
 import { domainPermissionToClerkPermission } from "./session";
 
 const CLERK_JWKS_UNAVAILABLE_CODE = "CLERK_JWKS_UNAVAILABLE";
@@ -47,6 +48,7 @@ export {
 } from "@repo/auth-contract/access-token";
 
 export interface ClerkAccessTokenAuthentication {
+  readonly permissionGrants?: Schema.Json;
   readonly hasPermission: (permission: `org:${string}:${string}`) => boolean;
   readonly organizationId?: string;
   readonly sessionId?: string;
@@ -124,6 +126,7 @@ const toVerifiedAccessToken = (
   const token = Schema.decodeSync(VerifiedAccessToken)({
     authUserId: AuthUserId.make(authentication.userId),
     organizationId: authentication.organizationId,
+    permissionGrants: authentication.permissionGrants,
     permissions: {
       has: (permission: string) => {
         const clerkPermission = domainPermissionToClerkPermission(permission);
@@ -140,6 +143,7 @@ const toVerifiedAccessToken = (
     : Schema.decodeSync(VerifiedAccessToken)({
         authUserId: token.authUserId,
         organizationId: token.organizationId,
+        permissionGrants: token.permissionGrants,
         permissions: token.permissions,
         sessionId: authentication.sessionId,
       });
@@ -229,6 +233,9 @@ export const accessTokenVerifierLayer = ({
           return {
             hasPermission: (permission) => authentication.has({ permission }),
             organizationId: authentication.orgId ?? undefined,
+            permissionGrants: Schema.decodeSync(ClerkPermissionClaims)(
+              authentication.sessionClaims
+            ).app_permissions,
             sessionId: authentication.sessionId,
             userId: authentication.userId,
           };

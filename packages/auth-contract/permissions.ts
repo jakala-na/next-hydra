@@ -2,6 +2,7 @@
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { AuthUserId } from "./access-token";
+import type { VerifiedAccessToken } from "./access-token";
 import type { AuthPermissionAdapter } from "./session";
 
 /** Resource identity, independent of auth Organizations and provider ID formats. */
@@ -223,3 +224,25 @@ export const defineAuthorization = <const Permission extends string = never>(
     permissions: Object.freeze([...declared]),
   };
 };
+
+/** Metadata authority for a verified bearer request; never reads browser cookies or Organizations. */
+export const accessTokenPermissionAdapterLayer = (
+  token:
+    | Pick<VerifiedAccessToken, "authUserId" | "permissionGrants">
+    | undefined
+) =>
+  Layer.succeed(
+    PermissionAdapter,
+    permissionAdapterFromGrants((context) => {
+      if (token !== undefined && context.authUserId !== token.authUserId) {
+        return Effect.fail(
+          new PermissionCheckFailure({
+            message:
+              "The permission subject does not match the verified bearer token.",
+            reason: "invalidGrant",
+          })
+        );
+      }
+      return permissionGrantFromDocument(context, token?.permissionGrants);
+    })
+  );

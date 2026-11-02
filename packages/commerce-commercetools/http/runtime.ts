@@ -1,4 +1,6 @@
+import type { VerifiedAccessToken } from "@repo/auth-contract/access-token";
 import { AccessTokenVerifier } from "@repo/auth-contract/access-token";
+import { accessTokenPermissionAdapterLayer } from "@repo/auth-contract/permissions";
 import { CartId } from "@repo/commerce-core/domain/cart";
 import { currentCartOperationFailure } from "@repo/commerce-core/domain/cart-errors";
 import {
@@ -9,6 +11,11 @@ import {
 } from "@repo/commerce-core/domain/commerce-request-context";
 import { cartHttpPrograms } from "@repo/commerce-core/http/cart-api";
 import { CommerceRequestHeaders } from "@repo/commerce-core/http/commerce-request";
+import {
+  orderHttpPrograms,
+  orderHttpQueriesLayer,
+} from "@repo/commerce-core/http/order-api";
+import type { OrderHttpPrograms } from "@repo/commerce-core/http/order-api";
 import { productHttpPrograms } from "@repo/commerce-core/http/product-api";
 import {
   ANONYMOUS_CART_COOKIE_NAME,
@@ -22,6 +29,8 @@ import type {
   CommerceRequestProvisionError,
   CommerceBaseStableServices,
 } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import type { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import { resolveStore } from "@repo/commerce-core/store";
 import { makeInputInvalid, makeSchemaErrorIssues } from "@repo/errors";
 import { unexpectedHttpErrorsLayer } from "@repo/errors/http";
@@ -36,14 +45,18 @@ import {
 } from "effect/http";
 import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
 
+import { commercetoolsRestClientLayer } from "../client/layers";
+import { orderQueriesLayer } from "../orders/queries";
 import {
   commerceForbidden,
   commerceUnauthorized,
   commerceUnavailable,
   CommerceHttpSchemaErrors,
   CommerceHttpSession,
+  CommerceHttpOrderSession,
   CommercetoolsCommerceHttpApi,
 } from "./api";
+import { CommercetoolsOrderContext, orderContextLayer } from "./order-context";
 
 export interface CommerceHttpDependencies<
   StableServices = CommerceBaseStableServices,
@@ -57,6 +70,12 @@ export interface CommerceHttpDependencies<
     Config.ConfigError | CommerceRequestProvisionError,
     StableServices
   >;
+  readonly orderPrograms: OrderHttpPrograms;
+  readonly orderContextLayer?: Layer.Layer<
+    CommercetoolsOrderContext,
+    Config.ConfigError
+  >;
+  readonly ordersLayer?: Layer.Layer<OrderQueries, Config.ConfigError>;
   readonly basePath?: `/${string}`;
 }
 
@@ -159,6 +178,53 @@ const requestInput = (
     } satisfies CommerceRequestInput;
   });
 
+const requestIdentity = (
+  verifier: AccessTokenVerifier["Service"],
+  credential: Redacted.Redacted
+) =>
+  Effect.gen(function* () {
+    const incoming = yield* HttpServerRequest.HttpServerRequest;
+    yield* HttpEffect.appendPreResponseHandler((_request, response) =>
+      Effect.succeed(
+        HttpServerResponse.setHeader(
+          response,
+          "cache-control",
+          "private, no-store"
+        )
+      )
+    );
+    const headers = yield* Schema.decodeUnknownEffect(CommerceRequestHeaders)({
+      "x-context-business-unit-id":
+        incoming.headers["x-context-business-unit-id"],
+      "x-context-locale": incoming.headers["x-context-locale"],
+      "x-context-purchasing-context":
+        incoming.headers["x-context-purchasing-context"],
+    }).pipe(Effect.mapError(invalidInput));
+    let authUserId: AuthUserId | undefined;
+    let authentication: VerifiedAccessToken | undefined;
+    const { authorization } = incoming.headers;
+    if (authorization !== undefined) {
+      const token = /^Bearer[\t ]+(?<token>[^\s,]+)[\t ]*$/iu.exec(
+        authorization
+      )?.groups?.token;
+      if (!token || token !== Redacted.value(credential)) {
+        return yield* Effect.fail(unauthorized());
+      }
+      const verified = yield* verifier.verify(token).pipe(
+        Effect.catchTags({
+          AccessTokenInvalid: () => Effect.fail(unauthorized()),
+          AccessTokenVerificationFailure: (error) =>
+            error.reason === "unavailable"
+              ? Effect.fail(unavailable())
+              : Effect.die(error),
+        })
+      );
+      authentication = verified;
+      authUserId = AuthUserId.make(verified.authUserId);
+    }
+    return { authUserId, authentication, headers };
+  });
+
 const sessionLayer = <StableServices>({
   commerceApp,
 }: CommerceHttpDependencies<StableServices>) =>
@@ -170,47 +236,11 @@ const sessionLayer = <StableServices>({
       return {
         accessToken: (program, { credential }) =>
           Effect.gen(function* () {
-            const incoming = yield* HttpServerRequest.HttpServerRequest;
-            yield* HttpEffect.appendPreResponseHandler((_request, response) =>
-              Effect.succeed(
-                HttpServerResponse.setHeader(
-                  response,
-                  "cache-control",
-                  "private, no-store"
-                )
-              )
-            );
-            const headers = yield* Schema.decodeUnknownEffect(
-              CommerceRequestHeaders
-            )({
-              "x-context-business-unit-id":
-                incoming.headers["x-context-business-unit-id"],
-              "x-context-locale": incoming.headers["x-context-locale"],
-              "x-context-purchasing-context":
-                incoming.headers["x-context-purchasing-context"],
-            }).pipe(Effect.mapError(invalidInput));
-            let authUserId: AuthUserId | undefined;
-            const { authorization } = incoming.headers;
-            if (authorization !== undefined) {
-              const token = /^Bearer[\t ]+(?<token>[^\s,]+)[\t ]*$/iu.exec(
-                authorization
-              )?.groups?.token;
-              if (!token || token !== Redacted.value(credential)) {
-                return yield* Effect.fail(unauthorized());
-              }
-              const verified = yield* verifier.verify(token).pipe(
-                Effect.catchTags({
-                  AccessTokenInvalid: () => Effect.fail(unauthorized()),
-                  AccessTokenVerificationFailure: (error) =>
-                    error.reason === "unavailable"
-                      ? Effect.fail(unavailable())
-                      : Effect.die(error),
-                })
-              );
-              authUserId = AuthUserId.make(verified.authUserId);
-            }
+            const { headers, authentication, authUserId } =
+              yield* requestIdentity(verifier, credential);
             const request = yield* requestInput(headers, authUserId);
             return yield* program.pipe(
+              Effect.provide(accessTokenPermissionAdapterLayer(authentication)),
               commerceApp.provide(request),
               Effect.provide(services),
               Effect.catchTags({
@@ -223,6 +253,40 @@ const sessionLayer = <StableServices>({
       };
     })
   );
+
+const orderSessionLayer = Layer.effect(
+  CommerceHttpOrderSession,
+  Effect.gen(function* () {
+    const resolver = yield* CommercetoolsOrderContext;
+    const verifier = yield* AccessTokenVerifier;
+    return {
+      accessToken: (program, { credential }) =>
+        Effect.gen(function* () {
+          const { headers, authentication } = yield* requestIdentity(
+            verifier,
+            credential
+          );
+          if (authentication === undefined) {
+            return yield* Effect.fail(unauthorized());
+          }
+          const request = yield* requestInput(
+            headers,
+            authentication.authUserId
+          );
+          const context = yield* resolver.resolve(request.context).pipe(
+            Effect.catchTags({
+              CommerceAccountUnavailable: () => Effect.fail(unavailable()),
+              CommerceRequestContextNotFound: () => Effect.fail(forbidden()),
+            })
+          );
+          return yield* program.pipe(
+            Effect.provideService(CommerceContext, context),
+            Effect.provide(accessTokenPermissionAdapterLayer(authentication))
+          );
+        }),
+    };
+  })
+);
 
 export const makeCommerceHttpHandler = <StableServices>(
   dependencies: CommerceHttpDependencies<StableServices>
@@ -245,8 +309,20 @@ export const makeCommerceHttpHandler = <StableServices>(
       .handle("detail", ({ params }) => productHttpPrograms.detail(params.slug))
   );
 
+  const orders = orderHttpPrograms(dependencies.orderPrograms);
+  const orderHandlers = HttpApiBuilder.group(api, "orders", (handlers) =>
+    handlers
+      .handle("list", ({ query }) => orders.list(query))
+      .handle("detail", ({ params, query }) => orders.detail(params.id, query))
+  );
   return HttpRouter.toWebHandler(
     HttpApiBuilder.layer(api).pipe(
+      Layer.provide(orderHandlers),
+      Layer.provide(orderHttpQueriesLayer),
+      Layer.provide(
+        dependencies.ordersLayer ??
+          orderQueriesLayer.pipe(Layer.provide(commercetoolsRestClientLayer))
+      ),
       Layer.provide(cartHandlers),
       Layer.provide(catalogHandlers),
       Layer.provide(
@@ -256,6 +332,8 @@ export const makeCommerceHttpHandler = <StableServices>(
         )
       ),
       Layer.provide(sessionLayer(dependencies)),
+      Layer.provide(orderSessionLayer),
+      Layer.provide(dependencies.orderContextLayer ?? orderContextLayer),
       Layer.provide(unexpectedHttpErrorsLayer),
       Layer.provide(dependencies.authenticationLayer),
       Layer.provide(dependencies.commerceApp.layer),

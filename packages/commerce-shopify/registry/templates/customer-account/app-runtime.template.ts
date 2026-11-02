@@ -1,5 +1,9 @@
 /*{% echo imports %}*/
 import "server-only";
+import {
+  findOrderDetail as personalOrderDetail,
+  listOrders as personalOrders,
+} from "@repo/commerce-b2c/orders/programs";
 
 export const purchasingMode = "b2c" as const;
 import { authSessionAdapterLayer } from "@repo/auth/server";
@@ -60,3 +64,10 @@ export const appLayer = Layer.mergeAll(
   sentryEffectTelemetryLayer
 );
 export const AppRuntime = ManagedRuntime.make(appLayer);
+
+export const orderPrograms = {
+  personal: {
+    findOrderDetail: personalOrderDetail,
+    listOrders: personalOrders,
+  },
+};

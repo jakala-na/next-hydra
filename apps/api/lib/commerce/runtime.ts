@@ -1,5 +1,13 @@
 import { companyCommerceContextLayer } from "@repo/commerce-b2b/commerce-context";
+import {
+  findOrderDetail as companyOrderDetail,
+  listOrders as companyOrders,
+} from "@repo/commerce-b2b/orders/programs";
 import { makeExplicitPurchasingCommerceContextLayer } from "@repo/commerce-b2c/commerce-context/purchasing-context";
+import {
+  findOrderDetail as personalOrderDetail,
+  listOrders as personalOrders,
+} from "@repo/commerce-b2c/orders/programs";
 import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
 import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
@@ -57,6 +65,13 @@ export const commerceApp = makeCheckoutApp({
 const commerceHttp = makeCommerceHttpHandler({
   authenticationLayer: apiAuthenticationLayer,
   commerceApp: commerceBaseApp,
+  orderPrograms: {
+    company: { findOrderDetail: companyOrderDetail, listOrders: companyOrders },
+    personal: {
+      findOrderDetail: personalOrderDetail,
+      listOrders: personalOrders,
+    },
+  },
 });
 
 export const commerceHttpHandler = async (

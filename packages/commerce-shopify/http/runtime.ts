@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { AccessTokenVerifier } from "@repo/auth-contract/access-token";
+import { accessTokenPermissionAdapterLayer } from "@repo/auth-contract/permissions";
 import { AuthUsers } from "@repo/auth-contract/users";
 import {
   CommerceCustomerId,
@@ -13,12 +14,18 @@ import {
 } from "@repo/commerce-core/domain/commerce-request-context";
 import { cartHttpPrograms } from "@repo/commerce-core/http/cart-api";
 import { CommerceRequestHeaders } from "@repo/commerce-core/http/commerce-request";
+import {
+  orderHttpPrograms,
+  orderHttpQueriesLayer,
+} from "@repo/commerce-core/http/order-api";
+import type { OrderHttpPrograms } from "@repo/commerce-core/http/order-api";
 import { productHttpPrograms } from "@repo/commerce-core/http/product-api";
 import type { ProductDiscovery } from "@repo/commerce-core/product/product-discovery";
 import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
 import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
+import type { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import { resolveStore } from "@repo/commerce-core/store";
 import { makeInputInvalid, makeSchemaErrorIssues } from "@repo/errors";
 import { unexpectedHttpErrorsLayer } from "@repo/errors/http";
@@ -43,6 +50,7 @@ import { companyProductDiscoveryLayer } from "../company/product";
 import type { ShopifyCustomerAccounts } from "../customer-account/accounts";
 import type { customerAccountKeys } from "../customer-account/keys";
 import type { keys } from "../keys";
+import { orderQueriesLayer } from "../orders/queries";
 import { productDiscoveryLayer } from "../product";
 import { versionedKeyValueStoreLayer } from "../versioned-store";
 import {
@@ -85,6 +93,8 @@ export interface ShopifyHttpDependencies {
   readonly authUsersLayer: Layer.Layer<AuthUsers, Config.ConfigError>;
   readonly identityStoreLayer?: Layer.Layer<VersionedKeyValueStore>;
   readonly mode: "b2b" | "b2c";
+  readonly orderPrograms: OrderHttpPrograms;
+  readonly ordersLayer?: Layer.Layer<OrderQueries, Config.ConfigError>;
   readonly storefrontEnvironment: ReturnType<typeof keys>;
   readonly customerEnvironment: ReturnType<typeof customerAccountKeys>;
   readonly fetchApi?: typeof globalThis.fetch;
@@ -242,7 +252,8 @@ const identityLayer = (dependencies: ShopifyHttpDependencies) =>
                 memberships,
                 mode: dependencies.mode,
                 store,
-              })
+              }),
+              Effect.provide(accessTokenPermissionAdapterLayer(authentication))
             );
           }),
       };
@@ -435,9 +446,23 @@ const checkoutHandlers = HttpApiBuilder.group(
     )
 );
 
-export const makeShopifyHttpHandler = (dependencies: ShopifyHttpDependencies) =>
-  HttpRouter.toWebHandler(
+export const makeShopifyHttpHandler = (
+  dependencies: ShopifyHttpDependencies
+) => {
+  const orders = orderHttpPrograms(dependencies.orderPrograms);
+  return HttpRouter.toWebHandler(
     HttpApiBuilder.layer(ShopifyCommerceHttpApi).pipe(
+      Layer.provide(
+        HttpApiBuilder.group(ShopifyCommerceHttpApi, "orders", (handlers) =>
+          handlers
+            .handle("list", ({ query }) => orders.list(query))
+            .handle("detail", ({ params, query }) =>
+              orders.detail(params.id, query)
+            )
+        )
+      ),
+      Layer.provide(orderHttpQueriesLayer),
+      Layer.provide(dependencies.ordersLayer ?? orderQueriesLayer),
       Layer.provide(cartHandlers),
       Layer.provide(checkoutHandlers),
       Layer.provide(
@@ -481,3 +506,4 @@ export const makeShopifyHttpHandler = (dependencies: ShopifyHttpDependencies) =>
     ),
     { disableLogger: true }
   );
+};

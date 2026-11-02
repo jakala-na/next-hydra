@@ -1,5 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
-import { PermissionAdapter } from "@repo/auth-contract/permissions";
+import {
+  accessTokenPermissionAdapterLayer,
+  PermissionAdapter,
+} from "@repo/auth-contract/permissions";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
@@ -30,7 +33,10 @@ const input = Schema.decodeUnknownSync(ListOrdersInput)({
   locale: "en-US",
   stores: { _tag: "AllStores" },
 });
-const fixture = (allowed: boolean) => {
+const fixture = (
+  allowed: boolean,
+  permissionLayer?: Layer.Layer<PermissionAdapter>
+) => {
   let reads = 0;
   const checks: string[] = [];
   const layer = Layer.mergeAll(
@@ -39,22 +45,23 @@ const fixture = (allowed: boolean) => {
       customerProfile: () => Effect.die("unused"),
       principal,
       store: new Store({
-        locale: CommerceLocale.make("en-US"),
         currency: CurrencyCode.make("USD"),
+        locale: CommerceLocale.make("en-US"),
         storeKey: StoreKey.make("test-store"),
       }),
     }),
-    Layer.succeed(PermissionAdapter, {
-      has: (context, permission) =>
-        Effect.sync(() => {
-          expect(context.scope).toEqual({
-            id: "company",
-            type: "business-unit",
-          });
-          checks.push(permission);
-          return allowed;
-        }),
-    }),
+    permissionLayer ??
+      Layer.succeed(PermissionAdapter, {
+        has: (context, permission) =>
+          Effect.sync(() => {
+            expect(context.scope).toEqual({
+              id: "company",
+              type: "business-unit",
+            });
+            checks.push(permission);
+            return allowed;
+          }),
+      }),
     Layer.succeed(OrderQueries, {
       findById: () => Effect.succeed(Option.none()),
       list: (actor, query) =>
@@ -91,6 +98,39 @@ describe("company order history authorization", () => {
           reason: "accessDenied",
         });
         expect(source.reads()).toBe(0);
+      })
+  );
+});
+
+const grantFor = (id: string) =>
+  accessTokenPermissionAdapterLayer({
+    authUserId: AuthUserId.make("user"),
+    permissionGrants: {
+      grants: [
+        {
+          permissions: ["company.orders.read"],
+          scope: { id, type: "business-unit" },
+        },
+      ],
+      version: 1,
+    },
+  });
+
+describe("bearer company order authority", () => {
+  it.effect(
+    "uses the verified shopper's grant for the selected company only",
+    () =>
+      Effect.gen(function* () {
+        const matching = fixture(false, grantFor("company"));
+        yield* listOrders(input).pipe(Effect.provide(matching.layer));
+        expect(matching.reads()).toBe(1);
+        const other = fixture(false, grantFor("other-company"));
+        const failure = yield* listOrders(input).pipe(
+          Effect.provide(other.layer),
+          Effect.flip
+        );
+        expect(failure).toMatchObject({ reason: "accessDenied" });
+        expect(other.reads()).toBe(0);
       })
   );
 });
