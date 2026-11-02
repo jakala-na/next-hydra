@@ -1,9 +1,9 @@
-/* oxlint-disable no-await-in-loop -- Workflow SDK persists each sequential step and durable sleep. */
+/* oxlint-disable no-await-in-loop -- Workflow SDK persists each step and suspends while awaiting hook events. */
 import {
   createHook,
+  FatalError,
   getStepMetadata,
   getWorkflowMetadata,
-  sleep,
 } from "workflow";
 
 import { advanceOrder, recordFailedOrder } from "./workflow-runtime";
@@ -37,7 +37,7 @@ recordFailedOrderStep.maxRetries = 3;
 
 export async function orderLifecycleWorkflow(id: string) {
   "use workflow";
-  // The SDK hook claims one active run per order; it does not control waiting.
+  // Register before reading native state so changes during a step are queued on this hook.
   const hook = createHook({ token: orderLifecycleToken(id) });
   let ownsOrder = false;
   try {
@@ -46,6 +46,7 @@ export async function orderLifecycleWorkflow(id: string) {
       return { orderId: id, stage: "alreadyRunning" };
     }
     ownsOrder = true;
+    const changes = hook[Symbol.asyncIterator]();
     for (;;) {
       const stage = await advanceOrderStep(id);
       if (
@@ -55,7 +56,12 @@ export async function orderLifecycleWorkflow(id: string) {
       ) {
         return { orderId: id, stage };
       }
-      await sleep("5 minutes");
+      const change = await changes.next();
+      if (change.done) {
+        throw new FatalError(
+          "Order change hook closed before processing completed"
+        );
+      }
     }
   } catch (error) {
     if (ownsOrder) {

@@ -1,7 +1,8 @@
 import { Config, Effect, Redacted, Schema } from "effect";
 
+import { commercetoolsRestClientLayer } from "../client/layers";
 import { decodeCommercetoolsOrderEvent } from "./event";
-import { dispatchOrderEvent } from "./workflow-dispatch";
+import { dispatchNativeOrderEvent } from "./native-event-dispatch";
 
 const environment = Schema.Struct({
   COMMERCETOOLS_ORDER_EVENTS_SECRET: Schema.Redacted(Schema.NonEmptyString),
@@ -19,14 +20,10 @@ export const handleOrderEvent = async (request: Request): Promise<Response> => {
         projectKey: configuration.COMMERCETOOLS_PROJECT_KEY,
         secret: Redacted.value(configuration.COMMERCETOOLS_ORDER_EVENTS_SECRET),
       });
-      if ("orderId" in event && event.orderId !== undefined) {
-        const { orderId } = event;
-        yield* Effect.tryPromise({
-          catch: () => "unavailable" as const,
-          try: async () => {
-            await dispatchOrderEvent(orderId);
-          },
-        });
+      if (event.status === 202) {
+        yield* dispatchNativeOrderEvent(event).pipe(
+          Effect.provide(commercetoolsRestClientLayer)
+        );
       }
       return event.status;
     }).pipe(Effect.match({ onFailure: () => 503, onSuccess: (value) => value }))

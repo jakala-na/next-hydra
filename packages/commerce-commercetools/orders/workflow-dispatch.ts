@@ -1,18 +1,18 @@
-import { getHookByToken, start } from "workflow/api";
+import { resumeHook, start } from "workflow/api";
 import { HookNotFoundError } from "workflow/errors";
 
 import { orderLifecycleToken, orderLifecycleWorkflow } from "./workflow";
 
 export interface OrderWorkflowEngine {
-  readonly find: (token: string) => Promise<void>;
+  readonly resume: (token: string) => Promise<void>;
   readonly start: (orderId: string) => Promise<void>;
   readonly isMissingHook: (error: Error) => boolean;
 }
-/** Acknowledge an active SDK run, or durably start one. The workflow owns continuation. */
+/** Deliver a durable wakeup, or start a run that registers its hook before reading current native state. */
 export const orderEventDispatcher =
   (engine: OrderWorkflowEngine) => async (orderId: string) => {
     try {
-      await engine.find(orderLifecycleToken(orderId));
+      await engine.resume(orderLifecycleToken(orderId));
     } catch (error) {
       if (!(error instanceof Error) || !engine.isMissingHook(error)) {
         throw error;
@@ -21,8 +21,8 @@ export const orderEventDispatcher =
     }
   };
 export const dispatchOrderEvent = orderEventDispatcher({
-  find: async (token) => {
-    await getHookByToken(token);
+  resume: async (token) => {
+    await resumeHook(token, { changed: true });
   },
   isMissingHook: (error) => error instanceof HookNotFoundError,
   start: async (id) => {

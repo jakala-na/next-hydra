@@ -12,10 +12,10 @@ const options = {
   secret: "test-signing-secret",
   shopDomain: "store.myshopify.com",
 };
-const headers = () =>
+const headers = (payload = body) =>
   new Headers({
     "x-shopify-hmac-sha256": createHmac("sha256", options.secret)
-      .update(body)
+      .update(payload)
       .digest("base64"),
     "x-shopify-shop-domain": options.shopDomain,
     "x-shopify-topic": "orders/create",
@@ -25,6 +25,45 @@ describe("commerce-shopify order event authentication", () => {
     expect(decodeShopifyOrderEvent(headers(), body, options)).toEqual({
       orderId: "gid://shopify/Order/123",
       status: 202,
+    });
+  });
+
+  it.each([
+    "orders/paid",
+    "orders/fulfilled",
+    "orders/partially_fulfilled",
+    "orders/cancelled",
+  ])("dispatches signed %s changes", (topic) => {
+    const value = headers();
+    value.set("x-shopify-topic", topic);
+    expect(decodeShopifyOrderEvent(value, body, options)).toEqual({
+      orderId: "gid://shopify/Order/123",
+      status: 202,
+    });
+  });
+
+  it.each(["fulfillments/create", "fulfillments/update"])(
+    "uses the owning Order for %s",
+    (topic) => {
+      const payload = JSON.stringify({
+        admin_graphql_api_id: "gid://shopify/Fulfillment/999",
+        order_id: 123,
+      });
+      const value = headers(payload);
+      value.set("x-shopify-topic", topic);
+      expect(decodeShopifyOrderEvent(value, payload, options)).toEqual({
+        orderId: "gid://shopify/Order/123",
+        status: 202,
+      });
+    }
+  );
+
+  it("rejects a fulfillment without a safe owning Order ID", () => {
+    const payload = JSON.stringify({ order_id: 9_007_199_254_740_992 });
+    const value = headers(payload);
+    value.set("x-shopify-topic", "fulfillments/update");
+    expect(decodeShopifyOrderEvent(value, payload, options)).toEqual({
+      status: 400,
     });
   });
 

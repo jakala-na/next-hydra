@@ -20,6 +20,31 @@ describe("commerce-commercetools order event authentication", () => {
     });
   });
 
+  it.each([
+    "OrderPaymentStateChanged",
+    "OrderPaymentAdded",
+    "OrderShipmentStateChanged",
+    "OrderStateChanged",
+    "ParcelAddedToDelivery",
+  ])("dispatches native %s changes", (type) => {
+    expect(
+      decodeCommercetoolsOrderEvent(headers, body({ type }), options)
+    ).toEqual({ orderId: "order-1", status: 202 });
+  });
+
+  it.each(["PaymentTransactionAdded", "PaymentTransactionStateChanged"])(
+    "routes %s through its linked Orders",
+    (type) => {
+      expect(
+        decodeCommercetoolsOrderEvent(
+          headers,
+          body({ resource: { id: "payment-1", typeId: "payment" }, type }),
+          options
+        )
+      ).toEqual({ paymentId: "payment-1", status: 202 });
+    }
+  );
+
   it("acknowledges workflow field updates without dispatching another run", () => {
     expect(
       decodeCommercetoolsOrderEvent(

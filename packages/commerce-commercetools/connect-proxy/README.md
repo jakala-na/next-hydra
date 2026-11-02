@@ -2,7 +2,7 @@
 
 The `commerce-commercetools-connect-proxy` add-on supplies the event-source adapter for [commercetools Connect Proxy](https://github.com/jakala-na/commercetools-connect-proxy). Commerce, checkout and order workflows remain independently selectable.
 
-Combined with `commerce-order-workflow`, its internal integration recipe wraps the order receiver at `/api/commerce/order-events`. The receiver validates the proxy's HMAC over `<timestamp>.<raw body>`, checks the sender, five-minute timestamp window and configured project, then validates the original native Message in `data`. An order's native data determines recipients, shipment and payment state. Events find an active SDK run or start one. Once running, the workflow checks the provider through steps separated by SDK durable sleeps; events do not interrupt those sleeps.
+Combined with `commerce-order-workflow`, its internal integration recipe wraps the order receiver at `/api/commerce/order-events`. The receiver validates the proxy's HMAC over `<timestamp>.<raw body>`, checks the sender, five-minute timestamp window and configured project, then validates the original native Message in `data`. An order's native data determines recipients, shipment and payment state. Events durably resume the Order hook or start a run if none exists. The workflow rereads native state, then waits on its hook for the next change. Payment transaction events resolve the referencing Orders before resuming their hooks. No timer is needed.
 
 Selecting Connect without an order workflow installs its adapter and setup guide. A consuming feature recipe or your existing external API supplies the destination endpoint. Composition does not deploy or provision external resources.
 
@@ -22,7 +22,24 @@ Use this `SUBSCRIPTION_CONFIG` JSON:
   "messages": [
     {
       "resourceTypeId": "order",
-      "types": ["OrderCreated"]
+      "types": [
+        "OrderCreated",
+        "OrderImported",
+        "OrderPaymentStateChanged",
+        "OrderPaymentAdded",
+        "OrderShipmentStateChanged",
+        "OrderStateChanged",
+        "OrderEditApplied",
+        "DeliveryAdded",
+        "DeliveryItemsUpdated",
+        "ParcelAddedToDelivery",
+        "ParcelItemsUpdated",
+        "ParcelTrackingDataUpdated"
+      ]
+    },
+    {
+      "resourceTypeId": "payment",
+      "types": ["PaymentTransactionAdded", "PaymentTransactionStateChanged"]
     }
   ],
   "changes": []

@@ -7,6 +7,15 @@ const Event = Schema.Struct({
     Schema.isPattern(/^gid:\/\/shopify\/Order\/[1-9]\d*$/u)
   ),
 });
+const FulfillmentEvent = Schema.Struct({
+  order_id: Schema.Union([
+    Schema.String.check(Schema.isPattern(/^[1-9]\d*$/u)),
+    Schema.Int.check(
+      Schema.isGreaterThan(0),
+      Schema.makeFilter(Number.isSafeInteger)
+    ),
+  ]),
+});
 export const decodeShopifyOrderEvent = (
   headers: Headers,
   body: string,
@@ -24,7 +33,27 @@ export const decodeShopifyOrderEvent = (
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
     return { status: 401 as const };
   }
-  if (headers.get("x-shopify-topic") !== "orders/create") {
+  const topic = headers.get("x-shopify-topic");
+  if (["fulfillments/create", "fulfillments/update"].includes(topic ?? "")) {
+    const fulfillment = Schema.decodeOption(
+      Schema.fromJsonString(FulfillmentEvent)
+    )(body);
+    return fulfillment._tag === "None"
+      ? { status: 400 as const }
+      : {
+          orderId: `gid://shopify/Order/${fulfillment.value.order_id}`,
+          status: 202 as const,
+        };
+  }
+  if (
+    ![
+      "orders/create",
+      "orders/paid",
+      "orders/fulfilled",
+      "orders/partially_fulfilled",
+      "orders/cancelled",
+    ].includes(topic ?? "")
+  ) {
     return { status: 204 as const };
   }
   const decoded = Schema.decodeOption(Schema.fromJsonString(Event))(body);

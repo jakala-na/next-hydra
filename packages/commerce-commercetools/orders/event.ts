@@ -11,7 +11,7 @@ const Event = Schema.Struct({
   projectKey: Schema.NonEmptyString,
   resource: Schema.Struct({
     id: Schema.NonEmptyString,
-    typeId: Schema.Literal("order"),
+    typeId: Schema.Literals(["order", "payment"]),
   }),
   type: Schema.optional(Schema.NonEmptyString),
 });
@@ -44,7 +44,28 @@ export const orderEventFromMessage = (
   if (!messageType) {
     return { status: 400 as const };
   }
-  return messageType === "OrderCreated"
+  if (decoded.value.resource.typeId === "payment") {
+    return [
+      "PaymentTransactionAdded",
+      "PaymentTransactionStateChanged",
+    ].includes(messageType)
+      ? { paymentId: decoded.value.resource.id, status: 202 as const }
+      : { status: 204 as const };
+  }
+  return [
+    "OrderCreated",
+    "OrderImported",
+    "OrderPaymentStateChanged",
+    "OrderPaymentAdded",
+    "OrderShipmentStateChanged",
+    "OrderStateChanged",
+    "OrderEditApplied",
+    "DeliveryAdded",
+    "DeliveryItemsUpdated",
+    "ParcelAddedToDelivery",
+    "ParcelItemsUpdated",
+    "ParcelTrackingDataUpdated",
+  ].includes(messageType)
     ? { orderId: decoded.value.resource.id, status: 202 as const }
     : { status: 204 as const };
 };

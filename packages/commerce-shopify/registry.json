@@ -1656,7 +1656,7 @@
               "id": "commerce.orders.shopify",
               "title": "Connect native order events",
               "order": 20,
-              "detail": "Enable this integration only for custom order processing. Shopify handles its standard order lifecycle without it. Set SHOPIFY_ORDER_WEBHOOK_SECRET to the signing app client secret and SHOPIFY_STORE_DOMAIN to its shop. The Admin app needs write_orders, read_all_orders and protected order/email access. Subscribe orders/create to the storefront HTTPS /api/commerce/order-events endpoint. The included workflow sends confirmation and shipping emails; coordinate Shopify's native notifications to avoid duplicate messages. See packages/commerce-core/orders/README.md."
+              "detail": "Enable this integration only for custom order processing. Shopify handles its standard order lifecycle without it. Set SHOPIFY_ORDER_WEBHOOK_SECRET to the signing app client secret and SHOPIFY_STORE_DOMAIN to its shop. The Admin app needs write_orders, read_all_orders and protected order/email access. Subscribe orders/create, orders/paid, orders/fulfilled, orders/partially_fulfilled, orders/cancelled, fulfillments/create and fulfillments/update to the storefront HTTPS /api/commerce/order-events endpoint. The included workflow sends confirmation and shipping emails; coordinate Shopify's native notifications to avoid duplicate messages. See packages/commerce-core/orders/README.md."
             }
           ]
         }

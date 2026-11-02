@@ -6,7 +6,7 @@ const fixture = (failure?: Error) => {
   const calls: string[] = [];
   const missing = new Error("No hook");
   const dispatch = orderEventDispatcher({
-    find: async (token) => {
+    resume: async (token) => {
       calls.push(token);
       if (failure) {
         throw failure;
@@ -22,7 +22,7 @@ const fixture = (failure?: Error) => {
   return { calls, dispatch, missing };
 };
 describe("order event dispatch", () => {
-  it("acknowledges an active SDK workflow", async () => {
+  it("resumes an active SDK workflow", async () => {
     const f = fixture();
     await f.dispatch("one");
     expect(f.calls).toEqual(["order-lifecycle:one"]);
@@ -32,7 +32,7 @@ describe("order event dispatch", () => {
     const calls: string[] = [];
     const missing = new Error("No hook");
     const dispatch = orderEventDispatcher({
-      find: async () => {
+      resume: async () => {
         await Promise.resolve();
         throw missing;
       },

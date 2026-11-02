@@ -135,7 +135,7 @@ const recordAttemptFailure = (
     return yield* Effect.failCause(cause);
   });
 
-/** Each SDK attempt records its context. SDK retries and sleeps remain outside this program. */
+/** Each SDK attempt records its context. SDK retries and hook waits remain outside this program. */
 export const advanceOrderWorkflow = Effect.fn("OrderWorkflow.advance")(
   (id: OrderId, attempt: OrderWorkflowAttempt) =>
     Effect.gen(function* () {

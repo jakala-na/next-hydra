@@ -2392,6 +2392,16 @@
           "path": "orders/lifecycle-migration.test.ts",
           "target": "~/packages/commerce-commercetools/orders/lifecycle-migration.test.ts",
           "type": "registry:file"
+        },
+        {
+          "path": "orders/native-event-dispatch.ts",
+          "target": "~/packages/commerce-commercetools/orders/native-event-dispatch.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/native-event-dispatch.test.ts",
+          "target": "~/packages/commerce-commercetools/orders/native-event-dispatch.test.ts",
+          "type": "registry:file"
         }
       ]
     },

@@ -1,8 +1,9 @@
 import { Clock, Config, Effect, Redacted, Schema } from "effect";
 
+import { commercetoolsRestClientLayer } from "../client/layers";
 import { decodeConnectProxyEvent } from "../connect-proxy/events";
 import { orderEventFromMessage } from "./event";
-import { dispatchOrderEvent } from "./workflow-dispatch";
+import { dispatchNativeOrderEvent } from "./native-event-dispatch";
 
 const environment = Schema.Struct({
   COMMERCETOOLS_PROJECT_KEY: Schema.NonEmptyString,
@@ -40,20 +41,25 @@ export const withConnectOrderEvents =
           decoded.event.data,
           configuration.COMMERCETOOLS_PROJECT_KEY
         );
+        let resource:
+          | { readonly id: string; readonly typeId: string }
+          | undefined;
         if ("orderId" in event && event.orderId !== undefined) {
-          if (
-            decoded.event.resourceTypeId !== "order" ||
-            decoded.event.resourceId !== event.orderId
-          ) {
-            return 400;
-          }
-          const { orderId } = event;
-          yield* Effect.tryPromise({
-            catch: () => "unavailable" as const,
-            try: async () => {
-              await dispatchOrderEvent(orderId);
-            },
-          });
+          resource = { id: event.orderId, typeId: "order" };
+        } else if ("paymentId" in event && event.paymentId !== undefined) {
+          resource = { id: event.paymentId, typeId: "payment" };
+        }
+        if (
+          resource &&
+          (decoded.event.resourceTypeId !== resource.typeId ||
+            decoded.event.resourceId !== resource.id)
+        ) {
+          return 400;
+        }
+        if (event.status === 202) {
+          yield* dispatchNativeOrderEvent(event).pipe(
+            Effect.provide(commercetoolsRestClientLayer)
+          );
         }
         return event.status;
       }).pipe(
