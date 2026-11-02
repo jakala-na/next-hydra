@@ -49,7 +49,9 @@
     "./orders/next-config": "./orders/next-config.ts",
     "./connect-proxy/events": "./connect-proxy/events.ts",
     "./orders/connect-events": "./orders/connect-events.ts",
-    "./orders/email-runtime": "./orders/email-runtime.ts"
+    "./orders/email-runtime": "./orders/email-runtime.ts",
+    "./fulfillment/http": "./fulfillment/http.ts",
+    "./fulfillment": "./fulfillment/index.ts"
   },
   "dependencies": {
     "@commercetools/platform-sdk": "^8.16.0",

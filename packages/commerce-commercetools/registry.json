@@ -2512,6 +2512,83 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "commerce-commercetools-fulfillment-api",
+      "type": "registry:item",
+      "title": "commercetools merchant fulfillment adapter",
+      "registryDependencies": [
+        "commerce-commercetools-fulfillment",
+        "commerce-fulfillment-http"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-commercetools-fulfillment-api",
+          "kind": "recipe",
+          "providerSlots": { "auth": "required", "commerce": "required" }
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/fulfillment-api-route.template.ts",
+              "target": "apps/web/app/api/commerce/fulfillment/[[...rest]]/route.ts",
+              "slots": {}
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Fulfillment API",
+          "order": 38,
+          "steps": [
+            {
+              "id": "commerce.fulfillment.api",
+              "title": "Configure merchant access",
+              "order": 10,
+              "detail": "Configure the selected Admin identity verifier using ADMIN_WORKOS_* or ADMIN_CLERK_* in apps/web, independently of customer credentials. The native commercetools client needs view_orders and manage_orders. To wake the optional Order workflow, configure its native Order event subscriptions (including ParcelAddedToDelivery and OrderShipmentStateChanged); installing this API does not require a workflow, email provider or Connect proxy. See packages/commerce-core/fulfillment/README.md."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "fulfillment/http.ts",
+          "target": "~/packages/commerce-commercetools/fulfillment/http.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-commercetools-fulfillment",
+      "type": "registry:item",
+      "title": "Native commercetools fulfillment capability",
+      "registryDependencies": [
+        "commerce-commercetools",
+        "commerce-fulfillment-domain"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-commercetools-fulfillment",
+          "kind": "recipe"
+        }
+      },
+      "files": [
+        {
+          "path": "fulfillment/fulfillment.ts",
+          "target": "~/packages/commerce-commercetools/fulfillment/fulfillment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "fulfillment/fulfillment.test.ts",
+          "target": "~/packages/commerce-commercetools/fulfillment/fulfillment.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "fulfillment/index.ts",
+          "target": "~/packages/commerce-commercetools/fulfillment/index.ts",
+          "type": "registry:file"
+        }
+      ]
     }
   ]
 }

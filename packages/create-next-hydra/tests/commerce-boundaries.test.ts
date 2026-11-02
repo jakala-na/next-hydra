@@ -60,6 +60,9 @@ describe("Commerce provider boundaries", () => {
         "@repo/commerce-core/catalog/product-model",
         "@repo/commerce-core/domain/cart",
         "@repo/commerce-core/services/carts",
+        "@repo/commerce-core/fulfillment/model",
+        "@repo/commerce-core/fulfillment/service",
+        "@repo/commerce-core/fulfillment/validation",
       ])
     ).toStrictEqual([]);
     expect(
@@ -165,6 +168,34 @@ describe("Commerce provider boundaries", () => {
         "orders/processing.ts"
       )
     ).toHaveLength(1);
+  });
+
+  it("keeps fulfillment HTTP assembly separate from its native domain adapter", () => {
+    const imports = [
+      "@repo/commerce-core/fulfillment/authentication",
+      "@repo/commerce-core/fulfillment/http",
+    ];
+    expect(checkProviderCoreImports(imports, "fulfillment/http.ts")).toEqual(
+      []
+    );
+    expect(
+      checkProviderCoreImports(imports, "fulfillment/fulfillment.ts")
+    ).toHaveLength(2);
+    expect(
+      checkProviderCoreImports(
+        ["@repo/commerce-core/fulfillment/admin/page"],
+        "fulfillment/http.ts"
+      )
+    ).toHaveLength(1);
+    expect(
+      checkCommerceDomainImports(
+        ["./model", "./permissions", "../domain/order-identity"],
+        "fulfillment/service.ts"
+      )
+    ).toEqual([]);
+    expect(
+      checkCommerceDomainImports(imports, "fulfillment/service.ts")
+    ).toHaveLength(2);
   });
 
   it("allows shared storefront UI while keeping optional features outside core", () => {

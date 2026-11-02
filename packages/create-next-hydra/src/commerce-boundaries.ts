@@ -201,6 +201,10 @@ const isDomainEntry = (path: string): boolean => {
       "product/generated/attributes",
       "e2e/checkout-expectations",
       "e2e/shipping-options-test-control",
+      "fulfillment/model",
+      "fulfillment/permissions",
+      "fulfillment/service",
+      "fulfillment/validation",
     ].includes(entry)
   );
 };
@@ -266,6 +270,13 @@ export const checkProviderCoreImports = (
         !(
           sourcePath === "orders/workflow-runtime.ts" &&
           ["@repo/commerce-core/orders/emails"].includes(specifier)
+        ) &&
+        !(
+          sourcePath === "fulfillment/http.ts" &&
+          [
+            "@repo/commerce-core/fulfillment/authentication",
+            "@repo/commerce-core/fulfillment/http",
+          ].includes(specifier)
         ) &&
         !(
           sourcePath.startsWith("cli/") &&

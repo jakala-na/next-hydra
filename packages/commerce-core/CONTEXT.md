@@ -282,6 +282,16 @@ Application-owned Order Lifecycle processing is installed only through the optio
 
 **Review Order**: The Checkout Step where the buyer confirms the order before it is placed. _Avoid_: Review checkout, order summary
 
+**Order Fulfillment**: Preparing and shipping the quantities purchased in an Order. It is independent of the buyer's personal or company buying context. _Avoid_: Checkout, payment collection
+
+**Fulfillment Group**: The purchased quantities that may be prepared and shipped together to one destination. _Avoid_: Shipping Mode, warehouse role
+
+**Delivery**: A recorded allocation of purchased quantities prepared for shipment. _Avoid_: Duplicate preparation progress record
+
+**Parcel**: A shipment of explicit quantities from a Delivery, optionally identified by carrier and tracking number. _Avoid_: Packing draft, shipping label purchase
+
+**Fulfillment Revision**: An opaque revision identifying the Order state against which a fulfillment command was prepared. _Avoid_: Client-generated counter, authorization token
+
 ## Relationships
 
 - A **Checkout** has exactly one **Next Checkout Step**.

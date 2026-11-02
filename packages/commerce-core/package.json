@@ -115,7 +115,17 @@
     "./orders/email-page": "./orders/email-page.tsx",
     "./orders/email-access": "./orders/email-access.ts",
     "./lib/orders/filters": "./lib/orders/filters.ts",
-    "./http/order-api": "./http/order-api.ts"
+    "./http/order-api": "./http/order-api.ts",
+    "./fulfillment/model": "./fulfillment/model.ts",
+    "./fulfillment/service": "./fulfillment/service.ts",
+    "./fulfillment/validation": "./fulfillment/validation.ts",
+    "./fulfillment/permissions": "./fulfillment/permissions.ts",
+    "./fulfillment/authentication": "./fulfillment/authentication.ts",
+    "./fulfillment/api": "./fulfillment/api.ts",
+    "./fulfillment/http": "./fulfillment/http.ts",
+    "./fulfillment/admin/page": "./fulfillment/admin/page.tsx",
+    "./fulfillment/admin/actions": "./fulfillment/admin/actions.ts",
+    "./fulfillment/admin/screens": "./fulfillment/admin/screens.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

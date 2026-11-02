@@ -80,6 +80,7 @@ export const composedWebTypeErrors = (
           "apps/admin/app/(workspace)/layout.tsx",
           "apps/admin/app/(workspace)/page.tsx",
           "apps/admin/app/(workspace)/registration-approvals/page.tsx",
+          "apps/admin/app/(workspace)/fulfillment/page.tsx",
           "apps/admin/lib/admin-registration-actions.ts",
           "apps/admin/next.config.ts",
         ]
@@ -94,6 +95,7 @@ export const composedWebTypeErrors = (
           "apps/web/app/[locale]/checkout/page.tsx",
           "apps/web/app/api/commerce/[[...rest]]/route.ts",
           "apps/web/app/api/commerce/order-events/route.ts",
+          "apps/web/app/api/commerce/fulfillment/[[...rest]]/route.ts",
           "apps/web/app/api/checkout/[[...rest]]/route.ts",
           `apps/web/app/api/webhooks/${auth}/route.ts`,
           "apps/api/env.ts",
