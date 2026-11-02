@@ -11,7 +11,10 @@ import { hasTransientTransportCode } from "@repo/errors/transport";
 import { Config, Effect, Layer, Option, Schema } from "effect";
 
 import { ClerkPermissionClaims } from "./permissions";
-import { domainPermissionToClerkPermission } from "./session";
+import {
+  clerkSessionActor,
+  domainPermissionToClerkPermission,
+} from "./session";
 
 const CLERK_JWKS_UNAVAILABLE_CODE = "CLERK_JWKS_UNAVAILABLE";
 const CLERK_REMOTE_JWK_FAILURE_REASON = "jwk-remote-failed-to-load";
@@ -48,6 +51,7 @@ export {
 } from "@repo/auth-contract/access-token";
 
 export interface ClerkAccessTokenAuthentication {
+  readonly actor?: unknown;
   readonly permissionGrants?: Schema.Json;
   readonly hasPermission: (permission: `org:${string}:${string}`) => boolean;
   readonly organizationId?: string;
@@ -124,6 +128,7 @@ const toVerifiedAccessToken = (
   authentication: ClerkAccessTokenAuthentication
 ) => {
   const token = Schema.decodeSync(VerifiedAccessToken)({
+    actor: clerkSessionActor(authentication.actor),
     authUserId: AuthUserId.make(authentication.userId),
     organizationId: authentication.organizationId,
     permissionGrants: authentication.permissionGrants,
@@ -141,6 +146,7 @@ const toVerifiedAccessToken = (
   return authentication.sessionId === undefined
     ? token
     : Schema.decodeSync(VerifiedAccessToken)({
+        actor: token.actor,
         authUserId: token.authUserId,
         organizationId: token.organizationId,
         permissionGrants: token.permissionGrants,
@@ -169,7 +175,12 @@ const makeClerkAccessTokenVerifier = ({
             ? Effect.fail(invalidClaims())
             : Effect.succeed(authentication)
         ),
-        Effect.map(toVerifiedAccessToken),
+        Effect.flatMap((authentication) =>
+          Effect.try({
+            catch: () => invalidClaims(),
+            try: () => toVerifiedAccessToken(authentication),
+          })
+        ),
         Effect.flatMap((verifiedToken) =>
           validateRequiredAccessTokenPermissions(
             verifiedToken,
@@ -231,6 +242,7 @@ export const accessTokenVerifierLayer = ({
           const authentication = requestState.toAuth();
 
           return {
+            actor: authentication.actor,
             hasPermission: (permission) => authentication.has({ permission }),
             organizationId: authentication.orgId ?? undefined,
             permissionGrants: Schema.decodeSync(ClerkPermissionClaims)(

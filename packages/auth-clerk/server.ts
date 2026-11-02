@@ -55,6 +55,7 @@ const readClerkSessionSource = async () => {
 
   return {
     accessToken,
+    actor: authState.actor,
     organizationId: authState.orgId ?? undefined,
     permissions: {
       has: (permission: string) => {

@@ -464,6 +464,77 @@
         }
       },
       "files": []
+    },
+    {
+      "name": "auth-workos-impersonation",
+      "type": "registry:item",
+      "title": "Auth workos impersonation",
+      "registryDependencies": ["auth-workos", "auth-impersonation"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-workos-impersonation",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/layout.tsx",
+              "slot": "impersonation",
+              "module": "@repo/auth/impersonation-banner",
+              "export": "ImpersonationBanner"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "impersonation.ts",
+          "target": "~/packages/auth-workos/impersonation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation.test.ts",
+          "target": "~/packages/auth-workos/impersonation.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation-banner.tsx",
+          "target": "~/packages/auth-workos/impersonation-banner.tsx",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "auth-workos-impersonation-admin",
+      "type": "registry:item",
+      "title": "workos customer impersonation screen",
+      "registryDependencies": ["auth-workos-impersonation"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-workos-impersonation-admin",
+          "kind": "recipe"
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/auth-contract/registry/templates/impersonation-admin-actions.template.ts",
+              "target": "packages/auth-workos/impersonation/admin-actions.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/auth-contract/registry/templates/impersonation-admin-page.template.tsx",
+              "target": "packages/auth-workos/impersonation/admin-page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/auth-contract/registry/templates/impersonation-launch-form.template.tsx",
+              "target": "packages/auth-workos/impersonation/launch-form.tsx",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }

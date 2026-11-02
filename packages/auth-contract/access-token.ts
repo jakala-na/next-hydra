@@ -1,6 +1,7 @@
 /* oxlint-disable max-classes-per-file, unicorn/throw-new-error -- The token DTO, typed errors, and verifier service form one public auth contract. */
 import { Context, Effect, Schema } from "effect";
 
+import { SessionActor } from "./actor";
 import { AuthPermissionAdapterSchema } from "./session";
 import type { AuthPermissionAdapter } from "./session";
 
@@ -26,6 +27,7 @@ export const authPermissionsFrom = (
 export class VerifiedAccessToken extends Schema.Class<VerifiedAccessToken>(
   "VerifiedAccessToken"
 )({
+  actor: Schema.optional(SessionActor),
   authUserId: AuthUserId,
   organizationId: Schema.optional(Schema.NonEmptyString),
   /** Application grants copied only from authenticated token claims. */

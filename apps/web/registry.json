@@ -46,7 +46,8 @@
                 "businessUnit": "element",
                 "search": "element",
                 "mobileSearch": "element",
-                "regionSelector": "element"
+                "regionSelector": "element",
+                "impersonation": "element"
               }
             },
             {

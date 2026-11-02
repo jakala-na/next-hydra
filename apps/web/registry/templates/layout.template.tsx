@@ -91,6 +91,9 @@ async function PageShell({ children }: { children: ReactNode }) {
         />
       }
     >
+      {/*{% if enabled.impersonation %}*/}
+      <Suspense fallback={null}>{/*{{ slots.impersonation }}*/}</Suspense>
+      {/*{% endif %}*/}
       {children}
     </CmsPageLayout>
   );

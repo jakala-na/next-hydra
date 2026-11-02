@@ -48,6 +48,17 @@ export const composedWebTypeErrors = (
   const getSourceFile = host.getSourceFile.bind(host);
   const fileExists = host.fileExists.bind(host);
   const readFile = host.readFile.bind(host);
+  const directoryExists = host.directoryExists?.bind(host);
+  const sourceDirectories = new Set<string>();
+  for (const file of sources.keys()) {
+    let directory = file.slice(0, file.lastIndexOf("/"));
+    while (directory) {
+      sourceDirectories.add(directory);
+      directory = directory.slice(0, directory.lastIndexOf("/"));
+    }
+  }
+  host.directoryExists = (directory) =>
+    sourceDirectories.has(directory) || (directoryExists?.(directory) ?? false);
   const isOwnedSource = (file: string) =>
     !file.includes("/node_modules/") &&
     (file.startsWith(`${root}apps/`) || file.startsWith(`${root}packages/`));
@@ -81,6 +92,7 @@ export const composedWebTypeErrors = (
           "apps/admin/app/(workspace)/page.tsx",
           "apps/admin/app/(workspace)/registration-approvals/page.tsx",
           "apps/admin/app/(workspace)/fulfillment/page.tsx",
+          "apps/admin/app/(workspace)/impersonation/page.tsx",
           "apps/admin/lib/admin-registration-actions.ts",
           "apps/admin/next.config.ts",
         ]
@@ -96,6 +108,7 @@ export const composedWebTypeErrors = (
           "apps/web/app/api/commerce/[[...rest]]/route.ts",
           "apps/web/app/api/commerce/order-events/route.ts",
           "apps/web/app/api/commerce/fulfillment/[[...rest]]/route.ts",
+          "apps/web/app/api/auth/impersonation/[[...rest]]/route.ts",
           "apps/web/app/api/checkout/[[...rest]]/route.ts",
           `apps/web/app/api/webhooks/${auth}/route.ts`,
           "apps/api/env.ts",

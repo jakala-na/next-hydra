@@ -13,6 +13,16 @@
           "type": "registry:file"
         },
         {
+          "path": "actor.test.ts",
+          "target": "~/packages/auth-contract/actor.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "actor.ts",
+          "target": "~/packages/auth-contract/actor.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "authorization.test.ts",
           "target": "~/packages/auth-contract/authorization.test.ts",
           "type": "registry:file"
@@ -75,6 +85,11 @@
         {
           "path": "identity-memberships.ts",
           "target": "~/packages/auth-contract/identity-memberships.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation.md",
+          "target": "~/packages/auth-contract/impersonation.md",
           "type": "registry:file"
         },
         {
@@ -201,6 +216,163 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "auth-impersonation",
+      "type": "registry:item",
+      "title": "Auth impersonation",
+      "registryDependencies": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-impersonation",
+          "kind": "recipe"
+        }
+      },
+      "files": [
+        {
+          "path": "impersonation.ts",
+          "target": "~/packages/auth-contract/impersonation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation.test.ts",
+          "target": "~/packages/auth-contract/impersonation.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation-screens.ts",
+          "target": "~/packages/auth-contract/impersonation-screens.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "auth-impersonation-api",
+      "type": "registry:item",
+      "title": "Auth impersonation api",
+      "registryDependencies": ["auth-impersonation"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-impersonation-api",
+          "kind": "recipe",
+          "providerSlots": { "auth": "required" },
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-impersonation"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-impersonation"]
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/auth-contract/registry/templates/impersonation-api.template.ts",
+              "target": "apps/web/app/api/auth/impersonation/[[...rest]]/route.ts",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "impersonation-http.ts",
+          "target": "~/packages/auth-contract/impersonation-http.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation-http.test.ts",
+          "target": "~/packages/auth-contract/impersonation-http.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation-client.ts",
+          "target": "~/packages/auth-contract/impersonation-client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation-client.test.ts",
+          "target": "~/packages/auth-contract/impersonation-client.test.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "customer-impersonation-admin",
+      "type": "registry:item",
+      "title": "Customer impersonation admin",
+      "registryDependencies": ["auth-impersonation-api", "commerce-admin"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/customer-impersonation-admin",
+          "kind": "add-on",
+          "packages": [
+            {
+              "cwd": "apps/admin",
+              "name": "@repo/auth-contract",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "providerDependencies": [
+            { "cwd": "apps/admin", "slot": "auth", "section": "dependencies" }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-impersonation-admin"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-impersonation-admin"]
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/auth-contract/registry/templates/impersonation-admin-route.template.tsx",
+              "target": "apps/admin/app/(workspace)/impersonation/page.tsx",
+              "slots": {}
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/admin/lib/admin-screens.ts",
+              "slot": "screens",
+              "module": "@repo/auth-contract/impersonation-screens",
+              "export": "impersonationAdminScreens"
+            },
+            {
+              "target": "packages/auth-contract/permissions/admin.ts",
+              "slot": "permissions",
+              "module": "packages/auth-contract/impersonation.ts",
+              "export": "impersonationPermissions"
+            }
+          ]
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Customer impersonation",
+          "order": 50,
+          "steps": [
+            {
+              "id": "auth.impersonation.configure",
+              "title": "Connect customer impersonation",
+              "order": 10,
+              "detail": "In apps/web configure customer auth credentials and the isolated ADMIN verifier. In apps/admin set IMPERSONATION_API_URL to the web HTTPS /api/auth/impersonation endpoint. Grant impersonation.read and impersonation.start to appropriate Admin operators. WorkOS additionally needs WORKOS_ENVIRONMENT_ID; enable native impersonation and configure the Initiate login URI. Native session records are the default audit source; see packages/auth-contract/impersonation.md."
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }

@@ -13,6 +13,8 @@ import { Config, Effect, Layer, Option, Schema } from "effect";
 import type { FetchImplementation } from "jose";
 import { createRemoteJWKSet, customFetch, jwtVerify } from "jose";
 
+import { workosTokenActor } from "./session";
+
 export {
   AccessTokenInvalid,
   AccessTokenVerificationFailure,
@@ -41,6 +43,7 @@ const WorkosAccessTokenAudience = Schema.Union([
 ]);
 
 const WorkosAccessTokenPayload = Schema.Struct({
+  act: Schema.optionalKey(Schema.Json),
   app_permissions: Schema.optionalKey(Schema.Json),
   aud: Schema.optional(WorkosAccessTokenAudience),
   client_id: Schema.optional(Schema.NonEmptyString),
@@ -211,21 +214,31 @@ const makeWorkosAccessTokenVerifier = ({
             expectedIssuers,
           })
         ),
-        Effect.map((payload) => {
-          const verifiedTokenFields = {
-            authUserId: payload.sub,
-            organizationId: payload.org_id,
-            permissionGrants: payload.app_permissions,
-            permissions: authPermissionsFrom(payload.permissions ?? []),
-          };
+        Effect.flatMap((payload) =>
+          Effect.try({
+            catch: () =>
+              new AccessTokenInvalid({
+                message: "Invalid WorkOS actor claims",
+                reason: "invalidClaims",
+              }),
+            try: () => {
+              const verifiedTokenFields = {
+                actor: workosTokenActor(payload.act),
+                authUserId: payload.sub,
+                organizationId: payload.org_id,
+                permissionGrants: payload.app_permissions,
+                permissions: authPermissionsFrom(payload.permissions ?? []),
+              };
 
-          return payload.sid === undefined
-            ? Schema.decodeSync(VerifiedAccessToken)(verifiedTokenFields)
-            : Schema.decodeSync(VerifiedAccessToken)({
-                ...verifiedTokenFields,
-                sessionId: payload.sid,
-              });
-        }),
+              return payload.sid === undefined
+                ? Schema.decodeSync(VerifiedAccessToken)(verifiedTokenFields)
+                : Schema.decodeSync(VerifiedAccessToken)({
+                    ...verifiedTokenFields,
+                    sessionId: payload.sid,
+                  });
+            },
+          })
+        ),
         Effect.flatMap((verifiedToken) =>
           validateRequiredAccessTokenPermissions(
             verifiedToken,

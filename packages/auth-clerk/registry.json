@@ -507,6 +507,77 @@
         }
       },
       "files": []
+    },
+    {
+      "name": "auth-clerk-impersonation",
+      "type": "registry:item",
+      "title": "Auth clerk impersonation",
+      "registryDependencies": ["auth-clerk", "auth-impersonation"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-impersonation",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/layout.tsx",
+              "slot": "impersonation",
+              "module": "@repo/auth/impersonation-banner",
+              "export": "ImpersonationBanner"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "impersonation.ts",
+          "target": "~/packages/auth-clerk/impersonation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation.test.ts",
+          "target": "~/packages/auth-clerk/impersonation.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation-banner.tsx",
+          "target": "~/packages/auth-clerk/impersonation-banner.tsx",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "auth-clerk-impersonation-admin",
+      "type": "registry:item",
+      "title": "clerk customer impersonation screen",
+      "registryDependencies": ["auth-clerk-impersonation"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-impersonation-admin",
+          "kind": "recipe"
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/auth-contract/registry/templates/impersonation-admin-actions.template.ts",
+              "target": "packages/auth-clerk/impersonation/admin-actions.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/auth-contract/registry/templates/impersonation-admin-page.template.tsx",
+              "target": "packages/auth-clerk/impersonation/admin-page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/auth-contract/registry/templates/impersonation-launch-form.template.tsx",
+              "target": "packages/auth-clerk/impersonation/launch-form.tsx",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }

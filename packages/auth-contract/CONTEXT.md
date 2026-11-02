@@ -2,6 +2,14 @@
 
 ## Language
 
+**Impersonation**: A native identity-provider session in which a staff member acts as a customer while their identities remain distinct. Preparing a dashboard handoff does not establish a session.
+
+**Session Actor**: Provider-verified facts identifying the impersonator, separate from the customer subject and that customer's permissions. WorkOS's staff email does not establish an immutable staff ID.
+
+**Impersonation Audit Source**: The selected source for reading impersonation-session facts. Coverage distinguishes historical records from active sessions; native dashboard records and independent archives can have different retention.
+
+**Impersonation Observation**: A verified customer-session and actor pair delivered to a selected archive recorder. Observation time is independent of native session creation time; repeated observations must not create duplicate sessions.
+
 **Auth User**: An identity managed by the selected authentication provider. Its identity is separate from a commerce Customer and from memberships or Permission Grants. _Avoid_: Customer, Company Member
 
 **Auth User Key**: A stable owner-assigned reference to an Auth User, independent of the provider-issued Auth User ID and mutable email. _Avoid_: Login email, provider user ID

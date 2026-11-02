@@ -23,7 +23,12 @@
     "./permissions/storefront": "./permissions/storefront.ts",
     "./permissions/admin": "./permissions/admin.ts",
     "./data-provisioning": "./data-provisioning.ts",
-    "./http/bearer-token": "./http/bearer-token.ts"
+    "./http/bearer-token": "./http/bearer-token.ts",
+    "./actor": "./actor.ts",
+    "./impersonation": "./impersonation.ts",
+    "./impersonation-http": "./impersonation-http.ts",
+    "./impersonation-screens": "./impersonation-screens.ts",
+    "./impersonation-client": "./impersonation-client.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
