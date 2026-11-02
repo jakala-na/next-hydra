@@ -30,6 +30,9 @@ export type OrderDetailPrincipal =
  * appear in AllStores within the authorized buyer scope, never in SingleStore.
  * EmailOrderAccess permits only findById for its personal Order, original Store
  * and still-matching recorded recipient. It never authorizes list or company reads.
+ * Filters combine with AND and never replace ownership or Store constraints.
+ * A bounded backend scan may return fewer matches and a continuation; only the
+ * absence of nextCursor proves the end of the filtered history.
  */
 export class OrderQueries extends Context.Service<
   OrderQueries,

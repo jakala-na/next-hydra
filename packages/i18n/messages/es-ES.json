@@ -556,7 +556,7 @@
       "cancellation": "Cancelación",
       "total": "Total",
       "empty": "No se encontraron pedidos.",
-      "emptyPage": "No hay pedidos coincidentes en esta página. Continúe en la siguiente.",
+      "emptyPage": "Aún no se han encontrado pedidos coincidentes. Sigue buscando.",
       "nextPage": "Página siguiente",
       "firstPage": "Volver a la primera página",
       "back": "Volver a los pedidos",
@@ -608,7 +608,15 @@
         "creditOwed": "Crédito pendiente",
         "voided": "Anulado",
         "expired": "Caducado"
-      }
+      },
+      "orderNumberFilter": "Número de pedido (exacto)",
+      "purchaseOrderFilter": "Número de orden de compra (exacto)",
+      "dateFrom": "Desde la fecha (UTC)",
+      "dateTo": "Hasta la fecha (UTC)",
+      "anyStatus": "Cualquier estado",
+      "clearFilters": "Borrar filtros",
+      "continueSearch": "Seguir buscando",
+      "invalidFilter": "Revisa los filtros y el intervalo de fechas e inténtalo de nuevo."
     }
   }
 }

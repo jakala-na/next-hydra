@@ -235,6 +235,108 @@ describe("commercetools order history", () => {
       )
   );
 
+  it.effect(
+    "filters PO numbers beyond the first native page without skipping remaining matches",
+    () => {
+      let calls = 0;
+      return Effect.gen(function* () {
+        const queries = yield* OrderQueries;
+        const selected = Schema.decodeUnknownSync(ListOrdersInput)({
+          ...input,
+          filters: {
+            createdBefore: "2026-11-01T00:00:00Z",
+            createdFrom: "2026-10-01T00:00:00Z",
+            fulfillment: "fulfilled",
+            payment: "paid",
+            purchaseOrderNumber: "PO-42",
+          },
+        });
+        const first = yield* queries.list(company, selected);
+        expect(first.items.map((item) => item.id)).toEqual([
+          "order-8",
+          "order-7",
+        ]);
+        expect(calls).toBe(2);
+        const next = yield* queries.list(company, {
+          ...selected,
+          after: first.nextCursor,
+        });
+        expect(next.items.map((item) => item.id)).toEqual(["order-6"]);
+        expect(next.nextCursor).toBeUndefined();
+      }).pipe(
+        Effect.provide(
+          fixture((uri) => {
+            calls += 1;
+            const query = new URL(uri, "https://example.test");
+            const where = query.searchParams.getAll("where").join(" ");
+            expect(where).toContain('businessUnit(key="unit-key")');
+            expect(where).toContain('createdAt>="2026-10-01T00:00:00.000Z"');
+            expect(where).toContain('paymentState in ("Paid")');
+            const native = (id: string, po = "PO-42") =>
+              order({
+                businessUnit: { key: "unit-key" },
+                id,
+                purchaseOrderNumber: po,
+              });
+            if (where.includes('id<"order-7"')) {
+              return { results: [native("order-6")] };
+            }
+            if (where.includes('id<"order-8"')) {
+              return { results: [native("order-7"), native("order-6")] };
+            }
+            return {
+              results: [
+                native("order-9", "other"),
+                native("order-8"),
+                native("order-7"),
+              ],
+            };
+          })
+        )
+      );
+    }
+  );
+
+  it.effect(
+    "bounds sparse searches and binds their continuations to the filters",
+    () => {
+      let calls = 0;
+      return Effect.gen(function* () {
+        const queries = yield* OrderQueries;
+        const selected = Schema.decodeUnknownSync(ListOrdersInput)({
+          ...input,
+          filters: { purchaseOrderNumber: "missing" },
+        });
+        const page = yield* queries.list(customer, selected);
+        expect(page.items).toHaveLength(0);
+        expect(page.nextCursor).toBeDefined();
+        expect(calls).toBe(5);
+        const error = yield* queries
+          .list(customer, {
+            ...selected,
+            after: page.nextCursor,
+            filters: { purchaseOrderNumber: "another" },
+          })
+          .pipe(Effect.flip);
+        expect(error.reason).toBe("invalidCursor");
+        expect(calls).toBe(5);
+      }).pipe(
+        Effect.provide(
+          fixture(() => {
+            calls += 1;
+            return {
+              results: [
+                order({ id: `a-${calls}` }),
+                order({ id: `b-${calls}` }),
+                order({ id: `c-${calls}` }),
+              ],
+            };
+          })
+        )
+      );
+    }
+  );
+
   it("converts zero-decimal and high precision amounts without assuming cents", () => {
     expect(
       orderMoney({

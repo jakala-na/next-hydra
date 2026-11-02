@@ -19,6 +19,10 @@ import type {
   OrderPage,
 } from "@repo/commerce-core/domain/order-history";
 import { orderCursorCodec } from "@repo/commerce-core/lib/orders/cursor";
+import {
+  encodeOrderFilters,
+  matchesOrderFilters,
+} from "@repo/commerce-core/lib/orders/filters";
 import { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import type { OrderDetailPrincipal } from "@repo/commerce-core/services/order-queries";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
@@ -140,6 +144,7 @@ const summaryData = (
   createdAt: order.createdAt,
   id: order.id,
   number: order.orderNumber,
+  purchaseOrderNumber: order.purchaseOrderNumber,
   purchasingContext:
     principal._tag === "CustomerCommercePrincipal"
       ? { _tag: "B2BOrder", businessUnitId: principal.businessUnitId }
@@ -243,7 +248,6 @@ const detailData = (
       },
     })),
   ],
-  purchaseOrderNumber: order.purchaseOrderNumber,
   shippingAddress: address(order.shippingAddress),
   updatedAt: order.lastModifiedAt,
 });
@@ -315,68 +319,113 @@ export const orderQueriesLayerFrom = (api: ByProjectKeyRequestBuilder) =>
         input,
         Cursor
       );
-      const after = yield* cursor.decode;
-      const where = [
+      let after = yield* cursor.decode;
+      const filters = encodeOrderFilters(input.filters);
+      const constraints = [
         principal._tag === "B2CPurchasingPrincipal"
           ? `customerId=${JSON.stringify(principal.customerId)} and businessUnit is not defined`
           : `businessUnit(key=${JSON.stringify(principal.businessUnitKey)})`,
       ];
       if (input.stores._tag === "SingleStore") {
-        where.push(`store(key=${JSON.stringify(input.stores.storeKey)})`);
+        constraints.push(`store(key=${JSON.stringify(input.stores.storeKey)})`);
       }
-      if (after) {
-        where.push(
-          `(createdAt<${JSON.stringify(after.createdAt)} or (createdAt=${JSON.stringify(after.createdAt)} and id<${JSON.stringify(after.id)}))`
-        );
+      if (filters.number) {
+        constraints.push(`orderNumber=${JSON.stringify(filters.number)}`);
       }
-      const response = yield* Effect.tryPromise({
-        catch: (cause) =>
-          failure(
-            "list",
-            httpStatus(cause) === 403 ? "configuration" : "unavailable",
-            cause
-          ),
-        try: async () =>
-          await api
-            .orders()
-            .get({
-              queryArgs: {
-                expand: ["state"],
-                limit: input.limit + 1,
-                sort: ["createdAt desc", "id desc"],
-                where,
-                withTotal: false,
-              },
-            })
-            .execute(),
-      });
-      if (
-        response.body.results.some(
-          (order) => !owns(order, principal) || !inStore(order, input.stores)
-        )
-      ) {
-        return yield* failure("list", "invalidData");
+      if (filters.createdFrom) {
+        constraints.push(`createdAt>=${JSON.stringify(filters.createdFrom)}`);
       }
-      const records = response.body.results.slice(0, input.limit);
-      const items = yield* Effect.all(
-        records.map((order) =>
-          Effect.try({
-            catch: (cause) => failure("list", "invalidData", cause),
-            try: () => summaryData(order, principal, input.locale),
-          }).pipe(
-            Effect.flatMap(Schema.decodeUnknownEffect(OrderSummary)),
-            Effect.mapError((cause) => failure("list", "invalidData", cause))
+      if (filters.createdBefore) {
+        constraints.push(`createdAt<${JSON.stringify(filters.createdBefore)}`);
+      }
+      if (filters.cancellation === "cancelled") {
+        constraints.push('orderState="Cancelled"');
+      }
+      if (filters.cancellation === "notCancelled") {
+        constraints.push('orderState!="Cancelled"');
+      }
+      for (const [field, mapping, selected] of [
+        ["paymentState", payment, filters.payment],
+        ["shipmentState", fulfillment, filters.fulfillment],
+      ] as const) {
+        const values = [...mapping]
+          .filter(([, value]) => value === selected)
+          .map(([key]) => JSON.stringify(key));
+        if (selected && values.length) {
+          constraints.push(`${field} in (${values.join(",")})`);
+        }
+      }
+      const items: OrderSummary[] = [];
+      const maxPages = 5;
+      for (let page = 0; page < maxPages; page += 1) {
+        const remaining = input.limit - items.length;
+        const where = [...constraints];
+        if (after) {
+          where.push(
+            `(createdAt<${JSON.stringify(after.createdAt)} or (createdAt=${JSON.stringify(after.createdAt)} and id<${JSON.stringify(after.id)}))`
+          );
+        }
+        const response = yield* Effect.tryPromise({
+          catch: (cause) =>
+            failure(
+              "list",
+              httpStatus(cause) === 403 ? "configuration" : "unavailable",
+              cause
+            ),
+          try: async () =>
+            await api
+              .orders()
+              .get({
+                queryArgs: {
+                  expand: ["state"],
+                  limit: remaining + 1,
+                  sort: ["createdAt desc", "id desc"],
+                  where,
+                  withTotal: false,
+                },
+              })
+              .execute(),
+        });
+        if (
+          response.body.results.some(
+            (order) => !owns(order, principal) || !inStore(order, input.stores)
           )
-        )
-      );
-      const last = records.at(-1);
-      return {
-        items,
-        nextCursor:
-          response.body.results.length > input.limit && last
-            ? cursor.encode({ createdAt: last.createdAt, id: last.id })
-            : undefined,
-      } satisfies OrderPage;
+        ) {
+          return yield* failure("list", "invalidData");
+        }
+        const records = response.body.results.slice(0, remaining);
+        const summaries = yield* Effect.all(
+          records.map((order) =>
+            Effect.try({
+              catch: (cause) => failure("list", "invalidData", cause),
+              try: () => summaryData(order, principal, input.locale),
+            }).pipe(
+              Effect.flatMap(Schema.decodeUnknownEffect(OrderSummary)),
+              Effect.mapError((cause) => failure("list", "invalidData", cause))
+            )
+          )
+        );
+        items.push(
+          ...summaries.filter((order) =>
+            matchesOrderFilters(order, input.filters)
+          )
+        );
+        const last = records.at(-1);
+        if (response.body.results.length <= remaining || !last) {
+          return { items } satisfies OrderPage;
+        }
+        if (after?.id === last.id && after.createdAt === last.createdAt) {
+          return yield* failure("list", "invalidData");
+        }
+        after = { createdAt: last.createdAt, id: last.id };
+        if (items.length === input.limit || page === maxPages - 1) {
+          return {
+            items,
+            nextCursor: cursor.encode(after),
+          } satisfies OrderPage;
+        }
+      }
+      return { items } satisfies OrderPage;
     }),
   });
 export const orderQueriesLayer = Layer.unwrap(

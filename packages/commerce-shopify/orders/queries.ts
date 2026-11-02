@@ -12,6 +12,10 @@ import type {
   OrderStatus,
 } from "@repo/commerce-core/domain/order-history";
 import { orderCursorCodec } from "@repo/commerce-core/lib/orders/cursor";
+import {
+  encodeOrderFilters,
+  matchesOrderFilters,
+} from "@repo/commerce-core/lib/orders/filters";
 import { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import type { OrderDetailPrincipal } from "@repo/commerce-core/services/order-queries";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
@@ -98,6 +102,7 @@ const summaryData = (
   createdAt: order.createdAt,
   id: order.id,
   number: order.name,
+  purchaseOrderNumber: order.poNumber ?? undefined,
   purchasingContext:
     principal._tag === "CustomerCommercePrincipal"
       ? { _tag: "B2BOrder", businessUnitId: principal.businessUnitId }
@@ -127,7 +132,7 @@ const address = (value: typeof Address.Type) =>
         recipient: value.name ?? undefined,
         region: value.province ?? undefined,
       };
-const detailFields = `${summaryFields} updatedAt poNumber billingAddress { ${addressFields} } shippingAddress { ${addressFields} }
+const detailFields = `${summaryFields} updatedAt billingAddress { ${addressFields} } shippingAddress { ${addressFields} }
   currentSubtotalPriceSet { presentmentMoney { amount currencyCode } } currentTotalDiscountsSet { presentmentMoney { amount currencyCode } } currentTotalTaxSet { presentmentMoney { amount currencyCode } }
   originalTotalPriceSet { presentmentMoney { amount currencyCode } } totalOutstandingSet { presentmentMoney { amount currencyCode } } totalReceivedSet { presentmentMoney { amount currencyCode } } totalRefundedSet { presentmentMoney { amount currencyCode } } currentShippingPriceSet { presentmentMoney { amount currencyCode } }
   fulfillments { id status displayStatus trackingInfo { company number url } }
@@ -374,7 +379,6 @@ export const orderQueriesLayerWith = (admin: ShopifyCompanyAdmin["Service"]) =>
               variantId: line.variant?.id,
               variantLabel: line.variantTitle ?? undefined,
             })),
-            purchaseOrderNumber: order.poNumber ?? undefined,
             shippingAddress: address(order.shippingAddress),
             updatedAt: order.updatedAt,
           }).pipe(
@@ -392,58 +396,110 @@ export const orderQueriesLayerWith = (admin: ShopifyCompanyAdmin["Service"]) =>
             input,
             Schema.NonEmptyString
           );
-          const after = yield* cursor.decode;
+          let after = yield* cursor.decode;
           yield* scopes("list");
           const company = principal._tag === "CustomerCommercePrincipal";
           const id = company ? principal.businessUnitId : principal.customerId;
-          const data = yield* request(
-            "list",
-            `query OrderHistory($id:ID!,$after:String,$first:Int!) { owner:${company ? "companyLocation" : "customer"}(id:$id) { id orders(first:$first,after:$after,sortKey:CREATED_AT,reverse:true) { nodes { ${summaryFields} } pageInfo { hasNextPage endCursor } } } }`,
-            { after: after ?? null, first: input.limit, id }
-          );
-          const page = yield* Schema.decodeUnknownEffect(
-            Schema.Struct({
-              owner: Schema.NullOr(
-                Schema.Struct({
-                  id: Schema.String,
-                  orders: Schema.Struct({
-                    nodes: Schema.Array(NativeSummary),
-                    pageInfo: PageInfo,
-                  }),
-                })
+          const filters = encodeOrderFilters(input.filters);
+          const search: string[] = [];
+          if (filters.createdFrom) {
+            search.push(`created_at:>=${JSON.stringify(filters.createdFrom)}`);
+          }
+          if (filters.createdBefore) {
+            search.push(`created_at:<${JSON.stringify(filters.createdBefore)}`);
+          }
+          if (filters.cancellation === "cancelled") {
+            search.push("status:cancelled");
+          }
+          if (filters.cancellation === "notCancelled") {
+            search.push("-status:cancelled");
+          }
+          const paymentFilter = [...financial].find(
+            ([key, value]) => key !== "EXPIRED" && value === filters.payment
+          )?.[0];
+          if (paymentFilter) {
+            search.push(`financial_status:${paymentFilter.toLowerCase()}`);
+          }
+          const shippingFilter = new Map<OrderStatus["fulfillment"], string>([
+            ["fulfilled", "fulfilled"],
+            ["partiallyFulfilled", "partial"],
+            ["unfulfilled", "unfulfilled"],
+            ["onHold", "on_hold"],
+            ["scheduled", "scheduled"],
+          ]).get(filters.fulfillment ?? "unknown");
+          if (shippingFilter) {
+            search.push(`fulfillment_status:${shippingFilter}`);
+          }
+          const items: OrderSummary[] = [];
+          const maxPages = 5;
+          for (let scan = 0; scan < maxPages; scan += 1) {
+            const remaining = input.limit - items.length;
+            const variables = {
+              after: after ?? null,
+              first: remaining,
+              id,
+            };
+            const data = yield* request(
+              "list",
+              `query OrderHistory($id:ID!,$after:String,$first:Int!${company ? "" : ",$query:String"}) { owner:${company ? "companyLocation" : "customer"}(id:$id) { id orders(first:$first,after:$after,sortKey:CREATED_AT,reverse:true${company ? "" : ",query:$query"}) { nodes { ${summaryFields} } pageInfo { hasNextPage endCursor } } } }`,
+              company
+                ? variables
+                : {
+                    ...variables,
+                    query: search.length ? search.join(" AND ") : null,
+                  }
+            );
+            const page = yield* Schema.decodeUnknownEffect(
+              Schema.Struct({
+                owner: Schema.NullOr(
+                  Schema.Struct({
+                    id: Schema.String,
+                    orders: Schema.Struct({
+                      nodes: Schema.Array(NativeSummary),
+                      pageInfo: PageInfo,
+                    }),
+                  })
+                ),
+              })
+            )(data).pipe(
+              Effect.mapError((cause) => fail("list", "invalidData", cause))
+            );
+            if (!page.owner || page.owner.id !== id) {
+              return yield* fail("list", "accessDenied");
+            }
+            const summaries = yield* Effect.forEach(
+              page.owner.orders.nodes.filter(
+                (order) =>
+                  owns(order, principal) && inStore(order, input.stores)
               ),
-            })
-          )(data).pipe(
-            Effect.mapError((cause) => fail("list", "invalidData", cause))
-          );
-          if (!page.owner || page.owner.id !== id) {
-            return yield* fail("list", "accessDenied");
-          }
-          const items = yield* Effect.forEach(
-            page.owner.orders.nodes.filter(
-              (order) => owns(order, principal) && inStore(order, input.stores)
-            ),
-            (order) =>
-              Schema.decodeUnknownEffect(OrderSummary)(
-                summaryData(order, principal)
-              ).pipe(
-                Effect.mapError((cause) => fail("list", "invalidData", cause))
+              (order) =>
+                Schema.decodeUnknownEffect(OrderSummary)(
+                  summaryData(order, principal)
+                ).pipe(
+                  Effect.mapError((cause) => fail("list", "invalidData", cause))
+                )
+            );
+            items.push(
+              ...summaries.filter((order) =>
+                matchesOrderFilters(order, input.filters)
               )
-          );
-          const continuation = page.owner.orders.pageInfo;
-          if (
-            continuation.hasNextPage &&
-            (!continuation.endCursor || continuation.endCursor === after)
-          ) {
-            return yield* fail("list", "invalidData");
+            );
+            if (items.length > input.limit) {
+              return yield* fail("list", "invalidData");
+            }
+            const continuation = page.owner.orders.pageInfo;
+            if (!continuation.hasNextPage) {
+              return { items };
+            }
+            if (!continuation.endCursor || continuation.endCursor === after) {
+              return yield* fail("list", "invalidData");
+            }
+            after = continuation.endCursor;
+            if (items.length === input.limit || scan === maxPages - 1) {
+              return { items, nextCursor: cursor.encode(after) };
+            }
           }
-          return {
-            items,
-            nextCursor:
-              continuation.hasNextPage && continuation.endCursor
-                ? cursor.encode(continuation.endCursor)
-                : undefined,
-          };
+          return { items };
         }),
       });
     })

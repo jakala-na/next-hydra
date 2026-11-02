@@ -21,6 +21,7 @@ export const NativeSummary = Schema.Struct({
   email: Schema.optionalKey(Schema.NullOr(Schema.String)),
   id: Schema.String,
   name: Schema.String,
+  poNumber: Schema.optionalKey(Schema.NullOr(Schema.String)),
   purchasingEntity: Schema.NullOr(
     Schema.Struct({
       __typename: Schema.String,
@@ -33,7 +34,7 @@ export const NativeSummary = Schema.Struct({
   taxesIncluded: Schema.Boolean,
 });
 export type NativeSummary = typeof NativeSummary.Type;
-export const summaryFields = `id name createdAt cancelledAt taxesIncluded displayFinancialStatus displayFulfillmentStatus
+export const summaryFields = `id name poNumber createdAt cancelledAt taxesIncluded displayFinancialStatus displayFulfillmentStatus
  currentTotalPriceSet { presentmentMoney { amount currencyCode } }
  customer { id } purchasingEntity { __typename ... on PurchasingCompany { location { id } } }
  storeAttribution: metafield(namespace:"commerce",key:"store_key") { type value }`;

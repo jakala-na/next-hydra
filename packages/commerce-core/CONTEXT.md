@@ -120,6 +120,8 @@ Application-owned Order Lifecycle processing is installed only through the optio
 
 **Order Summary**: A compact observation of an Order's identity, creation date, purchasing context, current recorded total and independent status observations. _Avoid_: Cart projection, payment receipt
 
+**Order Filters**: Exact Order and purchase-order numbers, an inclusive-start/exclusive-end creation range in UTC, and independent payment, fulfillment and cancellation selections. All supplied filters must match within the already-authorized Customer or Business Unit and explicit Store selection. A continuation can represent unfinished backend scanning; an empty page alone does not prove the search is exhausted.
+
 **Order Detail**: An observation of an Order's purchased items, recorded addresses, financial amounts and fulfillment records. Catalog changes do not rewrite purchased descriptions. _Avoid_: Current Product Detail, Checkout State
 
 **Email Order Access**: Permission to read one personal Order through a link delivered to its recorded recipient. It does not establish a Customer sign-in, allow listing other Orders, or grant company permissions. The current recipient and original Store must still match when the Order is read.

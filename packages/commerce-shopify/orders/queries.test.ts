@@ -14,7 +14,10 @@ import {
   FindOrderDetailInput,
   ListOrdersInput,
 } from "@repo/commerce-core/domain/order-history";
-import { OrderId } from "@repo/commerce-core/domain/order-identity";
+import {
+  OrderId,
+  OrderNumber,
+} from "@repo/commerce-core/domain/order-identity";
 import { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import { StoreKey } from "@repo/commerce-core/store";
 import { Effect, Option, Redacted, Schema } from "effect";
@@ -259,17 +262,179 @@ describe("Shopify order history", () => {
         expect(error.reason).toBe("invalidCursor");
       }).pipe(
         Effect.provide(
-          fixture(() => ({
+          fixture((_, variables) => ({
             owner: {
               id: "customer-1",
               orders: {
                 nodes: [order()],
-                pageInfo: { endCursor: "native-next", hasNextPage: true },
+                pageInfo: {
+                  endCursor: `${Schema.decodeUnknownSync(Schema.NullOr(Schema.String))(variables.after) ?? ""}next`,
+                  hasNextPage: true,
+                },
               },
             },
           }))
         )
       )
+  );
+
+  it.effect(
+    "matches recorded company PO and Order numbers across native pages",
+    () => {
+      let calls = 0;
+      return Effect.gen(function* () {
+        const queries = yield* OrderQueries;
+        const selected = Schema.decodeUnknownSync(ListOrdersInput)({
+          ...input,
+          filters: {
+            fulfillment: "unfulfilled",
+            number: "#1001",
+            payment: "paid",
+            purchaseOrderNumber: "PO-42",
+          },
+        });
+        const first = yield* queries.list(company, selected);
+        expect(first.items.map((item) => item.id)).toEqual([
+          "match-1",
+          "match-2",
+        ]);
+        expect(calls).toBe(2);
+        const next = yield* queries.list(company, {
+          ...selected,
+          after: first.nextCursor,
+        });
+        expect(next.items.map((item) => item.id)).toEqual(["match-3"]);
+        expect(next.nextCursor).toBeUndefined();
+      }).pipe(
+        Effect.provide(
+          fixture((query, variables) => {
+            calls += 1;
+            expect(query).toContain("owner:companyLocation");
+            expect(query).not.toContain("$query");
+            expect(variables.id).toBe("location-1");
+            const native = (id: string, po = "PO-42") =>
+              order({
+                customer: { id: "colleague" },
+                id,
+                poNumber: po,
+                purchasingEntity: {
+                  __typename: "PurchasingCompany",
+                  location: { id: "location-1" },
+                },
+              });
+            const { after } = variables;
+            expect(variables.first).toBe(after === "page-1" ? 1 : 2);
+            const result = (
+              nodes: ReturnType<typeof native>[],
+              next: string | null
+            ) => ({
+              owner: {
+                id: Schema.decodeUnknownSync(Schema.String)(variables.id),
+                orders: {
+                  nodes,
+                  pageInfo: { endCursor: next, hasNextPage: next !== null },
+                },
+              },
+            });
+            if (after === "page-2") {
+              return result([native("match-3")], null);
+            }
+            if (after === "page-1") {
+              return result([native("match-2")], "page-2");
+            }
+            return result(
+              [native("other", "PO-4"), native("match-1")],
+              "page-1"
+            );
+          })
+        )
+      );
+    }
+  );
+
+  it.effect(
+    "uses native customer date and status filters but rechecks exact recorded numbers",
+    () =>
+      Effect.gen(function* () {
+        const result = yield* (yield* OrderQueries).list(
+          customer,
+          Schema.decodeUnknownSync(ListOrdersInput)({
+            ...input,
+            filters: {
+              createdBefore: "2026-11-01T00:00:00Z",
+              createdFrom: "2026-10-01T00:00:00Z",
+              number: "#1001",
+              payment: "paid",
+              purchaseOrderNumber: "PO-42",
+            },
+          })
+        );
+        expect(result.items.map((item) => item.id)).toEqual(["order-1"]);
+      }).pipe(
+        Effect.provide(
+          fixture((query, variables) => {
+            expect(query).toContain("query:$query");
+            expect(variables.query).toContain(
+              'created_at:>="2026-10-01T00:00:00.000Z"'
+            );
+            expect(variables.query).toContain("financial_status:paid");
+            return {
+              owner: {
+                id: "customer-1",
+                orders: {
+                  nodes: [
+                    order({ poNumber: "PO-42" }),
+                    order({ id: "other", poNumber: "PO-4" }),
+                  ],
+                  pageInfo,
+                },
+              },
+            };
+          })
+        )
+      )
+  );
+
+  it.effect(
+    "keeps a continuation for sparse filtered searches and rejects a different filter",
+    () => {
+      let calls = 0;
+      return Effect.gen(function* () {
+        const queries = yield* OrderQueries;
+        const selected = Schema.decodeUnknownSync(ListOrdersInput)({
+          ...input,
+          filters: { purchaseOrderNumber: "missing" },
+        });
+        const first = yield* queries.list(company, selected);
+        expect(first.items).toHaveLength(0);
+        expect(first.nextCursor).toBeDefined();
+        expect(calls).toBe(5);
+        const error = yield* queries
+          .list(company, {
+            ...selected,
+            after: first.nextCursor,
+            filters: { number: OrderNumber.make("#1001") },
+          })
+          .pipe(Effect.flip);
+        expect(error.reason).toBe("invalidCursor");
+        expect(calls).toBe(5);
+      }).pipe(
+        Effect.provide(
+          fixture(() => {
+            calls += 1;
+            return {
+              owner: {
+                id: "location-1",
+                orders: {
+                  nodes: [],
+                  pageInfo: { endCursor: `scan-${calls}`, hasNextPage: true },
+                },
+              },
+            };
+          })
+        )
+      );
+    }
   );
 
   it.effect(
@@ -427,7 +592,7 @@ describe("Shopify order history", () => {
                     ],
                     pageInfo:
                       variables.after === null
-                        ? { hasNextPage: true, endCursor: "fulfillment-page-2" }
+                        ? { endCursor: "fulfillment-page-2", hasNextPage: true }
                         : pageInfo,
                   },
                   order: { id: "order-1", updatedAt: "2026-10-21T10:00:00Z" },
@@ -457,9 +622,9 @@ describe("Shopify order history", () => {
                 currentTotalTaxSet: bag,
                 fulfillments: [
                   {
+                    displayStatus: "IN_TRANSIT",
                     id: "fulfillment-1",
                     status: "SUCCESS",
-                    displayStatus: "IN_TRANSIT",
                     trackingInfo: [],
                   },
                 ],

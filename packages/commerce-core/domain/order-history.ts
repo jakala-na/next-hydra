@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { DateTime, Schema } from "effect";
 
 import { ProductId, Sku, VariantId } from "../product/identity";
 import { ProductImage } from "../product/image";
@@ -77,6 +77,7 @@ export const OrderSummary = Schema.Struct({
   createdAt: Schema.DateTimeUtcFromString,
   id: OrderId,
   number: Schema.optional(OrderNumber),
+  purchaseOrderNumber: Schema.optional(Schema.String),
   purchasingContext: OrderPurchasingContext,
   status: OrderStatus,
   /** Store of origin, retained from the Cart; never inferred from region or pricing. */
@@ -179,7 +180,6 @@ export const OrderDetail = Schema.Struct({
   /** Complete collections: adapters must exhaust nested native pagination. */
   fulfillments: Schema.Array(OrderFulfillment),
   lineItems: Schema.Array(OrderLineItem),
-  purchaseOrderNumber: Schema.optional(Schema.String),
   shippingAddress: Schema.optional(OrderAddress),
   updatedAt: Schema.DateTimeUtcFromString,
 });
@@ -198,8 +198,29 @@ export const OrderStoreSelection = Schema.Union([
 ]);
 export type OrderStoreSelection = typeof OrderStoreSelection.Type;
 
+/** Exact identifiers, independent statuses and an inclusive-from/exclusive-before UTC range. */
+export const OrderFilters = Schema.Struct({
+  cancellation: Schema.optional(OrderStatus.fields.cancellation),
+  createdBefore: Schema.optional(Schema.DateTimeUtcFromString),
+  createdFrom: Schema.optional(Schema.DateTimeUtcFromString),
+  fulfillment: Schema.optional(OrderStatus.fields.fulfillment),
+  number: Schema.optional(OrderNumber),
+  payment: Schema.optional(OrderStatus.fields.payment),
+  purchaseOrderNumber: Schema.optional(Schema.NonEmptyString),
+}).check(
+  Schema.makeFilter(
+    ({ createdFrom, createdBefore }) =>
+      !createdFrom ||
+      !createdBefore ||
+      DateTime.isLessThan(createdFrom, createdBefore),
+    { expected: "the start of the date range must be before its end" }
+  )
+);
+export type OrderFilters = typeof OrderFilters.Type;
+
 export const ListOrdersInput = Schema.Struct({
   after: Schema.optional(OrderCursor),
+  filters: Schema.optional(OrderFilters),
   limit: Schema.Int.check(Schema.isBetween({ maximum: 100, minimum: 1 })),
   locale: CommerceLocale,
   stores: OrderStoreSelection,

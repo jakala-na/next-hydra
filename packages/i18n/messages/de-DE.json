@@ -556,7 +556,7 @@
       "cancellation": "Stornierung",
       "total": "Gesamt",
       "empty": "Keine Bestellungen gefunden.",
-      "emptyPage": "Keine passenden Bestellungen auf dieser Seite. Gehen Sie zur nächsten Seite.",
+      "emptyPage": "Bisher keine passenden Bestellungen gefunden. Suchen Sie weiter.",
       "nextPage": "Nächste Seite",
       "firstPage": "Auf der ersten Seite beginnen",
       "back": "Zurück zu den Bestellungen",
@@ -608,7 +608,15 @@
         "creditOwed": "Guthaben fällig",
         "voided": "Aufgehoben",
         "expired": "Abgelaufen"
-      }
+      },
+      "orderNumberFilter": "Bestellnummer (exakt)",
+      "purchaseOrderFilter": "Einkaufsbestellnummer (exakt)",
+      "dateFrom": "Von Datum (UTC)",
+      "dateTo": "Bis Datum (UTC)",
+      "anyStatus": "Alle Status",
+      "clearFilters": "Filter löschen",
+      "continueSearch": "Weitersuchen",
+      "invalidFilter": "Prüfen Sie die Filter und den Datumsbereich und versuchen Sie es erneut."
     }
   }
 }

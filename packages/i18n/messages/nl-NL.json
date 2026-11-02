@@ -556,7 +556,7 @@
       "cancellation": "Annulering",
       "total": "Totaal",
       "empty": "Geen bestellingen gevonden.",
-      "emptyPage": "Geen overeenkomende bestellingen op deze pagina. Ga naar de volgende pagina.",
+      "emptyPage": "Nog geen overeenkomende bestellingen gevonden. Zoek verder.",
       "nextPage": "Volgende pagina",
       "firstPage": "Terug naar de eerste pagina",
       "back": "Terug naar bestellingen",
@@ -608,7 +608,15 @@
         "creditOwed": "Tegoed verschuldigd",
         "voided": "Ongeldig gemaakt",
         "expired": "Verlopen"
-      }
+      },
+      "orderNumberFilter": "Bestelnummer (exact)",
+      "purchaseOrderFilter": "Inkoopordernummer (exact)",
+      "dateFrom": "Vanaf datum (UTC)",
+      "dateTo": "Tot en met datum (UTC)",
+      "anyStatus": "Alle statussen",
+      "clearFilters": "Filters wissen",
+      "continueSearch": "Verder zoeken",
+      "invalidFilter": "Controleer de filters en het datumbereik en probeer het opnieuw."
     }
   }
 }

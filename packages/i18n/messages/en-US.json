@@ -552,7 +552,7 @@
       "cancellation": "Cancellation",
       "total": "Total",
       "empty": "No orders found.",
-      "emptyPage": "No matching orders on this page. Continue to the next page.",
+      "emptyPage": "No matching orders found yet. Continue searching.",
       "nextPage": "Next page",
       "firstPage": "Start from the first page",
       "back": "Back to orders",
@@ -604,7 +604,15 @@
         "creditOwed": "Credit owed",
         "voided": "Voided",
         "expired": "Expired"
-      }
+      },
+      "orderNumberFilter": "Order number (exact)",
+      "purchaseOrderFilter": "Purchase order number (exact)",
+      "dateFrom": "From date (UTC)",
+      "dateTo": "Through date (UTC)",
+      "anyStatus": "Any status",
+      "clearFilters": "Clear filters",
+      "continueSearch": "Continue searching",
+      "invalidFilter": "Check your filters and date range, then try again."
     }
   }
 }

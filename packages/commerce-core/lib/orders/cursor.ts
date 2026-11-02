@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect";
 import type { AuthenticatedCommercePrincipal } from "../../domain/commerce-request-context";
 import { OrderCursor, OrderQueryFailure } from "../../domain/order-history";
 import type { ListOrdersInput } from "../../domain/order-history";
+import { encodeOrderFilters } from "./filters";
 
 /** Continuations are selectors, never authority; adapters still scope every native read. */
 export const orderCursorCodec = <A, I extends Schema.Json>(
@@ -24,6 +25,7 @@ export const orderCursorCodec = <A, I extends Schema.Json>(
           : null,
         input.stores,
         input.locale,
+        encodeOrderFilters(input.filters),
       ])
     )
     .digest("hex");

@@ -556,7 +556,7 @@
       "cancellation": "Annullamento",
       "total": "Totale",
       "empty": "Nessun ordine trovato.",
-      "emptyPage": "Nessun ordine corrispondente in questa pagina. Passa alla successiva.",
+      "emptyPage": "Nessun ordine corrispondente trovato finora. Continua la ricerca.",
       "nextPage": "Pagina successiva",
       "firstPage": "Torna alla prima pagina",
       "back": "Torna agli ordini",
@@ -608,7 +608,15 @@
         "creditOwed": "Credito dovuto",
         "voided": "Revocato",
         "expired": "Scaduto"
-      }
+      },
+      "orderNumberFilter": "Numero ordine (esatto)",
+      "purchaseOrderFilter": "Numero ordine di acquisto (esatto)",
+      "dateFrom": "Dalla data (UTC)",
+      "dateTo": "Fino alla data (UTC)",
+      "anyStatus": "Qualsiasi stato",
+      "clearFilters": "Cancella filtri",
+      "continueSearch": "Continua la ricerca",
+      "invalidFilter": "Controlla i filtri e l’intervallo di date, poi riprova."
     }
   }
 }

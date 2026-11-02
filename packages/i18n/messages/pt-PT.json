@@ -556,7 +556,7 @@
       "cancellation": "Cancelamento",
       "total": "Total",
       "empty": "Não foram encontradas encomendas.",
-      "emptyPage": "Nenhuma encomenda correspondente nesta página. Continue na página seguinte.",
+      "emptyPage": "Ainda não foram encontradas encomendas correspondentes. Continue a pesquisar.",
       "nextPage": "Página seguinte",
       "firstPage": "Voltar à primeira página",
       "back": "Voltar às encomendas",
@@ -608,7 +608,15 @@
         "creditOwed": "Crédito em dívida",
         "voided": "Anulado",
         "expired": "Expirado"
-      }
+      },
+      "orderNumberFilter": "Número da encomenda (exato)",
+      "purchaseOrderFilter": "Número da ordem de compra (exato)",
+      "dateFrom": "Desde a data (UTC)",
+      "dateTo": "Até à data (UTC)",
+      "anyStatus": "Qualquer estado",
+      "clearFilters": "Limpar filtros",
+      "continueSearch": "Continuar a pesquisar",
+      "invalidFilter": "Verifique os filtros e o intervalo de datas e tente novamente."
     }
   }
 }

@@ -8,48 +8,27 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 
-import { FindOrderDetailInput, ListOrdersInput } from "../domain/order-history";
+import { FindOrderDetailInput, OrderStatus } from "../domain/order-history";
 import type {
   OrderAddress,
   OrderDetail,
   OrderPage,
+  ListOrdersInput,
 } from "../domain/order-history";
-import { storeConfiguration } from "../store";
+import { CommerceLocale, storeConfiguration } from "../store";
+import { orderHistoryInput, orderHistorySearch } from "./history-selection";
+import type { OrderSearchParams } from "./history-selection";
 import { formatOrderMoney } from "./presentation";
 import type { OrderPageResult } from "./presentation";
 
-export type OrderSearchParams = Readonly<
-  Record<string, string | readonly string[] | undefined>
->;
-const SearchSelection = Schema.Struct({
-  after: Schema.optional(Schema.NonEmptyString),
-  store: Schema.optional(Schema.String),
-});
-const selection = (search: OrderSearchParams) => {
-  const parsed = Schema.decodeUnknownOption(SearchSelection)(search);
-  if (Option.isNone(parsed)) {
-    notFound();
-  }
-  const { store, after } = parsed.value;
-  if (store && !storeConfiguration.some((item) => item.storeKey === store)) {
-    notFound();
-  }
-  return {
-    after,
-    stores: store
-      ? { _tag: "SingleStore", storeKey: store }
-      : { _tag: "AllStores" },
-  };
-};
-const href = (locale: Locale, store?: string, after?: string) => {
-  const query = new URLSearchParams();
-  if (store) {
-    query.set("store", store);
-  }
-  if (after) {
-    query.set("after", after);
-  }
-  // SAFETY: This path is authored here; selector values are encoded as URL parameters.
+export type { OrderSearchParams } from "./history-selection";
+
+const href = (
+  locale: Locale,
+  input?: Pick<ListOrdersInput, "stores" | "filters" | "after">
+) => {
+  const query = input ? orderHistorySearch(input) : new URLSearchParams();
+  // SAFETY: This path is authored here; selected values are encoded as URL parameters.
   return `/${locale}/account/orders${query.size ? `?${query}` : ""}` as Route;
 };
 const historyMessages = async (locale: Locale) =>
@@ -76,6 +55,10 @@ const ReadFailure = ({
     }
     case "configuration": {
       message = t("configuration");
+      break;
+    }
+    case "invalidFilter": {
+      message = t("invalidFilter");
       break;
     }
     case "invalidCursor": {
@@ -117,6 +100,7 @@ export function OrderListingView({
   const store =
     input.stores._tag === "SingleStore" ? input.stores.storeKey : undefined;
   const stores = [...new Set(storeConfiguration.map((item) => item.storeKey))];
+  const form = orderHistorySearch(input);
   const date = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeZone: "UTC",
@@ -127,11 +111,15 @@ export function OrderListingView({
       description={t("description")}
       navigation={[
         { href: `/${locale}/account`, label: t("account") },
-        { current: true, href: href(locale, store), label: t("title") },
+        { current: true, href: href(locale, input), label: t("title") },
       ]}
       title={t("title")}
     >
-      <form className="mb-6 flex flex-wrap items-end gap-3" method="get">
+      <form
+        className="mb-6 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3"
+        key={form.toString()}
+        method="get"
+      >
         <label className="grid gap-1" htmlFor="order-store">
           {t("store")}
           <select
@@ -148,9 +136,59 @@ export function OrderListingView({
             ))}
           </select>
         </label>
-        <button className="rounded-md border px-4 py-2" type="submit">
-          {t("apply")}
-        </button>
+        {(["number", "purchaseOrderNumber"] as const).map((name) => (
+          <label className="grid gap-1" htmlFor={`order-${name}`} key={name}>
+            {t(name === "number" ? "orderNumberFilter" : "purchaseOrderFilter")}
+            <input
+              className="rounded-md border bg-background px-3 py-2"
+              defaultValue={form.get(name) ?? ""}
+              id={`order-${name}`}
+              name={name}
+              type="text"
+            />
+          </label>
+        ))}
+        {(["from", "to"] as const).map((name) => (
+          <label className="grid gap-1" htmlFor={`order-${name}`} key={name}>
+            {t(name === "from" ? "dateFrom" : "dateTo")}
+            <input
+              className="rounded-md border bg-background px-3 py-2"
+              defaultValue={form.get(name) ?? ""}
+              id={`order-${name}`}
+              name={name}
+              type="date"
+            />
+          </label>
+        ))}
+        {(["payment", "fulfillment", "cancellation"] as const).map((name) => (
+          <label className="grid gap-1" htmlFor={`order-${name}`} key={name}>
+            {t(name)}
+            <select
+              className="rounded-md border bg-background px-3 py-2"
+              defaultValue={form.get(name) ?? ""}
+              id={`order-${name}`}
+              name={name}
+            >
+              <option value="">{t("anyStatus")}</option>
+              {OrderStatus.fields[name].literals.map((value) => (
+                <option key={value} value={value}>
+                  {t(`status.${value}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <div className="flex items-center gap-4">
+          <button className="rounded-md border px-4 py-2" type="submit">
+            {t("apply")}
+          </button>
+          <Link
+            className="underline"
+            href={href(locale, { stores: input.stores })}
+          >
+            {t("clearFilters")}
+          </Link>
+        </div>
       </form>
       {result.value.items.length === 0 ? (
         <p role="status">
@@ -164,6 +202,7 @@ export function OrderListingView({
                 {(
                   [
                     "order",
+                    "purchaseOrder",
                     "date",
                     "store",
                     "payment",
@@ -181,7 +220,7 @@ export function OrderListingView({
               {result.value.items.map((order) => {
                 // SAFETY: IDs are opaque provider values encoded into a single route segment.
                 const destination =
-                  `/${locale}/account/orders/${encodeURIComponent(order.id)}${store ? `?${new URLSearchParams({ store })}` : ""}` as Route;
+                  `/${locale}/account/orders/${encodeURIComponent(order.id)}${form.size ? `?${form}` : ""}` as Route;
                 return (
                   <tr key={order.id}>
                     <th className="border-b p-3" scope="row">
@@ -192,6 +231,9 @@ export function OrderListingView({
                         <span className="block">{t("status.cancelled")}</span>
                       ) : null}
                     </th>
+                    <td className="border-b p-3">
+                      {order.purchaseOrderNumber ?? "—"}
+                    </td>
                     <td className="border-b p-3">
                       <time dateTime={DateTime.formatIso(order.createdAt)}>
                         {date.format(DateTime.toDateUtc(order.createdAt))}
@@ -219,9 +261,9 @@ export function OrderListingView({
       {result.value.nextCursor ? (
         <Link
           className="mt-6 inline-block underline"
-          href={href(locale, store, result.value.nextCursor)}
+          href={href(locale, { ...input, after: result.value.nextCursor })}
         >
-          {t("nextPage")}
+          {result.value.items.length ? t("nextPage") : t("continueSearch")}
         </Link>
       ) : null}
     </CustomerArea>
@@ -247,14 +289,14 @@ const DetailArea = ({
   emailAccess,
   title,
   locale,
-  store,
+  history,
   t,
   children,
 }: {
   readonly emailAccess: boolean;
   readonly title: string;
   readonly locale: Locale;
-  readonly store?: string;
+  readonly history?: ListOrdersInput;
   readonly t: OrderText;
   readonly children: ReactNode;
 }) =>
@@ -269,7 +311,7 @@ const DetailArea = ({
       description={t("detailDescription")}
       navigation={[
         { href: `/${locale}/account`, label: t("account") },
-        { current: true, href: href(locale, store), label: t("title") },
+        { current: true, href: href(locale, history), label: t("title") },
       ]}
       title={title}
     >
@@ -282,9 +324,11 @@ export function OrderDetailView({
   result,
   t,
   emailAccess = false,
+  history,
 }: {
   readonly locale: Locale;
   readonly input: FindOrderDetailInput;
+  readonly history?: ListOrdersInput;
   readonly result: OrderPageResult<Option.Option<OrderDetail>>;
   readonly t: OrderText;
   readonly emailAccess?: boolean;
@@ -303,18 +347,17 @@ export function OrderDetailView({
     notFound();
   }
   const order = result.value.value;
-  const store =
-    input.stores._tag === "SingleStore" ? input.stores.storeKey : undefined;
+  const back = history ?? { ...input, limit: 20 };
   return (
     <DetailArea
       emailAccess={emailAccess}
       locale={locale}
-      store={store}
+      history={back}
       t={t}
       title={`${t("order")} ${order.number ?? order.id}`}
     >
       {emailAccess ? null : (
-        <Link className="underline" href={href(locale, store)}>
+        <Link className="underline" href={href(locale, back)}>
           {t("back")}
         </Link>
       )}
@@ -480,11 +523,12 @@ export const OrderListingPage = async ({
   ) => Promise<OrderPageResult<OrderPage>>;
 }) => {
   await connection();
-  const input = Schema.decodeUnknownSync(ListOrdersInput)({
-    ...selection(searchParams),
-    limit: 20,
-    locale,
-  });
+  const parsed = orderHistoryInput(CommerceLocale.make(locale), searchParams);
+  if (Option.isNone(parsed)) {
+    const t = await historyMessages(locale);
+    return <ReadFailure locale={locale} reason="invalidFilter" t={t} />;
+  }
+  const input = parsed.value;
   const result = await load(input);
   const t = await historyMessages(locale);
   return (
@@ -506,14 +550,24 @@ export const OrderDetailPage = async ({
   ) => Promise<OrderPageResult<Option.Option<OrderDetail>>>;
 }) => {
   await connection();
+  const history = orderHistoryInput(CommerceLocale.make(locale), searchParams);
+  if (Option.isNone(history)) {
+    notFound();
+  }
   const input = Schema.decodeUnknownSync(FindOrderDetailInput)({
     id: orderId,
     locale,
-    stores: selection(searchParams).stores,
+    stores: history.value.stores,
   });
   const result = await load(input);
   const t = await historyMessages(locale);
   return (
-    <OrderDetailView locale={locale} input={input} result={result} t={t} />
+    <OrderDetailView
+      locale={locale}
+      input={input}
+      result={result}
+      t={t}
+      history={history.value}
+    />
   );
 };

@@ -113,7 +113,8 @@
     "./lib/orders/access-links": "./lib/orders/access-links.ts",
     "./lib/orders/find-email-order": "./lib/orders/find-email-order.ts",
     "./orders/email-page": "./orders/email-page.tsx",
-    "./orders/email-access": "./orders/email-access.ts"
+    "./orders/email-access": "./orders/email-access.ts",
+    "./lib/orders/filters": "./lib/orders/filters.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

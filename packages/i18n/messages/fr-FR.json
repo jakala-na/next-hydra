@@ -556,7 +556,7 @@
       "cancellation": "Annulation",
       "total": "Total",
       "empty": "Aucune commande trouvée.",
-      "emptyPage": "Aucune commande correspondante sur cette page. Passez à la page suivante.",
+      "emptyPage": "Aucune commande correspondante trouvée pour le moment. Continuez la recherche.",
       "nextPage": "Page suivante",
       "firstPage": "Revenir à la première page",
       "back": "Retour aux commandes",
@@ -608,7 +608,15 @@
         "creditOwed": "Crédit dû",
         "voided": "Invalidé",
         "expired": "Expiré"
-      }
+      },
+      "orderNumberFilter": "Numéro de commande (exact)",
+      "purchaseOrderFilter": "Numéro de bon de commande (exact)",
+      "dateFrom": "À partir du (UTC)",
+      "dateTo": "Jusqu’au (UTC)",
+      "anyStatus": "Tous les statuts",
+      "clearFilters": "Effacer les filtres",
+      "continueSearch": "Continuer la recherche",
+      "invalidFilter": "Vérifiez les filtres et la période, puis réessayez."
     }
   }
 }
