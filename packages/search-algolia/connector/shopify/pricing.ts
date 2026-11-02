@@ -12,16 +12,3 @@ export const selectedPricingGroup = (
   }
   return ids[0];
 };
-
-export const minorUnits = (amount: number, currency: string) => {
-  const digits =
-    new Intl.NumberFormat("en", {
-      currency,
-      style: "currency",
-    }).resolvedOptions().maximumFractionDigits ?? 2;
-  const result = Math.round(amount * 10 ** digits);
-  if (!Number.isSafeInteger(result) || result < 0) {
-    throw new Error("Invalid Shopify search money");
-  }
-  return result;
-};

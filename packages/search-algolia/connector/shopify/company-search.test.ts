@@ -4,10 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createAlgoliaSearchIndices } from "../../index-graph";
 import { createAlgoliaSearchProvider } from "../../provider";
 import type { AlgoliaSearchProviderOptions } from "../../provider";
-import {
-  shopifyProductStrategiesFromEnvironment,
-  withShopifyProductCards,
-} from "./product-provider";
+import { shopifyProductStrategiesFromEnvironment } from "./product-provider";
 import { projectShopifyRecords } from "./transform";
 
 const documents = projectShopifyRecords(
@@ -15,17 +12,28 @@ const documents = projectShopifyRecords(
     _bp: { c_1: { cu: "USD", p: 50 }, c_2: { cu: "USD", p: 75 } },
     clids: [1, 2],
     handle: "attachment",
-    id: "123",
     inventory_available: false,
-    objectID: "456",
-    price: 100,
+    objectID: "123",
     title: "Attachment",
+    variants: [
+      {
+        variantID: "456",
+        price: 80,
+        inventory_available: false,
+        _bp: { c_1: { cu: "USD", p: 50 }, c_2: { cu: "USD", p: 75 } },
+      },
+      {
+        variantID: "457",
+        price: 100,
+        inventory_available: false,
+        _bp: { c_1: { cu: "USD", p: 90 }, c_2: { cu: "USD", p: 95 } },
+      },
+    ],
     variants_min_price: 80,
   },
   {
     currency: "USD",
     locale: "en-US",
-    shopCurrency: "USD",
     priceGroups: [
       { key: "gold", companyLocationIds: ["gid://shopify/CompanyLocation/1"] },
       {
@@ -33,11 +41,14 @@ const documents = projectShopifyRecords(
         companyLocationIds: ["gid://shopify/CompanyLocation/2"],
       },
     ],
+    shopCurrency: "USD",
   }
 );
 
-if (!Array.isArray(documents)) throw new Error("Expected group records");
-const document = documents[1];
+if (!Array.isArray(documents)) {
+  throw new TypeError("Expected group records");
+}
+const [, document, standardDocument] = documents;
 const audience = (company: number) => ({
   locale: "en-US",
   product: {
@@ -49,59 +60,19 @@ const audience = (company: number) => ({
 const createProvider = (
   search: AlgoliaSearchProviderOptions["client"]["search"]
 ) =>
-  withShopifyProductCards(
-    createAlgoliaSearchProvider({
-      additionalStrategies: shopifyProductStrategiesFromEnvironment("demo"),
-      client: { search },
-      contentProjection: createCanonicalContentSearchProjection("content"),
-      indices: createAlgoliaSearchIndices("demo", "store-locale"),
-    })
-  );
+  createAlgoliaSearchProvider({
+    additionalStrategies: shopifyProductStrategiesFromEnvironment("demo"),
+    client: { search },
+    contentProjection: createCanonicalContentSearchProjection("content"),
+    indices: createAlgoliaSearchIndices("demo", "store-locale"),
+  });
 
 describe("selected company search pricing", () => {
   it("uses shared replicas and a verified pricing-group filter, retaining whole-product minima", async () => {
     const search = vi
       .fn<AlgoliaSearchProviderOptions["client"]["search"]>()
       .mockResolvedValueOnce({ results: [{ hits: [document] }] })
-      .mockResolvedValueOnce({
-        results: [
-          {
-            facets: {
-              availability: { "in-stock": 1 },
-              priceCurrency: { USD: 2 },
-            },
-            facets_stats: {
-              price: {
-                avg: 40,
-                max: 50,
-                min: 30,
-                sum: 80,
-              },
-            },
-            hits: [],
-          },
-        ],
-      })
-      .mockResolvedValueOnce({ results: [{ hits: [document] }] })
-      .mockResolvedValueOnce({
-        results: [
-          {
-            facets: {
-              availability: { "in-stock": 1 },
-              priceCurrency: { USD: 2 },
-            },
-            facets_stats: {
-              price: {
-                avg: 70,
-                max: 75,
-                min: 65,
-                sum: 140,
-              },
-            },
-            hits: [],
-          },
-        ],
-      });
+      .mockResolvedValueOnce({ results: [{ hits: [standardDocument] }] });
     const provider = createProvider(search);
     const batch = [
       {
@@ -126,30 +97,36 @@ describe("selected company search pricing", () => {
         }),
       ],
     });
-    expect(first.results[0]).toMatchObject({
-      hits: [
-        {
-          productCard: {
-            availableForSale: true,
-            startingPrice: { centAmount: 3000, currencyCode: "USD" },
+    expect([first.results[0], second.results[0]]).toMatchObject([
+      {
+        hits: [
+          {
+            productCard: {
+              availableForSale: false,
+              startingPrice: { centAmount: 5000, currencyCode: "USD" },
+            },
           },
-        },
-      ],
-    });
-    expect(second.results[0]).toMatchObject({
-      hits: [{ productCard: { startingPrice: { centAmount: 6500 } } }],
-    });
+        ],
+      },
+      {
+        hits: [
+          {
+            productCard: {
+              startingPrice: { centAmount: 7500, currencyCode: "USD" },
+            },
+          },
+        ],
+      },
+    ]);
     expect(JSON.stringify([first, second])).not.toMatch(
       /companyPricing|companyLocationIds/u
     );
+    expect(search).toHaveBeenCalledTimes(2);
     expect(search).toHaveBeenNthCalledWith(2, {
       requests: [
         expect.objectContaining({
-          distinct: false,
-          facetFilters: ["productCard.id:gid://shopify/Product/123"],
-          filters: 'priceAudienceIds:"group:gold"',
-          indexName: "demo--products--local--en-US",
-          query: "",
+          filters: 'priceAudienceIds:"group:standard"',
+          indexName: "demo--products--local--en-US--USD--price-asc",
         }),
       ],
     });
@@ -174,37 +151,6 @@ describe("selected company search pricing", () => {
     });
   });
 
-  it("rejects mixed currencies in sibling variants instead of converting a foreign amount into Store currency", async () => {
-    const search = vi
-      .fn<AlgoliaSearchProviderOptions["client"]["search"]>()
-      .mockResolvedValueOnce({ results: [{ hits: [document] }] })
-      .mockResolvedValueOnce({
-        results: [
-          {
-            hits: [],
-            facets: {
-              availability: { "in-stock": 2 },
-              priceCurrency: { USD: 1, EUR: 1 },
-            },
-            facets_stats: {
-              price: {
-                min: 10,
-                max: 50,
-                sum: 60,
-                avg: 30,
-              },
-            },
-          },
-        ],
-      });
-    await expect(
-      createProvider(search).search(
-        [{ indexName: "products", params: { query: "" } }],
-        audience(1)
-      )
-    ).rejects.toThrow("inconsistent currencies");
-  });
-
   it.each([
     { priceAudienceIds: ["other"] },
     {
@@ -226,7 +172,9 @@ describe("selected company search pricing", () => {
   );
 
   it("rejects hits priced in a different currency", async () => {
-    if (!document) throw new Error("Missing pricing-group fixture");
+    if (!document) {
+      throw new Error("Missing pricing-group fixture");
+    }
     const search = vi
       .fn<AlgoliaSearchProviderOptions["client"]["search"]>()
       .mockResolvedValue({

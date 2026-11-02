@@ -24,7 +24,7 @@ const nativeIdentity = (value: unknown): string => {
   if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) {
     return String(value);
   }
-  throw new Error("Shopify search requires an exact native product/variant ID");
+  throw new Error("Shopify search requires an exact native ID");
 };
 
 const requiredText = (value: unknown, name: string): string => {
@@ -66,14 +66,16 @@ export const projectShopifyRecord = (
   context: ShopifySearchContext
 ) => {
   const objectID = nativeIdentity(record.objectID);
-  const productId = nativeIdentity(
-    record.id ?? (Array.isArray(record.variants) ? record.objectID : undefined)
-  );
   if (
-    productId.startsWith("gid://") &&
-    !productId.startsWith("gid://shopify/Product/")
+    objectID.startsWith("gid://") &&
+    !objectID.startsWith("gid://shopify/Product/")
   ) {
     throw new Error("Expected a Shopify Product ID");
+  }
+  if (!Array.isArray(record.variants) || record.variants.length === 0) {
+    throw new Error(
+      "Shopify search requires Product records with nested variants"
+    );
   }
   let prices: Record<string, unknown> = record;
   if (context.currency !== context.shopCurrency) {
@@ -91,12 +93,10 @@ export const projectShopifyRecord = (
     // Values are checked below at this external JSON boundary.
     prices = Object.fromEntries(Object.entries(marketPrice));
   }
-  // The native variant and product-level Market schemas name this field differently.
-  const minimumPrice = requiredPrice(
-    prices.variants_min_price ?? prices.variant_min_price,
+  const price = requiredPrice(
+    prices.variants_min_price,
     "product minimum price"
   );
-  const price = requiredPrice(prices.price ?? minimumPrice, "price");
   if (typeof record.inventory_available !== "boolean") {
     throw new TypeError("Shopify search requires native inventory_available");
   }
@@ -106,7 +106,7 @@ export const projectShopifyRecord = (
       currency: context.currency,
       style: "currency",
     }).resolvedOptions().maximumFractionDigits ?? 2;
-  const centAmount = Math.round(minimumPrice * 10 ** precision);
+  const centAmount = Math.round(price * 10 ** precision);
   if (!Number.isSafeInteger(centAmount)) {
     throw new TypeError(
       "Shopify search price exceeds the supported money range"
@@ -124,7 +124,6 @@ export const projectShopifyRecord = (
       : [],
     objectID,
     price,
-    priceCurrency: context.currency,
     priceAudienceIds: ["public"],
     productCard: {
       availableForSale: record.inventory_available,
@@ -133,9 +132,9 @@ export const projectShopifyRecord = (
           ? record.body_html_safe
           : undefined,
       featuredImage: imageUrl === undefined ? undefined : { url: imageUrl },
-      id: productId.startsWith("gid://")
-        ? productId
-        : `gid://shopify/Product/${productId}`,
+      id: objectID.startsWith("gid://")
+        ? objectID
+        : `gid://shopify/Product/${objectID}`,
       slug: requiredText(record.handle, "handle"),
       startingPrice: { centAmount, currencyCode: context.currency },
       title: requiredText(record.title, "title"),

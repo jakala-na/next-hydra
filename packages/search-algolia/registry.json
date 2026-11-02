@@ -519,12 +519,6 @@
               "export": "shopifyProductStrategiesFromEnvironment"
             },
             {
-              "target": "packages/search-algolia/composition.ts",
-              "slot": "productProvider",
-              "module": "./connector/shopify/product-provider",
-              "export": "withShopifyProductCards"
-            },
-            {
               "target": "apps/cli/src/commerce-search.ts",
               "slot": "integration",
               "module": "@repo/search-provider/cli/shopify",
@@ -539,7 +533,7 @@
           ]
         }
       },
-      "docs": "Install and connect the Algolia Shopify app, publish products to Online Store and Headless, and enable Markets indexing for the requested selling contexts. Provide Shopify Admin credentials to resolve the shop currency; optionally pin ALGOLIA_SHOPIFY_SOURCE_ID. Run search provision to create owned Store/locale product indices, transformations, replicas and subscriptions using that installed source. Search maps every Product Model attribute from commerce metafields. B2C uses public market prices; B2B creates pricing-group records from explicit Company Purchasing Policy bindings, with ordinary shared price-sort replicas. Enable and re-sync B2B indexing in the Algolia Shopify app first; provisioning requires company/Market read access. B2B uses daily full replacement, with immediate refresh on re-provisioning. See packages/search-algolia/connector/shopify/README.md. For B2B search, the storefront runtime Admin app also requires read_markets. The provider checks configured pricing Markets and their native company-location conditions lazily for the selected buyer, retaining only that membership match; CompanyLocation.catalogs excludes Market Catalogs.",
+      "docs": "Install and connect the Algolia Shopify app, publish products to Online Store and Headless, select Product indexing mode, and enable Markets indexing for the requested selling contexts. Each Product has one public record and one per applicable pricing group; search uses the indexed Product minimum price and availability directly. Attribute filters describe the Product family and may match different nested Variants. Provide Shopify Admin credentials to resolve the shop currency; optionally pin ALGOLIA_SHOPIFY_SOURCE_ID. Run search provision to create owned Store/locale product indices, transformations, replicas and subscriptions using that installed source. Search maps every Product Model attribute from commerce metafields. B2C uses public market prices; B2B creates pricing-group records from explicit Company Purchasing Policy bindings, with ordinary shared price-sort replicas. Enable and re-sync B2B indexing in the Algolia Shopify app first; provisioning requires company/Market read access. B2B uses daily full replacement, with immediate refresh on re-provisioning. See packages/search-algolia/connector/shopify/README.md. For B2B search, the storefront runtime Admin app also requires read_markets. The provider checks configured pricing Markets and their native company-location conditions lazily for the selected buyer, retaining only that membership match; CompanyLocation.catalogs excludes Market Catalogs.",
       "files": [
         {
           "path": ".env.shopify.example",

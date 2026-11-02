@@ -10,10 +10,6 @@ const model = decodeProductModel({
   defaultLocale: "en-US",
   productTypes: [
     {
-      key: "test-product",
-      labels: { "en-US": "Test" },
-      description: "",
-      variantOptions: [],
       attributes: [
         {
           key: "capacity",
@@ -60,13 +56,16 @@ const model = decodeProductModel({
           labels: { "en-US": "Related" },
         },
       ],
+      description: "",
+      key: "test-product",
+      labels: { "en-US": "Test" },
+      variantOptions: [],
     },
   ],
   schemaVersion: 1,
 });
 const native = {
   handle: "product",
-  id: 1,
   inventory_available: true,
   meta: {
     commerce: {
@@ -79,9 +78,9 @@ const native = {
       related: '["gid://shopify/Product/55"]',
     },
   },
-  objectID: "2",
-  price: 10,
+  objectID: "1",
   title: "Product",
+  variants: [{ variantID: "2", price: 10, inventory_available: true }],
   variants_min_price: 10,
 };
 const context = {
@@ -114,7 +113,7 @@ describe("Shopify model-driven search attributes", () => {
   it("omits company pricing from consumer projections even when the managed source contains it", () => {
     expect(
       projectShopifyRecord(
-        { ...native, clids: [1], _bp: { c_1: { p: 5, cu: "USD" } } },
+        { ...native, _bp: { c_1: { cu: "USD", p: 5 } }, clids: [1] },
         context
       )
     ).not.toHaveProperty("companyPricing");

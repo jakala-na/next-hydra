@@ -98,10 +98,9 @@ for (const auth of ["clerk", "workos"]) {
               }
             }
             expect({
-              availability:
-                /withShopifyProductCards\(\s*createAlgoliaSearchProviderFromEnvironment/u.test(
-                  rendered.get("packages/search-algolia/composition.ts") ?? ""
-                ),
+              attributes: rendered
+                .get("packages/search/product-discovery.ts")
+                ?.includes("...productAttributeFacets()"),
               commerceCommand:
                 /createShopifyCommerceSearch\(\s*(?:withCompanySearchIndexing\(\s*)?commerceSearchIndexingSource/u.test(
                   rendered.get("apps/cli/src/commerce-search.ts") ?? ""
@@ -114,9 +113,6 @@ for (const auth of ["clerk", "workos"]) {
               contentCommand: rendered
                 .get("apps/cli/src/search-command.ts")
                 ?.includes("content:"),
-              attributes: rendered
-                .get("packages/search/product-discovery.ts")
-                ?.includes("...productAttributeFacets()"),
               desktopSearch: rendered
                 .get("apps/web/app/[locale]/layout.tsx")
                 ?.includes("<ProductSearch />"),
@@ -130,11 +126,10 @@ for (const auth of ["clerk", "workos"]) {
                 .get("packages/search-algolia/composition.ts")
                 ?.includes("shopifyProductStrategiesFromEnvironment"),
             }).toEqual({
-              availability: true,
+              attributes: true,
               commerceCommand: true,
               companyPricing: true,
               contentCommand: true,
-              attributes: true,
               desktopSearch: true,
               mobileSearch: true,
               productCommand: true,
@@ -190,7 +185,6 @@ for (const company of [false, true]) {
         expect(composition).toContain(
           "shopifyProductStrategiesFromEnvironment"
         );
-        expect(composition).toContain("withShopifyProductCards(");
         expect(
           yield* fs.exists(
             `${destination}/packages/search-algolia/connector/commercetools/generated-product.ts`

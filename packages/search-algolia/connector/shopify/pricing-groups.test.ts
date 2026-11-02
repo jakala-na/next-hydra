@@ -7,23 +7,24 @@ import { shopifyTransformationSource } from "./transformation-source";
 
 const ids = Array.from({ length: 600 }, (_, i) => i + 1);
 const native = {
-  objectID: "42",
-  id: "99",
-  handle: "excavator",
-  title: "Excavator",
-  inventory_available: true,
-  price: 100,
-  variants_min_price: 90,
-  clids: [...ids, 999],
-  _bp: Object.fromEntries([
-    ...ids.map((id) => [`c_${id}`, { p: 70, cu: "USD" }]),
+  _bp: Object.fromEntries<{ cu: string; p: number }>([
+    ...ids.map((id) => [`c_${id}`, { cu: "USD", p: 70 }] as const),
     ["c_999", { p: 85, cu: "USD" }],
   ]),
+  clids: [...ids, 999],
+  handle: "excavator",
+  inventory_available: true,
+  objectID: "99",
+  title: "Excavator",
+  variants: [
+    { variantID: "42", price: 90, inventory_available: true },
+    { variantID: "43", price: 100, inventory_available: false },
+  ],
+  variants_min_price: 90,
 };
 const context = {
   currency: "USD",
   locale: "en-US",
-  shopCurrency: "USD",
   priceGroups: [
     {
       key: "gold",
@@ -36,10 +37,11 @@ const context = {
       companyLocationIds: ["gid://shopify/CompanyLocation/999"],
     },
   ],
+  shopCurrency: "USD",
 };
 
 describe("pricing-group transformer fanout", () => {
-  it("indexes three variant records for two groups serving hundreds of companies, including the uploaded transformation", async () => {
+  it("indexes three product records for two groups serving hundreds of companies, including the uploaded transformation", async () => {
     const code = await shopifyTransformationSource(context);
     const result: unknown = await vm.runInNewContext(
       `${code}; transform(record)`,
@@ -48,8 +50,8 @@ describe("pricing-group transformer fanout", () => {
     expect(result).toEqual(projectShopifyRecords(native, context));
     expect(result).toMatchObject([
       {
-        objectID: "42",
-        price: 100,
+        objectID: "99",
+        price: 90,
         priceAudienceIds: ["public"],
         productCard: {
           id: "gid://shopify/Product/99",
@@ -57,7 +59,7 @@ describe("pricing-group transformer fanout", () => {
         },
       },
       {
-        objectID: "42::group:gold",
+        objectID: "99::group:gold",
         price: 70,
         priceAudienceIds: ["group:gold"],
         productCard: {
@@ -66,7 +68,7 @@ describe("pricing-group transformer fanout", () => {
         },
       },
       {
-        objectID: "42::group:standard",
+        objectID: "99::group:standard",
         price: 85,
         priceAudienceIds: ["group:standard"],
         productCard: {
@@ -80,19 +82,20 @@ describe("pricing-group transformer fanout", () => {
     );
   });
 
-  it("keeps object IDs stable when groups or members reorder and replaces values at the same IDs", () => {
+  it("keeps product and audience IDs stable when prices change", () => {
     const before = projectShopifyRecords(native, context);
     const after = projectShopifyRecords(
-      { ...native, _bp: { ...native._bp, c_999: { p: 80, cu: "USD" } } },
-      { ...context, priceGroups: [...context.priceGroups].reverse() }
+      { ...native, _bp: { ...native._bp, c_999: { cu: "USD", p: 80 } } },
+      context
     );
-    if (!Array.isArray(before) || !Array.isArray(after))
-      throw new Error("Expected groups");
-    expect(after.map((record) => record.objectID).sort()).toEqual(
-      before.map((record) => record.objectID).sort()
+    if (!Array.isArray(before) || !Array.isArray(after)) {
+      throw new TypeError("Expected groups");
+    }
+    expect(new Set(after.map((record) => record.objectID))).toEqual(
+      new Set(before.map((record) => record.objectID))
     );
     expect(
-      after.find((record) => record.objectID === "42::group:standard")?.price
+      after.find((record) => record.objectID === "99::group:standard")?.price
     ).toBe(80);
   });
 
@@ -101,8 +104,10 @@ describe("pricing-group transformer fanout", () => {
       { ...native, _bp: undefined },
       context
     );
-    if (!Array.isArray(result)) throw new Error("Expected groups");
-    expect(result.map((record) => record.price)).toEqual([100, 100, 100]);
+    if (!Array.isArray(result)) {
+      throw new TypeError("Expected groups");
+    }
+    expect(result.map((record) => record.price)).toEqual([90, 90, 90]);
     expect(
       projectShopifyRecords({ ...native, clids: [] }, context)
     ).toHaveLength(1);
@@ -114,13 +119,13 @@ describe("pricing-group transformer fanout", () => {
   it("rejects divergent per-company overrides within a group and foreign currencies rather than picking a company price", () => {
     expect(() =>
       projectShopifyRecords(
-        { ...native, _bp: { ...native._bp, c_1: { p: 71, cu: "USD" } } },
+        { ...native, _bp: { ...native._bp, c_1: { cu: "USD", p: 71 } } },
         context
       )
     ).toThrow("Inconsistent prices");
     expect(() =>
       projectShopifyRecords(
-        { ...native, _bp: { ...native._bp, c_1: { p: 70, cu: "EUR" } } },
+        { ...native, _bp: { ...native._bp, c_1: { cu: "EUR", p: 70 } } },
         context
       )
     ).toThrow("Currency mismatch");

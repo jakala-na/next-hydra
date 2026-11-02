@@ -9,11 +9,11 @@ import type { ShopifySearchClient } from "../../cli/shopify";
 import { createAlgoliaIndexGraph } from "../../index-graph";
 
 const api = {
-  listAuthentications: vi.fn<ShopifySearchClient["listAuthentications"]>(),
   createDestination: vi.fn<ShopifySearchClient["createDestination"]>(),
   createTask: vi.fn<ShopifySearchClient["createTask"]>(),
   createTransformation: vi.fn<ShopifySearchClient["createTransformation"]>(),
   getRun: vi.fn<ShopifySearchClient["getRun"]>(),
+  listAuthentications: vi.fn<ShopifySearchClient["listAuthentications"]>(),
   listDestinations: vi.fn<ShopifySearchClient["listDestinations"]>(),
   listEvents: vi.fn<ShopifySearchClient["listEvents"]>(),
   listSources: vi.fn<ShopifySearchClient["listSources"]>(),
@@ -39,13 +39,13 @@ const timestamps = {
   createdAt: "2026-10-01T00:00:00Z",
   updatedAt: "2026-10-01T00:00:00Z",
 };
-const pagination = { nbPages: 1, nbItems: 1, page: 1, itemsPerPage: 100 };
+const pagination = { itemsPerPage: 100, nbItems: 1, nbPages: 1, page: 1 };
 const run = {
-  runID: "initial-run",
   appID: "application",
+  createdAt: timestamps.createdAt,
+  runID: "initial-run",
   taskID: "owned-task",
   type: "reindex" as const,
-  createdAt: timestamps.createdAt,
 };
 const nativeTask = {
   ...timestamps,
@@ -53,7 +53,7 @@ const nativeTask = {
   enabled: true,
   input: {
     market: { countries: ["US"], currencies: ["USD"], locales: ["en"] },
-    metafields: [{ namespace: "commerce", key: "capacity", value: "number" }],
+    metafields: [{ key: "capacity", namespace: "commerce", value: "number" }],
   },
   sourceID: "shop-source",
   subscriptionAction: "save" as const,
@@ -89,9 +89,6 @@ const prepare = (
     {
       create: () =>
         Effect.succeed({
-          priceGroups,
-          domain: "demo.myshopify.com",
-          shopCurrency: "USD",
           contexts: [
             {
               ...storefronts[0],
@@ -102,6 +99,9 @@ const prepare = (
               language: "EN",
             },
           ],
+          domain: "demo.myshopify.com",
+          priceGroups,
+          shopCurrency: "USD",
         }),
       storefronts,
     },
@@ -117,10 +117,10 @@ describe("managed Shopify source provisioning", () => {
       sources: [
         {
           ...timestamps,
+          input: { shopURL: "https://demo.myshopify.com" },
           name: "Shopify",
           sourceID: "shop-source",
           type: "shopify",
-          input: { shopURL: "https://demo.myshopify.com" },
         },
       ],
     });
@@ -129,10 +129,10 @@ describe("managed Shopify source provisioning", () => {
       destinations: [
         {
           ...timestamps,
-          type: "search",
           destinationID: "app-destination",
-          input: { indexName: "shopify_products", recordType: "variant" },
+          input: { indexName: "shopify_products", recordType: "product" },
           name: "Shopify app Products",
+          type: "search",
         },
       ],
       pagination,
@@ -142,21 +142,21 @@ describe("managed Shopify source provisioning", () => {
       transformations: [],
     });
     api.createDestination.mockResolvedValue({
+      createdAt: timestamps.createdAt,
       destinationID: "owned-destination",
       name: "owned",
-      createdAt: timestamps.createdAt,
     });
     api.createTransformation.mockResolvedValue({
-      transformationID: "owned-transform",
       createdAt: timestamps.createdAt,
+      transformationID: "owned-transform",
     });
     api.createTask.mockResolvedValue({
-      taskID: "owned-task",
       createdAt: timestamps.createdAt,
+      taskID: "owned-task",
     });
     api.runTask.mockResolvedValue({
-      runID: "initial-run",
       createdAt: timestamps.createdAt,
+      runID: "initial-run",
     });
     api.getRun.mockResolvedValue({
       ...run,
@@ -180,52 +180,52 @@ describe("managed Shopify source provisioning", () => {
       prepared.provision(graph).pipe(Effect.provide(administration))
     );
     expect({
-      connectors: receipt.connectors,
-      runs: api.runTask.mock.calls,
-      destinationUpdates: api.updateDestination.mock.calls.length,
-      taskReplacements: api.replaceTask.mock.calls.length,
       configuredIndices: configureIndex.mock.calls.length,
+      connectors: receipt.connectors,
+      destinationUpdates: api.updateDestination.mock.calls.length,
+      runs: api.runTask.mock.calls,
+      taskReplacements: api.replaceTask.mock.calls.length,
     }).toEqual({
-      connectors: 1,
-      runs: [[{ taskID: "owned-task" }]],
-      destinationUpdates: 0,
-      taskReplacements: 0,
       configuredIndices: 3,
+      connectors: 1,
+      destinationUpdates: 0,
+      runs: [[{ taskID: "owned-task" }]],
+      taskReplacements: 0,
     });
-    expect(api.createDestination).toHaveBeenCalledWith(
-      expect.objectContaining({
-        authenticationID: "write-auth",
-        input: {
-          indexName: "demo--products--public--en-US",
-          recordType: "variant",
+    expect(api.createDestination.mock.calls).toMatchObject([
+      [
+        {
+          authenticationID: "write-auth",
+          input: {
+            indexName: "demo--products--public--en-US",
+            recordType: "product",
+          },
         },
-      })
-    );
-    expect(api.createTask).toHaveBeenCalledWith(
-      expect.objectContaining({
-        destinationID: "owned-destination",
-        input: expect.objectContaining({
-          market: nativeTask.input.market,
-          metafields: expect.arrayContaining(nativeTask.input.metafields),
-        }),
-        sourceID: "shop-source",
-        subscriptionAction: "save",
-      })
-    );
-
-    expect(configureIndex).toHaveBeenCalledWith(
-      expect.objectContaining({
-        settings: expect.objectContaining({
-          attributesForFaceting: expect.arrayContaining(["productCard.id"]),
-        }),
-      })
-    );
-    expect(api.createTransformation).toHaveBeenCalledWith(
-      expect.objectContaining({
-        input: expect.objectContaining({
-          code: expect.stringContaining("projectShopifyRecord"),
-        }),
-      })
+      ],
+    ]);
+    expect(api.createTask.mock.calls).toMatchObject([
+      [
+        {
+          destinationID: "owned-destination",
+          input: { market: nativeTask.input.market },
+          sourceID: "shop-source",
+          subscriptionAction: "save",
+        },
+      ],
+    ]);
+    expect(
+      configureIndex.mock.calls.map(
+        ([configuration]) => configuration.settings.distinct
+      )
+    ).toEqual([false, false, false]);
+    expect(
+      configureIndex.mock.calls[0]?.[0].settings.attributesForFaceting
+    ).toEqual(
+      expect.arrayContaining([
+        "price",
+        "filterOnly(priceAudienceIds)",
+        "searchable(attributeFacets.color)",
+      ])
     );
   });
 
@@ -247,42 +247,10 @@ describe("managed Shopify source provisioning", () => {
         .pipe(Effect.provide(administration), Effect.flip)
     );
     expect(String(error.cause)).toContain(
-      "Enable exactly one variant-level Products task"
+      "Enable exactly one product-level Products task"
     );
     expect(configureIndex).not.toHaveBeenCalled();
     expect(api.createDestination).not.toHaveBeenCalled();
-  });
-
-  it("rejects product-level indexing before writing resources so attribute combinations cannot match different variants", async () => {
-    api.listDestinations.mockResolvedValue({
-      destinations: [
-        {
-          ...timestamps,
-          destinationID: "app-destination",
-          name: "Shopify app Products",
-          type: "search",
-          input: { indexName: "shopify_products", recordType: "product" },
-        },
-      ],
-      pagination,
-    });
-    const prepared = await Effect.runPromise(prepare());
-    const graph = await Effect.runPromise(
-      createAlgoliaIndexGraph(
-        "demo",
-        ["en-US"],
-        createCanonicalContentSearchProjection("content"),
-        storefronts,
-        "store-locale"
-      )
-    );
-    const error = await Effect.runPromise(
-      prepared
-        .provision(graph)
-        .pipe(Effect.provide(administration), Effect.flip)
-    );
-    expect(String(error.cause)).toContain("variant-level Products task");
-    expect(configureIndex).not.toHaveBeenCalled();
   });
 
   it("reports an unsuccessful initial import instead of claiming provisioning completed", async () => {
@@ -293,11 +261,6 @@ describe("managed Shopify source provisioning", () => {
       status: "finished",
     });
     api.listEvents.mockResolvedValue({
-      pagination,
-      window: {
-        startDate: timestamps.createdAt,
-        endDate: timestamps.updatedAt,
-      },
       events: [
         {
           eventID: "event",
@@ -308,6 +271,11 @@ describe("managed Shopify source provisioning", () => {
           type: "transform",
         },
       ],
+      pagination,
+      window: {
+        endDate: timestamps.updatedAt,
+        startDate: timestamps.createdAt,
+      },
     });
     const prepared = await Effect.runPromise(prepare());
     const graph = await Effect.runPromise(
@@ -331,21 +299,21 @@ describe("managed Shopify source provisioning", () => {
     const prepared = await Effect.runPromise(
       prepare([
         {
-          key: "gold",
-          currency: "USD",
-          locale: "en-US",
-          storeKey: "public",
           companyLocationIds: Array.from(
             { length: 600 },
             (_, i) => `gid://shopify/CompanyLocation/${i + 1}`
           ),
-        },
-        {
-          key: "standard",
           currency: "USD",
+          key: "gold",
           locale: "en-US",
           storeKey: "public",
+        },
+        {
           companyLocationIds: ["gid://shopify/CompanyLocation/999"],
+          currency: "USD",
+          key: "standard",
+          locale: "en-US",
+          storeKey: "public",
         },
       ])
     );
@@ -367,30 +335,20 @@ describe("managed Shopify source provisioning", () => {
       action: "replace",
       cron: "0 2 * * *",
     });
-    expect(api.createTask.mock.calls[0]?.[0]).not.toHaveProperty(
-      "subscriptionAction"
+    const ascending = configureIndex.mock.calls.find(
+      ([configuration]) =>
+        configuration.indexName ===
+        "demo--products--public--en-US--USD--price-asc"
     );
-    expect(configureIndex).toHaveBeenCalledWith(
-      expect.objectContaining({
-        indexName: "demo--products--public--en-US--USD--price-asc",
-        settings: expect.objectContaining({
-          attributesForFaceting: expect.arrayContaining([
-            "price",
-            "searchable(attributeFacets.color)",
-          ]),
-          ranking: expect.arrayContaining(["asc(price)"]),
-        }),
-      })
-    );
-    expect(api.createTask).toHaveBeenCalledWith(
-      expect.objectContaining({
-        input: expect.objectContaining({
-          metafields: expect.arrayContaining([
-            { key: "productType", namespace: "commerce", value: "string" },
-            { key: "relatedProducts", namespace: "commerce", value: "json" },
-          ]),
-        }),
-      })
+    expect(ascending?.[0].settings.ranking).toContain("asc(price)");
+    const input = api.createTask.mock.calls[0]?.[0].input;
+    const metafields =
+      input && "metafields" in input ? input.metafields : undefined;
+    expect(metafields).toEqual(
+      expect.arrayContaining([
+        { key: "productType", namespace: "commerce", value: "string" },
+        { key: "relatedProducts", namespace: "commerce", value: "json" },
+      ])
     );
   });
 });

@@ -237,7 +237,7 @@ export const createShopifyCommerceSearch = <E>(
                     !task.enabled ||
                     !destination ||
                     destination.name.startsWith("Commerce search / ") ||
-                    destination.input.recordType !== "variant"
+                    destination.input.recordType !== "product"
                   ) {
                     return [];
                   }
@@ -300,7 +300,7 @@ export const createShopifyCommerceSearch = <E>(
                   return yield* operationError(
                     "Shopify market binding",
                     new Error(
-                      `Enable exactly one variant-level Products task for ${context.country}/${context.locale}/${context.currency} in the Algolia Shopify app's Markets indexing. Publish products to Online Store as well as Headless.`
+                      `Enable exactly one product-level Products task for ${context.country}/${context.locale}/${context.currency} in the Algolia Shopify app's Markets indexing. Select Product indexing mode and publish products to Online Store as well as Headless.`
                     )
                   );
                 }
@@ -356,13 +356,10 @@ export const createShopifyCommerceSearch = <E>(
               `  Indexing Shopify products into ${primary.indexName}...`
             );
             const fields = {
-              attributeForDistinct: "productCard.id",
               attributesForFaceting: [
                 "searchable(category)",
                 "availability",
                 "price",
-                "priceCurrency",
-                "productCard.id",
                 "filterOnly(priceAudienceIds)",
                 ...productAttributeFacets().map(({ attribute, control }) =>
                   control === "refinement-list"
@@ -371,7 +368,7 @@ export const createShopifyCommerceSearch = <E>(
                 ),
               ],
               attributesToRetrieve: ["objectID", "productCard", "categories"],
-              distinct: 1,
+              distinct: false,
               searchableAttributes: [
                 "productCard.title",
                 "unordered(productCard.description)",
@@ -478,7 +475,7 @@ export const createShopifyCommerceSearch = <E>(
               enabled: true,
               failureThreshold: 0,
               input: binding.input,
-              // Fanout deletions cannot be keyed by the original variant ID. A full replacement
+              // Fanout deletions cannot be keyed by the original product ID. A full replacement
               // reconciles removed products and obsolete group copies. B2C remains one-to-one.
               ...(native.priceGroups === undefined
                 ? { subscriptionAction: binding.subscriptionAction }
