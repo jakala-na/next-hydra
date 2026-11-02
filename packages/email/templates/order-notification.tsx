@@ -13,6 +13,8 @@ export interface OrderNotificationProps {
   readonly title: string;
   readonly introduction: string;
   readonly orderNumber: string;
+  readonly orderUrl?: string;
+  readonly orderLinkLabel?: string;
   readonly totalLabel: string;
   readonly total: string;
   readonly lines: readonly {
@@ -52,6 +54,11 @@ export const OrderNotificationTemplate = (props: OrderNotificationProps) => (
           {props.title} {props.orderNumber}
         </Heading>
         <Text>{props.introduction}</Text>
+        {props.orderUrl ? (
+          <Text>
+            <a href={props.orderUrl}>{props.orderLinkLabel ?? "View order"}</a>
+          </Text>
+        ) : null}
         <Section>
           {props.lines.map((line) => (
             <Text key={line.id}>

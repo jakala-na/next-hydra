@@ -9,12 +9,15 @@ import {
   B2CPurchasingPrincipal,
   CustomerCommercePrincipal,
 } from "@repo/commerce-core/domain/commerce-request-context";
+import { EmailOrderAccess } from "@repo/commerce-core/domain/order-access";
 import {
   FindOrderDetailInput,
   ListOrdersInput,
 } from "@repo/commerce-core/domain/order-history";
+import { OrderId } from "@repo/commerce-core/domain/order-identity";
 import { OrderQueries } from "@repo/commerce-core/services/order-queries";
-import { Effect, Option, Schema } from "effect";
+import { StoreKey } from "@repo/commerce-core/store";
+import { Effect, Option, Redacted, Schema } from "effect";
 
 import type { ShopifyCompanyAdmin } from "../company/admin";
 import { orderQueriesLayerWith } from "./queries";
@@ -80,6 +83,89 @@ const fixture = (
   });
 
 describe("Shopify order history", () => {
+  const emailAccess = new EmailOrderAccess({
+    orderId: OrderId.make("order-1"),
+    recipient: Redacted.make("buyer@example.test", { label: "email" }),
+    storeKey: StoreKey.make("origin"),
+  });
+  const emailInput = Schema.decodeUnknownSync(FindOrderDetailInput)({
+    id: "order-1",
+    locale: "en-US",
+    stores: { _tag: "AllStores" },
+  });
+  const emailDetail = () => ({
+    ...order(),
+    billingAddress: null,
+    currentShippingPriceSet: bag,
+    currentSubtotalPriceSet: bag,
+    currentTotalDiscountsSet: bag,
+    currentTotalTaxSet: bag,
+    email: "buyer@example.test",
+    fulfillments: [],
+    lineItems: { nodes: [], pageInfo },
+    originalTotalPriceSet: bag,
+    poNumber: null,
+    shippingAddress: null,
+    totalOutstandingSet: bag,
+    totalReceivedSet: bag,
+    totalRefundedSet: bag,
+    updatedAt: "2026-10-21T10:00:00Z",
+  });
+  it.effect(
+    "reads personal guest Orders by recorded email even when Shopify created a Customer",
+    () =>
+      Effect.gen(function* () {
+        const result = yield* (yield* OrderQueries).findById(
+          emailAccess,
+          emailInput
+        );
+        expect(Option.getOrThrow(result).id).toBe("order-1");
+      }).pipe(
+        Effect.provide(
+          fixture((query) => {
+            expect(query).toContain("email");
+            return {
+              order: query.includes("OrderHistoryOwnership")
+                ? order({ email: "buyer@example.test" })
+                : emailDetail(),
+            };
+          })
+        )
+      )
+  );
+
+  for (const changed of [
+    { email: "changed@example.test" },
+    {
+      purchasingEntity: {
+        __typename: "PurchasingCompany",
+        location: { id: "location-1" },
+      },
+    },
+    { storeAttribution: { type: "single_line_text_field", value: "other" } },
+    { id: "other-order" },
+  ]) {
+    it.effect(
+      `rejects a changed guest Order at both authorization reads: ${Object.keys(changed).join(",")}`,
+      () =>
+        Effect.gen(function* () {
+          const result = yield* (yield* OrderQueries).findById(
+            emailAccess,
+            emailInput
+          );
+          expect(Option.isNone(result)).toBeTruthy();
+        }).pipe(
+          Effect.provide(
+            fixture((query) => ({
+              order: query.includes("OrderHistoryOwnership")
+                ? order({ email: "buyer@example.test" })
+                : { ...emailDetail(), ...changed },
+            }))
+          )
+        )
+    );
+  }
+
   it.effect(
     "isolates personal orders from company purchases and other customers",
     () =>
@@ -330,7 +416,6 @@ describe("Shopify order history", () => {
             if (query.includes("OrderHistoryFulfillment")) {
               return {
                 fulfillment: {
-                  order: { id: "order-1", updatedAt: "2026-10-21T10:00:00Z" },
                   fulfillmentLineItems: {
                     nodes: [
                       {
@@ -345,13 +430,14 @@ describe("Shopify order history", () => {
                         ? { hasNextPage: true, endCursor: "fulfillment-page-2" }
                         : pageInfo,
                   },
+                  order: { id: "order-1", updatedAt: "2026-10-21T10:00:00Z" },
                 },
               };
             }
             const line = (id: string) => ({
-              id,
               currentQuantity: 2,
               discountedTotalSet: bag,
+              id,
               image: null,
               originalUnitPriceSet: bag,
               product: null,
@@ -364,22 +450,11 @@ describe("Shopify order history", () => {
             return {
               order: {
                 ...order(),
-                updatedAt: "2026-10-21T10:00:00Z",
                 billingAddress: null,
-                shippingAddress: null,
-                poNumber: null,
                 currentShippingPriceSet: bag,
                 currentSubtotalPriceSet: bag,
                 currentTotalDiscountsSet: bag,
                 currentTotalTaxSet: bag,
-                originalTotalPriceSet: bag,
-                totalOutstandingSet: bag,
-                totalReceivedSet: bag,
-                totalRefundedSet: bag,
-                lineItems: {
-                  nodes: [line("line-1"), line("line-2")],
-                  pageInfo,
-                },
                 fulfillments: [
                   {
                     id: "fulfillment-1",
@@ -388,6 +463,17 @@ describe("Shopify order history", () => {
                     trackingInfo: [],
                   },
                 ],
+                lineItems: {
+                  nodes: [line("line-1"), line("line-2")],
+                  pageInfo,
+                },
+                originalTotalPriceSet: bag,
+                poNumber: null,
+                shippingAddress: null,
+                totalOutstandingSet: bag,
+                totalReceivedSet: bag,
+                totalRefundedSet: bag,
+                updatedAt: "2026-10-21T10:00:00Z",
               },
             };
           })

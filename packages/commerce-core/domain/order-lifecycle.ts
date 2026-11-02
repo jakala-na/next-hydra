@@ -7,11 +7,15 @@ import { OrderId, OrderNumber } from "./order-identity";
 
 /** Recorded purchase data for background notifications, without a shopper session. */
 export const OrderNotice = Schema.Struct({
+  detailUrl: Schema.optional(
+    Schema.Redacted(Schema.NonEmptyString, { label: "orderAccessUrl" })
+  ),
   fulfillments: Schema.Array(OrderFulfillment),
   id: OrderId,
   lineItems: Schema.Array(OrderLineItem),
   locale: CommerceLocale,
   number: Schema.optional(OrderNumber),
+  purchasingMode: Schema.Literals(["b2c", "b2b"]),
   recipient: Schema.optional(CustomerDetails.fields.email),
   storeKey: Schema.optional(StoreKey),
   total: OrderMoney,

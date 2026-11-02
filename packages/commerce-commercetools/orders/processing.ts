@@ -96,6 +96,7 @@ export const processingSnapshot = (order: Order) => {
       ],
       locale,
       number: order.orderNumber,
+      purchasingMode: order.businessUnit === undefined ? "b2c" : "b2b",
       recipient:
         order.customerEmail === undefined
           ? undefined

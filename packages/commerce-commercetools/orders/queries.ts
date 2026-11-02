@@ -20,7 +20,8 @@ import type {
 } from "@repo/commerce-core/domain/order-history";
 import { orderCursorCodec } from "@repo/commerce-core/lib/orders/cursor";
 import { OrderQueries } from "@repo/commerce-core/services/order-queries";
-import { Effect, Layer, Option, Schema } from "effect";
+import type { OrderDetailPrincipal } from "@repo/commerce-core/services/order-queries";
+import { Effect, Layer, Option, Redacted, Schema } from "effect";
 
 import { CommercetoolsRestClient } from "../client/rest-client";
 import { variantReference } from "../product/variant-reference";
@@ -42,11 +43,23 @@ const httpStatus = (cause: unknown) =>
       cause
     )
   )?.statusCode;
-const owns = (order: Order, principal: AuthenticatedCommercePrincipal) =>
-  principal._tag === "B2CPurchasingPrincipal"
-    ? order.customerId === principal.customerId &&
+const owns = (order: Order, principal: OrderDetailPrincipal) => {
+  if (principal._tag === "EmailOrderAccess") {
+    return (
+      order.id === principal.orderId &&
+      order.businessUnit === undefined &&
+      order.store?.key === principal.storeKey &&
+      order.customerEmail === Redacted.value(principal.recipient)
+    );
+  }
+  if (principal._tag === "B2CPurchasingPrincipal") {
+    return (
+      order.customerId === principal.customerId &&
       order.businessUnit === undefined
-    : order.businessUnit?.key === principal.businessUnitKey;
+    );
+  }
+  return order.businessUnit?.key === principal.businessUnitKey;
+};
 const inStore = (order: Order, stores: OrderStoreSelection) =>
   stores._tag === "AllStores" || order.store?.key === stores.storeKey;
 const text = (
@@ -121,16 +134,16 @@ const taxTreatment = (rate: TaxRate | undefined) => {
 };
 const summaryData = (
   order: Order,
-  principal: AuthenticatedCommercePrincipal,
+  principal: OrderDetailPrincipal,
   locale: string
 ) => ({
   createdAt: order.createdAt,
   id: order.id,
   number: order.orderNumber,
   purchasingContext:
-    principal._tag === "B2CPurchasingPrincipal"
-      ? { _tag: "B2COrder" }
-      : { _tag: "B2BOrder", businessUnitId: principal.businessUnitId },
+    principal._tag === "CustomerCommercePrincipal"
+      ? { _tag: "B2BOrder", businessUnitId: principal.businessUnitId }
+      : { _tag: "B2COrder" },
   status: {
     cancellation:
       order.orderState === "Cancelled" ? "cancelled" : "notCancelled",
@@ -153,7 +166,7 @@ const summaryData = (
 });
 const detailData = (
   order: Order,
-  principal: AuthenticatedCommercePrincipal,
+  principal: OrderDetailPrincipal,
   locale: string
 ) => ({
   ...summaryData(order, principal, locale),
@@ -250,7 +263,7 @@ const Cursor = Schema.Struct({
 export const orderQueriesLayerFrom = (api: ByProjectKeyRequestBuilder) =>
   Layer.succeed(OrderQueries, {
     findById: Effect.fn("CommercetoolsOrderQueries.findById")(function* (
-      principal: AuthenticatedCommercePrincipal,
+      principal: OrderDetailPrincipal,
       input: FindOrderDetailInput
     ) {
       const order = yield* Effect.tryPromise({

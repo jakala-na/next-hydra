@@ -2,6 +2,7 @@ import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
 import type { AuthenticatedCommercePrincipal } from "../domain/commerce-request-context";
+import type { EmailOrderAccess } from "../domain/order-access";
 import type {
   FindOrderDetailInput,
   ListOrdersInput,
@@ -10,8 +11,12 @@ import type {
   OrderQueryFailure,
 } from "../domain/order-history";
 
+export type OrderDetailPrincipal =
+  | AuthenticatedCommercePrincipal
+  | EmailOrderAccess;
+
 /**
- * Reads historical Orders for explicit query selections and a verified principal.
+ * Reads historical Orders for explicit query selections and verified authority.
  *
  * B2C excludes company purchases, including those placed by the same Customer.
  * B2B includes only the selected Business Unit, after domain permission checks.
@@ -23,6 +28,8 @@ import type {
  * fails explicitly rather than returning an unfiltered result.
  * SingleStore filters recorded Store of origin. Orders without attribution can
  * appear in AllStores within the authorized buyer scope, never in SingleStore.
+ * EmailOrderAccess permits only findById for its personal Order, original Store
+ * and still-matching recorded recipient. It never authorizes list or company reads.
  */
 export class OrderQueries extends Context.Service<
   OrderQueries,
@@ -34,7 +41,7 @@ export class OrderQueries extends Context.Service<
     ) => Effect.Effect<OrderPage, OrderQueryFailure>;
     /** Missing and out-of-scope IDs both return None; lack of read permission fails. */
     readonly findById: (
-      principal: AuthenticatedCommercePrincipal,
+      principal: OrderDetailPrincipal,
       input: FindOrderDetailInput
     ) => Effect.Effect<Option.Option<OrderDetail>, OrderQueryFailure>;
   }

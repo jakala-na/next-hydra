@@ -4,6 +4,7 @@ import {
   OrderLifecycleFailure,
   OrderWorkflowAttempt,
 } from "@repo/commerce-core/domain/order-lifecycle";
+import { orderAccessLinksLayer } from "@repo/commerce-core/lib/orders/access-links";
 import {
   advanceOrderWorkflow,
   failOrderWorkflow,
@@ -29,6 +30,7 @@ const runtime = ManagedRuntime.make(
   Layer.mergeAll(
     processing,
     records,
+    orderAccessLinksLayer,
     orderEmailsLayer.pipe(Layer.provide(layerResendEmailProvider))
   )
 );

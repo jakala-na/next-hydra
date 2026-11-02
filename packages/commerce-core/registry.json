@@ -159,6 +159,18 @@
               "module": "@repo/commerce-core/store/store-selector",
               "export": "StoreSelector"
             }
+          ],
+          "templates": [
+            {
+              "source": "packages/commerce-core/registry/templates/email-order-page.template.tsx",
+              "target": "apps/web/app/[locale]/orders/[id]/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/email-order-access.template.ts",
+              "target": "apps/web/app/[locale]/orders/[id]/access/route.ts",
+              "slots": {}
+            }
           ]
         }
       },
@@ -456,6 +468,11 @@
           "type": "registry:file"
         },
         {
+          "path": "domain/order-access.ts",
+          "target": "~/packages/commerce-core/domain/order-access.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "domain/order-history.test.ts",
           "target": "~/packages/commerce-core/domain/order-history.test.ts",
           "type": "registry:file"
@@ -581,8 +598,58 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/orders/access-links.test.ts",
+          "target": "~/packages/commerce-core/lib/orders/access-links.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/orders/access-links.ts",
+          "target": "~/packages/commerce-core/lib/orders/access-links.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/orders/cursor.ts",
           "target": "~/packages/commerce-core/lib/orders/cursor.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/orders/find-email-order.test.ts",
+          "target": "~/packages/commerce-core/lib/orders/find-email-order.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/orders/find-email-order.ts",
+          "target": "~/packages/commerce-core/lib/orders/find-email-order.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/email-access.env.example",
+          "target": "~/packages/commerce-core/orders/email-access.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/email-access.md",
+          "target": "~/packages/commerce-core/orders/email-access.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/email-access.test.ts",
+          "target": "~/packages/commerce-core/orders/email-access.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/email-access.ts",
+          "target": "~/packages/commerce-core/orders/email-access.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/email-page.test.tsx",
+          "target": "~/packages/commerce-core/orders/email-page.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/email-page.tsx",
+          "target": "~/packages/commerce-core/orders/email-page.tsx",
           "type": "registry:file"
         },
         {
@@ -881,6 +948,11 @@
           "type": "registry:file"
         },
         {
+          "path": "services/order-access-links.ts",
+          "target": "~/packages/commerce-core/services/order-access-links.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "services/order-queries.ts",
           "target": "~/packages/commerce-core/services/order-queries.ts",
           "type": "registry:file"
@@ -973,7 +1045,7 @@
               "id": "commerce.order-workflow",
               "title": "Configure order email delivery",
               "order": 10,
-              "detail": "This opt-in recipe installs application-owned order processing and emails. Set RESEND_TOKEN and a verified RESEND_FROM in the web application. Follow the selected commerce provider event setup, and test creation, shipping, payment terms and cancellation with a sandbox order. Shopify does not require this recipe for native order handling; coordinate its native notifications before enabling these emails. See packages/commerce-core/orders/README.md."
+              "detail": "This opt-in recipe installs application-owned order processing and emails. Set RESEND_TOKEN and a verified RESEND_FROM in the web application. Follow the selected commerce provider event setup, and test creation, shipping, payment terms and cancellation with a sandbox order. Shopify does not require this recipe for native order handling; coordinate its native notifications before enabling these emails. See packages/commerce-core/orders/README.md. Personal order emails also need COMMERCE_ORDER_ACCESS_SECRET and NEXT_PUBLIC_WEB_URL for emailed Order access; see packages/commerce-core/orders/email-access.md."
             }
           ]
         }

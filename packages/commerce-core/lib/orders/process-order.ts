@@ -1,8 +1,10 @@
 import { DateTime, Effect, Option } from "effect";
 
+import { EmailOrderAccess } from "../../domain/order-access";
 import type { OrderId } from "../../domain/order-identity";
 import type { OrderLifecycleCheckpoint } from "../../domain/order-lifecycle";
 import { OrderLifecycleFailure } from "../../domain/order-lifecycle";
+import { OrderAccessLinks } from "../../services/order-access-links";
 import {
   OrderEmails,
   OrderLifecycleRecords,
@@ -69,10 +71,43 @@ export const processOrder = Effect.fn("OrderLifecycle.advance")(function* (
       continue;
     }
     if (!checkpoint[kind]) {
+      let { notice } = snapshot;
+      if (
+        notice.purchasingMode === "b2c" &&
+        notice.recipient &&
+        notice.storeKey
+      ) {
+        const links = yield* OrderAccessLinks;
+        const detailUrl = yield* links
+          .issue(
+            new EmailOrderAccess({
+              orderId: id,
+              recipient: notice.recipient,
+              storeKey: notice.storeKey,
+            }),
+            notice.locale
+          )
+          .pipe(
+            Effect.mapError(
+              (cause) =>
+                new OrderLifecycleFailure({
+                  cause,
+                  message: "Order email access link could not be prepared",
+                  operation: "order.link.issue",
+                  orderId: id,
+                  reason:
+                    cause.reason === "configuration"
+                      ? "configuration"
+                      : "unavailable",
+                })
+            )
+          );
+        notice = { ...notice, detailUrl };
+      }
       yield* save({
         ...checkpoint,
         [kind]: {
-          notice: snapshot.notice,
+          notice,
           preparedAt: yield* DateTime.now,
           status: "pending",
         },

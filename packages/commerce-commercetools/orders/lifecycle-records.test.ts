@@ -17,6 +17,7 @@ const checkpoint = Schema.decodeSync(
       id,
       lineItems: [],
       locale: "en-US",
+      purchasingMode: "b2c",
       recipient: "buyer@example.test",
       total: { amount: "12.345", currencyCode: "BHD" },
     },

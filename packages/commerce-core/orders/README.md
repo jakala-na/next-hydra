@@ -10,6 +10,8 @@ The provider’s `"use workflow"` function owns the loop: call the Effect-backed
 
 An order confirmation is sent after creation. One shipped notice is sent once the provider records the whole order fulfilled/shipped; partial shipments keep it waiting. Tracking comes from the recorded order. Email goes to the order's recorded recipient, without looking up a current customer or catalog. Missing recipients are logged as skipped. Subjects and body copy currently use English; amounts use the recorded locale and currency.
 
+Personal Order emails include an [email-authorized detail link](email-access.md) that requires no sign-in. Set `COMMERCE_ORDER_ACCESS_SECRET` and `NEXT_PUBLIC_WEB_URL` before enabling those emails. The exact URL is saved with the pending notice before delivery; company notices do not issue guest links.
+
 ## Execution records and diagnostics
 
 The Order owns its workflow data: the SDK `runId`, the SDK's `startedAt`, the last `updatedAt`, execution `status`, and notification checkpoints. Commercetools stores the typed JSON checkpoint in `orderCustomFields.orderWorkflow`, preserving existing checkout fields. Shopify stores it in the Order's private `$app:commerce.order_workflow` JSON metafield. Read it through `OrderLifecycleRecords.get(orderId)`. The owning Order supplies its identity; execution metadata does not repeat it. There is no separate lifecycle collection or application-generated storage key.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Layer, Option, Schema } from "effect";
+import { Effect, Layer, Option, Redacted, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
 import { OrderId } from "../../domain/order-identity";
@@ -8,6 +8,7 @@ import {
   OrderLifecycleSnapshot,
 } from "../../domain/order-lifecycle";
 import type { OrderLifecycleCheckpoint } from "../../domain/order-lifecycle";
+import { OrderAccessLinks } from "../../services/order-access-links";
 import {
   OrderEmails,
   OrderLifecycleRecords,
@@ -28,6 +29,7 @@ const snapshot = (overrides: Partial<OrderLifecycleSnapshot> = {}) =>
       lineItems: [],
       locale: "en-US",
       number: "R-1001",
+      purchasingMode: "b2c",
       recipient: "buyer@example.test",
       storeKey: "origin",
       total: { amount: "12.345", currencyCode: "BHD" },
@@ -42,7 +44,17 @@ const fixture = () => {
   let closes = 0;
   let failSend = false;
   const sends: { kind: string; amount: string; key: string }[] = [];
+  const urls: string[] = [];
   const layer = Layer.mergeAll(
+    Layer.succeed(OrderAccessLinks, {
+      issue: () =>
+        Effect.sync(() => {
+          const url = `https://shop.example.test/order/access?token=token-${urls.length}`;
+          urls.push(url);
+          return Redacted.make(url, { label: "orderAccessUrl" });
+        }),
+      verify: () => Effect.succeed(Option.none()),
+    }),
     Layer.succeed(OrderProcessing, {
       close: () =>
         Effect.sync(() => {
@@ -91,6 +103,7 @@ const fixture = () => {
     set: (next: OrderLifecycleSnapshot) => {
       current = next;
     },
+    urls,
   };
 };
 describe("order lifecycle", () => {
@@ -170,6 +183,7 @@ describe("order lifecycle", () => {
       return Effect.gen(function* () {
         yield* processOrder(id).pipe(Effect.flip);
         expect(f.checkpoint()?.created?.status).toBe("pending");
+        const pendingUrl = f.checkpoint()?.created?.notice.detailUrl;
         f.failSend(false);
         const next = snapshot();
         f.set({
@@ -185,9 +199,22 @@ describe("order lifecycle", () => {
           "12.345",
         ]);
         expect(f.sends[0]?.key).toBe(f.sends[1]?.key);
+        expect(f.urls).toHaveLength(1);
+        expect(f.checkpoint()?.created?.notice.detailUrl).toEqual(pendingUrl);
       }).pipe(Effect.provide(f.layer));
     }
   );
+});
+
+it.effect("does not issue email order access for a company purchase", () => {
+  const f = fixture();
+  const current = snapshot();
+  f.set({ ...current, notice: { ...current.notice, purchasingMode: "b2b" } });
+  return Effect.gen(function* () {
+    yield* processOrder(id);
+    expect(f.urls).toEqual([]);
+    expect(f.checkpoint()?.created?.notice.detailUrl).toBeUndefined();
+  }).pipe(Effect.provide(f.layer));
 });
 
 it.effect(

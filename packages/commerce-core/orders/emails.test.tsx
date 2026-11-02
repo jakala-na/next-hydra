@@ -13,6 +13,8 @@ it.effect(
   () => {
     const outbox: EmailMessage[] = [];
     const notice = Schema.decodeSync(Schema.toCodecJson(OrderNotice))({
+      detailUrl:
+        "https://shop.example.test/en-US/orders/order/access?token=opaque",
       fulfillments: [
         {
           deliveryStatus: "unknown",
@@ -26,6 +28,7 @@ it.effect(
       lineItems: [{ id: "line", name: "Recorded item", orderedQuantity: 2 }],
       locale: "en-US",
       number: "R-1001",
+      purchasingMode: "b2c",
       recipient: "buyer@example.test",
       total: { amount: "12.345", currencyCode: "BHD" },
     });
@@ -43,6 +46,9 @@ it.effect(
         confirmationContainsTracking: renderToStaticMarkup(
           outbox[0]?.react
         ).includes("TRACK"),
+        containsOrderLink: shipped.includes(
+          "/orders/order/access?token=opaque"
+        ),
         containsOriginalAmount: shipped.includes("12.345"),
         containsRecordedItem: shipped.includes("Recorded item"),
         containsTracking: shipped.includes("TRACK"),
@@ -50,6 +56,7 @@ it.effect(
         messages: outbox.length,
       }).toEqual({
         confirmationContainsTracking: false,
+        containsOrderLink: true,
         containsOriginalAmount: true,
         containsRecordedItem: true,
         containsTracking: true,

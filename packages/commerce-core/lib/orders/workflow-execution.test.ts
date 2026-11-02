@@ -11,6 +11,7 @@ import type {
   OrderLifecycleCheckpoint,
   OrderWorkflowAttempt,
 } from "../../domain/order-lifecycle";
+import { OrderAccessLinks } from "../../services/order-access-links";
 import {
   OrderEmails,
   OrderLifecycleRecords,
@@ -43,6 +44,10 @@ const fixture = () => {
     logs.push(Logger.formatStructured.log(options));
   });
   const layer = Layer.mergeAll(
+    Layer.succeed(OrderAccessLinks, {
+      issue: () => Effect.die(new Error("No recipient in this fixture")),
+      verify: () => Effect.succeed(Option.none()),
+    }),
     Logger.layer([logger]),
     Layer.succeed(OrderLifecycleRecords, {
       get: () => Effect.sync(() => Option.fromNullishOr(stored)),
@@ -95,6 +100,7 @@ const fixture = () => {
               id,
               lineItems: [],
               locale: CommerceLocale.make("en-US"),
+              purchasingMode: "b2c" as const,
               total: { amount: "10", currencyCode: "USD" },
             },
             paymentSettled: fulfilled,

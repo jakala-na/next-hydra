@@ -10,13 +10,15 @@ import {
   B2CPurchasingPrincipal,
   CustomerCommercePrincipal,
 } from "@repo/commerce-core/domain/commerce-request-context";
+import { EmailOrderAccess } from "@repo/commerce-core/domain/order-access";
 import {
   FindOrderDetailInput,
   ListOrdersInput,
 } from "@repo/commerce-core/domain/order-history";
+import { OrderId } from "@repo/commerce-core/domain/order-identity";
 import { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import { StoreKey } from "@repo/commerce-core/store";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option, Redacted, Schema } from "effect";
 
 import { orderMoney, orderQueriesLayerFrom } from "./queries";
 
@@ -45,6 +47,7 @@ const money = {
 const order = (overrides = {}) => ({
   createdAt: "2026-10-20T10:00:00Z",
   customLineItems: [],
+  customerEmail: "buyer@example.test",
   customerId: "customer-1",
   id: "order-1",
   lastModifiedAt: "2026-10-21T10:00:00Z",
@@ -75,6 +78,42 @@ const fixture = (read: (uri: string) => object) => {
 };
 
 describe("commercetools order history", () => {
+  const emailAccess = new EmailOrderAccess({
+    orderId: OrderId.make("order-1"),
+    recipient: Redacted.make("buyer@example.test", { label: "email" }),
+    storeKey: StoreKey.make("origin"),
+  });
+  it.effect(
+    "reads one personal Order through verified email access without a customer session",
+    () =>
+      Effect.gen(function* () {
+        const result = yield* (yield* OrderQueries).findById(
+          emailAccess,
+          detailInput
+        );
+        expect(Option.getOrThrow(result).id).toBe("order-1");
+      }).pipe(Effect.provide(fixture(() => order({ customerId: undefined }))))
+  );
+
+  for (const value of [
+    order({ customerEmail: "changed@example.test" }),
+    order({ businessUnit: { key: "company" } }),
+    order({ store: { key: "other" } }),
+    order({ id: "other-order" }),
+  ]) {
+    it.effect(
+      `rejects email access outside the recorded recipient, Order and personal Store scope: ${value.id}/${value.customerEmail}/${value.store.key}/${"businessUnit" in value}`,
+      () =>
+        Effect.gen(function* () {
+          expect(
+            Option.isNone(
+              yield* (yield* OrderQueries).findById(emailAccess, detailInput)
+            )
+          ).toBeTruthy();
+        }).pipe(Effect.provide(fixture(() => value)))
+    );
+  }
+
   it.effect(
     "queries personal ownership independently of locale and retains original currency",
     () =>

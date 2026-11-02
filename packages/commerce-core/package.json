@@ -107,7 +107,13 @@
     "./services/order-processing": "./services/order-processing.ts",
     "./orders/emails": "./orders/emails.tsx",
     "./lib/orders/process-order": "./lib/orders/process-order.ts",
-    "./lib/orders/workflow-execution": "./lib/orders/workflow-execution.ts"
+    "./lib/orders/workflow-execution": "./lib/orders/workflow-execution.ts",
+    "./domain/order-access": "./domain/order-access.ts",
+    "./services/order-access-links": "./services/order-access-links.ts",
+    "./lib/orders/access-links": "./lib/orders/access-links.ts",
+    "./lib/orders/find-email-order": "./lib/orders/find-email-order.ts",
+    "./orders/email-page": "./orders/email-page.tsx",
+    "./orders/email-access": "./orders/email-access.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

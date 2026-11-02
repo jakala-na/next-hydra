@@ -79,6 +79,8 @@ export const composedWebTypeErrors = (
     "apps/web/app/[locale]/account/page.tsx",
     "apps/web/app/[locale]/account/orders/page.tsx",
     "apps/web/app/[locale]/account/orders/[id]/page.tsx",
+    "apps/web/app/[locale]/orders/[id]/page.tsx",
+    "apps/web/app/[locale]/orders/[id]/access/route.ts",
     "apps/web/app/[locale]/checkout/page.tsx",
     "apps/web/app/api/commerce/[[...rest]]/route.ts",
     "apps/web/app/api/commerce/order-events/route.ts",

@@ -772,6 +772,11 @@
           "type": "registry:file"
         },
         {
+          "path": "orders/email-runtime.ts",
+          "target": "~/packages/commerce-commercetools/orders/email-runtime.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "orders/index.ts",
           "target": "~/packages/commerce-commercetools/orders/index.ts",
           "type": "registry:file"

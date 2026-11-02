@@ -635,6 +635,11 @@
           "type": "registry:file"
         },
         {
+          "path": "orders/email-runtime.ts",
+          "target": "~/packages/commerce-shopify/orders/email-runtime.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "orders/native.ts",
           "target": "~/packages/commerce-shopify/orders/native.ts",
           "type": "registry:file"

@@ -6,6 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import type { ReactNode } from "react";
 
 import { FindOrderDetailInput, ListOrdersInput } from "../domain/order-history";
 import type {
@@ -60,10 +61,12 @@ const ReadFailure = ({
   locale,
   reason,
   t,
+  emailAccess = false,
 }: {
   readonly locale: Locale;
   readonly reason: string;
   readonly t: OrderText;
+  readonly emailAccess?: boolean;
 }) => {
   let message = t("unavailable");
   switch (reason) {
@@ -87,8 +90,12 @@ const ReadFailure = ({
     <section className="mx-auto grid max-w-4xl gap-4 px-4 py-8">
       <h1 className="font-semibold text-2xl">{t("title")}</h1>
       <p role="alert">{message}</p>
-      <Link href={href(locale)}>{t("firstPage")}</Link>
-      <Link href={`/${locale}/account`}>{t("account")}</Link>
+      {emailAccess ? null : (
+        <>
+          <Link href={href(locale)}>{t("firstPage")}</Link>
+          <Link href={`/${locale}/account`}>{t("account")}</Link>
+        </>
+      )}
     </section>
   );
 };
@@ -236,19 +243,61 @@ const Address = ({ value }: { readonly value: OrderAddress }) => (
       ))}
   </address>
 );
+const DetailArea = ({
+  emailAccess,
+  title,
+  locale,
+  store,
+  t,
+  children,
+}: {
+  readonly emailAccess: boolean;
+  readonly title: string;
+  readonly locale: Locale;
+  readonly store?: string;
+  readonly t: OrderText;
+  readonly children: ReactNode;
+}) =>
+  emailAccess ? (
+    <section className="mx-auto max-w-4xl px-4 py-8">
+      <h1 className="font-semibold text-2xl">{title}</h1>
+      {children}
+    </section>
+  ) : (
+    <CustomerArea
+      accountLabel={t("account")}
+      description={t("detailDescription")}
+      navigation={[
+        { href: `/${locale}/account`, label: t("account") },
+        { current: true, href: href(locale, store), label: t("title") },
+      ]}
+      title={title}
+    >
+      {children}
+    </CustomerArea>
+  );
 export function OrderDetailView({
   locale,
   input,
   result,
   t,
+  emailAccess = false,
 }: {
   readonly locale: Locale;
   readonly input: FindOrderDetailInput;
   readonly result: OrderPageResult<Option.Option<OrderDetail>>;
   readonly t: OrderText;
+  readonly emailAccess?: boolean;
 }) {
   if (result.error !== undefined) {
-    return <ReadFailure locale={locale} reason={result.error} t={t} />;
+    return (
+      <ReadFailure
+        locale={locale}
+        reason={result.error}
+        t={t}
+        emailAccess={emailAccess}
+      />
+    );
   }
   if (Option.isNone(result.value)) {
     notFound();
@@ -257,18 +306,18 @@ export function OrderDetailView({
   const store =
     input.stores._tag === "SingleStore" ? input.stores.storeKey : undefined;
   return (
-    <CustomerArea
-      accountLabel={t("account")}
-      description={t("detailDescription")}
-      navigation={[
-        { href: `/${locale}/account`, label: t("account") },
-        { current: true, href: href(locale, store), label: t("title") },
-      ]}
+    <DetailArea
+      emailAccess={emailAccess}
+      locale={locale}
+      store={store}
+      t={t}
       title={`${t("order")} ${order.number ?? order.id}`}
     >
-      <Link className="underline" href={href(locale, store)}>
-        {t("back")}
-      </Link>
+      {emailAccess ? null : (
+        <Link className="underline" href={href(locale, store)}>
+          {t("back")}
+        </Link>
+      )}
       <dl className="my-6 grid gap-3 sm:grid-cols-2">
         <div>
           <dt>{t("date")}</dt>
@@ -415,7 +464,7 @@ export function OrderDetailView({
           </ul>
         </section>
       ) : null}
-    </CustomerArea>
+    </DetailArea>
   );
 }
 

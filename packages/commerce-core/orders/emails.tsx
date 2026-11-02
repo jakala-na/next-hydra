@@ -36,6 +36,12 @@ export const orderEmailsLayer = Layer.effect(
                       : "Your order has been fulfilled. Shipment tracking is shown below when available."
                   }
                   orderNumber={notice.number ?? notice.id}
+                  orderUrl={
+                    notice.detailUrl
+                      ? Redacted.value(notice.detailUrl)
+                      : undefined
+                  }
+                  orderLinkLabel="View your order"
                   totalLabel="Total"
                   total={formatOrderMoney(notice.total, notice.locale)}
                   lines={notice.lineItems.map((line) => ({

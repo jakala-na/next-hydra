@@ -47,12 +47,13 @@ const NativeOrder = Schema.Struct({
   id: Schema.String,
   lineItems: Schema.Struct({ nodes: Schema.Array(Line), pageInfo: PageInfo }),
   name: Schema.String,
+  purchasingEntity: Schema.NullOr(Schema.Struct({ __typename: Schema.String })),
   storeAttribution: Schema.NullOr(ShopifyStoreAttribution),
   updatedAt: Schema.String,
 });
 const lineFields =
   "id title quantity sku discountedTotalSet { presentmentMoney { amount currencyCode } }";
-const fields = `id name email customerLocale updatedAt cancelledAt closed displayFinancialStatus displayFulfillmentStatus
+const fields = `id name email customerLocale updatedAt cancelledAt closed displayFinancialStatus displayFulfillmentStatus purchasingEntity { __typename }
  storeAttribution:metafield(namespace:"commerce",key:"store_key") { type value }
  currentTotalPriceSet { presentmentMoney { amount currencyCode } }
  fulfillments { id status trackingInfo { company number url } }
@@ -147,6 +148,10 @@ export const orderProcessingLayerWith = (
             () => store?.locale ?? CommerceLocale.make("en-US")
           ),
           number: order.name,
+          purchasingMode:
+            order.purchasingEntity?.__typename === "PurchasingCompany"
+              ? "b2b"
+              : "b2c",
           recipient:
             order.email === null
               ? undefined

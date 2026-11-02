@@ -18,6 +18,7 @@ export const NativeSummary = Schema.Struct({
   customer: Schema.NullOr(Schema.Struct({ id: Schema.String })),
   displayFinancialStatus: Schema.NullOr(Schema.String),
   displayFulfillmentStatus: Schema.String,
+  email: Schema.optionalKey(Schema.NullOr(Schema.String)),
   id: Schema.String,
   name: Schema.String,
   purchasingEntity: Schema.NullOr(

@@ -36,6 +36,7 @@ const order = (overrides: Record<string, Schema.Json> = {}) => ({
     pageInfo: { endCursor: null, hasNextPage: false },
   },
   name: "#1001",
+  purchasingEntity: null,
   storeAttribution: { type: "single_line_text_field", value: "default-store" },
   updatedAt: "2026-11-01T10:00:00Z",
   ...overrides,

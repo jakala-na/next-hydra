@@ -13,7 +13,8 @@ import type {
 } from "@repo/commerce-core/domain/order-history";
 import { orderCursorCodec } from "@repo/commerce-core/lib/orders/cursor";
 import { OrderQueries } from "@repo/commerce-core/services/order-queries";
-import { Effect, Layer, Option, Schema } from "effect";
+import type { OrderDetailPrincipal } from "@repo/commerce-core/services/order-queries";
+import { Effect, Layer, Option, Redacted, Schema } from "effect";
 
 import { ShopifyCompanyAdmin } from "../company/admin";
 import type { Address } from "./native";
@@ -41,15 +42,26 @@ const fail = (
     operation,
     reason,
   });
-const owns = (
-  order: NativeSummary,
-  principal: AuthenticatedCommercePrincipal
-) =>
-  principal._tag === "B2CPurchasingPrincipal"
-    ? order.customer?.id === principal.customerId &&
+const owns = (order: NativeSummary, principal: OrderDetailPrincipal) => {
+  if (principal._tag === "EmailOrderAccess") {
+    return (
+      order.id === principal.orderId &&
+      order.purchasingEntity?.__typename !== "PurchasingCompany" &&
+      order.storeAttribution?.value === principal.storeKey &&
+      order.email === Redacted.value(principal.recipient)
+    );
+  }
+  if (principal._tag === "B2CPurchasingPrincipal") {
+    return (
+      order.customer?.id === principal.customerId &&
       order.purchasingEntity?.__typename !== "PurchasingCompany"
-    : order.purchasingEntity?.__typename === "PurchasingCompany" &&
-      order.purchasingEntity.location?.id === principal.businessUnitId;
+    );
+  }
+  return (
+    order.purchasingEntity?.__typename === "PurchasingCompany" &&
+    order.purchasingEntity.location?.id === principal.businessUnitId
+  );
+};
 const inStore = (order: NativeSummary, stores: OrderStoreSelection) =>
   stores._tag === "AllStores" ||
   order.storeAttribution?.value === stores.storeKey;
@@ -81,15 +93,15 @@ const delivery = new Map<string, OrderStatus["delivery"]>([
 ]);
 const summaryData = (
   order: NativeSummary,
-  principal: AuthenticatedCommercePrincipal
+  principal: OrderDetailPrincipal
 ) => ({
   createdAt: order.createdAt,
   id: order.id,
   number: order.name,
   purchasingContext:
-    principal._tag === "B2CPurchasingPrincipal"
-      ? { _tag: "B2COrder" }
-      : { _tag: "B2BOrder", businessUnitId: principal.businessUnitId },
+    principal._tag === "CustomerCommercePrincipal"
+      ? { _tag: "B2BOrder", businessUnitId: principal.businessUnitId }
+      : { _tag: "B2COrder" },
   status: {
     cancellation: order.cancelledAt === null ? "notCancelled" : "cancelled",
     delivery: "unknown",
@@ -166,14 +178,14 @@ export const orderQueriesLayerWith = (admin: ShopifyCompanyAdmin["Service"]) =>
         });
       return OrderQueries.of({
         findById: Effect.fn("ShopifyOrderQueries.findById")(function* (
-          principal: AuthenticatedCommercePrincipal,
+          principal: OrderDetailPrincipal,
           input: FindOrderDetailInput
         ) {
           yield* scopes("findById");
           // Check ownership before requesting any private address or purchased-item details.
           const initial = yield* request(
             "findById",
-            `query OrderHistoryOwnership($id:ID!) { order(id:$id) { ${summaryFields} } }`,
+            `query OrderHistoryOwnership($id:ID!) { order(id:$id) { ${summaryFields} ${principal._tag === "EmailOrderAccess" ? "email" : ""} } }`,
             { id: input.id }
           );
           const visible = yield* Schema.decodeUnknownEffect(
@@ -191,7 +203,7 @@ export const orderQueriesLayerWith = (admin: ShopifyCompanyAdmin["Service"]) =>
           }
           const response = yield* request(
             "findById",
-            `query OrderHistoryDetail($id:ID!) { order(id:$id) { ${detailFields} } }`,
+            `query OrderHistoryDetail($id:ID!) { order(id:$id) { ${detailFields} ${principal._tag === "EmailOrderAccess" ? "email" : ""} } }`,
             { id: input.id }
           );
           const decoded = yield* Schema.decodeUnknownEffect(
@@ -347,8 +359,8 @@ export const orderQueriesLayerWith = (admin: ShopifyCompanyAdmin["Service"]) =>
                 line.image === null
                   ? undefined
                   : {
-                      url: line.image.url,
                       altText: line.image.altText ?? undefined,
+                      url: line.image.url,
                     },
               name: line.title,
               orderedQuantity: line.quantity,

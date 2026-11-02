@@ -122,6 +122,10 @@ Application-owned Order Lifecycle processing is installed only through the optio
 
 **Order Detail**: An observation of an Order's purchased items, recorded addresses, financial amounts and fulfillment records. Catalog changes do not rewrite purchased descriptions. _Avoid_: Current Product Detail, Checkout State
 
+**Email Order Access**: Permission to read one personal Order through a link delivered to its recorded recipient. It does not establish a Customer sign-in, allow listing other Orders, or grant company permissions. The current recipient and original Store must still match when the Order is read.
+
+**Order Access Link**: A bearer link conveying Email Order Access. It has no time expiry; changing the recorded recipient or revoking the issuer's credentials ends its authority. Forwarding the link also forwards access to that Order.
+
 **Order Line Item**: A purchased item description and quantity recorded on an Order. It remains valid when its Product or Variant is custom, deleted or otherwise unavailable in the current catalog. _Avoid_: Current Product Variant, Cart Line Item
 
 **Order Amount**: An exact monetary observation in its recorded currency, with explicit tax treatment when applicable. Original total, current total, collected funds, refunds and outstanding balance have different meanings. _Avoid_: Current catalog price, converted Store amount
