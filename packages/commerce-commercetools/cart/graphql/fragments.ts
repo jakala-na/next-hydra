@@ -6,6 +6,31 @@ export const CartFragment = graphql(
     fragment CartFields on Cart {
       id
       version
+      taxMode
+      taxedPrice {
+        totalGross {
+          centAmount
+          currencyCode
+        }
+        totalNet {
+          centAmount
+          currencyCode
+        }
+        totalTax {
+          centAmount
+          currencyCode
+        }
+      }
+      customLineItems {
+        taxRate {
+          includedInPrice
+        }
+        perMethodTaxRate {
+          taxRate {
+            includedInPrice
+          }
+        }
+      }
       discountTypeCombination {
         __typename
         ... on BestDeal {
@@ -36,6 +61,9 @@ export const CartFragment = graphql(
         }
       }
       shippingInfo {
+        taxRate {
+          includedInPrice
+        }
         discountedPrice {
           includedDiscounts {
             discountRef {
@@ -102,6 +130,9 @@ export const CartFragment = graphql(
           state
         }
         shippingInfo {
+          taxRate {
+            includedInPrice
+          }
           discountedPrice {
             includedDiscounts {
               discountRef {
@@ -170,6 +201,14 @@ export const CartFragment = graphql(
         }
       }
       lineItems {
+        taxRate {
+          includedInPrice
+        }
+        perMethodTaxRate {
+          taxRate {
+            includedInPrice
+          }
+        }
         discountedPricePerQuantity {
           quantity
           discountedPrice {

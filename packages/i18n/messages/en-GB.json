@@ -76,9 +76,16 @@
           "description": "Calculated at checkout"
         },
         "total": {
-          "label": "Total"
+          "label": "Total",
+          "estimated": "Estimated total"
         },
-        "taxesAndShippingNotice": "Taxes and delivery calculated at checkout"
+        "taxesAndShippingNotice": "Your total is confirmed at checkout.",
+        "tax": {
+          "label": "Tax",
+          "included": "Tax (included)",
+          "unknown": "Calculated at checkout",
+          "estimated": "Estimated"
+        }
       },
       "actions": {
         "checkout": "Proceed to Checkout",
@@ -501,7 +508,8 @@
         "incompatibleCartItems": "These cart items cannot be purchased together.",
         "shippingAddressRestricted": "This address cannot receive one or more cart items.",
         "policyUnavailable": "Checkout availability could not be verified.",
-        "generic": "Checkout cannot continue until this issue is resolved."
+        "generic": "Checkout cannot continue until this issue is resolved.",
+        "taxUnavailable": "Tax could not be calculated. Please try again or contact support."
       }
     },
     "customerAccount": {

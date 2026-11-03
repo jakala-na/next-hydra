@@ -184,6 +184,11 @@ const cart = ({
 
   return {
     checkoutDetails: {},
+    tax: {
+      status: "known",
+      amount: { centAmount: 0, currencyCode: "USD" },
+      includedInPrice: "no",
+    },
     id: CartId.make("cart-1"),
     lineItems: resolvedLineItems,
     status: "active" as const,
@@ -3276,6 +3281,90 @@ describe("Checkout REST API", () => {
           orderReference: "order-cart-1",
         },
       ]);
+    } finally {
+      await dispose();
+    }
+  });
+
+  test("POST /checkout/orders authorizes and captures the gross amount including tax", async () => {
+    const authorizations: AuthorizeCheckoutPaymentInput[] = [];
+    const finalizations: FinalizeCheckoutPaymentInput[] = [];
+    const payments = makeCheckoutPaymentsLayer({
+      onAuthorize: (input) => {
+        authorizations.push(input);
+      },
+      onFinalize: (input) => {
+        finalizations.push(input);
+      },
+    });
+    const ready = orderReadyCart();
+    const gross = { ...money, centAmount: money.centAmount + 2000 };
+    const prepared = ready.checkoutDetails.preparedPayment;
+    if (prepared === undefined) {
+      throw new Error("Fixture requires prepared payment");
+    }
+    const { handler, dispose } = await makeHandler(
+      makeCheckoutLayer({
+        currentCart: {
+          ...ready,
+          totalPrice: gross,
+          tax: {
+            status: "known",
+            includedInPrice: "no",
+            amount: { ...money, centAmount: 2000 },
+          },
+          checkoutDetails: {
+            ...ready.checkoutDetails,
+            preparedPayment: { ...prepared, amount: gross },
+          },
+        },
+        deliveryPlanQuote,
+      }),
+      companyAddressBookLayerMemory(),
+      payments
+    );
+    try {
+      const response = await handler(placeOrderRequest(), emptyContext());
+      const body = await response.json();
+      expect(response.status).toBe(HTTP_OK);
+      expect(body).toMatchObject({
+        _tag: "Placed",
+        order: { totalPrice: gross },
+      });
+      expect(authorizations[0]?.checkout.amount).toEqual(gross);
+      expect(finalizations[0]?.checkout.amount).toEqual(gross);
+    } finally {
+      await dispose();
+    }
+  });
+
+  test("POST /checkout/payment-options/prepare rejects unresolved tax without preparing payment", async () => {
+    const preparations: boolean[] = [];
+    const payments = makeCheckoutPaymentsLayer({
+      onPrepare: () => {
+        preparations.push(true);
+      },
+    });
+    const { handler, dispose } = await makeHandler(
+      makeCheckoutLayer({
+        currentCart: { ...paymentReadyCart(), tax: { status: "unknown" } },
+        deliveryPlanQuote,
+      }),
+      companyAddressBookLayerMemory(),
+      payments
+    );
+    try {
+      const response = await handler(
+        preparePaymentOptionsRequest(),
+        emptyContext()
+      );
+      const body = await response.json();
+      expect(response.status).toBe(HTTP_CONFLICT);
+      expect(body).toMatchObject({
+        _tag: "CheckoutPaymentOptionsUnavailable",
+        reason: "taxUnavailable",
+      });
+      expect(preparations).toHaveLength(0);
     } finally {
       await dispose();
     }

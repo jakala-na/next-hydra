@@ -182,6 +182,14 @@ const requireCheckoutReadyForPayment = (state: CheckoutState) => {
         step.id === "shippingOptions")
   );
   if (incomplete === undefined) {
+    if (state.cart.tax?.status !== "known") {
+      return Effect.fail(
+        new CheckoutPaymentOptionsUnavailable({
+          message: "Tax must be calculated before preparing payment",
+          reason: "taxUnavailable",
+        })
+      );
+    }
     return Effect.void;
   }
   if (incomplete.id === "contact") {

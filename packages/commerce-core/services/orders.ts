@@ -31,6 +31,7 @@ export interface FindOrderByIdInput {
 
 export interface PlaceOrderInput extends FindOrderInput {
   readonly paymentReference: PaymentReference;
+  /** Final payable amount, including all calculated tax. */
   readonly totalPrice: CartMoney;
 }
 

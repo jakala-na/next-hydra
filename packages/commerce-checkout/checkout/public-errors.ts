@@ -331,6 +331,7 @@ const PublicCheckoutPaymentOptionsUnavailable = definePublicError({
       "contactIncomplete",
       "deliveryDetailsIncomplete",
       "shippingOptionsIncomplete",
+      "taxUnavailable",
     ]),
   },
   recovery: "refresh",

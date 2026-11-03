@@ -22,6 +22,7 @@ import type {
 import { PaymentReference } from "@repo/payments";
 import { Effect, Layer, Option, Schema } from "effect";
 
+import { payableTotal } from "../cart/price";
 import { CommercetoolsRestClient } from "../client/rest-client";
 import {
   commercetoolsProviderFailureReason,
@@ -98,6 +99,17 @@ const orderSnapshot = (
   cartId: CartId
 ): Effect.Effect<OrderRecord, OrderProviderFailure> => {
   const expectedNumber = orderNumberForCart(cartId);
+  if (
+    order.taxMode !== "Disabled" &&
+    (order.taxedPrice === undefined || order.taxedPrice === null)
+  ) {
+    return Effect.fail(
+      orderFailure(
+        "order.read",
+        new Error("Order tax calculation is unavailable")
+      )
+    );
+  }
   const [payment] = order.paymentInfo?.payments ?? [];
   if (
     order.orderNumber !== expectedNumber ||
@@ -116,7 +128,7 @@ const orderSnapshot = (
     id: OrderId.make(order.id),
     number: expectedNumber,
     paymentReference: PaymentReference.make(payment.id),
-    totalPrice: order.totalPrice,
+    totalPrice: payableTotal(order),
   });
 };
 
@@ -196,8 +208,8 @@ const requireOrderableCart = (
     cart.id !== input.cartId ||
     cart.cartState !== "Active" ||
     !hasCartAuthority(cart, input) ||
-    cart.totalPrice.centAmount !== input.totalPrice.centAmount ||
-    cart.totalPrice.currencyCode !== input.totalPrice.currencyCode ||
+    payableTotal(cart).centAmount !== input.totalPrice.centAmount ||
+    payableTotal(cart).currencyCode !== input.totalPrice.currencyCode ||
     cart.paymentInfo?.payments.length !== 1 ||
     cart.paymentInfo.payments[0]?.id !== input.paymentReference
   ) {
@@ -205,6 +217,17 @@ const requireOrderableCart = (
       new OrderPlacementRejected({
         message: "The Checkout Cart changed before Order placement",
         reason: "cartChanged",
+      })
+    );
+  }
+  if (
+    cart.taxMode !== "Disabled" &&
+    (cart.taxedPrice === undefined || cart.taxedPrice === null)
+  ) {
+    return Effect.fail(
+      new OrderPlacementRejected({
+        message: "Tax must be calculated before authorizing payment",
+        reason: "invalidCart",
       })
     );
   }

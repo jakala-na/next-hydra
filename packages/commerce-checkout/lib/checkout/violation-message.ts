@@ -30,6 +30,9 @@ export const checkoutViolationMessage = (
   const t = createCheckoutTranslator(locale);
 
   switch (violation.code) {
+    case "tax.unavailable": {
+      return t("violations.taxUnavailable");
+    }
     case "shipping.country.unavailable": {
       const countryName = localizedCountryName(
         violation.parameters?.country,

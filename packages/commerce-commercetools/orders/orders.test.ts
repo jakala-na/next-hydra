@@ -43,6 +43,7 @@ const customerScope = new StorefrontCustomerCheckoutScope({
   locale: CommerceLocale.make("en-US"),
 });
 const cart = {
+  taxMode: "Disabled",
   cartState: "Active",
   customerId: undefined,
   id: cartId,
@@ -51,6 +52,7 @@ const cart = {
   version: 7,
 };
 const order = {
+  taxMode: "Disabled",
   cart: { id: cartId, typeId: "cart" },
   id: "order-from-provider",
   orderNumber: `checkout-${cartId}`,
@@ -104,6 +106,68 @@ const apiRootFrom = ({
 };
 
 describe("Commercetools Orders", () => {
+  it("validates and returns the tax-inclusive amount for Order creation and recovery", async () => {
+    const gross = { ...totalPrice, centAmount: totalPrice.centAmount + 2000 };
+    const taxedPrice = {
+      totalGross: gross,
+      totalNet: totalPrice,
+      totalTax: { ...totalPrice, centAmount: 2000 },
+    };
+    const taxedOrder = { ...order, taxMode: "Platform", taxedPrice };
+    const { apiRoot } = apiRootFrom({
+      cartOverrides: { taxMode: "Platform", taxedPrice },
+      createOrder: () => Promise.resolve({ body: taxedOrder }),
+      findOrder: () => Promise.resolve({ body: taxedOrder }),
+    });
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const orders = yield* Orders;
+        const input = {
+          cartId,
+          paymentReference,
+          scope: anonymousScope,
+          totalPrice: gross,
+        };
+        yield* orders.validateCart(input);
+        expect((yield* orders.place(input)).totalPrice).toEqual(gross);
+        expect(Option.getOrThrow(yield* orders.find(input)).totalPrice).toEqual(
+          gross
+        );
+        expect(
+          yield* orders.validateCart({ ...input, totalPrice }).pipe(Effect.flip)
+        ).toMatchObject({
+          _tag: "OrderPlacementRejected",
+          reason: "cartChanged",
+        });
+      }).pipe(Effect.provide(ordersLayerFrom(apiRoot)))
+    );
+  });
+
+  it("rejects an unresolved native tax calculation before payment authorization", async () => {
+    const { apiRoot, submittedOrder } = apiRootFrom({
+      cartOverrides: { taxMode: "Platform" },
+    });
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const orders = yield* Orders;
+        expect(
+          yield* orders
+            .validateCart({
+              cartId,
+              paymentReference,
+              scope: anonymousScope,
+              totalPrice,
+            })
+            .pipe(Effect.flip)
+        ).toMatchObject({
+          _tag: "OrderPlacementRejected",
+          reason: "invalidCart",
+        });
+      }).pipe(Effect.provide(ordersLayerFrom(apiRoot)))
+    );
+    expect(submittedOrder()).toBeUndefined();
+  });
+
   it.each([
     "DoesNotMatchCart",
     "NotActive",

@@ -281,8 +281,10 @@ export function useCart(initialCart?: CartPublicStateEncoded | null) {
     openCart,
     removeItem,
     subtotalPrice,
+    tax: cart?.tax,
     totalItems,
     totalPrice,
+    totalPriceEstimated: cart?.totalPriceEstimated !== false,
     updateQuantity,
     violations,
   };

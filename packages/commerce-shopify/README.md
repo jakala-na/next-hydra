@@ -277,6 +277,8 @@ Authenticated B2C remains the `commerce-shopify-customer-accounts` capability wi
 
 ## Promotions
 
+Tax is finalized by Shopify hosted checkout according to the shop's tax settings. The Storefront cart projects Tax as unknown and its total as estimated; the shared cart displays “Calculated at checkout” rather than zero. The adapter does not use Shopify's deprecated Storefront Cart tax fields. Order details continue to display native recorded tax amounts.
+
 Configure Shopify automatic discounts and discount codes in Shopify Admin. The shared `/cart` page and cart flyout display native allocations and support adding/removing codes through `cartDiscountCodesUpdate`; native `applicable` flags remain visible for ineligible codes. Buyer identity and selected Company Location are verified before every change, so B2B availability follows Shopify's configured rules. The hosted checkout receives that same cart and discount state. Runtime calls use the existing private Storefront token; this slice does not create discount rules or require Admin discount-write access.
 
 Product Detail and Product Cards use native price/compare-at pairs. Cards load the minimal prices for all variants (paginating beyond 250) to pair the Product minimum with its own compare-at price. Algolia price replicas sort effective public or pricing-group prices. Re-run search provisioning to install the updated transformation and rebuild sale-price projections; see the search connector README for contextual market price mapping.

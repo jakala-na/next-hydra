@@ -140,6 +140,7 @@ const providerVersion = 8;
 const unitPriceCentAmount = 2500;
 
 const rawActiveCart = {
+  taxMode: "Disabled",
   billingAddress: null,
   businessUnit: null,
   cartState: "Active",
@@ -1672,6 +1673,81 @@ it.effect(
 );
 
 const amount = (centAmount: number) => ({ centAmount, currencyCode: "USD" });
+
+describe("Native Cart tax amounts", () => {
+  it.each([false, true])(
+    "projects the gross payable total with includedInPrice=%s",
+    async (includedInPrice) => {
+      const clients = makeScriptedClients();
+      clients.on(
+        "CartById",
+        cartByIdData({
+          ...rawActiveCart,
+          lineItems: [
+            {
+              ...rawCartLineItem,
+              price: {
+                discounted: null,
+                value: amount(includedInPrice ? 12_000 : 10_000),
+              },
+              perMethodTaxRate: [{ taxRate: { includedInPrice } }],
+              taxRate: null,
+              totalPrice: amount(includedInPrice ? 12_000 : 10_000),
+            },
+          ],
+          taxMode: "Platform",
+          taxedPrice: {
+            totalGross: amount(12_000),
+            totalNet: amount(10_000),
+            totalTax: amount(2000),
+          },
+          totalLineItemQuantity: 1,
+          totalPrice: amount(includedInPrice ? 12_000 : 10_000),
+        })
+      );
+      await Effect.runPromise(
+        Effect.gen(function* () {
+          const carts = yield* Carts;
+          const result = Option.getOrThrow(
+            yield* carts.findById({ id: anonymousTarget.id, store })
+          );
+          expect(result.totalPrice).toEqual(amount(12_000));
+          expect(result.subtotalPrice).toEqual(
+            amount(includedInPrice ? 12_000 : 10_000)
+          );
+          expect(result.tax).toEqual({
+            status: "known",
+            amount: amount(2000),
+            includedInPrice: includedInPrice ? "yes" : "no",
+          });
+        }).pipe(Effect.provide(clients.layer))
+      );
+    }
+  );
+
+  it.effect(
+    "keeps unresolved platform tax unknown and the total estimated",
+    () => {
+      const clients = makeScriptedClients();
+      clients.on(
+        "CartById",
+        cartByIdData({
+          ...rawActiveCart,
+          taxMode: "Platform",
+          taxedPrice: null,
+        })
+      );
+      return Effect.gen(function* () {
+        const carts = yield* Carts;
+        const result = Option.getOrThrow(
+          yield* carts.findById({ id: anonymousTarget.id, store })
+        );
+        expect(result.tax).toEqual({ status: "unknown" });
+        expect(result.totalPriceEstimated).toBeTruthy();
+      }).pipe(Effect.provide(clients.layer));
+    }
+  );
+});
 
 describe("Deleted discount code recovery", () => {
   const deletedCode = {

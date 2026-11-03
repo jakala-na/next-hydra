@@ -76,9 +76,16 @@
           "description": "Bereken bij afrekenen"
         },
         "total": {
-          "label": "Totaal"
+          "label": "Totaal",
+          "estimated": "Geschat totaal"
         },
-        "taxesAndShippingNotice": "Belastingen en verzending berekend bij afrekenen"
+        "taxesAndShippingNotice": "Het totaal wordt bevestigd bij het afrekenen.",
+        "tax": {
+          "label": "Belasting",
+          "included": "Belasting (inbegrepen)",
+          "unknown": "Berekend bij het afrekenen",
+          "estimated": "Geschat"
+        }
       },
       "actions": {
         "checkout": "Ga naar Afrekenen",
@@ -501,7 +508,8 @@
         "incompatibleCartItems": "Deze artikelen kunnen niet samen worden gekocht.",
         "shippingAddressRestricted": "Een of meer artikelen kunnen niet naar dit adres worden verzonden.",
         "policyUnavailable": "De beschikbaarheid van de checkout kon niet worden gecontroleerd.",
-        "generic": "De checkout kan pas doorgaan als dit probleem is opgelost."
+        "generic": "De checkout kan pas doorgaan als dit probleem is opgelost.",
+        "taxUnavailable": "De belasting kon niet worden berekend. Probeer het opnieuw of neem contact op met de klantenservice."
       }
     },
     "customerAccount": {

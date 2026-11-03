@@ -1,5 +1,6 @@
 import "server-only";
 import { NextCommerce } from "@repo/commerce-checkout/bindings";
+import { moneyToUnits } from "@repo/commerce-core/domain/money";
 import type { OrderId, OrderSnapshot } from "@repo/commerce-core/domain/order";
 import type { Locale } from "@repo/i18n/types";
 import { Effect, Option } from "effect";
@@ -13,7 +14,7 @@ const formatMoney = (order: OrderSnapshot, locale: Locale) =>
   new Intl.NumberFormat(locale, {
     currency: order.totalPrice.currencyCode,
     style: "currency",
-  }).format(order.totalPrice.centAmount / 100);
+  }).format(moneyToUnits(order.totalPrice));
 
 export async function CheckoutOrderConfirmationPage({
   anonymousAccess,

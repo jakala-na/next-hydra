@@ -263,4 +263,37 @@ describe("Connected cart presentation", () => {
       code: "SAVE",
     });
   });
+
+  it("shows included tax and the provider's total without adding tax again", async () => {
+    const initial = cartState(1);
+    await mountCart(makeActions(), {
+      ...initial,
+      cart: {
+        ...initial.cart,
+        tax: {
+          status: "known",
+          includedInPrice: "yes",
+          amount: { centAmount: 250, currencyCode: "USD" },
+        },
+        totalPriceEstimated: false,
+      },
+    });
+    const tax = document.querySelector('[data-commerce-tax-status="known"]');
+    expect(tax?.textContent).toContain("Tax (included)");
+    expect(tax?.textContent).toContain("$2.50");
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      "$15.00"
+    );
+  });
+
+  it("shows unknown tax and an estimated total for a hosted checkout cart", async () => {
+    await mountCart(makeActions());
+    expect(
+      document.querySelector('[data-commerce-tax-status="unknown"]')
+        ?.textContent
+    ).toContain("Calculated at checkout");
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      "Estimated total"
+    );
+  });
 });

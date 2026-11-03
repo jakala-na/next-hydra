@@ -31,6 +31,8 @@ export interface CartContentsProps {
   readonly emptyAction?: ReactNode;
   readonly promotions?: ReactNode;
   readonly discounts?: ReactNode;
+  readonly tax?: ReactNode;
+  readonly totalLabel?: ReactNode;
 }
 
 export interface CartFlyoutProps extends CartContentsProps {
@@ -49,6 +51,8 @@ export function CartContents({
   emptyAction,
   promotions,
   discounts,
+  tax,
+  totalLabel,
 }: CartContentsProps) {
   const t = useTranslations("web.cart");
   return items.length === 0 ? (
@@ -150,8 +154,9 @@ export function CartContents({
             </span>
           </div>
           {discounts}
+          {tax}
           <div className="flex justify-between border-t pt-2 font-bold text-lg">
-            <span>{t("summary.total.label")}</span>
+            <span>{totalLabel ?? t("summary.total.label")}</span>
             <span>{total}</span>
           </div>
         </div>

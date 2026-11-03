@@ -69,6 +69,13 @@ export type CommercetoolsCart = {
   readonly payments?: readonly CommercetoolsPayment[];
   readonly totalLineItemQuantity: number;
   readonly totalPrice: CommercetoolsMoney;
+  readonly taxMode?: string;
+  readonly taxIncludedInPrice?: boolean;
+  readonly taxedPrice?: {
+    readonly totalGross: CommercetoolsMoney;
+    readonly totalNet: CommercetoolsMoney;
+    readonly totalTax: CommercetoolsMoney | null;
+  } | null;
   readonly checkoutDetails?: CheckoutDetails;
   readonly shippingAddress?: ShippingAddress | null;
   readonly itemShippingAddresses: readonly CommercetoolsAddress[];

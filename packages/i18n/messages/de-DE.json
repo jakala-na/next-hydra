@@ -76,9 +76,16 @@
           "description": "Bei der Kasse berechnet"
         },
         "total": {
-          "label": "Gesamt"
+          "label": "Gesamt",
+          "estimated": "Geschätzter Gesamtbetrag"
         },
-        "taxesAndShippingNotice": "Steuern und Versand werden an der Kasse berechnet"
+        "taxesAndShippingNotice": "Ihr Gesamtbetrag wird an der Kasse bestätigt.",
+        "tax": {
+          "label": "Steuer",
+          "included": "Steuer (enthalten)",
+          "unknown": "Wird an der Kasse berechnet",
+          "estimated": "Geschätzt"
+        }
       },
       "actions": {
         "checkout": "Zur Kasse gehen",
@@ -501,7 +508,8 @@
         "incompatibleCartItems": "Diese Artikel können nicht zusammen gekauft werden.",
         "shippingAddressRestricted": "Ein oder mehrere Artikel können nicht an diese Adresse geliefert werden.",
         "policyUnavailable": "Die Checkout-Verfügbarkeit konnte nicht geprüft werden.",
-        "generic": "Der Checkout kann erst fortgesetzt werden, wenn dieses Problem behoben ist."
+        "generic": "Der Checkout kann erst fortgesetzt werden, wenn dieses Problem behoben ist.",
+        "taxUnavailable": "Die Steuer konnte nicht berechnet werden. Bitte versuchen Sie es erneut oder kontaktieren Sie den Support."
       }
     },
     "customerAccount": {

@@ -69,6 +69,7 @@ export type CheckoutProviderOrder = Pick<
   | "orderNumber"
   | "paymentState"
   | "totalPrice"
+  | "taxedPrice"
 >;
 
 export class CommercetoolsCheckoutClient extends Context.Service<

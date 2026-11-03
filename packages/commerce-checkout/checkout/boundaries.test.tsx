@@ -125,6 +125,11 @@ const checkoutPageMessages = {
     shippingOptions: "Shipping options",
   },
   subtotal: "Subtotal",
+  tax: "Tax",
+  taxIncluded: "Tax (included)",
+  taxUnknown: "Calculated at checkout",
+  total: "Total",
+  estimatedTotal: "Estimated total",
   title: "Checkout",
   violation: () => "Violation",
 } satisfies CheckoutPageMessages;

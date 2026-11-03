@@ -1,6 +1,12 @@
 import { graphql, readFragment } from "../graphql";
 import type { FragmentOf } from "../graphql";
 
+/** Native totalPrice follows price tax treatment; totalGross is the amount payable. */
+export const payableTotal = <Money>(resource: {
+  readonly totalPrice: Money;
+  readonly taxedPrice?: { readonly totalGross: Money } | null;
+}): Money => resource.taxedPrice?.totalGross ?? resource.totalPrice;
+
 export const productPriceSearchFragment = graphql(`
   fragment ProductPriceSearch on ProductPriceSearch {
     value {

@@ -38,6 +38,8 @@ function CartView({
     totalItems,
     totalPrice,
     subtotalPrice,
+    tax,
+    totalPriceEstimated,
     discounts,
     removeItem,
     updateQuantity,
@@ -55,6 +57,28 @@ function CartView({
 
   return (
     <View
+      tax={
+        <div
+          className="flex justify-between text-sm"
+          data-commerce-tax-status={tax?.status ?? "unknown"}
+        >
+          <span className="text-muted-foreground">
+            {tax?.status !== "unknown" && tax?.includedInPrice === "yes"
+              ? t("summary.tax.included")
+              : t("summary.tax.label")}
+          </span>
+          <span>
+            {tax === undefined || tax.status === "unknown"
+              ? t("summary.tax.unknown")
+              : `${tax.status === "estimated" ? `${t("summary.tax.estimated")} ` : ""}${formatPrice(moneyToUnits(tax.amount))}`}
+          </span>
+        </div>
+      }
+      totalLabel={
+        totalPriceEstimated
+          ? t("summary.total.estimated")
+          : t("summary.total.label")
+      }
       promotions={
         <DiscountCodes
           discountCodes={discountCodes}

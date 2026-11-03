@@ -34,7 +34,10 @@ import {
   CartSnapshot,
   ProductTypeKey as CartProductTypeKey,
 } from "@repo/commerce-core/domain/cart-snapshot";
-import type { CartTarget } from "@repo/commerce-core/domain/cart-snapshot";
+import type {
+  CartTarget,
+  CartTax,
+} from "@repo/commerce-core/domain/cart-snapshot";
 import {
   ShippingAddress,
   StorefrontAnonymousCheckoutScope,
@@ -155,7 +158,7 @@ import {
   clearSelectedPaymentActions,
 } from "./payment-options-actions";
 // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- Legacy adapter export; the local name states its domain destination.
-import { toCartPrice } from "./price";
+import { payableTotal, toCartPrice } from "./price";
 import type {
   CommercetoolsAddress,
   CommercetoolsCart,
@@ -203,6 +206,8 @@ type CartProductAttributeDefinition = {
 };
 
 type CartSnapshotCandidate = {
+  readonly tax?: CartSnapshot["tax"];
+  readonly totalPriceEstimated?: boolean;
   readonly discountCodes?: CartSnapshot["discountCodes"];
   readonly discounts?: CartSnapshot["discounts"];
   readonly subtotalPrice?: CartSnapshot["totalPrice"];
@@ -1018,6 +1023,56 @@ const toCommercetoolsCart = (
       shipping,
       shippingAddress,
       totalLineItemQuantity: parsedData.totalLineItemQuantity ?? 0,
+      taxMode: parsedData.taxMode,
+      taxIncludedInPrice: (() => {
+        const rates = [
+          ...parsedData.lineItems.flatMap((line) => [
+            line.taxRate,
+            ...(line.perMethodTaxRate ?? []).map((entry) => entry.taxRate),
+          ]),
+          ...(parsedData.customLineItems ?? []).flatMap((line) => [
+            line.taxRate,
+            ...(line.perMethodTaxRate ?? []).map((entry) => entry.taxRate),
+          ]),
+          parsedData.shippingInfo?.taxRate,
+          ...(parsedData.shipping ?? []).map(
+            (entry) => entry.shippingInfo?.taxRate
+          ),
+        ].filter((rate) => rate !== null && rate !== undefined);
+        return rates.length > 0 &&
+          rates.every(
+            (rate) => rate.includedInPrice === rates[0]?.includedInPrice
+          )
+          ? rates[0]?.includedInPrice
+          : undefined;
+      })(),
+      taxedPrice:
+        parsedData.taxedPrice === null || parsedData.taxedPrice === undefined
+          ? null
+          : {
+              totalGross: {
+                ...parsedData.taxedPrice.totalGross,
+                currencyCode: decodeCurrencyCode(
+                  parsedData.taxedPrice.totalGross.currencyCode
+                ),
+              },
+              totalNet: {
+                ...parsedData.taxedPrice.totalNet,
+                currencyCode: decodeCurrencyCode(
+                  parsedData.taxedPrice.totalNet.currencyCode
+                ),
+              },
+              totalTax:
+                parsedData.taxedPrice.totalTax === null ||
+                parsedData.taxedPrice.totalTax === undefined
+                  ? null
+                  : {
+                      ...parsedData.taxedPrice.totalTax,
+                      currencyCode: decodeCurrencyCode(
+                        parsedData.taxedPrice.totalTax.currencyCode
+                      ),
+                    },
+            },
       totalPrice: {
         centAmount: parsedData.totalPrice.centAmount,
         currencyCode: parsedData.totalPrice.currencyCode,
@@ -1039,6 +1094,33 @@ const decodeCommercetoolsCart = (
   toCommercetoolsCart(fragment, locale).pipe(
     Effect.mapError((cause) => providerFailure(operation, cause, "invalidData"))
   );
+
+const taxForCart = (cart: CommercetoolsCart): CartTax => {
+  if (cart.taxMode === "Disabled") {
+    return {
+      amount: { centAmount: 0, currencyCode: cart.totalPrice.currencyCode },
+      includedInPrice: "no",
+      status: "known",
+    };
+  }
+  if (cart.taxedPrice === undefined || cart.taxedPrice === null) {
+    return { status: "unknown" };
+  }
+  let includedInPrice: "yes" | "no" | "unknown" = "unknown";
+  if (cart.taxIncludedInPrice !== undefined) {
+    includedInPrice = cart.taxIncludedInPrice ? "yes" : "no";
+  }
+  return {
+    amount: cart.taxedPrice.totalTax ?? {
+      ...cart.taxedPrice.totalGross,
+      centAmount:
+        cart.taxedPrice.totalGross.centAmount -
+        cart.taxedPrice.totalNet.centAmount,
+    },
+    includedInPrice,
+    status: "known",
+  };
+};
 
 export const toCart = (
   cart: CommercetoolsCart,
@@ -1111,7 +1193,12 @@ export const toCart = (
       currencyCode: cart.totalPrice.currencyCode,
     },
     totalLineItemQuantity: cart.totalLineItemQuantity,
-    totalPrice: cart.totalPrice,
+    tax: taxForCart(cart),
+    totalPrice: payableTotal(cart),
+    totalPriceEstimated:
+      (cart.taxMode !== "Disabled" &&
+        (cart.taxedPrice === undefined || cart.taxedPrice === null)) ||
+      cart.checkoutDetails?.selectedDeliveryPlan === undefined,
   };
   if (cart.customerId !== undefined) {
     value.customerId = CommerceCustomerId.make(cart.customerId);

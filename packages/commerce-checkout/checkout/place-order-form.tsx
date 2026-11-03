@@ -1,6 +1,7 @@
 "use client";
 
 import type { CartId } from "@repo/commerce-core/domain/cart";
+import { moneyToUnits } from "@repo/commerce-core/domain/money";
 import type { OrderPlacementResult } from "@repo/commerce-core/domain/order";
 import {
   startTransition,
@@ -64,7 +65,7 @@ const formatMoney = (
   new Intl.NumberFormat("en-US", {
     currency: money.currencyCode,
     style: "currency",
-  }).format(money.centAmount / 100);
+  }).format(moneyToUnits(money));
 
 export function CheckoutPlaceOrderForm({
   cartId,

@@ -73,6 +73,7 @@ const isPaymentOptionsComplete = (
   const shippingAddress = details.deliveryDetails?.shippingAddress;
 
   return (
+    cart.tax?.status === "known" &&
     payment !== undefined &&
     shippingAddress !== undefined &&
     payment.amount.centAmount === cart.totalPrice.centAmount &&
@@ -210,6 +211,21 @@ export const buildCheckoutState = Effect.fn("buildCheckoutState")(function* ({
     violations: [
       ...cartPolicyViolations.map(normalizeCartPolicyViolation),
       ...checkoutPolicyViolations.map(normalizeCheckoutPolicyViolation),
+      ...(shippingOptionsComplete && cart.tax?.status !== "known"
+        ? [
+            {
+              code: "tax.unavailable",
+              severity: "blocking" as const,
+              source: "checkoutPolicy" as const,
+              targets: [
+                {
+                  type: "checkoutStep" as const,
+                  step: "paymentOptions" as const,
+                },
+              ],
+            },
+          ]
+        : []),
     ],
   };
 });

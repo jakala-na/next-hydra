@@ -499,6 +499,7 @@ export class CheckoutPaymentOptionsUnavailable extends Schema.TaggedError<Checko
       "contactIncomplete",
       "deliveryDetailsIncomplete",
       "shippingOptionsIncomplete",
+      "taxUnavailable",
     ]),
   }
 ) {}

@@ -3,6 +3,7 @@ import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
 import { Effect, Option, Schema } from "effect";
 
+import { payableTotal } from "../cart/price";
 import type { CheckoutProviderCart, CheckoutProviderOrder } from "./client";
 import { CommercetoolsCheckoutClient } from "./client";
 import type { CheckoutOrderAccess } from "./schema";
@@ -100,7 +101,7 @@ export const toCheckoutOrder = (order: CheckoutProviderOrder) => {
   const receipt: CheckoutOrder = {
     id: order.id,
     paymentStatus: "pending",
-    totalPrice: order.totalPrice,
+    totalPrice: payableTotal(order),
   };
   if (order.orderNumber !== undefined) {
     Object.assign(receipt, { number: order.orderNumber });

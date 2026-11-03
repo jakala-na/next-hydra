@@ -76,9 +76,16 @@
           "description": "Calculado na finalização da compra"
         },
         "total": {
-          "label": "Total"
+          "label": "Total",
+          "estimated": "Total estimado"
         },
-        "taxesAndShippingNotice": "Impostos e envio calculados na finalização da compra"
+        "taxesAndShippingNotice": "O total é confirmado ao finalizar a compra.",
+        "tax": {
+          "label": "Impostos",
+          "included": "Impostos (incluídos)",
+          "unknown": "Calculados ao finalizar a compra",
+          "estimated": "Estimativa"
+        }
       },
       "actions": {
         "checkout": "Prosseguir para a Finalização da Compra",
@@ -501,7 +508,8 @@
         "incompatibleCartItems": "Estes artigos não podem ser comprados em conjunto.",
         "shippingAddressRestricted": "Um ou mais artigos não podem ser enviados para esta morada.",
         "policyUnavailable": "Não foi possível verificar a disponibilidade do checkout.",
-        "generic": "O checkout não pode continuar até este problema ser resolvido."
+        "generic": "O checkout não pode continuar até este problema ser resolvido.",
+        "taxUnavailable": "Não foi possível calcular os impostos. Tente novamente ou contacte o apoio."
       }
     },
     "customerAccount": {

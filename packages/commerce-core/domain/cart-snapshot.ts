@@ -92,6 +92,16 @@ export const CartBuyingContext = Schema.Struct({
 });
 export type CartBuyingContext = typeof CartBuyingContext.Type;
 
+export const CartTax = Schema.Union([
+  Schema.Struct({ status: Schema.Literal("unknown") }),
+  Schema.Struct({
+    amount: CartMoney,
+    includedInPrice: Schema.Literals(["yes", "no", "unknown"]),
+    status: Schema.Literals(["known", "estimated"]),
+  }),
+]);
+export type CartTax = typeof CartTax.Type;
+
 export const CartSnapshot = Schema.Struct({
   buyingContext: Schema.optional(CartBuyingContext),
   checkoutDetails: Schema.suspend(() => CheckoutDetails),
@@ -103,10 +113,14 @@ export const CartSnapshot = Schema.Struct({
   status: CartStatus,
   /** Recorded Store of origin; independent of destination and company pricing. */
   storeKey: StoreKey,
-  /** Merchandise before Cart discounts, after Product discounts; excludes delivery and tax. */
+  /** Merchandise before Cart discounts and delivery, retaining native tax treatment. */
   subtotalPrice: Schema.optional(CartMoney),
+  /** Absence means unknown, never zero tax. */
+  tax: Schema.optional(CartTax),
   totalLineItemQuantity: CartQuantity,
+  /** Payable gross total when final; otherwise the provider's current estimate. */
   totalPrice: CartMoney,
+  totalPriceEstimated: Schema.optional(Schema.Boolean),
 });
 export type CartSnapshot = typeof CartSnapshot.Type;
 

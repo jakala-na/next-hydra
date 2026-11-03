@@ -192,6 +192,10 @@ The `storefront-commercetools-b2c` workspace exercises custom checkout without c
 
 The replacement Add-on examples above remain legacy-compatible. Definitions that omit `recipes` retain their existing assembly, including blended storefronts. Explicit legacy Add-on CLI flags also retain their previous behavior when no `--recipe` flags are supplied, and print migration guidance. New interactive menus use the required recipe groups.
 
+## Tax and payable totals
+
+Custom checkout prepares, authorizes and finalizes payment using native `taxedPrice.totalGross`. Native tax categories, rates and shipping tax configuration must be configured in commercetools for Platform tax calculation. Unresolved tax blocks payment; it is never treated as zero. Explicit `TaxMode.Disabled` represents a known zero-tax setup. The cart and checkout display native tax amounts and identify tax-inclusive prices; order confirmation and recovery retain the same gross total. Hosted checkout confirmation also reads the native gross total.
+
 ## Promotions
 
 Configure native Product Discounts, Cart Discounts and Discount Codes in commercetools. The adapter reads Product `discounted.value` for effective prices and preserves the original price for Product Card/Detail comparisons. Cart code actions use native `addDiscountCode` and `removeDiscountCode` updates on the verified buyer's current Cart/version. A promotion change clears prepared Payment and selected Delivery Plan state so checkout prepares fresh amounts. Native per-quantity allocations, total-price discounts and shipping discounts are projected for the shared Cart page, flyout and custom checkout summary; provider totals remain authoritative. The optional Commerce HTTP API exposes the same code mutation. Native pricing selection still controls B2B Customer Group eligibility.

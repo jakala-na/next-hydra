@@ -95,6 +95,11 @@ export interface CheckoutPageMessages {
   readonly netTerms: (days: number) => string;
   readonly paymentMethod: string;
   readonly subtotal: string;
+  readonly tax: string;
+  readonly taxIncluded: string;
+  readonly taxUnknown: string;
+  readonly total: string;
+  readonly estimatedTotal: string;
   readonly stepLabels: Record<CheckoutStepId, string>;
   readonly title: string;
   readonly violation: (violation: CheckoutViolation) => string;
@@ -481,6 +486,36 @@ export function CartSidebar({
           ))}
         </div>
       )}
+      <div
+        className="mt-3 flex justify-between text-sm"
+        data-commerce-tax-status={state.cart.tax?.status ?? "unknown"}
+      >
+        <span>
+          {state.cart.tax?.status !== "unknown" &&
+          state.cart.tax?.includedInPrice === "yes"
+            ? messages.taxIncluded
+            : messages.tax}
+        </span>
+        <span>
+          {state.cart.tax === undefined || state.cart.tax.status === "unknown"
+            ? messages.taxUnknown
+            : formatMoney(state.cart.tax.amount, locale)}
+        </span>
+      </div>
+      <div className="mt-3 flex justify-between border-t pt-3 font-semibold">
+        <span>
+          {state.cart.totalPriceEstimated === false
+            ? messages.total
+            : messages.estimatedTotal}
+        </span>
+        <span
+          data-commerce-money="checkout-total"
+          data-currency={state.cart.totalPrice.currencyCode}
+          data-minor-amount={state.cart.totalPrice.centAmount}
+        >
+          {formatMoney(state.cart.totalPrice, locale)}
+        </span>
+      </div>
     </aside>
   );
 }
@@ -510,6 +545,7 @@ export async function CheckoutView({
 }) {
   const t = await getTranslations({ locale, namespace: "web.checkout" });
 
+  const cartMessages = await getTranslations("web.cart");
   const checkoutLocale = CommerceLocale.make(locale);
   const messages: CheckoutPageMessages = {
     attention: t("attention"),
@@ -530,6 +566,11 @@ export async function CheckoutView({
       shippingOptions: t("steps.shippingOptions"),
     },
     subtotal: t("cart.subtotal"),
+    tax: cartMessages("summary.tax.label"),
+    taxIncluded: cartMessages("summary.tax.included"),
+    taxUnknown: cartMessages("summary.tax.unknown"),
+    total: cartMessages("summary.total.label"),
+    estimatedTotal: cartMessages("summary.total.estimated"),
     title: t("title"),
     violation: (violation) =>
       checkoutViolationMessage(checkoutLocale, violation),

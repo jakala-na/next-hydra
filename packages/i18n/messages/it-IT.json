@@ -76,9 +76,16 @@
           "description": "Calcolato al momento del pagamento"
         },
         "total": {
-          "label": "Totale"
+          "label": "Totale",
+          "estimated": "Totale stimato"
         },
-        "taxesAndShippingNotice": "Tasse e spedizione calcolate al momento del pagamento"
+        "taxesAndShippingNotice": "Il totale viene confermato al pagamento.",
+        "tax": {
+          "label": "Imposte",
+          "included": "Imposte (incluse)",
+          "unknown": "Calcolate al pagamento",
+          "estimated": "Stima"
+        }
       },
       "actions": {
         "checkout": "Procedi al pagamento",
@@ -501,7 +508,8 @@
         "incompatibleCartItems": "Questi articoli non possono essere acquistati insieme.",
         "shippingAddressRestricted": "Uno o più articoli non possono essere spediti a questo indirizzo.",
         "policyUnavailable": "Impossibile verificare la disponibilità del checkout.",
-        "generic": "Il checkout non può continuare finché il problema non viene risolto."
+        "generic": "Il checkout non può continuare finché il problema non viene risolto.",
+        "taxUnavailable": "Non è stato possibile calcolare le imposte. Riprova o contatta l’assistenza."
       }
     },
     "customerAccount": {

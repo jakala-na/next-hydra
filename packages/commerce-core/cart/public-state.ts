@@ -36,8 +36,10 @@ export const CartPublicSnapshot = Schema.Struct({
   status: CartSnapshot.fields.status,
   storeKey: CartSnapshot.fields.storeKey,
   subtotalPrice: CartSnapshot.fields.subtotalPrice,
+  tax: CartSnapshot.fields.tax,
   totalLineItemQuantity: CartSnapshot.fields.totalLineItemQuantity,
   totalPrice: CartSnapshot.fields.totalPrice,
+  totalPriceEstimated: CartSnapshot.fields.totalPriceEstimated,
 });
 export type CartPublicSnapshot = typeof CartPublicSnapshot.Type;
 
@@ -104,6 +106,12 @@ export const toCartPublicSnapshot = (
   }
   if (cart.subtotalPrice !== undefined) {
     projected.subtotalPrice = cart.subtotalPrice;
+  }
+  if (cart.tax !== undefined) {
+    projected.tax = cart.tax;
+  }
+  if (cart.totalPriceEstimated !== undefined) {
+    projected.totalPriceEstimated = cart.totalPriceEstimated;
   }
   return projected;
 };
