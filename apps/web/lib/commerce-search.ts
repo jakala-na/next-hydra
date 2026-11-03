@@ -10,5 +10,5 @@ export const commerceCartLinks = {
 
 export const commerceSearchRoutes = (locale: Locale) => ({
   productListingPath: getPathname({ href: "/products", locale }),
-  productPathPrefix: getPathname({ href: "/product", locale }),
+  productPathPrefix: getPathname({ href: "/products", locale }),
 });

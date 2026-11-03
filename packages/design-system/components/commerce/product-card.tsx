@@ -53,7 +53,7 @@ function ProductCard({
   const format = useFormatter();
   const t = useTranslations("web.product");
   const Heading = headingLevel;
-  const detailsHref = productHref ?? { pathname: `/product/${slug}` };
+  const detailsHref = productHref ?? { pathname: `/products/${slug}` };
   const formattedPrice =
     price === undefined || currencyCode === undefined
       ? undefined

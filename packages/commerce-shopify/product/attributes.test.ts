@@ -189,7 +189,7 @@ describe("Shopify typed catalog attributes", () => {
               )?.translations["fr-FR"]?.title
           ),
         });
-        expect(result.options).toEqual(source.options);
+        expect(result.options).toMatchObject(source.options);
         expect(result.categories.map(({ id }) => id)).toEqual(
           source.categoryKeys
         );

@@ -66,6 +66,31 @@ const detail = Schema.decodeUnknownSync(ProductDetail)({
 });
 
 describe("Product presentation", () => {
+  it("seeds an exact opaque URL variant while keeping the provider default intact", () => {
+    const presentation = toProductDetailPresentation(detail, {
+      variant: "variant-1",
+    });
+    expect(presentation.initialSelection?.variantId).toBe("variant-1");
+    expect(presentation.defaultVariantId).toBe("variant-2");
+  });
+
+  it.each([undefined, "missing-variant", "SKU-1"])(
+    "uses the provider default when the URL has no matching variant: %s",
+    (requested) => {
+      expect(
+        toProductDetailPresentation(detail, { variant: requested })
+          .initialSelection?.variantId
+      ).toBe(detail.defaultVariantId);
+    }
+  );
+
+  it("preserves the exact requested variant when it is sold out", () => {
+    expect(
+      toProductDetailPresentation(detail, { variant: "variant-2" })
+        .initialSelection?.variantId
+    ).toBe("variant-2");
+  });
+
   it("shows a product title when a variant has no SKU or selection labels", () => {
     const withoutLabels = Schema.decodeUnknownSync(ProductDetail)({
       ...detail,
@@ -117,6 +142,12 @@ describe("Product presentation", () => {
       defaultImage: "https://images.example.com/variant-2.jpg",
       defaultVariantId: "variant-2",
       description: "Heavy lifting equipment",
+      initialQuery: {},
+      initialSelection: {
+        optionValues: { model: "200" },
+        variantId: "variant-2",
+      },
+      options: detail.options,
       productId: "product-1",
       title: "Crawler crane",
       variantLabel: "Model",
@@ -125,6 +156,7 @@ describe("Product presentation", () => {
           availableQuantity: 3,
           currencyCode: "USD",
           id: "variant-1",
+          optionValues: { model: "100" },
           imageUrl: "https://images.example.com/variant-1.jpg",
           isInStock: true,
           label: "100",
@@ -135,6 +167,7 @@ describe("Product presentation", () => {
         },
         {
           id: "variant-2",
+          optionValues: { model: "200" },
           imageUrl: "https://images.example.com/variant-2.jpg",
           isInStock: false,
           label: "200",

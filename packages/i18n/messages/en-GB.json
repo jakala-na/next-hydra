@@ -26,7 +26,8 @@
       "outOfStockSuffix": "(Out of Stock)",
       "variantLabel": "Variant",
       "productHasNoVariants": "Product has no variants",
-      "viewDetails": "View Details"
+      "viewDetails": "View Details",
+      "combinationUnavailable": "This combination is unavailable"
     },
     "navigation": {
       "home": "Home",

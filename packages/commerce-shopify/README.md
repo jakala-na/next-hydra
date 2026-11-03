@@ -286,3 +286,13 @@ Product Detail and Product Cards use native price/compare-at pairs. Cards load t
 ### Optional tax provisioning
 
 `commerce data setup --taxes <catalog-tax.json> --tax-config <provider-tax.json>` applies shared Product classifications through this provider. B2B and B2C use the same flags. See [tax setup](../commerce-core/provisioning/README.md#tax-setup) for the command, native capabilities, provisioning scopes and examples in `provisioning/tax-config.example.json`.
+
+### Product links from Shopify
+
+All commerce providers share `/products/[slug]` for Product Detail. Shopify's hosted account, orders and emails link directly to that route. The Shopify recipe normalizes numeric `variant` and `option_values` references into opaque provider IDs before entering Commerce Core, without a redirect or an extra Shopify lookup. Product option-value IDs and native color/image swatches are read with the existing Product query.
+
+The shared picker presents each option separately. Stable option keys support links such as `/products/outdoor-trail-jacket?option.size=L&option.color=BLUE`; display labels can change with locale. A partial option link selects a compatible Variant, retaining the provider default when it matches. An exact valid `variant` reference takes precedence over option parameters. A complete combination that does not exist remains selected with purchasing disabled; a sold-out Variant retains its own price, image and availability. Unknown option keys, values or ambiguous repeated option parameters disable purchasing until corrected.
+
+For native theme links, `option_values` contains one Shopify option-value ID per option. The adapter normalizes those references; Core matches opaque option-value IDs to stable keys. The browser converts a successfully translated native link into shared option parameters using `replaceState`, without navigation. Changing a control updates browser history, and Back/Forward or cached-page restoration resolves the current URL. Country, tracking parameters and hashes are preserved; Store and pricing still derive from the configured locale mapping.
+
+Swatches use Shopify's native option-value swatches when present, with the Product Model's explicit enum-value `swatch` metadata as a fallback. Labels are never interpreted as colors. The same model metadata supplies commercetools swatches. Text controls remain available for values without swatch metadata. The `/products` catalog listing is unchanged.

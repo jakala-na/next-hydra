@@ -7,6 +7,7 @@ import {
   ProductId,
   ProductOptionKey,
   ProductOptionValueKey,
+  ProductOptionValueId,
   ProductSlug,
   Sku,
   VariantId,
@@ -43,9 +44,24 @@ export const ProductAvailability = Schema.Struct({
 });
 export type ProductAvailability = typeof ProductAvailability.Type;
 
+export const ProductOptionSwatch = Schema.Struct({
+  color: Schema.optional(
+    Schema.String.check(Schema.isPattern(/^#[\da-f]{6}$/iu))
+  ),
+  image: Schema.optional(ProductImage),
+}).check(
+  Schema.makeFilter(
+    (value) => value.color !== undefined || value.image !== undefined,
+    { expected: "a swatch color or image" }
+  )
+);
+export type ProductOptionSwatch = typeof ProductOptionSwatch.Type;
+
 export const ProductOptionValue = Schema.Struct({
+  id: Schema.optional(ProductOptionValueId),
   key: ProductOptionValueKey,
   label: Schema.NonEmptyString,
+  swatch: Schema.optional(ProductOptionSwatch),
 });
 export type ProductOptionValue = typeof ProductOptionValue.Type;
 

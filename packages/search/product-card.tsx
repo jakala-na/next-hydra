@@ -26,7 +26,7 @@ function toProductCardProps(
     badge: hit.productCard.availableForSale ? "In stock" : "Out of stock",
     category: hit.categories[0]?.label ?? "Product",
     headingLevel,
-    productHref: { pathname: `/${locale}/product/${hit.productCard.slug}` },
+    productHref: { pathname: `/${locale}/products/${hit.productCard.slug}` },
   };
 }
 

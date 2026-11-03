@@ -1,5 +1,8 @@
 import { ProductDetail } from "@repo/commerce-core/product/generated/attributes";
-import { ProductCard } from "@repo/commerce-core/product/model";
+import {
+  ProductCard,
+  ProductOptionSwatch,
+} from "@repo/commerce-core/product/model";
 import { productOptionsFromSelections } from "@repo/commerce-core/product/selection";
 import type { Store } from "@repo/commerce-core/store";
 import { Schema } from "effect";
@@ -105,7 +108,36 @@ export const mapProductDetail = (
         }))
       : readOptionSelections(productType, attributes[index] ?? {}, labels)
   );
-  const options = productOptionsFromSelections(selections);
+  const options = productOptionsFromSelections(selections).map((option) => {
+    const binding = product.optionBindings?.value[option.key];
+    const native = product.options.find(({ id, name }) =>
+      binding === undefined ? name === option.key : id === binding.id
+    );
+    return {
+      ...option,
+      values: option.values.map((value) => {
+        const nativeValue = native?.optionValues.find(({ id, name }) =>
+          binding === undefined
+            ? name === value.key
+            : id === binding.values[value.key]
+        );
+        const color = nativeValue?.swatch?.color;
+        const image = nativeValue?.swatch?.image?.previewImage;
+        const swatch =
+          color || image
+            ? Schema.decodeUnknownSync(ProductOptionSwatch)({
+                color: color ?? undefined,
+                image: image
+                  ? { url: image.url, altText: image.altText ?? undefined }
+                  : undefined,
+              })
+            : value.swatch;
+        const mapped =
+          nativeValue === undefined ? value : { ...value, id: nativeValue.id };
+        return swatch === undefined ? mapped : { ...mapped, swatch };
+      }),
+    };
+  });
   return Schema.decodeUnknownSync(ProductDetail)({
     categories: product.collections.nodes
       .filter(

@@ -26,7 +26,8 @@
       "outOfStockSuffix": "(Niet op voorraad)",
       "variantLabel": "Variant",
       "productHasNoVariants": "Product heeft geen varianten",
-      "viewDetails": "Bekijk details"
+      "viewDetails": "Bekijk details",
+      "combinationUnavailable": "Deze combinatie is niet beschikbaar"
     },
     "navigation": {
       "home": "Home",

@@ -1,8 +1,16 @@
 import type { ProductDetail } from "@repo/commerce-core/product/generated/attributes";
-import type { ProductCard } from "@repo/commerce-core/product/model";
+import type {
+  ProductCard,
+  ProductOptionSwatch,
+} from "@repo/commerce-core/product/model";
 import type { Metadata } from "next";
 
 import { moneyToUnits } from "../domain/money";
+import { resolveProductSelection } from "./option-selection";
+import type {
+  ProductSelection,
+  ProductSelectionQuery,
+} from "./option-selection";
 
 export interface ProductCardPresentation {
   readonly id: string;
@@ -22,6 +30,7 @@ export interface ProductDetailVariantPresentation {
   readonly value: string;
   readonly label: string;
   readonly options: readonly ProductVariantOptionPresentation[];
+  readonly optionValues?: Readonly<Record<string, string>>;
   readonly price?: number;
   readonly salePrice?: number;
   readonly imageUrl?: string;
@@ -43,8 +52,22 @@ export interface ProductDetailPresentation {
   readonly availableForSale: boolean;
   readonly defaultImage?: string;
   readonly defaultVariantId: string;
+  readonly initialSelection?: ProductSelection;
+  readonly initialQuery?: ProductSelectionQuery;
+  readonly options?: readonly ProductOptionPresentation[];
   readonly variantLabel: string;
   readonly variants: ProductDetailVariantPresentation[];
+}
+
+export interface ProductOptionPresentation {
+  readonly key: string;
+  readonly label: string;
+  readonly values: readonly {
+    readonly key: string;
+    readonly label: string;
+    readonly id?: string;
+    readonly swatch?: ProductOptionSwatch;
+  }[];
 }
 
 const defaultVariant = (product: ProductDetail) =>
@@ -120,6 +143,7 @@ const toProductDetailVariantPresentation = (
         ? (variant.sku ?? product.title)
         : options.map(({ value }) => value).join(" / "),
     options,
+    optionValues: variant.optionValues,
     value: variant.id,
   };
   if (variant.price !== undefined) {
@@ -147,13 +171,15 @@ const toProductDetailVariantPresentation = (
 };
 
 export const toProductDetailPresentation = (
-  product: ProductDetail
+  product: ProductDetail,
+  query: ProductSelectionQuery = {}
 ): ProductDetailPresentation => {
   const defaultImage = defaultVariant(product)?.images[0]?.url;
   const categoryName = product.categories[0]?.name;
   let presentation: ProductDetailPresentation = {
     availableForSale: isAvailableForSale(product),
     defaultVariantId: product.defaultVariantId,
+    options: product.options,
     productId: product.id,
     title: product.title,
     variantLabel: product.options.map((option) => option.label).join(" / "),
@@ -170,7 +196,26 @@ export const toProductDetailPresentation = (
   if (defaultImage !== undefined) {
     presentation = { ...presentation, defaultImage };
   }
-  return presentation;
+  const selectionModel = {
+    ...presentation,
+    options: product.options,
+    variants: presentation.variants.map((variant) => ({
+      ...variant,
+      optionValues: variant.optionValues ?? {},
+    })),
+  };
+  return {
+    ...presentation,
+    initialSelection: resolveProductSelection(selectionModel, query),
+    initialQuery: Object.fromEntries(
+      Object.entries(query).filter(
+        ([key]) =>
+          key === "variant" ||
+          key === "option_values" ||
+          key.startsWith("option.")
+      )
+    ),
+  };
 };
 
 export const toProductDetailMetadata = (product: ProductDetail): Metadata => ({

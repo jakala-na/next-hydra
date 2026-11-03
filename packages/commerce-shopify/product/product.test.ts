@@ -75,6 +75,61 @@ const layer = (
   );
 
 describe("Shopify product discovery", () => {
+  it("maps native option references and image/color swatches into shared options", () => {
+    const variants = [variant("v1", "Rouge")];
+    const detail = mapProductDetail(
+      {
+        collections: { nodes: [], pageInfo: { hasNextPage: false } },
+        description: "",
+        featuredImage: null,
+        handle: "example",
+        id: "p1",
+        metafields: [],
+        optionBindings: null,
+        options: [
+          {
+            id: "color-option",
+            name: "Color",
+            optionValues: [
+              {
+                id: "gid://shopify/ProductOptionValue/123",
+                name: "Rouge",
+                swatch: {
+                  color: "#BD3D36",
+                  image: {
+                    previewImage: {
+                      url: "https://cdn.shopify.com/red-swatch.png",
+                      altText: "Red fabric",
+                    },
+                  },
+                },
+              },
+            ],
+          },
+        ],
+        title: "Example",
+        variants: {
+          nodes: variants,
+          pageInfo: { endCursor: null, hasNextPage: false },
+        },
+      },
+      variants,
+      store
+    );
+    expect(detail.options[0]?.values[0]).toEqual({
+      id: "gid://shopify/ProductOptionValue/123",
+      key: "Rouge",
+      label: "Rouge",
+      swatch: {
+        color: "#BD3D36",
+        image: {
+          url: "https://cdn.shopify.com/red-swatch.png",
+          altText: "Red fabric",
+        },
+      },
+    });
+  });
+
   it.effect(
     "names the missing Storefront permission and where to enable it",
     () =>

@@ -798,6 +798,16 @@
           "type": "registry:file"
         },
         {
+          "path": "product/option-selection.test.ts",
+          "target": "~/packages/commerce-core/product/option-selection.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/option-selection.ts",
+          "target": "~/packages/commerce-core/product/option-selection.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "product/presentation.test.ts",
           "target": "~/packages/commerce-core/product/presentation.test.ts",
           "type": "registry:file"

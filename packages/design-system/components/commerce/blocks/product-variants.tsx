@@ -9,6 +9,7 @@ import { Button } from "@repo/design-system/components/ui/button";
 import { useFormatter, useTranslations } from "@repo/i18n";
 import { Clock } from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 interface VariantItem extends BaseVariantItem {
   id: string;
@@ -46,6 +47,8 @@ type ProductVariantProps = {
   onQuantityChange?: (quantity: number) => void;
   isLoading?: boolean;
   errorMessage?: string | null;
+  optionSelector?: ReactNode;
+  selectionUnavailable?: boolean;
 };
 
 const isVariantInStock = (variant: VariantItem): boolean =>
@@ -97,6 +100,30 @@ const makeVariantSelectionPayload = ({
   };
 };
 
+const variantDisplay = (
+  variant: VariantItem,
+  defaultImage: string | undefined,
+  unavailable: boolean
+) => {
+  const currentPrice = unavailable ? undefined : variant.price;
+  const currentSalePrice = unavailable ? undefined : variant.salePrice;
+  const isOnSale =
+    currentPrice !== undefined &&
+    currentSalePrice !== undefined &&
+    currentSalePrice < currentPrice;
+  return {
+    currentImage: unavailable
+      ? defaultImage
+      : (variant.imageUrl ?? defaultImage),
+    currentPrice,
+    currentSalePrice,
+    currencyCode: variant.currencyCode,
+    isOnSale,
+    inStock: !unavailable && isVariantInStock(variant),
+    effectivePrice: isOnSale ? currentSalePrice : currentPrice,
+  };
+};
+
 function ProductVariant({
   badge,
   defaultImage,
@@ -110,6 +137,8 @@ function ProductVariant({
   onVariantChange,
   quantity: controlledQuantity,
   selectedVariant: controlledVariant,
+  optionSelector,
+  selectionUnavailable = false,
   shippingInfo,
   variantLabel,
   title,
@@ -157,22 +186,21 @@ function ProductVariant({
     variants.find((variant) => variant.value === initialVariant) ??
     variants[0];
 
-  const currentImage = selectedVariant.imageUrl ?? defaultImage;
-  const currentPrice = selectedVariant.price;
-  const currentSalePrice = selectedVariant.salePrice;
-  const { currencyCode } = selectedVariant;
-  const isOnSale =
-    currentPrice !== undefined &&
-    currentSalePrice !== undefined &&
-    currentSalePrice < currentPrice;
-
-  const inStock = isVariantInStock(selectedVariant);
-
+  const {
+    currentImage,
+    currentPrice,
+    currentSalePrice,
+    currencyCode,
+    isOnSale,
+    inStock,
+    effectivePrice,
+  } = variantDisplay(selectedVariant, defaultImage, selectionUnavailable);
   const { availableQuantity } = selectedVariant;
 
-  const effectivePrice = isOnSale ? currentSalePrice : currentPrice;
-
   const handleAddToCart = () => {
+    if (selectionUnavailable) {
+      return;
+    }
     onAddToCart?.(
       makeVariantSelectionPayload({
         currentPrice,
@@ -276,28 +304,36 @@ function ProductVariant({
               </div>
             ) : (
               <div className="rounded-md bg-destructive/10 p-3 text-destructive">
-                <p className="font-bold text-sm">{t("currentlyOutOfStock")}</p>
+                <p className="font-bold text-sm">
+                  {t(
+                    selectionUnavailable
+                      ? "combinationUnavailable"
+                      : "currentlyOutOfStock"
+                  )}
+                </p>
               </div>
             )}
 
-            <div className="space-y-6">
-              <div>
-                <p className="mb-2 font-medium text-muted-foreground text-sm">
-                  {variantLabel}
-                </p>
-                <VariantSelectorBasic
-                  label={variantLabel}
-                  value={selectedVariant.value}
-                  onValueChange={handleVariantChange}
-                  variants={variantsWithStockIndicator}
-                  className="grid-cols-2 sm:grid-cols-2"
-                  itemClassName="bg-muted border border-border hover:border-primary
+            {optionSelector ?? (
+              <div className="space-y-6">
+                <div>
+                  <p className="mb-2 font-medium text-muted-foreground text-sm">
+                    {variantLabel}
+                  </p>
+                  <VariantSelectorBasic
+                    label={variantLabel}
+                    value={selectedVariant.value}
+                    onValueChange={handleVariantChange}
+                    variants={variantsWithStockIndicator}
+                    className="grid-cols-2 sm:grid-cols-2"
+                    itemClassName="bg-muted border border-border hover:border-primary
                                 data-[state=checked]:border-primary data-[state=checked]:bg-accent
                                 data-[state=checked]:text-accent-foreground
                                 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:border-primary"
-                />
+                  />
+                </div>
               </div>
-            </div>
+            )}
 
             <div>
               <p className="mb-2 font-medium text-muted-foreground text-sm">
@@ -325,7 +361,7 @@ function ProductVariant({
               <Button
                 className="w-full"
                 onClick={handleQuoteRequest}
-                disabled={isLoading}
+                disabled={isLoading || selectionUnavailable}
               >
                 {isLoading ? t("loading") : t("quoteRequest")}
               </Button>
@@ -339,7 +375,9 @@ function ProductVariant({
                 <div className="flex items-center gap-2">
                   <div className="h-3 w-3 rounded-full bg-primary" />
                   <p className="text-muted-foreground">
-                    {selectedVariant?.label}
+                    {selectionUnavailable
+                      ? t("combinationUnavailable")
+                      : selectedVariant.label}
                   </p>
                 </div>
                 {currentPrice !== undefined && (

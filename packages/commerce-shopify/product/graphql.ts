@@ -36,7 +36,7 @@ export const productQuery = gql(
     product(handle: $handle) {
       id handle title description featuredImage { url altText }
       optionBindings: metafield(namespace: "commerce_shopify", key: "optionBindings") { type value }
-      options { id name optionValues { id name } }
+      options { id name optionValues { id name swatch { color image { previewImage { url altText } } } } }
       ...CommerceAttributes
       collections(first:250) { nodes { id title handle seedCatalog:metafield(namespace:"commerce",key:"seedCatalog") { value } seedCategory:metafield(namespace:"commerce",key:"seedCategory") { value } } pageInfo { hasNextPage } }
       variants(first: 250) {

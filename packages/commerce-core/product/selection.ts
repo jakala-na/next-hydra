@@ -7,6 +7,7 @@ import {
 } from "../catalog/product-model";
 import type { ProductModel } from "../catalog/product-model";
 import { ProductAttributeEnumValue } from "./attributes";
+import type { ProductOptionSwatch } from "./model";
 
 /** Product Type-owned selection dimensions, independent of provider storage. */
 export const productAttributeSelections = (
@@ -39,11 +40,14 @@ export const productAttributeSelections = (
               )(value)
             ),
           };
+    const swatch = attribute.values?.find(
+      ({ key: valueKey }) => valueKey === selection.key
+    )?.swatch;
     return [
       {
         key,
         label: modelLabel(attribute.labels, locale, model.defaultLocale),
-        value: selection,
+        value: swatch === undefined ? selection : { ...selection, swatch },
       },
     ];
   });
@@ -52,7 +56,12 @@ export const productAttributeSelections = (
 interface ProductSelection {
   readonly key: string;
   readonly label: string;
-  readonly value: { readonly key: string; readonly label: string };
+  readonly value: {
+    readonly key: string;
+    readonly label: string;
+    readonly id?: string;
+    readonly swatch?: ProductOptionSwatch;
+  };
 }
 
 export const productOptionsFromSelections = (
@@ -63,7 +72,7 @@ export const productOptionsFromSelections = (
     {
       key: string;
       label: string;
-      values: Map<string, { key: string; label: string }>;
+      values: Map<string, ProductSelection["value"]>;
     }
   >();
   for (const selections of variants) {

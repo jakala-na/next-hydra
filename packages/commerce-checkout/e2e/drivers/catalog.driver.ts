@@ -102,35 +102,27 @@ export class CatalogDriver {
       throw new Error("The Product Variant must define at least one attribute");
     }
 
-    const group = this.#page.getByRole("radiogroup");
-    await expect(group).toBeVisible();
-    const radios = await group.getByRole("radio").all();
-    let selected: Locator | undefined;
-    for (const radio of radios) {
-      // oxlint-disable-next-line no-await-in-loop -- Each rendered Product Variant must be inspected until the requested attributes match.
-      const renderedAttributes = await radio
-        .locator("[data-commerce-product-option]")
-        .evaluateAll((markers) =>
-          markers.map((marker) => ({
-            name: marker.dataset.productOptionName ?? "",
-            value: marker.dataset.productOptionValue ?? "",
-          }))
-        );
-      if (matchesVariantAttributes(renderedAttributes, attributes)) {
-        selected = radio;
-        break;
-      }
+    const selectOption = async (name: string, value: string) => {
+      const radio = this.#page
+        .getByRole("radiogroup", { name, exact: true })
+        .getByRole("radio", { name: value, exact: true });
+      await expect(radio).toBeEnabled();
+      await radio.click();
+      await expect(radio).toBeChecked();
+    };
+    for (const [name, value] of attributes) {
+      // oxlint-disable-next-line no-await-in-loop -- Each option changes the current combination before the next choice.
+      await selectOption(name, value);
     }
-
-    if (selected === undefined) {
-      throw new Error(
-        `No live Product Variant has attributes ${JSON.stringify(Object.fromEntries(attributes))}`
+    const rendered = await this.#page
+      .locator('[data-commerce-product-option][data-state="checked"]')
+      .evaluateAll((markers) =>
+        markers.map((marker) => ({
+          name: marker.dataset.productOptionName ?? "",
+          value: marker.dataset.productOptionValue ?? "",
+        }))
       );
-    }
-
-    await expect(selected).toBeEnabled();
-    await selected.click();
-    await expect(selected).toBeChecked();
+    expect(matchesVariantAttributes(rendered, attributes)).toBeTruthy();
   }
 
   async addSelectedVariantToCart(quantity: number): Promise<void> {

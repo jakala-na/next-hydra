@@ -435,17 +435,21 @@
             {
               "source": "apps/web/registry/templates/cart-links.template.ts",
               "target": "apps/web/lib/cart-links.ts",
-              "slots": { "links": "members" }
+              "slots": {
+                "links": "members"
+              }
+            },
+            {
+              "source": "apps/web/registry/templates/product-detail-page.template.tsx",
+              "target": "apps/web/app/[locale]/products/[slug]/page.tsx",
+              "slots": {
+                "productSearchParams": "call"
+              }
             }
           ]
         }
       },
       "files": [
-        {
-          "path": "app/[locale]/product/[slug]/page.tsx",
-          "target": "~/apps/web/app/[locale]/product/[slug]/page.tsx",
-          "type": "registry:file"
-        },
         {
           "path": "lib/actions.ts",
           "target": "~/apps/web/lib/actions.ts",

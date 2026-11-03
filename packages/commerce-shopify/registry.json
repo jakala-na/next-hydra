@@ -76,6 +76,13 @@
               "module": "@repo/commerce-provider/cli",
               "export": "createCommerceCommand",
               "order": 20
+            },
+            {
+              "target": "apps/web/app/[locale]/products/[slug]/page.tsx",
+              "slot": "productSearchParams",
+              "module": "@repo/commerce-provider/product/search-params",
+              "export": "withShopifyProductSearchParams",
+              "order": 10
             }
           ]
         },
@@ -717,6 +724,16 @@
         {
           "path": "product/schema.ts",
           "target": "~/packages/commerce-shopify/product/schema.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/search-params.test.ts",
+          "target": "~/packages/commerce-shopify/product/search-params.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/search-params.ts",
+          "target": "~/packages/commerce-shopify/product/search-params.ts",
           "type": "registry:file"
         },
         {

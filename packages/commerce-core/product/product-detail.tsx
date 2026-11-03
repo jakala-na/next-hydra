@@ -20,6 +20,9 @@ import { CommerceProductDetail } from "./product-detail-client";
 interface ProductDetailBoundaryProps {
   readonly locale: Locale;
   readonly slug: string;
+  readonly searchParams?: Promise<
+    Readonly<Record<string, string | string[] | undefined>>
+  >;
 }
 
 const loadProductDetail = async ({
@@ -53,7 +56,10 @@ export async function generateMetadataHandler(
 }
 
 export async function ProductDetailPage(props: ProductDetailBoundaryProps) {
-  const { product, store } = await loadProductDetail(props);
+  const [{ product, store }, searchParams] = await Promise.all([
+    loadProductDetail(props),
+    props.searchParams,
+  ]);
   const productJsonLd = toProductJsonLd(product);
 
   return (
@@ -70,7 +76,9 @@ export async function ProductDetailPage(props: ProductDetailBoundaryProps) {
           // oxlint-disable-next-line react/no-danger -- JSON-LD requires a script body.
           dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
         />
-        <CommerceProductDetail {...toProductDetailPresentation(product)} />
+        <CommerceProductDetail
+          {...toProductDetailPresentation(product, searchParams)}
+        />
       </ArchitectureBoundary>
     </>
   );

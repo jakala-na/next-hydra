@@ -47,7 +47,7 @@ const cachedSearchProvider: SearchProvider = {
 const getClientConfiguration = (locale: Locale): SearchClientConfiguration => ({
   autocompleteRoutes: {
     contentPathPrefix: getPathname({ href: "/", locale }),
-    productPathPrefix: getPathname({ href: "/product", locale }),
+    productPathPrefix: getPathname({ href: "/products", locale }),
     searchPath: getPathname({ href: "/search", locale }),
   },
   endpoint: `/api/search/${locale}`,

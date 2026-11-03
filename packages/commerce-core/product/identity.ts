@@ -34,3 +34,8 @@ export const ProductOptionValueKey = Schema.NonEmptyString.pipe(
   Schema.brand("ProductOptionValueKey")
 );
 export type ProductOptionValueKey = typeof ProductOptionValueKey.Type;
+
+export const ProductOptionValueId = Schema.NonEmptyString.pipe(
+  Schema.brand("ProductOptionValueId")
+);
+export type ProductOptionValueId = typeof ProductOptionValueId.Type;

@@ -5,7 +5,7 @@ import { makeProductAttributeEnumValueSchema } from "../attributes";
 import { ProductId } from "../identity";
 import { hasCompleteProductOptionSelection, hasDefaultProductVariant, hasUniqueProductVariantIds, makeProductDetailSchema, makeProductVariantSchema } from "../model";
 
-export const productModelSignature = "08e003899256b8dc2ae2ebe16d851db929f1b7f5c14eaa0c90cea0126be0a170";
+export const productModelSignature = "a5583271a1a3c1e1dfe4e85d48e856067835e1665589dc9153d9c7b84dc2b8f2";
 const GenericProductTypeKey = Schema.Literal("generic-product").pipe(Schema.brand("ProductTypeKey"));
 type GenericProductTypeKey = typeof GenericProductTypeKey.Type;
 const HeavyEarthmovingAndConstructionEquipmentProductTypeKey = Schema.Literal("heavy-earthmoving-and-construction-equipment").pipe(Schema.brand("ProductTypeKey"));

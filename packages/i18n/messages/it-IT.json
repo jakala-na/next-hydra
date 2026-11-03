@@ -26,7 +26,8 @@
       "outOfStockSuffix": "(Esaurito)",
       "variantLabel": "Variante",
       "productHasNoVariants": "Il prodotto non ha varianti",
-      "viewDetails": "Visualizza dettagli"
+      "viewDetails": "Visualizza dettagli",
+      "combinationUnavailable": "Questa combinazione non è disponibile"
     },
     "navigation": {
       "home": "Home",

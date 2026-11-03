@@ -269,6 +269,9 @@
                 "fr-FR": "Rouge",
                 "nl-NL": "Rood",
                 "en-GB": "Red"
+              },
+              "swatch": {
+                "color": "#BD3D36"
               }
             },
             {
@@ -284,6 +287,9 @@
                 "fr-FR": "Bleu",
                 "nl-NL": "Blauw",
                 "en-GB": "Blue"
+              },
+              "swatch": {
+                "color": "#315D84"
               }
             },
             {
@@ -299,6 +305,9 @@
                 "fr-FR": "Vert",
                 "nl-NL": "Groen",
                 "en-GB": "Green"
+              },
+              "swatch": {
+                "color": "#45654B"
               }
             }
           ],
@@ -407,6 +416,9 @@
               "labels": {
                 "en-US": "Red",
                 "fr-FR": "Rouge"
+              },
+              "swatch": {
+                "color": "#BD3D36"
               }
             },
             {
@@ -414,6 +426,9 @@
               "labels": {
                 "en-US": "Blue",
                 "fr-FR": "Bleu"
+              },
+              "swatch": {
+                "color": "#315D84"
               }
             },
             {
@@ -421,6 +436,9 @@
               "labels": {
                 "en-US": "Green",
                 "fr-FR": "Vert"
+              },
+              "swatch": {
+                "color": "#45654B"
               }
             },
             {
@@ -428,6 +446,9 @@
               "labels": {
                 "en-US": "Black",
                 "fr-FR": "Noir"
+              },
+              "swatch": {
+                "color": "#202124"
               }
             }
           ]

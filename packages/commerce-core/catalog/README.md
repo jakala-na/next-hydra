@@ -86,3 +86,19 @@ pnpm --filter @repo/commerce-core catalog selling-schema --output /absolute/path
 ```
 
 The `@repo/commerce-core/catalog/selling` entry point exports validation and JSON Schema for agent-generated selling profiles. It rejects unknown products/SKUs, duplicate identities, unsafe price amounts and ambiguous Store defaults. Commerce B2B validates assignment references, currency compatibility and complete fixed-price coverage for every visible variant. Provider IDs and channel keys are supplied separately by provider-owned binding files. Selling configuration is provisioning input; selecting its Stores for a running storefront remains explicit application composition using Core's configuration.
+
+### Product option selection and swatches
+
+`variantOptions` identifies the attributes exposed as separate Product Detail controls. URLs use their stable keys and value keys, for example `/products/outdoor-trail-jacket?option.size=L&option.color=BLUE`. Both commerce providers use the shared resolver. Partial selections choose a compatible Variant; complete nonexistent combinations remain visible with purchasing disabled. A valid explicit `variant` reference takes precedence.
+
+Enum values may declare optional visual metadata alongside their labels:
+
+```json
+{
+  "key": "BLUE",
+  "labels": { "en-US": "Blue", "fr-FR": "Bleu" },
+  "swatch": { "color": "#315D84" }
+}
+```
+
+A swatch may instead provide `image: { "url": "https://example.com/blue-fabric.png", "altText": "Blue fabric" }`, or both fields. Providers project this into Product Options; native Shopify swatches take precedence. Other values render as text buttons. Regenerate Core types after changing the model using the existing catalog generation command. Swatches do not alter option identity, attributes, prices or cart references.

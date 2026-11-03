@@ -1,3 +1,4 @@
+/*{% echo imports %}*/
 import {
   generateMetadataHandler,
   ProductDetailPage,
@@ -12,7 +13,7 @@ import { Suspense } from "react";
 
 export async function generateMetadata({
   params,
-}: PageProps<"/[locale]/product/[slug]">): Promise<Metadata> {
+}: PageProps<"/[locale]/products/[slug]">): Promise<Metadata> {
   const { slug, locale } = await params;
   if (!hasLocale(routing.locales, locale)) {
     notFound();
@@ -22,7 +23,8 @@ export async function generateMetadata({
 
 export default async function ProductDetail({
   params,
-}: PageProps<"/[locale]/product/[slug]">) {
+  searchParams,
+}: PageProps<"/[locale]/products/[slug]">) {
   const { slug, locale } = await params;
   if (!hasLocale(routing.locales, locale)) {
     notFound();
@@ -36,7 +38,15 @@ export default async function ProductDetail({
       streaming
     >
       <Suspense fallback={<ProductDetailSkeleton />}>
-        <ProductDetailPage slug={slug} locale={locale} />
+        <ProductDetailPage
+          slug={slug}
+          locale={locale}
+          searchParams={
+            /*{% echo slots.productSearchParams.open %}*/
+            searchParams
+            /*{% echo slots.productSearchParams.close %}*/
+          }
+        />
       </Suspense>
     </ArchitectureBoundary>
   );

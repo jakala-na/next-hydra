@@ -22,7 +22,8 @@
       "selectedConfiguration": "Selected Configuration:",
       "units": "{count, plural, one {unit} other {units}}",
       "outOfStockSuffix": "(Out of Stock)",
-      "productHasNoVariants": "Product has no variants"
+      "productHasNoVariants": "Product has no variants",
+      "combinationUnavailable": "This combination is unavailable"
     },
     "navigation": {
       "home": "Home",

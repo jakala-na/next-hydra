@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 
+import { ProductOptionSwatch } from "../product/model";
 import input from "./product-model.json";
 
 const Key = Schema.String.check(Schema.isPattern(/^[a-z][a-zA-Z0-9-]*$/u));
@@ -30,7 +31,11 @@ export const ProductAttributeDefinition = Schema.Struct({
   ]),
   values: Schema.optional(
     Schema.NonEmptyArray(
-      Schema.Struct({ key: Schema.NonEmptyString, labels: Labels })
+      Schema.Struct({
+        key: Schema.NonEmptyString,
+        labels: Labels,
+        swatch: Schema.optional(ProductOptionSwatch),
+      })
     )
   ),
   variantConstraint: Schema.optional(

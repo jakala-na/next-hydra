@@ -53,7 +53,8 @@
     "./orders/workflow-dispatch": "./orders/workflow-dispatch.ts",
     "./orders/events": "./orders/events.ts",
     "./orders/next-config": "./orders/next-config.ts",
-    "./orders/email-runtime": "./orders/email-runtime.ts"
+    "./orders/email-runtime": "./orders/email-runtime.ts",
+    "./product/search-params": "./product/search-params.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",

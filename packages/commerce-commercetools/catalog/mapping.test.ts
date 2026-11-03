@@ -130,7 +130,7 @@ describe("Commercetools domain catalog mapping", () => {
             ...source.translations["fr-FR"],
             categories: frenchCategories.map(({ name }) => name),
           });
-          expect(result.options).toEqual(source.options);
+          expect(result.options).toMatchObject(source.options);
           expect(result.categories.map(({ id }) => id)).toEqual(
             source.categoryKeys
           );

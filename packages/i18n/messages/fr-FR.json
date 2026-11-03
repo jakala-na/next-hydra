@@ -26,7 +26,8 @@
       "outOfStockSuffix": "(Rupture de stock)",
       "variantLabel": "Variante",
       "productHasNoVariants": "Le produit n'a pas de variantes",
-      "viewDetails": "Voir les détails"
+      "viewDetails": "Voir les détails",
+      "combinationUnavailable": "Cette combinaison est indisponible"
     },
     "navigation": {
       "home": "Accueil",

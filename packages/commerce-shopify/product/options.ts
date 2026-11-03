@@ -5,12 +5,27 @@ import {
 import type { ProductModel } from "@repo/commerce-core/catalog/product-model";
 import { Schema } from "effect";
 
+import { ShopifyImage } from "../client/schema";
+
 export const ShopifyProductOptions = Schema.Array(
   Schema.Struct({
     id: Schema.String,
     name: Schema.String,
     optionValues: Schema.Array(
-      Schema.Struct({ id: Schema.String, name: Schema.String })
+      Schema.Struct({
+        id: Schema.String,
+        name: Schema.String,
+        swatch: Schema.optional(
+          Schema.NullOr(
+            Schema.Struct({
+              color: Schema.NullOr(Schema.String),
+              image: Schema.NullOr(
+                Schema.Struct({ previewImage: Schema.NullOr(ShopifyImage) })
+              ),
+            })
+          )
+        ),
+      })
     ),
   })
 );
@@ -101,8 +116,18 @@ export const readOptionSelections = (
         `Missing Shopify option binding: ${key}/${valueKey}; rerun the catalog migration`
       );
     }
+    const swatch = attribute?.values?.find(
+      ({ key: candidate }) => candidate === valueKey
+    )?.swatch;
     return [
-      { key, label: option.label, value: { key: valueKey, label: valueLabel } },
+      {
+        key,
+        label: option.label,
+        value:
+          swatch === undefined
+            ? { key: valueKey, label: valueLabel }
+            : { key: valueKey, label: valueLabel, swatch },
+      },
     ];
   });
 };

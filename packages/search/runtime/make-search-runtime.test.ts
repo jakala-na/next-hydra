@@ -20,7 +20,7 @@ describe(makeSearchRuntime, () => {
       getClientConfiguration: () => ({
         autocompleteRoutes: {
           contentPathPrefix: "/",
-          productPathPrefix: "/product",
+          productPathPrefix: "/products",
           searchPath: "/search",
         },
         endpoint: "/api/search/en-US",
