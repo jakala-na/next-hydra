@@ -23,6 +23,7 @@ import {
   useStats,
 } from "react-instantsearch";
 
+import { searchFacetLabels } from "./contract";
 import { humanizeSearchValue } from "./presentation";
 import {
   attributeFacetLabel,
@@ -74,6 +75,8 @@ function AttributeFilterFrame({
 
 function FacetList({ attribute, locale, heading }: FacetListProps) {
   const t = useTranslations("web.search.productListing");
+  const { results } = useInstantSearch();
+  const labels = searchFacetLabels(results.userData)[attribute];
   const { canToggleShowMore, isShowingMore, items, refine, toggleShowMore } =
     useRefinementList({
       attribute,
@@ -104,7 +107,7 @@ function FacetList({ attribute, locale, heading }: FacetListProps) {
                 <span>
                   {attribute.startsWith("attribute.")
                     ? attributeFacetValueLabel(attribute, item.value, locale)
-                    : humanizeSearchValue(item.label)}
+                    : (labels?.[item.value] ?? humanizeSearchValue(item.label))}
                 </span>
                 <span className="text-muted-foreground tabular-nums">
                   {item.count}

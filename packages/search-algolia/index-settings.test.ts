@@ -1,4 +1,5 @@
 import { createCanonicalContentSearchProjection } from "@repo/search/content-search-projection";
+import { productAttributeFacets } from "@repo/search/product-attribute-discovery";
 import { describe, expect, it } from "vitest";
 
 import { algoliaProductFieldPath } from "./connector/commercetools/generated-product";
@@ -20,9 +21,11 @@ describe("Algolia index settings", () => {
       "productCard.title.en-US",
       "unordered(productCard.description.en-US)",
       "unordered(categories.label.en-US)",
+      "unordered(attributeFacets.en-US)",
       "productCard.title.es-ES",
       "unordered(productCard.description.es-ES)",
       "unordered(categories.label.es-ES)",
+      "unordered(attributeFacets.es-ES)",
     ]);
     expect(settings.attributesForFaceting).toEqual(
       expect.arrayContaining([
@@ -35,6 +38,12 @@ describe("Algolia index settings", () => {
       ])
     );
     expect(settings.ranking?.[0]).toBe("asc(price.USD)");
+    for (const { attribute, control } of productAttributeFacets()) {
+      const field = `attributeFacets.es-ES.${attribute.key}`;
+      expect(settings.attributesForFaceting).toContain(
+        control === "range" ? field : `searchable(${field})`
+      );
+    }
   });
 
   it("derives scalar and localized Algolia paths from generated Product types", () => {

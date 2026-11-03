@@ -7,6 +7,11 @@ export interface ShopifySearchContext {
   readonly currency: string;
   readonly locale: string;
   readonly shopCurrency: string;
+  readonly categories?: readonly {
+    readonly id: string;
+    readonly key: string;
+    readonly label: string;
+  }[];
   readonly model?: ProductModel;
   readonly priceGroups?: readonly {
     readonly key: string;
@@ -60,6 +65,30 @@ const nativeImage = (record: Record<string, unknown>): string | undefined => {
   return undefined;
 };
 
+const nativeCategories = (
+  record: Record<string, unknown>,
+  context: ShopifySearchContext
+) => {
+  if (record.collection_ids === undefined) {
+    if (Array.isArray(record.collections) && record.collections.length > 0) {
+      throw new Error("Shopify search requires native collection_ids");
+    }
+    return [];
+  }
+  if (!Array.isArray(record.collection_ids)) {
+    throw new TypeError("Shopify search requires native collection_ids");
+  }
+  return [...new Set(record.collection_ids.map(nativeIdentity))].map((id) => {
+    const category = context.categories?.find((entry) => entry.id === id);
+    if (!category) {
+      throw new Error(
+        `Collection ${id} is missing from the search snapshot; run search provision again`
+      );
+    }
+    return { key: category.key, label: category.label };
+  });
+};
+
 /** Public records preserve native identity; private price groups are projected separately below. */
 export const projectShopifyRecord = (
   record: Record<string, unknown>,
@@ -101,6 +130,7 @@ export const projectShopifyRecord = (
     throw new TypeError("Shopify search requires native inventory_available");
   }
   const imageUrl = nativeImage(record);
+  const categories = nativeCategories(record, context);
   const precision =
     new Intl.NumberFormat("en", {
       currency: context.currency,
@@ -115,13 +145,9 @@ export const projectShopifyRecord = (
   // Match the Shopify provider's conversion to the currency's native minor units.
   const projection = {
     availability: record.inventory_available ? "in-stock" : "out-of-stock",
-    // Native Product records contain collection handles, not localized collection titles.
-    categories: [],
-    category: Array.isArray(record.collections)
-      ? record.collections.filter(
-          (key): key is string => typeof key === "string"
-        )
-      : [],
+    categories,
+    category: categories.map(({ key }) => key),
+    categoryLabels: categories.map((category) => JSON.stringify(category)),
     objectID,
     price,
     priceAudienceIds: ["public"],

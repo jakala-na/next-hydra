@@ -23,6 +23,7 @@ export const shopifyProductStrategiesFromEnvironment = (
     attributesToRetrieve: PRODUCT_HIT_ATTRIBUTES,
     audienceFilter: (audience) =>
       `priceAudienceIds:${JSON.stringify(selectedPricingGroup(audience) ?? "public")}`,
+    facetLabelFields: { category: "categoryLabels" },
     normalizeHit: (record, audience) => {
       const hit = decodeProductSearchHit(record);
       if (

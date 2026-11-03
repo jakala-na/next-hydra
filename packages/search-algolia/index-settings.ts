@@ -74,10 +74,14 @@ const productSearchableAttributes = (
       `productCard.description.${locale}`
     );
     const categoryLabel = algoliaProductFieldPath(`categories.label.${locale}`);
+    const modelAttributes = algoliaProductFieldPath(
+      `attributeFacets.${locale}`
+    );
     attributes.push(
       title,
       `unordered(${description})`,
-      `unordered(${categoryLabel})`
+      `unordered(${categoryLabel})`,
+      `unordered(${modelAttributes})`
     );
   }
   return attributes;

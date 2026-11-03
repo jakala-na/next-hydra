@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { searchFacetLabels } from "./contract";
 import type { SearchBatch, SearchProvider } from "./contract";
 import { getProductListingServerState } from "./product-listing-server";
 
@@ -44,6 +45,16 @@ describe(getProductListingServerState, () => {
             page: params.page ?? 0,
             processingTimeMS: 1,
             query: params.query ?? "",
+            userData: [
+              {
+                facetLabels: {
+                  category: {
+                    excavators: "Excavatrices",
+                    loaders: "Chargeuses",
+                  },
+                },
+              },
+            ],
           })),
         };
       },
@@ -63,5 +74,12 @@ describe(getProductListingServerState, () => {
     expect(received[0]?.length).toBeGreaterThan(1);
     expect(received[0]?.[0]?.indexName).toBe("products@price-asc");
     expect(serverState.initialResults.products).toBeDefined();
+    expect(
+      searchFacetLabels(
+        serverState.initialResults.products?.results?.[0]?.userData
+      )
+    ).toEqual({
+      category: { excavators: "Excavatrices", loaders: "Chargeuses" },
+    });
   });
 });

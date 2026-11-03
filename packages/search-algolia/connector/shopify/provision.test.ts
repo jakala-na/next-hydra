@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createCanonicalContentSearchProjection } from "@repo/search/content-search-projection";
-import { ConfigProvider, Effect, Redacted } from "effect";
+import { ConfigProvider, Effect, Redacted, Schema } from "effect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AlgoliaAdministration } from "../../cli/provisioning/administration";
@@ -62,11 +62,40 @@ const nativeTask = {
 const configureIndex = vi.fn<
   AlgoliaAdministration["Service"]["configureIndex"]
 >(() => Effect.void);
+const configureSecrets = vi.fn<
+  AlgoliaAdministration["Service"]["configureAlgoliaTransformationSecrets"]
+>(() => Effect.succeed("configuration-authentication"));
+const categorySnapshot = (locales: readonly string[]) =>
+  Effect.succeed(
+    new Map(
+      locales.map(
+        (locale) =>
+          [
+            locale,
+            [{ id: "42", key: "outdoor-packs", label: "Outdoor packs" }],
+          ] as const
+      )
+    )
+  );
+const loadCategories = vi.fn<typeof categorySnapshot>(categorySnapshot);
+const decodeCategories = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Struct({
+      categories: Schema.Array(
+        Schema.Struct({
+          id: Schema.String,
+          key: Schema.String,
+          label: Schema.String,
+        })
+      ),
+    })
+  )
+);
 const unsupported = () =>
   Effect.die(new Error("Unexpected commercetools operation"));
 const administration = AlgoliaAdministration.layerFrom({
   configureAlgoliaDestinationAuthentication: () => Effect.succeed("write-auth"),
-  configureAlgoliaTransformationSecrets: unsupported,
+  configureAlgoliaTransformationSecrets: configureSecrets,
   configureCommercetoolsAuthentication: unsupported,
   configureCommercetoolsConnector: unsupported,
   configureConnectorKey: () => Effect.succeed(Redacted.make("write-key")),
@@ -100,6 +129,7 @@ const prepare = (
             },
           ],
           domain: "demo.myshopify.com",
+          loadCategories,
           priceGroups,
           shopCurrency: "USD",
         }),
@@ -111,6 +141,10 @@ const prepare = (
 describe("managed Shopify source provisioning", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    loadCategories.mockImplementation(categorySnapshot);
+    configureSecrets.mockReturnValue(
+      Effect.succeed("configuration-authentication")
+    );
     configureIndex.mockReturnValue(Effect.void);
     api.listSources.mockResolvedValue({
       pagination,
@@ -181,12 +215,14 @@ describe("managed Shopify source provisioning", () => {
     );
     expect({
       configuredIndices: configureIndex.mock.calls.length,
+      categoryLocales: loadCategories.mock.calls,
       connectors: receipt.connectors,
       destinationUpdates: api.updateDestination.mock.calls.length,
       runs: api.runTask.mock.calls,
       taskReplacements: api.replaceTask.mock.calls.length,
     }).toEqual({
       configuredIndices: 3,
+      categoryLocales: [[["en-US"]]],
       connectors: 1,
       destinationUpdates: 0,
       runs: [[{ taskID: "owned-task" }]],
@@ -213,20 +249,41 @@ describe("managed Shopify source provisioning", () => {
         },
       ],
     ]);
-    expect(
-      configureIndex.mock.calls.map(
+    expect({
+      secrets: configureSecrets.mock.calls.map(([configuration]) => ({
+        name: configuration.name,
+        categories: decodeCategories(configuration.values.CONFIGURATION ?? "")
+          .categories,
+      })),
+      transformations: api.createTransformation.mock.calls,
+      distinct: configureIndex.mock.calls.map(
         ([configuration]) => configuration.settings.distinct
-      )
-    ).toEqual([false, false, false]);
-    expect(
-      configureIndex.mock.calls[0]?.[0].settings.attributesForFaceting
-    ).toEqual(
-      expect.arrayContaining([
+      ),
+      facets: [
         "price",
         "filterOnly(priceAudienceIds)",
         "searchable(attributeFacets.color)",
-      ])
-    );
+        "categoryLabels",
+      ].map((facet) =>
+        configureIndex.mock.calls[0]?.[0].settings.attributesForFaceting?.includes(
+          facet
+        )
+      ),
+    }).toMatchObject({
+      secrets: [
+        {
+          name: "Commerce search / demo--products--public--en-US configuration",
+          categories: [
+            { id: "42", key: "outdoor-packs", label: "Outdoor packs" },
+          ],
+        },
+      ],
+      transformations: [
+        [{ authenticationIDs: ["configuration-authentication"] }],
+      ],
+      distinct: [false, false, false],
+      facets: [true, true, true, true],
+    });
   });
 
   it("rejects a missing market binding before writing resources", async () => {

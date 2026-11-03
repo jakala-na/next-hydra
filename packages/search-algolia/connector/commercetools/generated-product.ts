@@ -53,22 +53,46 @@ export type LocalizedStringByAlgoliaConnectorLocale = Partial<
   Record<AlgoliaConnectorLocale, string>
 >;
 
+export interface AlgoliaCommercetoolsEnumValue {
+  readonly key: string;
+  readonly label?: LocalizedStringByAlgoliaConnectorLocale | string;
+}
+
+export interface AlgoliaCommercetoolsProductReference {
+  readonly id: string;
+  readonly typeId: "product";
+}
+
 export interface AlgoliaCommercetoolsRootAttributes {
   readonly capacity?: number;
   readonly iso45001?: boolean;
-  readonly mobility?: string;
-  readonly relatedProducts?: readonly string[];
+  readonly mobility?:
+    | AlgoliaCommercetoolsEnumValue
+    | string
+    | AlgoliaCommercetoolsEnumValue
+    | string;
+  readonly relatedProducts?:
+    | readonly (AlgoliaCommercetoolsProductReference | string)[]
+    | readonly (AlgoliaCommercetoolsProductReference | string)[];
 }
 
 export interface AlgoliaCommercetoolsVariantAttributes {
   readonly capacity?: number;
   readonly care?: string;
-  readonly color?: LocalizedStringByAlgoliaConnectorLocale | string;
+  readonly color?:
+    | AlgoliaCommercetoolsEnumValue
+    | LocalizedStringByAlgoliaConnectorLocale
+    | string
+    | AlgoliaCommercetoolsEnumValue
+    | string;
   readonly insulated?: boolean;
   readonly material?: string;
   readonly model?: number;
-  readonly relatedProducts?: readonly string[];
-  readonly size?: string;
+  readonly relatedProducts?: readonly (
+    | AlgoliaCommercetoolsProductReference
+    | string
+  )[];
+  readonly size?: AlgoliaCommercetoolsEnumValue | string;
   readonly volumeMl?: number;
   readonly weightGrams?: number;
 }
@@ -164,6 +188,12 @@ export interface AlgoliaProductVariantRecord {
 
 /** Provider record stored once per Product price-audience slice. */
 export interface AlgoliaProductRecord {
+  readonly attributeFacets: Partial<
+    Record<
+      AlgoliaConnectorLocale,
+      Readonly<Record<string, readonly (boolean | number | string)[]>>
+    >
+  >;
   readonly attributes?: AlgoliaCommercetoolsRootAttributes;
   readonly availability: "in-stock" | "out-of-stock";
   readonly categories: readonly AlgoliaProductCategory[];

@@ -66,6 +66,7 @@ export const algoliaProductSearchableAttributes = (
     algoliaProductFieldPath(`productCard.title.${locale}`),
     algoliaProductFieldPath(`productCard.description.${locale}`),
     algoliaProductFieldPath(`categories.label.${locale}`),
+    algoliaProductFieldPath(`attributeFacets.${locale}`),
   ] as const;
 
 export const toLocalizedProductSearchHit = (

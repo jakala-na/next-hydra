@@ -15,6 +15,7 @@ import {
 } from "effect";
 
 import { shopifyProductIndexScope } from "../connector/shopify/product-provider";
+import type { ShopifySearchContext } from "../connector/shopify/transform";
 import { shopifyTransformationSource } from "../connector/shopify/transformation-source";
 import type { AlgoliaIndexGraph, StoreConfiguration } from "../index-graph";
 import { AlgoliaAdministration } from "./provisioning/administration";
@@ -55,6 +56,17 @@ export interface ShopifySearchSource<E> {
     {
       readonly domain: string;
       readonly shopCurrency: string;
+      readonly loadCategories: (locales: readonly string[]) => Effect.Effect<
+        ReadonlyMap<
+          string,
+          readonly {
+            readonly id: string;
+            readonly key: string;
+            readonly label: string;
+          }[]
+        >,
+        E
+      >;
       readonly priceGroups?: readonly {
         readonly key: string;
         readonly currency: string;
@@ -199,6 +211,19 @@ export const createShopifyCommerceSearch = <E>(
           graph: AlgoliaIndexGraph
         ) {
           const administration = yield* AlgoliaAdministration;
+          const categoriesByLocale = yield* native
+            .loadCategories([
+              ...new Set(
+                graph.productPrimaries.flatMap(({ storefronts }) =>
+                  storefronts.map(({ locale }) => locale)
+                )
+              ),
+            ])
+            .pipe(
+              Effect.mapError((cause) =>
+                operationError("Shopify collection labels", cause)
+              )
+            );
           const tasks = yield* tryClient(
             "Shopify task lookup",
             catalog.listTasks
@@ -318,23 +343,33 @@ export const createShopifyCommerceSearch = <E>(
                     )
                   );
                 }
+                const categories = categoriesByLocale.get(context.locale);
+                if (categories === undefined) {
+                  return yield* operationError(
+                    "Shopify collection labels",
+                    new Error(
+                      `Missing collection snapshot for ${context.locale}`
+                    )
+                  );
+                }
+                const configuration = JSON.stringify({
+                  categories,
+                  currency,
+                  locale: context.locale,
+                  model: productModel,
+                  priceGroups: priceGroups?.map(
+                    ({ key, companyLocationIds }) => ({
+                      companyLocationIds,
+                      key,
+                    })
+                  ),
+                  shopCurrency,
+                } satisfies ShopifySearchContext);
                 const code = yield* tryClient(
                   "Shopify transformation generation",
-                  async () =>
-                    await shopifyTransformationSource({
-                      currency,
-                      locale: context.locale,
-                      model: productModel,
-                      priceGroups: priceGroups?.map(
-                        ({ key, companyLocationIds }) => ({
-                          companyLocationIds,
-                          key,
-                        })
-                      ),
-                      shopCurrency,
-                    })
+                  shopifyTransformationSource
                 );
-                return { binding, code, context, primary };
+                return { binding, code, configuration, primary };
               })
           );
           const key = yield* administration.configureConnectorKey({
@@ -350,7 +385,7 @@ export const createShopifyCommerceSearch = <E>(
               name: `${managedName(graph.prefix ?? "products")} authentication`,
             });
 
-          for (const { primary, binding, code } of plans) {
+          for (const { primary, binding, code, configuration } of plans) {
             const { replicas } = primary;
             yield* Console.log(
               `  Indexing Shopify products into ${primary.indexName}...`
@@ -358,6 +393,7 @@ export const createShopifyCommerceSearch = <E>(
             const fields = {
               attributesForFaceting: [
                 "searchable(category)",
+                "categoryLabels",
                 "availability",
                 "price",
                 "filterOnly(priceAudienceIds)",
@@ -373,6 +409,7 @@ export const createShopifyCommerceSearch = <E>(
                 "productCard.title",
                 "unordered(productCard.description)",
                 "category",
+                "unordered(categories.label)",
                 "unordered(attributeFacets)",
               ],
               unretrievableAttributes: ["priceAudienceIds"],
@@ -413,7 +450,13 @@ export const createShopifyCommerceSearch = <E>(
               name,
               "Shopify transformation"
             );
+            const configurationAuthenticationID =
+              yield* administration.configureAlgoliaTransformationSecrets({
+                name: `${name} configuration`,
+                values: { CONFIGURATION: configuration },
+              });
             const transformation = {
+              authenticationIDs: [configurationAuthenticationID],
               description:
                 "Maps Shopify attributes and shared pricing group records to domain search",
               input: { code },

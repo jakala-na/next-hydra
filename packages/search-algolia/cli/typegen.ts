@@ -30,12 +30,18 @@ const valueType = (attributeType: ProductAttributeType): string => {
     case "number": {
       return "number";
     }
-    case "lenum":
     case "ltext": {
       return "LocalizedStringByAlgoliaConnectorLocale";
     }
-    case "enum":
-    case "reference":
+    case "lenum": {
+      return "AlgoliaCommercetoolsEnumValue | LocalizedStringByAlgoliaConnectorLocale | string";
+    }
+    case "enum": {
+      return "AlgoliaCommercetoolsEnumValue | string";
+    }
+    case "reference": {
+      return "AlgoliaCommercetoolsProductReference | string";
+    }
     case "text": {
       return "string";
     }
@@ -43,7 +49,7 @@ const valueType = (attributeType: ProductAttributeType): string => {
       if (attributeType.elementType === undefined) {
         throw new Error("Product Attribute set has no element type");
       }
-      return `readonly ${valueType(attributeType.elementType)}[]`;
+      return `readonly (${valueType(attributeType.elementType)})[]`;
     }
     default: {
       throw new Error(
@@ -164,6 +170,16 @@ export type LocalizedStringByAlgoliaConnectorLocale = Partial<
   Record<AlgoliaConnectorLocale, string>
 >;
 
+export interface AlgoliaCommercetoolsEnumValue {
+  readonly key: string;
+  readonly label?: LocalizedStringByAlgoliaConnectorLocale | string;
+}
+
+export interface AlgoliaCommercetoolsProductReference {
+  readonly id: string;
+  readonly typeId: "product";
+}
+
 export interface AlgoliaCommercetoolsRootAttributes {
 ${typeProperties(rootAttributes)}
 }
@@ -264,6 +280,9 @@ export interface AlgoliaProductVariantRecord {
 
 /** Provider record stored once per Product price-audience slice. */
 export interface AlgoliaProductRecord {
+  readonly attributeFacets: Partial<
+    Record<AlgoliaConnectorLocale, Readonly<Record<string, readonly (boolean | number | string)[]>>>
+  >;
   readonly attributes?: AlgoliaCommercetoolsRootAttributes;
   readonly availability: "in-stock" | "out-of-stock";
   readonly categories: readonly AlgoliaProductCategory[];

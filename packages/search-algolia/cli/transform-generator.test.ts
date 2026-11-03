@@ -61,7 +61,7 @@ describe(buildAlgoliaCommercetoolsTransformationSource, () => {
 
     expect(generated).toContain("async function transform(");
     expect(generated).not.toMatch(
-      /\b(?:declare|export|import|interface|type)\b/u
+      /^\s*(?:import\s|export\s|(?:interface|type|declare)\s+\w)/mu
     );
     expect(result).toMatchObject([
       {

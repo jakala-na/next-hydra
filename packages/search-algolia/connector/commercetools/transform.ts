@@ -1,5 +1,7 @@
 /* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unknown-parameters, anti-slop/no-unsafe-dictionary-type, eslint/require-await -- Algolia executes this generated transformation without imports, requires an async transform entry point, and supplies untyped connector records and JSON configuration. */
 
+import type { ProductAttributeDefinition } from "@repo/commerce-core/catalog/product-model";
+
 import type {
   AlgoliaCommercetoolsRawPriceValue,
   AlgoliaCommercetoolsRawProduct,
@@ -16,9 +18,18 @@ import {
 } from "./generated-product";
 
 export interface AlgoliaCommercetoolsTransformationConfiguration {
+  readonly attributeFacets?: readonly AlgoliaCommercetoolsAttributeFacet[];
+  readonly defaultLocale?: string;
   readonly priceCustomerGroupIds: readonly string[];
   /** Only these Store channels can contribute to public/native Customer Group prices. */
   readonly publicPriceChannelIds?: readonly string[];
+}
+
+export interface AlgoliaCommercetoolsAttributeFacet {
+  readonly key: string;
+  readonly type: ProductAttributeDefinition["type"];
+  readonly list: boolean;
+  readonly enumKeys: readonly string[];
 }
 
 interface AlgoliaTransformationHelper {
@@ -29,7 +40,7 @@ interface AlgoliaTransformationHelper {
 
 export const ALGOLIA_COMMERCETOOLS_CONFIGURATION_SECRET_NAME = "CONFIGURATION";
 
-const ALGOLIA_COMMERCETOOLS_CONFIGURATION_VERSION = 6;
+const ALGOLIA_COMMERCETOOLS_CONFIGURATION_VERSION = 7;
 
 export const serializeAlgoliaCommercetoolsTransformationConfiguration = (
   configuration: AlgoliaCommercetoolsTransformationConfiguration
@@ -37,6 +48,8 @@ export const serializeAlgoliaCommercetoolsTransformationConfiguration = (
   JSON.stringify({
     version: ALGOLIA_COMMERCETOOLS_CONFIGURATION_VERSION,
     ...configuration,
+    attributeFacets: configuration.attributeFacets ?? [],
+    defaultLocale: configuration.defaultLocale ?? ALGOLIA_CONNECTOR_LOCALES[0],
     publicPriceChannelIds: configuration.publicPriceChannelIds ?? [],
   });
 
@@ -60,6 +73,121 @@ interface LocalizedProductCategories {
 }
 
 const publicAudience = "public";
+
+const isConfiguredObject = (
+  value: unknown
+): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+type AttributeFacetValue = boolean | number | string;
+
+const attributeScalar = (
+  value: unknown,
+  attribute: AlgoliaCommercetoolsAttributeFacet,
+  locale: string,
+  defaultLocale: string
+): AttributeFacetValue | undefined => {
+  switch (attribute.type) {
+    case "integer":
+    case "number": {
+      if (
+        typeof value === "number" &&
+        Number.isFinite(value) &&
+        (attribute.type !== "integer" || Number.isSafeInteger(value))
+      ) {
+        return value;
+      }
+      break;
+    }
+    case "boolean": {
+      if (typeof value === "boolean") {
+        return value;
+      }
+      break;
+    }
+    case "text": {
+      const text = isConfiguredObject(value)
+        ? (value[locale] ?? value[defaultLocale])
+        : value;
+      if (text === undefined || typeof text === "string") {
+        return text;
+      }
+      break;
+    }
+    case "enum": {
+      const key = isConfiguredObject(value) ? value.key : value;
+      if (typeof key === "string" && attribute.enumKeys.includes(key)) {
+        return key;
+      }
+      break;
+    }
+    case "product-reference": {
+      const id = isConfiguredObject(value)
+        ? value.typeId === "product" && value.id
+        : value;
+      if (typeof id === "string" && id.length > 0) {
+        return id;
+      }
+      break;
+    }
+    default: {
+      throw new Error("Unsupported commercetools facet type");
+    }
+  }
+  throw new Error(`Invalid commercetools attribute facet ${attribute.key}`);
+};
+
+const productAttributeValues = (
+  record: AlgoliaCommercetoolsRawProduct,
+  configuration: AlgoliaCommercetoolsTransformationConfiguration
+): AlgoliaProductRecord["attributeFacets"] => {
+  const variants =
+    record.variants.length === 0
+      ? [{ attributes: undefined }]
+      : record.variants;
+  return Object.fromEntries(
+    ALGOLIA_CONNECTOR_LOCALES.map((locale) => {
+      const facets = new Map<string, Set<AttributeFacetValue>>();
+      for (const variant of variants) {
+        const fields = new Map<string, unknown>(
+          Object.entries({ ...record.attributes, ...variant.attributes })
+        );
+        for (const attribute of configuration.attributeFacets ?? []) {
+          const raw = fields.get(attribute.key);
+          if (raw === undefined || raw === null) {
+            continue;
+          }
+          if (attribute.list && !Array.isArray(raw)) {
+            throw new Error(`Expected a list for ${attribute.key}`);
+          }
+          const values = attribute.list && Array.isArray(raw) ? raw : [raw];
+          const selected =
+            facets.get(attribute.key) ?? new Set<AttributeFacetValue>();
+          for (const value of values) {
+            const scalar = attributeScalar(
+              value,
+              attribute,
+              locale,
+              configuration.defaultLocale ?? ALGOLIA_CONNECTOR_LOCALES[0]
+            );
+            if (scalar !== undefined) {
+              selected.add(scalar);
+            }
+          }
+          if (selected.size > 0) {
+            facets.set(attribute.key, selected);
+          }
+        }
+      }
+      return [
+        locale,
+        Object.fromEntries(
+          [...facets].map(([key, values]) => [key, [...values]])
+        ),
+      ] as const;
+    })
+  );
+};
 
 const image = (variants: readonly AlgoliaCommercetoolsRawVariant[]) => {
   for (const variant of variants) {
@@ -222,6 +350,7 @@ const transformProduct = (
   const title = record.name ?? {};
   const slug = record.slug ?? {};
   const { categories, category } = categoriesFromRecord(record);
+  const attributeFacets = productAttributeValues(record, configuration);
   const currencies = ALGOLIA_CONNECTOR_CURRENCIES.filter((currency) =>
     record.variants.some((variant) => variant.prices?.[currency] !== undefined)
   );
@@ -260,6 +389,7 @@ const transformProduct = (
           ? productCardWithImage
           : { ...productCardWithImage, startingPrice };
       const productCore = {
+        attributeFacets,
         availability,
         categories,
         category,
@@ -289,11 +419,6 @@ const configuredSecret = (
   }
   return value;
 };
-
-const isConfiguredObject = (
-  value: unknown
-): value is Readonly<Record<string, unknown>> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const configuredObject = (
   value: unknown,
@@ -353,6 +478,34 @@ const transformationConfiguration = (
     configuration.publicPriceChannelIds,
     "configuration.publicPriceChannelIds"
   );
+  const attributeFacets = configuredArray(
+    configuration.attributeFacets,
+    "configuration.attributeFacets"
+  ).map((candidate): AlgoliaCommercetoolsAttributeFacet => {
+    const attribute = configuredObject(candidate, "attribute facet");
+    const facetType = attribute.type;
+    if (
+      (facetType !== "text" &&
+        facetType !== "number" &&
+        facetType !== "integer" &&
+        facetType !== "boolean" &&
+        facetType !== "enum" &&
+        facetType !== "product-reference") ||
+      typeof attribute.list !== "boolean"
+    ) {
+      throw new Error("Invalid Algolia attribute facet definition");
+    }
+    return {
+      enumKeys: configuredIds(attribute.enumKeys, "attribute facet enum keys"),
+      key: configuredString(attribute.key, "attribute facet key"),
+      list: attribute.list,
+      type: facetType,
+    };
+  });
+  const defaultLocale = configuredString(
+    configuration.defaultLocale,
+    "configuration.defaultLocale"
+  );
   if (
     publicPriceChannelIds.length > 1 ||
     new Set(priceCustomerGroupIds).size !== priceCustomerGroupIds.length ||
@@ -364,7 +517,12 @@ const transformationConfiguration = (
       "Ambiguous Algolia native pricing audience or public channel configuration"
     );
   }
-  return { priceCustomerGroupIds, publicPriceChannelIds };
+  return {
+    attributeFacets,
+    defaultLocale,
+    priceCustomerGroupIds,
+    publicPriceChannelIds,
+  };
 };
 
 // Algolia requires this global function name.

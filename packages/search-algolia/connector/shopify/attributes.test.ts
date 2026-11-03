@@ -92,10 +92,18 @@ const context = {
 
 describe("Shopify model-driven search attributes", () => {
   it("executes the uploaded mapper for every model type and keeps native translated text and stable enum/reference keys", async () => {
-    const source = await shopifyTransformationSource(context);
+    const source = await shopifyTransformationSource();
     const result: unknown = await vm.runInNewContext(
-      `${source}; transform(record)`,
-      { record: native }
+      `${source}; transform(record, helper)`,
+      {
+        record: native,
+        helper: {
+          secrets: {
+            get: (name: string) =>
+              name === "CONFIGURATION" ? JSON.stringify(context) : undefined,
+          },
+        },
+      }
     );
     expect(result).toMatchObject({
       attributeFacets: {

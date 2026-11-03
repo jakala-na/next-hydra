@@ -233,9 +233,38 @@ for (const flavor of ["b2c", "b2b"]) {
         expect(installed).toContain(
           "~/packages/commerce-commercetools/company/purchasing-policy-bindings.ts"
         );
-        expect(
-          installed.some((target) => target?.includes("connector/shopify/"))
-        ).toBeFalsy();
+        const definitions = yield* readTemplateDefinitions(
+          selected.selectedItems,
+          new Set()
+        );
+        const bindings = [...definitions].flatMap(([owner, definition]) =>
+          (definition.slotBindings ?? []).map((binding) => ({
+            ...binding,
+            owner,
+          }))
+        );
+        const fs = yield* FileSystem.FileSystem;
+        const discovery = [...definitions.values()]
+          .flatMap((definition) => definition.templates ?? [])
+          .find(
+            (template) =>
+              template.target === "packages/search/product-discovery.ts"
+          );
+        if (!discovery) {
+          throw new Error("Missing Product discovery composition");
+        }
+        const rendered = yield* renderTemplate(
+          discovery,
+          bindings.filter(({ target }) => target === discovery.target),
+          yield* fs.readFileString(`${root}${discovery.source}`),
+          (file) => fs.readFileString(`${root}${file}`)
+        );
+        expect({
+          attributes: rendered.includes("...productAttributeFacets()"),
+          shopify: installed.some((target) =>
+            target?.includes("connector/shopify/")
+          ),
+        }).toEqual({ attributes: true, shopify: false });
       }).pipe(Effect.provide(NodeServices.layer))
   );
 }

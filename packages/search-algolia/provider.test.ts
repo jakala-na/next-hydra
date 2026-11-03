@@ -103,6 +103,7 @@ describe(createAlgoliaSearchProvider, () => {
             "productCard.title.en-US",
             "productCard.description.en-US",
             "categories.label.en-US",
+            "attributeFacets.en-US",
           ],
         },
         {
@@ -116,6 +117,7 @@ describe(createAlgoliaSearchProvider, () => {
             "productCard.title.en-US",
             "productCard.description.en-US",
             "categories.label.en-US",
+            "attributeFacets.en-US",
           ],
         },
       ],

@@ -398,7 +398,7 @@ describe(provisionAlgolia, () => {
       transformationCode: ALGOLIA_COMMERCETOOLS_TRANSFORMATION_SOURCE,
       transformationConfiguration: {
         priceCustomerGroupIds: ["contractors-id"],
-        version: 6,
+        version: 7,
         publicPriceChannelIds: ["retail-channel"],
       },
       transformationSecrets: {

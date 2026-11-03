@@ -88,6 +88,11 @@
           "type": "registry:file"
         },
         {
+          "path": "contract.test.ts",
+          "target": "~/packages/search/contract.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "contract.ts",
           "target": "~/packages/search/contract.ts",
           "type": "registry:file"

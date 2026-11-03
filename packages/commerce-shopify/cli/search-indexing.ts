@@ -7,6 +7,7 @@ import { prepareAdminSettings } from "../admin/provisioning";
 import { makeCatalogAdmin } from "../catalog/admin";
 import { ShopifyPurchasingPolicyBindings } from "../company/purchasing-policy-bindings";
 import { shopifyConfiguration } from "../store";
+import { loadSearchCategories } from "./search-categories";
 
 /** Provisioning reads only explicitly bound pricing Markets; storefront requests never load these lists. */
 const loadPriceGroups = Effect.fn("ShopifySearch.priceGroups")(function* (
@@ -222,6 +223,19 @@ export const makeCommerceSearchIndexingSource = (
           )?.currency,
         })),
         domain,
+        loadCategories: (locales: readonly string[]) =>
+          loadSearchCategories(admin, locales).pipe(
+            Effect.mapError((cause) =>
+              cause._tag === "CommerceSearchIndexingFailure"
+                ? cause
+                : new CommerceSearchIndexingFailure({
+                    cause,
+                    message:
+                      "Could not load Shopify collection labels. Check read_products and read_locales access.",
+                    operation: "resolveIndexingContext",
+                  })
+            )
+          ),
         shopCurrency: shop.currencyCode,
       };
       return priceGroups === undefined ? context : { ...context, priceGroups };
@@ -233,7 +247,7 @@ export const makeCommerceSearchIndexingSource = (
           : new CommerceSearchIndexingFailure({
               cause,
               message:
-                "Could not resolve Shopify search context. Check Shopify Admin credentials and shop access; company search also requires read_companies and read_markets.",
+                "Could not resolve Shopify search context. Check Shopify Admin credentials, read_products and read_locales access; company search also requires read_companies and read_markets.",
               operation: "resolveIndexingContext",
             })
       )

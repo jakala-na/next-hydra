@@ -360,6 +360,11 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/search-categories.ts",
+          "target": "~/packages/commerce-shopify/cli/search-categories.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli/search-indexing.test.ts",
           "target": "~/packages/commerce-shopify/cli/search-indexing.test.ts",
           "type": "registry:file"

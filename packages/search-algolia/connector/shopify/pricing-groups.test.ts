@@ -42,10 +42,18 @@ const context = {
 
 describe("pricing-group transformer fanout", () => {
   it("indexes three product records for two groups serving hundreds of companies, including the uploaded transformation", async () => {
-    const code = await shopifyTransformationSource(context);
+    const code = await shopifyTransformationSource();
     const result: unknown = await vm.runInNewContext(
-      `${code}; transform(record)`,
-      { record: native }
+      `${code}; transform(record, helper)`,
+      {
+        record: native,
+        helper: {
+          secrets: {
+            get: (name: string) =>
+              name === "CONFIGURATION" ? JSON.stringify(context) : undefined,
+          },
+        },
+      }
     );
     expect(result).toEqual(projectShopifyRecords(native, context));
     expect(result).toMatchObject([
