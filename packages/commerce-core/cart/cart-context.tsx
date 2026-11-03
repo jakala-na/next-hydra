@@ -38,7 +38,7 @@ type CartActions = {
 
 type CartContextType = {
   cartPromise: Promise<CartPublicStateEncoded | null>;
-  cart: CartPublicStateEncoded | null;
+  cart: CartPublicStateEncoded | null | undefined;
   setCart: (cart: CartPublicStateEncoded | null) => void;
   isOpen: boolean;
   openCart: () => void;
@@ -55,18 +55,44 @@ type CartProviderProps = {
 };
 
 /**
- * CartProvider - stores cart promise without resolving it.
- * - Promise is passed through context, NOT resolved here
- * - Leaf components call use() inside their own Suspense boundaries
- * - Shared state is updated when cart data is resolved or after actions
+ * Applies each server snapshot once for all cart readers. Leaf components
+ * resolve the promise within their own Suspense boundaries, so the provider
+ * does not block the rest of the application while the cart loads.
  */
 export function CartProvider({
   children,
   cartPromise,
   actions,
 }: CartProviderProps) {
-  const [cart, setCart] = useState<CartPublicStateEncoded | null>(null);
+  const [cart, setCart] = useState<CartPublicStateEncoded | null>();
+  const mutationSource = useRef<typeof cartPromise | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+
+  const updateCart = useCallback(
+    (next: CartPublicStateEncoded | null) => {
+      // An action result supersedes the initial read for this server promise.
+      mutationSource.current = cartPromise;
+      setCart(next);
+    },
+    [cartPromise]
+  );
+
+  useEffect(() => {
+    let active = true;
+    void cartPromise.then(
+      (snapshot) => {
+        if (active && mutationSource.current !== cartPromise) {
+          setCart(snapshot);
+        }
+      },
+      () => {
+        // Readers surface rejected snapshots through React.use().
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [cartPromise]);
 
   const openCart = useCallback(() => {
     setIsOpen(true);
@@ -83,16 +109,16 @@ export function CartProvider({
       closeCart,
       isOpen,
       openCart,
-      setCart,
+      setCart: updateCart,
     }),
-    [cartPromise, cart, isOpen, openCart, closeCart, actions]
+    [cartPromise, cart, isOpen, openCart, closeCart, actions, updateCart]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
 /**
- * useCartData - resolves cart promise and syncs to shared state.
+ * useCartData - reads the shared cart, resolving initial data through Suspense.
  * IMPORTANT: Components using this hook MUST be wrapped in Suspense!
  * This hook causes suspension until the cart promise resolves.
  */
@@ -103,26 +129,12 @@ export function useCartData() {
     throw new Error("useCartData must be used within CartProvider");
   }
 
-  const { cartPromise, cart, setCart } = ctx;
+  const { cartPromise, cart } = ctx;
 
   // Resolve promise - this causes suspension!
   const resolvedCart = use(cartPromise);
 
-  // Sync resolved cart to shared state whenever the server hands us a new
-  // cartPromise (e.g. after order placement clears the cart). Gated on
-  // promise identity, not `cart` truthiness, so a fresh empty cart isn't
-  // masked by stale local state. Mutation actions (add/remove/update) call
-  // setCart directly without changing cartPromise, so they aren't clobbered.
-  const cartPromiseRef = useRef<typeof cartPromise | null>(null);
-  useEffect(() => {
-    if (cartPromiseRef.current !== cartPromise) {
-      cartPromiseRef.current = cartPromise;
-      setCart(resolvedCart);
-    }
-  }, [cartPromise, resolvedCart, setCart]);
-
-  // Return shared state if available, otherwise the freshly resolved cart
-  return cart ?? resolvedCart;
+  return cart === undefined ? resolvedCart : cart;
 }
 
 /**
@@ -145,7 +157,7 @@ export function useCartState() {
 
 /**
  * useCart - access cart data and mutation functions.
- * Uses shared state (already resolved by useCartData).
+ * Uses the provider's shared state after loading or a successful action.
  * Does NOT cause suspension - cart should already be in state.
  */
 export function useCart(initialCart?: CartPublicStateEncoded | null) {
@@ -164,7 +176,7 @@ export function useCart(initialCart?: CartPublicStateEncoded | null) {
     closeCart,
     actions,
   } = ctx;
-  const state = currentCart ?? initialCart;
+  const state = currentCart === undefined ? initialCart : currentCart;
   const cart = state?.cart ?? null;
   const cartCurrency = cart?.totalPrice.currencyCode;
   const currencyCode: CurrencyCode = cartCurrency ?? "USD";

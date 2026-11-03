@@ -16,7 +16,7 @@ import {
 
 import type { AddToCartAction } from "./add-to-cart";
 import { CartButtonClient } from "./cart-button";
-import { CartProvider } from "./cart-context";
+import { CartProvider, useCartActions } from "./cart-context";
 import { CartPageContent } from "./cart-flyout";
 import type { CartFlyoutLinks } from "./cart-flyout";
 import type { ChangeCartItemsQuantityAction } from "./change-cart-items-quantity";
@@ -93,7 +93,7 @@ async function mountCart(
   document.body.append(container);
   const root = createRoot(container);
   roots.push(root);
-  const render = async (state: CartPublicStateEncoded) => {
+  const render = async (state: CartPublicStateEncoded | null) => {
     const promise = Promise.resolve(state);
     await act(async () => {
       root.render(
@@ -131,6 +131,96 @@ async function mountCart(
       button('[aria-label="Open cart"]').click();
     });
   }
+  return render;
+}
+
+const twoLineCart = (): CartPublicState => {
+  const initial = cartState(1);
+  return Schema.decodeSync(CartPublicState)({
+    ...initial,
+    cart: {
+      ...initial.cart,
+      lineItems: initial.cart.lineItems.flatMap((line) => [
+        line,
+        {
+          ...line,
+          id: "line-2",
+          variant: { ...line.variant, id: "variant-2", name: "Second product" },
+        },
+      ]),
+      totalLineItemQuantity: 2,
+      totalPrice: { centAmount: 3000, currencyCode: "USD" },
+    },
+  });
+};
+
+const deferredCart = () => {
+  let complete: (cart: CartPublicStateEncoded | null) => void;
+  // oxlint-disable-next-line promise/avoid-new -- Control the native promise consumed by React.use() to exercise server-response races.
+  const promise = new Promise<CartPublicStateEncoded | null>((resolve) => {
+    complete = resolve;
+  });
+  return {
+    promise,
+    resolve: (cart: CartPublicStateEncoded | null) => {
+      complete(cart);
+    },
+  };
+};
+
+function AddSecondCartLine() {
+  const { addItem } = useCartActions();
+  return (
+    <button
+      data-add-cart-line=""
+      type="button"
+      onClick={() => {
+        void addItem({ quantity: 1, variantId: "variant-2" });
+      }}
+    >
+      Add second line
+    </button>
+  );
+}
+
+async function mountCartNavigation(
+  actions: ReturnType<typeof makeActions>,
+  initialPromise: Promise<CartPublicStateEncoded | null>
+) {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  roots.push(root);
+  const render = async (
+    promise: Promise<CartPublicStateEncoded | null>,
+    showPage: boolean
+  ) => {
+    await act(async () => {
+      root.render(
+        <NextIntlClientProvider
+          locale="en-US"
+          messages={messages}
+          timeZone="UTC"
+        >
+          <CartProvider actions={actions} cartPromise={promise}>
+            <Suspense fallback={null}>
+              <CartButtonClient />
+            </Suspense>
+            <AddSecondCartLine />
+            {showPage ? (
+              <main>
+                <Suspense fallback={null}>
+                  <CartPageContent />
+                </Suspense>
+              </main>
+            ) : null}
+          </CartProvider>
+        </NextIntlClientProvider>
+      );
+      await Promise.resolve();
+    });
+  };
+  await render(initialPromise, false);
   return render;
 }
 
@@ -205,6 +295,71 @@ describe("Connected cart presentation", () => {
     expect(button('[aria-label="Open cart"]').textContent).toBe("2");
   });
 
+  it("keeps both cart lines in the page and flyout when View cart opens after adding a product", async () => {
+    const actions = makeActions();
+    actions.addToCart.mockResolvedValue({
+      _tag: "Success",
+      success: twoLineCart(),
+    });
+    const promise = Promise.resolve(cartState(1));
+    const render = await mountCartNavigation(actions, promise);
+    await act(async () => {
+      button("[data-add-cart-line]").click();
+      await Promise.resolve();
+    });
+    expect(
+      document
+        .querySelector('[role="dialog"]')
+        ?.querySelectorAll("[data-cart-line-item]")
+    ).toHaveLength(2);
+    await render(promise, true);
+    expect(
+      document.querySelector("main")?.querySelectorAll("[data-cart-line-item]")
+    ).toHaveLength(2);
+    expect(
+      document
+        .querySelector('[role="dialog"]')
+        ?.querySelectorAll("[data-cart-line-item]")
+    ).toHaveLength(2);
+  });
+
+  it("preserves a completed cart action when the initial server snapshot resolves later", async () => {
+    const actions = makeActions();
+    actions.addToCart.mockResolvedValue({
+      _tag: "Success",
+      success: twoLineCart(),
+    });
+    const initial = deferredCart();
+    const render = await mountCartNavigation(actions, initial.promise);
+    await act(async () => {
+      button("[data-add-cart-line]").click();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      initial.resolve(cartState(1));
+      await initial.promise;
+    });
+    await render(initial.promise, true);
+    expect(
+      document.querySelector("main")?.querySelectorAll("[data-cart-line-item]")
+    ).toHaveLength(2);
+    expect(button('[aria-label="Open cart"]').textContent).toBe("2");
+  });
+
+  it("ignores a superseded server snapshot that resolves after the current snapshot", async () => {
+    const initial = deferredCart();
+    const render = await mountCartNavigation(makeActions(), initial.promise);
+    await render(Promise.resolve(twoLineCart()), true);
+    await act(async () => {
+      initial.resolve(cartState(1));
+      await initial.promise;
+    });
+    expect(
+      document.querySelector("main")?.querySelectorAll("[data-cart-line-item]")
+    ).toHaveLength(2);
+    expect(button('[aria-label="Open cart"]').textContent).toBe("2");
+  });
+
   it("replaces client cart state when the server supplies a fresh cart promise", async () => {
     const render = await mountCart(makeActions());
     await render(cartState(0));
@@ -212,6 +367,13 @@ describe("Connected cart presentation", () => {
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
       "Your cart is empty"
     );
+    expect(button('[aria-label="Open cart"]').textContent).toBe("");
+  });
+
+  it("clears client cart state when the server reports no current cart", async () => {
+    const render = await mountCart(makeActions());
+    await render(null);
+    expect(document.querySelector("[data-cart-line-item]")).toBeNull();
     expect(button('[aria-label="Open cart"]').textContent).toBe("");
   });
 
