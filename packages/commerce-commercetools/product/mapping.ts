@@ -149,17 +149,23 @@ export const mapProductCard = (
   eligibleVariants: readonly CommercetoolsProductVariant[]
 ) => {
   const prices = eligibleVariants.flatMap(({ price }) =>
-    price === null ? [] : [price.discounted?.value ?? price.value]
+    price === null ? [] : [price]
   );
-  let startingPrice: (typeof prices)[number] | undefined;
+  let selectedPrice: (typeof prices)[number] | undefined;
   for (const price of prices) {
+    const amount = price.discounted?.value ?? price.value;
+    const current = selectedPrice?.discounted?.value ?? selectedPrice?.value;
     if (
-      startingPrice === undefined ||
-      price.centAmount < startingPrice.centAmount
+      current === undefined ||
+      amount.centAmount < current.centAmount ||
+      (amount.centAmount === current.centAmount &&
+        price.value.centAmount < (selectedPrice?.value.centAmount ?? Infinity))
     ) {
-      startingPrice = price;
+      selectedPrice = price;
     }
   }
+  const startingPrice =
+    selectedPrice?.discounted?.value ?? selectedPrice?.value;
   const [featuredImage] = product.masterVariant.images;
   const card = {
     availableForSale: eligibleVariants.some(
@@ -189,7 +195,15 @@ export const mapProductCard = (
   const completedCard =
     startingPrice === undefined
       ? cardWithFeaturedImage
-      : { ...cardWithFeaturedImage, startingPrice };
+      : {
+          ...cardWithFeaturedImage,
+          regularStartingPrice:
+            selectedPrice &&
+            selectedPrice.value.centAmount > startingPrice.centAmount
+              ? selectedPrice.value
+              : undefined,
+          startingPrice,
+        };
 
   return Schema.decodeUnknownEffect(ProductCard)(completedCard);
 };

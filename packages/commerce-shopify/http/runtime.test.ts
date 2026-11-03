@@ -61,17 +61,17 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
                 {
                   authUserId: principal.authUserId,
                   scope: {
-                    type: "business-unit",
                     id: principal.businessUnitId,
+                    type: "business-unit",
                   },
                 },
                 "company.orders.read"
               )
             : undefined;
         orderReads.push({
+          companyPermission,
           input,
           principal: principal._tag,
-          companyPermission,
         });
         return { items: [] };
       }),
@@ -111,12 +111,20 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
       },
       checkoutUrl: `https://example.myshopify.com/checkouts/${carts.size}`,
       cost: { totalAmount: money },
+      discountApplications: [],
+      discountCodes: [],
       id,
       lines: {
         nodes: value.quantity
           ? [
               {
-                cost: { amountPerQuantity: money, totalAmount: money },
+                cost: {
+                  amountPerQuantity: money,
+                  compareAtAmountPerQuantity: null,
+                  subtotalAmount: money,
+                  totalAmount: money,
+                },
+                discountAllocations: [],
                 id: "line-1",
                 merchandise: {
                   id: "variant-1",
@@ -226,6 +234,19 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
                       currencyCode:
                         request.variables.country === "GB" ? "GBP" : "USD",
                     },
+                  },
+                  priceVariants: {
+                    nodes: [
+                      {
+                        compareAtPrice: null,
+                        price: {
+                          amount: "12.00",
+                          currencyCode:
+                            request.variables.country === "GB" ? "GBP" : "USD",
+                        },
+                      },
+                    ],
+                    pageInfo: { endCursor: null, hasNextPage: false },
                   },
                   title: "Bottle",
                 },
@@ -348,16 +369,16 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
               new VerifiedAccessToken({
                 authUserId: VerifiedAuthUserId.make(userId),
                 permissionGrants: {
-                  version: 1,
                   grants: [
                     {
-                      scope: {
-                        type: "business-unit",
-                        id: "gid://shopify/CompanyLocation/1",
-                      },
                       permissions: ["company.orders.read"],
+                      scope: {
+                        id: "gid://shopify/CompanyLocation/1",
+                        type: "business-unit",
+                      },
                     },
                   ],
+                  version: 1,
                 },
                 sessionId,
               })

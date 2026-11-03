@@ -133,6 +133,9 @@ describe(transform, () => {
         price: { EUR: 70, USD: 80 },
         priceAudienceIds: ["group:contractors-id"],
         productCard: {
+          regularStartingPrice: {
+            USD: { centAmount: 9000, currencyCode: "USD" },
+          },
           startingPrice: {
             EUR: { centAmount: 7000, currencyCode: "EUR" },
             USD: { centAmount: 8000, currencyCode: "USD" },

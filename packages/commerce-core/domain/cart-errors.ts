@@ -15,6 +15,7 @@ export const CartOperation = Schema.Literals([
   "addItem",
   "setLineItemQuantity",
   "removeLineItem",
+  "changeDiscountCode",
   "clearPaymentOptions",
   "saveContact",
   "saveDeliveryDetails",

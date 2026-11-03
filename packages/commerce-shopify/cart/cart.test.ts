@@ -29,8 +29,8 @@ import { guestCommerceContextLayer } from "../testing/commerce-context";
 import type { ShopifyRequest } from "../testing/storefront";
 import { storefrontFixture } from "../testing/storefront";
 import { currentCartLayer, cartStorageLayerWith } from "./index";
-import { publicCartId } from "./mapping";
-import { CartCookieJson } from "./schema";
+import { publicCartId, mapCart } from "./mapping";
+import { CartCookieJson, ShopifyCart } from "./schema";
 import { CART_COOKIE_NAME, ShopifyCartSession } from "./session";
 
 const store = resolveStore(
@@ -56,12 +56,20 @@ const cart = (quantity = 1) => ({
   buyerIdentity: { countryCode: "US", customer: null, purchasingCompany: null },
   checkoutUrl: "https://example.myshopify.com/checkouts/current",
   cost: { totalAmount: money },
+  discountApplications: [],
+  discountCodes: [],
   id: privateId,
   lines: {
     nodes: quantity
       ? [
           {
-            cost: { amountPerQuantity: money, totalAmount: money },
+            cost: {
+              amountPerQuantity: money,
+              compareAtAmountPerQuantity: null,
+              subtotalAmount: money,
+              totalAmount: money,
+            },
+            discountAllocations: [],
             id: "line-1",
             merchandise: {
               id: "variant-1",
@@ -807,3 +815,109 @@ it.effect(
       });
     })
 );
+
+it.effect(
+  "updates discount codes on the verified cart, preserving other codes and native applicability",
+  () => {
+    let native = {
+      ...cart(2),
+      discountCodes: [{ applicable: true, code: "WELCOME" }],
+    };
+    const submitted: unknown[] = [];
+    const f = fixture(
+      (request) =>
+        Effect.sync((): Schema.Json => {
+          if (request.query.includes("cartDiscountCodesUpdate(")) {
+            const codes = Schema.decodeUnknownSync(Schema.Array(Schema.String))(
+              request.variables.codes
+            );
+            submitted.push({ codes, id: request.variables.id });
+            native = {
+              ...native,
+              discountCodes: codes.map((code) => ({
+                applicable: code === "WELCOME",
+                code,
+              })),
+            };
+            return {
+              cartDiscountCodesUpdate: {
+                cart: native,
+                userErrors: [],
+                warnings: [],
+              },
+            };
+          }
+          return { cart: native };
+        }),
+      cookie()
+    );
+    return Effect.gen(function* () {
+      const added = yield* CurrentCart.changeDiscountCode({
+        action: "add",
+        code: "NOT-ELIGIBLE",
+      });
+      expect(added.cart.discountCodes).toEqual([
+        { applicable: true, code: "WELCOME" },
+        { applicable: false, code: "NOT-ELIGIBLE" },
+      ]);
+      const removed = yield* CurrentCart.changeDiscountCode({
+        action: "remove",
+        code: "not-eligible",
+      });
+      expect(removed.cart.discountCodes).toEqual([
+        { applicable: true, code: "WELCOME" },
+      ]);
+      expect(submitted).toEqual([
+        { codes: ["WELCOME", "NOT-ELIGIBLE"], id: privateId },
+        { codes: ["WELCOME"], id: privateId },
+      ]);
+    }).pipe(Effect.provide(f.layer));
+  }
+);
+
+describe("cart promotion projection", () => {
+  it("uses native line and cart allocations and totals for an automatic cart promotion", () => {
+    const native = cart(2);
+    const application = {
+      label: "Two for less",
+      targetType: "LINE_ITEM",
+      totalAllocatedAmount: { ...money, amount: "6.00" },
+    };
+    const mapped = mapCart(
+      Schema.decodeUnknownSync(ShopifyCart)({
+        ...native,
+        cost: { totalAmount: { ...money, amount: "18.00" } },
+        discountApplications: [application],
+        lines: {
+          ...native.lines,
+          nodes: native.lines.nodes.map((line) => ({
+            ...line,
+            cost: {
+              ...line.cost,
+              compareAtAmountPerQuantity: { ...money, amount: "15.00" },
+              subtotalAmount: { ...money, amount: "24.00" },
+              totalAmount: { ...money, amount: "18.00" },
+            },
+            discountAllocations: [
+              {
+                discountedAmount: { ...money, amount: "6.00" },
+                sourceDiscountApplication: application,
+              },
+            ],
+          })),
+        },
+      }),
+      store
+    );
+    expect(mapped.subtotalPrice?.centAmount).toBe(2400);
+    expect(mapped.totalPrice.centAmount).toBe(1800);
+    expect(mapped.lineItems[0]?.regularUnitPrice?.centAmount).toBe(1500);
+    expect(mapped.discounts).toEqual([
+      {
+        amount: { centAmount: 600, currencyCode: "USD" },
+        label: "Two for less",
+        target: "items",
+      },
+    ]);
+  });
+});

@@ -35,6 +35,7 @@ export interface PlaceOrderInput extends FindOrderInput {
 }
 
 export interface OrdersMemorySeed {
+  readonly validationFailure?: OrderPlacementRejected | OrderProviderFailure;
   readonly placeFailure?:
     | OrderPlacementOutcomeUnknown
     | OrderPlacementRejected
@@ -64,6 +65,10 @@ export class Orders extends Context.Service<
     readonly findById: (
       input: FindOrderByIdInput
     ) => Effect.Effect<Option.Option<OrderRecord>, OrderProviderFailure>;
+    /** Check native orderability before authorizing payment; place rechecks for races. */
+    readonly validateCart: (
+      input: PlaceOrderInput
+    ) => Effect.Effect<void, OrderPlacementRejected | OrderProviderFailure>;
     readonly place: (
       input: PlaceOrderInput
     ) => Effect.Effect<
@@ -93,6 +98,10 @@ export class Orders extends Context.Service<
             )
           );
         return Orders.of({
+          validateCart: () =>
+            seed.validationFailure === undefined
+              ? Effect.void
+              : Effect.fail(seed.validationFailure),
           find: Effect.fn("Orders.memory.find")((input) =>
             Ref.get(orders).pipe(
               Effect.flatMap((current) =>

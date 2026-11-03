@@ -30,6 +30,7 @@ describe("commercetools commerce OpenAPI", () => {
     expect(Object.keys(spec.paths)).toEqual([
       "/api/commerce/cart",
       "/api/commerce/cart/items",
+      "/api/commerce/cart/discount-codes",
       "/api/commerce/products",
       "/api/commerce/products/{slug}",
       "/api/commerce/orders",

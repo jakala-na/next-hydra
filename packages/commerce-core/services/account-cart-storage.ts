@@ -160,6 +160,7 @@ export const accountCartStorageLayer = (cookie: CurrentCartCookie) =>
         });
       return CurrentCartStorage.of({
         addItem: carts.addItem,
+        changeDiscountCode: carts.changeDiscountCode,
         create,
         forget: () => (isAnonymous ? cookie.clear() : Effect.void),
         removeLineItem: carts.removeLineItem,

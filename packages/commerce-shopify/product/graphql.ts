@@ -6,6 +6,12 @@ const productCard = gql(`fragment ProductCard on Product {
   id handle title description availableForSale
   featuredImage { url altText }
   priceRange { minVariantPrice { amount currencyCode } }
+  priceVariants: variants(first:250) { nodes { price { amount currencyCode } compareAtPrice { amount currencyCode } } pageInfo { hasNextPage endCursor } }
+}`);
+
+export const cardPriceVariantsQuery =
+  gql(`query CardPriceVariants($id:ID!, $after:String!, $country:CountryCode!, $language:LanguageCode!, $buyer:BuyerInput) @inContext(country:$country, language:$language, buyer:$buyer) {
+  node(id:$id) { ... on Product { id priceVariants: variants(first:250, after:$after) { nodes { price { amount currencyCode } compareAtPrice { amount currencyCode } } pageInfo { hasNextPage endCursor } } } }
 }`);
 const variant = gql(
   `fragment ProductVariantFields on ProductVariant {

@@ -1,44 +1,75 @@
 "use client";
 
-import { CartFlyout as CartFlyoutView } from "@repo/design-system/components/commerce/blocks/cart-flyout";
+import {
+  CartContents,
+  CartFlyout as CartFlyoutView,
+} from "@repo/design-system/components/commerce/blocks/cart-flyout";
 import { Button } from "@repo/design-system/components/ui/button";
 import { useFormatter, useTranslations } from "@repo/i18n";
 import type { Route } from "next";
 import Link from "next/link";
 
-import { useCart } from "./cart-context";
+import { moneyToUnits } from "../domain/money";
+import { useCart, useCartData } from "./cart-context";
+import { DiscountCodes } from "./discount-codes";
+import type { CartPublicStateEncoded } from "./public-state";
 
-// SAFETY: Locale routing resolves these storefront destinations at runtime.
-const PRODUCTS_ROUTE = "/products" as Route;
 // SAFETY: The generated Route union requires the locale-prefixed form of this destination.
 const CHECKOUT_ROUTE = "/checkout" as Route;
+// SAFETY: The cart route is installed by the Commerce web recipe.
+const CART_ROUTE = "/cart" as Route;
 
 export interface CartFlyoutLinks {
   readonly checkoutHref?: Route | null;
   readonly productsHref?: Route | null;
 }
 
-export function CartFlyout({
+function CartView({
   checkoutHref = CHECKOUT_ROUTE,
-  productsHref = PRODUCTS_ROUTE,
-}: CartFlyoutLinks = {}) {
+  productsHref = null,
+  flyout,
+  initialCart,
+}: CartFlyoutLinks & {
+  readonly flyout: boolean;
+  readonly initialCart?: CartPublicStateEncoded | null;
+}) {
   const {
     items,
     totalItems,
     totalPrice,
+    subtotalPrice,
+    discounts,
     removeItem,
     updateQuantity,
     isOpen,
     closeCart,
     currencyCode,
-  } = useCart();
+    discountCodes,
+    changeDiscountCode,
+  } = useCart(initialCart);
   const format = useFormatter();
   const t = useTranslations("web.cart");
   const formatPrice = (price: number) =>
-    format.number(price, "wholeMoneyWithCurrency", { currency: currencyCode });
+    format.number(price, { currency: currencyCode, style: "currency" });
+  const View = flyout ? CartFlyoutView : CartContents;
 
   return (
-    <CartFlyoutView
+    <View
+      promotions={
+        <DiscountCodes
+          discountCodes={discountCodes}
+          changeDiscountCode={changeDiscountCode}
+        />
+      }
+      discounts={discounts.map((discount, index) => (
+        <div
+          key={`${discount.reference ?? discount.label ?? "discount"}/${discount.target}/${index}`}
+          className="flex justify-between text-sm text-green-700 dark:text-green-400"
+        >
+          <span>{discount.label ?? t("promotions.discount")}</span>
+          <span>−{formatPrice(moneyToUnits(discount.amount))}</span>
+        </div>
+      ))}
       items={items.map((item) => ({
         id: item.id,
         image: item.image,
@@ -48,16 +79,32 @@ export function CartFlyout({
           item.summaryAttribute === undefined
             ? undefined
             : `${item.summaryAttribute.label}: ${item.summaryAttribute.value}`,
-        totalPrice: formatPrice(item.price * item.quantity),
+        totalPrice: (
+          <span className="flex flex-col items-end">
+            {item.originalTotalPrice > item.totalPrice && (
+              <del className="text-xs font-normal text-muted-foreground">
+                {formatPrice(item.originalTotalPrice)}
+              </del>
+            )}
+            <span>{formatPrice(item.totalPrice)}</span>
+          </span>
+        ),
       }))}
       totalItems={totalItems}
       subtotal={
         <span
           data-commerce-money="cart-subtotal"
           data-currency={currencyCode}
-          data-minor-amount={Math.round(totalPrice * 100)}
+          data-minor-amount={Math.round(
+            subtotalPrice *
+              10 **
+                (new Intl.NumberFormat("en", {
+                  currency: currencyCode,
+                  style: "currency",
+                }).resolvedOptions().maximumFractionDigits ?? 2)
+          )}
         >
-          {formatPrice(totalPrice)}
+          {formatPrice(subtotalPrice)}
         </span>
       }
       total={formatPrice(totalPrice)}
@@ -85,15 +132,33 @@ export function CartFlyout({
               </Link>
             </Button>
           )}
-          <Button
-            variant="outline"
-            className="w-full bg-transparent"
-            onClick={closeCart}
-          >
-            {t("actions.continueShopping")}
-          </Button>
+          {flyout && (
+            <Button variant="outline" className="w-full" asChild>
+              <Link href={CART_ROUTE} onClick={closeCart}>
+                {t("actions.viewCart")}
+              </Link>
+            </Button>
+          )}
+          {flyout && (
+            <Button
+              variant="outline"
+              className="w-full bg-transparent"
+              onClick={closeCart}
+            >
+              {t("actions.continueShopping")}
+            </Button>
+          )}
         </>
       }
     />
   );
+}
+
+export function CartFlyout(links: CartFlyoutLinks = {}) {
+  return <CartView {...links} flyout />;
+}
+
+export function CartPageContent(links: CartFlyoutLinks = {}) {
+  const cart = useCartData();
+  return <CartView {...links} flyout={false} initialCart={cart} />;
 }

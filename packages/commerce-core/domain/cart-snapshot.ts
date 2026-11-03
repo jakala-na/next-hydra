@@ -19,6 +19,7 @@ import {
   CommerceBusinessUnitKey,
   CommerceCustomerId,
 } from "./commerce-account";
+import { CartDiscount, CartDiscountCode } from "./promotions";
 
 export const CartStatus = Schema.Literals(["active", "inactive"]);
 export type CartStatus = typeof CartStatus.Type;
@@ -53,8 +54,11 @@ export const CartProductVariant = Schema.Struct({
 export type CartProductVariant = typeof CartProductVariant.Type;
 
 export const CartLineItem = Schema.Struct({
+  discounts: Schema.optional(Schema.Array(CartDiscount)),
   id: LineItemId,
   quantity: PositiveCartQuantity,
+  regularUnitPrice: Schema.optional(CartMoney),
+  subtotalPrice: Schema.optional(CartMoney),
   totalPrice: Schema.optional(CartMoney),
   unitPrice: CartMoney,
   variant: CartProductVariant,
@@ -92,11 +96,15 @@ export const CartSnapshot = Schema.Struct({
   buyingContext: Schema.optional(CartBuyingContext),
   checkoutDetails: Schema.suspend(() => CheckoutDetails),
   customerId: Schema.optional(CommerceCustomerId),
+  discountCodes: Schema.optional(Schema.Array(CartDiscountCode)),
+  discounts: Schema.optional(Schema.Array(CartDiscount)),
   id: CartId,
   lineItems: Schema.Array(CartLineItem),
   status: CartStatus,
   /** Recorded Store of origin; independent of destination and company pricing. */
   storeKey: StoreKey,
+  /** Merchandise before Cart discounts, after Product discounts; excludes delivery and tax. */
+  subtotalPrice: Schema.optional(CartMoney),
   totalLineItemQuantity: CartQuantity,
   totalPrice: CartMoney,
 });

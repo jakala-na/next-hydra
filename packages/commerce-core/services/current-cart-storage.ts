@@ -26,5 +26,6 @@ export class CurrentCartStorage extends Context.Service<
     readonly addItem: Carts["Service"]["addItem"];
     readonly setLineItemQuantity: Carts["Service"]["setLineItemQuantity"];
     readonly removeLineItem: Carts["Service"]["removeLineItem"];
+    readonly changeDiscountCode: Carts["Service"]["changeDiscountCode"];
   }
 >()("@repo/commerce-core/CurrentCartStorage") {}

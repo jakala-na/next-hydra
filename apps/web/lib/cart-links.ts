@@ -1,2 +1,2 @@
-/** The reference storefront installs the routes used by the cart flyout. */
-export const cartLinks = {};
+/** The reference storefront installs Commerce Search. Recipes select installed routes. */
+export { commerceCartLinks as cartLinks } from "./commerce-search";

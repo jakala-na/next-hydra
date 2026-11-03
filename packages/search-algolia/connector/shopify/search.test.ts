@@ -35,8 +35,18 @@ const record = {
   objectID: "123",
   title: "Outdoor daypack",
   variants: [
-    { variantID: "456", price: 49.95, inventory_available: true },
-    { variantID: "457", price: 89.95, inventory_available: false },
+    {
+      variantID: "456",
+      price: 49.95,
+      inventory_available: true,
+      market_pricing_eur: { price: 45.5, compare_at_price: 0 },
+    },
+    {
+      variantID: "457",
+      price: 89.95,
+      inventory_available: false,
+      market_pricing_eur: { price: 72.5, compare_at_price: 0 },
+    },
   ],
   variants_min_price: 49.95,
 };
@@ -425,6 +435,91 @@ describe("Shopify public catalog search", () => {
       )
     ).toThrow("product minimum price");
   });
+
+  it.each([
+    {
+      label: "a regular-priced single variant",
+      marketVariants: [{ price: 21.95, compare_at_price: 0 }],
+      expectedReference: undefined,
+    },
+    {
+      label: "a sale on the cheapest variant",
+      marketVariants: [
+        { price: 21.95, compare_at_price: 30 },
+        { price: 25, compare_at_price: 28 },
+      ],
+      expectedReference: 3000,
+    },
+    {
+      label: "tied sale prices with different reference prices",
+      marketVariants: [
+        { price: 21.95, compare_at_price: 30 },
+        { price: 21.95, compare_at_price: 28 },
+      ],
+      expectedReference: 2800,
+    },
+    {
+      label: "a regular-priced variant tied for the cheapest price",
+      marketVariants: [
+        { price: 21.95, compare_at_price: 30 },
+        { price: 21.95, compare_at_price: 0 },
+      ],
+      expectedReference: undefined,
+    },
+  ])(
+    "projects contextual variant price pairs for $label through the deployable transformer",
+    async ({ marketVariants, expectedReference }) => {
+      const context = {
+        currency: "EUR",
+        locale: "fr-FR",
+        shopCurrency: "USD",
+        categories,
+      };
+      const input = {
+        ...record,
+        market_pricing_eur: {
+          variants_min_price: 21.95,
+          variants_max_price: Math.max(
+            ...marketVariants.map(({ price }) => price)
+          ),
+          variants_compare_at_price_min: Math.min(
+            ...marketVariants.map(({ compare_at_price }) => compare_at_price)
+          ),
+        },
+        variants: marketVariants.map((market, index) => ({
+          variantID: String(456 + index),
+          price: 100 + index,
+          compare_at_price: 150 + index,
+          market_pricing_eur: market,
+          inventory_available: true,
+        })),
+      };
+      const source = await shopifyTransformationSource();
+      const document: unknown = await vm.runInNewContext(
+        `${source}; transform(record, helper)`,
+        {
+          record: input,
+          helper: {
+            secrets: {
+              get: (name: string) =>
+                name === "CONFIGURATION" ? JSON.stringify(context) : undefined,
+            },
+          },
+        }
+      );
+      const hit = decodeProductSearchHit(document);
+      expect(hit.productCard.startingPrice).toEqual({
+        centAmount: 2195,
+        currencyCode: "EUR",
+      });
+      expect(hit.productCard.regularStartingPrice).toEqual(
+        expectedReference === undefined
+          ? undefined
+          : { centAmount: expectedReference, currencyCode: "EUR" }
+      );
+      expect(document).toMatchObject({ price: 21.95 });
+    }
+  );
 
   it("searches content independently of commerce audience", async () => {
     const search = vi

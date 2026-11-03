@@ -6,6 +6,7 @@ import type {
 } from "@repo/commerce-core/domain/checkout";
 import type { CheckoutState } from "@repo/commerce-core/domain/checkout-state";
 import type { DeliveryPlanQuote } from "@repo/commerce-core/domain/delivery-plan";
+import { moneyToUnits } from "@repo/commerce-core/domain/money";
 import { CommerceLocale } from "@repo/commerce-core/store";
 import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n/types";
@@ -29,8 +30,6 @@ import { checkoutRenderedStepFor } from "./edit-step";
 import { CheckoutShippingOptionsForm } from "./shipping-options-form";
 import { CartSidebarViolations, CheckoutStepViolations } from "./violations";
 
-const CENTS_PER_MAJOR_CURRENCY_UNIT = 100;
-
 const formatMoney = (
   money: CheckoutState["cart"]["totalPrice"],
   locale: string
@@ -38,20 +37,21 @@ const formatMoney = (
   new Intl.NumberFormat(locale, {
     currency: money.currencyCode,
     style: "currency",
-  }).format(money.centAmount / CENTS_PER_MAJOR_CURRENCY_UNIT);
+  }).format(moneyToUnits(money));
 
 const merchandiseSubtotalFor = (
   cart: CheckoutState["cart"]
-): CheckoutState["cart"]["totalPrice"] => ({
-  centAmount: cart.lineItems.reduce(
-    (subtotal, lineItem) =>
-      subtotal +
-      (lineItem.totalPrice?.centAmount ??
-        lineItem.unitPrice.centAmount * lineItem.quantity),
-    0
-  ),
-  currencyCode: cart.totalPrice.currencyCode,
-});
+): CheckoutState["cart"]["totalPrice"] =>
+  cart.subtotalPrice ?? {
+    centAmount: cart.lineItems.reduce(
+      (subtotal, lineItem) =>
+        subtotal +
+        (lineItem.subtotalPrice?.centAmount ??
+          lineItem.unitPrice.centAmount * lineItem.quantity),
+      0
+    ),
+    currencyCode: cart.totalPrice.currencyCode,
+  };
 
 interface CheckoutActions {
   readonly placeOrder: PlaceCheckoutOrderAction;
@@ -437,6 +437,15 @@ export function CartSidebar({
           {formatMoney(merchandiseSubtotal, locale)}
         </span>
       </div>
+      {(state.cart.discounts ?? []).map((discount, index) => (
+        <div
+          className="mt-2 flex justify-between text-sm text-green-700 dark:text-green-400"
+          key={`${discount.reference ?? "discount"}/${discount.target}/${index}`}
+        >
+          <span>{discount.label ?? "−"}</span>
+          <span>−{formatMoney(discount.amount, locale)}</span>
+        </div>
+      ))}
       {!shippingOptionsComplete ||
       state.details.selectedDeliveryPlan === undefined ? null : (
         <div className="mt-5 grid gap-3 border-border border-t pt-4">

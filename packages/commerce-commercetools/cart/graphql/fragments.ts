@@ -6,6 +6,51 @@ export const CartFragment = graphql(
     fragment CartFields on Cart {
       id
       version
+      discountTypeCombination {
+        __typename
+        ... on BestDeal {
+          chosenDiscountType
+        }
+      }
+      discountCodes {
+        state
+        discountCodeRef {
+          id
+        }
+        discountCode {
+          code
+        }
+      }
+      discountOnTotalPrice {
+        includedDiscounts {
+          discountRef {
+            id
+          }
+          discount {
+            name(locale: $locale)
+          }
+          discountedAmount {
+            centAmount
+            currencyCode
+          }
+        }
+      }
+      shippingInfo {
+        discountedPrice {
+          includedDiscounts {
+            discountRef {
+              id
+            }
+            discount {
+              name(locale: $locale)
+            }
+            discountedAmount {
+              centAmount
+              currencyCode
+            }
+          }
+        }
+      }
       shippingMode
       country
       customerId
@@ -57,6 +102,20 @@ export const CartFragment = graphql(
           state
         }
         shippingInfo {
+          discountedPrice {
+            includedDiscounts {
+              discountRef {
+                id
+              }
+              discount {
+                name(locale: $locale)
+              }
+              discountedAmount {
+                centAmount
+                currencyCode
+              }
+            }
+          }
           shippingMethodName
           shippingMethodState
           shippingMethodRef {
@@ -111,6 +170,23 @@ export const CartFragment = graphql(
         }
       }
       lineItems {
+        discountedPricePerQuantity {
+          quantity
+          discountedPrice {
+            includedDiscounts {
+              discountRef {
+                id
+              }
+              discount {
+                name(locale: $locale)
+              }
+              discountedAmount {
+                centAmount
+                currencyCode
+              }
+            }
+          }
+        }
         distributionChannel {
           id
         }

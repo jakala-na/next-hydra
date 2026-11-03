@@ -3,6 +3,7 @@ import { Effect, Option, Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { AddToCartInputSchema } from "../cart/add-to-cart";
+import { ChangeCartDiscountCodeInputSchema } from "../cart/change-cart-discount-code";
 import { ChangeCartItemsQuantityInputSchema } from "../cart/change-cart-items-quantity";
 import { retainExpectedCartMutationFailures } from "../cart/failure-policy";
 import { CartPublicState, toCartPublicState } from "../cart/public-state";
@@ -50,6 +51,16 @@ export const cartHttpPrograms = {
   addItem: (input: typeof AddToCartInputSchema.Type) =>
     CurrentCart.addItem(input).pipe(
       retainExpectedCartMutationFailures("addItem"),
+      Effect.catchTag("CartProviderFailure", () =>
+        Effect.fail(
+          unavailable.make({ message: "The cart is temporarily unavailable." })
+        )
+      ),
+      Effect.map(toCartPublicState)
+    ),
+  changeDiscountCode: (input: typeof ChangeCartDiscountCodeInputSchema.Type) =>
+    CurrentCart.changeDiscountCode(input).pipe(
+      retainExpectedCartMutationFailures("changeDiscountCode"),
       Effect.catchTag("CartProviderFailure", () =>
         Effect.fail(
           unavailable.make({ message: "The cart is temporarily unavailable." })
@@ -138,6 +149,14 @@ export const makeCartApiGroup = <Headers extends Schema.Top>(
         ],
         headers,
         payload: RemoveCartItemInputSchema,
+        success: CartPublicState,
+      })
+    )
+    .add(
+      HttpApiEndpoint.patch("changeDiscountCode", "/cart/discount-codes", {
+        error: mutationErrors,
+        headers,
+        payload: ChangeCartDiscountCodeInputSchema,
         success: CartPublicState,
       })
     );

@@ -104,6 +104,103 @@ const apiRootFrom = ({
 };
 
 describe("Commercetools Orders", () => {
+  it.each([
+    "DoesNotMatchCart",
+    "NotActive",
+    "NotValid",
+    "MaxApplicationReached",
+    "ApplicationStoppedByPreviousDiscount",
+  ])(
+    "rejects %s discount codes during validation and placement",
+    async (state) => {
+      const { apiRoot, submittedOrder } = apiRootFrom({
+        cartOverrides: {
+          discountCodes: [
+            { discountCode: { id: "code-1", typeId: "discount-code" }, state },
+          ],
+        },
+      });
+      await Effect.runPromise(
+        Effect.gen(function* () {
+          const orders = yield* Orders;
+          const input = {
+            cartId,
+            paymentReference,
+            scope: anonymousScope,
+            totalPrice,
+          };
+          expect(
+            yield* orders.validateCart(input).pipe(Effect.flip)
+          ).toMatchObject({
+            _tag: "OrderPlacementRejected",
+            reason: "invalidCart",
+          });
+          expect(yield* orders.place(input).pipe(Effect.flip)).toMatchObject({
+            _tag: "OrderPlacementRejected",
+            reason: "invalidCart",
+          });
+        }).pipe(Effect.provide(ordersLayerFrom(apiRoot)))
+      );
+      expect(submittedOrder()).toBeUndefined();
+    }
+  );
+
+  it.each(["MatchesCart", "ApplicationStoppedByGroupBestDeal"])(
+    "allows %s discount codes during validation and placement",
+    async (state) => {
+      const { apiRoot, submittedOrder } = apiRootFrom({
+        cartOverrides: {
+          discountCodes: [
+            { discountCode: { id: "code-1", typeId: "discount-code" }, state },
+          ],
+        },
+      });
+      await Effect.runPromise(
+        Effect.gen(function* () {
+          const orders = yield* Orders;
+          const input = {
+            cartId,
+            paymentReference,
+            scope: anonymousScope,
+            totalPrice,
+          };
+          yield* orders.validateCart(input);
+          yield* orders.place(input);
+        }).pipe(Effect.provide(ordersLayerFrom(apiRoot)))
+      );
+      expect(submittedOrder()).toBeDefined();
+    }
+  );
+
+  it("maps a discount code becoming inapplicable during placement to a definitive rejection", async () => {
+    const { apiRoot } = apiRootFrom({
+      createOrder: () =>
+        Promise.reject(
+          Object.assign(new Error("Code expired"), {
+            body: { errors: [{ code: "DiscountCodeNonApplicable" }] },
+            statusCode: 400,
+          })
+        ),
+    });
+    const failure = await Effect.runPromise(
+      Effect.gen(function* () {
+        const orders = yield* Orders;
+        const input = {
+          cartId,
+          paymentReference,
+          scope: anonymousScope,
+          totalPrice,
+        };
+        yield* orders.validateCart(input);
+        return yield* orders.place(input).pipe(Effect.flip);
+      }).pipe(Effect.provide(ordersLayerFrom(apiRoot)))
+    );
+    expect(failure).toMatchObject({
+      _tag: "OrderPlacementRejected",
+      reason: "invalidCart",
+    });
+  });
+
   it("creates an Order from the asserted Cart version and deterministic number", async () => {
     const { apiRoot, submittedOrder } = apiRootFrom();
 

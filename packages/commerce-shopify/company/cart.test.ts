@@ -56,12 +56,20 @@ const fixture = () => {
       },
       checkoutUrl: `https://example.myshopify.com/checkouts/${cart.companyLocationId.endsWith("/1") ? "gold" : "standard"}`,
       cost: { totalAmount: money },
+      discountApplications: [],
+      discountCodes: [],
       id,
       lines: {
         nodes: cart.quantity
           ? [
               {
-                cost: { amountPerQuantity: money, totalAmount: money },
+                cost: {
+                  amountPerQuantity: money,
+                  compareAtAmountPerQuantity: null,
+                  subtotalAmount: money,
+                  totalAmount: money,
+                },
+                discountAllocations: [],
                 id: "line-1",
                 merchandise: {
                   id: "variant-1",

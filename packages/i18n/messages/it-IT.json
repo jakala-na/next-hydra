@@ -82,7 +82,18 @@
       },
       "actions": {
         "checkout": "Procedi al pagamento",
-        "continueShopping": "Continua a fare acquisti"
+        "continueShopping": "Continua a fare acquisti",
+        "viewCart": "Vedi carrello"
+      },
+      "pageTitle": "Carrello",
+      "promotions": {
+        "code": "Codice sconto",
+        "apply": "Applica",
+        "remove": "Rimuovi {code}",
+        "removeButton": "Rimuovi",
+        "inapplicable": "Questo codice non si applica al carrello attuale.",
+        "failed": "Impossibile aggiornare il codice. Riprova.",
+        "discount": "Sconto"
       }
     },
     "registration": {

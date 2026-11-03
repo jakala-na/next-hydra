@@ -29,6 +29,7 @@ import {
   removeLinesMutation,
   updateBuyerMutation,
   setStoreAttributionMutation,
+  updateDiscountCodesMutation,
 } from "./graphql";
 import { mapCart } from "./mapping";
 import { ShopifyCartPersistence } from "./persistence";
@@ -203,7 +204,9 @@ export const cartStorageLayerWith = <R>(
             return yield* Effect.fail(
               cartMutationRejected({
                 message:
-                  "The cart change was rejected. Check the selected items and quantities.",
+                  operation === "changeDiscountCode"
+                    ? "The discount code could not be applied to this cart."
+                    : "The cart change was rejected. Check the selected items and quantities.",
                 operation,
               })
             );
@@ -418,6 +421,34 @@ export const cartStorageLayerWith = <R>(
                 .pipe(Effect.map((data) => data.cartLinesAdd))
             );
             return yield* mapWrittenCart(cart, "addItem");
+          }),
+        changeDiscountCode: (input) =>
+          Effect.gen(function* () {
+            yield* synchronizeIfPending();
+            const current = yield* checkTarget(input.target.id);
+            const codes = current.discountCodes?.map(({ code }) => code) ?? [];
+            const sameCode = (code: string) =>
+              code.toLowerCase() === input.code.toLowerCase();
+            let selected = codes.filter((code) => !sameCode(code));
+            if (input.action === "add") {
+              selected = codes.some(sameCode) ? codes : [...codes, input.code];
+            }
+            const id = yield* requireCredential().pipe(Effect.orDie);
+            return yield* mapWrittenCart(
+              yield* mutate(
+                "changeDiscountCode",
+                client
+                  .execute(
+                    async (sdk, signal) =>
+                      await sdk.graphql(updateDiscountCodesMutation, {
+                        signal,
+                        variables: { after: null, codes: selected, id },
+                      })
+                  )
+                  .pipe(Effect.map((data) => data.cartDiscountCodesUpdate))
+              ),
+              "changeDiscountCode"
+            );
           }),
         create: () =>
           Effect.gen(function* () {

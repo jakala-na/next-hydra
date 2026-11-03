@@ -56,12 +56,13 @@ const hasOrderAuthority = (order: Order, input: FindOrderInput) => {
   if (input.scope.channel === "storefrontAnonymous") {
     return input.scope.anonymousCartId === input.cartId;
   }
-  if (input.scope.channel === "storefrontPersonal")
+  if (input.scope.channel === "storefrontPersonal") {
     return (
       order.customerId === input.scope.customerId &&
       order.businessUnit === undefined &&
       order.store?.key === input.scope.storeKey
     );
+  }
   return (
     order.businessUnit?.key === input.scope.businessUnitKey &&
     order.customerId === input.scope.customerId
@@ -79,12 +80,13 @@ const hasOrderIdAuthority = (order: Order, input: FindOrderByIdInput) => {
       input.anonymousAccess.cartId === cartId
     );
   }
-  if (input.scope.channel === "storefrontPersonal")
+  if (input.scope.channel === "storefrontPersonal") {
     return (
       order.customerId === input.scope.customerId &&
       order.businessUnit === undefined &&
       order.store?.key === input.scope.storeKey
     );
+  }
   return (
     order.businessUnit?.key === input.scope.businessUnitKey &&
     order.customerId === input.scope.customerId
@@ -206,10 +208,30 @@ const requireOrderableCart = (
       })
     );
   }
+  if (
+    cart.discountCodes?.some(
+      ({ state }) =>
+        state !== "MatchesCart" && state !== "ApplicationStoppedByGroupBestDeal"
+    )
+  ) {
+    return Effect.fail(
+      new OrderPlacementRejected({
+        message:
+          "Remove or adjust discount codes that do not apply before placing the Order",
+        reason: "invalidCart",
+      })
+    );
+  }
   return Effect.succeed(cart);
 };
 
 const rejectionFor = (cause: unknown): OrderPlacementRejected | undefined => {
+  if (hasCommercetoolsErrorCode(cause, "DiscountCodeNonApplicable")) {
+    return new OrderPlacementRejected({
+      message: "A Cart discount code is no longer applicable",
+      reason: "invalidCart",
+    });
+  }
   if (hasCommercetoolsErrorCode(cause, "ConcurrentModification")) {
     return new OrderPlacementRejected({
       message: "The Checkout Cart changed during Order placement",
@@ -289,10 +311,26 @@ const recoverOrderCreation = (
     });
   });
 
+const readOrderableCart = (
+  apiRoot: ByProjectKeyRequestBuilder,
+  input: PlaceOrderInput
+) =>
+  providerRequest("cart.readForOrder", async () => {
+    const response = await apiRoot
+      .carts()
+      .withId({ ID: input.cartId })
+      .get()
+      .execute();
+    return response.body;
+  }).pipe(Effect.flatMap((cart) => requireOrderableCart(cart, input)));
+
 export const ordersLayerFrom = (apiRoot: ByProjectKeyRequestBuilder) =>
   Layer.succeed(
     Orders,
     Orders.of({
+      validateCart: Effect.fn("CommercetoolsOrders.validateCart")((input) =>
+        readOrderableCart(apiRoot, input).pipe(Effect.asVoid)
+      ),
       find: Effect.fn("CommercetoolsOrders.find")((input) =>
         findOrder(apiRoot, input)
       ),
@@ -300,15 +338,7 @@ export const ordersLayerFrom = (apiRoot: ByProjectKeyRequestBuilder) =>
         findOrderById(apiRoot, input)
       ),
       place: Effect.fn("CommercetoolsOrders.place")(function* (input) {
-        return yield* providerRequest("cart.readForOrder", async () => {
-          const response = await apiRoot
-            .carts()
-            .withId({ ID: input.cartId })
-            .get()
-            .execute();
-          return response.body;
-        }).pipe(
-          Effect.flatMap((cart) => requireOrderableCart(cart, input)),
+        return yield* readOrderableCart(apiRoot, input).pipe(
           Effect.flatMap((cart) => {
             const body: OrderFromCartDraft = {
               cart: { id: cart.id, typeId: "cart" },

@@ -7,9 +7,15 @@ import {
   addToCart,
   changeCartItemsQuantity,
   removeCartItem,
+  changeCartDiscountCode,
 } from "@/lib/cart-actions";
 
-const cartActions = { addToCart, changeCartItemsQuantity, removeCartItem };
+const cartActions = {
+  addToCart,
+  changeCartItemsQuantity,
+  removeCartItem,
+  changeCartDiscountCode,
+};
 
 export async function CommerceProvider({
   children,

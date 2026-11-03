@@ -1,3 +1,4 @@
+import type { ChangeCartDiscountCodeAction } from "@repo/commerce-core/cart/change-cart-discount-code";
 import { NextIntlClientProvider } from "@repo/i18n";
 import messages from "@repo/i18n/messages/en-US.json";
 import { Schema } from "effect";
@@ -86,6 +87,13 @@ function mount(addToCart: AddToCartAction) {
   const cartPromise = Promise.resolve(null);
   const actions = {
     addToCart,
+    changeCartDiscountCode: vi.fn<ChangeCartDiscountCodeAction>(
+      async () =>
+        await Promise.resolve({
+          _tag: "Success" as const,
+          success: cartState,
+        })
+    ),
     changeCartItemsQuantity: vi
       .fn<ChangeCartItemsQuantityAction>()
       .mockResolvedValue({

@@ -82,7 +82,18 @@
       },
       "actions": {
         "checkout": "Passer à la caisse",
-        "continueShopping": "Continuer vos achats"
+        "continueShopping": "Continuer vos achats",
+        "viewCart": "Voir le panier"
+      },
+      "pageTitle": "Panier",
+      "promotions": {
+        "code": "Code de réduction",
+        "apply": "Appliquer",
+        "remove": "Supprimer {code}",
+        "removeButton": "Supprimer",
+        "inapplicable": "Ce code ne s’applique pas au panier actuel.",
+        "failed": "Impossible de mettre à jour le code. Veuillez réessayer.",
+        "discount": "Réduction"
       }
     },
     "registration": {

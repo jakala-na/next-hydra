@@ -431,6 +431,11 @@
               "slots": {
                 "cartProvider": "members"
               }
+            },
+            {
+              "source": "apps/web/registry/templates/cart-links.template.ts",
+              "target": "apps/web/lib/cart-links.ts",
+              "slots": { "links": "members" }
             }
           ]
         }
@@ -497,8 +502,8 @@
           "type": "registry:file"
         },
         {
-          "path": "lib/cart-links.ts",
-          "target": "~/apps/web/lib/cart-links.ts",
+          "path": "app/[locale]/cart/page.tsx",
+          "target": "~/apps/web/app/[locale]/cart/page.tsx",
           "type": "registry:file"
         }
       ]
@@ -730,6 +735,13 @@
         },
         "composition": {
           "slotBindings": [
+            {
+              "target": "apps/web/lib/cart-links.ts",
+              "slot": "links",
+              "module": "./commerce-search",
+              "export": "commerceCartLinks",
+              "order": 0
+            },
             {
               "target": "apps/web/lib/search-runtime.ts",
               "slot": "productRoutes",

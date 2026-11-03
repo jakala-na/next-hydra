@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 
 import { CurrentCart } from "../services/current-cart";
 import { CartProvider } from "./cart-context";
+import type { ChangeCartDiscountCodeAction } from "./change-cart-discount-code";
 import type { CartPublicState } from "./public-state";
 
 const loadCurrentCart = async (locale: Locale) => {
@@ -48,6 +49,7 @@ interface CommerceCartProviderProps {
     readonly addToCart: AddToCartAction;
     readonly changeCartItemsQuantity: ChangeCartItemsQuantityAction;
     readonly removeCartItem: RemoveCartItemAction;
+    readonly changeCartDiscountCode: ChangeCartDiscountCodeAction;
   };
   readonly children: ReactNode;
   readonly locale: Locale;

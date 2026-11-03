@@ -414,6 +414,9 @@ const cartHandlers = HttpApiBuilder.group(
     handlers
       .handle("current", () => cartHttpPrograms.current)
       .handle("addItem", ({ payload }) => cartHttpPrograms.addItem(payload))
+      .handle("changeDiscountCode", ({ payload }) =>
+        cartHttpPrograms.changeDiscountCode(payload)
+      )
       .handle("setQuantity", ({ payload }) =>
         cartHttpPrograms.setQuantity(payload)
       )

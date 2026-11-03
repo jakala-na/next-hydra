@@ -557,3 +557,7 @@ Application-owned Order Lifecycle processing is installed only through the optio
 - "contact information" was used to include shipping address — resolved: **Contact** owns buyer contact details, while **Delivery Details** owns **Shipping Address**.
 - "cart policy" was used for address-dependent restrictions — resolved: rules that depend on checkout details such as **Shipping Address** are **Checkout Policies**, even when their violations are displayed beside cart items.
 - "account" and "company" were used near buyer selection — resolved: **Business Unit** names a company or division, **Business Unit Membership** names a Customer's eligible relationship, and **Buying Context** names the verified Business Unit selected for the current Store request.
+
+## Promotions
+
+Core represents discount codes (including native applicability), observed Cart discount allocations and native subtotals/totals. `CurrentCart.changeDiscountCode` uses the same selected buyer, Store, Cart ownership and policy checks as quantity changes. Adapters own code validation, automatic discounts, stacking and eligibility. The Cart page and flyout share connected promotion controls; the design system receives presentation props and slots. Totals come from the provider, not unit-price multiplication. Catalog sale prices are separate from Cart promotions: Product Cards pair an effective starting price with an optional higher reference price for that same variant. Search sorting uses the effective indexed price for the selected audience, not a hypothetical coupon-adjusted price.

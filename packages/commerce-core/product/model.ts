@@ -18,6 +18,8 @@ export const ProductCard = Schema.Struct({
   description: Schema.optional(Schema.String),
   featuredImage: Schema.optional(ProductImage),
   id: ProductId,
+  /** Regular price of the same Variant supplying startingPrice, when it is on sale. */
+  regularStartingPrice: Schema.optional(Money),
   slug: ProductSlug,
   startingPrice: Schema.optional(Money),
   title: Schema.NonEmptyString,

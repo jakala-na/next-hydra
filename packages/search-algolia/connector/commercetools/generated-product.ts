@@ -173,6 +173,9 @@ export interface AlgoliaProductCardRecord {
   };
   readonly id: string;
   readonly slug: LocalizedStringByAlgoliaConnectorLocale;
+  readonly regularStartingPrice?: Partial<
+    Record<AlgoliaConnectorCurrency, AlgoliaProductMoney>
+  >;
   readonly startingPrice?: Partial<
     Record<AlgoliaConnectorCurrency, AlgoliaProductMoney>
   >;

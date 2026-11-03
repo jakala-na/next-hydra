@@ -54,3 +54,7 @@ Configure the Auth Provider's existing metadata-to-claim projection and refresh 
 ## Failures
 
 Invalid query parameters or mismatched cursors return 400. Missing/invalid identity returns 401; an unauthorized company or missing company permission returns 403. Missing and inaccessible Order IDs return the same 404 response. Temporary provider failures return 503; configuration or malformed native data returns a sanitized 500. Public errors never contain provider payloads, tokens or internal diagnostics.
+
+## Cart discount codes
+
+`PATCH /api/commerce/cart/discount-codes` accepts `{ "action": "add", "code": "WELCOME" }` or `"action": "remove"` and returns fresh `CartPublicState`, with the same buyer headers and Cart credentials as other Cart mutations. Requests cannot choose a Customer or Cart ID. Applied codes expose `applicable`; a false value means no eligible discount currently applies. Rejected codes return the standard mutation failure. Native automatic offers and allocations are returned in `cart.discounts`, while `subtotalPrice` is merchandise before Cart discounts and `totalPrice` is the native payable total. No additional API add-on is needed beyond the existing provider Commerce API recipe.

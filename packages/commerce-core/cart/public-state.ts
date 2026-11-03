@@ -29,10 +29,13 @@ export type CartPublicCheckoutDetails = typeof CartPublicCheckoutDetails.Type;
 
 export const CartPublicSnapshot = Schema.Struct({
   checkoutDetails: CartPublicCheckoutDetails,
+  discountCodes: CartSnapshot.fields.discountCodes,
+  discounts: CartSnapshot.fields.discounts,
   id: CartSnapshot.fields.id,
   lineItems: CartSnapshot.fields.lineItems,
   status: CartSnapshot.fields.status,
   storeKey: CartSnapshot.fields.storeKey,
+  subtotalPrice: CartSnapshot.fields.subtotalPrice,
   totalLineItemQuantity: CartSnapshot.fields.totalLineItemQuantity,
   totalPrice: CartSnapshot.fields.totalPrice,
 });
@@ -77,17 +80,33 @@ export const toCartPublicCheckoutDetails = (
   return projected;
 };
 
+type MutableCartPublicSnapshot = {
+  -readonly [Key in keyof CartPublicSnapshot]: CartPublicSnapshot[Key];
+};
+
 export const toCartPublicSnapshot = (
   cart: CartSnapshot
-): CartPublicSnapshot => ({
-  checkoutDetails: toCartPublicCheckoutDetails(cart.checkoutDetails),
-  id: cart.id,
-  lineItems: cart.lineItems,
-  status: cart.status,
-  storeKey: cart.storeKey,
-  totalLineItemQuantity: cart.totalLineItemQuantity,
-  totalPrice: cart.totalPrice,
-});
+): CartPublicSnapshot => {
+  const projected: MutableCartPublicSnapshot = {
+    checkoutDetails: toCartPublicCheckoutDetails(cart.checkoutDetails),
+    id: cart.id,
+    lineItems: cart.lineItems,
+    status: cart.status,
+    storeKey: cart.storeKey,
+    totalLineItemQuantity: cart.totalLineItemQuantity,
+    totalPrice: cart.totalPrice,
+  };
+  if (cart.discountCodes !== undefined) {
+    projected.discountCodes = cart.discountCodes;
+  }
+  if (cart.discounts !== undefined) {
+    projected.discounts = cart.discounts;
+  }
+  if (cart.subtotalPrice !== undefined) {
+    projected.subtotalPrice = cart.subtotalPrice;
+  }
+  return projected;
+};
 
 export const toCartPublicState = (
   state: CurrentCartState

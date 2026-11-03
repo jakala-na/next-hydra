@@ -32,6 +32,7 @@ import type {
   CommerceCustomerId,
 } from "../domain/commerce-account";
 import type { SelectedDeliveryPlan } from "../domain/delivery-plan";
+import type { ChangeDiscountCode } from "../domain/promotions";
 import type { Store } from "../store";
 
 export interface FindCartById {
@@ -72,6 +73,10 @@ export interface SetCartLineItemQuantity {
 
 export interface RemoveCartLineItem {
   readonly lineItemId: LineItemId;
+  readonly target: CartTarget;
+}
+
+export interface ChangeCartDiscountCode extends ChangeDiscountCode {
   readonly target: CartTarget;
 }
 
@@ -122,6 +127,10 @@ export type SetCartLineItemQuantityFailure =
   | CartWriteOutcomeUnknown
   | CartProviderFailure;
 export type RemoveCartLineItemFailure = SetCartLineItemQuantityFailure;
+export type ChangeCartDiscountCodeFailure = Exclude<
+  SetCartLineItemQuantityFailure,
+  CartLineItemNotFound
+>;
 export type SaveCartDetailsFailure =
   | CartNotFound
   | CartAccessDenied
@@ -150,6 +159,7 @@ export interface CartsMemorySeed {
     readonly addItem?: AddCartItemFailure;
     readonly setLineItemQuantity?: SetCartLineItemQuantityFailure;
     readonly removeLineItem?: RemoveCartLineItemFailure;
+    readonly changeDiscountCode?: ChangeCartDiscountCodeFailure;
     readonly saveContact?: SaveCartDetailsFailure;
     readonly saveDeliveryDetails?: SaveCartDetailsFailure;
     readonly savePaymentOptions?: SaveCartDetailsFailure;
@@ -250,6 +260,9 @@ export class Carts extends Context.Service<
     readonly removeLineItem: (
       input: RemoveCartLineItem
     ) => Effect.Effect<CartSnapshot, RemoveCartLineItemFailure>;
+    readonly changeDiscountCode: (
+      input: ChangeCartDiscountCode
+    ) => Effect.Effect<CartSnapshot, ChangeCartDiscountCodeFailure>;
     readonly clearPaymentOptions: (
       input: ClearCartPaymentOptions
     ) => Effect.Effect<CartSnapshot, SaveCartDetailsFailure>;
@@ -367,6 +380,7 @@ export class Carts extends Context.Service<
             | "addItem"
             | "setLineItemQuantity"
             | "removeLineItem"
+            | "changeDiscountCode"
             | "clearPaymentOptions"
             | "saveContact"
             | "saveDeliveryDetails"
@@ -624,6 +638,34 @@ export class Carts extends Context.Service<
 
         return Carts.of({
           addItem,
+          changeDiscountCode: (input) =>
+            Effect.gen(function* () {
+              yield* failIfConfigured(seed.failures?.changeDiscountCode);
+              const cart = yield* getTargetCart(
+                input.target,
+                "changeDiscountCode"
+              );
+              const codes = cart.discountCodes ?? [];
+              let discountCodes = codes.filter(
+                ({ code }) => code !== input.code
+              );
+              if (input.action === "add") {
+                discountCodes = codes.some(({ code }) => code === input.code)
+                  ? [...codes]
+                  : [...codes, { applicable: false, code: input.code }];
+              }
+              const updated = {
+                ...cart,
+                checkoutDetails: {
+                  ...cart.checkoutDetails,
+                  preparedPayment: undefined,
+                  selectedDeliveryPlan: undefined,
+                },
+                discountCodes,
+              };
+              yield* saveCart(updated);
+              return updated;
+            }),
           clearPaymentOptions,
           createAnonymous,
           createForBusinessUnit,

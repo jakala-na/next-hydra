@@ -82,7 +82,18 @@
       },
       "actions": {
         "checkout": "Zur Kasse gehen",
-        "continueShopping": "Einkauf fortsetzen"
+        "continueShopping": "Einkauf fortsetzen",
+        "viewCart": "Warenkorb ansehen"
+      },
+      "pageTitle": "Warenkorb",
+      "promotions": {
+        "code": "Rabattcode",
+        "apply": "Anwenden",
+        "remove": "{code} entfernen",
+        "removeButton": "Entfernen",
+        "inapplicable": "Dieser Code gilt nicht für den aktuellen Warenkorb.",
+        "failed": "Der Rabattcode konnte nicht aktualisiert werden. Bitte erneut versuchen.",
+        "discount": "Rabatt"
       }
     },
     "registration": {

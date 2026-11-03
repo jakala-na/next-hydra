@@ -2,7 +2,7 @@ import type { ProductDetail } from "@repo/commerce-core/product/generated/attrib
 import type { ProductCard } from "@repo/commerce-core/product/model";
 import type { Metadata } from "next";
 
-const CENTS_PER_UNIT = 100;
+import { moneyToUnits } from "../domain/money";
 
 export interface ProductCardPresentation {
   readonly id: string;
@@ -12,6 +12,7 @@ export interface ProductCardPresentation {
   readonly title: string;
   readonly description?: string;
   readonly price?: number;
+  readonly originalPrice?: number;
   readonly currencyCode?: string;
   readonly isInStock: boolean;
 }
@@ -46,8 +47,6 @@ export interface ProductDetailPresentation {
   readonly variants: ProductDetailVariantPresentation[];
 }
 
-const toUnits = (centAmount: number): number => centAmount / CENTS_PER_UNIT;
-
 const defaultVariant = (product: ProductDetail) =>
   product.variants.find((variant) => variant.id === product.defaultVariantId);
 
@@ -77,8 +76,19 @@ export const toProductCardPresentation = (
     presentation = {
       ...presentation,
       currencyCode: product.startingPrice.currencyCode,
-      price: toUnits(product.startingPrice.centAmount),
+      price: moneyToUnits(product.startingPrice),
     };
+    if (
+      product.regularStartingPrice !== undefined &&
+      product.regularStartingPrice.currencyCode ===
+        product.startingPrice.currencyCode &&
+      product.regularStartingPrice.centAmount > product.startingPrice.centAmount
+    ) {
+      presentation = {
+        ...presentation,
+        originalPrice: moneyToUnits(product.regularStartingPrice),
+      };
+    }
   }
   return presentation;
 };
@@ -116,12 +126,12 @@ const toProductDetailVariantPresentation = (
     presentation = {
       ...presentation,
       currencyCode: variant.price.regular.currencyCode,
-      price: toUnits(variant.price.regular.centAmount),
+      price: moneyToUnits(variant.price.regular),
     };
     if (variant.price.discounted !== undefined) {
       presentation = {
         ...presentation,
-        salePrice: toUnits(variant.price.discounted.centAmount),
+        salePrice: moneyToUnits(variant.price.discounted),
       };
     }
   }

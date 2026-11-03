@@ -89,6 +89,73 @@ const nativeCategories = (
   });
 };
 
+/** A compare-at amount belongs to the same cheapest variant, never an unrelated minimum. */
+const referencePrice = (
+  record: Record<string, unknown>,
+  context: ShopifySearchContext,
+  price: number,
+  location?: string
+): number | undefined => {
+  const variants = Array.isArray(record.variants) ? record.variants : [];
+  const references: number[] = [];
+  for (const raw of variants) {
+    const variant = objectValue(raw);
+    const company =
+      location === undefined
+        ? undefined
+        : objectValue(variant._bp ?? {})[`c_${location}`];
+    let source: Record<string, unknown>;
+    let amount: unknown;
+    let compareAt: unknown;
+    if (company !== undefined) {
+      source = objectValue(company);
+      if (source.cu !== context.currency) {
+        continue;
+      }
+      amount = source.p;
+      compareAt = source.cp;
+    } else if (context.currency === context.shopCurrency) {
+      amount = variant.price;
+      compareAt = variant.compare_at_price;
+    } else {
+      source = objectValue(
+        variant[`market_pricing_${context.currency.toLowerCase()}`] ?? {}
+      );
+      amount = source.price;
+      compareAt = source.compare_at_price;
+    }
+    if (amount !== price) {
+      continue;
+    }
+    references.push(
+      compareAt === undefined || compareAt === null
+        ? price
+        : Math.max(price, requiredPrice(compareAt, "compare-at price"))
+    );
+  }
+  const reference = references.length === 0 ? price : Math.min(...references);
+  return reference > price ? reference : undefined;
+};
+
+const referenceMoney = (
+  price: number | undefined,
+  context: ShopifySearchContext
+) => {
+  if (price === undefined) {
+    return undefined;
+  }
+  const digits =
+    new Intl.NumberFormat("en", {
+      currency: context.currency,
+      style: "currency",
+    }).resolvedOptions().maximumFractionDigits ?? 2;
+  const centAmount = Math.round(price * 10 ** digits);
+  if (!Number.isSafeInteger(centAmount)) {
+    throw new TypeError("Invalid Shopify compare-at money");
+  }
+  return { centAmount, currencyCode: context.currency };
+};
+
 /** Public records preserve native identity; private price groups are projected separately below. */
 export const projectShopifyRecord = (
   record: Record<string, unknown>,
@@ -161,6 +228,10 @@ export const projectShopifyRecord = (
       id: objectID.startsWith("gid://")
         ? objectID
         : `gid://shopify/Product/${objectID}`,
+      regularStartingPrice: referenceMoney(
+        referencePrice(record, context, price),
+        context
+      ),
       slug: requiredText(record.handle, "handle"),
       startingPrice: { centAmount, currencyCode: context.currency },
       title: requiredText(record.title, "title"),
@@ -226,6 +297,12 @@ export const projectShopifyRecords = (
         `Inconsistent prices in pricing group ${group.key}; check catalog overrides and re-sync B2B data`
       );
     }
+    const references = members.map((id) =>
+      referencePrice(record, context, price, id)
+    );
+    const regular = references.every((value) => value === references[0])
+      ? references[0]
+      : undefined;
     const precision =
       new Intl.NumberFormat("en", {
         currency: context.currency,
@@ -243,6 +320,7 @@ export const projectShopifyRecords = (
         priceAudienceIds: [`group:${group.key}`],
         productCard: {
           ...publicRecord.productCard,
+          regularStartingPrice: referenceMoney(regular, context),
           startingPrice: { centAmount, currencyCode: context.currency },
         },
       },

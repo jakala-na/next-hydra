@@ -29,6 +29,7 @@ interface ProductCardProps {
   isInStock?: boolean;
   layout?: "grid" | "row";
   price?: number;
+  originalPrice?: number;
   productHref?: Route | UrlObject;
   slug?: string;
   title: string;
@@ -46,6 +47,7 @@ function ProductCard({
   headingLevel = "h3",
   layout = "grid",
   price,
+  originalPrice,
   productHref,
 }: ProductCardProps) {
   const format = useFormatter();
@@ -107,6 +109,17 @@ function ProductCard({
             </p>
             {formattedPrice === undefined ? null : (
               <p className="font-semibold text-lg">
+                {originalPrice !== undefined &&
+                price !== undefined &&
+                originalPrice > price &&
+                currencyCode !== undefined ? (
+                  <del className="mr-2 font-normal text-muted-foreground text-sm">
+                    {format.number(originalPrice, {
+                      currency: currencyCode,
+                      style: "currency",
+                    })}
+                  </del>
+                ) : null}
                 {t("priceStartsAt", { price: formattedPrice })}
               </p>
             )}

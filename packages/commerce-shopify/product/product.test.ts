@@ -11,8 +11,7 @@ import {
   resolveStore,
   storeConfiguration,
 } from "@repo/commerce-core/store";
-import type { Schema } from "effect";
-import { Effect, Layer, Option } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 
 import { toMetafields } from "../catalog/mapping";
 import { mapMoney } from "../client/schema";
@@ -39,6 +38,10 @@ const card = (id: string) => ({
   handle: id,
   id,
   priceRange: { minVariantPrice: money },
+  priceVariants: {
+    nodes: [{ compareAtPrice: null, price: money }],
+    pageInfo: { endCursor: null, hasNextPage: false },
+  },
   title: id,
 });
 const variant = (id: string, color: string) => ({
@@ -490,3 +493,70 @@ describe("search audience contract", () => {
       )
   );
 });
+
+it.effect(
+  "pairs a product-card sale reference with the cheapest variant through price pagination",
+  () => {
+    const seen: string[] = [];
+    return Effect.gen(function* () {
+      const result = yield* ProductDiscovery.pipe(
+        Effect.flatMap((service) =>
+          service.listCards(new ListProductCardsInput({ limit: 1 }))
+        )
+      );
+      expect(result[0]).toMatchObject({
+        regularStartingPrice: { centAmount: 1800 },
+        startingPrice: { centAmount: 1234 },
+      });
+      expect(seen).toContain("price-page-2");
+    }).pipe(
+      Effect.provide(
+        layer((request) =>
+          Effect.sync((): Schema.Json => {
+            if (request.query.includes("query CardPriceVariants(")) {
+              seen.push(
+                Schema.decodeUnknownSync(Schema.String)(request.variables.after)
+              );
+              return {
+                node: {
+                  id: "product-1",
+                  priceVariants: {
+                    nodes: [
+                      {
+                        compareAtPrice: { ...money, amount: "18.00" },
+                        price: money,
+                      },
+                    ],
+                    pageInfo: { endCursor: null, hasNextPage: false },
+                  },
+                },
+              };
+            }
+            return {
+              products: {
+                nodes: [
+                  {
+                    ...card("product-1"),
+                    priceVariants: {
+                      nodes: [
+                        {
+                          compareAtPrice: { ...money, amount: "16.00" },
+                          price: { ...money, amount: "15.00" },
+                        },
+                      ],
+                      pageInfo: {
+                        endCursor: "price-page-2",
+                        hasNextPage: true,
+                      },
+                    },
+                  },
+                ],
+                pageInfo: { endCursor: null, hasNextPage: false },
+              },
+            };
+          })
+        )
+      )
+    );
+  }
+);

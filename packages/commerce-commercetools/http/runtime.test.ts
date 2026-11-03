@@ -406,6 +406,38 @@ describe("commercetools commerce HTTP API", () => {
     }
   );
 
+  it.each(buyingContexts)(
+    "mutates discount codes through the current %s buyer context",
+    async (_label, headers) => {
+      const f = fixture();
+      try {
+        await f.send("/cart/items", "POST", item, headers);
+        const added = await readCart(
+          f.send(
+            "/cart/discount-codes",
+            "PATCH",
+            { action: "add", code: "DEAL" },
+            headers
+          )
+        );
+        expect(added?.cart.discountCodes).toEqual([
+          { applicable: false, code: "DEAL" },
+        ]);
+        const removed = await readCart(
+          f.send(
+            "/cart/discount-codes",
+            "PATCH",
+            { action: "remove", code: "DEAL" },
+            headers
+          )
+        );
+        expect(removed?.cart.discountCodes).toEqual([]);
+      } finally {
+        await f.transport.dispose();
+      }
+    }
+  );
+
   it("mounts the cart lifecycle at the configured prefix only", async () => {
     const f = fixture(false, "/api/commerce");
     try {

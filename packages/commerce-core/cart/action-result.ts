@@ -36,6 +36,7 @@ export const CartActionOperation = Schema.Literals([
   "addItem",
   "setLineItemQuantity",
   "removeLineItem",
+  "changeDiscountCode",
 ]);
 export type CartActionOperation = typeof CartActionOperation.Type;
 
@@ -97,3 +98,21 @@ export const RemoveCartLineItemActionResult = makeActionResultSchema(
 );
 export type RemoveCartLineItemActionResult =
   typeof RemoveCartLineItemActionResult.Encoded;
+
+export const ChangeCartDiscountCodeActionFailure = Schema.Union([
+  CartContextUnavailable,
+  CurrentCartSelectionConflict,
+  CurrentCartUnavailable,
+  CartMutationRejected,
+  CartWriteConflict,
+  CartWriteOutcomeUnknown,
+  CartProviderActionFailure,
+]);
+export type ChangeCartDiscountCodeActionFailure =
+  typeof ChangeCartDiscountCodeActionFailure.Type;
+export const ChangeCartDiscountCodeActionResult = makeActionResultSchema(
+  CartPublicState,
+  ChangeCartDiscountCodeActionFailure
+);
+export type ChangeCartDiscountCodeActionResult =
+  typeof ChangeCartDiscountCodeActionResult.Encoded;

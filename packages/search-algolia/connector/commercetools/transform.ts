@@ -55,6 +55,7 @@ export const serializeAlgoliaCommercetoolsTransformationConfiguration = (
 
 interface PriceCandidate {
   centAmount: number;
+  regularCentAmount?: number;
   customerGroupID?: string;
   channelID?: string;
 }
@@ -62,6 +63,9 @@ interface PriceCandidate {
 interface PriceSlice {
   readonly audienceIds: string[];
   readonly price: Partial<Record<AlgoliaConnectorCurrency, number>>;
+  readonly regularStartingPrice: Partial<
+    Record<AlgoliaConnectorCurrency, AlgoliaProductMoney>
+  >;
   readonly startingPrice: Partial<
     Record<AlgoliaConnectorCurrency, AlgoliaProductMoney>
   >;
@@ -216,6 +220,7 @@ const priceCandidates = (
     (price: AlgoliaCommercetoolsRawPriceValue) => {
       const candidate: PriceCandidate = {
         centAmount: price.discountedValue ?? price.value,
+        regularCentAmount: price.value,
       };
       if (price.channelID !== undefined) {
         candidate.channelID = price.channelID;
@@ -229,8 +234,8 @@ const priceCandidates = (
 
 const lowestPrice = (
   candidates: readonly PriceCandidate[]
-): number | undefined => {
-  let lowest: number | undefined;
+): PriceCandidate | undefined => {
+  let lowest: PriceCandidate | undefined;
   for (const candidate of candidates) {
     if (
       !Number.isSafeInteger(candidate.centAmount) ||
@@ -238,8 +243,14 @@ const lowestPrice = (
     ) {
       throw new Error("Invalid commercetools search price amount");
     }
-    if (lowest === undefined || candidate.centAmount < lowest) {
-      lowest = candidate.centAmount;
+    if (
+      lowest === undefined ||
+      candidate.centAmount < lowest.centAmount ||
+      (candidate.centAmount === lowest.centAmount &&
+        (candidate.regularCentAmount ?? candidate.centAmount) <
+          (lowest.regularCentAmount ?? lowest.centAmount))
+    ) {
+      lowest = candidate;
     }
   }
   return lowest;
@@ -249,7 +260,7 @@ const priceForAudience = (
   candidates: readonly PriceCandidate[],
   audienceID: string | undefined,
   publicPriceChannelIds: readonly string[]
-): number | undefined => {
+): PriceCandidate | undefined => {
   const eligible = candidates.filter(
     (candidate) =>
       candidate.channelID === undefined ||
@@ -307,22 +318,21 @@ const priceSlices = (
     const startingPrice: Partial<
       Record<AlgoliaConnectorCurrency, AlgoliaProductMoney>
     > = {};
+    const regularStartingPrice: PriceSlice["regularStartingPrice"] = {};
     for (const currency of currencies) {
-      let centAmount: number | undefined;
+      const candidates: PriceCandidate[] = [];
       for (const variant of variants) {
-        const candidates = priceCandidates(variant, currency);
         const amount = priceForAudience(
-          candidates,
+          priceCandidates(variant, currency),
           audience.customerGroupId,
           configuration.publicPriceChannelIds ?? []
         );
-        if (
-          amount !== undefined &&
-          (centAmount === undefined || amount < centAmount)
-        ) {
-          centAmount = amount;
+        if (amount !== undefined) {
+          candidates.push(amount);
         }
       }
+      const selected = lowestPrice(candidates);
+      const centAmount = selected?.centAmount;
       if (centAmount !== undefined) {
         const digits =
           new Intl.NumberFormat("en", {
@@ -331,9 +341,23 @@ const priceSlices = (
           }).resolvedOptions().maximumFractionDigits ?? 2;
         price[currency] = centAmount / 10 ** digits;
         startingPrice[currency] = { centAmount, currencyCode: currency };
+        if (
+          selected?.regularCentAmount !== undefined &&
+          selected.regularCentAmount > centAmount
+        ) {
+          regularStartingPrice[currency] = {
+            centAmount: selected.regularCentAmount,
+            currencyCode: currency,
+          };
+        }
       }
     }
-    return { audienceIds: [audience.id], price, startingPrice };
+    return {
+      audienceIds: [audience.id],
+      price,
+      regularStartingPrice,
+      startingPrice,
+    };
   });
 };
 
@@ -366,7 +390,7 @@ const transformProduct = (
   });
 
   return priceSlices(record.variants, currencies, configuration).map(
-    ({ audienceIds, price, startingPrice }) => {
+    ({ audienceIds, price, startingPrice, regularStartingPrice }) => {
       const objectID = audienceIds.includes(publicAudience)
         ? record.objectID
         : `${record.objectID}--${encodeURIComponent(audienceIds[0] ?? publicAudience)}`;
@@ -387,7 +411,7 @@ const transformProduct = (
       const productCard =
         Object.keys(startingPrice).length === 0
           ? productCardWithImage
-          : { ...productCardWithImage, startingPrice };
+          : { ...productCardWithImage, regularStartingPrice, startingPrice };
       const productCore = {
         attributeFacets,
         availability,

@@ -125,7 +125,10 @@
     "./fulfillment/http": "./fulfillment/http.ts",
     "./fulfillment/admin/page": "./fulfillment/admin/page.tsx",
     "./fulfillment/admin/actions": "./fulfillment/admin/actions.ts",
-    "./fulfillment/admin/screens": "./fulfillment/admin/screens.ts"
+    "./fulfillment/admin/screens": "./fulfillment/admin/screens.ts",
+    "./domain/promotions": "./domain/promotions.ts",
+    "./cart/change-cart-discount-code": "./cart/change-cart-discount-code.ts",
+    "./cart/page": "./cart/page.tsx"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

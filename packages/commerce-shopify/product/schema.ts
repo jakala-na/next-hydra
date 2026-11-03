@@ -4,6 +4,16 @@ import { PageInfo, ShopifyImage, ShopifyMoney } from "../client/schema";
 import { ShopifyMetafields, SelectedOptions } from "./attributes";
 import { OptionBindingsMetafield, ShopifyProductOptions } from "./options";
 
+export const CardPriceVariants = Schema.Struct({
+  nodes: Schema.Array(
+    Schema.Struct({
+      compareAtPrice: Schema.NullOr(ShopifyMoney),
+      price: ShopifyMoney,
+    })
+  ),
+  pageInfo: PageInfo,
+});
+
 export const ShopifyProductCard = Schema.Struct({
   availableForSale: Schema.Boolean,
   description: Schema.String,
@@ -11,6 +21,7 @@ export const ShopifyProductCard = Schema.Struct({
   handle: Schema.String,
   id: Schema.String,
   priceRange: Schema.Struct({ minVariantPrice: ShopifyMoney }),
+  priceVariants: CardPriceVariants,
   title: Schema.String,
 });
 export const ShopifyVariant = Schema.Struct({

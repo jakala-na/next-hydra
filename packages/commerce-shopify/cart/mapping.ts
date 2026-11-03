@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { CartSnapshot } from "@repo/commerce-core/domain/cart-snapshot";
+import type { CartDiscount } from "@repo/commerce-core/domain/promotions";
 import type { Store } from "@repo/commerce-core/store";
 import { Schema } from "effect";
 
@@ -34,10 +35,33 @@ export const mapCart = (
       : undefined,
     checkoutDetails: {},
     customerId,
+    discountCodes: cart.discountCodes,
+    discounts: cart.discountApplications
+      .map(
+        (discount): CartDiscount => ({
+          amount: mapMoney(discount.totalAllocatedAmount, store),
+          label: discount.label,
+          target:
+            discount.targetType === "SHIPPING_LINE" ? "shipping" : "items",
+        })
+      )
+      .filter(({ amount }) => amount.centAmount > 0),
     id: publicCartId(cart.id),
     lineItems: cart.lines.nodes.map((line) => ({
+      discounts: line.discountAllocations.map(
+        (discount): CartDiscount => ({
+          amount: mapMoney(discount.discountedAmount, store),
+          label: discount.sourceDiscountApplication.label,
+          target: "items",
+        })
+      ),
       id: line.id,
       quantity: line.quantity,
+      regularUnitPrice:
+        line.cost.compareAtAmountPerQuantity === null
+          ? undefined
+          : mapMoney(line.cost.compareAtAmountPerQuantity, store),
+      subtotalPrice: mapMoney(line.cost.subtotalAmount, store),
       totalPrice: mapMoney(line.cost.totalAmount, store),
       unitPrice: mapMoney(line.cost.amountPerQuantity, store),
       variant: {
@@ -61,6 +85,14 @@ export const mapCart = (
     })),
     status: "active",
     storeKey: cart.storeAttribution.value,
+    subtotalPrice: {
+      centAmount: cart.lines.nodes.reduce(
+        (sum, line) =>
+          sum + mapMoney(line.cost.subtotalAmount, store).centAmount,
+        0
+      ),
+      currencyCode: store.currency,
+    },
     totalLineItemQuantity: cart.totalQuantity,
     totalPrice: mapMoney(cart.cost.totalAmount, store),
   });

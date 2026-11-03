@@ -17,16 +17,16 @@ const documents = projectShopifyRecords(
     title: "Attachment",
     variants: [
       {
-        variantID: "456",
-        price: 80,
-        inventory_available: false,
         _bp: { c_1: { cu: "USD", p: 50 }, c_2: { cu: "USD", p: 75 } },
+        inventory_available: false,
+        price: 80,
+        variantID: "456",
       },
       {
-        variantID: "457",
-        price: 100,
-        inventory_available: false,
         _bp: { c_1: { cu: "USD", p: 90 }, c_2: { cu: "USD", p: 95 } },
+        inventory_available: false,
+        price: 100,
+        variantID: "457",
       },
     ],
     variants_min_price: 80,
@@ -35,10 +35,10 @@ const documents = projectShopifyRecords(
     currency: "USD",
     locale: "en-US",
     priceGroups: [
-      { key: "gold", companyLocationIds: ["gid://shopify/CompanyLocation/1"] },
+      { companyLocationIds: ["gid://shopify/CompanyLocation/1"], key: "gold" },
       {
-        key: "standard",
         companyLocationIds: ["gid://shopify/CompanyLocation/2"],
+        key: "standard",
       },
     ],
     shopCurrency: "USD",
@@ -198,5 +198,120 @@ describe("selected company search pricing", () => {
         audience(1)
       )
     ).rejects.toThrow("price currency");
+  });
+});
+
+describe("sale price projection", () => {
+  it.each([false, true])(
+    "resolves market reference prices with company price override = %s",
+    (override) => {
+      const records = projectShopifyRecords(
+        {
+          _bp: override ? { c_1: { cu: "EUR", p: 17.95 } } : {},
+          clids: [1],
+          handle: "bottle",
+          inventory_available: true,
+          market_pricing_eur: { variants_min_price: 21.95 },
+          objectID: "1",
+          title: "Bottle",
+          variants: [
+            {
+              _bp: override ? { c_1: { cp: 25, cu: "EUR", p: 17.95 } } : {},
+              compare_at_price: 100,
+              market_pricing_eur: { compare_at_price: 30, price: 21.95 },
+              price: 24,
+            },
+            {
+              _bp: override ? { c_1: { cp: 22, cu: "EUR", p: 19.95 } } : {},
+              compare_at_price: 120,
+              market_pricing_eur: { compare_at_price: 28, price: 25 },
+              price: 26,
+            },
+          ],
+          variants_min_price: 24,
+        },
+        {
+          currency: "EUR",
+          locale: "fr-FR",
+          priceGroups: [
+            {
+              companyLocationIds: ["gid://shopify/CompanyLocation/1"],
+              key: "trade",
+            },
+          ],
+          shopCurrency: "USD",
+        }
+      );
+      expect(records).toMatchObject([
+        {
+          price: 21.95,
+          productCard: {
+            regularStartingPrice: { centAmount: 3000, currencyCode: "EUR" },
+          },
+        },
+        {
+          price: override ? 17.95 : 21.95,
+          productCard: {
+            regularStartingPrice: {
+              centAmount: override ? 2500 : 3000,
+              currencyCode: "EUR",
+            },
+          },
+        },
+      ]);
+    }
+  );
+
+  it("indexes the cheapest effective deal and its own compare-at amount per pricing group", () => {
+    const records = projectShopifyRecords(
+      {
+        _bp: { c_1: { cu: "USD", p: 50 } },
+        clids: [1],
+        handle: "deal",
+        inventory_available: true,
+        objectID: "1",
+        title: "Deal",
+        variants: [
+          {
+            _bp: { c_1: { cp: 90, cu: "USD", p: 70 } },
+            compare_at_price: 100,
+            price: 80,
+          },
+          {
+            _bp: { c_1: { cp: 75, cu: "USD", p: 50 } },
+            compare_at_price: 120,
+            price: 90,
+          },
+        ],
+        variants_min_price: 80,
+      },
+      {
+        currency: "USD",
+        locale: "en-US",
+        priceGroups: [
+          {
+            companyLocationIds: ["gid://shopify/CompanyLocation/1"],
+            key: "trade",
+          },
+        ],
+        shopCurrency: "USD",
+      }
+    );
+    expect(records).toMatchObject([
+      {
+        price: 80,
+        productCard: {
+          regularStartingPrice: { centAmount: 10_000 },
+          startingPrice: { centAmount: 8000 },
+        },
+      },
+      {
+        price: 50,
+        productCard: {
+          regularStartingPrice: { centAmount: 7500 },
+          startingPrice: { centAmount: 5000 },
+        },
+      },
+    ]);
   });
 });

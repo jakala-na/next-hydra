@@ -1142,6 +1142,20 @@ export class CheckoutSession extends Context.Service<
               checkout,
               paymentReference: preparedPayment.paymentReference,
             };
+            yield* orders
+              .validateCart({
+                cartId: current.cart.id,
+                paymentReference: preparedPayment.paymentReference,
+                scope,
+                totalPrice: current.cart.totalPrice,
+              })
+              .pipe(
+                Effect.mapError((error) =>
+                  error._tag === "OrderProviderFailure"
+                    ? orderProviderFailure(error)
+                    : error
+                )
+              );
             const clearPaymentOptionsAfterFailure = <E>(
               error: E,
               operation: string

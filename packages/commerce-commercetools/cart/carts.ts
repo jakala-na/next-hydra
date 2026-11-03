@@ -26,6 +26,7 @@ import {
   CartShippingSelectionUnavailable,
   CartWriteConflict,
   CartWriteOutcomeUnknown,
+  cartMutationRejected,
 } from "@repo/commerce-core/domain/cart-errors";
 import type { CartOperation } from "@repo/commerce-core/domain/cart-errors";
 import {
@@ -71,6 +72,8 @@ import type {
   SaveCartPaymentOptions,
   SaveCartShippingOptions,
   SetCartLineItemQuantity,
+  ChangeCartDiscountCode,
+  ChangeCartDiscountCodeFailure,
 } from "@repo/commerce-core/services/carts";
 import { StoreKey } from "@repo/commerce-core/store";
 import type { Locale } from "@repo/i18n/types";
@@ -131,6 +134,7 @@ import {
   ORDER_CUSTOM_TYPE_KEY,
 } from "./contact-actions";
 import { buildSaveCheckoutDeliveryDetailsUpdate } from "./delivery-details-actions";
+import { aggregateDiscounts, discountPortions } from "./discounts";
 import { CartFragment } from "./graphql/fragments";
 import {
   AddItemToCartMutation,
@@ -180,6 +184,9 @@ type CartProductVariantCandidate = {
 };
 
 type CartLineItemCandidate = {
+  readonly discounts?: CartSnapshot["lineItems"][number]["discounts"];
+  readonly regularUnitPrice?: CommercetoolsLineItem["price"]["value"];
+  readonly subtotalPrice?: CommercetoolsLineItem["price"]["value"];
   readonly id: LineItemId;
   readonly quantity: number;
   readonly totalPrice?: CommercetoolsLineItem["totalPrice"];
@@ -196,6 +203,9 @@ type CartProductAttributeDefinition = {
 };
 
 type CartSnapshotCandidate = {
+  readonly discountCodes?: CartSnapshot["discountCodes"];
+  readonly discounts?: CartSnapshot["discounts"];
+  readonly subtotalPrice?: CartSnapshot["totalPrice"];
   readonly customerId?: CommerceCustomerId;
   readonly buyingContext?: {
     readonly businessUnitId: CommerceBusinessUnitId;
@@ -822,11 +832,20 @@ const toCommercetoolsCart = (
           }
 
           const lineItem: ProjectedCommercetoolsLineItem = {
+            discounts: aggregateDiscounts(
+              (item.discountedPricePerQuantity ?? []).flatMap((group) =>
+                discountPortions(
+                  group.discountedPrice.includedDiscounts,
+                  "items",
+                  group.quantity
+                )
+              )
+            ),
+            distributionChannel: item.distributionChannel,
             id: item.id,
             name: item.name,
             price: toCartPrice(item.price),
             productId: item.productId,
-            distributionChannel: item.distributionChannel,
             quantity: item.quantity,
             shippingDetails,
             totalPrice: item.totalPrice
@@ -953,9 +972,44 @@ const toCommercetoolsCart = (
 
     const cart: ProjectedCommercetoolsCart = {
       ...parsedData,
+      productDiscountsApplied:
+        parsedData.discountTypeCombination?.__typename !== "BestDeal" ||
+        parsedData.discountTypeCombination.chosenDiscountType !==
+          "CartDiscount",
       billingAddress,
       checkoutDetails: checkoutDetailsWithShipping,
       customerId: parsedData.customerId ?? undefined,
+      deletedDiscountCodeIds: (parsedData.discountCodes ?? [])
+        .filter((entry) => entry.discountCode === null)
+        .map((entry) => entry.discountCodeRef.id),
+      discountCodes: (parsedData.discountCodes ?? []).flatMap((entry) =>
+        entry.discountCode === null
+          ? []
+          : [
+              {
+                applicable: entry.state === "MatchesCart",
+                code: entry.discountCode.code,
+                id: entry.discountCodeRef.id,
+              },
+            ]
+      ),
+      discounts: aggregateDiscounts([
+        ...lineItems.flatMap((line) => line.discounts ?? []),
+        ...discountPortions(
+          parsedData.discountOnTotalPrice?.includedDiscounts ?? [],
+          "total"
+        ),
+        ...discountPortions(
+          parsedData.shippingMode === "Single"
+            ? (parsedData.shippingInfo?.discountedPrice?.includedDiscounts ??
+                [])
+            : (parsedData.shipping ?? []).flatMap(
+                (entry) =>
+                  entry.shippingInfo?.discountedPrice?.includedDiscounts ?? []
+              ),
+          "shipping"
+        ),
+      ]),
       itemShippingAddresses,
       lineItems,
       paymentIds:
@@ -991,10 +1045,27 @@ export const toCart = (
   operation: CartOperation
 ): Effect.Effect<CartSnapshot, CartProviderFailure> => {
   const lineItems: CartLineItemCandidate[] = cart.lineItems.map((lineItem) => {
+    const discountedUnitPrice =
+      cart.productDiscountsApplied === false
+        ? undefined
+        : lineItem.price.discounted?.value;
+    const unitPrice = discountedUnitPrice ?? lineItem.price.value;
     const projectedLineItem: MutableCartLineItemCandidate = {
+      discounts: lineItem.discounts,
       id: LineItemId.make(lineItem.id),
       quantity: lineItem.quantity,
-      unitPrice: lineItem.price.discounted?.value ?? lineItem.price.value,
+      regularUnitPrice: discountedUnitPrice ? lineItem.price.value : undefined,
+      subtotalPrice: {
+        ...unitPrice,
+        centAmount:
+          lineItem.totalPrice === null
+            ? unitPrice.centAmount * lineItem.quantity
+            : lineItem.totalPrice.centAmount +
+              (lineItem.discounts ?? [])
+                .filter(({ target }) => target === "items")
+                .reduce((sum, { amount }) => sum + amount.centAmount, 0),
+      },
+      unitPrice,
     };
     if (lineItem.totalPrice !== null) {
       projectedLineItem.totalPrice = lineItem.totalPrice;
@@ -1024,9 +1095,21 @@ export const toCart = (
 
   const value: MutableCartSnapshotCandidate = {
     checkoutDetails: cart.checkoutDetails ?? {},
+    discountCodes: cart.discountCodes?.map(({ code, applicable }) => ({
+      applicable,
+      code,
+    })),
+    discounts: cart.discounts,
     id: CartId.make(cart.id),
     lineItems,
     status: cart.cartState === "Active" ? "active" : "inactive",
+    subtotalPrice: {
+      centAmount: lineItems.reduce(
+        (sum, line) => sum + (line.subtotalPrice?.centAmount ?? 0),
+        0
+      ),
+      currencyCode: cart.totalPrice.currencyCode,
+    },
     totalLineItemQuantity: cart.totalLineItemQuantity,
     totalPrice: cart.totalPrice,
   };
@@ -1258,19 +1341,6 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
         return cart;
       });
 
-      const loadTargetCart = Effect.fn("Carts.loadTargetCart")(function* (
-        target: CartTarget,
-        operation: CartOperation
-      ) {
-        const cart = yield* readCart(target.id, target.store.locale, operation);
-
-        if (!targetOwnsCart(target, cart)) {
-          return yield* accessDenied(operation, target.id);
-        }
-
-        return cart;
-      });
-
       const standardCartWrite = {
         anonymous: {
           message: "Failed to update Cart",
@@ -1358,6 +1428,90 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
             ),
         }).pipe(Effect.catch(projectFailure));
 
+      const removeDeletedDiscountCodes = Effect.fn(
+        "Carts.removeDeletedDiscountCodes"
+      )(function* (
+        cart: CommercetoolsCart,
+        target: CartTarget,
+        operation: CartOperation
+      ) {
+        const deletedIds = cart.deletedDiscountCodeIds ?? [];
+        if (deletedIds.length === 0) {
+          return cart;
+        }
+        if (!targetOwnsCart(target, cart)) {
+          return yield* accessDenied(operation, target.id);
+        }
+        // A deleted code cannot be displayed or removed by code text. Reconcile
+        // its native reference before exposing the selected Cart to checkout.
+        yield* writeTargetCart({
+          actions: [
+            ...clearSelectedDeliveryPlanActions(cart),
+            ...clearSelectedPaymentActions(cart),
+            ...deletedIds.map(
+              (id): CartUpdateAction => ({
+                action: "removeDiscountCode",
+                discountCode: { id, typeId: "discount-code" },
+              })
+            ),
+          ],
+          profile: standardCartWrite,
+          projectFailure: (cause) => failedWrite(operation, target.id, cause),
+          retryConcurrentModification: false,
+          target,
+          version: cart.version,
+        }).pipe(
+          // Another request may already have reconciled this Cart. Read its
+          // result and verify it below without replaying stale update actions.
+          Effect.catchTag("CartWriteConflict", () => Effect.void),
+          Effect.mapError((error) =>
+            error._tag === "CartAccessDenied"
+              ? error
+              : new CartProviderFailure({
+                  cause: error,
+                  operation,
+                  reason: "unavailable",
+                })
+          )
+        );
+        const refreshed = yield* readCart(
+          target.id,
+          target.store.locale,
+          operation
+        ).pipe(
+          Effect.catchTag(
+            "CartNotFound",
+            (cause) =>
+              new CartProviderFailure({
+                cause,
+                operation,
+                reason: "unavailable",
+              })
+          )
+        );
+        if (!targetOwnsCart(target, refreshed)) {
+          return yield* accessDenied(operation, target.id);
+        }
+        if ((refreshed.deletedDiscountCodeIds?.length ?? 0) > 0) {
+          return yield* new CartProviderFailure({
+            operation,
+            reason: "unavailable",
+          });
+        }
+        return refreshed;
+      });
+
+      const loadTargetCart = Effect.fn("Carts.loadTargetCart")(function* (
+        target: CartTarget,
+        operation: CartOperation
+      ) {
+        const cart = yield* readCart(target.id, target.store.locale, operation);
+        if (!targetOwnsCart(target, cart)) {
+          return yield* accessDenied(operation, target.id);
+        }
+        return yield* removeDeletedDiscountCodes(cart, target, operation);
+      });
+
       const updateTargetCartAndReload = Effect.fn(
         "Carts.updateTargetCartAndReload"
       )(function* (
@@ -1411,7 +1565,16 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
           return Option.none<CartSnapshot>();
         }
 
-        return Option.some(yield* toCart(cart, "findById"));
+        const refreshed = yield* removeDeletedDiscountCodes(
+          cart,
+          {
+            _tag: "AnonymousCartTarget",
+            id: input.id,
+            store: input.store,
+          },
+          "findById"
+        );
+        return Option.some(yield* toCart(refreshed, "findById"));
       });
 
       const findActiveForCustomer = Effect.fn("Carts.findActiveForCustomer")(
@@ -1452,7 +1615,9 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
                 store: input.store,
               };
               return targetOwnsCart(target, cart)
-                ? toCart(cart, operation)
+                ? removeDeletedDiscountCodes(cart, target, operation).pipe(
+                    Effect.flatMap((refreshed) => toCart(refreshed, operation))
+                  )
                 : accessDenied(operation, target.id);
             }
           );
@@ -1529,7 +1694,20 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
           result.data.asAssociate.carts.results,
           (cart) => decodeCommercetoolsCart(cart, input.store.locale, operation)
         );
-        return yield* Effect.forEach(carts, (cart) => toCart(cart, operation));
+        return yield* Effect.forEach(carts, (cart) =>
+          removeDeletedDiscountCodes(
+            cart,
+            {
+              _tag: "BusinessUnitCartTarget",
+              businessUnitId: input.businessUnitId,
+              businessUnitKey: input.businessUnitKey,
+              customerId: input.customerId,
+              id: CartId.make(cart.id),
+              store: input.store,
+            },
+            operation
+          ).pipe(Effect.flatMap((refreshed) => toCart(refreshed, operation)))
+        );
       });
 
       const createAnonymous = Effect.fn("Carts.createAnonymous")(function* (
@@ -2147,8 +2325,67 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
         }
       );
 
+      const changeDiscountCode = Effect.fn("Carts.changeDiscountCode")(
+        function* (input: ChangeCartDiscountCode) {
+          const operation = "changeDiscountCode" as const;
+          const cart = yield* loadTargetCart(input.target, operation);
+          const existing = cart.discountCodes?.find(
+            ({ code }) => code === input.code
+          );
+          if (
+            (input.action === "remove" && !existing) ||
+            (input.action === "add" && existing)
+          ) {
+            return yield* toCart(cart, operation);
+          }
+          const actions: CartUpdateAction[] = [
+            ...clearSelectedDeliveryPlanActions(cart),
+            ...clearSelectedPaymentActions(cart),
+          ];
+          if (input.action === "add") {
+            actions.push({ action: "addDiscountCode", code: input.code });
+          } else if (existing) {
+            actions.push({
+              action: "removeDiscountCode",
+              discountCode: { id: existing.id, typeId: "discount-code" },
+            });
+          }
+          yield* writeTargetCart({
+            actions,
+            profile: standardCartWrite,
+            projectFailure: (
+              cause
+            ): Effect.Effect<never, ChangeCartDiscountCodeFailure> =>
+              hasCommercetoolsErrorCode(
+                commercetoolsFailureCause(cause),
+                "DiscountCodeNonApplicable",
+                "InvalidInput",
+                "InvalidOperation",
+                "ReferencedResourceNotFound"
+              )
+                ? Effect.fail(
+                    cartMutationRejected({
+                      cartId: input.target.id,
+                      message:
+                        "This discount code cannot be applied to the cart.",
+                      operation,
+                    })
+                  )
+                : failedWrite(operation, input.target.id, cause),
+            retryConcurrentModification: false,
+            target: input.target,
+            version: cart.version,
+          });
+          return yield* toCart(
+            yield* loadTargetCart(input.target, operation),
+            operation
+          );
+        }
+      );
+
       return Carts.of({
         addItem,
+        changeDiscountCode,
         clearPaymentOptions,
         createAnonymous,
         createForBusinessUnit,

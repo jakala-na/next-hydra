@@ -5,6 +5,7 @@ import {
   cartContextUnavailable,
   RemoveCartLineItemActionFailure,
   SetCartLineItemQuantityActionFailure,
+  ChangeCartDiscountCodeActionFailure,
 } from "@repo/commerce-core/cart/action-result";
 import { AddToCartInputSchema } from "@repo/commerce-core/cart/add-to-cart";
 import { ChangeCartItemsQuantityInputSchema } from "@repo/commerce-core/cart/change-cart-items-quantity";
@@ -28,8 +29,10 @@ import type {
   AddCurrentCartItemFailure,
   RemoveCurrentCartLineItemFailure,
   SetCurrentCartLineItemQuantityFailure,
+  ChangeCurrentCartDiscountCodeFailure,
 } from "../services/current-cart";
 import { CurrentCart } from "../services/current-cart";
+import { ChangeCartDiscountCodeInputSchema } from "./change-cart-discount-code";
 import { retainExpectedCartMutationFailures } from "./failure-policy";
 
 type AddToCartExpectedFailure = Exclude<
@@ -44,6 +47,10 @@ type SetCartLineItemQuantityExpectedFailure = Exclude<
 >;
 type RemoveCartLineItemExpectedFailure = Exclude<
   RemoveCurrentCartLineItemFailure,
+  CartPolicyFailure | CartProviderFailure
+>;
+type ChangeDiscountCodeExpectedFailure = Exclude<
+  ChangeCurrentCartDiscountCodeFailure,
   CartPolicyFailure | CartProviderFailure
 >;
 type ExpectedCartMutationFailure =
@@ -71,6 +78,13 @@ function cartMutationFailure(
     | CartProviderFailure
     | NextCommerceRequestError
 ): RemoveCartLineItemActionFailure;
+function cartMutationFailure(
+  operation: "changeDiscountCode",
+  error:
+    | ChangeDiscountCodeExpectedFailure
+    | CartProviderFailure
+    | NextCommerceRequestError
+): ChangeCartDiscountCodeActionFailure;
 function cartMutationFailure(
   operation: CartActionOperation,
   error:
@@ -147,6 +161,25 @@ export const makeCartProcedures = <RuntimeServices, Context extends object>(
       ) => cartMutationFailure("addItem", error)
     )
     .handle(addToCartProgram),
+  changeCartDiscountCodeProcedure: actions
+    .procedure("CartAction.changeDiscountCode")
+    .input(ChangeCartDiscountCodeInputSchema)
+    .output(CartPublicState)
+    .error(ChangeCartDiscountCodeActionFailure)
+    .mapError(
+      (
+        error:
+          | ChangeDiscountCodeExpectedFailure
+          | CartProviderFailure
+          | NextCommerceRequestError
+      ) => cartMutationFailure("changeDiscountCode", error)
+    )
+    .handle((input) =>
+      CurrentCart.changeDiscountCode(input).pipe(
+        retainExpectedCartMutationFailures("changeDiscountCode"),
+        Effect.map(toCartPublicState)
+      )
+    ),
   changeCartItemsQuantityProcedure: actions
     .procedure("CartAction.changeCartItemsQuantity")
     .input(ChangeCartItemsQuantityInputSchema)

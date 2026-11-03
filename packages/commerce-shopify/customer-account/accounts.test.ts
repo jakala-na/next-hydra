@@ -246,14 +246,19 @@ const customerCartFixture = () => {
     },
     checkoutUrl: "https://example.myshopify.com/checkouts/customer",
     cost: { totalAmount: { amount: "12.00", currencyCode: "USD" } },
+    discountApplications: [],
+    discountCodes: [],
     id: privateId,
     lines: {
       nodes: [
         {
           cost: {
             amountPerQuantity: { amount: "12.00", currencyCode: "USD" },
+            compareAtAmountPerQuantity: null,
+            subtotalAmount: { amount: "12.00", currencyCode: "USD" },
             totalAmount: { amount: "12.00", currencyCode: "USD" },
           },
+          discountAllocations: [],
           id: "line-1",
           merchandise: {
             id: "variant-1",

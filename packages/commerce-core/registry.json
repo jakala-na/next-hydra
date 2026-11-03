@@ -248,8 +248,18 @@
           "type": "registry:file"
         },
         {
+          "path": "cart/change-cart-discount-code.ts",
+          "target": "~/packages/commerce-core/cart/change-cart-discount-code.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cart/change-cart-items-quantity.ts",
           "target": "~/packages/commerce-core/cart/change-cart-items-quantity.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/discount-codes.tsx",
+          "target": "~/packages/commerce-core/cart/discount-codes.tsx",
           "type": "registry:file"
         },
         {
@@ -260,6 +270,11 @@
         {
           "path": "cart/index.ts",
           "target": "~/packages/commerce-core/cart/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/page.tsx",
+          "target": "~/packages/commerce-core/cart/page.tsx",
           "type": "registry:file"
         },
         {
@@ -495,6 +510,11 @@
         {
           "path": "domain/pricing.ts",
           "target": "~/packages/commerce-core/domain/pricing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/promotions.ts",
+          "target": "~/packages/commerce-core/domain/promotions.ts",
           "type": "registry:file"
         },
         {

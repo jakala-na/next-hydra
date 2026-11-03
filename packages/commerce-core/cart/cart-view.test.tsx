@@ -1,3 +1,4 @@
+import type { ChangeCartDiscountCodeAction } from "@repo/commerce-core/cart/change-cart-discount-code";
 import { NextIntlClientProvider } from "@repo/i18n";
 import messages from "@repo/i18n/messages/en-US.json";
 import { Schema } from "effect";
@@ -16,6 +17,8 @@ import {
 import type { AddToCartAction } from "./add-to-cart";
 import { CartButtonClient } from "./cart-button";
 import { CartProvider } from "./cart-context";
+import { CartPageContent } from "./cart-flyout";
+import type { CartFlyoutLinks } from "./cart-flyout";
 import type { ChangeCartItemsQuantityAction } from "./change-cart-items-quantity";
 import { CartPublicState } from "./public-state";
 import type { CartPublicStateEncoded } from "./public-state";
@@ -56,6 +59,13 @@ const makeActions = () => ({
     async () =>
       await Promise.resolve({ _tag: "Success", success: cartState(2) })
   ),
+  changeCartDiscountCode: vi.fn<ChangeCartDiscountCodeAction>(
+    async () =>
+      await Promise.resolve({
+        _tag: "Success" as const,
+        success: cartState(2),
+      })
+  ),
   changeCartItemsQuantity: vi.fn<ChangeCartItemsQuantityAction>(
     async () =>
       await Promise.resolve({ _tag: "Success", success: cartState(1) })
@@ -74,7 +84,11 @@ function button(selector: string): HTMLButtonElement {
   return element;
 }
 
-async function mountCart(actions: ReturnType<typeof makeActions>) {
+async function mountCart(
+  actions: ReturnType<typeof makeActions>,
+  initial: CartPublicStateEncoded = cartState(2),
+  pageLinks?: CartFlyoutLinks
+) {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -99,7 +113,11 @@ async function mountCart(actions: ReturnType<typeof makeActions>) {
         >
           <CartProvider actions={actions} cartPromise={promise}>
             <Suspense fallback={<span>Loading cart</span>}>
-              <CartButtonClient />
+              {pageLinks === undefined ? (
+                <CartButtonClient />
+              ) : (
+                <CartPageContent {...pageLinks} />
+              )}
             </Suspense>
           </CartProvider>
         </NextIntlClientProvider>
@@ -107,10 +125,12 @@ async function mountCart(actions: ReturnType<typeof makeActions>) {
       await promise;
     });
   };
-  await render(cartState(2));
-  act(() => {
-    button('[aria-label="Open cart"]').click();
-  });
+  await render(initial);
+  if (pageLinks === undefined) {
+    act(() => {
+      button('[aria-label="Open cart"]').click();
+    });
+  }
   return render;
 }
 
@@ -131,6 +151,15 @@ describe("Connected cart presentation", () => {
   afterAll(() => {
     vi.unstubAllGlobals();
   });
+
+  it.each([{ productsHref: null }, { productsHref: "/products" as const }])(
+    "uses the installed catalog destination on the Cart page: $productsHref",
+    async (links) => {
+      await mountCart(makeActions(), cartState(0), links);
+      const browse = document.querySelector<HTMLAnchorElement>("a");
+      expect(browse?.getAttribute("href") ?? null).toBe(links.productsHref);
+    }
+  );
 
   it("renders commerce state through design-system props and updates after a successful removal", async () => {
     const actions = makeActions();
@@ -184,5 +213,54 @@ describe("Connected cart presentation", () => {
       "Your cart is empty"
     );
     expect(button('[aria-label="Open cart"]').textContent).toBe("");
+  });
+
+  it("renders native totals and promotion status and removes a code without changing the buyer context", async () => {
+    const actions = makeActions();
+    const initial = cartState(2);
+    await mountCart(actions, {
+      ...initial,
+      cart: {
+        ...initial.cart,
+        discountCodes: [{ applicable: false, code: "SAVE" }],
+        discounts: [
+          {
+            amount: { centAmount: 500, currencyCode: "USD" },
+            label: "Automatic offer",
+            target: "items",
+          },
+        ],
+        lineItems: initial.cart.lineItems.map((line) => ({
+          ...line,
+          regularUnitPrice: { centAmount: 2000, currencyCode: "USD" },
+          totalPrice: { centAmount: 2500, currencyCode: "USD" },
+        })),
+        subtotalPrice: { centAmount: 3000, currencyCode: "USD" },
+        totalPrice: { centAmount: 2500, currencyCode: "USD" },
+      },
+    });
+    const dialog = document.querySelector('[role="dialog"]');
+    expect({
+      inapplicable: dialog?.textContent?.includes("This code does not apply"),
+      offer: dialog?.textContent?.includes("Automatic offer"),
+      original: dialog?.querySelector("del")?.textContent,
+      subtotal: dialog?.querySelector('[data-commerce-money="cart-subtotal"]')
+        ?.textContent,
+      total: dialog?.textContent?.includes("$25.00"),
+    }).toEqual({
+      inapplicable: true,
+      offer: true,
+      original: "$40.00",
+      subtotal: "$30.00",
+      total: true,
+    });
+    await act(async () => {
+      button('[aria-label="Remove SAVE"]').click();
+      await Promise.resolve();
+    });
+    expect(actions.changeCartDiscountCode).toHaveBeenCalledWith({
+      action: "remove",
+      code: "SAVE",
+    });
   });
 });

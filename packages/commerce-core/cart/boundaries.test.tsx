@@ -30,9 +30,10 @@ type CurrentCartService = (typeof CurrentCart)["Service"];
 const currentCartLayer = (overrides: Partial<CurrentCartService> = {}) =>
   Layer.succeed(CurrentCart, {
     addItem: () => Effect.succeed(cartState),
-    modify: () => Effect.succeed(cartState),
+    changeDiscountCode: () => Effect.die("Unexpected discount-code mutation"),
     forgetCart: () => Effect.void,
     get: () => Effect.succeed(Option.some(cartState)),
+    modify: () => Effect.succeed(cartState),
     removeLineItem: () => Effect.succeed(cartState),
     setLineItemQuantity: () => Effect.succeed(cartState),
     ...overrides,

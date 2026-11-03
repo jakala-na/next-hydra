@@ -192,6 +192,11 @@
           "type": "registry:file"
         },
         {
+          "path": "cart/discounts.ts",
+          "target": "~/packages/commerce-commercetools/cart/discounts.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cart/graphql/fragments.ts",
           "target": "~/packages/commerce-commercetools/cart/graphql/fragments.ts",
           "type": "registry:file"

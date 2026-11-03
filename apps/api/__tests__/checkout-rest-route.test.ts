@@ -3322,52 +3322,89 @@ describe("Checkout REST API", () => {
     }
   });
 
-  test("POST /checkout/orders releases authorization after a definitive Order rejection", async () => {
-    const cancellations: CheckoutPaymentOperationInput[] = [];
+  test.each(["outOfStock", "invalidCart"] as const)(
+    "POST /checkout/orders releases authorization after a definitive %s rejection",
+    async (reason) => {
+      const cancellations: CheckoutPaymentOperationInput[] = [];
+      const payments = makeCheckoutPaymentsLayer({
+        onCancelAuthorization: (input) => {
+          cancellations.push(input);
+        },
+      });
+      const rejectedOrders = Layer.succeed(
+        Orders,
+        Orders.of({
+          validateCart: () => Effect.void,
+          find: () => Effect.succeed(Option.none()),
+          findById: () => Effect.succeed(Option.none()),
+          place: () =>
+            Effect.fail(
+              new OrderPlacementRejected({
+                message: "Cart is no longer orderable",
+                reason,
+              })
+            ),
+        })
+      );
+      const { dispose, handler } = await makeHandler(
+        makeCheckoutLayer({
+          currentCart: orderReadyCart(),
+          deliveryPlanQuote,
+        }),
+        companyAddressBookLayerMemory(),
+        payments,
+        rejectedOrders
+      );
+
+      try {
+        const response = await handler(placeOrderRequest(), emptyContext());
+        const body = await response.json();
+
+        expect(response.status).toBe(HTTP_CONFLICT);
+        expect(body).toMatchObject({
+          _tag: "OrderPlacementRejected",
+          code: "checkout.orderPlacement.rejected",
+          reason,
+        });
+        expect(cancellations).toMatchObject([
+          {
+            checkout: { amount: money, reference: "cart-1" },
+          },
+        ]);
+      } finally {
+        await dispose();
+      }
+    }
+  );
+
+  test("POST /checkout/orders validates native orderability before authorizing payment", async () => {
+    const authorizations: AuthorizeCheckoutPaymentInput[] = [];
     const payments = makeCheckoutPaymentsLayer({
-      onCancelAuthorization: (input) => {
-        cancellations.push(input);
+      onAuthorize: (input) => {
+        authorizations.push(input);
       },
     });
-    const rejectedOrders = Layer.succeed(
-      Orders,
-      Orders.of({
-        find: () => Effect.succeed(Option.none()),
-        findById: () => Effect.succeed(Option.none()),
-        place: () =>
-          Effect.fail(
-            new OrderPlacementRejected({
-              message: "Cart inventory changed",
-              reason: "outOfStock",
-            })
-          ),
-      })
-    );
-    const { dispose, handler } = await makeHandler(
-      makeCheckoutLayer({
-        currentCart: orderReadyCart(),
-        deliveryPlanQuote,
+    const orders = Orders.layerMemory({
+      validationFailure: new OrderPlacementRejected({
+        reason: "invalidCart",
+        message: "Remove the inapplicable code",
       }),
+    });
+    const { dispose, handler } = await makeHandler(
+      makeCheckoutLayer({ currentCart: orderReadyCart(), deliveryPlanQuote }),
       companyAddressBookLayerMemory(),
       payments,
-      rejectedOrders
+      orders
     );
-
     try {
       const response = await handler(placeOrderRequest(), emptyContext());
-      const body = await response.json();
-
       expect(response.status).toBe(HTTP_CONFLICT);
+      const body = await response.json();
       expect(body).toMatchObject({
         _tag: "OrderPlacementRejected",
-        code: "checkout.orderPlacement.rejected",
-        reason: "outOfStock",
+        reason: "invalidCart",
       });
-      expect(cancellations).toMatchObject([
-        {
-          checkout: { amount: money, reference: "cart-1" },
-        },
-      ]);
+      expect(authorizations).toHaveLength(0);
     } finally {
       await dispose();
     }
@@ -3419,6 +3456,7 @@ describe("Checkout REST API", () => {
     const recoveringOrders = Layer.succeed(
       Orders,
       Orders.of({
+        validateCart: () => Effect.void,
         find: (input) =>
           Effect.succeed(
             created

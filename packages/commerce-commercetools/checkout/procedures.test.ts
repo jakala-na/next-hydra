@@ -134,9 +134,10 @@ const setup = ({
     CurrentCart,
     CurrentCart.of({
       addItem: unused,
-      modify: unused,
+      changeDiscountCode: unused,
       forgetCart: forget,
       get: () => current,
+      modify: unused,
       removeLineItem: unused,
       setLineItemQuantity: unused,
     })

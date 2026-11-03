@@ -13,6 +13,7 @@ import type { ShopifyRequestFailure } from "../client/storefront";
 import {
   productQuery,
   variantsQuery,
+  cardPriceVariantsQuery,
   productsQuery,
   collectionProductsQuery,
 } from "./graphql";
@@ -22,6 +23,7 @@ import {
   ShopifyProduct,
   ShopifyProductCard,
   VariantConnection,
+  CardPriceVariants,
 } from "./schema";
 import type { ShopifyVariant } from "./schema";
 
@@ -213,7 +215,53 @@ export const productDiscoveryLayerWith = <R>(
               }
               for (const product of connection.nodes) {
                 if (product.id !== input.excludeProductId) {
-                  cards.push(mapProductCard(product, store));
+                  const prices = [...product.priceVariants.nodes];
+                  let pricePage = product.priceVariants.pageInfo;
+                  const cursors = new Set<string>();
+                  while (pricePage.hasNextPage) {
+                    const after = pricePage.endCursor;
+                    if (!after || cursors.has(after)) {
+                      return yield* Effect.die(
+                        "Shopify returned an invalid card price cursor"
+                      );
+                    }
+                    cursors.add(after);
+                    const data = yield* client
+                      .execute(
+                        async (sdk, signal) =>
+                          await sdk.graphql(cardPriceVariantsQuery, {
+                            signal,
+                            variables: { after, buyer, id: product.id },
+                          })
+                      )
+                      .pipe(execute);
+                    const next = yield* Schema.decodeUnknownEffect(
+                      Schema.Struct({
+                        node: Schema.NullOr(
+                          Schema.Struct({
+                            id: Schema.String,
+                            priceVariants: CardPriceVariants,
+                          })
+                        ),
+                      })
+                    )(data).pipe(Effect.orDie);
+                    if (next.node?.id !== product.id) {
+                      return yield* Effect.die(
+                        "Shopify product disappeared during card price pagination"
+                      );
+                    }
+                    prices.push(...next.node.priceVariants.nodes);
+                    pricePage = next.node.priceVariants.pageInfo;
+                  }
+                  cards.push(
+                    mapProductCard(
+                      {
+                        ...product,
+                        priceVariants: { nodes: prices, pageInfo: pricePage },
+                      },
+                      store
+                    )
+                  );
                 }
               }
               if (!connection.pageInfo.hasNextPage) {

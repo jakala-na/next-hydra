@@ -13,8 +13,29 @@ import type {
   ShopifyVariant,
 } from "./schema";
 
-export const mapProductCard = (product: ShopifyProductCard, store: Store) =>
-  Schema.decodeUnknownSync(ProductCard)({
+export const mapProductCard = (product: ShopifyProductCard, store: Store) => {
+  if (product.priceVariants.pageInfo.hasNextPage) {
+    throw new Error("Complete Shopify card price pagination before mapping");
+  }
+  const startingPrice = mapMoney(product.priceRange.minVariantPrice, store);
+  const references = product.priceVariants.nodes.flatMap((variant) => {
+    const price = mapMoney(variant.price, store);
+    if (price.centAmount !== startingPrice.centAmount) {
+      return [];
+    }
+    return [
+      variant.compareAtPrice === null
+        ? price
+        : mapMoney(variant.compareAtPrice, store),
+    ];
+  });
+  let regular: (typeof references)[number] | undefined;
+  for (const reference of references) {
+    if (regular === undefined || reference.centAmount < regular.centAmount) {
+      regular = reference;
+    }
+  }
+  return Schema.decodeUnknownSync(ProductCard)({
     availableForSale: product.availableForSale,
     description: product.description,
     featuredImage: product.featuredImage
@@ -24,10 +45,15 @@ export const mapProductCard = (product: ShopifyProductCard, store: Store) =>
         }
       : undefined,
     id: product.id,
+    regularStartingPrice:
+      regular && regular.centAmount > startingPrice.centAmount
+        ? regular
+        : undefined,
     slug: product.handle,
-    startingPrice: mapMoney(product.priceRange.minVariantPrice, store),
+    startingPrice,
     title: product.title,
   });
+};
 
 const variantImages = (
   variant: ShopifyVariant,

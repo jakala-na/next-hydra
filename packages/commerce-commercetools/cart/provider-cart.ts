@@ -8,6 +8,7 @@ import type {
 } from "@repo/commerce-core/domain/checkout";
 import type { CommerceBusinessUnitId } from "@repo/commerce-core/domain/commerce-account";
 import type { CurrencyCode } from "@repo/commerce-core/domain/money";
+import type { CartDiscount } from "@repo/commerce-core/domain/promotions";
 
 export type CommercetoolsAddress = {
   readonly additionalStreetInfo?: string | null;
@@ -35,6 +36,14 @@ export type CommercetoolsPrice = {
 };
 
 export type CommercetoolsCart = {
+  readonly deletedDiscountCodeIds?: readonly string[];
+  readonly productDiscountsApplied?: boolean;
+  readonly discountCodes?: readonly {
+    readonly id: string;
+    readonly code: string;
+    readonly applicable: boolean;
+  }[];
+  readonly discounts?: readonly CartDiscount[];
   readonly id: string;
   readonly version: number;
   readonly customerId?: string;
@@ -95,6 +104,7 @@ export type CommercetoolsPayment = {
 };
 
 export type CommercetoolsLineItem = {
+  readonly discounts?: readonly CartDiscount[];
   readonly id: string;
   readonly productId: string;
   readonly distributionChannel?: { readonly id: string } | null;

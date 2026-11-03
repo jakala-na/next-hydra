@@ -1605,9 +1605,9 @@ it.effect(
         const native = new ClientBuilder()
           .withProjectKey("test")
           .withHttpMiddleware({
+            enableRetry: false,
             host: "https://ct.example",
             httpClient: fetcher,
-            enableRetry: false,
           })
           .build();
         const source = makeScriptedClients(
@@ -1642,20 +1642,20 @@ it.effect(
         const result = yield* Carts.pipe(
           Effect.flatMap((carts) =>
             carts.addItem({
-              variantId: variantReference("product-1", 3),
               quantity: PositiveCartQuantity.make(1),
               target: {
                 _tag: "BusinessUnitCartTarget",
-                id: CartId.make("cart-1"),
                 businessUnitId: CommerceBusinessUnitId.make(unit),
                 businessUnitKey: CommerceBusinessUnitKey.make(unit),
                 customerId: CommerceCustomerId.make("customer-1"),
+                id: CartId.make("cart-1"),
                 store: new Store({
-                  storeKey: StoreKey.make("us-store"),
-                  locale: CommerceLocale.make("en-US"),
                   currency: "USD",
+                  locale: CommerceLocale.make("en-US"),
+                  storeKey: StoreKey.make("us-store"),
                 }),
               },
+              variantId: variantReference("product-1", 3),
             })
           ),
           Effect.result,
@@ -1669,4 +1669,502 @@ it.effect(
         ).toBeTruthy();
       }
     })
+);
+
+const amount = (centAmount: number) => ({ centAmount, currencyCode: "USD" });
+
+describe("Deleted discount code recovery", () => {
+  const deletedCode = {
+    discountCode: null,
+    discountCodeRef: { id: "deleted-code" },
+    state: "NotActive",
+  };
+  const inactiveCode = {
+    discountCode: { code: "EXPIRED" },
+    discountCodeRef: { id: "inactive-code" },
+    state: "NotValid",
+  };
+  const makeRecoveryClients = (status = 200) => {
+    const writes: unknown[] = [];
+    const fetcher: typeof fetch = async (_url, init) => {
+      writes.push(
+        Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))(init?.body)
+      );
+      return await Promise.resolve(
+        Response.json(
+          status === 200
+            ? { id: "cart-1", version: providerVersion }
+            : {
+                errors: [
+                  {
+                    code: "ConcurrentModification",
+                    currentVersion: providerVersion,
+                  },
+                ],
+              },
+          { status }
+        )
+      );
+    };
+    const native = new ClientBuilder()
+      .withProjectKey("test")
+      .withHttpMiddleware({
+        enableRetry: false,
+        host: "https://ct.example",
+        httpClient: fetcher,
+      })
+      .build();
+    return {
+      clients: makeScriptedClients(
+        createApiBuilderFromCtpClient(native).withProjectKey({
+          projectKey: "test",
+        })
+      ),
+      writes,
+    };
+  };
+
+  describe.each(["anonymous", "personal", "company"] as const)(
+    "%s purchasing",
+    (kind) => {
+      it.effect(
+        "reconciles deleted references while retaining existing ineligible codes",
+        () => {
+          const { clients, writes } = makeRecoveryClients();
+          const original = {
+            ...rawActiveCart,
+            businessUnit:
+              kind === "company"
+                ? { id: associateScopeInput.businessUnitId }
+                : null,
+            customerId:
+              kind === "anonymous" ? null : associateScopeInput.customerId,
+            discountCodes: [deletedCode, inactiveCode],
+            paymentInfo: {
+              paymentRefs: [{ id: "payment-1" }],
+              payments: [rawPreparedCardPayment],
+            },
+          };
+          const refreshed = {
+            ...original,
+            discountCodes: [inactiveCode],
+            paymentInfo: null,
+            version: providerVersion,
+          };
+          if (kind === "anonymous") {
+            clients.on(
+              "CartById",
+              cartByIdData(original),
+              cartByIdData(refreshed)
+            );
+          } else {
+            clients.on(
+              kind === "personal"
+                ? "GetActiveCartsForCustomer"
+                : "GetActiveCartForBusinessUnitAsAssociate",
+              {
+                data:
+                  kind === "personal"
+                    ? { carts: { results: [original] } }
+                    : { asAssociate: { carts: { results: [original] } } },
+              }
+            );
+            clients.on("CartById", cartByIdData(refreshed));
+          }
+          return Effect.gen(function* () {
+            const carts = yield* Carts;
+            const result =
+              kind === "anonymous"
+                ? Option.getOrThrow(
+                    yield* carts.findById({ id: anonymousTarget.id, store })
+                  )
+                : (yield* kind === "personal"
+                    ? carts.findActiveForCustomer({
+                        customerId: associateScopeInput.customerId,
+                        store,
+                      })
+                    : carts.findActiveForBusinessUnit(associateScopeInput))[0];
+            expect(result?.discountCodes).toEqual([
+              { applicable: false, code: "EXPIRED" },
+            ]);
+            expect(result?.checkoutDetails.preparedPayment).toBeUndefined();
+            expect(writes).toEqual([
+              {
+                actions: [
+                  {
+                    action: "removePayment",
+                    payment: { id: "payment-1", typeId: "payment" },
+                  },
+                  { action: "setBillingAddress" },
+                  {
+                    action: "removeDiscountCode",
+                    discountCode: {
+                      id: "deleted-code",
+                      typeId: "discount-code",
+                    },
+                  },
+                ],
+                version: currentVersion,
+              },
+            ]);
+          }).pipe(Effect.provide(clients.layer));
+        }
+      );
+    }
+  );
+
+  it.effect(
+    "uses the reconciled version when applying the requested code",
+    () => {
+      const { clients, writes } = makeRecoveryClients();
+      const original = { ...rawActiveCart, discountCodes: [deletedCode] };
+      const refreshed = { ...rawActiveCart, version: providerVersion };
+      const updated = {
+        ...refreshed,
+        discountCodes: [
+          {
+            discountCode: { code: "DEAL" },
+            discountCodeRef: { id: "deal-code" },
+            state: "MatchesCart",
+          },
+        ],
+        version: providerVersion + 1,
+      };
+      clients.on(
+        "CartById",
+        cartByIdData(original),
+        cartByIdData(refreshed),
+        cartByIdData(updated)
+      );
+      return Effect.gen(function* () {
+        const carts = yield* Carts;
+        const result = yield* carts.changeDiscountCode({
+          action: "add",
+          code: "DEAL",
+          target: anonymousTarget,
+        });
+        expect(result.discountCodes).toEqual([
+          { applicable: true, code: "DEAL" },
+        ]);
+        expect(writes).toEqual([
+          {
+            actions: [
+              {
+                action: "removeDiscountCode",
+                discountCode: { id: "deleted-code", typeId: "discount-code" },
+              },
+            ],
+            version: currentVersion,
+          },
+          {
+            actions: [{ action: "addDiscountCode", code: "DEAL" }],
+            version: providerVersion,
+          },
+        ]);
+      }).pipe(Effect.provide(clients.layer));
+    }
+  );
+
+  it.effect(
+    "requires a fresh read after a cleanup conflict without replaying the write",
+    () => {
+      const { clients, writes } = makeRecoveryClients(409);
+      clients.on(
+        "CartById",
+        cartByIdData({ ...rawActiveCart, discountCodes: [deletedCode] })
+      );
+      return Effect.gen(function* () {
+        const carts = yield* Carts;
+        const error = yield* carts
+          .findById({ id: anonymousTarget.id, store })
+          .pipe(Effect.flip);
+        expect(error).toMatchObject({
+          _tag: "CartProviderFailure",
+          reason: "unavailable",
+        });
+        expect(writes).toHaveLength(1);
+      }).pipe(Effect.provide(clients.layer));
+    }
+  );
+
+  it.effect(
+    "accepts cleanup completed by another request after a version conflict",
+    () => {
+      const { clients, writes } = makeRecoveryClients(409);
+      clients.on(
+        "CartById",
+        cartByIdData({ ...rawActiveCart, discountCodes: [deletedCode] }),
+        cartByIdData({ ...rawActiveCart, version: providerVersion })
+      );
+      return Effect.gen(function* () {
+        const carts = yield* Carts;
+        const found = Option.getOrThrow(
+          yield* carts.findById({ id: anonymousTarget.id, store })
+        );
+        expect(found.discountCodes).toEqual([]);
+        expect(writes).toHaveLength(1);
+      }).pipe(Effect.provide(clients.layer));
+    }
+  );
+
+  it.effect("does not reconcile another customer's cart", () => {
+    const { clients, writes } = makeRecoveryClients();
+    clients.on(
+      "CartById",
+      cartByIdData({
+        ...rawActiveCart,
+        customerId: "other-customer",
+        discountCodes: [deletedCode],
+      })
+    );
+    return Effect.gen(function* () {
+      const carts = yield* Carts;
+      const error = yield* carts
+        .findById({ id: anonymousTarget.id, store })
+        .pipe(Effect.flip);
+      expect(error._tag).toBe("CartAccessDenied");
+      expect(writes).toHaveLength(0);
+    }).pipe(Effect.provide(clients.layer));
+  });
+});
+
+describe("Native discount combinations", () => {
+  it.each([
+    {
+      chosenDiscountType: "CartDiscount",
+      allocation: 3000,
+      subtotal: 10_000,
+      total: 7000,
+      unit: 10_000,
+    },
+    {
+      chosenDiscountType: "ProductDiscount",
+      allocation: 0,
+      subtotal: 8000,
+      total: 8000,
+      unit: 8000,
+    },
+    {
+      chosenDiscountType: undefined,
+      allocation: 1000,
+      subtotal: 8000,
+      total: 7000,
+      unit: 8000,
+    },
+  ])(
+    "projects native discount combination $chosenDiscountType",
+    async ({ chosenDiscountType, allocation, subtotal, total, unit }) => {
+      const clients = makeScriptedClients();
+      clients.on(
+        "CartById",
+        cartByIdData({
+          ...rawActiveCart,
+          discountTypeCombination:
+            chosenDiscountType === undefined
+              ? { __typename: "Stacking" }
+              : { __typename: "BestDeal", chosenDiscountType },
+          lineItems: [
+            {
+              ...rawCartLineItem,
+              price: {
+                value: amount(10_000),
+                discounted: { value: amount(8000) },
+              },
+              discountedPricePerQuantity:
+                allocation === 0
+                  ? []
+                  : [
+                      {
+                        quantity: 1,
+                        discountedPrice: {
+                          includedDiscounts: [
+                            {
+                              discountRef: { id: "offer" },
+                              discount: { name: "Offer" },
+                              discountedAmount: amount(allocation),
+                            },
+                          ],
+                        },
+                      },
+                    ],
+              totalPrice: amount(total),
+            },
+          ],
+          totalLineItemQuantity: 1,
+          totalPrice: amount(total),
+        })
+      );
+      await Effect.runPromise(
+        Effect.gen(function* () {
+          const carts = yield* Carts;
+          const result = Option.getOrThrow(
+            yield* carts.findById({ id: CartId.make("cart-1"), store })
+          );
+          expect(result.totalPrice.centAmount).toBe(total);
+          expect(result.subtotalPrice?.centAmount).toBe(subtotal);
+          expect(result.lineItems[0]?.unitPrice.centAmount).toBe(unit);
+          expect(result.lineItems[0]?.regularUnitPrice?.centAmount).toBe(
+            chosenDiscountType === "CartDiscount" ? undefined : 10_000
+          );
+        }).pipe(Effect.provide(clients.layer))
+      );
+    }
+  );
+});
+
+it.effect(
+  "projects per-quantity, total and shipping allocations without recalculating the provider total",
+  () => {
+    const portion = (id: string, centAmount: number) => ({
+      discount: { name: id },
+      discountRef: { id },
+      discountedAmount: amount(centAmount),
+    });
+    const clients = makeScriptedClients();
+    clients.on(
+      "CartById",
+      cartByIdData({
+        ...rawActiveCart,
+        discountCodes: [
+          {
+            discountCode: { code: "DEAL" },
+            discountCodeRef: { id: "code-1" },
+            state: "MatchesCart",
+          },
+        ],
+        discountOnTotalPrice: {
+          includedDiscounts: [portion("cart-offer", 150)],
+        },
+        lineItems: [
+          {
+            ...rawCartLineItem,
+            discountedPricePerQuantity: [
+              {
+                quantity: 2,
+                discountedPrice: {
+                  includedDiscounts: [portion("line-offer", 250)],
+                },
+              },
+              { quantity: 1, discountedPrice: { includedDiscounts: [] } },
+            ],
+            quantity: 3,
+            totalPrice: amount(7000),
+          },
+        ],
+        shippingInfo: {
+          discountedPrice: {
+            includedDiscounts: [portion("free-shipping", 300)],
+          },
+        },
+        shippingMode: "Single",
+        totalLineItemQuantity: 3,
+        totalPrice: amount(6850),
+      })
+    );
+    return Effect.gen(function* () {
+      const carts = yield* Carts;
+      const result = Option.getOrThrow(
+        yield* carts.findById({ id: CartId.make("cart-1"), store })
+      );
+      expect(result.subtotalPrice?.centAmount).toBe(7500);
+      expect(result.totalPrice.centAmount).toBe(6850);
+      expect(result.lineItems[0]?.totalPrice?.centAmount).toBe(7000);
+      expect(result.discountCodes).toEqual([
+        { applicable: true, code: "DEAL" },
+      ]);
+      expect(result.discounts).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            amount: amount(500),
+            reference: "line-offer",
+            target: "items",
+          }),
+          expect.objectContaining({
+            amount: amount(150),
+            reference: "cart-offer",
+            target: "total",
+          }),
+          expect.objectContaining({
+            amount: amount(300),
+            reference: "free-shipping",
+            target: "shipping",
+          }),
+        ])
+      );
+    }).pipe(Effect.provide(clients.layer));
+  }
+);
+
+it.effect(
+  "applies and removes native discount codes with the current cart version",
+  () => {
+    const bodies: unknown[] = [];
+    const fetcher: typeof fetch = async (_url, init) => {
+      bodies.push(
+        Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))(init?.body)
+      );
+      return await Promise.resolve(
+        Response.json({ id: "cart-1", version: providerVersion })
+      );
+    };
+    const native = new ClientBuilder()
+      .withProjectKey("test")
+      .withHttpMiddleware({
+        enableRetry: false,
+        host: "https://ct.example",
+        httpClient: fetcher,
+      })
+      .build();
+    const clients = makeScriptedClients(
+      createApiBuilderFromCtpClient(native).withProjectKey({
+        projectKey: "test",
+      })
+    );
+    const discounted = {
+      ...rawActiveCart,
+      discountCodes: [
+        {
+          discountCode: { code: "DEAL" },
+          discountCodeRef: { id: "native-code-1" },
+          state: "MatchesCart",
+        },
+      ],
+      version: providerVersion,
+    };
+    clients.on(
+      "CartById",
+      cartByIdData(rawActiveCart),
+      cartByIdData(discounted),
+      cartByIdData(discounted),
+      cartByIdData(rawActiveCart)
+    );
+    return Effect.gen(function* () {
+      const carts = yield* Carts;
+      yield* carts.changeDiscountCode({
+        action: "add",
+        code: "DEAL",
+        target: anonymousTarget,
+      });
+      yield* carts.changeDiscountCode({
+        action: "remove",
+        code: "DEAL",
+        target: anonymousTarget,
+      });
+      expect(bodies).toEqual([
+        {
+          actions: [{ action: "addDiscountCode", code: "DEAL" }],
+          version: currentVersion,
+        },
+        {
+          actions: [
+            {
+              action: "removeDiscountCode",
+              discountCode: { id: "native-code-1", typeId: "discount-code" },
+            },
+          ],
+          version: providerVersion,
+        },
+      ]);
+    }).pipe(Effect.provide(clients.layer));
+  }
 );

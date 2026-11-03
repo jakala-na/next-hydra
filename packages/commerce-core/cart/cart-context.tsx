@@ -8,6 +8,7 @@ import type { ChangeCartItemsQuantityAction } from "@repo/commerce-core/cart/cha
 import type { CartPublicStateEncoded } from "@repo/commerce-core/cart/public-state";
 import type { RemoveCartItemAction } from "@repo/commerce-core/cart/remove-cart-item";
 import type { CartLineItemEncoded } from "@repo/commerce-core/domain/cart-snapshot";
+import { moneyToUnits } from "@repo/commerce-core/domain/money";
 import type { CurrencyCode } from "@repo/commerce-core/domain/money";
 import { useTranslations } from "@repo/i18n";
 import {
@@ -23,10 +24,14 @@ import {
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
-const CENTS_PER_UNIT = 100 as const;
+import type {
+  ChangeCartDiscountCodeAction,
+  ChangeCartDiscountCodeInput,
+} from "./change-cart-discount-code";
 
 type CartActions = {
   addToCart: AddToCartAction;
+  changeCartDiscountCode: ChangeCartDiscountCodeAction;
   changeCartItemsQuantity: ChangeCartItemsQuantityAction;
   removeCartItem: RemoveCartItemAction;
 };
@@ -143,7 +148,7 @@ export function useCartState() {
  * Uses shared state (already resolved by useCartData).
  * Does NOT cause suspension - cart should already be in state.
  */
-export function useCart() {
+export function useCart(initialCart?: CartPublicStateEncoded | null) {
   const ctx = useContext(CartContext);
   const t = useTranslations("web.cart");
 
@@ -159,10 +164,11 @@ export function useCart() {
     closeCart,
     actions,
   } = ctx;
-  const cart = currentCart?.cart ?? null;
+  const state = currentCart ?? initialCart;
+  const cart = state?.cart ?? null;
   const cartCurrency = cart?.totalPrice.currencyCode;
   const currencyCode: CurrencyCode = cartCurrency ?? "USD";
-  const violations = currentCart?.violations ?? [];
+  const violations = state?.violations ?? [];
 
   const items = useMemo(() => {
     const lineItems = cart?.lineItems ?? [];
@@ -171,12 +177,26 @@ export function useCart() {
       const image = variant.images[0]?.url ?? "";
 
       return {
+        discounts: lineItem.discounts ?? [],
         id,
         image,
         name: variant.name ?? "",
-        price: unitPrice.centAmount / CENTS_PER_UNIT,
+        originalTotalPrice: moneyToUnits({
+          ...unitPrice,
+          centAmount: Math.max(
+            (lineItem.regularUnitPrice ?? unitPrice).centAmount * quantity,
+            lineItem.subtotalPrice?.centAmount ?? 0
+          ),
+        }),
+        price: moneyToUnits(unitPrice),
         quantity,
         summaryAttribute: variant.summaryAttribute,
+        totalPrice: moneyToUnits(
+          lineItem.totalPrice ?? {
+            ...unitPrice,
+            centAmount: unitPrice.centAmount * quantity,
+          }
+        ),
       };
     });
   }, [cart]);
@@ -189,13 +209,22 @@ export function useCart() {
     return sum;
   }, [items]);
 
-  const totalPrice = useMemo(() => {
-    let sum = 0;
-    for (const i of items) {
-      sum += i.price * i.quantity;
-    }
-    return sum;
-  }, [items]);
+  const totalPrice = cart ? moneyToUnits(cart.totalPrice) : 0;
+  const subtotalPrice = cart?.subtotalPrice
+    ? moneyToUnits(cart.subtotalPrice)
+    : items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  const changeDiscountCode = useCallback(
+    async (input: ChangeCartDiscountCodeInput) => {
+      const result = await actions.changeCartDiscountCode(input);
+      if (result._tag === "Failure") {
+        return false;
+      }
+      setCart(result.success);
+      return true;
+    },
+    [actions, setCart]
+  );
 
   const addItem = useCallback(
     async (input: AddToCartInput) => {
@@ -242,12 +271,16 @@ export function useCart() {
 
   return {
     addItem,
+    changeDiscountCode,
     closeCart,
     currencyCode,
+    discountCodes: cart?.discountCodes ?? [],
+    discounts: cart?.discounts ?? [],
     isOpen,
     items,
     openCart,
     removeItem,
+    subtotalPrice,
     totalItems,
     totalPrice,
     updateQuantity,

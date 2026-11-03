@@ -23,6 +23,7 @@ import type {
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { Context, Effect, Layer, Option, Ref } from "effect";
 
+import type { ChangeDiscountCode } from "../domain/promotions";
 import type { CurrentCartCookie } from "../lib/current-cart/cookie";
 import { accountCartStorageLayer } from "./account-cart-storage";
 import { CartPolicies } from "./cart-policies";
@@ -84,6 +85,10 @@ export type SetCurrentCartLineItemQuantityFailure =
 
 export type RemoveCurrentCartLineItemFailure =
   SetCurrentCartLineItemQuantityFailure;
+export type ChangeCurrentCartDiscountCodeFailure = Exclude<
+  SetCurrentCartLineItemQuantityFailure,
+  CartLineItemNotFound
+>;
 
 type ModifyCurrentCart = <E, R>(
   write: (
@@ -113,6 +118,9 @@ export class CurrentCart extends Context.Service<
       input: RemoveCurrentCartLineItem
     ) => Effect.Effect<CurrentCartState, RemoveCurrentCartLineItemFailure>;
     readonly forgetCart: () => Effect.Effect<void>;
+    readonly changeDiscountCode: (
+      input: ChangeDiscountCode
+    ) => Effect.Effect<CurrentCartState, ChangeCurrentCartDiscountCodeFailure>;
     /** Server-side extension point: retains authoritative selection and policy evaluation. */
     readonly modify: ModifyCurrentCart;
   }
@@ -135,6 +143,11 @@ export class CurrentCart extends Context.Service<
   );
   static readonly forgetCart = Effect.fn("CurrentCart.forgetCart")(() =>
     CurrentCart.pipe(Effect.flatMap((cart) => cart.forgetCart()))
+  );
+  static readonly changeDiscountCode = Effect.fn(
+    "CurrentCart.changeDiscountCode"
+  )((input: ChangeDiscountCode) =>
+    CurrentCart.pipe(Effect.flatMap((cart) => cart.changeDiscountCode(input)))
   );
 
   static readonly layerFromStorage = Layer.effect(
@@ -220,6 +233,10 @@ export class CurrentCart extends Context.Service<
               )
             );
           }),
+        changeDiscountCode: (input) =>
+          modify((target) =>
+            unavailable(storage.changeDiscountCode({ ...input, target }))
+          ),
         forgetCart: () =>
           Ref.set(selected, Option.none<CartSnapshot>()).pipe(
             Effect.andThen(storage.forget())

@@ -82,7 +82,18 @@
       },
       "actions": {
         "checkout": "Ga naar Afrekenen",
-        "continueShopping": "Blijf Winkelen"
+        "continueShopping": "Blijf Winkelen",
+        "viewCart": "Winkelwagen bekijken"
+      },
+      "pageTitle": "Winkelwagen",
+      "promotions": {
+        "code": "Kortingscode",
+        "apply": "Toepassen",
+        "remove": "{code} verwijderen",
+        "removeButton": "Verwijderen",
+        "inapplicable": "Deze code geldt niet voor de huidige winkelwagen.",
+        "failed": "De kortingscode kon niet worden bijgewerkt. Probeer het opnieuw.",
+        "discount": "Korting"
       }
     },
     "registration": {

@@ -58,6 +58,18 @@ describe("Shopify company product prices", () => {
                         currencyCode: "USD",
                       },
                     },
+                    priceVariants: {
+                      nodes: [
+                        {
+                          compareAtPrice: null,
+                          price: {
+                            amount: id === 1 ? "150.00" : "165.00",
+                            currencyCode: "USD",
+                          },
+                        },
+                      ],
+                      pageInfo: { endCursor: null, hasNextPage: false },
+                    },
                     title: "Attachment",
                   },
                 ],
@@ -102,14 +114,14 @@ describe("Shopify company product prices", () => {
 
 const bindings = Schema.decodeUnknownSync(ShopifyPurchasingPolicyBindings)([
   {
+    currency: "USD",
     key: "gold-policy",
     label: "Gold",
-    currency: "USD",
     locale: "en-US",
-    storeKey: "default-store",
-    pricingGroupKey: "gold",
     pricingCatalogId: "gid://shopify/MarketCatalog/1",
+    pricingGroupKey: "gold",
     pricingMarketId: "gid://shopify/Market/1",
+    storeKey: "default-store",
   },
 ]);
 const marketPage = (
@@ -118,29 +130,29 @@ const marketPage = (
   pageInfo?: { hasNextPage: boolean; endCursor: string | null }
 ) => ({
   market: {
-    id: policy.pricingMarketId,
-    status: "ACTIVE",
     catalogs: {
       nodes: [
         {
           id: policy.pricingCatalogId,
-          status: "ACTIVE",
-          publication: null,
           priceList: { currency: policy.currency },
+          publication: null,
+          status: "ACTIVE",
         },
       ],
       pageInfo: { hasNextPage: false },
     },
     conditions: {
-      conditionTypes: ["COMPANY_LOCATION"],
       companyLocationsCondition: {
         applicationLevel: "SPECIFIC",
         companyLocations: {
           nodes: members.map((id) => ({ id })),
-          pageInfo: pageInfo ?? { hasNextPage: false, endCursor: null },
+          pageInfo: pageInfo ?? { endCursor: null, hasNextPage: false },
         },
       },
+      conditionTypes: ["COMPANY_LOCATION"],
     },
+    id: policy.pricingMarketId,
+    status: "ACTIVE",
   },
 });
 const searchLayer = (
@@ -185,7 +197,7 @@ describe("search audience contract", () => {
         priceAudienceIds: ["group:gold"],
       });
       expect(calls).toMatchObject([
-        { id: "gid://shopify/Market/1", after: null },
+        { after: null, id: "gid://shopify/Market/1" },
       ]);
     })
   );
@@ -207,12 +219,12 @@ describe("search audience contract", () => {
                 cursors.push(variables.after ?? null);
                 return variables.after === null
                   ? marketPage(policy, ["gid://shopify/CompanyLocation/99"], {
-                      hasNextPage: true,
                       endCursor: "page-2",
+                      hasNextPage: true,
                     })
                   : marketPage(policy, ["gid://shopify/CompanyLocation/1"], {
-                      hasNextPage: true,
                       endCursor: "unneeded-page-3",
+                      hasNextPage: true,
                     });
               })
             )
@@ -232,9 +244,9 @@ describe("search audience contract", () => {
           ...bindings.map((binding) => ({
             ...binding,
             key: binding.key,
+            pricingCatalogId: "gid://shopify/MarketCatalog/2",
             pricingGroupKey: "standard",
             pricingMarketId: "gid://shopify/Market/2",
-            pricingCatalogId: "gid://shopify/MarketCatalog/2",
           })),
         ];
         for (const members of [[], ["gid://shopify/CompanyLocation/1"]]) {

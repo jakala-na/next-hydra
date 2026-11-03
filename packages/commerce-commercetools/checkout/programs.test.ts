@@ -106,9 +106,10 @@ const setup = ({
       CurrentCart,
       CurrentCart.of({
         addItem: unused,
-        modify: unused,
+        changeDiscountCode: unused,
         forgetCart: unused,
         get: () => Effect.succeed(current),
+        modify: unused,
         removeLineItem: unused,
         setLineItemQuantity: unused,
       })

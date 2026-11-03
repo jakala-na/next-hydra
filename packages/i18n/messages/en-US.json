@@ -67,7 +67,8 @@
       },
       "actions": {
         "checkout": "Proceed to Checkout",
-        "continueShopping": "Continue Shopping"
+        "continueShopping": "Continue Shopping",
+        "viewCart": "View cart"
       },
       "addedToCartAlert": "Added {quantity} {variantLabel} to cart at {price} each.\nStock Status: {stockStatus}",
       "stockIn": "In Stock",
@@ -79,6 +80,16 @@
         "failedToAdd": "Failed to add to cart",
         "failedToRemove": "Failed to remove item",
         "failedToUpdate": "Failed to update quantity"
+      },
+      "pageTitle": "Shopping cart",
+      "promotions": {
+        "code": "Discount code",
+        "apply": "Apply",
+        "remove": "Remove {code}",
+        "removeButton": "Remove",
+        "inapplicable": "This code does not apply to the current cart.",
+        "failed": "Could not update the discount code. Please try again.",
+        "discount": "Discount"
       }
     },
     "registration": {
