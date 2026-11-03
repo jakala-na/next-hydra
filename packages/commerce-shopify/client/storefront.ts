@@ -61,10 +61,13 @@ export class ShopifyStorefrontClient extends Context.Service<
     environment,
     requestHeaders,
     fetchApi = globalThis.fetch,
+    requireBuyerIp = true,
   }: {
     readonly environment: ReturnType<typeof keys>;
     readonly requestHeaders: Effect.Effect<Headers>;
     readonly fetchApi?: typeof globalThis.fetch;
+    /** Public, shared catalog reads have no originating buyer request. */
+    readonly requireBuyerIp?: boolean;
   }) =>
     Layer.sync(ShopifyStorefrontClient, () =>
       ShopifyStorefrontClient.of({
@@ -76,10 +79,13 @@ export class ShopifyStorefrontClient extends Context.Service<
               .get(environment.SHOPIFY_BUYER_IP_HEADER)
               ?.split(",")[0]
               ?.trim();
-            const buyerIp =
-              forwardedIp ??
-              (process.env.NODE_ENV === "production" ? undefined : "127.0.0.1");
-            if (!buyerIp || isIP(buyerIp) === 0) {
+            const buyerIp = requireBuyerIp
+              ? (forwardedIp ??
+                (process.env.NODE_ENV === "production"
+                  ? undefined
+                  : "127.0.0.1"))
+              : undefined;
+            if (requireBuyerIp && (!buyerIp || isIP(buyerIp) === 0)) {
               return yield* new ShopifyRequestFailure({ reason: "rejected" });
             }
             // Shopify does not need the site's auth or private cart cookies.
@@ -97,23 +103,33 @@ export class ShopifyStorefrontClient extends Context.Service<
             if ((shopifyCookies?.length ?? 0) > 0) {
               shopifyHeaders.set("cookie", shopifyCookies?.join("; ") ?? "");
             }
-            const context = createShopifyRequestContext({
-              buyerIp,
+            const context = {
               i18n: storefrontContext(store),
               request: { headers: shopifyHeaders },
-            });
-            const client = createStorefrontClient({
-              config: {
-                apiVersion: environment.SHOPIFY_STOREFRONT_API_VERSION,
-                fetch: async (input: RequestInfo | URL, init?: RequestInit) =>
-                  await fetchApi(input, { ...init, cache: "no-store" }),
-                privateStorefrontToken:
-                  environment.SHOPIFY_STOREFRONT_PRIVATE_TOKEN,
-                storeDomain: environment.SHOPIFY_STORE_DOMAIN,
-              },
-              requestContext: context,
-              type: "private",
-            });
+            };
+            const config = {
+              apiVersion: environment.SHOPIFY_STOREFRONT_API_VERSION,
+              fetch: async (input: RequestInfo | URL, init?: RequestInit) =>
+                await fetchApi(input, { ...init, cache: "no-store" }),
+              privateStorefrontToken:
+                environment.SHOPIFY_STOREFRONT_PRIVATE_TOKEN,
+              storeDomain: environment.SHOPIFY_STORE_DOMAIN,
+            };
+            const client =
+              buyerIp === undefined
+                ? createStorefrontClient({
+                    config,
+                    requestContext: createShopifyRequestContext(context),
+                    type: "private_no_buyer_context",
+                  })
+                : createStorefrontClient({
+                    config,
+                    requestContext: createShopifyRequestContext({
+                      ...context,
+                      buyerIp,
+                    }),
+                    type: "private",
+                  });
             const response = yield* Effect.tryPromise({
               catch: (error) => {
                 if (

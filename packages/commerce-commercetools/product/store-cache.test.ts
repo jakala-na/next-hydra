@@ -13,7 +13,10 @@ import { CommercetoolsGraphQLClient } from "../client/graphql-client";
 import { CommercetoolsConfig } from "../config/config";
 import type { ResolveCommercetoolsProductContextInput } from "./client";
 import { CommercetoolsProductDiscoveryClient } from "./client";
-import { commercetoolsProductDiscoveryClientLayer } from "./client-live";
+import {
+  commercetoolsProductDiscoveryClientLayer,
+  commercetoolsProductDiscoveryClientLayerWith,
+} from "./client-live";
 
 const response = vi.fn<() => { readonly data: unknown }>();
 const fixtureExchange: Exchange = () => (operations) =>
@@ -97,6 +100,27 @@ describe("Commercetools Store configuration cache", () => {
         expect(second.customerGroupId).toBe("group-2");
         expect(anonymous.customerGroupId).toBeUndefined();
         expect(response).toHaveBeenCalledTimes(3);
+      })
+  );
+
+  it.effect(
+    "reads current Store configuration for public catalog refills",
+    () =>
+      Effect.gen(function* () {
+        response
+          .mockReturnValueOnce(storeResponse("before"))
+          .mockReturnValueOnce(storeResponse("after"));
+        const layer = commercetoolsProductDiscoveryClientLayerWith({
+          cacheStoreConfiguration: false,
+        }).pipe(
+          Layer.provide(
+            Layer.merge(graphqlClientLayer, CommercetoolsConfig.testLayer)
+          )
+        );
+        const input = { locale, storeKey: StoreKey.make("public-catalog") };
+        expect((yield* resolveContext(input, layer)).storeId).toBe("before");
+        expect((yield* resolveContext(input, layer)).storeId).toBe("after");
+        expect(response).toHaveBeenCalledTimes(2);
       })
   );
 

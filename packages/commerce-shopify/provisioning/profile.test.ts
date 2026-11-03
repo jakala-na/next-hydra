@@ -87,7 +87,7 @@ describe("Shopify setup credentials", () => {
       })
   );
   it.effect(
-    "rejects mixed credentials without leaking them or making a request",
+    "uses a supplied token when the app secret is also configured for signing",
     () =>
       Effect.gen(function* () {
         const fetchApi = vi.fn<typeof fetch>();
@@ -98,10 +98,7 @@ describe("Shopify setup credentials", () => {
             SHOPIFY_ADMIN_ACCESS_TOKEN: "supplied-token",
           })
         );
-        const error = yield* targets.settings.pipe(Effect.flip);
-        expect(error.message).toContain("SHOPIFY_ADMIN_CLIENT_SECRET");
-        expect(error.message).not.toContain("test-secret");
-        expect(error.message).not.toContain("supplied-token");
+        expect((yield* targets.settings).token).toBe("supplied-token");
         expect(fetchApi).not.toHaveBeenCalled();
       })
   );

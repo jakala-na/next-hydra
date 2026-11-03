@@ -341,84 +341,38 @@ const storeVariantFilter = (context: CommercetoolsProductContext) => ({
   exact: { field: "variants.stores", value: context.storeId },
 });
 
-export const commercetoolsProductDiscoveryClientLayer = Layer.effect(
-  CommercetoolsProductDiscoveryClient,
-  Effect.gen(function* () {
-    const client = yield* CommercetoolsGraphQLClient;
-    const config = yield* CommercetoolsConfig;
+export const commercetoolsProductDiscoveryClientLayerWith = ({
+  cacheStoreConfiguration,
+}: {
+  readonly cacheStoreConfiguration: boolean;
+}) =>
+  Layer.effect(
+    CommercetoolsProductDiscoveryClient,
+    Effect.gen(function* () {
+      const client = yield* CommercetoolsGraphQLClient;
+      const config = yield* CommercetoolsConfig;
 
-    return CommercetoolsProductDiscoveryClient.of({
-      ...categoryClientMethods(client),
-      findProductBySlug: Effect.fn(
-        "CommercetoolsProductDiscoveryClient.findProductBySlug"
-      )(function* (input) {
-        const response = yield* requestProductData(() =>
-          client.query(findProductBySlugQuery, {
-            query: {
-              filter: [
-                storeVariantFilter(input.context),
-                {
-                  exact: {
-                    caseInsensitive: false,
-                    field: "slug",
-                    language: input.locale,
-                    value: input.slug,
-                  },
-                },
-              ],
-            },
-            ...productQueryVariables(input),
-          })
-        );
-        const page = response.data?.productsSearch;
-        if (page === undefined || page === null) {
-          return yield* new CommercetoolsProductRequestFailure({
-            message: "Commercetools Product Search response was missing data",
-          });
-        }
-        const [hit] = page.results;
-        if (hit === undefined) {
-          return null;
-        }
-        return yield* toProjection(hit.product);
-      }),
-      listProductProjections: Effect.fn(
-        "CommercetoolsProductDiscoveryClient.listProductProjections"
-      )(function* (input) {
-        if (input.limit > PRODUCT_SEARCH_RESULT_LIMIT) {
-          return yield* new CommercetoolsProductRequestFailure({
-            message:
-              "Commercetools Product Search can retrieve at most 10000 results",
-          });
-        }
-        const searchQuery =
-          input.categoryId === undefined
-            ? storeVariantFilter(input.context)
-            : {
+      return CommercetoolsProductDiscoveryClient.of({
+        ...categoryClientMethods(client),
+        findProductBySlug: Effect.fn(
+          "CommercetoolsProductDiscoveryClient.findProductBySlug"
+        )(function* (input) {
+          const response = yield* requestProductData(() =>
+            client.query(findProductBySlugQuery, {
+              query: {
                 filter: [
                   storeVariantFilter(input.context),
-                  { exact: { field: "categories", value: input.categoryId } },
+                  {
+                    exact: {
+                      caseInsensitive: false,
+                      field: "slug",
+                      language: input.locale,
+                      value: input.slug,
+                    },
+                  },
                 ],
-              };
-        const products: CommercetoolsProductProjection[] = [];
-        let offset = 0;
-        let total = input.limit;
-
-        while (offset < Math.min(input.limit, total)) {
-          const pageOffset = offset;
-          const response = yield* requestProductData(() =>
-            client.query(listProductsQuery, {
+              },
               ...productQueryVariables(input),
-              limit: Math.min(
-                PRODUCT_SEARCH_PAGE_LIMIT,
-                input.limit - pageOffset
-              ),
-              offset: pageOffset,
-              query: searchQuery,
-              sort: [
-                { field: "name", language: input.locale, order: "asc" },
-                { field: "id", order: "asc" },
-              ],
             })
           );
           const page = response.data?.productsSearch;
@@ -427,82 +381,141 @@ export const commercetoolsProductDiscoveryClientLayer = Layer.effect(
               message: "Commercetools Product Search response was missing data",
             });
           }
-          const { results, total: pageTotal } = page;
-          if (results.length === 0 && offset < pageTotal) {
+          const [hit] = page.results;
+          if (hit === undefined) {
+            return null;
+          }
+          return yield* toProjection(hit.product);
+        }),
+        listProductProjections: Effect.fn(
+          "CommercetoolsProductDiscoveryClient.listProductProjections"
+        )(function* (input) {
+          if (input.limit > PRODUCT_SEARCH_RESULT_LIMIT) {
             return yield* new CommercetoolsProductRequestFailure({
               message:
-                "Commercetools Product Search pagination made no progress",
+                "Commercetools Product Search can retrieve at most 10000 results",
             });
           }
-          const pageProducts = yield* Effect.forEach(toProjection)(
-            results.map(({ product }) => product)
-          );
-          products.push(...pageProducts);
-          offset += results.length;
-          total = pageTotal;
-        }
-        return products;
-      }),
-      resolveProductContext: Effect.fn(
-        "CommercetoolsProductDiscoveryClient.resolveProductContext"
-      )((input: ResolveCommercetoolsProductContextInput) =>
-        Effect.gen(function* () {
-          const companyGroups =
-            input.businessUnitId === undefined
-              ? null
-              : yield* readBusinessUnitCustomerGroups(
-                  client,
-                  input.businessUnitId
-                );
-          const { distributionChannels, ...storeContext } = yield* Cache.get(
-            productStores,
-            new ProductStoreCacheKey({
+          const searchQuery =
+            input.categoryId === undefined
+              ? storeVariantFilter(input.context)
+              : {
+                  filter: [
+                    storeVariantFilter(input.context),
+                    { exact: { field: "categories", value: input.categoryId } },
+                  ],
+                };
+          const products: CommercetoolsProductProjection[] = [];
+          let offset = 0;
+          let total = input.limit;
+
+          while (offset < Math.min(input.limit, total)) {
+            const pageOffset = offset;
+            const response = yield* requestProductData(() =>
+              client.query(listProductsQuery, {
+                ...productQueryVariables(input),
+                limit: Math.min(
+                  PRODUCT_SEARCH_PAGE_LIMIT,
+                  input.limit - pageOffset
+                ),
+                offset: pageOffset,
+                query: searchQuery,
+                sort: [
+                  { field: "name", language: input.locale, order: "asc" },
+                  { field: "id", order: "asc" },
+                ],
+              })
+            );
+            const page = response.data?.productsSearch;
+            if (page === undefined || page === null) {
+              return yield* new CommercetoolsProductRequestFailure({
+                message:
+                  "Commercetools Product Search response was missing data",
+              });
+            }
+            const { results, total: pageTotal } = page;
+            if (results.length === 0 && offset < pageTotal) {
+              return yield* new CommercetoolsProductRequestFailure({
+                message:
+                  "Commercetools Product Search pagination made no progress",
+              });
+            }
+            const pageProducts = yield* Effect.forEach(toProjection)(
+              results.map(({ product }) => product)
+            );
+            products.push(...pageProducts);
+            offset += results.length;
+            total = pageTotal;
+          }
+          return products;
+        }),
+        resolveProductContext: Effect.fn(
+          "CommercetoolsProductDiscoveryClient.resolveProductContext"
+        )((input: ResolveCommercetoolsProductContextInput) =>
+          Effect.gen(function* () {
+            const companyGroups =
+              input.businessUnitId === undefined
+                ? null
+                : yield* readBusinessUnitCustomerGroups(
+                    client,
+                    input.businessUnitId
+                  );
+            const storeKey = new ProductStoreCacheKey({
               projectKey: config.projectKey,
               region: config.region,
               storeKey: input.storeKey,
-            })
-          ).pipe(Effect.provideService(CommercetoolsGraphQLClient, client));
-          const [distributionChannel] = distributionChannels;
-          if (
-            distributionChannels.length !== 1 ||
-            distributionChannel === undefined ||
-            distributionChannel.key === null
-          ) {
-            return yield* new CommercetoolsProductRequestFailure({
-              message: `Commercetools Store ${input.storeKey} must have exactly one distribution channel`,
             });
-          }
-          const context = {
-            ...storeContext,
-            distributionChannelId: distributionChannel.id,
-            distributionChannelKey: distributionChannel.key,
-          };
-          if (companyGroups !== null) {
-            return { ...context, customerGroupIds: companyGroups };
-          }
-          let customerGroupId: string | undefined;
-          const { customerId } = input;
-          if (customerId !== undefined) {
-            const customerResponse = yield* requestProductData(() =>
-              client.query(resolveCustomerGroupQuery, { customerId })
-            );
-            customerGroupId =
-              customerResponse.data?.customer?.customerGroup?.id;
-          }
-          return customerGroupId === undefined
-            ? context
-            : { ...context, customerGroupId };
-        }).pipe(
-          Effect.mapError((cause) =>
-            cause instanceof CommercetoolsProductRequestFailure
-              ? cause
-              : new CommercetoolsProductRequestFailure({
-                  cause,
-                  message: "Company purchasing context could not be resolved",
-                })
+            const { distributionChannels, ...storeContext } = yield* (
+              cacheStoreConfiguration
+                ? Cache.get(productStores, storeKey)
+                : readProductStore(storeKey)
+            ).pipe(Effect.provideService(CommercetoolsGraphQLClient, client));
+            const [distributionChannel] = distributionChannels;
+            if (
+              distributionChannels.length !== 1 ||
+              distributionChannel === undefined ||
+              distributionChannel.key === null
+            ) {
+              return yield* new CommercetoolsProductRequestFailure({
+                message: `Commercetools Store ${input.storeKey} must have exactly one distribution channel`,
+              });
+            }
+            const context = {
+              ...storeContext,
+              distributionChannelId: distributionChannel.id,
+              distributionChannelKey: distributionChannel.key,
+            };
+            if (companyGroups !== null) {
+              return { ...context, customerGroupIds: companyGroups };
+            }
+            let customerGroupId: string | undefined;
+            const { customerId } = input;
+            if (customerId !== undefined) {
+              const customerResponse = yield* requestProductData(() =>
+                client.query(resolveCustomerGroupQuery, { customerId })
+              );
+              customerGroupId =
+                customerResponse.data?.customer?.customerGroup?.id;
+            }
+            return customerGroupId === undefined
+              ? context
+              : { ...context, customerGroupId };
+          }).pipe(
+            Effect.mapError((cause) =>
+              cause instanceof CommercetoolsProductRequestFailure
+                ? cause
+                : new CommercetoolsProductRequestFailure({
+                    cause,
+                    message: "Company purchasing context could not be resolved",
+                  })
+            )
           )
-        )
-      ),
-    });
-  })
-);
+        ),
+      });
+    })
+  );
+
+export const commercetoolsProductDiscoveryClientLayer =
+  commercetoolsProductDiscoveryClientLayerWith({
+    cacheStoreConfiguration: true,
+  });

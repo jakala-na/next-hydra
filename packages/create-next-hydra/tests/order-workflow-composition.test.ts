@@ -146,10 +146,13 @@ for (const auth of ["clerk", "workos"]) {
                 .get("apps/web/app/api/commerce/order-events/route.ts")
                 ?.includes("withConnectOrderEvents") ?? false,
           }).toEqual({
-            adapter: connect,
+            adapter: provider === "commercetools",
             integration: connect && enabled,
             wrapped: connect && enabled,
           });
+          expect(
+            output.has("apps/web/app/api/commerce/catalog-events/route.ts")
+          ).toBeTruthy();
           if (enabled) {
             expect(output.get("apps/web/next.config.ts")).toContain(
               "withOrderWorkflow"

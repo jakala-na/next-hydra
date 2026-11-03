@@ -4,8 +4,6 @@ import { makeCommerceHttpHandler } from "@repo/commerce-provider/http/runtime";
 
 import { CommerceBaseApp, orderPrograms } from "@/lib/app-runtime";
 
-export const runtime = "nodejs";
-
 const commerceHttp = makeCommerceHttpHandler({
   authenticationLayer: accessTokenVerifierLayer(),
   orderPrograms,

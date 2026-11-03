@@ -10,16 +10,20 @@ import {
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import {
-  ProductCollection as ProductCollectionView,
+  ProductCollectionLayout,
   ProductGrid,
 } from "@repo/design-system/components/commerce/blocks/product-collection";
+import { ProductCardPrice } from "@repo/design-system/components/commerce/product-card";
 import type { Locale } from "@repo/i18n/types";
 import { Effect, Schema } from "effect";
-import { connection } from "next/server";
+import { Suspense, cache } from "react";
 import type { ReactNode } from "react";
 
 import { CommerceContextObservation } from "../commerce-context/commerce-context-observation";
+import { CommerceLocale, resolveStore } from "../store";
+import { getPublicProductCards } from "./catalog-reads";
 import { toProductCardPresentation } from "./presentation";
+import type { ProductCardPresentation } from "./presentation";
 
 interface ProductCollectionProps {
   readonly categoryId?: CategoryId;
@@ -35,54 +39,86 @@ type ProductCollectionGridProps = Omit<
   "description" | "title"
 >;
 
-const getProductCards = async ({
+// All card price leaves in a collection share one request-time buyer/catalog read.
+const getBuyerCards = cache(async (locale: Locale, encodedInput: string) => {
+  const input = Schema.decodeSync(Schema.fromJsonString(ListProductCardsInput))(
+    encodedInput
+  );
+  return await CatalogRuntime.run(
+    locale,
+    Effect.gen(function* () {
+      const context = yield* CommerceContext;
+      if (context.principal._tag === "AnonymousCommercePrincipal") {
+        return null;
+      }
+      const discovery = yield* ProductDiscovery;
+      return (yield* discovery.listCards(input)).map(toProductCardPresentation);
+    })
+  );
+});
+
+async function BuyerCardPrice({
+  locale,
+  input,
+  product,
+}: {
+  readonly locale: Locale;
+  readonly input: string;
+  readonly product: ProductCardPresentation;
+}) {
+  const cards = await getBuyerCards(locale, input);
+  const card =
+    cards === null ? product : cards.find(({ id }) => id === product.id);
+  return card === undefined ? null : <ProductCardPrice {...card} />;
+}
+
+const publicCards = async ({
   categoryId,
   excludeProductId,
   limit = 3,
   locale,
 }: ProductCollectionGridProps) => {
-  await connection();
-
-  let encodedInput: typeof ListProductCardsInput.Encoded = { limit };
+  let input: typeof ListProductCardsInput.Encoded = { limit };
   if (categoryId !== undefined) {
-    encodedInput = { ...encodedInput, categoryId };
+    input = { ...input, categoryId };
   }
   if (excludeProductId !== undefined) {
-    encodedInput = { ...encodedInput, excludeProductId };
+    input = { ...input, excludeProductId };
   }
-  const input = Schema.decodeSync(ListProductCardsInput)(encodedInput);
-  const { products, store } = await CatalogRuntime.run(
-    locale,
-    Effect.gen(function* () {
-      const context = yield* CommerceContext;
-      const discovery = yield* ProductDiscovery;
-      const discoveredProducts = yield* discovery.listCards(input);
-
-      return { products: discoveredProducts, store: context.store };
-    })
-  );
-
-  return { products: products.map(toProductCardPresentation), store };
+  const products = await getPublicProductCards(locale, input);
+  return products.map(toProductCardPresentation).map((product) => ({
+    ...product,
+    priceContent: (
+      <Suspense
+        fallback={<div className="h-7 w-24 animate-pulse rounded bg-muted" />}
+      >
+        <BuyerCardPrice
+          locale={locale}
+          input={JSON.stringify(input)}
+          product={product}
+        />
+      </Suspense>
+    ),
+  }));
 };
 
 export const ProductCollectionGrid = async (
   props: ProductCollectionGridProps
 ) => {
-  const { products, store } = await getProductCards(props);
-
-  return (
+  const products = await publicCards(props);
+  return products.length === 0 ? null : (
     <>
-      <CommerceContextObservation store={store} />
-      {products.length === 0 ? null : (
-        <ArchitectureBoundary
-          name="Product collection"
-          description="Loads products for the current store and customer on each request."
-          caching="Uncached · per request"
-          composition="commerce"
-        >
-          <ProductGrid products={products} />
-        </ArchitectureBoundary>
-      )}
+      <CommerceContextObservation
+        store={resolveStore({ locale: CommerceLocale.make(props.locale) })}
+      />
+      <ArchitectureBoundary
+        name="Product collection"
+        description="Shares public catalog cards and streams buyer prices separately."
+        caching="Public catalog · remote cache; buyer prices · per request"
+        composition="commerce"
+      >
+        <ProductGrid products={products} />
+      </ArchitectureBoundary>
     </>
   );
 };
@@ -90,27 +126,24 @@ export const ProductCollectionGrid = async (
 export const ProductCollection = async ({
   description,
   title,
-  ...gridProps
+  ...props
 }: ProductCollectionProps) => {
-  const { products, store } = await getProductCards(gridProps);
-
-  return (
+  const products = await publicCards(props);
+  return products.length === 0 ? null : (
     <>
-      <CommerceContextObservation store={store} />
-      {products.length === 0 ? null : (
-        <ArchitectureBoundary
-          name="Product collection"
-          description="Loads products for the current store and customer on each request."
-          caching="Uncached · per request"
-          composition="commerce"
-        >
-          <ProductCollectionView
-            title={title}
-            description={description}
-            products={products}
-          />
-        </ArchitectureBoundary>
-      )}
+      <CommerceContextObservation
+        store={resolveStore({ locale: CommerceLocale.make(props.locale) })}
+      />
+      <ArchitectureBoundary
+        name="Product collection"
+        description="Shares public catalog cards and streams buyer prices separately."
+        caching="Public catalog · remote cache; buyer prices · per request"
+        composition="commerce"
+      >
+        <ProductCollectionLayout title={title} description={description}>
+          <ProductGrid products={products} />
+        </ProductCollectionLayout>
+      </ArchitectureBoundary>
     </>
   );
 };

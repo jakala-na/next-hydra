@@ -184,6 +184,9 @@ const isDomainEntry = (path: string): boolean => {
       "store",
       "product",
       "product/attributes",
+      "product/category",
+      "product/cache-tags",
+      "product/public-catalog-runtime",
       "product/field-path",
       "product/product-field-path",
       "search-indexing",
@@ -194,6 +197,7 @@ const isDomainEntry = (path: string): boolean => {
       "catalog",
       "catalog/model",
       "catalog/selling",
+      "catalog/tax",
       "catalog/company",
       "catalog/product-model",
       "catalog/product-model.json",
@@ -261,6 +265,7 @@ export const checkProviderCoreImports = (
           [
             "@repo/commerce-core/provisioning/input-models",
             "@repo/commerce-core/provisioning/pipeline",
+            "@repo/commerce-core/provisioning/tax",
           ].includes(specifier)
         ) &&
         !(
@@ -270,6 +275,10 @@ export const checkProviderCoreImports = (
         !(
           sourcePath === "orders/workflow-runtime.ts" &&
           ["@repo/commerce-core/orders/emails"].includes(specifier)
+        ) &&
+        !(
+          sourcePath === "product/events.ts" &&
+          specifier === "@repo/commerce-core/product/invalidation"
         ) &&
         !(
           sourcePath === "fulfillment/http.ts" &&

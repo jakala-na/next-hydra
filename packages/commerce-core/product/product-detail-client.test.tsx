@@ -2,7 +2,8 @@ import type { ChangeCartDiscountCodeAction } from "@repo/commerce-core/cart/chan
 import { NextIntlClientProvider } from "@repo/i18n";
 import messages from "@repo/i18n/messages/en-US.json";
 import { Schema } from "effect";
-import { act, Activity } from "react";
+import { act, Activity, Suspense, use } from "react";
+import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   afterAll,
@@ -25,7 +26,12 @@ import type {
   ProductDetailPresentation,
   ProductDetailVariantPresentation,
 } from "./presentation";
-import { CommerceProductDetail } from "./product-detail-client";
+import {
+  CommerceProductDetail,
+  CommerceProductMedia,
+  CommerceProductPurchase,
+  CommerceProductSelection,
+} from "./product-detail-client";
 
 const roots: ReturnType<typeof createRoot>[] = [];
 const cartState = Schema.decodeSync(CartPublicState)({
@@ -169,7 +175,8 @@ function mount(addToCart: AddToCartAction) {
   };
   return (
     next: ProductDetailPresentation,
-    mode: "visible" | "hidden" = "visible"
+    mode: "visible" | "hidden" = "visible",
+    content?: ReactNode
   ) => {
     act(() => {
       root.render(
@@ -183,7 +190,7 @@ function mount(addToCart: AddToCartAction) {
         >
           <CartProvider actions={actions} cartPromise={cartPromise}>
             <Activity mode={mode}>
-              <CommerceProductDetail {...next} />
+              {content ?? <CommerceProductDetail {...next} />}
             </Activity>
             <CartState />
           </CartProvider>
@@ -209,6 +216,62 @@ describe("Product detail cart actions", () => {
 
   afterAll(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("renders selected media while buyer pricing is pending and uses private prices when ready", async () => {
+    window.history.replaceState(null, "", "/products/jacket?variant=2");
+    const publicProduct = {
+      ...product("streamed-product"),
+      initialSelection: { optionValues: {}, variantId: "2" },
+      variants: [
+        variant("1", "Small", 10),
+        { ...variant("2", "Large", 20), imageUrl: "/large.png" },
+      ],
+    };
+    let resolveBuyer: (product: ProductDetailPresentation) => void;
+    // oxlint-disable-next-line promise/avoid-new -- Control the server result consumed by React.use to verify streaming.
+    const pending = new Promise<ProductDetailPresentation>((resolve) => {
+      resolveBuyer = resolve;
+    });
+    function BuyerControls() {
+      return <CommerceProductPurchase {...use(pending)} />;
+    }
+    const addToCart = vi
+      .fn<AddToCartAction>()
+      .mockResolvedValue({ _tag: "Success", success: cartState });
+    await act(async () => {
+      mount(addToCart)(
+        publicProduct,
+        "visible",
+        <CommerceProductSelection product={publicProduct}>
+          <CommerceProductMedia product={publicProduct} />
+          <Suspense fallback={<p>Loading buyer pricing</p>}>
+            <BuyerControls />
+          </Suspense>
+        </CommerceProductSelection>
+      );
+      await Promise.resolve();
+    });
+    expect(document.querySelector("img")?.getAttribute("src")).toContain(
+      "large.png"
+    );
+    expect(document.body.textContent).toContain("Loading buyer pricing");
+    await act(async () => {
+      resolveBuyer({
+        ...publicProduct,
+        variants: [variant("1", "Small", 7), variant("2", "Large", 14)],
+      });
+      await pending;
+    });
+    expect(document.body.textContent).toContain("$14");
+    expect(document.querySelector("img")?.getAttribute("src")).toContain(
+      "large.png"
+    );
+    await act(async () => {
+      button("Add to Cart").click();
+      await Promise.resolve();
+    });
+    expect(addToCart).toHaveBeenCalledWith({ quantity: 1, variantId: "2" });
   });
 
   it("uses the server-selected variant for its first render and add-to-cart payload", async () => {

@@ -3,19 +3,16 @@ import { Skeleton } from "@repo/design-system/components/ui/skeleton";
 import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n";
 import { Link } from "@repo/i18n/navigation";
-import { Effect, Option, Schema } from "effect";
 import type { Metadata, Route } from "next";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { cache } from "react";
 import type { ReactNode } from "react";
 
 import { CommerceContextObservation } from "../commerce-context/commerce-context-observation";
-import { CommerceContext } from "../services/commerce-context";
-import { CatalogRuntime } from "./catalog-runtime";
+import { CommerceLocale, resolveStore } from "../store";
+import { getPublicCategory, getPublicCategories } from "./catalog-reads";
 import type { ProductCategoryDetail } from "./category";
-import { CategorySlug } from "./identity";
-import { ProductDiscovery } from "./product-discovery";
+import type { CategorySlug } from "./identity";
 
 export const categoriesPath = "/categories";
 export const categoryPath = (slug: CategorySlug): Route =>
@@ -38,19 +35,11 @@ export function CategoryPageSkeleton() {
 
 /** React cache deduplicates metadata and page reads within one request only. */
 export const loadCategory = cache(async (locale: Locale, slug: string) => {
-  await connection();
-  const categorySlug = Schema.decodeSync(CategorySlug)(slug);
-  const category = await CatalogRuntime.run(
-    locale,
-    Effect.gen(function* () {
-      const discovery = yield* ProductDiscovery;
-      return yield* discovery.findCategoryBySlug(categorySlug);
-    })
-  );
-  if (Option.isNone(category)) {
+  const category = await getPublicCategory(locale, slug);
+  if (category === null) {
     notFound();
   }
-  return category.value;
+  return category;
 });
 
 export async function generateCategoryMetadata({
@@ -103,16 +92,9 @@ export async function CategoryIndexPage({
 }: {
   readonly locale: Locale;
 }) {
-  await connection();
-  const [{ categories, store }, t] = await Promise.all([
-    CatalogRuntime.run(
-      locale,
-      Effect.gen(function* () {
-        const { store } = yield* CommerceContext;
-        const discovery = yield* ProductDiscovery;
-        return { categories: yield* discovery.listCategories(), store };
-      })
-    ),
+  const store = resolveStore({ locale: CommerceLocale.make(locale) });
+  const [categories, t] = await Promise.all([
+    getPublicCategories(locale),
     getTranslations({ locale, namespace: "web.categories" }),
   ]);
   return (

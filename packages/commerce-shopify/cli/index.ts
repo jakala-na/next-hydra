@@ -16,6 +16,7 @@ import { createCustomerAccountsCommand } from "./customer-accounts";
 import { createDataCommand } from "./data";
 import { ShopifyMarkets } from "./markets";
 import { shopifyMarketsReport } from "./output";
+import { createWebhooksCommand } from "./webhooks";
 
 export {
   commerceSearchIndexingSource,
@@ -115,6 +116,7 @@ export const createCommerceCommand = <E, R>(
     Command.withSubcommands([
       createDataCommand(configProvider),
       createCustomerAccountsCommand(configProvider),
+      createWebhooksCommand(configProvider),
       Command.make("project", {}, () => Effect.void).pipe(
         Command.withDescription("Configure an existing Shopify store"),
         Command.withSubcommands([provision])

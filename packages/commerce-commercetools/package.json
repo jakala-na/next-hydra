@@ -51,7 +51,9 @@
     "./orders/connect-events": "./orders/connect-events.ts",
     "./orders/email-runtime": "./orders/email-runtime.ts",
     "./fulfillment/http": "./fulfillment/http.ts",
-    "./fulfillment": "./fulfillment/index.ts"
+    "./fulfillment": "./fulfillment/index.ts",
+    "./product/public-catalog": "./product/public-catalog.ts",
+    "./product/events": "./product/events.ts"
   },
   "dependencies": {
     "@commercetools/platform-sdk": "^8.16.0",

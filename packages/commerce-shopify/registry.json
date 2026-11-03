@@ -66,6 +66,13 @@
               ],
               "autoSelectSingle": true
             }
+          ],
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-core/product/public-catalog",
+              "sourcePath": "packages/commerce-shopify/product/public-catalog.ts"
+            }
           ]
         },
         "composition": {
@@ -83,6 +90,13 @@
               "module": "@repo/commerce-provider/product/search-params",
               "export": "withShopifyProductSearchParams",
               "order": 10
+            }
+          ],
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/catalog-events.template.ts",
+              "target": "apps/web/app/api/commerce/catalog-events/route.ts",
+              "slots": {}
             }
           ]
         },
@@ -121,6 +135,16 @@
               "title": "Complete hosted checkout setup",
               "order": 40,
               "detail": "This assembly uses Shopify-hosted checkout. Configure shipping and test payments in Shopify Admin, then place a test order. Custom checkout is not installed."
+            },
+            {
+              "id": "shopify.catalog-webhooks",
+              "title": "Provision catalog cache invalidation",
+              "order": 35,
+              "detail": "Use the Admin app client secret to provision signed catalog webhooks and publish SHOPIFY_CATALOG_WEBHOOK_SECRET to the web application. Configure a reachable HTTPS origin and the documented read_products and read_inventory scopes. Shared catalog reads require the hosting remote cache handler. See packages/commerce-shopify/README.md.",
+              "commands": [
+                "pnpm --filter cli cli commerce webhooks provision --origin https://<storefront> --dry-run",
+                "pnpm --filter cli cli commerce webhooks provision --origin https://<storefront> --output shopify-catalog-webhooks.env"
+              ]
             }
           ]
         }
@@ -379,6 +403,16 @@
         {
           "path": "cli/search-indexing.ts",
           "target": "~/packages/commerce-shopify/cli/search-indexing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/webhooks.test.ts",
+          "target": "~/packages/commerce-shopify/cli/webhooks.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/webhooks.ts",
+          "target": "~/packages/commerce-shopify/cli/webhooks.ts",
           "type": "registry:file"
         },
         {
@@ -697,6 +731,21 @@
           "type": "registry:file"
         },
         {
+          "path": "product/event.test.ts",
+          "target": "~/packages/commerce-shopify/product/event.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/event.ts",
+          "target": "~/packages/commerce-shopify/product/event.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/events.ts",
+          "target": "~/packages/commerce-shopify/product/events.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "product/graphql.ts",
           "target": "~/packages/commerce-shopify/product/graphql.ts",
           "type": "registry:file"
@@ -729,6 +778,11 @@
         {
           "path": "product/product.test.ts",
           "target": "~/packages/commerce-shopify/product/product.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/public-catalog.ts",
+          "target": "~/packages/commerce-shopify/product/public-catalog.ts",
           "type": "registry:file"
         },
         {

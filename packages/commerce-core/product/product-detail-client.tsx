@@ -1,13 +1,29 @@
 "use client";
 
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
-import { ProductDetail as ProductDetailView } from "@repo/design-system/components/commerce/blocks/product-detail";
+import {
+  ProductDetail as ProductDetailView,
+  ProductDetailHeading,
+  ProductDetailLayout,
+  ProductDetailMedia,
+  ProductDetailPurchase,
+} from "@repo/design-system/components/commerce/blocks/product-detail";
 import ProductVariant from "@repo/design-system/components/commerce/blocks/product-variants";
 import type { VariantSelectionPayload } from "@repo/design-system/components/commerce/blocks/product-variants";
+import ImageViewer from "@repo/design-system/components/commerce/image-viewer-basic";
 import { ProductOptionSelector } from "@repo/design-system/components/commerce/product-option-selector";
 import { QuoteRequestDialog } from "@repo/design-system/components/quote-request-dialog";
 import { useTranslations } from "@repo/i18n";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { ReactNode } from "react";
 
 import { useCart } from "../cart/cart-context";
 import {
@@ -24,29 +40,13 @@ import type {
 
 const noOptions: readonly ProductOptionPresentation[] = [];
 
-function CommerceProductDetailContent({
-  availableForSale,
-  categoryName,
-  defaultImage,
+function useProductSelectionState({
   defaultVariantId,
   initialSelection,
   initialQuery,
   options = noOptions,
-  description,
-  title,
-  variantLabel,
   variants,
 }: ProductDetailPresentation) {
-  const t = useTranslations("web.product");
-  const { addItem } = useCart();
-  const defaultVariant =
-    variants.find((variant) => variant.value === defaultVariantId) ??
-    variants[0];
-
-  if (defaultVariant === undefined) {
-    throw new Error(t("productHasNoVariants"));
-  }
-
   const selectionModel = useMemo(
     () => ({
       defaultVariantId,
@@ -63,19 +63,8 @@ function CommerceProductDetailContent({
   );
   const restored = useRef(false);
   const [quantity, setQuantity] = useState<number>(1);
-  const [quoteDialogOpen, setQuoteDialogOpen] = useState(false);
 
-  const select = useCallback(
-    (next: ProductSelection) => {
-      setSelection(next);
-      const variant = variants.find(({ id }) => id === next.variantId);
-      const maximum = variant?.availableQuantity;
-      if (variant?.isInStock && maximum !== undefined) {
-        setQuantity((current) => Math.min(current, Math.max(1, maximum)));
-      }
-    },
-    [variants]
-  );
+  const select = setSelection;
 
   useEffect(() => {
     const restoreSelection = (first = false) => {
@@ -152,6 +141,118 @@ function CommerceProductDetailContent({
     [selection.optionValues, selectionModel, updateSelection]
   );
 
+  return {
+    handleOptionChange,
+    handleVariantChange,
+    quantity,
+    selection,
+    selectionModel,
+    setQuantity,
+  };
+}
+
+const ProductSelectionContext = createContext<ReturnType<
+  typeof useProductSelectionState
+> | null>(null);
+
+function useProductSelectionContext() {
+  const context = useContext(ProductSelectionContext);
+  if (context === null) {
+    throw new Error("Product selection requires CommerceProductSelection");
+  }
+  return context;
+}
+
+function ProductSelectionProvider({
+  product,
+  children,
+}: {
+  readonly product: ProductDetailPresentation;
+  readonly children: ReactNode;
+}) {
+  const state = useProductSelectionState(product);
+  return (
+    <ProductSelectionContext value={state}>{children}</ProductSelectionContext>
+  );
+}
+
+export function CommerceProductSelection({
+  product,
+  children,
+}: {
+  readonly product: ProductDetailPresentation;
+  readonly children: ReactNode;
+}) {
+  return (
+    <ProductSelectionProvider
+      key={`${product.productId}/${JSON.stringify(product.initialQuery ?? product.initialSelection ?? {})}`}
+      product={product}
+    >
+      {children}
+    </ProductSelectionProvider>
+  );
+}
+
+export function CommerceProductMedia({
+  product,
+}: {
+  readonly product: ProductDetailPresentation;
+}) {
+  const { selection } = useProductSelectionContext();
+  const variant = product.variants.find(({ id }) => id === selection.variantId);
+  return (
+    <ImageViewer
+      imageTitle={product.title}
+      imageUrl={variant?.imageUrl ?? product.defaultImage ?? ""}
+      classNameThumbnailViewer="rounded-lg object-contain h-[300px] mx-auto"
+    />
+  );
+}
+
+export function CommerceProductPurchase({
+  availableForSale,
+  defaultImage,
+  defaultVariantId,
+  description,
+  title,
+  variantLabel,
+  variants,
+  options = noOptions,
+}: ProductDetailPresentation) {
+  const t = useTranslations("web.product");
+  const { addItem } = useCart();
+  const {
+    selection,
+    quantity,
+    setQuantity,
+    handleVariantChange,
+    handleOptionChange,
+  } = useProductSelectionContext();
+  const [quoteDialogOpen, setQuoteDialogOpen] = useState(false);
+  const selectionModel = {
+    variants: variants.map((variant) => ({
+      ...variant,
+      optionValues: variant.optionValues ?? {},
+    })),
+  };
+  const selectedVariant = variants.find(
+    (variant) => variant.id === selection.variantId
+  );
+  useEffect(() => {
+    const maximum = selectedVariant?.availableQuantity;
+    if (
+      selectedVariant?.isInStock &&
+      maximum !== undefined &&
+      maximum !== null
+    ) {
+      setQuantity((current) => Math.min(current, Math.max(1, maximum)));
+    }
+  }, [
+    selectedVariant?.availableQuantity,
+    selectedVariant?.isInStock,
+    setQuantity,
+  ]);
+
   const handleAddToCart = useCallback(
     async (payload: VariantSelectionPayload) => {
       await addItem({
@@ -165,10 +266,6 @@ function CommerceProductDetailContent({
   const handleQuoteRequest = useCallback(() => {
     setQuoteDialogOpen(true);
   }, []);
-
-  const selectedVariant = variants.find(
-    (variant) => variant.id === selection.variantId
-  );
 
   const controls = options.map((option) => ({
     ...option,
@@ -186,8 +283,8 @@ function CommerceProductDetailContent({
       );
       return {
         ...value,
-        exists: matches.length > 0,
         available: matches.some(({ isInStock }) => isInStock),
+        exists: matches.length > 0,
       };
     }),
   }));
@@ -198,56 +295,66 @@ function CommerceProductDetailContent({
       description="Handles variant selection, quantity, cart actions, and quote requests in the browser."
       composition="client"
     >
-      <ProductDetailView
-        categoryName={categoryName}
+      <QuoteRequestDialog
+        open={quoteDialogOpen}
+        onOpenChange={setQuoteDialogOpen}
+        product={title}
+        variant={selectedVariant?.label ?? ""}
+        price={selectedVariant?.price}
+        currencyCode={selectedVariant?.currencyCode}
+      />
+      <ProductVariant
+        media={null}
+        heading={null}
         title={title}
-        dialogs={
-          <QuoteRequestDialog
-            open={quoteDialogOpen}
-            onOpenChange={setQuoteDialogOpen}
-            product={title}
-            variant={selectedVariant?.label ?? ""}
-            price={selectedVariant?.price}
-            currencyCode={selectedVariant?.currencyCode}
-          />
+        description={description}
+        badge={availableForSale ? "" : t("outOfStock")}
+        defaultImage={defaultImage}
+        initialVariant={defaultVariantId}
+        variants={variants}
+        variantLabel={variantLabel}
+        selectedVariant={selectedVariant?.value}
+        selectionUnavailable={selectedVariant === undefined}
+        optionSelector={
+          options.length === 0 ? undefined : (
+            <ProductOptionSelector
+              options={controls}
+              onValueChange={handleOptionChange}
+            />
+          )
         }
-      >
-        <ProductVariant
-          title={title}
-          description={description}
-          badge={availableForSale ? "" : t("outOfStock")}
-          defaultImage={defaultImage}
-          initialVariant={defaultVariantId}
-          variants={variants}
-          variantLabel={variantLabel}
-          selectedVariant={selectedVariant?.value}
-          selectionUnavailable={selectedVariant === undefined}
-          optionSelector={
-            options.length === 0 ? undefined : (
-              <ProductOptionSelector
-                options={controls}
-                onValueChange={handleOptionChange}
-              />
-            )
-          }
-          onVariantChange={handleVariantChange}
-          quantity={quantity}
-          onQuantityChange={setQuantity}
-          onAddToCart={(payload) => {
-            void handleAddToCart(payload);
-          }}
-          onQuoteRequest={handleQuoteRequest}
-        />
-      </ProductDetailView>
+        onVariantChange={handleVariantChange}
+        quantity={quantity}
+        onQuantityChange={setQuantity}
+        onAddToCart={(payload) => {
+          void handleAddToCart(payload);
+        }}
+        onQuoteRequest={handleQuoteRequest}
+      />
     </ArchitectureBoundary>
   );
 }
 
 export function CommerceProductDetail(props: ProductDetailPresentation) {
   return (
-    <CommerceProductDetailContent
-      key={`${props.productId}/${JSON.stringify(props.initialQuery ?? props.initialSelection ?? {})}`}
-      {...props}
-    />
+    <ProductDetailView categoryName={props.categoryName} title={props.title}>
+      <ProductDetailLayout
+        heading={
+          <ProductDetailHeading
+            title={props.title}
+            description={props.description}
+          />
+        }
+      >
+        <CommerceProductSelection product={props}>
+          <ProductDetailMedia>
+            <CommerceProductMedia product={props} />
+          </ProductDetailMedia>
+          <ProductDetailPurchase>
+            <CommerceProductPurchase {...props} />
+          </ProductDetailPurchase>
+        </CommerceProductSelection>
+      </ProductDetailLayout>
+    </ProductDetailView>
   );
 }

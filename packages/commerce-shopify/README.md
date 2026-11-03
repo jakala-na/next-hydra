@@ -31,6 +31,32 @@ The provider uses `@shopify/hydrogen` 2026.10.2 for its typed Storefront client 
 
 Each operation creates its SDK client from the current Store and request headers. Production requests require a trusted buyer IP in `SHOPIFY_BUYER_IP_HEADER`, which defaults to Vercel's `x-vercel-forwarded-for`. Other deployments must configure a header their trusted proxy overwrites. Local development without that header uses loopback. Only Shopify cookies are forwarded; application auth and private cart cookies remain local.
 
+Public cached catalog reads instead use Hydrogen's `private_no_buyer_context` mode, with the same private Headless token and explicit Store localization. They forward no buyer IP, cookies or customer identity. Authenticated purchasing retains the request-aware client above.
+
+## Provision catalog cache webhooks
+
+The commerce recipe installs `POST /api/commerce/catalog-events` for B2C and B2B. It authenticates Shopify's HMAC against the exact request bytes and checks `x-shopify-shop-domain` before expiring Core's public catalog tags. Use the Admin app's client secret, not an Admin access token or a generated unrelated signing key.
+
+Grant the provisioning app `read_products` and `read_inventory` (or their corresponding write scopes). Configure `SHOPIFY_STORE_DOMAIN`, Admin credentials and `SHOPIFY_ADMIN_CLIENT_SECRET` in the CLI environment. Even supplied-Admin-token mode needs that app's matching client secret for webhook verification.
+
+```sh
+pnpm --filter cli cli --env-file .env.bootstrap.local commerce webhooks provision \
+  --origin https://store.example.com --dry-run
+
+pnpm --filter cli cli --env-file .env.bootstrap.local commerce webhooks provision \
+  --origin https://store.example.com --output shopify-catalog-webhooks.env
+```
+
+The apply command publishes `SHOPIFY_CATALOG_WEBHOOK_SECRET` and `SHOPIFY_STORE_DOMAIN` through the existing runtime-environment publisher. Load the private output into the web application's runtime environment, or use `--store vercel --environment preview` / `--environment production` to publish to configured projects. `--overwrite` updates provider-owned settings in an existing destination; `--yes` skips confirmation. Dry run reads subscriptions and writes neither subscriptions nor credentials.
+
+Provisioning reuses exact topic/destination matches and creates missing subscriptions. It leaves subscriptions at other URLs alone. Re-run for each deployment origin or after changing a development tunnel; remove obsolete tunnel subscriptions explicitly in Shopify Admin. A reachable HTTPS origin is required, including for local tunnels. Deployment protection must allow Shopify deliveries to this signed endpoint.
+
+Topics cover product and collection create/update/delete, inventory-level connect/update/disconnect, and variant stock transitions. Inventory events invalidate broadly because their payloads do not identify all affected products. Ensure the app subscribes with the same credential whose secret is published. This endpoint is independent of order-workflow webhooks.
+
+Shopify's topic set does not cover every translation, Market configuration or publication change for every channel. Changes that do not emit one of the subscribed topics need an explicit catalog refresh through the existing protected revalidation endpoint (`commerce:products`, `commerce:categories`, `commerce:product-lists`, `commerce:product-lookups`), or a new deployment. In particular, an app's publication events do not prove a different Headless channel changed. Keep this operational step for such changes instead of assuming every Admin edit emits `products/update`. The long cache lifetime has a timed fallback; see [Core cache policy](../commerce-core/README.md#catalog-caching).
+
+Verify one signed delivery in Shopify after setup and confirm a product edit appears on a subsequent storefront request. Duplicate events safely expire the same tags. No Algolia ingestion or long-lived search-cache invalidation is claimed by this command.
+
 This integration uses the SDK clients and, in the authenticated recipe, its customer-session manager. It retains the existing shopping UI, forms and private cart storage. Core owns the existing shopping UI and actions; the provider continues to own its private cart cookie and hosted checkout route.
 
 Composition copies code and dependency declarations. It does not create a Shopify store, change permissions, configure Markets or write credentials.
@@ -47,7 +73,7 @@ An Admin HTTP 401 invalidates only the token used by that failed operation. The 
 
 The full `commerce data setup` command and Migrate SDK catalog imports also provision required catalog translation languages automatically. Grant `read_locales` and `write_locales`; preflight enables and publishes missing languages while preserving the primary language and unrelated locales. Plans do not contact Shopify or change languages.
 
-The provisioning CLI and Migrate SDK catalog commands share this token acquisition and cache implementation. Set `SHOPIFY_ADMIN_CLIENT_ID` and `SHOPIFY_ADMIN_CLIENT_SECRET` in the import/setup environment; the first request exchanges them for an Admin token. Do not put the client secret in `SHOPIFY_ADMIN_ACCESS_TOKEN`. A separately managed Admin token remains supported without a client secret. Full data setup also requires the app client ID to identify the destination for private storage and saved migration state. Migrate data plans acquire no tokens and make no destination requests; `commerce project provision --dry-run` reads Shopify configuration without applying changes. Composition installs the modules and examples without acquiring credentials or calling Shopify.
+The provisioning CLI and Migrate SDK catalog commands share this token acquisition and cache implementation. Set `SHOPIFY_ADMIN_CLIENT_ID` and `SHOPIFY_ADMIN_CLIENT_SECRET` in the import/setup environment; the first request exchanges them for an Admin token. Do not put the client secret in `SHOPIFY_ADMIN_ACCESS_TOKEN`. A separately managed Admin token remains supported. Provisioning commands prefer that token when both it and the app secret are configured; webhook signing still uses the app secret. Runtime token configuration retains its explicit authentication modes. Full data setup also requires the app client ID to identify the destination for private storage and saved migration state. Migrate data plans acquire no tokens and make no destination requests; `commerce project provision --dry-run` reads Shopify configuration without applying changes. Composition installs the modules and examples without acquiring credentials or calling Shopify.
 
 References: [client-credentials grant](https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant), [token lifetimes](https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens).
 

@@ -758,6 +758,21 @@
           "type": "registry:file"
         },
         {
+          "path": "product/cache-tags.test.ts",
+          "target": "~/packages/commerce-core/product/cache-tags.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/cache-tags.ts",
+          "target": "~/packages/commerce-core/product/cache-tags.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/catalog-reads.ts",
+          "target": "~/packages/commerce-core/product/catalog-reads.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "product/catalog-runtime.test.ts",
           "target": "~/packages/commerce-core/product/catalog-runtime.test.ts",
           "type": "registry:file"
@@ -800,6 +815,11 @@
         {
           "path": "product/index.ts",
           "target": "~/packages/commerce-core/product/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/invalidation.ts",
+          "target": "~/packages/commerce-core/product/invalidation.ts",
           "type": "registry:file"
         },
         {
@@ -865,6 +885,21 @@
         {
           "path": "product/product.test.ts",
           "target": "~/packages/commerce-core/product/product.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/public-catalog-runtime.test.ts",
+          "target": "~/packages/commerce-core/product/public-catalog-runtime.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/public-catalog-runtime.ts",
+          "target": "~/packages/commerce-core/product/public-catalog-runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/public-catalog.ts",
+          "target": "~/packages/commerce-core/product/public-catalog.ts",
           "type": "registry:file"
         },
         {

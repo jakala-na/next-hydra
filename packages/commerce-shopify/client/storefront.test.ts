@@ -64,6 +64,44 @@ describe("Hydrogen Storefront integration", () => {
   });
 
   it.effect(
+    "supports public catalog reads without buyer context in production",
+    () =>
+      Effect.gen(function* () {
+        vi.stubEnv("NODE_ENV", "production");
+        const fetch = vi
+          .spyOn(globalThis, "fetch")
+          .mockResolvedValue(
+            new Response('{"data":{"shop":{"name":"Public catalog"}}}')
+          );
+        const data = yield* ShopifyStorefrontClient.pipe(
+          Effect.flatMap((client) =>
+            client.execute(async (sdk, signal) => {
+              const response = await sdk.graphql(query, { signal });
+              return response;
+            })
+          ),
+          Effect.provide(
+            ShopifyStorefrontClient.layerWith({
+              environment: keys(),
+              requestHeaders: Effect.succeed(
+                new Headers({ "x-request-id": "" })
+              ),
+              requireBuyerIp: false,
+            })
+          ),
+          Effect.provide(context)
+        );
+        const sent = new Headers(fetch.mock.calls[0]?.[1]?.headers);
+        expect(data.shop.name).toBe("Public catalog");
+        expect(sent.get("shopify-storefront-buyer-ip")).toBeNull();
+        expect(sent.get("cookie")).toBeNull();
+        expect(sent.get("shopify-storefront-private-token")).toBe(
+          "private-test-token"
+        );
+      })
+  );
+
+  it.effect(
     "retains inferred result types and sends private credentials, trusted buyer IP and market context",
     () =>
       Effect.gen(function* () {

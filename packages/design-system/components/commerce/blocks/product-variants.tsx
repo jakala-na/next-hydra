@@ -32,6 +32,8 @@ type VariantSelectionPayload = {
 };
 type ProductVariantProps = {
   title?: string;
+  media?: ReactNode;
+  heading?: ReactNode;
   description?: string;
   badge?: string | null;
   shippingInfo?: string;
@@ -112,17 +114,22 @@ const variantDisplay = (
     currentSalePrice !== undefined &&
     currentSalePrice < currentPrice;
   return {
+    currencyCode: variant.currencyCode,
     currentImage: unavailable
       ? defaultImage
       : (variant.imageUrl ?? defaultImage),
     currentPrice,
     currentSalePrice,
-    currencyCode: variant.currencyCode,
-    isOnSale,
-    inStock: !unavailable && isVariantInStock(variant),
     effectivePrice: isOnSale ? currentSalePrice : currentPrice,
+    inStock: !unavailable && isVariantInStock(variant),
+    isOnSale,
   };
 };
+
+const slotOrDefault = (
+  slot: ReactNode | undefined,
+  fallback: ReactNode
+): ReactNode => (slot === undefined ? fallback : slot);
 
 function ProductVariant({
   badge,
@@ -131,6 +138,8 @@ function ProductVariant({
   errorMessage = null,
   initialVariant,
   isLoading = false,
+  media,
+  heading,
   onAddToCart,
   onQuoteRequest,
   onQuantityChange,
@@ -232,27 +241,35 @@ function ProductVariant({
   );
 
   return (
-    <div className="my-6 grid max-w-screen-lg grid-cols-1 gap-12 rounded-lg md:grid-cols-2">
-      <div className="relative h-fit w-full overflow-hidden rounded-2xl bg-muted p-5">
-        {badge && (
-          <span className="absolute top-4 left-4 z-10 rounded-full bg-primary px-3 py-1.5 font-bold text-primary-foreground text-xs">
-            {badge}
-          </span>
-        )}
-        <div className="transition-transform duration-500 hover:scale-105">
-          {isLoading ? (
-            <div className="flex h-[300px] items-center justify-center">
-              <div className="h-10 w-10 animate-spin rounded-full border-4 border-border border-t-primary" />
-            </div>
-          ) : (
-            <ImageViewer
-              imageUrl={currentImage ?? ""}
-              classNameThumbnailViewer="rounded-lg object-contain h-[300px] mx-auto"
-            />
+    <div
+      className={
+        media === null
+          ? "flex flex-col gap-6"
+          : "my-6 grid max-w-screen-lg grid-cols-1 gap-12 rounded-lg md:grid-cols-2"
+      }
+    >
+      {slotOrDefault(
+        media,
+        <div className="relative h-fit w-full overflow-hidden rounded-2xl bg-muted p-5">
+          {badge && (
+            <span className="absolute top-4 left-4 z-10 rounded-full bg-primary px-3 py-1.5 font-bold text-primary-foreground text-xs">
+              {badge}
+            </span>
           )}
+          <div className="transition-transform duration-500 hover:scale-105">
+            {isLoading ? (
+              <div className="flex h-[300px] items-center justify-center">
+                <div className="h-10 w-10 animate-spin rounded-full border-4 border-border border-t-primary" />
+              </div>
+            ) : (
+              <ImageViewer
+                imageUrl={currentImage ?? ""}
+                classNameThumbnailViewer="rounded-lg object-contain h-[300px] mx-auto"
+              />
+            )}
+          </div>
         </div>
-      </div>
-
+      )}
       <div className="flex flex-col gap-6">
         {isLoading ? (
           <div className="space-y-4">
@@ -262,12 +279,15 @@ function ProductVariant({
           </div>
         ) : (
           <>
-            <div>
-              <h2 className="font-bold text-3xl text-foreground tracking-tight">
-                {title}
-              </h2>
-              <p className="mt-3 text-muted-foreground">{description}</p>
-            </div>
+            {slotOrDefault(
+              heading,
+              <div>
+                <h2 className="font-bold text-3xl text-foreground tracking-tight">
+                  {title}
+                </h2>
+                <p className="mt-3 text-muted-foreground">{description}</p>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-2">
               {currentPrice !== undefined && (

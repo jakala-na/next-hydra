@@ -20,6 +20,20 @@ import {
 const repoRoot = nodePath.resolve(import.meta.dirname, "../../..");
 
 describe("Commerce provider boundaries", () => {
+  it("permits catalog invalidation only in the provider's framework receiver", () => {
+    const imports = ["@repo/commerce-core/product/invalidation"];
+    expect(checkProviderCoreImports(imports, "product/events.ts")).toEqual([]);
+    expect(
+      checkProviderCoreImports(imports, "product/mapping.ts")
+    ).toHaveLength(1);
+    expect(
+      checkCommerceDomainImports(
+        ["next/cache"],
+        "product/public-catalog-runtime.ts"
+      )
+    ).toHaveLength(1);
+  });
+
   it("keeps domain imports independent of framework and presentation code", () => {
     expect(
       checkCommerceDomainImports(

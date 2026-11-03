@@ -7,7 +7,6 @@ import { keys } from "@repo/commerce-provider/keys";
 
 import { purchasingMode, orderPrograms } from "@/lib/app-runtime";
 
-export const runtime = "nodejs";
 const commerceHttp = makeShopifyHttpHandler({
   authenticationLayer: accessTokenVerifierLayer(),
   orderPrograms,

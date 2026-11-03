@@ -132,7 +132,12 @@
     "./catalog/tax": "./catalog/tax.ts",
     "./provisioning/tax": "./provisioning/tax.ts",
     "./product/category": "./product/category.ts",
-    "./product/category-pages": "./product/category-pages.tsx"
+    "./product/category-pages": "./product/category-pages.tsx",
+    "./product/public-catalog": "./product/public-catalog.ts",
+    "./product/public-catalog-runtime": "./product/public-catalog-runtime.ts",
+    "./product/catalog-reads": "./product/catalog-reads.ts",
+    "./product/cache-tags": "./product/cache-tags.ts",
+    "./product/invalidation": "./product/invalidation.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

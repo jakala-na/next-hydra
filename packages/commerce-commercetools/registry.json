@@ -82,6 +82,13 @@
               ],
               "autoSelectSingle": true
             }
+          ],
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-core/product/public-catalog",
+              "sourcePath": "packages/commerce-commercetools/product/public-catalog.ts"
+            }
           ]
         },
         "composition": {
@@ -99,6 +106,11 @@
               "source": "packages/commerce-commercetools/registry/templates/cli/runtime-applications.template.ts",
               "target": "packages/commerce-commercetools/cli/project-provisioning/runtime-applications.ts",
               "slots": { "applications": "string-array" }
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/catalog-events.template.ts",
+              "target": "apps/web/app/api/commerce/catalog-events/route.ts",
+              "slots": {}
             }
           ]
         },
@@ -121,6 +133,12 @@
               "commands": [
                 "pnpm --filter cli cli commerce project provision \\\n  --output commerce.env"
               ]
+            },
+            {
+              "id": "commerce.catalog-events",
+              "title": "Connect catalog changes to cache invalidation",
+              "order": 30,
+              "detail": "Deploy a Connect Proxy event application with API_ENDPOINT=https://<storefront>/api/commerce/catalog-events and the catalog subscription configuration in packages/commerce-commercetools/connect-proxy/README.md. Set matching COMMERCETOOLS_WEBHOOK_SECRET in the web application. This is independent of the optional order event receiver. Shared catalog reads require the hosting remote cache handler."
             }
           ]
         }
@@ -617,6 +635,31 @@
           "type": "registry:file"
         },
         {
+          "path": "connect-proxy/.env.example",
+          "target": "~/packages/commerce-commercetools/connect-proxy/.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "connect-proxy/catalog-subscription.json",
+          "target": "~/packages/commerce-commercetools/connect-proxy/catalog-subscription.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "connect-proxy/events.test.ts",
+          "target": "~/packages/commerce-commercetools/connect-proxy/events.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connect-proxy/events.ts",
+          "target": "~/packages/commerce-commercetools/connect-proxy/events.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connect-proxy/README.md",
+          "target": "~/packages/commerce-commercetools/connect-proxy/README.md",
+          "type": "registry:file"
+        },
+        {
           "path": "custom-fields/builder.test.ts",
           "target": "~/packages/commerce-commercetools/custom-fields/builder.test.ts",
           "type": "registry:file"
@@ -882,6 +925,21 @@
           "type": "registry:file"
         },
         {
+          "path": "product/event.test.ts",
+          "target": "~/packages/commerce-commercetools/product/event.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/event.ts",
+          "target": "~/packages/commerce-commercetools/product/event.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/events.ts",
+          "target": "~/packages/commerce-commercetools/product/events.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "product/index.ts",
           "target": "~/packages/commerce-commercetools/product/index.ts",
           "type": "registry:file"
@@ -899,6 +957,11 @@
         {
           "path": "product/product-discovery.ts",
           "target": "~/packages/commerce-commercetools/product/product-discovery.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/public-catalog.ts",
+          "target": "~/packages/commerce-commercetools/product/public-catalog.ts",
           "type": "registry:file"
         },
         {
@@ -2483,28 +2546,7 @@
           "kind": "recipe"
         }
       },
-      "files": [
-        {
-          "path": "connect-proxy/events.ts",
-          "target": "~/packages/commerce-commercetools/connect-proxy/events.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "connect-proxy/events.test.ts",
-          "target": "~/packages/commerce-commercetools/connect-proxy/events.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "connect-proxy/.env.example",
-          "target": "~/packages/commerce-commercetools/connect-proxy/.env.example",
-          "type": "registry:file"
-        },
-        {
-          "path": "connect-proxy/README.md",
-          "target": "~/packages/commerce-commercetools/connect-proxy/README.md",
-          "type": "registry:file"
-        }
-      ]
+      "files": []
     },
     {
       "name": "commerce-commercetools-order-workflow-connect-proxy",

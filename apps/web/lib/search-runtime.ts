@@ -22,7 +22,7 @@ const searchResults = async (
   batch: SearchBatch,
   audience: SearchAudience
 ): Promise<SearchBatchResult> => {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("search", `search:${audience.locale}`);
   if (audience.product !== undefined) {

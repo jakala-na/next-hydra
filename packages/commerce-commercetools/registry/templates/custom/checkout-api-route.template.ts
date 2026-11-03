@@ -4,7 +4,6 @@ import { makeCheckoutHttpHandler } from "@repo/commerce-checkout/http/runtime";
 
 import { CommerceApp } from "@/lib/app-runtime";
 
-export const runtime = "nodejs";
 const checkout = makeCheckoutHttpHandler({
   authenticationLayer: accessTokenVerifierLayer(),
   commerceApp: CommerceApp,

@@ -4,6 +4,8 @@ The Commercetools implementation of the provider-neutral Services owned by `@rep
 
 Applications import only the package's explicit capability Layers, environment keys, or CLI command factory. REST and GraphQL clients, provider queries, resource versions, schema assets, migrations, and generators are private implementation details.
 
+Public product data and SEO metadata use the `hours` remote-cache profile as a fallback because Product Search is eventually consistent. Categories use long-lived remote caches. Public catalog refills read current Store/channel configuration directly instead of reusing the request adapter’s Store cache. Configure the signed Connect Proxy catalog receiver as a required setup step: [catalog cache invalidation](connect-proxy/README.md#catalog-cache-invalidation). The official Connect CLI can register/publish the Connector and create its deployment. This is separate from Algolia ingestion and the optional Order workflow. Authenticated customer/company pricing remains request-bound.
+
 ## Configuration
 
 Copy `.env.example` into the application or command environment and provide all five server-only values:

@@ -41,7 +41,7 @@ export const prepareAdminSettings = (
                 ? Option.getOrUndefined(config.clientId)
                 : undefined,
             SHOPIFY_ADMIN_CLIENT_SECRET:
-              clientSecret === undefined
+              token !== undefined || clientSecret === undefined
                 ? undefined
                 : Redacted.value(clientSecret),
             SHOPIFY_STORE_DOMAIN: config.domain,

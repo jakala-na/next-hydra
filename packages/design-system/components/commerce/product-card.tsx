@@ -14,6 +14,7 @@ import { useFormatter, useTranslations } from "@repo/i18n";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { Badge } from "../ui/badge";
 
@@ -29,10 +30,41 @@ interface ProductCardProps {
   isInStock?: boolean;
   layout?: "grid" | "row";
   price?: number;
+  priceContent?: ReactNode;
   originalPrice?: number;
   productHref?: Route | UrlObject;
   slug?: string;
   title: string;
+}
+
+export function ProductCardPrice({
+  price,
+  originalPrice,
+  currencyCode,
+}: Pick<ProductCardProps, "price" | "originalPrice" | "currencyCode">) {
+  const format = useFormatter();
+  const t = useTranslations("web.product");
+  if (price === undefined || currencyCode === undefined) {
+    return null;
+  }
+  return (
+    <p className="font-semibold text-lg">
+      {originalPrice !== undefined && originalPrice > price ? (
+        <del className="mr-2 font-normal text-muted-foreground text-sm">
+          {format.number(originalPrice, {
+            currency: currencyCode,
+            style: "currency",
+          })}
+        </del>
+      ) : null}
+      {t("priceStartsAt", {
+        price: format.number(price, {
+          currency: currencyCode,
+          style: "currency",
+        }),
+      })}
+    </p>
+  );
 }
 
 function ProductCard({
@@ -47,21 +79,13 @@ function ProductCard({
   headingLevel = "h3",
   layout = "grid",
   price,
+  priceContent,
   originalPrice,
   productHref,
 }: ProductCardProps) {
-  const format = useFormatter();
   const t = useTranslations("web.product");
   const Heading = headingLevel;
   const detailsHref = productHref ?? { pathname: `/products/${slug}` };
-  const formattedPrice =
-    price === undefined || currencyCode === undefined
-      ? undefined
-      : format.number(price, {
-          currency: currencyCode,
-          style: "currency",
-        });
-
   return (
     <ArchitectureBoundary
       name="Product card"
@@ -107,21 +131,14 @@ function ProductCard({
             <p className="text-muted-foreground leading-relaxed">
               {description}
             </p>
-            {formattedPrice === undefined ? null : (
-              <p className="font-semibold text-lg">
-                {originalPrice !== undefined &&
-                price !== undefined &&
-                originalPrice > price &&
-                currencyCode !== undefined ? (
-                  <del className="mr-2 font-normal text-muted-foreground text-sm">
-                    {format.number(originalPrice, {
-                      currency: currencyCode,
-                      style: "currency",
-                    })}
-                  </del>
-                ) : null}
-                {t("priceStartsAt", { price: formattedPrice })}
-              </p>
+            {priceContent === undefined ? (
+              <ProductCardPrice
+                price={price}
+                originalPrice={originalPrice}
+                currencyCode={currencyCode}
+              />
+            ) : (
+              priceContent
             )}
           </div>
         </CardContent>
