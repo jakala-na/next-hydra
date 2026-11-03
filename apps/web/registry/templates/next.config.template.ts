@@ -17,8 +17,10 @@ if (env.ANALYZE === "true") {
   nextConfig = withAnalyzer(nextConfig);
 }
 
-export default withCMS(
+// Keep the final wrapper's closing template marker before the statement terminator.
+// oxfmt-ignore
+export default /*{% echo slots.finalConfiguration.open %}*/ withCMS(
   /*{% echo slots.configuration.open %}*/ withI18n(
     nextConfig
   ) /*{% echo slots.configuration.close %}*/
-);
+) /*{% echo slots.finalConfiguration.close %}*/;

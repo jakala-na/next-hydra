@@ -2296,7 +2296,7 @@
           "slotBindings": [
             {
               "target": "apps/web/next.config.ts",
-              "slot": "configuration",
+              "slot": "finalConfiguration",
               "module": "@repo/commerce-provider/orders/next-config",
               "export": "withOrderWorkflow",
               "order": -20
@@ -2312,7 +2312,7 @@
               "id": "commerce.orders.commercetools",
               "title": "Connect native order events",
               "order": 20,
-              "detail": "Configure an order event source. The optional commerce-commercetools-connect-proxy add-on connects the Connect-hosted proxy; a customer-supplied queue consumer and HTTP forwarder can instead send native Messages using COMMERCETOOLS_ORDER_EVENTS_SECRET. Run commerce migrate to add orderCustomFields.orderWorkflow. Runtime credentials need view_orders, manage_orders, view_payments and view_types. The workflow reconciles captured Card Payments; Net Terms commitments remain unpaid until collection is recorded. See packages/commerce-core/orders/README.md."
+              "detail": "Configure an order event source. The optional commerce-commercetools-connect-proxy add-on connects the Connect-hosted proxy; a customer-supplied queue consumer and HTTP forwarder can instead send native Messages using COMMERCETOOLS_ORDER_EVENTS_SECRET. Run commerce migrate to add orderCustomFields.orderWorkflow. Runtime credentials need view_orders, manage_orders and view_payments. The workflow reconciles captured Card Payments; Net Terms commitments remain unpaid until collection is recorded. See packages/commerce-core/orders/README.md."
             }
           ]
         }

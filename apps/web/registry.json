@@ -77,7 +77,8 @@
               "source": "apps/web/registry/templates/next.config.template.ts",
               "target": "apps/web/next.config.ts",
               "slots": {
-                "configuration": "call"
+                "configuration": "call",
+                "finalConfiguration": "call"
               }
             }
           ]

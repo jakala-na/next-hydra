@@ -1640,7 +1640,7 @@
           "slotBindings": [
             {
               "target": "apps/web/next.config.ts",
-              "slot": "configuration",
+              "slot": "finalConfiguration",
               "module": "@repo/commerce-provider/orders/next-config",
               "export": "withOrderWorkflow",
               "order": -20

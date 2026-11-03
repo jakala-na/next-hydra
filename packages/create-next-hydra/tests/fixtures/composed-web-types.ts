@@ -97,6 +97,7 @@ export const composedWebTypeErrors = (
           "apps/admin/next.config.ts",
         ]
       : [
+          "apps/web/next.config.ts",
           "apps/web/lib/app-runtime.ts",
           "apps/web/lib/commerce-runtime.ts",
           "apps/web/app/[locale]/account/page.tsx",
