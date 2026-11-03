@@ -16,14 +16,17 @@ import type { SearchAudience, SearchProvider } from "./contract";
 import { getInstantSearchServerState } from "./instant-search-server";
 import {
   PRODUCT_LISTING_CONFIGURE,
-  PRODUCT_LISTING_FACETS,
+  productListingFacets,
   PRODUCT_LISTING_SORT_ITEMS,
   productListingRefinementListOptions,
 } from "./product-listing-config";
 import type { ProductListingRouteState } from "./product-listing-routing";
-import { productListingStateMapping } from "./product-listing-routing";
+import { productListingStateMappingFor } from "./product-listing-routing";
+import { categorySearchRequests } from "./product-listing-scope";
+import { validateSearchBatch } from "./validation";
 
 export interface ProductListingServerStateOptions {
+  readonly categoryKey?: string;
   readonly audience: SearchAudience;
   readonly provider: SearchProvider;
   readonly routeState: ProductListingRouteState;
@@ -36,13 +39,13 @@ const renderNothing = () => undefined;
  * a second React tree. InstantSearch therefore remains the authority for its
  * multi-query and disjunctive-facet request plan.
  */
-const createProductListingServerWidgets = (): Widget[] => [
+const createProductListingServerWidgets = (categoryKey?: string): Widget[] => [
   connectConfigure(renderNothing)({
     searchParameters: PRODUCT_LISTING_CONFIGURE,
   }),
   connectSearchBox(renderNothing)({}),
   connectSortBy(renderNothing)({ items: PRODUCT_LISTING_SORT_ITEMS }),
-  ...PRODUCT_LISTING_FACETS.map((facet) =>
+  ...productListingFacets(categoryKey).map((facet) =>
     facet.control === "refinement-list"
       ? connectRefinementList(renderNothing)({
           attribute: facet.id,
@@ -62,6 +65,7 @@ const createProductListingServerWidgets = (): Widget[] => [
  * Component to its own proxy route.
  */
 export async function getProductListingServerState({
+  categoryKey,
   audience,
   provider,
   routeState,
@@ -69,8 +73,21 @@ export async function getProductListingServerState({
   return await getInstantSearchServerState({
     audience,
     indexName: "products",
-    initialUiState: productListingStateMapping.routeToState(routeState),
-    provider,
-    widgets: createProductListingServerWidgets(),
+    initialUiState:
+      productListingStateMappingFor(categoryKey).routeToState(routeState),
+    provider:
+      categoryKey === undefined
+        ? provider
+        : {
+            search: async (batch, searchAudience, signal) =>
+              await provider.search(
+                validateSearchBatch({
+                  requests: categorySearchRequests(batch, categoryKey),
+                }),
+                searchAudience,
+                signal
+              ),
+          },
+    widgets: createProductListingServerWidgets(categoryKey),
   });
 }

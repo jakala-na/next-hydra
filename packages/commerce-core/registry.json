@@ -768,6 +768,16 @@
           "type": "registry:file"
         },
         {
+          "path": "product/category-pages.tsx",
+          "target": "~/packages/commerce-core/product/category-pages.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/category.ts",
+          "target": "~/packages/commerce-core/product/category.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "product/field-path.ts",
           "target": "~/packages/commerce-core/product/field-path.ts",
           "type": "registry:file"
@@ -855,6 +865,11 @@
         {
           "path": "product/product.test.ts",
           "target": "~/packages/commerce-core/product/product.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/README.md",
+          "target": "~/packages/commerce-core/product/README.md",
           "type": "registry:file"
         },
         {

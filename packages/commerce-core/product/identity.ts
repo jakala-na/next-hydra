@@ -25,6 +25,12 @@ export const CategorySlug = Schema.NonEmptyString.pipe(
 );
 export type CategorySlug = typeof CategorySlug.Type;
 
+/** Stable classification identity, independent of its localized URL. */
+export const CategoryKey = Schema.NonEmptyString.pipe(
+  Schema.brand("CategoryKey")
+);
+export type CategoryKey = typeof CategoryKey.Type;
+
 export const ProductOptionKey = Schema.NonEmptyString.pipe(
   Schema.brand("ProductOptionKey")
 );

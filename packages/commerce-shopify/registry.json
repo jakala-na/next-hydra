@@ -687,6 +687,16 @@
           "type": "registry:file"
         },
         {
+          "path": "product/categories.test.ts",
+          "target": "~/packages/commerce-shopify/product/categories.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/categories.ts",
+          "target": "~/packages/commerce-shopify/product/categories.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "product/graphql.ts",
           "target": "~/packages/commerce-shopify/product/graphql.ts",
           "type": "registry:file"

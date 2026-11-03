@@ -1,8 +1,9 @@
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
+import type { ProductCategoryDetail } from "./category";
 import type { ProductDetail } from "./generated/attributes";
 import { CategoryId, ProductId } from "./identity";
-import type { ProductSlug } from "./identity";
+import type { CategorySlug, ProductSlug } from "./identity";
 import type { ProductCard } from "./model";
 
 export class ListProductCardsInput extends Schema.Class<ListProductCardsInput>(
@@ -17,6 +18,8 @@ export const ProductDiscoveryOperation = Schema.Literals([
   "findBySlug",
   "listCards",
   "searchAudience",
+  "findCategoryBySlug",
+  "listCategories",
 ]);
 export type ProductDiscoveryOperation = typeof ProductDiscoveryOperation.Type;
 
@@ -30,6 +33,16 @@ export class ProductDiscoveryFailure extends Schema.TaggedError<ProductDiscovery
 ) {}
 
 interface ProductDiscoveryMethods {
+  readonly findCategoryBySlug: (
+    slug: CategorySlug
+  ) => Effect.Effect<
+    Option.Option<ProductCategoryDetail>,
+    ProductDiscoveryFailure
+  >;
+  readonly listCategories: () => Effect.Effect<
+    readonly ProductCategoryDetail[],
+    ProductDiscoveryFailure
+  >;
   readonly findBySlug: (
     slug: ProductSlug
   ) => Effect.Effect<Option.Option<ProductDetail>, ProductDiscoveryFailure>;
@@ -57,6 +70,12 @@ export class ProductDiscovery extends Context.Service<
     Layer.succeed(
       ProductDiscovery,
       ProductDiscovery.of({
+        findCategoryBySlug: (slug) =>
+          handlers.findCategoryBySlug?.(slug) ??
+          Effect.succeed(Option.none<ProductCategoryDetail>()),
+        listCategories: () =>
+          handlers.listCategories?.() ??
+          Effect.succeed<readonly ProductCategoryDetail[]>([]),
         findBySlug: Effect.fn("ProductDiscovery.findBySlug")(
           (slug) =>
             handlers.findBySlug?.(slug) ??

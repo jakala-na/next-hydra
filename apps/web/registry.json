@@ -773,6 +773,16 @@
           "path": "lib/commerce-search.ts",
           "target": "~/apps/web/lib/commerce-search.ts",
           "type": "registry:file"
+        },
+        {
+          "path": "app/[locale]/categories/page.tsx",
+          "target": "~/apps/web/app/[locale]/categories/page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "app/[locale]/categories/[slug]/page.tsx",
+          "target": "~/apps/web/app/[locale]/categories/[slug]/page.tsx",
+          "type": "registry:file"
         }
       ],
       "registryDependencies": ["commerce-search-cli"]

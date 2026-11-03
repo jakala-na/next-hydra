@@ -34,7 +34,7 @@ import type { ProductSearchHit } from "./product-contract";
 import type { ProductRefinementFacet } from "./product-discovery";
 import {
   PRODUCT_LISTING_CONFIGURE,
-  PRODUCT_LISTING_FACETS,
+  productListingFacets,
   PRODUCT_LISTING_SORT_ITEMS,
   productListingRefinementListOptions,
 } from "./product-listing-config";
@@ -42,6 +42,7 @@ import { SearchPagination } from "./search-pagination";
 import { SearchQuery } from "./search-query";
 
 export interface ProductListingViewProps {
+  readonly categoryKey?: string;
   readonly locale: Locale;
 }
 
@@ -176,7 +177,7 @@ function AttributeRangeFilter({
   );
 }
 
-function ProductFilters({ locale }: { readonly locale: Locale }) {
+function ProductFilters({ locale, categoryKey }: ProductListingViewProps) {
   const t = useTranslations("web.search.productListing.facets");
   const baseLabels = new Map([
     ["category", t("category")],
@@ -191,7 +192,7 @@ function ProductFilters({ locale }: { readonly locale: Locale }) {
         collapsible="none"
       >
         <SidebarContent className="gap-6 overflow-visible">
-          {PRODUCT_LISTING_FACETS.map((facet) => {
+          {productListingFacets(categoryKey).map((facet) => {
             if (facet.id.startsWith("attribute.")) {
               const label = attributeFacetLabel(facet.id, locale) ?? facet.id;
               if (facet.control === "range") {
@@ -322,7 +323,10 @@ function ProductResults({ locale }: { readonly locale: Locale }) {
   );
 }
 
-export function ProductListingView({ locale }: ProductListingViewProps) {
+export function ProductListingView({
+  locale,
+  categoryKey,
+}: ProductListingViewProps) {
   return (
     <>
       <Configure {...PRODUCT_LISTING_CONFIGURE} />
@@ -331,7 +335,7 @@ export function ProductListingView({ locale }: ProductListingViewProps) {
         <ProductSort />
       </div>
       <SidebarProvider className="min-h-0 flex-col items-start gap-8 bg-transparent lg:flex-row">
-        <ProductFilters locale={locale} />
+        <ProductFilters categoryKey={categoryKey} locale={locale} />
         <SidebarInset className="min-w-0 bg-transparent">
           <ProductResults locale={locale} />
         </SidebarInset>

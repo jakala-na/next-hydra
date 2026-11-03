@@ -209,3 +209,20 @@ export const productListingStateMapping: StateMapping<
     return routeState;
   },
 };
+
+export const productListingStateMappingFor = (
+  categoryKey?: string
+): typeof productListingStateMapping =>
+  categoryKey === undefined
+    ? productListingStateMapping
+    : {
+        routeToState: (routeState) =>
+          productListingStateMapping.routeToState({
+            ...routeState,
+            category: undefined,
+          }),
+        stateToRoute: (uiState) => ({
+          ...productListingStateMapping.stateToRoute(uiState),
+          category: undefined,
+        }),
+      };

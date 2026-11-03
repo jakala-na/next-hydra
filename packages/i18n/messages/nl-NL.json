@@ -637,6 +637,12 @@
       "clearFilters": "Filters wissen",
       "continueSearch": "Verder zoeken",
       "invalidFilter": "Controleer de filters en het datumbereik en probeer het opnieuw."
+    },
+    "categories": {
+      "title": "Categorieën",
+      "description": "Bekijk producten per categorie.",
+      "empty": "Er zijn nog geen categorieën beschikbaar.",
+      "allCategories": "Alle categorieën"
     }
   }
 }

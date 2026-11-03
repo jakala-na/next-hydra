@@ -30,6 +30,31 @@ const productDiscoveryImplementationLayer = Layer.effect(
     });
 
     return ProductDiscovery.of({
+      findCategoryBySlug: (slug) =>
+        client
+          .findCategoryBySlug({ locale: commerceContext.store.locale, slug })
+          .pipe(
+            Effect.map(Option.fromNullishOr),
+            Effect.mapError(
+              (cause) =>
+                new ProductDiscoveryFailure({
+                  cause,
+                  message: "Commercetools category lookup failed",
+                  operation: "findCategoryBySlug",
+                })
+            )
+          ),
+      listCategories: () =>
+        client.listCategories(commerceContext.store.locale).pipe(
+          Effect.mapError(
+            (cause) =>
+              new ProductDiscoveryFailure({
+                cause,
+                message: "Commercetools category listing failed",
+                operation: "listCategories",
+              })
+          )
+        ),
       findBySlug: Effect.fn("ProductDiscovery.findBySlug")((slug) =>
         Effect.gen(function* () {
           const context = yield* resolveProductContext;

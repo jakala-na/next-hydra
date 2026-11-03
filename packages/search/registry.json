@@ -436,6 +436,21 @@
           "path": "product-attribute-discovery.ts",
           "target": "~/packages/search/product-attribute-discovery.ts",
           "type": "registry:file"
+        },
+        {
+          "path": "category-page.tsx",
+          "target": "~/packages/search/category-page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "product-listing-scope.ts",
+          "target": "~/packages/search/product-listing-scope.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product-listing-scope.test.ts",
+          "target": "~/packages/search/product-listing-scope.test.ts",
+          "type": "registry:file"
         }
       ]
     }

@@ -66,7 +66,7 @@ Application-owned Order Lifecycle processing is installed only through the optio
 
 **Product Option**: A named selection dimension whose values distinguish purchasable Product Variants, such as Model or Color. _Avoid_: Descriptive Product Attribute, provider option type
 
-**Product Category**: A catalog classification used to discover or contextualize Products. _Avoid_: Provider Category payload, CMS Category field
+**Product Category**: A catalog classification used to discover or contextualize Products. A browsable Product Category has an opaque provider ID, a stable Category Key, a localized name and URL slug, and an optional description. Shopify Collections and commercetools Categories supply this read model; the installed Search provider supplies the category-filtered listing. The Category Key remains unchanged when the URL is translated. _Avoid_: Provider Category payload, CMS Category field
 
 **Product Catalog**: The Products and Product Variants eligible for discovery and purchase in a Store. _Avoid_: Product Selection, sales channel, provider catalog payload
 

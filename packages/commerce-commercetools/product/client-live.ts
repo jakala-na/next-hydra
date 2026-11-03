@@ -6,6 +6,7 @@ import { readBusinessUnitCustomerGroups } from "../company/purchasing";
 import { CommercetoolsConfig } from "../config/config";
 import { graphql, readFragment } from "../graphql";
 import type { FragmentOf, ResultOf } from "../graphql";
+import { categoryClientMethods } from "./categories";
 import {
   CommercetoolsProductDiscoveryClient,
   CommercetoolsProductRequestFailure,
@@ -347,6 +348,7 @@ export const commercetoolsProductDiscoveryClientLayer = Layer.effect(
     const config = yield* CommercetoolsConfig;
 
     return CommercetoolsProductDiscoveryClient.of({
+      ...categoryClientMethods(client),
       findProductBySlug: Effect.fn(
         "CommercetoolsProductDiscoveryClient.findProductBySlug"
       )(function* (input) {

@@ -16,6 +16,49 @@ const audience = {
 } as const;
 
 describe(getProductListingServerState, () => {
+  it("keeps every facet and sort request inside the category in the URL", async () => {
+    const received: SearchBatch[] = [];
+    const provider: SearchProvider = {
+      // oxlint-disable-next-line eslint/require-await -- In-process search transport fixture.
+      search: async (batch) => {
+        received.push(batch);
+        return {
+          results: batch.map(({ indexName, params }) => ({
+            facets: { availability: { "in-stock": 1 } },
+            hits: [],
+            hitsPerPage: params.hitsPerPage ?? 12,
+            index: indexName,
+            nbHits: 0,
+            nbPages: 0,
+            page: params.page ?? 0,
+            processingTimeMS: 1,
+            query: params.query ?? "",
+          })),
+        };
+      },
+    };
+    await getProductListingServerState({
+      audience,
+      provider,
+      categoryKey: "outdoor-packs",
+      routeState: {
+        availability: "in-stock",
+        category: "unrelated",
+        page: 2,
+        sort: "price-asc",
+      },
+    });
+    expect(received).toHaveLength(1);
+    const [batch] = received;
+    expect(batch?.length).toBeGreaterThan(1);
+    for (const request of batch ?? []) {
+      expect(request.indexName).toBe("products@price-asc");
+      expect(request.params.facetFilters).toContain("category:outdoor-packs");
+      expect(JSON.stringify(request.params)).not.toContain("unrelated");
+    }
+    expect(batch?.[0]?.params.page).toBe(1);
+  });
+
   it("forwards InstantSearch's complete disjunctive-facet batch", async () => {
     const received: SearchBatch[] = [];
     const provider: SearchProvider = {

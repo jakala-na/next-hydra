@@ -1,11 +1,15 @@
 import "server-only";
+import { categoriesPath } from "@repo/commerce-core/product/category-pages";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
+import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n";
+import { Link } from "@repo/i18n/navigation";
 import { searchRuntime } from "@repo/search/runtime";
 import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 
 import { createServerSearchLocation } from "./instant-search-history";
+import { PRODUCT_DISCOVERY } from "./product-discovery";
 import { ProductListing } from "./product-listing";
 import type { ProductListingRouteState } from "./product-listing-routing";
 import { createProductListingUrl } from "./product-listing-routing";
@@ -24,10 +28,8 @@ const productListingRouteState = (
 ): ProductListingRouteState => {
   const routeState: ProductListingRouteState = {};
   const keys = [
-    "availability",
-    "category",
+    ...PRODUCT_DISCOVERY.facets.map(({ route }) => route),
     "page",
-    "price",
     "q",
     "sort",
   ] as const;
@@ -40,18 +42,26 @@ const productListingRouteState = (
   return routeState;
 };
 
-async function ProductListingResults({
+export async function ProductListingResults({
+  categoryKey,
+  listingPath,
   locale,
   searchParams,
-}: ProductListingPageProps) {
+}: ProductListingPageProps & {
+  readonly categoryKey?: string;
+  readonly listingPath?: string;
+}) {
   const { endpoint, productListingPath } =
     searchRuntime.getClientConfiguration(locale);
   if (productListingPath === undefined) {
     throw new Error("Product listing route is not configured");
   }
   const routeState = productListingRouteState(await searchParams);
+  if (categoryKey !== undefined) {
+    delete routeState.category;
+  }
   const serverUrl = createProductListingUrl(
-    createServerSearchLocation(productListingPath),
+    createServerSearchLocation(listingPath ?? productListingPath),
     routeState
   );
   let serverState:
@@ -60,6 +70,7 @@ async function ProductListingResults({
   try {
     const audience = await searchRuntime.resolveProductAudience(locale);
     serverState = await getProductListingServerState({
+      categoryKey,
       audience,
       provider: searchRuntime,
       routeState,
@@ -72,6 +83,7 @@ async function ProductListingResults({
 
   return (
     <ProductListing
+      categoryKey={categoryKey}
       endpoint={endpoint}
       locale={locale}
       serverUrl={serverUrl}
@@ -80,10 +92,11 @@ async function ProductListingResults({
   );
 }
 
-export function ProductListingPage({
+export async function ProductListingPage({
   locale,
   searchParams,
 }: ProductListingPageProps) {
+  const t = await getTranslations({ locale, namespace: "web.categories" });
   return (
     <ArchitectureBoundary
       composition="app"
@@ -100,6 +113,13 @@ export function ProductListingPage({
           <p className="mt-3 text-muted-foreground text-base">
             Find products available to you.
           </p>
+          <Link
+            className="mt-4 inline-block text-sm underline underline-offset-4"
+            href={categoriesPath}
+            locale={locale}
+          >
+            {t("title")}
+          </Link>
         </div>
         <Suspense fallback={<ProductListingSkeleton />}>
           <ProductListingResults locale={locale} searchParams={searchParams} />

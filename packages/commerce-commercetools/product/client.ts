@@ -3,7 +3,12 @@ import type {
   CommerceCustomerId,
 } from "@repo/commerce-core/domain/commerce-account";
 import type { CurrencyCode } from "@repo/commerce-core/domain/money";
-import type { CategoryId, ProductSlug } from "@repo/commerce-core/product";
+import type {
+  ProductCategoryDetail,
+  CategoryId,
+  CategorySlug,
+  ProductSlug,
+} from "@repo/commerce-core/product";
 import type { CommerceLocale, StoreKey } from "@repo/commerce-core/store";
 import { Context, Effect, Layer, Schema } from "effect";
 
@@ -102,6 +107,19 @@ export interface CommercetoolsProductProjection {
 }
 
 interface CommercetoolsProductDiscoveryClientMethods {
+  readonly findCategoryBySlug: (input: {
+    readonly locale: CommerceLocale;
+    readonly slug: CategorySlug;
+  }) => Effect.Effect<
+    ProductCategoryDetail | null,
+    CommercetoolsProductRequestFailure
+  >;
+  readonly listCategories: (
+    locale: CommerceLocale
+  ) => Effect.Effect<
+    readonly ProductCategoryDetail[],
+    CommercetoolsProductRequestFailure
+  >;
   readonly resolveProductContext: (
     input: ResolveCommercetoolsProductContextInput
   ) => Effect.Effect<
@@ -132,6 +150,10 @@ export class CommercetoolsProductDiscoveryClient extends Context.Service<
     Layer.succeed(
       CommercetoolsProductDiscoveryClient,
       CommercetoolsProductDiscoveryClient.of({
+        findCategoryBySlug: (input) =>
+          handlers.findCategoryBySlug?.(input) ?? Effect.succeed(null),
+        listCategories: (locale) =>
+          handlers.listCategories?.(locale) ?? Effect.succeed([]),
         findProductBySlug: (input) =>
           handlers.findProductBySlug?.(input) ?? Effect.succeed(null),
         listProductProjections: (input) =>

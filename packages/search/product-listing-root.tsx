@@ -7,6 +7,7 @@ import type { ProductListingRouteState } from "./product-listing-routing";
 import { ProductListingView } from "./product-listing-view";
 
 export interface ProductListingRootProps {
+  readonly categoryKey?: string;
   readonly initialUiState?: UiState;
   readonly locale: Locale;
   readonly routing?: InstantSearchProps<
@@ -17,6 +18,7 @@ export interface ProductListingRootProps {
 }
 
 export function ProductListingRoot({
+  categoryKey,
   initialUiState,
   locale,
   routing,
@@ -30,7 +32,7 @@ export function ProductListingRoot({
       routing={routing}
       searchClient={searchClient}
     >
-      <ProductListingView locale={locale} />
+      <ProductListingView categoryKey={categoryKey} locale={locale} />
     </InstantSearch>
   );
 }

@@ -637,6 +637,12 @@
       "clearFilters": "Effacer les filtres",
       "continueSearch": "Continuer la recherche",
       "invalidFilter": "Vérifiez les filtres et la période, puis réessayez."
+    },
+    "categories": {
+      "title": "Catégories",
+      "description": "Parcourez les produits par catégorie.",
+      "empty": "Aucune catégorie disponible pour le moment.",
+      "allCategories": "Toutes les catégories"
     }
   }
 }

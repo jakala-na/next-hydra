@@ -10,6 +10,7 @@ import { Effect, Layer, Option, Schema } from "effect";
 import { PageInfo } from "../client/schema";
 import { ShopifyStorefrontClient } from "../client/storefront";
 import type { ShopifyRequestFailure } from "../client/storefront";
+import { categoryDiscoveryMethods } from "./categories";
 import {
   productQuery,
   variantsQuery,
@@ -104,6 +105,7 @@ export const productDiscoveryLayerWith = <R>(
       }
 
       return ProductDiscovery.of({
+        ...categoryDiscoveryMethods(client, context),
         findBySlug: (slug) =>
           Effect.gen(function* () {
             const response = yield* client

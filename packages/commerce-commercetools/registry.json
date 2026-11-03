@@ -857,6 +857,16 @@
           "type": "registry:file"
         },
         {
+          "path": "product/categories.test.ts",
+          "target": "~/packages/commerce-commercetools/product/categories.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/categories.ts",
+          "target": "~/packages/commerce-commercetools/product/categories.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "product/client-live.test.ts",
           "target": "~/packages/commerce-commercetools/product/client-live.test.ts",
           "type": "registry:file"
