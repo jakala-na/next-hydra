@@ -143,6 +143,68 @@ New auth profiles are not silently adopted by email, and existing email/key conf
 
 Imports add or update declared resources. Removing a row does not delete a user, remove a membership or revoke an old grant; an explicit empty Permission Grant clears its own scope. Updates preserve unrelated grants, metadata, native memberships and profile authentication settings. There is no cross-provider transaction or automatic rollback. Do not run concurrent permission-metadata writers for the same users.
 
+## Tax setup
+
+Both B2C and B2B `commerce data setup` accept an optional pair of JSON files:
+
+- `--taxes`: shared Tax Classes and explicit Product assignments, decoded by Commerce Core's `CatalogTaxSetup` schema.
+- `--tax-config`: the selected provider's native configuration. Rates and collection settings belong to that provider, rather than the shared catalog model.
+
+Supply both flags together. These files are optional when tax is already managed elsewhere. Opting into this setup requires exactly one Tax Class assignment for every Product in the profile's catalog, including exempt or zero-rated Products. Class keys and references are validated before execution. The stage resolves successfully published Product IDs from Migrate tracking; it does not adopt Products by name, SKU or a guessed identifier. All Variants of an assigned Product share its classification.
+
+The bundled assignment files are `packages/commerce-core/catalog/b2c-tax.json` and `b2b-tax.json`. A custom source looks like:
+
+```json
+{
+  "classes": [{ "key": "standard", "name": "Standard goods" }],
+  "products": [{ "productKey": "bottle", "taxClassKey": "standard" }]
+}
+```
+
+For Shopify B2C, run from the composed project root:
+
+```sh
+pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" commerce data setup \
+  --directory "$PWD/packages/commerce-b2c/provisioning" \
+  --taxes "$PWD/packages/commerce-core/catalog/b2c-tax.json" \
+  --tax-config "$PWD/packages/commerce-shopify/provisioning/tax-config.example.json" \
+  --state-directory "$PWD/.migrate" --plan
+```
+
+Remove `--plan` to apply. For commercetools, use `packages/commerce-commercetools/provisioning/tax-config.example.json`. For B2B, use the B2B profile and `b2b-tax.json`, and include the existing provider-specific `--bindings` argument. Planning validates local files and declares the tax stage without acquiring tokens, reading native settings or changing the shop.
+
+### Commercetools
+
+The example contains **illustrative sandbox rates, not production tax rules**. Copy and edit the provider JSON before applying it to your project. Each class maps to a native Tax Category key and explicit keyed rates with a decimal `amount` (`0.10` means 10%), `country`, optional `state`, and `includedInPrice`. An explicit zero amount models a zero rate; a missing rate does not mean zero. No rate is inferred from a Store, locale or currency.
+
+The stage creates or updates Tax Categories, assigns them to imported Products, and updates the existing Shipping Methods named in `shippingMethods`:
+
+```json
+{
+  "shippingMethods": [
+    { "shippingMethodKey": "standard-delivery", "taxClassKey": "standard" }
+  ]
+}
+```
+
+This is the `shippingMethods` field within the full provider document. The example's empty array leaves Shipping Methods unchanged; it does not make shipping tax-free. Create the native Shipping Methods and zone/rate configuration separately, then list their actual keys here if this command should manage their Tax Categories.
+
+State values must exactly match the shipping address's native `state` (the application's `region`). Country-only rates do not cover addresses with a state unless native country fallback is enabled. `countryTaxRateFallbackEnabled`, when supplied, explicitly updates the project setting; omitting it leaves that setting alone. It affects the entire project. The example enables it for its illustrative country rates. See [Tax Categories](https://docs.commercetools.com/api/projects/taxCategories) and [Project configuration](https://docs.commercetools.com/api/projects/project).
+
+Provisioning credentials need `manage_tax_categories` (or `manage_products`) and `manage_products`; managing shipping assignments also requires `manage_shipping_methods`. Changing country fallback requires `view_project_settings` and `manage_project_settings`. Each scope is qualified by the project key. These are provisioning permissions, not extra runtime permissions.
+
+Updates use native versions and replace only rates with declared keys. Unlisted rates remain intact. A differently keyed existing rate for the same country/state fails for explicit reconciliation. The command does not create an external tax engine or change Cart tax mode; native Platform tax calculation uses these assignments after a shipping address is supplied. Existing Carts can require native recalculation to pick up changed rates.
+
+### Shopify
+
+`classes` maps each shared `taxClassKey` to native Variant `taxable`. Optional `productCategories` entries map a `productKey` to an exact Shopify Taxonomy Category GID. They are native product classifications, distinct from storefront collections. An empty array preserves existing categories. Updates use [productUpdate](https://shopify.dev/docs/api/admin-graphql/latest/mutations/productUpdate) and [productVariantsBulkUpdate](https://shopify.dev/docs/api/admin-graphql/latest/mutations/productVariantsBulkUpdate), with `read_products`/`write_products` access. The deprecated Avalara `taxCode` field is not used.
+
+Before tax-related product writes, the stage reads native `Shop.taxesIncluded` and `Shop.taxShipping` and checks them against the explicit `expectedShopSettings` in the provider JSON. A mismatch fails with instructions to change **Settings → Taxes and duties**. This checks shop-wide price inclusion and shipping-tax settings; it does not validate country registrations, collection regions, market overrides or exemptions. Those must be configured in Shopify Admin. A successful setup applies the supported product settings, and does not claim tax collection is fully configured. Hosted checkout remains responsible for calculating final tax.
+
+### Retry and ownership
+
+Tax setup is a Migrate stage after catalog publication and before B2B company catalog assignments. Failed writes can leave earlier native changes applied; rerun the same command with the same state directory after correcting the failure. Native destinations read current resources and avoid unchanged writes. Migrate skips unchanged successful tax input, so rerunning this command is not a remote drift check. Changing the shared assignments, provider configuration or catalog input changes the tax source revision. Existing user, identity and catalog migrations retain their normal progress tracking.
+
 ## Verification limits
 
 Package tests exercise the complete B2B/B2C SDK graphs, native destination protocols, dependency failures, retries, conflict checks and unchanged-record skipping. Named-workspace CLI checks verify recipe selection and credential-free planning. Actual Shopify Plus/WorkOS/Clerk/commercetools behavior, authentication continuity and live checkout require the configured sandbox.

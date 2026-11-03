@@ -203,3 +203,7 @@ Configure native Product Discounts, Cart Discounts and Discount Codes in commerc
 Reading a selected Cart also reconciles references to deleted Discount Codes after verifying ownership. The adapter removes those native references, clears prepared Payment and Delivery Plan selections, then reloads native totals. Existing inactive or expired codes remain visible and removable. A concurrent cleanup is verified with a fresh read; stale writes are not replayed.
 
 Re-run search provisioning to deploy the updated transformation and rebuild reference prices. Search numeric prices and sort replicas use `discountedValue` when present, separately for public and Customer Group audiences. Cart-only discounts and codes are evaluated on the Cart, not forecast into catalog sorting.
+
+### Optional tax provisioning
+
+`commerce data setup --taxes <catalog-tax.json> --tax-config <provider-tax.json>` applies shared Product classifications through this provider. B2B and B2C use the same flags. See [tax setup](../commerce-core/provisioning/README.md#tax-setup) for the command, native capabilities, provisioning scopes and examples in `provisioning/tax-config.example.json`.

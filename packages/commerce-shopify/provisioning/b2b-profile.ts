@@ -16,6 +16,7 @@ import {
 } from "../catalog/b2b";
 import { makeBusinessUnitProvisioner } from "./business-units";
 import { prepareTargets } from "./profile";
+import { withTaxSetup } from "./tax";
 
 export const ProvisioningCatalogBindings = Schema.Struct({
   pricingGroups: CompanyCatalogBindings.fields.pricingGroups,
@@ -45,7 +46,8 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
             validateCompanyCatalogPolicies(bindings, catalog.plans);
           },
         });
-        const targets = yield* prepareTargets(options.config);
+        const base = yield* prepareTargets(options.config);
+        const targets = yield* withTaxSetup(options, base, base.admin);
         const units = makeBusinessUnitProvisioner(targets.admin);
         return yield* prepareBusinessUnitProfile(
           options,
@@ -91,12 +93,13 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
           sourceRevision(bindings)
         );
       }).pipe(
-        Effect.mapError(
-          () =>
-            new DestinationError({
-              message:
-                "Invalid Shopify B2B setup profile, catalog mappings or configuration.",
-            })
+        Effect.mapError((cause) =>
+          cause instanceof DestinationError
+            ? cause
+            : new DestinationError({
+                message:
+                  "Invalid Shopify B2B setup profile, catalog mappings or configuration.",
+              })
         )
       ),
   }

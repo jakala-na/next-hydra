@@ -282,3 +282,7 @@ Tax is finalized by Shopify hosted checkout according to the shop's tax settings
 Configure Shopify automatic discounts and discount codes in Shopify Admin. The shared `/cart` page and cart flyout display native allocations and support adding/removing codes through `cartDiscountCodesUpdate`; native `applicable` flags remain visible for ineligible codes. Buyer identity and selected Company Location are verified before every change, so B2B availability follows Shopify's configured rules. The hosted checkout receives that same cart and discount state. Runtime calls use the existing private Storefront token; this slice does not create discount rules or require Admin discount-write access.
 
 Product Detail and Product Cards use native price/compare-at pairs. Cards load the minimal prices for all variants (paginating beyond 250) to pair the Product minimum with its own compare-at price. Algolia price replicas sort effective public or pricing-group prices. Re-run search provisioning to install the updated transformation and rebuild sale-price projections; see the search connector README for contextual market price mapping.
+
+### Optional tax provisioning
+
+`commerce data setup --taxes <catalog-tax.json> --tax-config <provider-tax.json>` applies shared Product classifications through this provider. B2B and B2C use the same flags. See [tax setup](../commerce-core/provisioning/README.md#tax-setup) for the command, native capabilities, provisioning scopes and examples in `provisioning/tax-config.example.json`.

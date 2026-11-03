@@ -937,6 +937,21 @@
           "type": "registry:file"
         },
         {
+          "path": "provisioning/tax-config.example.json",
+          "target": "~/packages/commerce-commercetools/provisioning/tax-config.example.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/tax.test.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/tax.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/tax.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/tax.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "README.md",
           "target": "~/packages/commerce-commercetools/README.md",
           "type": "registry:file"

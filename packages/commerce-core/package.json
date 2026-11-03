@@ -128,7 +128,9 @@
     "./fulfillment/admin/screens": "./fulfillment/admin/screens.ts",
     "./domain/promotions": "./domain/promotions.ts",
     "./cart/change-cart-discount-code": "./cart/change-cart-discount-code.ts",
-    "./cart/page": "./cart/page.tsx"
+    "./cart/page": "./cart/page.tsx",
+    "./catalog/tax": "./catalog/tax.ts",
+    "./provisioning/tax": "./provisioning/tax.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

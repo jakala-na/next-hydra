@@ -399,6 +399,8 @@ export interface PreparedProvisioningProfile {
 export interface ProfilePreparation {
   readonly directory: string;
   readonly bindingsFile?: string;
+  readonly taxesFile?: string;
+  readonly taxConfigFile?: string;
   readonly config: ConfigProvider.ConfigProvider;
   readonly auth: AuthDataProvisionerValue;
 }
@@ -513,13 +515,22 @@ export const makeSetupCommand = <E, R>(
     "setup",
     {
       bindingsFile: Flag.String("bindings").pipe(Flag.optional),
+      taxesFile: Flag.String("taxes").pipe(Flag.optional),
+      taxConfigFile: Flag.String("tax-config").pipe(Flag.optional),
       directory: Flag.String("directory"),
       plan: Flag.Boolean("plan").pipe(Flag.withDefault(false)),
       stateDirectory: Flag.String("state-directory").pipe(
         Flag.withDefault(".migrate")
       ),
     },
-    ({ directory, bindingsFile, plan, stateDirectory }) =>
+    ({
+      directory,
+      bindingsFile,
+      taxesFile,
+      taxConfigFile,
+      plan,
+      stateDirectory,
+    }) =>
       withCommandOutput(
         {
           title: "Set up commerce data",
@@ -546,6 +557,8 @@ export const makeSetupCommand = <E, R>(
             )({
               auth,
               bindingsFile: Option.getOrUndefined(bindingsFile),
+              taxesFile: Option.getOrUndefined(taxesFile),
+              taxConfigFile: Option.getOrUndefined(taxConfigFile),
               config,
               directory,
             });

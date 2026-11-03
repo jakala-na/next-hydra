@@ -14,6 +14,7 @@ import { CommercetoolsRestClient } from "../client/rest-client";
 import { restClientLayerFrom } from "../client/rest-client-live";
 import { makeCustomerDestination } from "./customers";
 import { makeIdentityLinkDestination } from "./identity-links";
+import { withTaxSetup } from "./tax";
 
 const fail = () =>
   new DestinationError({
@@ -68,16 +69,16 @@ export const prepareTargets = (config: ConfigProvider.ConfigProvider) =>
   }).pipe(Effect.mapError(fail));
 export const prepareB2CProfile = (options: ProfilePreparation) =>
   Effect.gen(function* () {
-    return yield* prepareCustomerProfile(
-      options,
-      yield* prepareTargets(options.config)
-    );
+    const base = yield* prepareTargets(options.config);
+    const targets = yield* withTaxSetup(options, base, base.client);
+    return yield* prepareCustomerProfile(options, targets);
   }).pipe(
-    Effect.mapError(
-      () =>
-        new DestinationError({
-          message:
-            "Invalid Commercetools B2C setup profile or target configuration.",
-        })
+    Effect.mapError((cause) =>
+      cause instanceof DestinationError
+        ? cause
+        : new DestinationError({
+            message:
+              "Invalid Commercetools B2C setup profile or target configuration.",
+          })
     )
   );

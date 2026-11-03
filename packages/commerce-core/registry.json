@@ -303,8 +303,18 @@
           "type": "registry:file"
         },
         {
+          "path": "catalog/b2b-tax.json",
+          "target": "~/packages/commerce-core/catalog/b2b-tax.json",
+          "type": "registry:file"
+        },
+        {
           "path": "catalog/b2b.json",
           "target": "~/packages/commerce-core/catalog/b2b.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/b2c-tax.json",
+          "target": "~/packages/commerce-core/catalog/b2c-tax.json",
           "type": "registry:file"
         },
         {
@@ -385,6 +395,16 @@
         {
           "path": "catalog/selling.ts",
           "target": "~/packages/commerce-core/catalog/selling.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/tax.test.ts",
+          "target": "~/packages/commerce-core/catalog/tax.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/tax.ts",
+          "target": "~/packages/commerce-core/catalog/tax.ts",
           "type": "registry:file"
         },
         {
@@ -850,6 +870,16 @@
         {
           "path": "provisioning/README.md",
           "target": "~/packages/commerce-core/provisioning/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/tax.test.ts",
+          "target": "~/packages/commerce-core/provisioning/tax.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/tax.ts",
+          "target": "~/packages/commerce-core/provisioning/tax.ts",
           "type": "registry:file"
         },
         {

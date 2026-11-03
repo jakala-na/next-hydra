@@ -16,6 +16,7 @@ import {
 } from "../catalog/b2b";
 import { makeBusinessUnitProvisioner } from "./business-units";
 import { prepareTargets } from "./profile";
+import { withTaxSetup } from "./tax";
 
 export const b2bProvisioningProfileLayer = Layer.succeed(
   CommerceProvisioningProfile,
@@ -47,7 +48,8 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
         ).pipe(
           Effect.provideService(ConfigProvider.ConfigProvider, options.config)
         );
-        const targets = yield* prepareTargets(options.config);
+        const base = yield* prepareTargets(options.config);
+        const targets = yield* withTaxSetup(options, base, base.client);
         const units = makeBusinessUnitProvisioner(targets.client, role);
         return yield* prepareBusinessUnitProfile(
           options,
@@ -79,12 +81,13 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
           ])
         );
       }).pipe(
-        Effect.mapError(
-          () =>
-            new DestinationError({
-              message:
-                "Invalid Commercetools B2B setup profile, catalog mappings or configuration.",
-            })
+        Effect.mapError((cause) =>
+          cause instanceof DestinationError
+            ? cause
+            : new DestinationError({
+                message:
+                  "Invalid Commercetools B2B setup profile, catalog mappings or configuration.",
+              })
         )
       ),
   }
