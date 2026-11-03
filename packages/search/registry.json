@@ -213,7 +213,10 @@
           "id": "next-hydra/search/core",
           "kind": "package",
           "conditionalDependencies": [
-            { "providers": ["commerce"], "items": ["search-commerce"] }
+            {
+              "providers": ["commerce"],
+              "items": ["search-commerce"]
+            }
           ]
         },
         "composition": {
@@ -221,12 +224,16 @@
             {
               "source": "packages/search/registry/templates/collections.template.ts",
               "target": "packages/search/collections.ts",
-              "slots": { "collections": "members" }
+              "slots": {
+                "collections": "members"
+              }
             },
             {
               "source": "packages/search/registry/templates/cards.template.ts",
               "target": "packages/search/cards.ts",
-              "slots": { "cards": "members" }
+              "slots": {
+                "cards": "members"
+              }
             }
           ],
           "slotBindings": [
@@ -286,7 +293,9 @@
             {
               "source": "packages/search/registry/templates/product-discovery.template.ts",
               "target": "packages/search/product-discovery.ts",
-              "slots": { "attributes": "factory" }
+              "slots": {
+                "attributes": "factory"
+              }
             }
           ]
         }
@@ -450,6 +459,11 @@
         {
           "path": "product-listing-scope.test.ts",
           "target": "~/packages/search/product-listing-scope.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product-attribute-discovery.test.ts",
+          "target": "~/packages/search/product-attribute-discovery.test.ts",
           "type": "registry:file"
         }
       ]

@@ -74,10 +74,10 @@ describe(getProductListingServerState, () => {
             },
             facets_stats: {
               price: {
-                avg: 15_000,
-                max: 18_000,
-                min: 12_000,
-                sum: 45_000,
+                avg: 6.002,
+                max: 10.999,
+                min: 1.005,
+                sum: 18.006,
               },
             },
             hits: [],
@@ -109,13 +109,16 @@ describe(getProductListingServerState, () => {
       routeState: {
         availability: "in-stock",
         category: ["excavators", "loaders"],
+        price: "1.005:9.999",
         sort: "price-asc",
       },
     });
 
     expect(received).toHaveLength(1);
     expect(received[0]?.length).toBeGreaterThan(1);
-    expect(received[0]?.[0]?.indexName).toBe("products@price-asc");
+    expect(received[0]?.[0]?.params.numericFilters).toEqual(
+      expect.arrayContaining(["price>=1.005", "price<=9.999"])
+    );
     expect(serverState.initialResults.products).toBeDefined();
     expect(
       searchFacetLabels(

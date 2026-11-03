@@ -22,7 +22,10 @@
             "sourcePath": "packages/search-algolia"
           },
           "conditionalDependencies": [
-            { "providers": ["commerce"], "items": ["search-algolia-commerce"] },
+            {
+              "providers": ["commerce"],
+              "items": ["search-algolia-commerce"]
+            },
             {
               "providers": ["commerce"],
               "providerIds": ["next-hydra/commerce/commercetools"],
@@ -40,7 +43,10 @@
             {
               "source": "packages/search-algolia/registry/templates/composition.template.ts",
               "target": "packages/search-algolia/composition.ts",
-              "slots": { "products": "members", "productProvider": "call" }
+              "slots": {
+                "products": "members",
+                "productProvider": "call"
+              }
             }
           ]
         },
@@ -317,7 +323,7 @@
               "target": "packages/search/product-discovery.ts",
               "slot": "attributes",
               "module": "./product-attribute-discovery",
-              "export": "productAttributeFacets"
+              "export": "productSearchFacets"
             },
             {
               "target": "apps/cli/src/commerce-search.ts",
@@ -539,12 +545,12 @@
               "target": "packages/search/product-discovery.ts",
               "slot": "attributes",
               "module": "./product-attribute-discovery",
-              "export": "productAttributeFacets"
+              "export": "productSearchFacets"
             }
           ]
         }
       },
-      "docs": "Install and connect the Algolia Shopify app, publish products to Online Store and Headless, select Product indexing mode, and enable Markets indexing for the requested selling contexts. Each Product has one public record and one per applicable pricing group; search uses the indexed Product minimum price and availability directly. Attribute filters describe the Product family and may match different nested Variants. Provide Shopify Admin credentials with read_products and read_locales to resolve the shop currency and snapshot native translated collection titles into transformation secrets; records carry those labels for category facets; optionally pin ALGOLIA_SHOPIFY_SOURCE_ID. Run search provision to create owned Store/locale product indices, transformations, replicas and subscriptions using that installed source. Search maps every Product Model attribute from commerce metafields. B2C uses public market prices; B2B creates pricing-group records from explicit Company Purchasing Policy bindings, with ordinary shared price-sort replicas. Enable and re-sync B2B indexing in the Algolia Shopify app first; provisioning requires company/Market read access. B2B uses daily full replacement, with immediate refresh on re-provisioning. See packages/search-algolia/connector/shopify/README.md. For B2B search, the storefront runtime Admin app also requires read_markets. The provider checks configured pricing Markets and their native company-location conditions lazily for the selected buyer, retaining only that membership match; CompanyLocation.catalogs excludes Market Catalogs.",
+      "docs": "Install and connect the Algolia Shopify app, publish products to Online Store and Headless, select Product indexing mode, and enable Markets indexing for the requested selling contexts. Enable Algolia on Collection pages and finish its reindex to supply native collection_ids for category filters and pages; collection indexing alone is insufficient, and theme embeds are not required. Each Product has one public record and one per applicable pricing group; search uses the indexed Product minimum price and availability directly. Attribute filters describe the Product family and may match different nested Variants. Provide Shopify Admin credentials with read_products and read_locales to resolve the shop currency and snapshot native translated collection titles into transformation secrets; records carry those labels for category facets; optionally pin ALGOLIA_SHOPIFY_SOURCE_ID. Run search provision to create owned Store/locale product indices, transformations, replicas and subscriptions using that installed source. Search maps every Product Model attribute from commerce metafields. B2C uses public market prices; B2B creates pricing-group records from explicit Company Purchasing Policy bindings, with ordinary shared price-sort replicas. Enable and re-sync B2B indexing in the Algolia Shopify app first; provisioning requires company/Market read access. B2B uses daily full replacement, with immediate refresh on re-provisioning. See packages/search-algolia/connector/shopify/README.md. For B2B search, the storefront runtime Admin app also requires read_markets. The provider checks configured pricing Markets and their native company-location conditions lazily for the selected buyer, retaining only that membership match; CompanyLocation.catalogs excludes Market Catalogs.",
       "files": [
         {
           "path": ".env.shopify.example",
@@ -609,6 +615,11 @@
         {
           "path": "connector/shopify/transformation-source.ts",
           "target": "~/packages/search-algolia/connector/shopify/transformation-source.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/task-input.ts",
+          "target": "~/packages/search-algolia/connector/shopify/task-input.ts",
           "type": "registry:file"
         }
       ]

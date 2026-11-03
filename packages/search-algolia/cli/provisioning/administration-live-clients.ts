@@ -5,6 +5,7 @@ export type SearchAdministrationClient = Pick<
   Algoliasearch,
   | "addApiKey"
   | "getLogs"
+  | "getSettings"
   | "listApiKeys"
   | "setSettings"
   | "updateApiKey"

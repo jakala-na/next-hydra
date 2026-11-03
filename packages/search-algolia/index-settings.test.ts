@@ -1,5 +1,5 @@
 import { createCanonicalContentSearchProjection } from "@repo/search/content-search-projection";
-import { productAttributeFacets } from "@repo/search/product-attribute-discovery";
+import { PRODUCT_DISCOVERY } from "@repo/search/product-discovery";
 import { describe, expect, it } from "vitest";
 
 import { algoliaProductFieldPath } from "./connector/commercetools/generated-product";
@@ -38,8 +38,10 @@ describe("Algolia index settings", () => {
       ])
     );
     expect(settings.ranking?.[0]).toBe("asc(price.USD)");
-    for (const { attribute, control } of productAttributeFacets()) {
-      const field = `attributeFacets.es-ES.${attribute.key}`;
+    for (const { id, control } of PRODUCT_DISCOVERY.facets.filter(({ id }) =>
+      id.startsWith("attribute.")
+    )) {
+      const field = `attributeFacets.es-ES.${id.slice("attribute.".length)}`;
       expect(settings.attributesForFaceting).toContain(
         control === "range" ? field : `searchable(${field})`
       );

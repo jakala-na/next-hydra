@@ -100,7 +100,7 @@ for (const auth of ["clerk", "workos"]) {
             expect({
               attributes: rendered
                 .get("packages/search/product-discovery.ts")
-                ?.includes("...productAttributeFacets()"),
+                ?.includes("...productSearchFacets()"),
               commerceCommand:
                 /createShopifyCommerceSearch\(\s*(?:withCompanySearchIndexing\(\s*)?commerceSearchIndexingSource/u.test(
                   rendered.get("apps/cli/src/commerce-search.ts") ?? ""
@@ -260,7 +260,7 @@ for (const flavor of ["b2c", "b2b"]) {
           (file) => fs.readFileString(`${root}${file}`)
         );
         expect({
-          attributes: rendered.includes("...productAttributeFacets()"),
+          attributes: rendered.includes("...productSearchFacets()"),
           shopify: installed.some((target) =>
             target?.includes("connector/shopify/")
           ),

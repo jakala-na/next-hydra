@@ -1,3 +1,5 @@
+import { ingestionClient } from "@algolia/ingestion";
+import type { Task } from "@algolia/ingestion";
 // @vitest-environment node
 import { createCanonicalContentSearchProjection } from "@repo/search/content-search-projection";
 import { ConfigProvider, Effect, Redacted, Schema } from "effect";
@@ -7,10 +9,11 @@ import { AlgoliaAdministration } from "../../cli/provisioning/administration";
 import { createShopifyCommerceSearch } from "../../cli/shopify";
 import type { ShopifySearchClient } from "../../cli/shopify";
 import { createAlgoliaIndexGraph } from "../../index-graph";
+import { ShopifyTaskInput } from "./task-input";
 
 const api = {
   createDestination: vi.fn<ShopifySearchClient["createDestination"]>(),
-  createTask: vi.fn<ShopifySearchClient["createTask"]>(),
+  customPost: vi.fn<ShopifySearchClient["customPost"]>(),
   createTransformation: vi.fn<ShopifySearchClient["createTransformation"]>(),
   getRun: vi.fn<ShopifySearchClient["getRun"]>(),
   listAuthentications: vi.fn<ShopifySearchClient["listAuthentications"]>(),
@@ -19,7 +22,7 @@ const api = {
   listSources: vi.fn<ShopifySearchClient["listSources"]>(),
   listTasks: vi.fn<ShopifySearchClient["listTasks"]>(),
   listTransformations: vi.fn<ShopifySearchClient["listTransformations"]>(),
-  replaceTask: vi.fn<ShopifySearchClient["replaceTask"]>(),
+  customPut: vi.fn<ShopifySearchClient["customPut"]>(),
   runTask: vi.fn<ShopifySearchClient["runTask"]>(),
   updateDestination: vi.fn<ShopifySearchClient["updateDestination"]>(),
   updateTransformation: vi.fn<ShopifySearchClient["updateTransformation"]>(),
@@ -52,13 +55,51 @@ const nativeTask = {
   destinationID: "app-destination",
   enabled: true,
   input: {
-    market: { countries: ["US"], currencies: ["USD"], locales: ["en"] },
-    metafields: [{ key: "capacity", namespace: "commerce", value: "number" }],
+    b2bCatalogs: null,
+    markets: [
+      {
+        id: "market-us",
+        name: "United States",
+        baseCurrency: "USD",
+        countries: ["US"],
+        countryCurrencyMapping: { US: "USD" },
+        indexName: "shopify_products",
+        isMainIndex: true,
+        locale: "en",
+      },
+      {
+        id: "market-europe",
+        name: "Europe",
+        baseCurrency: "EUR",
+        countries: ["FR"],
+        countryCurrencyMapping: { FR: "EUR" },
+        indexName: "shopify_products_europe_en",
+        isMainIndex: false,
+        locale: "en",
+      },
+    ],
+    metafields: null,
   },
   sourceID: "shop-source",
   subscriptionAction: "save" as const,
   taskID: "app-task",
 };
+// Decode the live wire payload through the real SDK transport: its current
+// TaskInput declaration still describes the obsolete singular market format.
+const taskResponse = async (
+  tasks: readonly (Omit<Task, "input"> & { readonly input: unknown })[]
+) =>
+  await ingestionClient("application", "private", "us", {
+    requester: {
+      // oxlint-disable-next-line eslint/require-await -- Deterministic asynchronous SDK transport fixture.
+      send: async () => ({
+        status: 200,
+        isTimedOut: false,
+        content: JSON.stringify({ pagination, tasks }),
+      }),
+    },
+  }).listTasks({ itemsPerPage: 100, page: 1 });
+
 const configureIndex = vi.fn<
   AlgoliaAdministration["Service"]["configureIndex"]
 >(() => Effect.void);
@@ -158,7 +199,17 @@ describe("managed Shopify source provisioning", () => {
         },
       ],
     });
-    api.listTasks.mockResolvedValue({ pagination, tasks: [nativeTask] });
+    api.listTasks.mockImplementation(
+      async () =>
+        await taskResponse([
+          nativeTask,
+          {
+            ...nativeTask,
+            taskID: "app-full-sync-task",
+            subscriptionAction: "replace",
+          },
+        ])
+    );
     api.listDestinations.mockResolvedValue({
       destinations: [
         {
@@ -184,7 +235,7 @@ describe("managed Shopify source provisioning", () => {
       createdAt: timestamps.createdAt,
       transformationID: "owned-transform",
     });
-    api.createTask.mockResolvedValue({
+    api.customPost.mockResolvedValue({
       createdAt: timestamps.createdAt,
       taskID: "owned-task",
     });
@@ -219,7 +270,7 @@ describe("managed Shopify source provisioning", () => {
       connectors: receipt.connectors,
       destinationUpdates: api.updateDestination.mock.calls.length,
       runs: api.runTask.mock.calls,
-      taskReplacements: api.replaceTask.mock.calls.length,
+      taskReplacements: api.customPut.mock.calls.length,
     }).toEqual({
       configuredIndices: 3,
       categoryLocales: [[["en-US"]]],
@@ -239,13 +290,24 @@ describe("managed Shopify source provisioning", () => {
         },
       ],
     ]);
-    expect(api.createTask.mock.calls).toMatchObject([
+    expect(api.customPost.mock.calls).toMatchObject([
       [
         {
-          destinationID: "owned-destination",
-          input: { market: nativeTask.input.market },
-          sourceID: "shop-source",
-          subscriptionAction: "save",
+          path: "2/tasks",
+          body: {
+            destinationID: "owned-destination",
+            input: {
+              b2bCatalogs: null,
+              markets: [
+                {
+                  ...nativeTask.input.markets[0],
+                  indexName: "demo--products--public--en-US",
+                },
+              ],
+            },
+            sourceID: "shop-source",
+            subscriptionAction: "save",
+          },
         },
       ],
     ]);
@@ -388,9 +450,8 @@ describe("managed Shopify source provisioning", () => {
     );
     expect(receipt.connectors).toBe(1);
     expect(configureIndex).toHaveBeenCalledTimes(3);
-    expect(api.createTask.mock.calls[0]?.[0]).toMatchObject({
-      action: "replace",
-      cron: "0 2 * * *",
+    expect(api.customPost.mock.calls[0]?.[0]).toMatchObject({
+      body: { action: "replace", cron: "0 2 * * *" },
     });
     const ascending = configureIndex.mock.calls.find(
       ([configuration]) =>
@@ -398,13 +459,14 @@ describe("managed Shopify source provisioning", () => {
         "demo--products--public--en-US--USD--price-asc"
     );
     expect(ascending?.[0].settings.ranking).toContain("asc(price)");
-    const input = api.createTask.mock.calls[0]?.[0].input;
-    const metafields =
-      input && "metafields" in input ? input.metafields : undefined;
+    const input = Schema.decodeUnknownSync(ShopifyTaskInput)(
+      api.customPost.mock.calls[0]?.[0].body?.input
+    );
+    const { metafields } = input;
     expect(metafields).toEqual(
       expect.arrayContaining([
-        { key: "productType", namespace: "commerce", value: "string" },
-        { key: "relatedProducts", namespace: "commerce", value: "json" },
+        { key: "productType", namespace: "commerce", type: "string" },
+        { key: "relatedProducts", namespace: "commerce", type: "string" },
       ])
     );
   });

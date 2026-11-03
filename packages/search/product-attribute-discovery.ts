@@ -22,7 +22,7 @@ const mergeLabels = (
   return { ...left, ...right };
 };
 
-/** Attribute keys remain stable in URLs and filters; translated text is presentation. */
+/** All indexed attributes, independently of the storefront's visible facet selection. */
 export const productAttributeFacets = (model: ProductModel = productModel) => {
   const attributes = new Map<string, ProductAttributeDefinition>();
   for (const type of model.productTypes) {
@@ -78,6 +78,23 @@ export const productAttributeFacets = (model: ProductModel = productModel) => {
           control: "refinement-list" as const,
           facetValueSearch: true,
         };
+  });
+};
+
+/** Combine declared facets in Product Type order, keeping each shared key once. */
+export const productSearchFacets = (model: ProductModel = productModel) => {
+  const attributes = new Map(
+    productAttributeFacets(model).map((facet) => [facet.attribute.key, facet])
+  );
+  const keys = new Set(
+    model.productTypes.flatMap((type) => type.searchFacets ?? [])
+  );
+  return [...keys].map((key) => {
+    const facet = attributes.get(key);
+    if (facet === undefined || facet.attribute.type === "product-reference") {
+      throw new Error(`Invalid search facet: ${key}`);
+    }
+    return facet;
   });
 };
 

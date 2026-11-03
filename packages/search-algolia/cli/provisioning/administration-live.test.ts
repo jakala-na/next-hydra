@@ -25,6 +25,9 @@ const makeClients = () => {
   const setSettings = vi
     .fn<AlgoliaAdministrationClients["search"]["setSettings"]>()
     .mockResolvedValue({ taskID: 42, updatedAt: "2026-09-02T00:00:00Z" });
+  const getSettings = vi
+    .fn<AlgoliaAdministrationClients["search"]["getSettings"]>()
+    .mockResolvedValue({});
   const updateApiKey = vi
     .fn<AlgoliaAdministrationClients["search"]["updateApiKey"]>()
     .mockResolvedValue({ key: "existing-key", updatedAt: "2026-09-02" });
@@ -182,6 +185,7 @@ const makeClients = () => {
       },
       search: {
         addApiKey,
+        getSettings,
         getLogs,
         listApiKeys,
         setSettings,
@@ -201,6 +205,7 @@ const makeClients = () => {
       getAllConfigs,
       getLogs,
       getRun,
+      getSettings,
       listApiKeys,
       listAuthentications,
       listEvents,
@@ -284,6 +289,43 @@ describe(makeAlgoliaAdministration, () => {
         operation: "update",
       })
     );
+  });
+
+  it("preserves matching index settings without scheduling another write", async () => {
+    const { clients, spies } = makeClients();
+    spies.getSettings.mockResolvedValue({
+      searchableAttributes: ["productCard.title"],
+      distinct: false,
+    });
+    await makeAlgoliaAdministration(clients)
+      .configureIndex({
+        indexName: "products--store--en-US",
+        settings: {
+          searchableAttributes: ["productCard.title"],
+          distinct: false,
+        },
+      })
+      .pipe(Effect.runPromise);
+    expect(spies.setSettings).not.toHaveBeenCalled();
+    expect(spies.waitForTask).not.toHaveBeenCalled();
+  });
+
+  it("creates index settings when the native index is absent", async () => {
+    const { clients, spies } = makeClients();
+    spies.getSettings.mockRejectedValue({
+      status: 404,
+      message: "Index does not exist",
+    });
+    await makeAlgoliaAdministration(clients)
+      .configureIndex({
+        indexName: "products--store--en-US",
+        settings: { searchableAttributes: ["productCard.title"] },
+      })
+      .pipe(Effect.runPromise);
+    expect(spies.setSettings).toHaveBeenCalledExactlyOnceWith({
+      indexName: "products--store--en-US",
+      indexSettings: { searchableAttributes: ["productCard.title"] },
+    });
   });
 
   it("waits for index settings and creates idempotent Query Suggestions configuration", async () => {

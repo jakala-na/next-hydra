@@ -51,6 +51,7 @@ export const ProductTypeDefinition = Schema.Struct({
     Schema.isPattern(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u)
   ),
   labels: Labels,
+  searchFacets: Schema.optional(Schema.Array(Key)),
   variantOptions: Schema.Array(Key),
 });
 export type ProductTypeDefinition = typeof ProductTypeDefinition.Type;
@@ -74,6 +75,21 @@ export const productTypeIdentifier = (key: string) => {
     .map((part) => part[0]?.toUpperCase() + part.slice(1))
     .join("");
   return identifier === "Product" ? "CatalogProduct" : identifier;
+};
+
+const validateSearchFacets = (type: ProductTypeDefinition) => {
+  const keys = type.searchFacets ?? [];
+  if (new Set(keys).size !== keys.length) {
+    throw new Error(`Duplicate search facet: ${type.key}`);
+  }
+  for (const key of keys) {
+    const attribute = type.attributes.find(
+      (attribute) => attribute.key === key
+    );
+    if (attribute === undefined || attribute.type === "product-reference") {
+      throw new Error(`Invalid search facet: ${type.key}.${key}`);
+    }
+  }
 };
 
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON authoring and tool input boundary.
@@ -169,6 +185,7 @@ export const decodeProductModel = (value: unknown): ProductModel => {
         );
       }
     }
+    validateSearchFacets(type);
     if (new Set(type.variantOptions).size !== type.variantOptions.length) {
       throw new Error(`Duplicate variant option: ${type.key}`);
     }

@@ -9,6 +9,7 @@
       "labels": {
         "en-US": "Generic Product"
       },
+      "searchFacets": [],
       "variantOptions": []
     },
     {
@@ -136,6 +137,7 @@
       "labels": {
         "en-US": "Heavy Earthmoving and Construction Equipment"
       },
+      "searchFacets": ["capacity", "mobility"],
       "variantOptions": ["model"]
     },
     {
@@ -320,6 +322,7 @@
       "labels": {
         "en-US": "Heavy Lifting and Specialized Equipment"
       },
+      "searchFacets": ["capacity", "mobility", "color"],
       "variantOptions": ["color"]
     },
     {
@@ -460,6 +463,7 @@
       "labels": {
         "en-US": "Outdoor product"
       },
+      "searchFacets": ["color", "material", "size"],
       "variantOptions": ["size", "color"]
     }
   ],

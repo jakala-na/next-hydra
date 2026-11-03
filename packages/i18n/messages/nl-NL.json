@@ -41,6 +41,11 @@
           "availability": "Beschikbaarheid",
           "price": "Prijs"
         },
+        "filters": "Filters",
+        "clearAll": "Alles wissen",
+        "minimum": "Minimum",
+        "maximum": "Maximum",
+        "apply": "Toepassen",
         "showLess": "Minder tonen",
         "showMore": "Meer tonen"
       }

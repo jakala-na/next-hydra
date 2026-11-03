@@ -16,6 +16,7 @@ import type { SearchAudience, SearchProvider } from "./contract";
 import { getInstantSearchServerState } from "./instant-search-server";
 import {
   PRODUCT_LISTING_CONFIGURE,
+  PRODUCT_LISTING_RANGE_OPTIONS,
   productListingFacets,
   PRODUCT_LISTING_SORT_ITEMS,
   productListingRefinementListOptions,
@@ -51,7 +52,10 @@ const createProductListingServerWidgets = (categoryKey?: string): Widget[] => [
           attribute: facet.id,
           ...productListingRefinementListOptions(facet.id),
         })
-      : connectRange(renderNothing)({ attribute: facet.id })
+      : connectRange(renderNothing)({
+          attribute: facet.id,
+          ...PRODUCT_LISTING_RANGE_OPTIONS,
+        })
   ),
   connectPagination(renderNothing)({}),
   connectHits(renderNothing)({}),

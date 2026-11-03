@@ -1,9 +1,11 @@
 import { ingestionClient } from "@algolia/ingestion";
 import type { IngestionClient } from "@algolia/ingestion";
 /* oxlint-disable unicorn/no-array-method-this-argument -- Effect.forEach takes an iterable and callback, not an Array thisArg. */
-import type { ProductAttributeDefinition } from "@repo/commerce-core/catalog/product-model";
 import { productModel } from "@repo/commerce-core/catalog/product-model";
-import { productAttributeFacets } from "@repo/search/product-attribute-discovery";
+import {
+  productAttributeFacets,
+  productSearchFacets,
+} from "@repo/search/product-attribute-discovery";
 import {
   Config,
   ConfigProvider,
@@ -15,6 +17,10 @@ import {
 } from "effect";
 
 import { shopifyProductIndexScope } from "../connector/shopify/product-provider";
+import {
+  ShopifyTaskInput,
+  ShopifyTaskResponse,
+} from "../connector/shopify/task-input";
 import type { ShopifySearchContext } from "../connector/shopify/transform";
 import { shopifyTransformationSource } from "../connector/shopify/transformation-source";
 import type { AlgoliaIndexGraph, StoreConfiguration } from "../index-graph";
@@ -38,8 +44,8 @@ export type ShopifySearchClient = Pick<
   | "updateDestination"
   | "createTransformation"
   | "updateTransformation"
-  | "createTask"
-  | "replaceTask"
+  | "customPost"
+  | "customPut"
   | "runTask"
   | "getRun"
   | "listEvents"
@@ -86,30 +92,6 @@ export interface ShopifySearchSource<E> {
   >;
 }
 
-const searchMetafieldConversion = (attribute: ProductAttributeDefinition) => {
-  if (attribute.list) {
-    return "json";
-  }
-  if (attribute.type === "number" || attribute.type === "integer") {
-    return "number";
-  }
-  return "string";
-};
-
-const ShopifyTaskInput = Schema.Struct({
-  market: Schema.Struct({
-    countries: Schema.Array(Schema.String),
-    currencies: Schema.Array(Schema.String),
-    locales: Schema.Array(Schema.String),
-  }),
-  metafields: Schema.Array(
-    Schema.Struct({
-      key: Schema.String,
-      namespace: Schema.String,
-      value: Schema.String,
-    })
-  ),
-});
 const SourceInput = Schema.Struct({ shopURL: Schema.String });
 const managedName = (index: string) => `Commerce search / ${index}`;
 
@@ -252,74 +234,84 @@ export const createShopifyCommerceSearch = <E>(
                   );
                 }
                 const { currency } = context;
-                const matching = tasks.flatMap((task) => {
+                const productTaskCandidates = tasks.filter((task) => {
                   const destination = destinations.find(
                     (candidate) =>
                       candidate.destinationID === task.destinationID
                   );
-                  if (
-                    task.sourceID !== nativeSource.sourceID ||
-                    !task.enabled ||
-                    !destination ||
-                    destination.name.startsWith("Commerce search / ") ||
-                    destination.input.recordType !== "product"
-                  ) {
-                    return [];
-                  }
-                  const decoded = Schema.decodeUnknownOption(ShopifyTaskInput)(
-                    task.input
+                  return (
+                    task.sourceID === nativeSource.sourceID &&
+                    task.enabled &&
+                    task.subscriptionAction === "save" &&
+                    destination !== undefined &&
+                    !destination.name.startsWith("Commerce search / ") &&
+                    destination.input.recordType === "product"
                   );
-                  if (decoded._tag === "None") {
-                    return [];
-                  }
-                  const input = decoded.value;
-                  const locale = input.market.locales.find(
-                    (value) =>
-                      value === context.locale ||
-                      value.toLowerCase() ===
-                        context.language.replaceAll("_", "-").toLowerCase()
-                  );
-                  return locale &&
-                    input.market.countries.includes(context.country) &&
-                    input.market.currencies.includes(currency)
-                    ? [
-                        {
-                          input: {
-                            market: {
-                              countries: [context.country],
-                              currencies: [currency],
-                              locales: [locale],
-                            },
-                            metafields: [
-                              ...new Map(
-                                [
-                                  ...input.metafields,
-                                  {
-                                    key: "productType",
-                                    namespace: "commerce",
-                                    value: "string",
-                                  },
-                                  ...productAttributeFacets().map(
-                                    ({ attribute }) => ({
-                                      key: attribute.key,
-                                      namespace: "commerce",
-                                      value:
-                                        searchMetafieldConversion(attribute),
-                                    })
-                                  ),
-                                ].map((field) => [
-                                  `${field.namespace}.${field.key}`,
-                                  field,
-                                ])
-                              ).values(),
-                            ],
-                          },
-                          recordType: destination.input.recordType,
-                          subscriptionAction: task.subscriptionAction,
-                        },
-                      ]
-                    : [];
                 });
+                const matching = (yield* Effect.forEach(
+                  productTaskCandidates,
+                  (task) =>
+                    Schema.decodeUnknownEffect(ShopifyTaskInput)(
+                      task.input
+                    ).pipe(
+                      Effect.mapError((cause) =>
+                        operationError("Shopify task input", cause)
+                      ),
+                      Effect.map((input) =>
+                        input.markets
+                          .filter(
+                            (market) =>
+                              market.countries.includes(context.country) &&
+                              market.countryCurrencyMapping[context.country] ===
+                                currency &&
+                              (market.locale === context.locale ||
+                                market.locale.toLowerCase() ===
+                                  context.language
+                                    .replaceAll("_", "-")
+                                    .toLowerCase())
+                          )
+                          .map((market) => ({
+                            input: {
+                              ...input,
+                              markets: [
+                                {
+                                  ...market,
+                                  countries: [context.country],
+                                  countryCurrencyMapping: {
+                                    [context.country]: currency,
+                                  },
+                                  indexName: primary.indexName,
+                                },
+                              ],
+                              metafields: [
+                                ...new Map(
+                                  [
+                                    ...(input.metafields ?? []),
+                                    {
+                                      key: "productType",
+                                      namespace: "commerce",
+                                      type: "string",
+                                    },
+                                    ...productAttributeFacets().map(
+                                      ({ attribute }) => ({
+                                        key: attribute.key,
+                                        namespace: "commerce",
+                                        type: "string",
+                                      })
+                                    ),
+                                  ].map((field) => [
+                                    `${field.namespace}.${field.key}`,
+                                    field,
+                                  ])
+                                ).values(),
+                              ],
+                            },
+                            recordType: "product" as const,
+                            subscriptionAction: "save" as const,
+                          }))
+                      )
+                    )
+                )).flat();
                 const [binding] = matching;
                 if (matching.length !== 1 || !binding) {
                   return yield* operationError(
@@ -397,7 +389,7 @@ export const createShopifyCommerceSearch = <E>(
                 "availability",
                 "price",
                 "filterOnly(priceAudienceIds)",
-                ...productAttributeFacets().map(({ attribute, control }) =>
+                ...productSearchFacets().map(({ attribute, control }) =>
                   control === "refinement-list"
                     ? `searchable(attributeFacets.${attribute.key})`
                     : `attributeFacets.${attribute.key}`
@@ -524,23 +516,28 @@ export const createShopifyCommerceSearch = <E>(
                 ? { subscriptionAction: binding.subscriptionAction }
                 : { cron: "0 2 * * *" }),
             };
-            const taskID = existingTask
-              ? (yield* tryClient(
-                  "Shopify task update",
-                  async () =>
-                    await client.replaceTask({
-                      taskID: existingTask.taskID,
-                      taskReplace: taskInput,
+            // The SDK's custom methods preserve its transport/authentication while
+            // accepting the managed app's newer, schema-validated Shopify task input.
+            const taskResponse = yield* tryClient(
+              existingTask ? "Shopify task update" : "Shopify task creation",
+              async () =>
+                existingTask
+                  ? await client.customPut({
+                      path: `2/tasks/${encodeURIComponent(existingTask.taskID)}`,
+                      body: taskInput,
                     })
-                )).taskID
-              : (yield* tryClient(
-                  "Shopify task creation",
-                  async () =>
-                    await client.createTask({
-                      ...taskInput,
-                      sourceID: nativeSource.sourceID,
+                  : await client.customPost({
+                      path: "2/tasks",
+                      body: { ...taskInput, sourceID: nativeSource.sourceID },
                     })
-                )).taskID;
+            );
+            const { taskID } = yield* Schema.decodeUnknownEffect(
+              ShopifyTaskResponse
+            )(taskResponse).pipe(
+              Effect.mapError((cause) =>
+                operationError("Shopify task response", cause)
+              )
+            );
             const run = yield* tryClient(
               "Shopify initial reindex",
               async () => await client.runTask({ taskID })

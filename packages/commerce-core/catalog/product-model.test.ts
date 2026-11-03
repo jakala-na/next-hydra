@@ -47,6 +47,7 @@ const inputModel = () => ({
       description: "Coffee beans",
       key: "coffee",
       labels: { "en-US": "Coffee" },
+      searchFacets: ["grams", "notes", "roast"],
       variantOptions: ["roast"],
     },
   ],
@@ -99,7 +100,33 @@ describe("agent-authored product models", () => {
     expect(JSON.stringify(productModelJsonSchema())).toContain(
       "product-reference"
     );
+    expect(model.productTypes[0]?.searchFacets).toEqual([
+      "grams",
+      "notes",
+      "roast",
+    ]);
+    expect(JSON.stringify(productModelJsonSchema())).toContain("searchFacets");
   });
+
+  it.each([
+    { searchFacets: ["missing"] },
+    { searchFacets: ["grams", "grams"] },
+    { searchFacets: ["accessory"] },
+  ])(
+    "rejects invalid search facet selection $searchFacets",
+    ({ searchFacets }) => {
+      const input = inputModel();
+      expect(() =>
+        decodeProductModel({
+          ...input,
+          productTypes: input.productTypes.map((type) => ({
+            ...type,
+            searchFacets,
+          })),
+        })
+      ).toThrow(/search facet/u);
+    }
+  );
 
   it.each([0, 1001, 1.5, "250"])(
     "rejects invalid integer weight %s",

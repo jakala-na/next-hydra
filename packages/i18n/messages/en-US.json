@@ -37,6 +37,11 @@
           "availability": "Availability",
           "price": "Price"
         },
+        "filters": "Filters",
+        "clearAll": "Clear all",
+        "minimum": "Minimum",
+        "maximum": "Maximum",
+        "apply": "Apply",
         "showLess": "Show less",
         "showMore": "Show more"
       }
