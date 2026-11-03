@@ -1,8 +1,9 @@
-# Commit workspace settings only; Compose owns the materialized application.
+# Commit workspace settings and generated Turbo config; Compose owns the materialized application.
 /*
 !/.gitignore
 !/README.md
 !/next-hydra.json
+!/turbo.json
 !/apps/
 /apps/*
 !/apps/*/

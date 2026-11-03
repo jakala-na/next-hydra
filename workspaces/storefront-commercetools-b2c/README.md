@@ -1,6 +1,6 @@
 # Commercetools B2C storefront
 
-Exercises explicit B2C purchasing with application-managed checkout, Contentstack and Clerk. Company registration, approval, Admin and optional HTTP APIs are not selected.
+Exercises explicit B2C purchasing with application-managed checkout, Contentstack, Clerk and Algolia search. Includes commerce and checkout HTTP APIs, custom Order workflows with Connect proxy integration, and the Admin impersonation and fulfillment screens. Company registration and approval are not part of this buying flavor.
 
 From the canonical repository root:
 
