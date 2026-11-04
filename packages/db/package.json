@@ -14,6 +14,10 @@
   "scripts": {
     "migrate": "node cli.ts migrate",
     "generate": "node cli.ts generate",
+    "postgres:up": "docker compose --project-directory ../.. --file compose.yaml up --detach --wait",
+    "postgres:down": "docker compose --project-directory ../.. --file compose.yaml down",
+    "postgres:logs": "docker compose --project-directory ../.. --file compose.yaml logs --follow postgres",
+    "studio": "drizzle-kit studio --config=drizzle.studio.config.ts",
     "test": "NODE_ENV=test vitest run",
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/db/tsconfig.json"
   },
