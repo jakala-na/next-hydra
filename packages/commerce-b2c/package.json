@@ -25,7 +25,7 @@
     "./orders/pages": "./orders/pages.tsx",
     "./orders/programs": "./orders/programs.ts",
     "./orders/blended-pages": "./orders/blended-pages.tsx",
-    "./shopping-lists/programs": "./shopping-lists/programs.ts"
+    "./shopping-lists/layer": "./shopping-lists/layer.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",

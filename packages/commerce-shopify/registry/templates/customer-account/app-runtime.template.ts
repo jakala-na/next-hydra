@@ -64,7 +64,7 @@ export const appLayer = Layer.mergeAll(
   currentAuthLayer,
   nextServerLayer,
   sentryEffectTelemetryLayer
-);
+).pipe({/*{{ slots.services }}*/});
 export const AppRuntime = ManagedRuntime.make(appLayer);
 
 export const orderPrograms = {

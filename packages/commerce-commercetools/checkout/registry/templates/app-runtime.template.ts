@@ -72,7 +72,7 @@ export const appLayer = Layer.mergeAll(
   nextRequestApiLayer,
   nextServerLayer,
   sentryEffectTelemetryLayer
-);
+).pipe({/*{{ slots.services }}*/});
 export const AppRuntime = ManagedRuntime.make(appLayer);
 
 export const orderPrograms = {

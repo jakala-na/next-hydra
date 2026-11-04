@@ -1453,7 +1453,12 @@
         "nextHydra": {
           "id": "next-hydra/add-on/commerce-shopping-lists",
           "kind": "add-on",
-          "compatibility": { "requires": ["next-hydra/commerce/core"] },
+          "compatibility": {
+            "requires": [
+              "next-hydra/commerce/core",
+              "next-hydra/commerce/shopping-lists/authorization"
+            ]
+          },
           "conditionalDependencies": [
             {
               "providers": ["commerce"],
@@ -1479,6 +1484,16 @@
               "providers": ["commerce"],
               "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2c"],
               "items": ["commerce-shopify-shopping-lists-customer"]
+            },
+            {
+              "providers": ["commerce"],
+              "recipeIds": ["next-hydra/commerce/commercetools/purchasing/b2c"],
+              "items": ["commerce-b2c-shopping-lists-authorization"]
+            },
+            {
+              "providers": ["commerce"],
+              "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2c"],
+              "items": ["commerce-b2c-shopping-lists-authorization"]
             }
           ]
         }
@@ -1553,6 +1568,18 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "commerce-shopping-lists-authorization",
+      "type": "registry:item",
+      "title": "Shopping-list authorization composition",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/shopping-lists/authorization",
+          "kind": "recipe"
+        }
+      },
+      "files": []
     }
   ]
 }

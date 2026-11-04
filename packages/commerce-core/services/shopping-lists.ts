@@ -15,7 +15,8 @@ import type {
 
 /**
  * Saved lists, scoped on every operation to the verified buyer and explicit Store.
- * Hosts authorize actions before calling this capability. Customer reads exclude
+ * The composed B2C/B2B Layer authorizes each operation; storage Layers supply
+ * scoped persistence underneath that same service. Customer reads exclude
  * company lists; company reads require the selected Business Unit. Missing and
  * out-of-scope IDs both return None (or notFound for writes).
  * Revisions are opaque. Updates apply all actions atomically; stale writes fail.

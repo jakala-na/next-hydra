@@ -257,13 +257,13 @@
           "type": "registry:file"
         },
         {
-          "path": "shopping-lists/programs.test.ts",
-          "target": "~/packages/commerce-b2c/shopping-lists/programs.test.ts",
+          "path": "shopping-lists/layer.test.ts",
+          "target": "~/packages/commerce-b2c/shopping-lists/layer.test.ts",
           "type": "registry:file"
         },
         {
-          "path": "shopping-lists/programs.ts",
-          "target": "~/packages/commerce-b2c/shopping-lists/programs.ts",
+          "path": "shopping-lists/layer.ts",
+          "target": "~/packages/commerce-b2c/shopping-lists/layer.ts",
           "type": "registry:file"
         },
         {
@@ -482,6 +482,36 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "commerce-b2c-shopping-lists-authorization",
+      "type": "registry:item",
+      "title": "Customer shopping-list authorization",
+      "registryDependencies": [
+        "commerce-b2c",
+        "commerce-shopping-lists-authorization"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2c/shopping-lists/authorization",
+          "kind": "recipe",
+          "compatibility": {
+            "conflicts": [
+              "next-hydra/commerce/b2b/shopping-lists/authorization"
+            ]
+          }
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/lib/app-runtime.ts",
+              "slot": "services",
+              "module": "@repo/commerce-b2c/shopping-lists/layer",
+              "export": "withShoppingListAuthorization"
+            }
+          ]
+        }
+      }
     }
   ]
 }

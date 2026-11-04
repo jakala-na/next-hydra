@@ -1880,7 +1880,8 @@
                 "purchasingContext": "members",
                 "checkoutPayments": "members",
                 "company": "members",
-                "companyAuth": "members"
+                "companyAuth": "members",
+                "services": "members"
               }
             },
             {
@@ -2032,7 +2033,8 @@
                 "purchasingContext": "members",
                 "checkoutPayments": "members",
                 "company": "members",
-                "companyAuth": "members"
+                "companyAuth": "members",
+                "services": "members"
               }
             },
             {
@@ -2205,7 +2207,7 @@
             {
               "source": "packages/commerce-commercetools/checkout/registry/templates/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
-              "slots": {}
+              "slots": { "services": "members" }
             },
             {
               "source": "packages/commerce-core/registry/templates/commerce-runtime.template.ts",

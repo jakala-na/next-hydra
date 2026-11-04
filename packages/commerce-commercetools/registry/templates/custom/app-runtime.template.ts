@@ -88,7 +88,7 @@ export const appLayer = Layer.mergeAll(
   nextRequestApiLayer,
   nextServerLayer,
   sentryEffectTelemetryLayer
-);
+).pipe({/*{{ slots.services }}*/});
 export const AppRuntime = ManagedRuntime.make(appLayer);
 /*{% if enabled.company %}*/ export const companyMemberInvitationRuntime =
   AppRuntime; /*{% endif %}*/

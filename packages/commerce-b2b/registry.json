@@ -371,18 +371,18 @@
           "type": "registry:file"
         },
         {
+          "path": "shopping-lists/layer.test.ts",
+          "target": "~/packages/commerce-b2b/shopping-lists/layer.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/layer.ts",
+          "target": "~/packages/commerce-b2b/shopping-lists/layer.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "shopping-lists/permissions.ts",
           "target": "~/packages/commerce-b2b/shopping-lists/permissions.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "shopping-lists/programs.test.ts",
-          "target": "~/packages/commerce-b2b/shopping-lists/programs.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "shopping-lists/programs.ts",
-          "target": "~/packages/commerce-b2b/shopping-lists/programs.ts",
           "type": "registry:file"
         },
         {
@@ -477,11 +477,20 @@
       "name": "commerce-b2b-shopping-lists-authorization",
       "type": "registry:item",
       "title": "Company shopping-list permissions",
-      "registryDependencies": ["commerce-b2b", "auth-contract"],
+      "registryDependencies": [
+        "commerce-b2b",
+        "auth-contract",
+        "commerce-shopping-lists-authorization"
+      ],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/b2b/shopping-lists/authorization",
-          "kind": "recipe"
+          "kind": "recipe",
+          "compatibility": {
+            "conflicts": [
+              "next-hydra/commerce/b2c/shopping-lists/authorization"
+            ]
+          }
         },
         "composition": {
           "slotBindings": [
@@ -490,6 +499,12 @@
               "slot": "permissions",
               "module": "packages/commerce-b2b/shopping-lists/permissions.ts",
               "export": "shoppingListPermissions"
+            },
+            {
+              "target": "apps/web/lib/app-runtime.ts",
+              "slot": "services",
+              "module": "@repo/commerce-b2b/shopping-lists/layer",
+              "export": "withShoppingListAuthorization"
             }
           ]
         }

@@ -959,7 +959,7 @@
             {
               "source": "packages/commerce-shopify/registry/templates/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
-              "slots": {}
+              "slots": { "services": "members" }
             },
             {
               "source": "packages/commerce-shopify/registry/templates/commerce-runtime.template.ts",
@@ -1418,7 +1418,7 @@
             {
               "source": "packages/commerce-shopify/registry/templates/customer-account/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
-              "slots": {}
+              "slots": { "services": "members" }
             },
             {
               "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-runtime.template.ts",
@@ -1614,7 +1614,7 @@
             {
               "source": "packages/commerce-shopify/registry/templates/company/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
-              "slots": {}
+              "slots": { "services": "members" }
             },
             {
               "source": "packages/commerce-shopify/registry/templates/commerce-runtime.template.ts",
