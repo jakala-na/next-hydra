@@ -1,0 +1,39 @@
+{
+  "name": "@repo/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./orm": "./orm.ts",
+    "./pg-core": "./pg-core.ts",
+    "./migrations": "./migrations.ts",
+    "./schemas": "./schemas.ts",
+    "./generation": "./generation.ts"
+  },
+  "scripts": {
+    "migrate": "node cli.ts migrate",
+    "generate": "node cli.ts generate",
+    "test": "NODE_ENV=test vitest run",
+    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/db/tsconfig.json"
+  },
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/sql-pg": "4.0.6",
+    "drizzle-orm": "1.0.0-rc.5"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@repo/testing": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "drizzle-kit": "1.0.0-rc.5",
+    "effect": "catalog:",
+    "pg": "^8.16.3",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "effect": "catalog:"
+  }
+}

@@ -321,8 +321,7 @@
         "InvitationExpired": "This invitation has expired. Refresh the member list to reissue it.",
         "InvitationNotFound": "The identity provider no longer has this invitation. Refresh the member list.",
         "CompanyMemberRemovalConflict": "This member cannot be removed from the current company state. Refresh and try again.",
-        "CompanyMemberManagementForbidden": "Only a company administrator can manage company members.",
-        "CompanyMemberRemovalPersistenceFailure": "The company member removal could not be saved right now. Try again."
+        "CompanyMemberManagementForbidden": "Only a company administrator can manage company members."
       },
       "companyProfile": {
         "title": "Company details and addresses",

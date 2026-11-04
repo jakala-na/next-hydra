@@ -62,7 +62,6 @@ import type {
   RegistrationInvitations,
 } from "@repo/company-registration/services/invitations";
 import type { RegistrationMarketPolicy } from "@repo/company-registration/services/registration-market-policy";
-import { RegistrationQueries } from "@repo/company-registration/services/registration-queries";
 import type {
   ListRegistrationsInput,
   RegistrationQueryFailure,
@@ -87,7 +86,6 @@ type RegistrationRuntimeLayer = Layer.Layer<
   | CompanyRegistrationEligibility
   | CompanyPurchasingPolicies
   | Registrations
-  | RegistrationQueries
   | CommerceAccounts
   | CompanyMemberIdentityProjection
   | IdentityUsers
@@ -303,7 +301,7 @@ const makeRegistrationHttpHandlers = () =>
     "registrations",
     Effect.fn(function* buildRegistrationHttpHandlers(handlers) {
       const registrations = yield* Registrations;
-      const queries = yield* RegistrationQueries;
+      const queries = yield* Registrations;
       const accessTokenVerifier = yield* AccessTokenVerifier;
       const identityUsers = yield* IdentityUsers;
 

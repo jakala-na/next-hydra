@@ -15,6 +15,7 @@ import {
   RevokedInvitation,
 } from "@repo/company-registration/domain/invitations";
 import { CompanyRoles } from "@repo/company-registration/domain/roles";
+import { Invitations } from "@repo/company-registration/services/company-invitations";
 import {
   companyMembershipPermissionGrant,
   CompanyMemberIdentityProjection,
@@ -40,8 +41,6 @@ import type {
   RegistrationInvitationIssueInput,
   RegistrationInvitationRevocationInput,
 } from "@repo/company-registration/services/invitations";
-import { RegistrationInvitationIssueAttempts } from "@repo/company-registration/services/registration-invitation-issue-attempts";
-import type { RegistrationInvitationIssueAttemptsService } from "@repo/company-registration/services/registration-invitation-issue-attempts";
 import { hasTransientTransportCode } from "@repo/errors/transport";
 import {
   ApiKeyRequiredException,
@@ -437,7 +436,10 @@ export const makeWorkosInvitationDeliveries = (
 
 export const makeWorkosInvitationCapabilities = (
   userManagement: WorkosInvitationUserManagement,
-  issueAttempts: RegistrationInvitationIssueAttemptsService
+  invitationsStore: Pick<
+    typeof Invitations.Service,
+    "prepareRegistration" | "attachRegistrationDelivery"
+  >
 ) => {
   const sendInvitation = makeWorkosInvitationSender(userManagement);
   const companyMemberInvitations =
@@ -469,16 +471,11 @@ export const makeWorkosInvitationCapabilities = (
   const issueRegistration = Effect.fn("RegistrationInvitations.Workos.issue")(
     function* (input: RegistrationInvitationIssueInput) {
       const active = yield* listActiveRegistrationInvitations(input);
-      const { attempt, started } = yield* issueAttempts.start({
-        excludedProviderInvitationIds: active.map(invitationIdFromWorkos),
-        registrationId: input.intent.registrationId,
-      });
-      const excluded = new Set(
-        attempt.excludedProviderInvitationIds.map(String)
-      );
+      const { invitation: registrationInvitation, created: started } =
+        yield* invitationsStore.prepareRegistration(input);
 
-      if (attempt.providerInvitationId !== undefined) {
-        const { providerInvitationId } = attempt;
+      if (registrationInvitation.providerInvitationId !== undefined) {
+        const { providerInvitationId } = registrationInvitation;
         const recovered = yield* Effect.tryPromise({
           catch: (cause) => providerFailure("issue", cause),
           try: async () =>
@@ -503,20 +500,17 @@ export const makeWorkosInvitationCapabilities = (
       }
 
       if (!started) {
-        const uncorrelatedCandidates = active.filter(
-          (invitation) => !excluded.has(invitation.id)
-        );
         return yield* issueOutcomeUnknown(
           input,
           new Error(
-            `Provider invitation outcome is unknown for registration ${input.intent.registrationId}; refusing email-only recovery from ${uncorrelatedCandidates.length} candidate(s)`
+            `Provider invitation outcome is unknown for registration ${input.intent.registrationId}; refusing email-only recovery from ${active.length} candidate(s)`
           )
         );
       }
 
       const issued = yield* sendInvitation(input);
-      yield* issueAttempts
-        .recordIssued({
+      yield* invitationsStore
+        .attachRegistrationDelivery({
           providerInvitationId: issued.id,
           registrationId: input.intent.registrationId,
         })
@@ -759,11 +753,11 @@ export const companyMemberIdentityProjectionLayer = Layer.effect(
 export const invitationsLayer = Layer.effectContext(
   Effect.gen(function* () {
     const userManagement = yield* configuredWorkosUserManagement;
-    const issueAttempts = yield* RegistrationInvitationIssueAttempts;
+    const invitationsStore = yield* Invitations;
 
     const capabilities = makeWorkosInvitationCapabilities(
       userManagement,
-      issueAttempts
+      invitationsStore
     );
 
     return Context.make(

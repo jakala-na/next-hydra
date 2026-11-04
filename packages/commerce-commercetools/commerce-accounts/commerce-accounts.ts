@@ -1278,8 +1278,8 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
       )
     );
 
-  const reconcileCustomerDisposition = Effect.fn(
-    "CommercetoolsCommerceCompanyMemberships.reconcileCustomerDisposition"
+  const resolveCustomerDisposition = Effect.fn(
+    "CommercetoolsCommerceCompanyMemberships.resolveCustomerDisposition"
   )(function* (customerId: CommerceCustomerId) {
     const remainingBusinessUnit =
       yield* findAnyBusinessUnitMembership(customerId);
@@ -1372,7 +1372,6 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
         });
       }
     ),
-    reconcileCustomerDisposition,
     removeMember: Effect.fn(
       "CommercetoolsCommerceCompanyMemberships.removeMember"
     )(function* (input) {
@@ -1422,7 +1421,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
         )
       );
 
-      return yield* reconcileCustomerDisposition(input.customerId);
+      return yield* resolveCustomerDisposition(input.customerId);
     }),
   });
 

@@ -115,12 +115,6 @@ export class CommerceCompanyMemberships extends Context.Service<
       CommerceCompanyMemberRemoval,
       CommerceAccountUnavailable | CommerceCompanyMembershipChanged
     >;
-    readonly reconcileCustomerDisposition: (
-      customerId: CommerceCustomerId
-    ) => Effect.Effect<
-      CommerceCompanyMemberRemoval,
-      CommerceAccountUnavailable
-    >;
   }
 >()("@repo/commerce-core/CommerceCompanyMemberships") {
   static readonly layerMemoryFrom = ({
@@ -145,16 +139,6 @@ export class CommerceCompanyMemberships extends Context.Service<
                     revision: CommerceCompanyMembershipRevision.make("0"),
                   })
               )
-            ),
-          reconcileCustomerDisposition: (customerId) =>
-            SynchronizedRef.get(state).pipe(
-              Effect.map((current) => {
-                const remainingMember = [...current.values()]
-                  .flatMap((candidate) => candidate.members)
-                  .find((member) => member.customerId === customerId);
-
-                return removalForRemainingMember(remainingMember);
-              })
             ),
           removeMember: (input) =>
             SynchronizedRef.modifyEffect(state, (current) => {

@@ -61,7 +61,6 @@ import {
 } from "../services/invitations";
 import type { RegistrationInvitationIssueInput } from "../services/invitations";
 import { RegistrationEmails } from "../services/registration-emails";
-import { RegistrationQueries } from "../services/registration-queries";
 import { RegistrationWorkflow } from "../services/registration-workflow";
 import type { RegistrationInvitationEvent } from "../services/registration-workflow";
 import {
@@ -108,16 +107,6 @@ const requiredInvitationId = (registration: ApprovedRegistration) => {
   }
   return registration.invitationId;
 };
-
-const queryLayerFor = (registration: ApprovedRegistration) =>
-  RegistrationQueries.layerMemoryFrom([
-    {
-      createdAt: registration.createdAt,
-      id: String(registration.id),
-      lastModifiedAt: registration.updatedAt,
-      registration,
-    },
-  ]);
 
 const reviewer = new RegistrationReviewerActor({
   actorType: "registration_reviewer",
@@ -943,7 +932,7 @@ describe("registration onboarding", () => {
         yield* resumeRegistrationInvitationForInvitation({
           event: { event: "revoked" },
           invitationId: requiredInvitationId(approved),
-        }).pipe(Effect.provide(queryLayerFor(approved)));
+        });
 
         expect(revoked._tag).toBe("RevokedInvitation");
         expect(delivery.status).toBe("revoked");
@@ -1022,7 +1011,7 @@ describe("registration onboarding", () => {
         yield* resumeRegistrationInvitationForInvitation({
           event: { event: "revoked" },
           invitationId: requiredInvitationId(approved),
-        }).pipe(Effect.provide(queryLayerFor(approved)));
+        });
         const current = yield* Registrations.pipe(
           Effect.flatMap((registrations) => registrations.get(registration.id))
         );

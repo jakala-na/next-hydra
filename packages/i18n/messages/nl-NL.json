@@ -325,8 +325,7 @@
         "InvitationExpired": "Deze uitnodiging is verlopen. Vernieuw de ledenlijst om deze opnieuw te versturen.",
         "InvitationNotFound": "De identiteitsprovider heeft deze uitnodiging niet meer. Vernieuw de ledenlijst.",
         "CompanyMemberRemovalConflict": "Dit lid kan in de huidige bedrijfstoestand niet worden verwijderd. Vernieuw en probeer opnieuw.",
-        "CompanyMemberManagementForbidden": "Alleen een bedrijfsbeheerder kan leden beheren.",
-        "CompanyMemberRemovalPersistenceFailure": "De verwijdering van het bedrijfslid kon niet worden opgeslagen. Probeer opnieuw."
+        "CompanyMemberManagementForbidden": "Alleen een bedrijfsbeheerder kan leden beheren."
       },
       "companyProfile": {
         "title": "Bedrijfsgegevens en adressen",

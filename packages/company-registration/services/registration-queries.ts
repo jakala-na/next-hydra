@@ -1,5 +1,5 @@
 import { StoreFailureReason } from "@repo/versioned-store";
-import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
+import { Effect, Option, Redacted, Schema } from "effect";
 
 import { InvitationId } from "../domain/identity";
 import type { AuthUserId, RedactedEmail } from "../domain/identity";
@@ -320,6 +320,7 @@ export const listRegistrationRecords = (
           reason: "unexpectedResponse",
         }),
       try: () => {
+        // oxlint-disable-next-line unicorn/no-array-sort -- Sorts a new array; the package targets ES2022.
         const sorted = [...records].sort(compareRegistrationQueryRecords(sort));
         const filtered = sorted
           .filter((record) =>
@@ -347,72 +348,56 @@ export const listRegistrationRecords = (
     });
   });
 
-export class RegistrationQueries extends Context.Service<
-  RegistrationQueries,
-  {
-    readonly list: (
-      input: ListRegistrationsInput
-    ) => Effect.Effect<ListRegistrationsResult, RegistrationQueryError>;
-    readonly hasBlockingEmail: (
-      email: RedactedEmail,
-      verifiedAuthUserId?: AuthUserId
-    ) => Effect.Effect<boolean, RegistrationQueryError>;
-    readonly findByInvitationId: (
-      invitationId: InvitationId
-    ) => Effect.Effect<ApprovedRegistration, RegistrationFindByInvitationError>;
-  }
->()("@repo/company-registration/RegistrationQueries") {
-  static readonly layerMemoryFrom = (
-    records: Iterable<RegistrationQueryRecord>
-  ) =>
-    Layer.succeed(
-      RegistrationQueries,
-      RegistrationQueries.of({
-        findByInvitationId: Effect.fn("RegistrationQueries.findByInvitationId")(
-          function* (invitationId) {
-            const registration = [...records]
-              .map((record) => record.registration)
-              .find(
-                (candidate): candidate is ApprovedRegistration =>
-                  candidate._tag === "ApprovedRegistration" &&
-                  candidate.invitationId === invitationId
-              );
+/** Query operations are part of Registrations; adapters may optimize each lookup. */
+export interface RegistrationQueryOperations {
+  readonly list: (
+    input: ListRegistrationsInput
+  ) => Effect.Effect<ListRegistrationsResult, RegistrationQueryError>;
+  readonly hasBlockingEmail: (
+    email: RedactedEmail,
+    verifiedAuthUserId?: AuthUserId
+  ) => Effect.Effect<boolean, RegistrationQueryError>;
+  readonly findByInvitationId: (
+    invitationId: InvitationId
+  ) => Effect.Effect<ApprovedRegistration, RegistrationFindByInvitationError>;
+}
 
-            if (!registration) {
-              return yield* new RegistrationNotFoundByInvitationId({
+export const registrationQueriesFrom = (
+  read: Effect.Effect<
+    readonly RegistrationQueryRecord[],
+    RegistrationQueryFailure
+  >
+): RegistrationQueryOperations => ({
+  findByInvitationId: (invitationId) =>
+    read.pipe(
+      Effect.flatMap((records) => {
+        const found = records
+          .map(({ registration }) => registration)
+          .find(
+            (registration): registration is ApprovedRegistration =>
+              registration._tag === "ApprovedRegistration" &&
+              registration.invitationId === invitationId
+          );
+        return found
+          ? Effect.succeed(found)
+          : Effect.fail(
+              new RegistrationNotFoundByInvitationId({
                 invitationId,
                 message: `Registration for invitation ${invitationId} was not found`,
-              });
-            }
-
-            return registration;
-          }
-        ),
-        hasBlockingEmail: Effect.fn("RegistrationQueries.hasBlockingEmail")(
-          (email, verifiedAuthUserId) =>
-            Effect.try({
-              catch: (cause) =>
-                new RegistrationQueryFailure({
-                  cause,
-                  message: `Failed to list registrations: ${
-                    cause instanceof Error ? cause.message : String(cause)
-                  }`,
-                  operation: "list",
-                  reason: "unexpectedResponse",
-                }),
-              try: () =>
-                [...records].some((record) =>
-                  registrationBlocksEmail(
-                    record.registration,
-                    email,
-                    verifiedAuthUserId
-                  )
-                ),
-            })
-        ),
-        list: Effect.fn("RegistrationQueries.list")((input) =>
-          listRegistrationRecords(records, input)
-        ),
+              })
+            );
       })
-    );
-}
+    ),
+  hasBlockingEmail: (email, identity) =>
+    read.pipe(
+      Effect.map((records) =>
+        records.some(({ registration }) =>
+          registrationBlocksEmail(registration, email, identity)
+        )
+      )
+    ),
+  list: (input) =>
+    read.pipe(
+      Effect.flatMap((records) => listRegistrationRecords(records, input))
+    ),
+});

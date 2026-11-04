@@ -3,7 +3,6 @@ import type { EmptyActionContext } from "@repo/actions";
 import { PermissionAdapter } from "@repo/auth-contract/permissions";
 import { makeCustomerAccountProcedures } from "@repo/commerce-b2b/customer-account/procedures";
 import { companyPermissions } from "@repo/commerce-b2b/permissions";
-import { CompanyMemberRemovalRecords } from "@repo/commerce-b2b/services/company-member-removal-records";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
@@ -27,7 +26,7 @@ import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
 import {
   CompanyInvitationPolicy,
   CompanyMemberIdentityProjection,
-  CompanyMemberInvitationRecords,
+  Invitations,
   CompanyMemberInvitations,
   InvitationDeliveries,
   IdentityUsers,
@@ -122,7 +121,7 @@ export function customerAccountProviderContract(
       onTestFinished,
     }) => {
       const provider = make();
-      const recordsLayer = CompanyMemberInvitationRecords.layerMemory;
+      const recordsLayer = Invitations.layerMemory;
       const memberId = CommerceCustomerId.make("customer-member-1");
       const membershipLayer = CommerceCompanyMemberships.layerMemoryFrom({
         rosters: [
@@ -174,7 +173,6 @@ export function customerAccountProviderContract(
           permissionAdapterLayer,
           recordsLayer,
           membershipLayer,
-          CompanyMemberRemovalRecords.layerMemory,
           TestClock.layer()
         )
       );
@@ -215,7 +213,7 @@ export function customerAccountProviderContract(
       provider.assertIssued();
 
       const [stored] = await runtime.runPromise(
-        CompanyMemberInvitationRecords.pipe(
+        Invitations.pipe(
           Effect.flatMap((records) =>
             records.listByBusinessUnit(principal.businessUnitId)
           )

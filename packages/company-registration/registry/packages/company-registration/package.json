@@ -1,0 +1,44 @@
+{
+  "name": "@repo/company-registration",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "NODE_ENV=test vitest run",
+    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/company-registration/tsconfig.json"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@repo/e2e-testing": "workspace:*",
+    "@repo/testing": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "effect": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^5.2.2",
+    "@repo/actions": "workspace:*",
+    "@repo/auth-contract": "workspace:*",
+    "@repo/commerce-b2b": "workspace:*",
+    "@repo/commerce-core": "workspace:*",
+    "@repo/design-system": "workspace:*",
+    "@repo/email": "workspace:*",
+    "@repo/errors": "workspace:*",
+    "@repo/form": "workspace:*",
+    "@repo/i18n": "workspace:*",
+    "@repo/versioned-store": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-hook-form": "^7.68.0",
+    "sonner": "^2.0.7"
+  },
+  "peerDependencies": {
+    "effect": "catalog:",
+    "next": "catalog:"
+  }
+}

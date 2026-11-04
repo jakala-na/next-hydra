@@ -14,7 +14,6 @@ import { ErrorIssue } from "@repo/errors";
 import { Effect, Redacted, Schema, SchemaGetter, SchemaIssue } from "effect";
 
 import type { CommerceActionClient } from "../bindings";
-import type { CompanyMemberRemovalRecords } from "../services/company-member-removal-records";
 import type { CustomerAccountMembers } from "../services/customer-account-members";
 import {
   CustomerAccountCompanyMemberInvitationId,
@@ -233,7 +232,6 @@ export const makeCustomerAccountProcedures = <
   actions: CommerceActionClient<
     CommerceContext,
     | CommerceCompanyMemberships
-    | CompanyMemberRemovalRecords
     | RuntimeServices
     | PermissionAdapter
     | CustomerAccountMembers,

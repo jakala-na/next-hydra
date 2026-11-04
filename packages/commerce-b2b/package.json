@@ -14,7 +14,6 @@
     "./commerce-context/can-select-business-unit": "./commerce-context/can-select-business-unit.ts",
     "./customer-account/programs": "./customer-account/programs.ts",
     "./services/customer-account-members": "./services/customer-account-members.ts",
-    "./services/company-member-removal-records": "./services/company-member-removal-records.ts",
     "./testing/address-book": "./testing/address-book.ts",
     "./customer-account": "./customer-account/index.ts",
     "./customer-account/actions": "./customer-account/actions.ts",

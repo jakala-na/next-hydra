@@ -20,7 +20,7 @@ import {
   RejectedRegistration,
 } from "@repo/company-registration/domain/registration";
 import type { RegistrationQueryRecord } from "@repo/company-registration/services/registration-queries";
-import { RegistrationQueries } from "@repo/company-registration/services/registration-queries";
+import { Registrations } from "@repo/company-registration/services/registrations";
 import { Effect, Redacted } from "effect";
 import { afterAll, beforeAll } from "vitest";
 
@@ -130,8 +130,7 @@ const getLiveApiRoot = async () => {
 
 const seedLiveRegistrations = async () => {
   const apiRoot = await getLiveApiRoot();
-  const { encodeRegistrationStorageValue } =
-    await import("./registration-queries");
+  const { encodeRegistrationStorageValue } = await import("./registrations");
   const registrations = [
     makeRegistration(
       "registration-query-live-a",
@@ -243,7 +242,7 @@ const expectOrdered = (
   }
 };
 
-describeLive("registrationQueriesLayer live", () => {
+describeLive("registrationsLayer live", () => {
   beforeAll(seedLiveRegistrations);
 
   afterAll(deleteLiveRegistrations);
@@ -252,15 +251,15 @@ describeLive("registrationQueriesLayer live", () => {
     "pages registrations through Commercetools without the admin UI",
     () =>
       Effect.gen(function* () {
-        const { registrationQueriesLayer } = yield* Effect.promise(
-          async () => await import("./registration-queries")
+        const { registrationsLayer } = yield* Effect.promise(
+          async () => await import("./registrations")
         );
-        const layer = registrationQueriesLayer({
+        const layer = registrationsLayer({
           container: liveContainer,
         });
 
         yield* Effect.gen(function* () {
-          const queries = yield* RegistrationQueries;
+          const queries = yield* Registrations;
           const firstPage = yield* queries.list({ limit: 1 });
 
           expect(firstPage.items.length).toBeLessThanOrEqual(1);
@@ -288,15 +287,15 @@ describeLive("registrationQueriesLayer live", () => {
 
   it.effect("sorts live registrations by last modified ascending", () =>
     Effect.gen(function* () {
-      const { registrationQueriesLayer } = yield* Effect.promise(
-        async () => await import("./registration-queries")
+      const { registrationsLayer } = yield* Effect.promise(
+        async () => await import("./registrations")
       );
-      const layer = registrationQueriesLayer({
+      const layer = registrationsLayer({
         container: liveContainer,
       });
 
       yield* Effect.gen(function* () {
-        const queries = yield* RegistrationQueries;
+        const queries = yield* Registrations;
         const firstPage = yield* queries.list({
           limit: 2,
           sort: { direction: "asc", field: "lastModifiedAt" },
@@ -320,15 +319,15 @@ describeLive("registrationQueriesLayer live", () => {
 
   it.effect("sorts live registrations by created time", () =>
     Effect.gen(function* () {
-      const { registrationQueriesLayer } = yield* Effect.promise(
-        async () => await import("./registration-queries")
+      const { registrationsLayer } = yield* Effect.promise(
+        async () => await import("./registrations")
       );
-      const layer = registrationQueriesLayer({
+      const layer = registrationsLayer({
         container: liveContainer,
       });
 
       yield* Effect.gen(function* () {
-        const queries = yield* RegistrationQueries;
+        const queries = yield* Registrations;
         const firstPage = yield* queries.list({
           limit: 2,
           sort: { direction: "asc", field: "createdAt" },
@@ -352,15 +351,15 @@ describeLive("registrationQueriesLayer live", () => {
 
   it.effect("combines status filtering with cursor pagination", () =>
     Effect.gen(function* () {
-      const { registrationQueriesLayer } = yield* Effect.promise(
-        async () => await import("./registration-queries")
+      const { registrationsLayer } = yield* Effect.promise(
+        async () => await import("./registrations")
       );
-      const layer = registrationQueriesLayer({
+      const layer = registrationsLayer({
         container: liveContainer,
       });
 
       yield* Effect.gen(function* () {
-        const queries = yield* RegistrationQueries;
+        const queries = yield* Registrations;
         const firstPage = yield* queries.list({
           limit: 1,
           status: "awaiting_approval",

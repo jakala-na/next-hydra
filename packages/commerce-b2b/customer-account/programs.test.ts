@@ -29,7 +29,6 @@ import { DateTime, Effect, Layer, Logger, Redacted, Ref } from "effect";
 
 import { companyPermissions } from "../permissions";
 import type { CompanyPermission } from "../permissions";
-import { CompanyMemberRemovalRecords } from "../services/company-member-removal-records";
 import {
   CustomerAccountCompanyMemberInvitationId,
   CustomerAccountInvitationListItem,
@@ -118,7 +117,6 @@ const layer = (
     CommerceBuyerAccounts.layerFromAccounts.pipe(
       Layer.provide(Layer.succeed(CommerceAccounts, accounts))
     ),
-    CompanyMemberRemovalRecords.layerMemory,
     membershipsLayer,
     Layer.succeed(CustomerAccountMembers, members)
   );
@@ -410,11 +408,9 @@ describe("customer account programs", () => {
   );
 
   it.effect(
-    "retries final customer retirement after the membership is already absent",
+    "rejects removing a customer who is not a member of the selected company",
     () =>
       Effect.gen(function* () {
-        const retiredCustomerId = CommerceCustomerId.make("customer-member-1");
-        const reconciliations = yield* Ref.make<CommerceCustomerId[]>([]);
         const memberships = CommerceCompanyMemberships.of({
           getRoster: () =>
             Effect.succeed(
@@ -423,65 +419,6 @@ describe("customer account programs", () => {
                 members: [],
                 revision: CommerceCompanyMembershipRevision.make("2"),
               })
-            ),
-          reconcileCustomerDisposition: (candidateCustomerId) =>
-            Ref.update(reconciliations, (current) => [
-              ...current,
-              candidateCustomerId,
-            ]).pipe(
-              Effect.as(
-                new DeletedCommerceCompanyMemberRemoval({
-                  customerDisposition: "deleted",
-                })
-              )
-            ),
-          removeMember: () => Effect.die("membership is already absent"),
-        });
-
-        yield* Effect.gen(function* () {
-          const removalRecords = yield* CompanyMemberRemovalRecords;
-          yield* removalRecords.begin({
-            authUserId: AuthUserId.make("auth-member-1"),
-            businessUnitId,
-            customerId: retiredCustomerId,
-          });
-          yield* removeCompanyMember(retiredCustomerId);
-        }).pipe(
-          Effect.provide(
-            layer(
-              ["admin", "buyer"],
-              Layer.succeed(CommerceCompanyMemberships, memberships)
-            )
-          )
-        );
-
-        expect(yield* Ref.get(reconciliations)).toStrictEqual([
-          retiredCustomerId,
-        ]);
-      })
-  );
-
-  it.effect(
-    "does not reconcile an absent member without a removal receipt",
-    () =>
-      Effect.gen(function* () {
-        const reconciliations = yield* Ref.make(0);
-        const memberships = CommerceCompanyMemberships.of({
-          getRoster: () =>
-            Effect.succeed(
-              new CommerceCompanyMembershipRoster({
-                businessUnitId,
-                members: [],
-                revision: CommerceCompanyMembershipRevision.make("2"),
-              })
-            ),
-          reconcileCustomerDisposition: () =>
-            Ref.update(reconciliations, (count) => count + 1).pipe(
-              Effect.as(
-                new DeletedCommerceCompanyMemberRemoval({
-                  customerDisposition: "deleted",
-                })
-              )
             ),
           removeMember: () => Effect.die("member is absent"),
         });
@@ -499,12 +436,11 @@ describe("customer account programs", () => {
         );
 
         expect(failure._tag).toBe("CompanyMemberRemovalConflict");
-        expect(yield* Ref.get(reconciliations)).toBe(0);
       })
   );
 
   it.effect(
-    "retries final identity cleanup from the durable removal receipt",
+    "reports identity permission failures after native membership removal",
     () =>
       Effect.gen(function* () {
         const target = new CommerceCompanyMember({
@@ -543,12 +479,6 @@ describe("customer account programs", () => {
                   })
               )
             ),
-          reconcileCustomerDisposition: () =>
-            Effect.succeed(
-              new DeletedCommerceCompanyMemberRemoval({
-                customerDisposition: "deleted",
-              })
-            ),
           removeMember: () =>
             Ref.set(removed, true).pipe(
               Effect.as(
@@ -581,22 +511,19 @@ describe("customer account programs", () => {
               )
             ),
         });
-        const retryLayer = layer(
+        const memberLayer = layer(
           ["admin"],
           Layer.succeed(CommerceCompanyMemberships, memberships),
           members
         );
 
-        const firstFailure = yield* Effect.gen(function* () {
-          const failure = yield* removeCompanyMember(target.customerId).pipe(
-            Effect.flip
-          );
-          yield* removeCompanyMember(target.customerId);
-          return failure;
-        }).pipe(Effect.provide(retryLayer));
-
-        expect(firstFailure._tag).toBe("IdentityMembershipProjectionFailure");
-        expect(yield* Ref.get(projectionAttempts)).toBe(2);
+        const failure = yield* removeCompanyMember(target.customerId).pipe(
+          Effect.flip,
+          Effect.provide(memberLayer)
+        );
+        expect(failure._tag).toBe("IdentityMembershipProjectionFailure");
+        expect(yield* Ref.get(removed)).toBeTruthy();
+        expect(yield* Ref.get(projectionAttempts)).toBe(1);
       })
   );
 
@@ -748,7 +675,6 @@ describe("customer account programs", () => {
                   })
               )
             ),
-          reconcileCustomerDisposition: () => Effect.die("not used"),
           removeMember: () =>
             Ref.update(removals, (count) => count + 1).pipe(
               Effect.andThen(

@@ -8,16 +8,10 @@ import { AuthUserId as CustomerAccountAuthUserId } from "@repo/commerce-core/dom
 import type { CommerceAccountUnavailable } from "@repo/commerce-core/services/commerce-accounts";
 import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import { CommerceCompanyMemberships } from "@repo/commerce-core/services/commerce-company-memberships";
-import type { CommerceCompanyMemberRemoval } from "@repo/commerce-core/services/commerce-company-memberships";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { Effect, Option, Redacted } from "effect";
 
 import { hasCompanyPermission } from "../permissions";
-import { CompanyMemberRemovalRecords } from "../services/company-member-removal-records";
-import type {
-  CompanyMemberRemovalPersistenceFailure,
-  CompanyMemberRemovalRecord,
-} from "../services/company-member-removal-records";
 import {
   CompanyMemberManagementForbidden,
   CompanyMemberRemovalConflict,
@@ -140,65 +134,9 @@ export const removeCompanyMember = Effect.fn(
   }
 
   const memberships = yield* CommerceCompanyMemberships;
-  const removalRecords = yield* CompanyMemberRemovalRecords;
   const customerAccountMembers = yield* CustomerAccountMembers;
   const targetCustomerId = customerId;
   const principal = yield* CommerceContext.companyPrincipal();
-
-  const finishRemoval = (
-    record: CompanyMemberRemovalRecord,
-    removal: CommerceCompanyMemberRemoval
-  ): Effect.Effect<
-    void,
-    CompanyMemberRemovalPersistenceFailure | IdentityMembershipProjectionFailure
-  > =>
-    Effect.gen(function* () {
-      if (record.authUserId === undefined) {
-        yield* removalRecords.complete(record);
-        return;
-      }
-      yield* customerAccountMembers.removeMemberIdentity({
-        authUserId: record.authUserId,
-        businessUnitId: record.businessUnitId,
-      });
-      if (removal.customerDisposition === "retained") {
-        yield* customerAccountMembers.projectMemberIdentity({
-          authUserId: record.authUserId,
-          businessUnitId: removal.remainingMembership.businessUnitId,
-          roles: removal.remainingMembership.roles,
-        });
-      }
-
-      yield* removalRecords.complete(record);
-    });
-
-  const resumeAuthorizedRemoval = (
-    missingReceiptMessage: string
-  ): Effect.Effect<
-    void,
-    | CommerceAccountUnavailable
-    | CompanyMemberRemovalConflict
-    | CompanyMemberRemovalPersistenceFailure
-    | IdentityMembershipProjectionFailure
-  > =>
-    Effect.gen(function* () {
-      const receipt = yield* removalRecords.find({
-        businessUnitId: actor.businessUnitId,
-        customerId: targetCustomerId,
-      });
-      if (Option.isNone(receipt)) {
-        return yield* new CompanyMemberRemovalConflict({
-          message: missingReceiptMessage,
-        });
-      }
-      if (receipt.value.status === "completed") {
-        return;
-      }
-
-      const removal =
-        yield* memberships.reconcileCustomerDisposition(targetCustomerId);
-      yield* finishRemoval(receipt.value, removal);
-    });
 
   const removeFromCurrentRoster = (
     remainingAttempts: number
@@ -206,7 +144,6 @@ export const removeCompanyMember = Effect.fn(
     void,
     | CompanyMemberManagementForbidden
     | CompanyMemberRemovalConflict
-    | CompanyMemberRemovalPersistenceFailure
     | CommerceAccountUnavailable
     | IdentityMembershipProjectionFailure
     | ManageCustomerAccountInvitationFailure
@@ -218,9 +155,9 @@ export const removeCompanyMember = Effect.fn(
       );
 
       if (target === undefined) {
-        return yield* resumeAuthorizedRemoval(
-          "This member no longer belongs to the current company"
-        );
+        return yield* new CompanyMemberRemovalConflict({
+          message: "This member no longer belongs to the current company",
+        });
       }
       if (
         !roster.members.some(
@@ -232,9 +169,10 @@ export const removeCompanyMember = Effect.fn(
         });
       }
       if (!target.directlyAssociated) {
-        return yield* resumeAuthorizedRemoval(
-          "This company member is inherited and must be managed by the owning company"
-        );
+        return yield* new CompanyMemberRemovalConflict({
+          message:
+            "This company member is inherited and must be managed by the owning company",
+        });
       }
       if (
         target.customerId === principal.customerId ||
@@ -267,15 +205,6 @@ export const removeCompanyMember = Effect.fn(
       }
       // The authorized acting manager remains: self-removal is rejected above.
 
-      const removal = yield* removalRecords.begin({
-        authUserId:
-          target.authUserId === undefined
-            ? undefined
-            : CustomerAccountAuthUserId.make(target.authUserId),
-        businessUnitId: actor.businessUnitId,
-        customerId: targetCustomerId,
-      });
-
       const result = yield* memberships
         .removeMember({
           businessUnitId: actor.businessUnitId,
@@ -301,7 +230,21 @@ export const removeCompanyMember = Effect.fn(
       if (Option.isNone(result)) {
         return;
       }
-      yield* finishRemoval(removal, result.value);
+      if (target.authUserId === undefined) {
+        return;
+      }
+      const authUserId = CustomerAccountAuthUserId.make(target.authUserId);
+      yield* customerAccountMembers.removeMemberIdentity({
+        authUserId,
+        businessUnitId: actor.businessUnitId,
+      });
+      if (result.value.customerDisposition === "retained") {
+        yield* customerAccountMembers.projectMemberIdentity({
+          authUserId,
+          businessUnitId: result.value.remainingMembership.businessUnitId,
+          roles: result.value.remainingMembership.roles,
+        });
+      }
     });
 
   return yield* removeFromCurrentRoster(2);

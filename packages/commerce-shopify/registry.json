@@ -1158,7 +1158,8 @@
       "registryDependencies": [
         "commerce-registration-company-web",
         "commerce-registration-api",
-        "commerce-registration-admin"
+        "commerce-registration-admin",
+        "company-registration-postgres"
       ],
       "meta": {
         "nextHydra": {

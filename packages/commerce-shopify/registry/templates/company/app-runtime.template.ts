@@ -28,9 +28,8 @@ import { ShopifyCustomerAccounts } from "@repo/commerce-provider/customer-accoun
 import { authenticatedCurrentCartLayer } from "@repo/commerce-provider/customer-account/cart";
 import { orderQueriesLayer } from "@repo/commerce-provider/orders/queries";
 import { ShopifyStorefrontClient } from "@repo/commerce-provider/provider";
-import { DEFAULT_COMPANY_MEMBER_INVITATION_CONTAINER } from "@repo/commerce-provider/versioned-store";
+import { companyInvitationsLayer } from "@repo/commerce-provider/registration";
 import { makeCompanyMemberInvitationLayer } from "@repo/company-registration/member-invitation-app";
-import { companyMemberRemovalRecordsLayerStorage } from "@repo/company-registration/services/company-member-removal-records";
 import { sentryEffectTelemetryLayer } from "@repo/observability/effect";
 import { Layer, ManagedRuntime } from "effect";
 
@@ -53,10 +52,7 @@ const companyInvitations = makeCompanyMemberInvitationLayer({
       Layer.provide(ShopifyCompanyAdmin.layer)
     )
   ),
-  storage: companyStorageLayer(
-    process.env.COMPANY_MEMBER_INVITATION_CONTAINER ??
-      DEFAULT_COMPANY_MEMBER_INVITATION_CONTAINER
-  ).pipe(Layer.provide(ShopifyCompanyAdmin.layer)),
+  invitations: companyInvitationsLayer,
 }).pipe(Layer.orDie);
 
 export const CommerceApp = makeCommerceBaseApp({
@@ -82,13 +78,6 @@ export const appLayer = Layer.mergeAll(
   companyInvitations,
   companyMembershipsLayer,
   companyProfilesLayer,
-  companyMemberRemovalRecordsLayerStorage.pipe(
-    Layer.provide(
-      companyStorageLayer("removals").pipe(
-        Layer.provide(ShopifyCompanyAdmin.layer)
-      )
-    )
-  ),
   authSessionAdapterLayer,
   currentAuthLayer,
   nextServerLayer,

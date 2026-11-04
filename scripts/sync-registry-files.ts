@@ -11,6 +11,11 @@ const checkOnly = process.argv.includes("--check");
 const managedSourceDirectory = "registry";
 const manifests = [
   {
+    item: "db",
+    manifest: "packages/db/registry.json",
+    sourceRoot: "packages/db",
+  },
+  {
     item: "commerce-shopify",
     manifest: "packages/commerce-shopify/registry.json",
     sourceRoot: "packages/commerce-shopify",
@@ -225,6 +230,15 @@ function sourceFiles(
     .filter((file) => existsSync(path.join(workspaceRoot, file)))
     .filter((file) => path.posix.basename(file) !== "registry.json")
     .filter((file) => !managedSourceCopies.has(file))
+    // Feature recipes own SQL copied into the shared execution directory.
+    .filter((file) => !file.startsWith("packages/db/migrations/"))
+    // An explicit registry overlay replaces its canonical package file.
+    .filter(
+      (file) =>
+        !existsSync(
+          path.join(workspaceRoot, sourceRoot, managedSourceDirectory, file)
+        )
+    )
     // Prototypes are maintainer references, not generated workspace source.
     .filter((file) => !file.startsWith(`${sourceRoot}/prototypes/`))
     // Composition authoring inputs produce ordinary targets; they are not

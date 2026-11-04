@@ -54,7 +54,6 @@ import {
 import { RegistrationMarketPolicy } from "@repo/company-registration/services/registration-market-policy";
 import {
   listRegistrationRecords,
-  RegistrationQueries,
   RegistrationQueryFailure,
 } from "@repo/company-registration/services/registration-queries";
 import {
@@ -239,160 +238,154 @@ const makeApiLayer = (
         );
   });
 
-  const registrationsLayer = Layer.succeed(
-    Registrations,
-    Registrations.of({
-      createAwaitingApproval: ({ details, storeKey, submittedByAuthUserId }) =>
-        Effect.sync(() => {
-          const registrationId = RegistrationId.make(crypto.randomUUID());
-          const createdAt = new Date("2026-03-22T00:00:00.000Z");
-          const registrationFields = {
-            _tag: "AwaitingApprovalRegistration",
-            createdAt,
-            details,
-            id: registrationId,
-            status: "awaiting_approval",
-            storeKey,
-            updatedAt: createdAt,
-          } as const;
-          const registration = new AwaitingApprovalRegistration(
-            submittedByAuthUserId === undefined
-              ? registrationFields
-              : { ...registrationFields, submittedByAuthUserId }
-          );
+  const registrationOperations: Omit<
+    typeof Registrations.Service,
+    "list" | "hasBlockingEmail" | "findByInvitationId"
+  > = {
+    createAwaitingApproval: ({ details, storeKey, submittedByAuthUserId }) =>
+      Effect.sync(() => {
+        const registrationId = RegistrationId.make(crypto.randomUUID());
+        const createdAt = new Date("2026-03-22T00:00:00.000Z");
+        const registrationFields = {
+          _tag: "AwaitingApprovalRegistration",
+          createdAt,
+          details,
+          id: registrationId,
+          status: "awaiting_approval",
+          storeKey,
+          updatedAt: createdAt,
+        } as const;
+        const registration = new AwaitingApprovalRegistration(
+          submittedByAuthUserId === undefined
+            ? registrationFields
+            : { ...registrationFields, submittedByAuthUserId }
+        );
 
-          registrations.set(String(registrationId), registration);
-          return registration;
-        }),
-      discardAwaitingApproval: (registrationId) =>
-        Effect.sync(() => {
-          registrations.delete(String(registrationId));
-        }),
-      get,
-      markApprovalProcessing: ({
-        registrationId,
-        decision,
-        purchasingPolicy,
-      }) =>
-        Effect.gen(function* markApprovalProcessing() {
-          const current = registrations.get(String(registrationId));
+        registrations.set(String(registrationId), registration);
+        return registration;
+      }),
+    discardAwaitingApproval: (registrationId) =>
+      Effect.sync(() => {
+        registrations.delete(String(registrationId));
+      }),
+    get,
+    markApprovalProcessing: ({ registrationId, decision, purchasingPolicy }) =>
+      Effect.gen(function* markApprovalProcessing() {
+        const current = registrations.get(String(registrationId));
 
-          if (!current) {
-            return yield* new RegistrationNotFound({
-              message: `Registration ${registrationId} was not found`,
-              registrationId,
-            });
-          }
-
-          if (current._tag !== "AwaitingApprovalRegistration") {
-            if (
-              (current._tag === "ApprovalProcessingRegistration" &&
-                current.requestedDecision === decision) ||
-              (current._tag === "ApprovedRegistration" &&
-                decision === "approved") ||
-              (current._tag === "RejectedRegistration" &&
-                decision === "rejected")
-            ) {
-              return { registration: current, transitioned: false };
-            }
-
-            return yield* new RegistrationTransitionConflict({
-              attemptedDecision: decision,
-              currentState: current._tag,
-              message: `Cannot mark registration ${registrationId} as ${decision} from ${current._tag}`,
-              registrationId,
-            });
-          }
-
-          const processing = new ApprovalProcessingRegistration({
-            _tag: "ApprovalProcessingRegistration",
-            createdAt: current.createdAt,
-            details: current.details,
-            id: current.id,
-            requestedDecision: decision,
-            requestedPurchasingPolicy: purchasingPolicy,
-            status: "approval_processing",
-            storeKey: current.storeKey,
-            updatedAt: new Date("2026-03-22T00:00:01.000Z"),
+        if (!current) {
+          return yield* new RegistrationNotFound({
+            message: `Registration ${registrationId} was not found`,
+            registrationId,
           });
+        }
 
-          registrations.set(String(registrationId), processing);
-          return { registration: processing, transitioned: true };
-        }),
-      markApproved: () => Effect.die("not used"),
-      markOnboardingStatus: (transition) =>
-        Effect.gen(function* () {
-          const current = registrations.get(String(transition.registrationId));
-          if (current?._tag !== "ApprovedRegistration") {
-            return yield* Effect.die(new Error("Registration is not approved"));
+        if (current._tag !== "AwaitingApprovalRegistration") {
+          if (
+            (current._tag === "ApprovalProcessingRegistration" &&
+              current.requestedDecision === decision) ||
+            (current._tag === "ApprovedRegistration" &&
+              decision === "approved") ||
+            (current._tag === "RejectedRegistration" && decision === "rejected")
+          ) {
+            return { registration: current, transitioned: false };
           }
 
-          if (current.onboardingStatus === transition.status) {
-            return current;
-          }
-
-          if (current.onboardingStatus !== "invited") {
-            return yield* new RegistrationOnboardingTransitionConflict({
-              attemptedStatus: transition.status,
-              currentState: current.onboardingStatus,
-              message: `Cannot mark registration ${transition.registrationId} onboarding as ${transition.status} from ${current.onboardingStatus}`,
-              registrationId: transition.registrationId,
-            });
-          }
-
-          const updated = new ApprovedRegistration({
-            _tag: "ApprovedRegistration",
-            createdAt: current.createdAt,
-            decision: current.decision,
-            details: current.details,
-            id: current.id,
-            invitationId: current.invitationId,
-            onboarding:
-              transition.status === "accepted"
-                ? {
-                    acceptedAuthUserId: transition.acceptedAuthUserId,
-                    status: "accepted",
-                  }
-                : { status: transition.status },
-            status: "approved",
-            storeKey: current.storeKey,
-            updatedAt: new Date("2026-03-22T00:00:02.000Z"),
+          return yield* new RegistrationTransitionConflict({
+            attemptedDecision: decision,
+            currentState: current._tag,
+            message: `Cannot mark registration ${registrationId} as ${decision} from ${current._tag}`,
+            registrationId,
           });
-          registrations.set(String(transition.registrationId), updated);
-          return updated;
-        }),
-      markRejected: () => Effect.die("not used"),
-    })
-  );
-  const queriesLayer = Layer.succeed(
-    RegistrationQueries,
-    RegistrationQueries.of({
-      findByInvitationId: () => Effect.die("not used"),
-      hasBlockingEmail: (email) =>
-        listRegistrationRecords(
-          [...registrations.values()].map((registration) => ({
-            createdAt: registration.createdAt,
-            id: String(registration.id),
-            lastModifiedAt: registration.updatedAt,
-            registration,
-          })),
-          {}
-        ).pipe(
-          Effect.map((result) =>
-            result.items.some(
-              (item) =>
-                (item.registration.status === "awaiting_approval" ||
-                  item.registration.status === "approval_processing") &&
-                String(Redacted.value(item.registration.details.email))
-                  .trim()
-                  .toLowerCase() ===
-                  String(Redacted.value(email)).trim().toLowerCase()
-            )
+        }
+
+        const processing = new ApprovalProcessingRegistration({
+          _tag: "ApprovalProcessingRegistration",
+          createdAt: current.createdAt,
+          details: current.details,
+          id: current.id,
+          requestedDecision: decision,
+          requestedPurchasingPolicy: purchasingPolicy,
+          status: "approval_processing",
+          storeKey: current.storeKey,
+          updatedAt: new Date("2026-03-22T00:00:01.000Z"),
+        });
+
+        registrations.set(String(registrationId), processing);
+        return { registration: processing, transitioned: true };
+      }),
+    markApproved: () => Effect.die("not used"),
+    markOnboardingStatus: (transition) =>
+      Effect.gen(function* () {
+        const current = registrations.get(String(transition.registrationId));
+        if (current?._tag !== "ApprovedRegistration") {
+          return yield* Effect.die(new Error("Registration is not approved"));
+        }
+
+        if (current.onboardingStatus === transition.status) {
+          return current;
+        }
+
+        if (current.onboardingStatus !== "invited") {
+          return yield* new RegistrationOnboardingTransitionConflict({
+            attemptedStatus: transition.status,
+            currentState: current.onboardingStatus,
+            message: `Cannot mark registration ${transition.registrationId} onboarding as ${transition.status} from ${current.onboardingStatus}`,
+            registrationId: transition.registrationId,
+          });
+        }
+
+        const updated = new ApprovedRegistration({
+          _tag: "ApprovedRegistration",
+          createdAt: current.createdAt,
+          decision: current.decision,
+          details: current.details,
+          id: current.id,
+          invitationId: current.invitationId,
+          onboarding:
+            transition.status === "accepted"
+              ? {
+                  acceptedAuthUserId: transition.acceptedAuthUserId,
+                  status: "accepted",
+                }
+              : { status: transition.status },
+          status: "approved",
+          storeKey: current.storeKey,
+          updatedAt: new Date("2026-03-22T00:00:02.000Z"),
+        });
+        registrations.set(String(transition.registrationId), updated);
+        return updated;
+      }),
+    markRejected: () => Effect.die("not used"),
+  };
+
+  const queriesLayer = Layer.succeed(Registrations, {
+    ...registrationOperations,
+    findByInvitationId: () => Effect.die("not used"),
+    hasBlockingEmail: (email) =>
+      listRegistrationRecords(
+        [...registrations.values()].map((registration) => ({
+          createdAt: registration.createdAt,
+          id: String(registration.id),
+          lastModifiedAt: registration.updatedAt,
+          registration,
+        })),
+        {}
+      ).pipe(
+        Effect.map((result) =>
+          result.items.some(
+            (item) =>
+              (item.registration.status === "awaiting_approval" ||
+                item.registration.status === "approval_processing") &&
+              String(Redacted.value(item.registration.details.email))
+                .trim()
+                .toLowerCase() ===
+                String(Redacted.value(email)).trim().toLowerCase()
           )
-        ),
-      list,
-    })
-  );
+        )
+      ),
+    list,
+  });
   const rawCommerceAccountsLayer = Layer.succeed(
     CommerceAccounts,
     CommerceAccounts.of({
@@ -484,7 +477,6 @@ const makeApiLayer = (
         assign: () => Effect.die("not used"),
         list: () => Effect.succeed(options.purchasingPolicies ?? []),
       }),
-      registrationsLayer,
       queriesLayer,
       commerceAccountsLayer,
       identityUsersLayer,
@@ -1118,7 +1110,7 @@ describe("POST /registrations optional identity binding", () => {
   });
 });
 
-test("GET /registrations lists registrations through RegistrationQueries", async () => {
+test("GET /registrations lists registrations through Registrations", async () => {
   const registration = makeAwaitingRegistration(crypto.randomUUID());
   const api = makeApiLayer([registration]);
   const { dispose, handler } = await makeHandler(api.layer);

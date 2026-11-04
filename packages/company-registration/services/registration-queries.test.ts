@@ -27,10 +27,8 @@ import type {
   Registration,
   RegistrationOnboardingStatus,
 } from "../domain/registration";
-import {
-  RegistrationQueries,
-  RegistrationQueryInvalidCursor,
-} from "./registration-queries";
+import { registrationQueriesFrom } from "./registration-queries";
+import { RegistrationQueryInvalidCursor } from "./registration-queries";
 import type { RegistrationQueryRecord } from "./registration-queries";
 
 const reviewer = new RegistrationReviewerActor({
@@ -161,11 +159,9 @@ const record = (
 });
 
 const listWith = (records: readonly RegistrationQueryRecord[]) =>
-  RegistrationQueries.pipe(
-    Effect.provide(RegistrationQueries.layerMemoryFrom(records))
-  );
+  Effect.succeed(registrationQueriesFrom(Effect.succeed(records)));
 
-describe("RegistrationQueries.layerMemoryFrom", () => {
+describe("registration query operations", () => {
   it.effect("finds an approved registration by invitation id", () =>
     Effect.gen(function* () {
       const registration = makeApproved(

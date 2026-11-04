@@ -1520,18 +1520,18 @@
           "type": "registry:file"
         },
         {
-          "path": "registration/registration-queries.live.test.ts",
-          "target": "~/packages/commerce-commercetools/registration/registration-queries.live.test.ts",
+          "path": "registration/registrations.live.test.ts",
+          "target": "~/packages/commerce-commercetools/registration/registrations.live.test.ts",
           "type": "registry:file"
         },
         {
-          "path": "registration/registration-queries.test.ts",
-          "target": "~/packages/commerce-commercetools/registration/registration-queries.test.ts",
+          "path": "registration/registrations.test.ts",
+          "target": "~/packages/commerce-commercetools/registration/registrations.test.ts",
           "type": "registry:file"
         },
         {
-          "path": "registration/registration-queries.ts",
-          "target": "~/packages/commerce-commercetools/registration/registration-queries.ts",
+          "path": "registration/registrations.ts",
+          "target": "~/packages/commerce-commercetools/registration/registrations.ts",
           "type": "registry:file"
         },
         {

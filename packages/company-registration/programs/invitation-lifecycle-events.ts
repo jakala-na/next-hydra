@@ -8,9 +8,8 @@ import type {
   InvitationLifecycleEvent,
   RevokedCompanyMemberInvitation,
 } from "../domain/invitations";
+import { Invitations } from "../services/company-invitations";
 import type { CompanyMemberIdentityProjection } from "../services/company-member-identity-projection";
-import { CompanyMemberInvitationRecords } from "../services/company-member-invitation-records";
-import type { RegistrationQueries } from "../services/registration-queries";
 import type { RegistrationWorkflow } from "../services/registration-workflow";
 import type { Registrations } from "../services/registrations";
 import { acceptCompanyMemberInvitation } from "./company-member-onboarding";
@@ -55,7 +54,7 @@ type MemberEventResult =
 export const dispatchCompanyMemberInvitationEvent = Effect.fn(
   "dispatchCompanyMemberInvitationEvent"
 )(function* (input: DispatchInvitationLifecycleEventInput) {
-  const records = yield* CompanyMemberInvitationRecords;
+  const records = yield* Invitations;
   const companyMemberInvitation = yield* records
     .getByProviderInvitationId(input.invitationId)
     .pipe(
@@ -112,7 +111,7 @@ export type InvitationLifecycleEventRequirements =
   | CompanyMemberProvisioning
   | CommerceAccounts
   | CompanyMemberIdentityProjection
-  | CompanyMemberInvitationRecords
-  | RegistrationQueries
+  | Invitations
+  | Registrations
   | RegistrationWorkflow
   | Registrations;

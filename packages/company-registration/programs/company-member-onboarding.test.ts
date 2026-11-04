@@ -27,8 +27,8 @@ import {
   CompanyMemberIntent,
   PendingCompanyMemberInvitation,
 } from "../domain/invitations";
+import { Invitations } from "../services/company-invitations";
 import { CompanyMemberIdentityProjection } from "../services/company-member-identity-projection";
-import { CompanyMemberInvitationRecords } from "../services/company-member-invitation-records";
 import { acceptCompanyMemberInvitation as acceptCompanyMemberInvitationProgram } from "./company-member-onboarding";
 
 const acceptCompanyMemberInvitation = (
@@ -85,7 +85,7 @@ const administrator = new CompanyActor({
 });
 
 const layer = Layer.mergeAll(
-  CompanyMemberInvitationRecords.layerMemory,
+  Invitations.layerMemory,
   Layer.succeed(CompanyMemberIdentityProjection, {
     projectAcceptedInvitation: () => Effect.void,
     projectMembership: () => Effect.void,
@@ -121,9 +121,7 @@ const conflictAfterCommitStoreLayer = Layer.effect(
 );
 
 const conflictAfterCommitLayer = Layer.mergeAll(
-  CompanyMemberInvitationRecords.layerStorage.pipe(
-    Layer.provide(conflictAfterCommitStoreLayer)
-  ),
+  Invitations.layerStorage.pipe(Layer.provide(conflictAfterCommitStoreLayer)),
   Layer.succeed(CompanyMemberIdentityProjection, {
     projectAcceptedInvitation: () => Effect.void,
     projectMembership: () => Effect.void,
@@ -151,7 +149,7 @@ const customerClaimRaceCommerceLayer = Layer.effect(
 );
 
 const customerClaimRaceLayer = Layer.mergeAll(
-  CompanyMemberInvitationRecords.layerMemory,
+  Invitations.layerMemory,
   Layer.succeed(CompanyMemberIdentityProjection, {
     projectAcceptedInvitation: () => Effect.void,
     projectMembership: () => Effect.void,
@@ -187,7 +185,7 @@ const prepareInvitation = Effect.gen(function* () {
     id: "registration-1",
     storeKey: StoreKey.make("default-store"),
   });
-  const records = yield* CompanyMemberInvitationRecords;
+  const records = yield* Invitations;
   yield* records.recordIssued(
     new PendingCompanyMemberInvitation({
       _tag: "PendingInvitation",
@@ -232,7 +230,7 @@ describe("company member onboarding", () => {
           roles: ["buyer", "approver"],
         });
 
-        const records = yield* CompanyMemberInvitationRecords;
+        const records = yield* Invitations;
         const accepted = yield* records.getById(companyMemberInvitationId);
         expect(accepted._tag).toBe("AcceptedInvitation");
         if (accepted._tag === "AcceptedInvitation") {
@@ -259,7 +257,7 @@ describe("company member onboarding", () => {
         },
       });
 
-      const records = yield* CompanyMemberInvitationRecords;
+      const records = yield* Invitations;
       const accepted = yield* records.getById(companyMemberInvitationId);
       expect(accepted._tag).toBe("AcceptedInvitation");
       if (accepted._tag === "AcceptedInvitation") {
@@ -367,7 +365,7 @@ describe("company member onboarding", () => {
     () =>
       Effect.gen(function* () {
         yield* prepareInvitation;
-        const records = yield* CompanyMemberInvitationRecords;
+        const records = yield* Invitations;
         yield* records.markExpired({
           companyMemberInvitationId,
           expiredAt: new Date(60_000),
@@ -402,7 +400,7 @@ describe("company member onboarding", () => {
       }).pipe(Effect.flip);
 
       expect(failure._tag).toBe("InvitationExpired");
-      const records = yield* CompanyMemberInvitationRecords;
+      const records = yield* Invitations;
       const expired = yield* records.getById(companyMemberInvitationId);
       expect(expired._tag).toBe("ExpiredInvitation");
     }).pipe(Effect.provide(layer))
@@ -413,7 +411,7 @@ describe("company member onboarding", () => {
     () =>
       Effect.gen(function* () {
         yield* prepareInvitation;
-        const records = yield* CompanyMemberInvitationRecords;
+        const records = yield* Invitations;
 
         const accepted = yield* records.markAccepted({
           acceptedAt: new Date(1),
@@ -451,7 +449,7 @@ describe("company member onboarding", () => {
 
         expect(first._tag).toBe("CommerceCustomerEmailConflict");
         expect(retry._tag).toBe("CommerceCustomerEmailConflict");
-        const records = yield* CompanyMemberInvitationRecords;
+        const records = yield* Invitations;
         const invitation = yield* records.getById(companyMemberInvitationId);
         expect(invitation).toMatchObject({
           _tag: "AcceptedInvitation",

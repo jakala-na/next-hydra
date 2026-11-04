@@ -1,7 +1,6 @@
 import {
   CompanyInvitationPolicy,
-  CompanyMemberInvitationRecords,
-  companyMemberRemovalRecordsLayerStorage,
+  Invitations,
   customerAccountMembersLayer,
 } from "@repo/company-registration";
 import { Config, Effect, Layer } from "effect";
@@ -24,7 +23,7 @@ const storage = (key: string, defaultContainer: string) =>
     )
   );
 
-const invitationRecords = CompanyMemberInvitationRecords.layerStorage.pipe(
+const invitationRecords = Invitations.layerStorage.pipe(
   Layer.provide(
     storage(
       "COMPANY_MEMBER_INVITATION_CONTAINER",
@@ -37,14 +36,6 @@ const invitationRecords = CompanyMemberInvitationRecords.layerStorage.pipe(
 export const companyMemberManagementLayer = Layer.mergeAll(
   commerceCompanyMembershipsLayer,
   companyProfilesLayer,
-  companyMemberRemovalRecordsLayerStorage.pipe(
-    Layer.provide(
-      storage(
-        "COMPANY_MEMBER_REMOVAL_CONTAINER",
-        "customer-company-member-removals"
-      )
-    )
-  ),
   customerAccountMembersLayer.pipe(
     Layer.provideMerge(
       Layer.mergeAll(

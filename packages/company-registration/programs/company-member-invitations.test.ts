@@ -25,8 +25,8 @@ import {
 } from "../domain/identity";
 import { InvitationDelivery, PendingInvitation } from "../domain/invitations";
 import { CompanyInvitationPolicy } from "../services/company-invitation-policy";
+import { Invitations } from "../services/company-invitations";
 import { CompanyMemberIdentityProjection } from "../services/company-member-identity-projection";
-import { CompanyMemberInvitationRecords } from "../services/company-member-invitation-records";
 import { IdentityUsers } from "../services/identity-users";
 import {
   CompanyMemberInvitations,
@@ -88,7 +88,7 @@ const identityProjectionLayer = Layer.succeed(
 const layerMemory = Layer.mergeAll(
   invitationCapabilitiesLayerMemory,
   policyLayer,
-  CompanyMemberInvitationRecords.layerMemory,
+  Invitations.layerMemory,
   CommerceAccounts.layerMemory,
   identityProjectionLayer,
   IdentityUsers.layerMemory
@@ -116,7 +116,7 @@ const existingCustomerLayer = Layer.effect(
 const existingCustomerInvitationLayer = Layer.mergeAll(
   invitationCapabilitiesLayerMemory,
   policyLayer,
-  CompanyMemberInvitationRecords.layerMemory,
+  Invitations.layerMemory,
   existingCustomerLayer,
   IdentityUsers.layerMemory
 );
@@ -183,7 +183,7 @@ const retryableReissueLayer = Layer.mergeAll(
     })
   ),
   policyLayer,
-  CompanyMemberInvitationRecords.layerMemory,
+  Invitations.layerMemory,
   CommerceAccounts.layerMemory,
   IdentityUsers.layerMemory
 );
@@ -224,7 +224,7 @@ const missingExpiredDeliveryLayer = Layer.mergeAll(
     })
   ),
   policyLayer,
-  CompanyMemberInvitationRecords.layerMemory,
+  Invitations.layerMemory,
   CommerceAccounts.layerMemory,
   IdentityUsers.layerMemory
 );
@@ -274,7 +274,7 @@ const acceptedBeforeReissueLayer = Layer.mergeAll(
     })
   ),
   policyLayer,
-  CompanyMemberInvitationRecords.layerMemory,
+  Invitations.layerMemory,
   CommerceAccounts.layerMemory,
   IdentityUsers.layerMemory
 );
@@ -311,9 +311,7 @@ const releaseConflictStoreLayer = Layer.effect(
 const releaseConflictLayer = Layer.mergeAll(
   invitationCapabilitiesLayerMemory,
   policyLayer,
-  CompanyMemberInvitationRecords.layerStorage.pipe(
-    Layer.provide(releaseConflictStoreLayer)
-  ),
+  Invitations.layerStorage.pipe(Layer.provide(releaseConflictStoreLayer)),
   CommerceAccounts.layerMemory,
   IdentityUsers.layerMemory
 );
@@ -400,7 +398,7 @@ describe("company member invitations", () => {
       const directLayer = Layer.mergeAll(
         invitationCapabilitiesLayerMemory,
         policyLayer,
-        CompanyMemberInvitationRecords.layerMemory,
+        Invitations.layerMemory,
         directCommerceLayer,
         directProjectionLayer,
         existingIdentityUsers
@@ -413,7 +411,7 @@ describe("company member invitations", () => {
           inviteeName,
           roles: ["buyer", "approver"],
         });
-        const records = yield* CompanyMemberInvitationRecords;
+        const records = yield* Invitations;
         const invitations = yield* records.listByBusinessUnit(businessUnitId);
 
         expect(result).toMatchObject({
@@ -446,7 +444,7 @@ describe("company member invitations", () => {
       const directLayer = Layer.mergeAll(
         invitationCapabilitiesLayerMemory,
         policyLayer,
-        CompanyMemberInvitationRecords.layerMemory,
+        Invitations.layerMemory,
         existingCustomerLayer,
         identityProjectionLayer,
         existingIdentityUsers
@@ -622,7 +620,7 @@ describe("company member invitations", () => {
         actor: buyer,
         companyMemberInvitationId: issued.intent.companyMemberInvitationId,
       }).pipe(Effect.flip);
-      const records = yield* CompanyMemberInvitationRecords;
+      const records = yield* Invitations;
       const durable = yield* records.getById(
         issued.intent.companyMemberInvitationId
       );
@@ -671,7 +669,7 @@ describe("company member invitations", () => {
           actor: administrator,
           companyMemberInvitationId: issued.intent.companyMemberInvitationId,
         });
-        const records = yield* CompanyMemberInvitationRecords;
+        const records = yield* Invitations;
         const original = yield* records.getById(
           issued.intent.companyMemberInvitationId
         );
@@ -753,7 +751,7 @@ describe("company member invitations", () => {
         ],
         { concurrency: "unbounded" }
       );
-      const records = yield* CompanyMemberInvitationRecords;
+      const records = yield* Invitations;
       const stored = yield* records.listByBusinessUnit(businessUnitId);
 
       expect(stored).toHaveLength(2);
@@ -785,7 +783,7 @@ describe("company member invitations", () => {
           actor: administrator,
           companyMemberInvitationId: issued.intent.companyMemberInvitationId,
         }).pipe(Effect.flip);
-        const records = yield* CompanyMemberInvitationRecords;
+        const records = yield* Invitations;
 
         expect(failure._tag).toBe("InvitationConflict");
         expect(failure.message).toContain("accepted");
@@ -837,7 +835,7 @@ describe("company member invitations", () => {
         Effect.flip
       );
       const retried = yield* reissueCompanyMemberInvite(input);
-      const records = yield* CompanyMemberInvitationRecords;
+      const records = yield* Invitations;
       const original = yield* records.getById(
         issued.intent.companyMemberInvitationId
       );
@@ -865,7 +863,7 @@ describe("company member invitations", () => {
       });
       yield* TestClock.adjust("31 days");
       yield* listCompanyMemberInvitations({ actor: administrator });
-      const records = yield* CompanyMemberInvitationRecords;
+      const records = yield* Invitations;
       const replacementCompanyMemberInvitationId =
         CompanyMemberInvitationId.make("replacement-after-contention");
 

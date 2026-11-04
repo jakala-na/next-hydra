@@ -29,13 +29,13 @@ import type {
 import type { CompanyRoles } from "../domain/roles";
 import { CompanyInvitationPolicy } from "../services/company-invitation-policy";
 import type { InvitationPolicyError } from "../services/company-invitation-policy";
-import { CompanyMemberIdentityProjection } from "../services/company-member-identity-projection";
-import { CompanyMemberInvitationRecords } from "../services/company-member-invitation-records";
+import { Invitations } from "../services/company-invitations";
 import type {
   CompanyMemberInvitationNotFound,
   CompanyMemberInvitationPersistenceFailure,
   CompanyMemberInvitationRecordConflict,
-} from "../services/company-member-invitation-records";
+} from "../services/company-invitations";
+import { CompanyMemberIdentityProjection } from "../services/company-member-identity-projection";
 import { IdentityUsers } from "../services/identity-users";
 import type { IdentityUserLookupFailure } from "../services/identity-users";
 import {
@@ -108,7 +108,7 @@ export type RevokeCompanyMemberInviteError =
   | PermissionCheckFailure;
 
 const materializeExpiration = (
-  records: CompanyMemberInvitationRecords["Service"],
+  records: Invitations["Service"],
   invitation: CompanyMemberInvitationType,
   now: Date
 ) =>
@@ -136,7 +136,7 @@ const issueCompanyMemberInviteWithId = (
   Effect.gen(function* () {
     const commerceAccounts = yield* CompanyMemberProvisioning;
     const invitations = yield* CompanyMemberInvitations;
-    const records = yield* CompanyMemberInvitationRecords;
+    const records = yield* Invitations;
 
     if (
       !(yield* commerceAccounts.canAddMember({
@@ -192,7 +192,7 @@ export const issueCompanyMemberInvite = (
   | PermissionCheckFailure
   | CompanyMemberInvitationIssueError,
   | CompanyInvitationPolicy
-  | CompanyMemberInvitationRecords
+  | Invitations
   | CompanyMemberInvitations
   | CompanyMemberProvisioning
 > =>
@@ -221,7 +221,7 @@ export const addCompanyMember = (
   | PermissionCheckFailure
   | CompanyMemberInvitationIssueError,
   | CompanyInvitationPolicy
-  | CompanyMemberInvitationRecords
+  | Invitations
   | CompanyMemberInvitations
   | CompanyMemberProvisioning
   | CompanyMemberIdentityProjection
@@ -279,13 +279,11 @@ export const revokeCompanyMemberInvite = (
 ): Effect.Effect<
   RevokedCompanyMemberInvitation,
   RevokeCompanyMemberInviteError,
-  | CompanyInvitationPolicy
-  | CompanyMemberInvitationRecords
-  | CompanyMemberInvitations
+  CompanyInvitationPolicy | Invitations | CompanyMemberInvitations
 > =>
   Effect.gen(function* () {
     const policy = yield* CompanyInvitationPolicy;
-    const records = yield* CompanyMemberInvitationRecords;
+    const records = yield* Invitations;
     const invitations = yield* CompanyMemberInvitations;
     const stored = yield* records.getById(input.companyMemberInvitationId);
     const current = yield* materializeExpiration(
@@ -334,11 +332,11 @@ export const listCompanyMemberInvitations = (
 ): Effect.Effect<
   readonly CompanyMemberInvitationType[],
   ListCompanyMemberInvitationsError,
-  CompanyInvitationPolicy | CompanyMemberInvitationRecords
+  CompanyInvitationPolicy | Invitations
 > =>
   Effect.gen(function* () {
     const policy = yield* CompanyInvitationPolicy;
-    const records = yield* CompanyMemberInvitationRecords;
+    const records = yield* Invitations;
 
     yield* policy.authorizeManageCompany({
       actor: input.actor,
@@ -402,7 +400,7 @@ export const listCurrentCompanyMemberInvitations = (
 ): Effect.Effect<
   readonly CompanyMemberInvitationType[],
   ListCompanyMemberInvitationsError,
-  CompanyInvitationPolicy | CompanyMemberInvitationRecords
+  CompanyInvitationPolicy | Invitations
 > =>
   listCompanyMemberInvitations(input).pipe(
     Effect.map(currentInvitationsByEmail)
@@ -415,13 +413,13 @@ export const reissueCompanyMemberInvite = (
   ReissueCompanyMemberInviteError,
   | CompanyMemberProvisioning
   | CompanyInvitationPolicy
-  | CompanyMemberInvitationRecords
+  | Invitations
   | CompanyMemberInvitations
   | InvitationDeliveries
 > =>
   Effect.gen(function* () {
     const policy = yield* CompanyInvitationPolicy;
-    const records = yield* CompanyMemberInvitationRecords;
+    const records = yield* Invitations;
     const deliveries = yield* InvitationDeliveries;
     const stored = yield* records.getById(input.companyMemberInvitationId);
     const current = yield* materializeExpiration(

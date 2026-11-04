@@ -325,8 +325,7 @@
         "InvitationExpired": "Esta invitación ha caducado. Actualiza la lista de miembros para volver a emitirla.",
         "InvitationNotFound": "El proveedor de identidad ya no tiene esta invitación. Actualiza la lista de miembros.",
         "CompanyMemberRemovalConflict": "Este miembro no se puede eliminar en el estado actual de la empresa. Actualiza e inténtalo de nuevo.",
-        "CompanyMemberManagementForbidden": "Solo un administrador de la empresa puede gestionar miembros.",
-        "CompanyMemberRemovalPersistenceFailure": "No se pudo guardar la eliminación del miembro de la empresa. Inténtalo de nuevo."
+        "CompanyMemberManagementForbidden": "Solo un administrador de la empresa puede gestionar miembros."
       },
       "companyProfile": {
         "title": "Datos y direcciones de la empresa",

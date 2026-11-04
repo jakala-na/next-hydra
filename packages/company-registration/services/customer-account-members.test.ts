@@ -31,8 +31,8 @@ import {
 } from "../domain/identity";
 import { PendingInvitation } from "../domain/invitations";
 import { CompanyInvitationPolicy } from "./company-invitation-policy";
+import { Invitations } from "./company-invitations";
 import { CompanyMemberIdentityProjection } from "./company-member-identity-projection";
-import { CompanyMemberInvitationRecords } from "./company-member-invitation-records";
 import { customerAccountMembersLayer as memberLayer } from "./customer-account-members";
 import { IdentityUserLookupFailure, IdentityUsers } from "./identity-users";
 import type { CompanyMemberInvitationIssueInput } from "./invitations";
@@ -104,7 +104,7 @@ const provideAdapter = (
       Layer.mergeAll(
         providerLayer,
         policyLayer,
-        CompanyMemberInvitationRecords.layerMemory,
+        Invitations.layerMemory,
         commerceLayer,
         identityProjectionLayer,
         IdentityUsers.layerMemory
@@ -280,7 +280,7 @@ describe("customer account members adapter", () => {
           Layer.mergeAll(
             invitationCapabilitiesLayerMemory,
             policyLayer,
-            CompanyMemberInvitationRecords.layerMemory,
+            Invitations.layerMemory,
             CommerceAccounts.layerMemory,
             identityProjectionLayer,
             identityLayer
@@ -330,7 +330,7 @@ describe("customer account members adapter", () => {
         Layer.mergeAll(
           invitationCapabilitiesLayerMemory,
           policyLayer,
-          CompanyMemberInvitationRecords.layerMemory,
+          Invitations.layerMemory,
           CommerceAccounts.layerMemory,
           identityProjectionLayer,
           identityLayer
@@ -405,7 +405,7 @@ describe("customer account members adapter", () => {
   it.effect(
     "shows accepted invitations only until Commerce provisioning completes",
     () => {
-      const recordsLayer = CompanyMemberInvitationRecords.layerMemory;
+      const recordsLayer = Invitations.layerMemory;
       const adapterLayer = customerAccountMembersLayer.pipe(
         Layer.provide(
           Layer.mergeAll(
@@ -427,7 +427,7 @@ describe("customer account members adapter", () => {
           inviteeName,
           roles: ["buyer"],
         });
-        const records = yield* CompanyMemberInvitationRecords;
+        const records = yield* Invitations;
         const [issued] = yield* records.listByBusinessUnit(
           CommerceBusinessUnitId.make("business-unit-1")
         );

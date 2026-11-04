@@ -18,18 +18,22 @@ import {
   normalizeRegistrationQuerySort,
   parseRegistrationQueryCursor,
   RegistrationNotFoundByInvitationId,
-  RegistrationQueries,
   RegistrationQueryFailure,
   registrationQueryCursorFromRecord,
 } from "@repo/company-registration/services/registration-queries";
 import type {
+  RegistrationQueryOperations,
   ListRegistrationsInput,
   RegistrationQueryCursor,
   RegistrationQueryRecord,
   RegistrationQuerySortDirection,
   RegistrationQuerySortField,
 } from "@repo/company-registration/services/registration-queries";
-import { decodeJsonString } from "@repo/versioned-store";
+import { Registrations } from "@repo/company-registration/services/registrations";
+import {
+  decodeJsonString,
+  VersionedKeyValueStore,
+} from "@repo/versioned-store";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
 
 import { commercetoolsClientsLayer } from "../client/layers";
@@ -39,6 +43,10 @@ import {
   commercetoolsFailureCause,
   commercetoolsRequest,
 } from "../client/versioned-write";
+import {
+  versionedKeyValueStoreLayer,
+  versionedKeyValueStoreLayerFrom,
+} from "../versioned-store/versioned-store";
 
 interface CommercetoolsCustomObject {
   readonly id: string;
@@ -322,18 +330,18 @@ const decodeCustomObject = (customObject: CommercetoolsCustomObject) =>
     } satisfies RegistrationQueryRecord;
   });
 
-export interface RegistrationQueriesLayerOptions {
+export interface RegistrationsLayerOptions {
   readonly container: string;
 }
 
 const makeRegistrationQueries = ({
   apiRoot,
   container,
-}: RegistrationQueriesLayerOptions & {
+}: RegistrationsLayerOptions & {
   readonly apiRoot: ByProjectKeyRequestBuilder;
 }) => {
   const findByInvitationId = Effect.fn(
-    "CommercetoolsRegistrationQueries.findByInvitationId"
+    "CommercetoolsRegistrations.findByInvitationId"
   )(function* (invitationId: InvitationId) {
     const response = yield* queryCustomObjects({
       apiRoot,
@@ -388,7 +396,7 @@ const makeRegistrationQueries = ({
     return record.registration;
   });
 
-  const list = Effect.fn("CommercetoolsRegistrationQueries.list")(function* (
+  const list = Effect.fn("CommercetoolsRegistrations.list")(function* (
     input: ListRegistrationsInput
   ) {
     const limit = normalizeLimit(input.limit);
@@ -469,7 +477,7 @@ const makeRegistrationQueries = ({
   });
 
   const hasBlockingEmail = Effect.fn(
-    "CommercetoolsRegistrationQueries.hasBlockingEmail"
+    "CommercetoolsRegistrations.hasBlockingEmail"
   )(function* (email: RedactedEmail, verifiedAuthUserId?: AuthUserId) {
     for (const status of [
       "awaiting_approval",
@@ -504,38 +512,50 @@ const makeRegistrationQueries = ({
     return false;
   });
 
-  return RegistrationQueries.of({
+  return {
     findByInvitationId,
     hasBlockingEmail,
     list,
-  });
+  } satisfies RegistrationQueryOperations;
 };
 
-const registrationQueriesImplementationLayer = (
-  options: RegistrationQueriesLayerOptions
-) =>
+const registrationsImplementationLayer = (options: RegistrationsLayerOptions) =>
   Layer.effect(
-    RegistrationQueries,
+    Registrations,
     Effect.gen(function* () {
       const { apiRoot } = yield* CommercetoolsRestClient;
-
-      return makeRegistrationQueries({ apiRoot, ...options });
+      const store = yield* VersionedKeyValueStore;
+      const registrations = yield* Registrations.pipe(
+        Effect.provide(Registrations.layerStorage),
+        Effect.provideService(VersionedKeyValueStore, store)
+      );
+      return {
+        ...registrations,
+        ...makeRegistrationQueries({ apiRoot, ...options }),
+      };
     })
   );
 
-export const registrationQueriesLayerFrom = ({
+export const registrationsLayerFrom = ({
   apiRoot,
   container,
-}: RegistrationQueriesLayerOptions & {
+}: RegistrationsLayerOptions & {
   readonly apiRoot: ByProjectKeyRequestBuilder;
 }) =>
-  registrationQueriesImplementationLayer({ container }).pipe(
-    Layer.provide(CommercetoolsRestClient.testLayer(apiRoot))
+  registrationsImplementationLayer({ container }).pipe(
+    Layer.provide(
+      Layer.merge(
+        CommercetoolsRestClient.testLayer(apiRoot),
+        versionedKeyValueStoreLayerFrom({ apiRoot, container })
+      )
+    )
   );
-
-export const registrationQueriesLayer = (
-  options: RegistrationQueriesLayerOptions
-) =>
-  registrationQueriesImplementationLayer(options).pipe(
-    Layer.provide(commercetoolsClientsLayer)
+export const registrationsLayer = (options: RegistrationsLayerOptions) =>
+  registrationsImplementationLayer(options).pipe(
+    Layer.provide(
+      Layer.merge(
+        commercetoolsClientsLayer,
+        versionedKeyValueStoreLayer(options)
+      )
+    )
   );

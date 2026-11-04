@@ -14,6 +14,7 @@ import {
   RevokedInvitation,
 } from "@repo/company-registration/domain/invitations";
 import { sameCompanyRoles } from "@repo/company-registration/domain/roles";
+import { Invitations } from "@repo/company-registration/services/company-invitations";
 import {
   companyMembershipPermissionGrant,
   CompanyMemberIdentityProjection,
@@ -36,8 +37,6 @@ import type {
   RegistrationInvitationIssueInput,
   RegistrationInvitationRevocationInput,
 } from "@repo/company-registration/services/invitations";
-import { RegistrationInvitationIssueAttempts } from "@repo/company-registration/services/registration-invitation-issue-attempts";
-import type { RegistrationInvitationIssueAttemptsService } from "@repo/company-registration/services/registration-invitation-issue-attempts";
 import { hasTransientTransportCode } from "@repo/errors/transport";
 import {
   Config,
@@ -478,7 +477,10 @@ export const makeClerkCompanyMemberInvitations = (
 export const makeClerkInvitationCapabilities = (
   invitations: ClerkInvitationsApi,
   redirectUrl: string,
-  issueAttempts: RegistrationInvitationIssueAttemptsService
+  invitationsStore: Pick<
+    typeof Invitations.Service,
+    "prepareRegistration" | "attachRegistrationDelivery"
+  >
 ) => {
   const companyMemberInvitations = makeClerkCompanyMemberInvitations(
     invitations,
@@ -534,13 +536,11 @@ export const makeClerkInvitationCapabilities = (
 
   const issueRegistration = Effect.fn("RegistrationInvitations.Clerk.issue")(
     function* (input: RegistrationInvitationIssueInput) {
-      const { attempt, started } = yield* issueAttempts.start({
-        excludedProviderInvitationIds: [],
-        registrationId: input.intent.registrationId,
-      });
+      const { invitation: registrationInvitation, created: started } =
+        yield* invitationsStore.prepareRegistration(input);
 
-      if (attempt.providerInvitationId !== undefined) {
-        const { providerInvitationId } = attempt;
+      if (registrationInvitation.providerInvitationId !== undefined) {
+        const { providerInvitationId } = registrationInvitation;
         const recovered = yield* findInvitation(
           invitations,
           providerInvitationId,
@@ -578,7 +578,7 @@ export const makeClerkInvitationCapabilities = (
         return yield* issueOutcomeUnknown(
           input,
           new Error(
-            `Registration ${input.intent.registrationId} has an invitation issue attempt without an exact Clerk invitation ID`
+            `Registration ${input.intent.registrationId} has an invitation without confirmed delivery without an exact Clerk invitation ID`
           )
         );
       }
@@ -588,8 +588,8 @@ export const makeClerkInvitationCapabilities = (
         redirectUrl,
         input
       );
-      yield* issueAttempts
-        .recordIssued({
+      yield* invitationsStore
+        .attachRegistrationDelivery({
           providerInvitationId: issued.id,
           registrationId: input.intent.registrationId,
         })
@@ -753,11 +753,11 @@ export const companyMemberIdentityProjectionLayer = Layer.succeed(
 export const invitationsLayer = Layer.effectContext(
   Effect.gen(function* () {
     const webUrl = yield* Config.URL("NEXT_PUBLIC_WEB_URL");
-    const issueAttempts = yield* RegistrationInvitationIssueAttempts;
+    const invitationsStore = yield* Invitations;
     const capabilities = makeClerkInvitationCapabilities(
       clerkInvitationsApi,
       new URL("/accept-invitation", webUrl).toString(),
-      issueAttempts
+      invitationsStore
     );
 
     return Context.make(

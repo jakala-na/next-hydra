@@ -113,6 +113,11 @@
           "type": "registry:file"
         },
         {
+          "path": "domain/invitation-request.ts",
+          "target": "~/packages/company-registration/domain/invitation-request.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "domain/invitations.ts",
           "target": "~/packages/company-registration/domain/invitations.ts",
           "type": "registry:file"
@@ -243,11 +248,6 @@
           "type": "registry:file"
         },
         {
-          "path": "package.json",
-          "target": "~/packages/company-registration/package.json",
-          "type": "registry:file"
-        },
-        {
           "path": "permissions.ts",
           "target": "~/packages/company-registration/permissions.ts",
           "type": "registry:file"
@@ -343,6 +343,11 @@
           "type": "registry:file"
         },
         {
+          "path": "registry/packages/company-registration/package.json",
+          "target": "~/packages/company-registration/package.json",
+          "type": "registry:file"
+        },
+        {
           "path": "services/company-invitation-policy.test.ts",
           "target": "~/packages/company-registration/services/company-invitation-policy.test.ts",
           "type": "registry:file"
@@ -353,28 +358,18 @@
           "type": "registry:file"
         },
         {
+          "path": "services/company-invitations.test.ts",
+          "target": "~/packages/company-registration/services/company-invitations.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/company-invitations.ts",
+          "target": "~/packages/company-registration/services/company-invitations.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "services/company-member-identity-projection.ts",
           "target": "~/packages/company-registration/services/company-member-identity-projection.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "services/company-member-invitation-records.test.ts",
-          "target": "~/packages/company-registration/services/company-member-invitation-records.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "services/company-member-invitation-records.ts",
-          "target": "~/packages/company-registration/services/company-member-invitation-records.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "services/company-member-removal-records.test.ts",
-          "target": "~/packages/company-registration/services/company-member-removal-records.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "services/company-member-removal-records.ts",
-          "target": "~/packages/company-registration/services/company-member-removal-records.ts",
           "type": "registry:file"
         },
         {
@@ -418,23 +413,8 @@
           "type": "registry:file"
         },
         {
-          "path": "services/registration-invitation-issue-attempt-failure.ts",
-          "target": "~/packages/company-registration/services/registration-invitation-issue-attempt-failure.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "services/registration-invitation-issue-attempt.ts",
-          "target": "~/packages/company-registration/services/registration-invitation-issue-attempt.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "services/registration-invitation-issue-attempts.test.ts",
-          "target": "~/packages/company-registration/services/registration-invitation-issue-attempts.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "services/registration-invitation-issue-attempts.ts",
-          "target": "~/packages/company-registration/services/registration-invitation-issue-attempts.ts",
+          "path": "services/registration-invitation-failure.ts",
+          "target": "~/packages/company-registration/services/registration-invitation-failure.ts",
           "type": "registry:file"
         },
         {
@@ -552,6 +532,86 @@
           ]
         }
       }
+    },
+    {
+      "name": "company-registration-postgres",
+      "type": "registry:item",
+      "title": "Postgres company account persistence",
+      "registryDependencies": ["company-registration", "db"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/company-registration/postgres",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/company-registration",
+              "name": "@repo/db",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Company registration · Postgres",
+          "order": 31,
+          "steps": [
+            {
+              "id": "registration.postgres",
+              "title": "Install registration and invitation tables",
+              "order": 0,
+              "detail": "This recipe installs company-registration SQL into db/migrations for Drizzle's standard shared history. Tables, codecs and generation snapshots remain in company-registration. To generate later schema changes and copy SQL into the shared directory, run pnpm --filter @repo/db generate --name describe-change company-registration. See packages/company-registration/README.md."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "postgres/index.ts",
+          "target": "~/packages/company-registration/postgres/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/invitations.ts",
+          "target": "~/packages/company-registration/postgres/invitations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/migrations/20261103225256_company-registration_initial/migration.sql",
+          "target": "~/packages/company-registration/postgres/migrations/20261103225256_company-registration_initial/migration.sql",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/migrations/20261103225256_company-registration_initial/snapshot.json",
+          "target": "~/packages/company-registration/postgres/migrations/20261103225256_company-registration_initial/snapshot.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/persistence.test.ts",
+          "target": "~/packages/company-registration/postgres/persistence.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/registrations.ts",
+          "target": "~/packages/company-registration/postgres/registrations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/schema.ts",
+          "target": "~/packages/company-registration/postgres/schema.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/database-schema.json",
+          "target": "~/packages/db/schemas/company-registration.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/migrations/20261103225256_company-registration_initial/migration.sql",
+          "target": "~/packages/db/migrations/20261103225256_company-registration_initial/migration.sql",
+          "type": "registry:file"
+        }
+      ]
     }
   ]
 }

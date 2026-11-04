@@ -11,11 +11,11 @@ import {
   listOrders as companyOrders,
 } from "@repo/commerce-b2b/orders/programs";
 import { makePurchasingCommerceContextLayer } from "@repo/commerce-b2c/commerce-context/purchasing-context";
-import "server-only";
 import {
   findOrderDetail as personalOrderDetail,
   listOrders as personalOrders,
 } from "@repo/commerce-b2c/orders/programs";
+import "server-only";
 import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
 import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
@@ -35,19 +35,14 @@ import {
   ordersLayer,
   productDiscoveryLayer,
 } from "@repo/commerce-provider/provider";
-import {
-  DEFAULT_COMPANY_MEMBER_INVITATION_CONTAINER,
-  versionedKeyValueStoreLayer,
-} from "@repo/commerce-provider/versioned-store";
+import { companyInvitationsLayer } from "@repo/commerce-provider/registration";
 import {
   CompanyInvitationPolicy,
-  CompanyMemberInvitationRecords,
-  companyMemberRemovalRecordsLayerStorage,
   customerAccountMembersLayer,
 } from "@repo/company-registration";
 import { sentryEffectTelemetryLayer } from "@repo/observability/effect";
 import { commercetoolsStripeCheckoutPaymentsLayer } from "@repo/payments-stripe/server/commercetools";
-import { Config, Effect, Layer, ManagedRuntime } from "effect";
+import { Layer, ManagedRuntime } from "effect";
 
 import { currentAuthLayer } from "./current-auth";
 import { nextRequestApiLayer } from "./next-request";
@@ -88,30 +83,6 @@ export const CommerceApp = makeCheckoutApp({
   ),
 });
 
-const companyMemberInvitationRecordsLayer = Layer.unwrap(
-  Config.String("COMPANY_MEMBER_INVITATION_CONTAINER").pipe(
-    Config.orElse(() =>
-      Config.succeed(DEFAULT_COMPANY_MEMBER_INVITATION_CONTAINER)
-    ),
-    Effect.map((container) =>
-      CompanyMemberInvitationRecords.layerStorage.pipe(
-        Layer.provide(versionedKeyValueStoreLayer({ container }))
-      )
-    )
-  )
-);
-
-const companyMemberRemovalRecordsLayer = Layer.unwrap(
-  Config.String("COMPANY_MEMBER_REMOVAL_CONTAINER").pipe(
-    Config.orElse(() => Config.succeed("customer-company-member-removals")),
-    Effect.map((container) =>
-      companyMemberRemovalRecordsLayerStorage.pipe(
-        Layer.provide(versionedKeyValueStoreLayer({ container }))
-      )
-    )
-  )
-);
-
 const customerAccountMembers = customerAccountMembersLayer.pipe(
   Layer.provide(
     Layer.mergeAll(
@@ -119,7 +90,7 @@ const customerAccountMembers = customerAccountMembersLayer.pipe(
       CompanyInvitationPolicy.layer.pipe(
         Layer.provide(storefrontPermissionAdapterLayer)
       ),
-      Layer.orDie(companyMemberInvitationRecordsLayer),
+      Layer.orDie(companyInvitationsLayer),
       commerceAccounts,
       Layer.orDie(companyMemberIdentityProjectionLayer),
       Layer.orDie(identityUsersLayer)
@@ -135,7 +106,6 @@ export const appLayer = Layer.mergeAll(
   Layer.orDie(companyProfilesLayer),
   authSessionAdapterLayer,
   Layer.orDie(commerceCompanyMembershipsLayer),
-  Layer.orDie(companyMemberRemovalRecordsLayer),
   customerAccountMembers,
   currentAuthLayer,
   nextRequestApiLayer,

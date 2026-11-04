@@ -23,7 +23,7 @@ import {
 } from "@repo/commerce-core/services/commerce-company-memberships";
 import { CustomerProfiles } from "@repo/commerce-core/services/customer-profiles";
 import { StoreKey } from "@repo/commerce-core/store";
-import { Cause, Effect, Exit, Option, Redacted } from "effect";
+import { Cause, Effect, Option, Redacted } from "effect";
 import { beforeEach, vi } from "vitest";
 
 import {
@@ -458,9 +458,12 @@ describe("layerCommercetoolsCommerceAccounts", () => {
           body: { value: { authUserId: acceptedIdentity.authUserId } },
         });
         const memberships = yield* CommerceCompanyMemberships;
-        const removal = yield* memberships.reconcileCustomerDisposition(
-          CommerceCustomerId.make("personal-customer")
-        );
+        mocks.businessUnitPostExecute.mockResolvedValueOnce({ body: {} });
+        const removal = yield* memberships.removeMember({
+          businessUnitId: CommerceBusinessUnitId.make("business-unit-1"),
+          customerId: CommerceCustomerId.make("personal-customer"),
+          expectedRevision: CommerceCompanyMembershipRevision.make("1"),
+        });
         expect(removal.customerDisposition).toBe("personal");
         expect(mocks.customerDelete).not.toHaveBeenCalled();
       }).pipe(Effect.provide(layerCommercetoolsCompanyMemberships))
@@ -1594,61 +1597,6 @@ describe("layerCommercetoolsCommerceAccounts", () => {
         queryArgs: { version: 5 },
       });
     }).pipe(Effect.provide(layerCommercetoolsCompanyMemberships))
-  );
-
-  it.effect(
-    "retries orphaned Customer deletion without repeating membership removal",
-    () =>
-      Effect.gen(function* () {
-        mocks.businessUnitPostExecute.mockResolvedValueOnce({
-          body: {
-            associates: [],
-            id: "business-unit-1",
-            status: "Active",
-            version: 4,
-          },
-        });
-        mocks.businessUnitQueryGetExecute
-          .mockResolvedValueOnce({ body: { results: [] } })
-          .mockResolvedValueOnce({ body: { results: [] } });
-        mocks.customerGetExecute
-          .mockResolvedValueOnce({
-            body: {
-              email: "member@example.com",
-              externalId: "auth-member-1",
-              id: "customer-1",
-              version: 5,
-            },
-          })
-          .mockResolvedValueOnce({
-            body: {
-              email: "member@example.com",
-              externalId: "auth-member-1",
-              id: "customer-1",
-              version: 5,
-            },
-          });
-        mocks.customerDeleteExecute
-          .mockRejectedValueOnce({ statusCode: 503 })
-          .mockResolvedValueOnce({ body: { id: "customer-1", version: 5 } });
-
-        const memberships = yield* CommerceCompanyMemberships;
-        const first = yield* memberships
-          .removeMember({
-            businessUnitId: CommerceBusinessUnitId.make("business-unit-1"),
-            customerId: CommerceCustomerId.make("customer-1"),
-            expectedRevision: CommerceCompanyMembershipRevision.make("3"),
-          })
-          .pipe(Effect.exit);
-        const retried = yield* memberships.reconcileCustomerDisposition(
-          CommerceCustomerId.make("customer-1")
-        );
-
-        expect(Exit.isFailure(first)).toBeTruthy();
-        expect(retried.customerDisposition).toBe("deleted");
-        expect(mocks.businessUnitPost).toHaveBeenCalledOnce();
-        expect(mocks.customerDelete).toHaveBeenCalledTimes(2);
-      }).pipe(Effect.provide(layerCommercetoolsCompanyMemberships))
   );
 
   it.effect(

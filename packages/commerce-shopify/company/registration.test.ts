@@ -30,11 +30,9 @@ import {
 import { CompanyMemberIdentityProjection } from "@repo/company-registration/services/company-member-identity-projection";
 import { IdentityUsers } from "@repo/company-registration/services/identity-users";
 import { invitationCapabilitiesLayerMemory } from "@repo/company-registration/services/invitations";
-import { RegistrationQueries } from "@repo/company-registration/services/registration-queries";
 import { Registrations } from "@repo/company-registration/services/registrations";
 import { Effect, Layer, Redacted } from "effect";
 
-import { registrationQueriesStorageLayer } from "../registration";
 import {
   fixture,
   locationId,
@@ -101,7 +99,6 @@ const workflowLayer = (
     purchasing,
     accountLayer(source),
     Registrations.layerStorage.pipe(Layer.provide(storage)),
-    registrationQueriesStorageLayer.pipe(Layer.provide(storage)),
     IdentityUsers.layerMemoryFrom([details.email], [identity]),
     invitationCapabilitiesLayerMemory,
     Layer.succeed(CompanyMemberIdentityProjection, {
@@ -195,7 +192,7 @@ describe("Shopify company administration", () => {
             actor: reviewer,
             registrationId: pending.id,
           });
-          const queries = yield* RegistrationQueries;
+          const queries = yield* Registrations;
           const page = yield* queries.list({ status: "approved" });
           expect([approved.onboardingStatus, page.items.length]).toEqual([
             "accepted",
@@ -236,7 +233,7 @@ describe("Shopify company administration", () => {
           if (!approved.invitationId) {
             return yield* Effect.die("Expected an invitation");
           }
-          const queries = yield* RegistrationQueries;
+          const queries = yield* Registrations;
           const found = yield* queries.findByInvitationId(
             approved.invitationId
           );

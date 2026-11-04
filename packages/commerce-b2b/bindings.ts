@@ -10,7 +10,6 @@ import type { CommerceCompanyMemberships } from "@repo/commerce-core/services/co
 import type { CompanyProfiles } from "@repo/commerce-core/services/company-profiles";
 import type { OrderQueries } from "@repo/commerce-core/services/order-queries";
 
-import type { CompanyMemberRemovalRecords } from "./services/company-member-removal-records";
 import type { CustomerAccountMembers } from "./services/customer-account-members";
 
 export type { CommerceActionClient } from "@repo/commerce-core/runtime/bindings";
@@ -24,7 +23,6 @@ export const { CommerceActions, NextCommerce } =
     | CommerceBaseStableServices
     | CommerceCompanyMemberships
     | CompanyProfiles
-    | CompanyMemberRemovalRecords
     | CustomerAccountMembers
     | NextRequestApi
     | AuthSessionAdapter

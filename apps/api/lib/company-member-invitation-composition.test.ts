@@ -1,135 +1,57 @@
-import type { PermissionGrants } from "@repo/auth-contract/permissions";
-/* oxlint-disable anti-slop/no-chained-type-assertions, anti-slop/no-module-mocking, anti-slop/require-safety-comment-for-type-assertion, typescript/no-unsafe-type-assertion -- This generated-application composition test replaces external persistence and Commerce while retaining the selected auth projection, application runtime, durable invitation repository, and provider-specific acceptance entry point. */
+/* oxlint-disable anti-slop/no-chained-type-assertions, anti-slop/no-module-mocking, anti-slop/require-safety-comment-for-type-assertion, typescript/no-unsafe-type-assertion -- This generated-application composition test replaces external persistence and Commerce while exercising the domain membership projection seam, application runtime, invitation persistence, and selected auth event entry point. */
 import type { AddAssociateInput } from "@repo/commerce-core/services/commerce-accounts";
 import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
 import type { CompanyMemberIdentityProjection as CompanyMemberIdentityProjectionService } from "@repo/company-registration";
 import type { VersionedKeyValueStore } from "@repo/versioned-store";
 import { describe, expect, it, vi } from "vitest";
 
-type ClerkUpdateUserMetadata = (
-  userId: string,
-  input: {
-    readonly publicMetadata: {
-      readonly application_permissions?: typeof PermissionGrants.Type;
-      readonly invitation?: null;
-      readonly membership?: {
-        readonly businessUnitId: string;
-        readonly roles: readonly string[];
-      } | null;
-    };
-  }
-) => Promise<void>;
-
+type MembershipProjection = Parameters<
+  typeof CompanyMemberIdentityProjectionService.Service.projectMembership
+>[0];
+type InvitationProjection = Parameters<
+  typeof CompanyMemberIdentityProjectionService.Service.projectAcceptedInvitation
+>[0];
 interface CompositionHarness {
   readonly addAssociate: ReturnType<
     typeof vi.fn<(input: AddAssociateInput) => void>
   >;
-  readonly clerkUpdateUserMetadata: ReturnType<
-    typeof vi.fn<ClerkUpdateUserMetadata>
+  readonly projectMembership: ReturnType<
+    typeof vi.fn<(input: MembershipProjection) => void>
+  >;
+  readonly projectAcceptedInvitation: ReturnType<
+    typeof vi.fn<(input: InvitationProjection) => void>
   >;
   selected: "" | "Clerk" | "WorkOS";
   storeService: unknown;
-  readonly workosUpdateUser: ReturnType<
-    typeof vi.fn<
-      (input: {
-        readonly metadata: { readonly invitation: string };
-        readonly userId: string;
-      }) => Promise<void>
-    >
-  >;
 }
-
 const harness = vi.hoisted<CompositionHarness>(() => ({
   addAssociate: vi.fn<(input: AddAssociateInput) => void>(),
-  clerkUpdateUserMetadata: vi.fn<ClerkUpdateUserMetadata>(
-    async (
-      _userId: string,
-      _input: {
-        readonly publicMetadata: {
-          readonly invitation?: null;
-          readonly membership?: {
-            readonly businessUnitId: string;
-            readonly roles: readonly string[];
-          } | null;
-        };
-      }
-    ) => {
-      await Promise.resolve();
-    }
-  ),
+  projectMembership: vi.fn<(input: MembershipProjection) => void>(),
+  projectAcceptedInvitation: vi.fn<(input: InvitationProjection) => void>(),
   selected: "",
   storeService: undefined,
-  workosUpdateUser: vi.fn<
-    (input: {
-      readonly metadata: { readonly invitation: string };
-      readonly userId: string;
-    }) => Promise<void>
-  >(
-    async (_input: {
-      readonly metadata: { readonly invitation: string };
-      readonly userId: string;
-    }) => {
-      await Promise.resolve();
-    }
-  ),
 }));
 
 vi.mock(import("@repo/auth/invitations"), async (importOriginal) => {
   const actual = await importOriginal();
   const { CompanyMemberIdentityProjection } =
     await import("@repo/company-registration");
-  const { Layer } = await import("effect");
-  const selected = actual as typeof actual & {
-    readonly makeClerkCompanyMemberIdentityProjection?: (api: {
-      readonly getUser: (userId: string) => Promise<{
-        readonly id: string;
-        readonly publicMetadata: {
-          readonly application_permissions?: typeof PermissionGrants.Type;
-        };
-      }>;
-      readonly updateUserMetadata: typeof harness.clerkUpdateUserMetadata;
-    }) => CompanyMemberIdentityProjectionService["Service"];
-    readonly makeWorkosCompanyMemberIdentityProjection?: (api: {
-      readonly getUser: (userId: string) => Promise<{
-        readonly id: string;
-        readonly metadata: { readonly application_permissions?: string };
-      }>;
-      readonly updateUser: typeof harness.workosUpdateUser;
-    }) => CompanyMemberIdentityProjectionService["Service"];
-  };
-
+  const { Effect, Layer } = await import("effect");
   harness.selected =
     "makeClerkCompanyMemberInvitations" in actual ? "Clerk" : "WorkOS";
-
-  if (selected.makeClerkCompanyMemberIdentityProjection !== undefined) {
-    return {
-      ...actual,
-      companyMemberIdentityProjectionLayer: Layer.succeed(
-        CompanyMemberIdentityProjection,
-        selected.makeClerkCompanyMemberIdentityProjection({
-          getUser: async (_userId) =>
-            await Promise.resolve({ id: "auth-member-1", publicMetadata: {} }),
-          updateUserMetadata: harness.clerkUpdateUserMetadata,
-        })
-      ),
-    };
-  }
-
-  if (selected.makeWorkosCompanyMemberIdentityProjection !== undefined) {
-    return {
-      ...actual,
-      companyMemberIdentityProjectionLayer: Layer.succeed(
-        CompanyMemberIdentityProjection,
-        selected.makeWorkosCompanyMemberIdentityProjection({
-          getUser: async (_userId) =>
-            await Promise.resolve({ id: "auth-member-1", metadata: {} }),
-          updateUser: harness.workosUpdateUser,
-        })
-      ),
-    };
-  }
-
-  return actual;
+  return {
+    ...actual,
+    companyMemberIdentityProjectionLayer: Layer.succeed(
+      CompanyMemberIdentityProjection,
+      {
+        projectAcceptedInvitation: (input) =>
+          Effect.sync(() => harness.projectAcceptedInvitation(input)),
+        projectMembership: (input) =>
+          Effect.sync(() => harness.projectMembership(input)),
+        removeMembership: () => Effect.die("not used"),
+      }
+    ),
+  };
 });
 
 vi.mock(
@@ -209,19 +131,14 @@ vi.mock(
 );
 
 vi.mock(import("./registration/workflow-runtime"), async () => {
-  const {
-    RegistrationInvitationIssueAttempts,
-    RegistrationQueries,
-    Registrations,
-    RegistrationWorkflow,
-  } = await import("@repo/company-registration");
+  const { Invitations, Registrations, RegistrationWorkflow } =
+    await import("@repo/company-registration");
   const { Effect, Layer } = await import("effect");
 
   return {
     registrationInvitationLayer: Layer.mergeAll(
       CompanyPurchasingPolicies.layerManual,
-      RegistrationInvitationIssueAttempts.layerMemory,
-      RegistrationQueries.layerMemoryFrom([]),
+      Invitations.layerMemory,
       Registrations.layerMemory,
       Layer.succeed(
         RegistrationWorkflow,
@@ -242,7 +159,7 @@ describe("generated company-member invitation acceptance composition", () => {
       CompanyActor,
       CompanyMemberIntent,
       CompanyMemberInvitationId,
-      CompanyMemberInvitationRecords,
+      Invitations,
       Email,
       InvitationId,
       PendingCompanyMemberInvitation,
@@ -271,13 +188,13 @@ describe("generated company-member invitation acceptance composition", () => {
     const storeService =
       harness.storeService as VersionedKeyValueStore["Service"];
     const recordsRuntime = ManagedRuntime.make(
-      CompanyMemberInvitationRecords.layerStorage.pipe(
+      Invitations.layerStorage.pipe(
         Layer.provide(Layer.succeed(VersionedKeyValueStore, storeService))
       )
     );
 
     await recordsRuntime.runPromise(
-      CompanyMemberInvitationRecords.pipe(
+      Invitations.pipe(
         Effect.flatMap((records) =>
           records.recordIssued(
             new PendingCompanyMemberInvitation({
@@ -357,7 +274,7 @@ describe("generated company-member invitation acceptance composition", () => {
     });
     await expect(
       recordsRuntime.runPromise(
-        CompanyMemberInvitationRecords.pipe(
+        Invitations.pipe(
           Effect.flatMap((records) =>
             records.getById(companyMemberInvitationId)
           )
@@ -368,60 +285,11 @@ describe("generated company-member invitation acceptance composition", () => {
       acceptedAt,
       acceptedBy: { authUserId: "auth-member-1" },
     });
-    expect(harness.clerkUpdateUserMetadata.mock.calls).toStrictEqual(
-      harness.selected === "Clerk"
-        ? [
-            [
-              "auth-member-1",
-              {
-                publicMetadata: {
-                  application_permissions: {
-                    grants: [
-                      {
-                        permissions: [],
-                        scope: {
-                          id: "business-unit-composition-1",
-                          type: "business-unit",
-                        },
-                      },
-                    ],
-                    version: 1,
-                  },
-                  membership: {
-                    businessUnitId: "business-unit-composition-1",
-                    roles: ["buyer", "approver"],
-                  },
-                },
-              },
-            ],
-          ]
-        : []
-    );
-    expect(harness.workosUpdateUser.mock.calls).toStrictEqual(
-      harness.selected === "WorkOS"
-        ? [
-            [
-              {
-                metadata: {
-                  invitation:
-                    '{"businessUnitId":"business-unit-composition-1","companyMemberInvitationId":"company-member-invitation-composition-1","intent":"company_member","roles":["buyer","approver"]}',
-                },
-                userId: "auth-member-1",
-              },
-            ],
-            [
-              {
-                metadata: {
-                  application_permissions:
-                    '{"grants":[{"permissions":[],"scope":{"id":"business-unit-composition-1","type":"business-unit"}}],"version":1}',
-                  membership:
-                    '{"businessUnitId":"business-unit-composition-1","roles":["buyer","approver"]}',
-                },
-                userId: "auth-member-1",
-              },
-            ],
-          ]
-        : []
-    );
+    expect(harness.projectMembership).toHaveBeenCalledExactlyOnceWith({
+      authUserId: "auth-member-1",
+      businessUnitId,
+      roles: ["buyer", "approver"],
+    });
+    expect(harness.projectAcceptedInvitation).toHaveBeenCalledOnce();
   }, 15_000);
 });

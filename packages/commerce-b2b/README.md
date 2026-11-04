@@ -6,8 +6,8 @@ It owns:
 
 - `companyCommerceContextLayer`: resolve the authenticated customer and verify Store-eligible Business Unit membership, using the selected Business Unit or falling back to the first eligible one;
 - `canSelectBusinessUnit`: verify eligibility before accepting a company selection;
-- customer-account programs for company overview, invitations, membership administration and durable member removal;
-- the `CustomerAccountMembers` and `CompanyMemberRemovalRecords` ports; Registration continues to implement invitation intent and durable storage at composition;
+- customer-account programs for company overview, invitations, membership administration and member removal;
+- the `CustomerAccountMembers` port; Registration implements invitation intent through its consolidated `Invitations` capability at composition;
 - `testing/address-book`: the company-scoped in-memory Address Book implementation.
 
 Applications remain composition roots. Web and API explicitly supply `companyCommerceContextLayer` through the `commerceContextLayer` binding to `makeCommerceBaseApp`, alongside their chosen provider and payment Layers. Web separately composes `CommerceCompanyMemberships` and member administration services. Shared checkout does not select a company or require membership administration by itself.
@@ -40,3 +40,5 @@ pnpm --filter @repo/commerce-b2b test
 pnpm --filter @repo/commerce-b2b typecheck
 pnpm boundaries
 ```
+
+Member removal updates the native commerce membership and then the linked auth permissions directly. Failures are returned to the caller; no removal checkpoints are persisted.

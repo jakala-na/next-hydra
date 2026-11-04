@@ -2,7 +2,6 @@ import { Effect } from "effect";
 
 import type { InvitationId, RegistrationId } from "../domain/identity";
 import type { ApprovedRegistration } from "../domain/registration";
-import { RegistrationQueries } from "../services/registration-queries";
 import type { RegistrationInvitationEvent } from "../services/registration-workflow";
 import { RegistrationWorkflow } from "../services/registration-workflow";
 import { Registrations } from "../services/registrations";
@@ -70,7 +69,7 @@ export const resumeRegistrationInvitationForRegistration = Effect.fn(
 export const resumeRegistrationInvitationForInvitation = Effect.fn(
   "resumeRegistrationInvitationForInvitation"
 )(function* (input: ResumeRegistrationInvitationForInvitationInput) {
-  const queries = yield* RegistrationQueries;
+  const queries = yield* Registrations;
   const registration = yield* queries.findByInvitationId(input.invitationId);
 
   return yield* resumeApprovedRegistrationInvitation(registration, input.event);

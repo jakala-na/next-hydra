@@ -19,7 +19,6 @@ import type { IdentityUserLookupFailure } from "../services/identity-users";
 import { IdentityUsers } from "../services/identity-users";
 import { RegistrationMarketPolicy } from "../services/registration-market-policy";
 import type { RegistrationQueryFailure } from "../services/registration-queries";
-import { RegistrationQueries } from "../services/registration-queries";
 import type { RegistrationWorkflowStartUnavailable } from "../services/registration-workflow";
 import { RegistrationWorkflow } from "../services/registration-workflow";
 import type { RegistrationCreateError } from "../services/registrations";
@@ -69,7 +68,7 @@ const hasBlockingRegistrationWithEmail = (
   submittedByAuthUserId?: AuthUserId
 ) =>
   Effect.gen(function* () {
-    const queries = yield* RegistrationQueries;
+    const queries = yield* Registrations;
     return yield* queries
       .hasBlockingEmail(details.email, submittedByAuthUserId)
       .pipe(Effect.catchTag("RegistrationQueryInvalidCursor", Effect.die));
@@ -108,7 +107,7 @@ export const checkRegistrationEligibility = Effect.fn(
   | CompanyRegistrationEligibility
   | IdentityUsers
   | RegistrationMarketPolicy
-  | RegistrationQueries
+  | Registrations
   | VatValidator
 > {
   const [
@@ -184,9 +183,8 @@ export const submitRegistrationForReview = Effect.fn(
   | CompanyRegistrationEligibility
   | IdentityUsers
   | RegistrationMarketPolicy
-  | RegistrationQueries
-  | RegistrationWorkflow
   | Registrations
+  | RegistrationWorkflow
   | VatValidator
 > {
   yield* checkRegistrationEligibility(

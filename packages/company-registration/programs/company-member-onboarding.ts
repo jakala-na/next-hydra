@@ -14,13 +14,13 @@ import {
   InvitationId,
 } from "../domain/identity";
 import type { AuthUserId, Email, PersonName } from "../domain/identity";
-import { CompanyMemberIdentityProjection } from "../services/company-member-identity-projection";
-import { CompanyMemberInvitationRecords } from "../services/company-member-invitation-records";
+import { Invitations } from "../services/company-invitations";
 import type {
   CompanyMemberInvitationNotFound,
   CompanyMemberInvitationPersistenceFailure,
   CompanyMemberInvitationRecordConflict,
-} from "../services/company-member-invitation-records";
+} from "../services/company-invitations";
+import { CompanyMemberIdentityProjection } from "../services/company-member-identity-projection";
 import { InvitationConflict, InvitationExpired } from "../services/invitations";
 
 export const CompanyMemberInvitationAcceptanceReference = Schema.Union([
@@ -66,12 +66,10 @@ export const acceptCompanyMemberInvitation = (
 ): Effect.Effect<
   CommerceAssociateMembership,
   AcceptCompanyMemberInvitationError,
-  | CompanyMemberIdentityProjection
-  | CompanyMemberInvitationRecords
-  | CompanyMemberProvisioning
+  CompanyMemberIdentityProjection | Invitations | CompanyMemberProvisioning
 > =>
   Effect.gen(function* () {
-    const records = yield* CompanyMemberInvitationRecords;
+    const records = yield* Invitations;
     const commerceAccounts = yield* CompanyMemberProvisioning;
     const identityProjection = yield* CompanyMemberIdentityProjection;
     const invitation =

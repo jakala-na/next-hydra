@@ -15,7 +15,7 @@ import {
   CompanyMemberIntent,
   PendingCompanyMemberInvitation,
 } from "../domain/invitations";
-import { CompanyMemberInvitationRecords } from "./company-member-invitation-records";
+import { Invitations } from "./company-invitations";
 
 const businessUnitId = CommerceBusinessUnitId.make("business-unit-1");
 const providerInvitationId = InvitationId.make("provider-invitation-1");
@@ -58,7 +58,7 @@ const pendingInvitation = (companyMemberInvitationId: string) =>
   });
 
 const failingReadLayer = (reason: StoreError["reason"]) =>
-  CompanyMemberInvitationRecords.layerStorage.pipe(
+  Invitations.layerStorage.pipe(
     Layer.provide(
       Layer.effect(
         VersionedKeyValueStore,
@@ -89,7 +89,7 @@ describe("company member invitation records", () => {
     "keeps an unavailable store read as a typed persistence failure",
     () =>
       Effect.gen(function* () {
-        const records = yield* CompanyMemberInvitationRecords;
+        const records = yield* Invitations;
         const failure = yield* records
           .getById(CompanyMemberInvitationId.make("invitation-1"))
           .pipe(Effect.flip);
@@ -104,7 +104,7 @@ describe("company member invitation records", () => {
 
   it.effect("treats invalid persisted invitation data as a defect", () =>
     Effect.gen(function* () {
-      const records = yield* CompanyMemberInvitationRecords;
+      const records = yield* Invitations;
       const exit = yield* records
         .getById(CompanyMemberInvitationId.make("invitation-1"))
         .pipe(Effect.exit);
@@ -123,7 +123,7 @@ describe("company member invitation records", () => {
     "treats duplicate provider invitation correlation as a defect",
     () =>
       Effect.gen(function* () {
-        const records = yield* CompanyMemberInvitationRecords;
+        const records = yield* Invitations;
         yield* records.recordIssued(pendingInvitation("invitation-1"));
         yield* records.recordIssued(pendingInvitation("invitation-2"));
 
@@ -135,6 +135,6 @@ describe("company member invitation records", () => {
         if (Exit.isFailure(exit)) {
           expect(Cause.hasDies(exit.cause)).toBeTruthy();
         }
-      }).pipe(Effect.provide(CompanyMemberInvitationRecords.layerMemory))
+      }).pipe(Effect.provide(Invitations.layerMemory))
   );
 });

@@ -499,7 +499,10 @@ const internalRegistrationError = () =>
   });
 
 export const toRegistrationCreateApiError = (
-  error: RegistrationCreateError
+  error: Exclude<
+    RegistrationCreateError,
+    { readonly _tag: "RegistrationIntakeValidationError" }
+  >
 ): RegistrationApiError => {
   if (error.reason !== "unavailable") {
     throw error;

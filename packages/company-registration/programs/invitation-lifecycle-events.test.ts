@@ -22,9 +22,8 @@ import {
   CompanyMemberIntent,
   PendingCompanyMemberInvitation,
 } from "../domain/invitations";
+import { Invitations } from "../services/company-invitations";
 import { CompanyMemberIdentityProjection } from "../services/company-member-identity-projection";
-import { CompanyMemberInvitationRecords } from "../services/company-member-invitation-records";
-import { RegistrationQueries } from "../services/registration-queries";
 import { RegistrationWorkflow } from "../services/registration-workflow";
 import { Registrations } from "../services/registrations";
 import {
@@ -64,15 +63,14 @@ const administrator = new CompanyActor({
 });
 
 const layer = Layer.mergeAll(
-  CompanyMemberInvitationRecords.layerMemory,
+  Invitations.layerMemory,
   Layer.succeed(CompanyMemberIdentityProjection, {
     projectAcceptedInvitation: () => Effect.void,
     projectMembership: () => Effect.void,
     removeMembership: () => Effect.void,
   }),
   CommerceAccounts.layerMemory,
-  RegistrationQueries.layerMemoryFrom([]),
-  Registrations.layerMemory,
+  Registrations.layerMemoryFrom([]),
   Layer.succeed(RegistrationWorkflow, {
     resumeInvitation: () => Effect.void,
     resumeReview: () => Effect.void,
@@ -107,7 +105,7 @@ const prepareInvitation = Effect.gen(function* () {
     id: "registration-1",
     storeKey: StoreKey.make("default-store"),
   });
-  const records = yield* CompanyMemberInvitationRecords;
+  const records = yield* Invitations;
   yield* records.recordIssued(
     new PendingCompanyMemberInvitation({
       _tag: "PendingInvitation",
@@ -142,7 +140,7 @@ describe("invitation lifecycle events", () => {
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
-            CompanyMemberInvitationRecords.layerMemory,
+            Invitations.layerMemory,
             Layer.succeed(CompanyMemberProvisioning, {
               canAddMember: () =>
                 Effect.die("Unrelated events cannot provision"),
@@ -175,7 +173,7 @@ describe("invitation lifecycle events", () => {
       yield* dispatchInvitationLifecycleEvent(input);
       yield* dispatchInvitationLifecycleEvent(input);
 
-      const records = yield* CompanyMemberInvitationRecords;
+      const records = yield* Invitations;
       const invitation = yield* records.getById(companyMemberInvitationId);
       expect(invitation).toMatchObject({
         _tag: "RevokedInvitation",
@@ -207,7 +205,7 @@ describe("invitation lifecycle events", () => {
           businessUnitId: invitationBusinessUnitId,
           roles: ["buyer", "approver"],
         });
-        const records = yield* CompanyMemberInvitationRecords;
+        const records = yield* Invitations;
         const accepted = yield* records.getById(companyMemberInvitationId);
         expect(accepted._tag).toBe("AcceptedInvitation");
         if (accepted._tag === "AcceptedInvitation") {

@@ -23,17 +23,17 @@ import {
   Registration,
 } from "@repo/company-registration/domain/registration";
 import {
-  RegistrationQueries,
   RegistrationQueryFailure,
   RegistrationQueryInvalidCursor,
 } from "@repo/company-registration/services/registration-queries";
+import { Registrations } from "@repo/company-registration/services/registrations";
 import { Effect, Redacted, Schema } from "effect";
 import { beforeEach, vi } from "vitest";
 
 import {
   encodeRegistrationStorageValue,
-  registrationQueriesLayerFrom,
-} from "./registration-queries";
+  registrationsLayerFrom,
+} from "./registrations";
 
 interface CustomObjectsGetRequest {
   readonly queryArgs?: { readonly where?: string };
@@ -76,7 +76,7 @@ const customObjects = vi.fn<
 const apiRoot = { customObjects } as unknown as ByProjectKeyRequestBuilder;
 
 const container = "b2b-registration-by-id";
-const layer = registrationQueriesLayerFrom({ apiRoot, container });
+const layer = registrationsLayerFrom({ apiRoot, container });
 
 const makeDetails = (companyName: string) =>
   new CompanyRegistrationDetails({
@@ -161,7 +161,7 @@ const customObject = (
     };
   });
 
-describe("registrationQueriesLayer", () => {
+describe("registrationsLayer", () => {
   beforeEach(() => {
     customObjects.mockClear();
     withContainer.mockClear();
@@ -186,7 +186,7 @@ describe("registrationQueriesLayer", () => {
           ],
         },
       });
-      const queries = yield* RegistrationQueries;
+      const queries = yield* Registrations;
       if (registration.invitationId === undefined) {
         return yield* Effect.die("Expected registration invitation id");
       }
@@ -229,7 +229,7 @@ describe("registrationQueriesLayer", () => {
             ],
           },
         });
-        const queries = yield* RegistrationQueries;
+        const queries = yield* Registrations;
 
         const result = yield* queries.list({ limit: 1 });
 
@@ -284,7 +284,7 @@ describe("registrationQueriesLayer", () => {
           ],
         },
       });
-      const queries = yield* RegistrationQueries;
+      const queries = yield* Registrations;
 
       const firstPage = yield* queries.list({ limit: 1 });
       expect(firstPage.nextCursor).toBeDefined();
@@ -331,7 +331,7 @@ describe("registrationQueriesLayer", () => {
           ],
         },
       });
-      const queries = yield* RegistrationQueries;
+      const queries = yield* Registrations;
 
       const result = yield* queries.list({
         limit: 1,
@@ -385,7 +385,7 @@ describe("registrationQueriesLayer", () => {
           ],
         },
       });
-      const queries = yield* RegistrationQueries;
+      const queries = yield* Registrations;
 
       const firstPage = yield* queries.list({
         limit: 1,
@@ -440,7 +440,7 @@ describe("registrationQueriesLayer", () => {
           ],
         },
       });
-      const queries = yield* RegistrationQueries;
+      const queries = yield* Registrations;
 
       const result = yield* queries.list({ limit: 1 });
 
@@ -480,7 +480,7 @@ describe("registrationQueriesLayer", () => {
               body: { results: [expiredCustomObject] },
             }),
         });
-      const queries = yield* RegistrationQueries;
+      const queries = yield* Registrations;
 
       const hasBlockingEmail = yield* queries.hasBlockingEmail(
         Redacted.make(Email.make("ada@example.com"), { label: "email" })
@@ -531,7 +531,7 @@ describe("registrationQueriesLayer", () => {
                 body: { results: [acceptedCustomObject] },
               }),
           });
-        const queries = yield* RegistrationQueries;
+        const queries = yield* Registrations;
 
         const hasBlockingEmail = yield* queries.hasBlockingEmail(
           Redacted.make(Email.make("ada@example.com"), { label: "email" }),
@@ -578,7 +578,7 @@ describe("registrationQueriesLayer", () => {
             ],
           },
         });
-        const queries = yield* RegistrationQueries;
+        const queries = yield* Registrations;
 
         const firstPage = yield* queries.list({
           limit: 1,
@@ -644,7 +644,7 @@ describe("registrationQueriesLayer", () => {
           ],
         },
       });
-      const queries = yield* RegistrationQueries;
+      const queries = yield* Registrations;
 
       const firstPage = yield* queries.list({
         limit: 1,
@@ -690,7 +690,7 @@ describe("registrationQueriesLayer", () => {
           ],
         },
       });
-      const queries = yield* RegistrationQueries;
+      const queries = yield* Registrations;
 
       const error = yield* queries.list({ limit: 1 }).pipe(Effect.flip);
 
@@ -701,7 +701,7 @@ describe("registrationQueriesLayer", () => {
 
   it.effect("fails malformed cursors before querying Commercetools", () =>
     Effect.gen(function* () {
-      const queries = yield* RegistrationQueries;
+      const queries = yield* Registrations;
 
       const error = yield* queries
         .list({ cursor: "not-a-registration-query-cursor" })

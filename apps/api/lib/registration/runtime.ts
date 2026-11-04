@@ -4,7 +4,6 @@ import {
   invitationsLayer,
 } from "@repo/auth/invitations";
 import { commerceAccountsLayer } from "@repo/commerce-provider/commerce-accounts";
-import { registrationQueriesLayer } from "@repo/commerce-provider/registration";
 import { layerRegistrationEmails } from "@repo/company-registration";
 import { RegistrationMarketPolicy } from "@repo/company-registration/services/registration-market-policy";
 import { VatValidator } from "@repo/company-registration/services/vat-validator";
@@ -13,12 +12,7 @@ import { sentryEffectTelemetryLayer } from "@repo/observability/effect";
 import { Layer } from "effect";
 
 import { env } from "../../env";
-import {
-  REGISTRATION_CONTAINER,
-  registrationRepositoryLayer,
-} from "./repository-runtime";
-
-export { REGISTRATION_CONTAINER } from "./repository-runtime";
+import { registrationRepositoryLayer } from "./repository-runtime";
 
 const registrationEmailsLayer = layerRegistrationEmails({
   adminUrl: env.ADMIN_URL,
@@ -31,11 +25,6 @@ const registrationInvitationsLayer = invitationsLayer.pipe(
 );
 
 export const registrationLayer = registrationRepositoryLayer.pipe(
-  Layer.provideMerge(
-    registrationQueriesLayer({
-      container: REGISTRATION_CONTAINER,
-    })
-  ),
   Layer.provideMerge(commerceAccountsLayer),
   Layer.provideMerge(identityUsersLayer),
   Layer.provideMerge(companyMemberIdentityProjectionLayer),

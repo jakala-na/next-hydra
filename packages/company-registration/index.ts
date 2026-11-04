@@ -259,18 +259,17 @@ export {
   type ProjectAcceptedCompanyMemberIdentityInput,
   type ProjectCompanyMembershipIdentityInput,
 } from "./services/company-member-identity-projection";
-export { companyMemberRemovalRecordsLayerStorage } from "./services/company-member-removal-records";
 export {
   type AcceptCompanyMemberInvitationRecordInput,
   CompanyMemberInvitationNotFound,
   CompanyMemberInvitationPersistenceFailure,
   CompanyMemberInvitationRecordConflict,
   type CompanyMemberInvitationRecordReadError,
-  CompanyMemberInvitationRecords,
+  Invitations,
   type ExpireCompanyMemberInvitationRecordInput,
   type MarkCompanyMemberInvitationProvisionedInput,
   type RevokeCompanyMemberInvitationRecordInput,
-} from "./services/company-member-invitation-records";
+} from "./services/company-invitations";
 export {
   IdentityUserLookupFailure,
   IdentityUserNotFound,
@@ -321,15 +320,6 @@ export {
 } from "./services/registration-emails-live";
 export { RegistrationMarketPolicy } from "./services/registration-market-policy";
 export {
-  RegistrationInvitationIssueAttempt,
-  RegistrationInvitationIssueAttemptFailure,
-  RegistrationInvitationIssueAttempts,
-  type RecordRegistrationInvitationIssuedInput,
-  type RegistrationInvitationIssueAttemptsService,
-  type StartRegistrationInvitationIssueAttemptInput,
-  type StartRegistrationInvitationIssueAttemptResult,
-} from "./services/registration-invitation-issue-attempts";
-export {
   decodeRegistrationQueryCursor,
   encodeRegistrationQueryCursor,
   type ListRegistrationsInput,
@@ -337,7 +327,6 @@ export {
   listRegistrationRecords,
   normalizeRegistrationQuerySort,
   parseRegistrationQueryCursor,
-  RegistrationQueries,
   type RegistrationFindByInvitationError,
   RegistrationNotFoundByInvitationId,
   type RegistrationQueryCursor,

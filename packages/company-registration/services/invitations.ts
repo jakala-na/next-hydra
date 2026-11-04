@@ -25,7 +25,7 @@ import type {
   Invitation,
   RegistrationApprovalIntent,
 } from "../domain/invitations";
-import type { RegistrationInvitationIssueAttemptFailure } from "./registration-invitation-issue-attempt-failure";
+import type { RegistrationInvitationFailure } from "./registration-invitation-failure";
 
 export {
   InvitationConflict,
@@ -40,7 +40,7 @@ export type InvitationIssueError =
   | InvitationExpired
   | InvitationIssueOutcomeUnknown
   | InvitationProviderFailure
-  | RegistrationInvitationIssueAttemptFailure;
+  | RegistrationInvitationFailure;
 export type CompanyMemberInvitationIssueError =
   | InvitationConflict
   | InvitationIssueOutcomeUnknown

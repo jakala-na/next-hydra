@@ -24,8 +24,6 @@ import type {
 import type { Effect, Redacted } from "effect";
 import { Context, Schema } from "effect";
 
-import type { CompanyMemberRemovalPersistenceFailure } from "./company-member-removal-records";
-
 export const CustomerAccountInvitationId = Schema.NonEmptyString.pipe(
   Schema.brand("InvitationId")
 );
@@ -168,8 +166,7 @@ export type ManageCustomerAccountInvitationFailure =
   | InvitationNotFound;
 
 export type RemoveCustomerAccountMemberFailure =
-  | CompanyMemberRemovalPersistenceFailure
-  | IdentityMembershipProjectionFailure;
+  IdentityMembershipProjectionFailure;
 
 export interface RemoveCustomerAccountMemberIdentityInput {
   readonly authUserId: AuthUserId;

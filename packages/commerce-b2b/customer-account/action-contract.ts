@@ -10,7 +10,6 @@ import { definePublicError } from "@repo/errors";
 import type { InputInvalid } from "@repo/errors";
 import { Schema } from "effect";
 
-import type { CompanyMemberRemovalPersistenceFailure } from "../services/company-member-removal-records";
 import type {
   CompanyMemberInvitationNotFound,
   CompanyMemberInvitationPersistenceFailure,
@@ -80,15 +79,6 @@ const IdentityMembershipProjectionFailureDefinition = definePublicError({
   recovery: "retry",
   status: 503,
   tag: "IdentityMembershipProjectionFailure",
-});
-
-const CompanyMemberRemovalPersistenceFailureDefinition = definePublicError({
-  category: "unavailable",
-  code: "customerAccount.member.removalPersistenceUnavailable",
-  fields: { reason: Schema.Literal("unavailable") },
-  recovery: "retry",
-  status: 503,
-  tag: "CompanyMemberRemovalPersistenceFailure",
 });
 
 const InvitationIssueOutcomeUnknownDefinition = definePublicError({
@@ -245,7 +235,6 @@ export const CompanyMemberManagementActionError = Schema.Union([
   InvitationNotFoundDefinition.schema,
   CompanyMemberRemovalConflictDefinition.schema,
   CompanyMemberManagementForbiddenDefinition.schema,
-  CompanyMemberRemovalPersistenceFailureDefinition.schema,
 ]);
 export type CompanyMemberManagementActionError =
   typeof CompanyMemberManagementActionError.Type;
@@ -312,7 +301,6 @@ export type ManageCompanyMemberExpectedFailure =
   | CompanyMemberInvitationRecordConflict
   | CompanyMemberManagementForbidden
   | CompanyMemberRemovalConflict
-  | CompanyMemberRemovalPersistenceFailure
   | InvitationExpired
   | InvitationNotFound;
 
@@ -423,12 +411,6 @@ export const projectCompanyMemberManagementFailure = (
     case "CompanyMemberManagementForbidden": {
       return CompanyMemberManagementForbiddenDefinition.make({
         message: error.message,
-      });
-    }
-    case "CompanyMemberRemovalPersistenceFailure": {
-      return CompanyMemberRemovalPersistenceFailureDefinition.make({
-        message: "Company member removal could not be saved right now.",
-        reason: error.reason,
       });
     }
     case "CommerceCustomerEmailConflict":

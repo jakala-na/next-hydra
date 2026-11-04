@@ -113,16 +113,14 @@ describe("Shopify company memberships", () => {
           expect(stale._tag).toBe("CommerceCompanyMembershipChanged");
           customer.contact.roles.set(locationId, buyerRoleId);
           source.loseRevocation();
-          yield* members
+          const failure = yield* members
             .removeMember({
               businessUnitId: locationId,
               customerId,
               expectedRevision: roster.revision,
             })
             .pipe(Effect.flip);
-          const reconciled =
-            yield* members.reconcileCustomerDisposition(customerId);
-          expect(reconciled.customerDisposition).toBe("unassigned");
+          expect(failure._tag).toBe("CommerceAccountUnavailable");
           expect(source.writes).toEqual(["revoke"]);
         }).pipe(Effect.provide(layer));
       })

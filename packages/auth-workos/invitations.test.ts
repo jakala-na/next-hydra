@@ -15,10 +15,12 @@ import {
   PersonName,
   RegistrationId,
 } from "@repo/company-registration/domain/identity";
+import { RegistrationInvitationRequest } from "@repo/company-registration/domain/invitation-request";
 import {
   CompanyMemberIntent,
   RegistrationApprovalIntent,
 } from "@repo/company-registration/domain/invitations";
+import type { Invitations } from "@repo/company-registration/services/company-invitations";
 import type { InvitationExpired } from "@repo/company-registration/services/invitations";
 import {
   CompanyMemberInvitations,
@@ -29,8 +31,6 @@ import {
   InvitationProviderFailure,
   RegistrationInvitations,
 } from "@repo/company-registration/services/invitations";
-import { RegistrationInvitationIssueAttempt } from "@repo/company-registration/services/registration-invitation-issue-attempts";
-import type { RegistrationInvitationIssueAttemptsService } from "@repo/company-registration/services/registration-invitation-issue-attempts";
 import {
   BadRequestException,
   NotFoundException,
@@ -167,38 +167,33 @@ const makeUserManagement = (
   ...overrides,
 });
 
-const makeIssueAttempts = (): RegistrationInvitationIssueAttemptsService => {
-  const attempts = new Map<
-    RegistrationId,
-    RegistrationInvitationIssueAttempt
-  >();
-
+const makeInvitationStore = (): Pick<
+  typeof Invitations.Service,
+  "prepareRegistration" | "attachRegistrationDelivery"
+> => {
+  const records = new Map<RegistrationId, RegistrationInvitationRequest>();
   return {
-    recordIssued: (input) =>
+    prepareRegistration: (input) =>
       Effect.sync(() => {
-        const current = attempts.get(input.registrationId);
-        if (!current) {
-          throw new Error("Invitation issue attempt was not started");
-        }
-
-        const recorded = new RegistrationInvitationIssueAttempt({
-          excludedProviderInvitationIds: current.excludedProviderInvitationIds,
-          providerInvitationId: input.providerInvitationId,
-          registrationId: input.registrationId,
+        const existing = records.get(input.intent.registrationId);
+        if (existing) return { invitation: existing, created: false };
+        const invitation = new RegistrationInvitationRequest({
+          ...input,
+          createdAt: new Date(),
         });
-        attempts.set(input.registrationId, recorded);
-        return recorded;
+        records.set(input.intent.registrationId, invitation);
+        return { invitation, created: true };
       }),
-    start: (input) =>
+    attachRegistrationDelivery: (input) =>
       Effect.sync(() => {
-        const existing = attempts.get(input.registrationId);
-        if (existing) {
-          return { attempt: existing, started: false };
-        }
-
-        const attempt = new RegistrationInvitationIssueAttempt(input);
-        attempts.set(input.registrationId, attempt);
-        return { attempt, started: true };
+        const current = records.get(input.registrationId);
+        if (!current) throw new Error("Invitation has not been prepared");
+        const invitation = new RegistrationInvitationRequest({
+          ...current,
+          providerInvitationId: input.providerInvitationId,
+        });
+        records.set(input.registrationId, invitation);
+        return invitation;
       }),
   };
 };
@@ -206,7 +201,7 @@ const makeIssueAttempts = (): RegistrationInvitationIssueAttemptsService => {
 const makeLayer = (userManagement: WorkosInvitationUserManagement) => {
   const capabilities = makeWorkosInvitationCapabilities(
     userManagement,
-    makeIssueAttempts()
+    makeInvitationStore()
   );
 
   return Layer.mergeAll(
@@ -400,7 +395,7 @@ describe(makeWorkosInvitationCapabilities, () => {
           return makeWorkosInvitation("revoked");
         },
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const input = {
@@ -441,7 +436,7 @@ describe(makeWorkosInvitationCapabilities, () => {
           return makeWorkosInvitation("pending");
         },
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const failure = await Effect.runPromise(
@@ -473,7 +468,7 @@ describe(makeWorkosInvitationCapabilities, () => {
           return makeWorkosInvitation("pending");
         },
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const failure = await Effect.runPromise(
@@ -493,7 +488,7 @@ describe(makeWorkosInvitationCapabilities, () => {
     const issued = makeWorkosInvitation("pending", "invitation-retry", {
       inviterUserId: null,
     });
-    const attempts = makeIssueAttempts();
+    const attempts = makeInvitationStore();
     let invitationCreated = false;
     let sendCalls = 0;
     let sentInput:
@@ -549,7 +544,7 @@ describe(makeWorkosInvitationCapabilities, () => {
           throw new Error("response lost");
         },
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const firstFailure = await Effect.runPromise(
@@ -581,7 +576,7 @@ describe(makeWorkosInvitationCapabilities, () => {
           throw new Error("response lost");
         },
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const failure = await Effect.runPromise(
@@ -604,7 +599,7 @@ describe(makeWorkosInvitationCapabilities, () => {
           });
         },
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const failure = await Effect.runPromise(
@@ -651,7 +646,7 @@ describe(makeWorkosInvitationCapabilities, () => {
             makeWorkosInvitation("pending", "", { expiresAt: "invalid" })
           ),
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const failure = await Effect.runPromise(

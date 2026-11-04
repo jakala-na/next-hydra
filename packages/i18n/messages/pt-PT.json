@@ -325,8 +325,7 @@
         "InvitationExpired": "Este convite expirou. Atualize a lista de membros para o voltar a emitir.",
         "InvitationNotFound": "O fornecedor de identidade já não tem este convite. Atualize a lista de membros.",
         "CompanyMemberRemovalConflict": "Este membro não pode ser removido no estado atual da empresa. Atualize e tente novamente.",
-        "CompanyMemberManagementForbidden": "Apenas um administrador da empresa pode gerir membros.",
-        "CompanyMemberRemovalPersistenceFailure": "Não foi possível guardar a remoção do membro da empresa. Tente novamente."
+        "CompanyMemberManagementForbidden": "Apenas um administrador da empresa pode gerir membros."
       },
       "companyProfile": {
         "title": "Dados e moradas da empresa",

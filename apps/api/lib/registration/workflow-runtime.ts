@@ -1,4 +1,3 @@
-import { registrationQueriesLayer } from "@repo/commerce-provider/registration";
 import {
   resumeRegistrationInvitationForInvitation as resumeRegistrationInvitationForInvitationProgram,
   resumeRegistrationInvitationForRegistration as resumeRegistrationInvitationForRegistrationProgram,
@@ -17,10 +16,7 @@ import {
   resumeRegistrationInvitationHook,
 } from "@/workflows/register-company";
 
-import {
-  REGISTRATION_CONTAINER,
-  registrationRepositoryLayer,
-} from "./repository-runtime";
+import { registrationRepositoryLayer } from "./repository-runtime";
 import { isRegistrationWorkflowHookPayloadValidationError } from "./workflow-hook-validation";
 import { registrationWorkflowLayerFrom } from "./workflow-runtime-api";
 
@@ -40,8 +36,7 @@ export const registrationWorkflowLayer = registrationWorkflowLayerFrom({
 
 export const registrationInvitationLayer = Layer.mergeAll(
   registrationWorkflowLayer,
-  registrationRepositoryLayer,
-  registrationQueriesLayer({ container: REGISTRATION_CONTAINER })
+  registrationRepositoryLayer
 );
 
 const registrationInvitationRuntime = ManagedRuntime.make(

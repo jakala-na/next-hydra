@@ -29,8 +29,8 @@ import {
   revokeCompanyMemberInvite,
 } from "../programs/company-member-invitations";
 import { CompanyInvitationPolicy } from "./company-invitation-policy";
+import { Invitations } from "./company-invitations";
 import { CompanyMemberIdentityProjection } from "./company-member-identity-projection";
-import { CompanyMemberInvitationRecords } from "./company-member-invitation-records";
 import {
   IdentityUsers,
   isRecoverableIdentityUserLookupFailure,
@@ -117,7 +117,7 @@ export const customerAccountMembersLayer = Layer.effect(
     const identityUsers = yield* IdentityUsers;
     const identityProjection = yield* CompanyMemberIdentityProjection;
     const policy = yield* CompanyInvitationPolicy;
-    const records = yield* CompanyMemberInvitationRecords;
+    const records = yield* Invitations;
 
     const provideInvitationServices = <A, E, R>(
       effect: Effect.Effect<A, E, R>
@@ -125,7 +125,7 @@ export const customerAccountMembersLayer = Layer.effect(
       effect.pipe(
         Effect.provideService(CompanyMemberInvitations, invitations),
         Effect.provideService(InvitationDeliveries, deliveries),
-        Effect.provideService(CompanyMemberInvitationRecords, records),
+        Effect.provideService(Invitations, records),
         Effect.provideService(CompanyInvitationPolicy, policy),
         Effect.provideService(CompanyMemberProvisioning, commerceAccounts),
         Effect.provideService(IdentityUsers, identityUsers),

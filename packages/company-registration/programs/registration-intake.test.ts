@@ -34,7 +34,6 @@ import {
 import type { Registration } from "../domain/registration";
 import { IdentityUsers } from "../services/identity-users";
 import { RegistrationMarketPolicy } from "../services/registration-market-policy";
-import { RegistrationQueries } from "../services/registration-queries";
 import type { RegistrationQueryRecord } from "../services/registration-queries";
 import {
   RegistrationWorkflow,
@@ -208,9 +207,10 @@ const layerWithRecords = (
   } = {}
 ) =>
   Layer.mergeAll(
-    Registrations.layerMemory,
     Layer.succeed(RegistrationWorkflow, workflow),
-    RegistrationQueries.layerMemoryFrom(records),
+    Registrations.layerMemoryFrom(
+      records.map(({ registration }) => registration)
+    ),
     commerceAccountsLayer({
       hasCustomerForAuthUserId,
       hasCustomerWithEmail,
@@ -333,10 +333,11 @@ describe(submitRegistrationForReview, () => {
           expect(error.reasons[0]).toBeInstanceOf(DuplicateRegistrationEmail);
         }
 
-        const missing = yield* registrations
-          .get("registration-existing" as AwaitingApprovalRegistration["id"])
-          .pipe(Effect.exit);
-        expect(Exit.isFailure(missing)).toBeTruthy();
+        const remaining = yield* registrations.list({});
+        expect(remaining.items).toHaveLength(1);
+        expect(remaining.items[0]?.registration.id).toBe(
+          "registration-existing"
+        );
       }).pipe(
         Effect.provide(
           layerWithRecords([record(makeAwaiting("ada@example.com"))])

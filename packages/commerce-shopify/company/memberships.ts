@@ -242,7 +242,6 @@ export const companyMembershipsLayerWith = (bindings: CompanyRoleBindings) =>
       return CommerceCompanyMemberships.of({
         getRoster: (businessUnitId) =>
           read(businessUnitId).pipe(Effect.map((result) => result.roster)),
-        reconcileCustomerDisposition: disposition,
         removeMember: (input) =>
           Effect.gen(function* () {
             const current = yield* read(input.businessUnitId);
@@ -278,7 +277,7 @@ export const companyMembershipsLayerWith = (bindings: CompanyRoleBindings) =>
               )
             ) {
               return yield* unavailable(
-                "Company access removal could not be confirmed; refresh to reconcile"
+                "Company access removal could not be confirmed; refresh the member list"
               );
             }
             return yield* disposition(input.customerId);

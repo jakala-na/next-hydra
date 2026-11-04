@@ -2,11 +2,25 @@ import { fileURLToPath } from "node:url";
 
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
-import { Effect, FileSystem } from "effect";
+import { Effect, FileSystem, Schema } from "effect";
 import { loadRegistry } from "shadcn/registry";
 
 import { selectRegistryItems } from "../src/selection.ts";
 import { readTemplateDefinitions, renderTemplate } from "../src/templates.ts";
+import { sourcePackageClosure } from "./fixtures/source-package-closure.ts";
+
+const decodeDependencies = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Struct({
+      dependencies: Schema.optional(
+        Schema.Record(Schema.String, Schema.String)
+      ),
+      devDependencies: Schema.optional(
+        Schema.Record(Schema.String, Schema.String)
+      ),
+    })
+  )
+);
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const companyRecipe = "commerce-registration-company-web";
@@ -139,3 +153,91 @@ it.effect(
       ).toEqual([]);
     })
 );
+
+for (const commerce of ["shopify", "commercetools"]) {
+  for (const auth of ["clerk", "workos"]) {
+    for (const flavor of ["b2b", "b2c"]) {
+      it.effect(
+        `selects registration persistence in ${auth}/${commerce}/${flavor}`,
+        () =>
+          Effect.gen(function* () {
+            const registry = yield* Effect.promise(
+              async () =>
+                await loadRegistry({ cwd: root, registryFile: "registry.json" })
+            );
+            const selection = yield* selectRegistryItems(registry, {
+              providers: { auth, commerce, cms: "contentstack" },
+              addOns: [],
+              recipes: {
+                "commerce.purchasing": [flavor],
+                "commerce.checkout": [
+                  commerce === "shopify" ? "hosted" : "custom",
+                ],
+              },
+            });
+            const closure = yield* sourcePackageClosure(
+              root,
+              registry,
+              selection
+            );
+            const postgres = commerce === "shopify" && flavor === "b2b";
+            expect(
+              selection.selectedItems.some(
+                ({ name }) => name === "company-registration-postgres"
+              )
+            ).toBe(postgres);
+            expect(
+              closure.sources.has(
+                "packages/company-registration/postgres/registrations.ts"
+              )
+            ).toBe(postgres);
+
+            const manifest = closure.manifests.get(
+              "packages/company-registration/package.json"
+            );
+            if (flavor === "b2b") {
+              expect(manifest).toBeDefined();
+              const dependencies = decodeDependencies(
+                new TextDecoder().decode(manifest!.content)
+              );
+              expect(
+                dependencies.dependencies?.["@repo/db"] === "workspace:*"
+              ).toBe(postgres);
+              const shared = closure.manifests.get("packages/db/package.json");
+              expect(shared !== undefined).toBe(postgres);
+              if (shared) {
+                const database = decodeDependencies(
+                  new TextDecoder().decode(shared.content)
+                );
+                expect(database.dependencies?.["drizzle-orm"]).toBe(
+                  "1.0.0-rc.5"
+                );
+                expect(database.dependencies?.["@effect/sql-pg"]).toBe("4.0.6");
+                expect(database.devDependencies?.["drizzle-kit"]).toBe(
+                  "1.0.0-rc.5"
+                );
+                const descriptor = closure.sources.get(
+                  "packages/db/schemas/company-registration.json"
+                );
+                expect(descriptor).toBeDefined();
+                const targets = new Set(
+                  selection.selectedItems.flatMap((item) =>
+                    (item.files ?? []).map((file) =>
+                      file.target?.replace(/^~\//u, "")
+                    )
+                  )
+                );
+                for (const target of [
+                  "packages/db/migrations/20261103225256_company-registration_initial/migration.sql",
+                  "packages/company-registration/postgres/migrations/20261103225256_company-registration_initial/snapshot.json",
+                  "packages/company-registration/postgres/schema.ts",
+                ]) {
+                  expect(targets.has(target), target).toBe(true);
+                }
+              }
+            }
+          }).pipe(Effect.provide(NodeServices.layer))
+      );
+    }
+  }
+}
