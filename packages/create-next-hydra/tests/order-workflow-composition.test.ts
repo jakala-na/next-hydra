@@ -95,6 +95,9 @@ for (const auth of ["clerk", "workos"]) {
           }
           const enabled = selection.addOns.includes("commerce-order-workflow");
           const provider = selection.providers.commerce;
+          const connect = selection.addOns.includes(
+            "commerce-commercetools-connect-proxy"
+          );
           const webPackage = decodeManifest(
             new TextDecoder().decode(
               closure.manifests.get("apps/web/package.json")?.content
@@ -114,7 +117,7 @@ for (const auth of ["clerk", "workos"]) {
             providerDependency:
               providerPackage.dependencies?.workflow !== undefined,
             route: output.has(
-              "apps/web/app/api/commerce/order-events/route.ts"
+              `${provider === "commercetools" ? "apps/api" : "apps/web"}/app/api/commerce/order-events/route.ts`
             ),
             template: output.has(
               "packages/email/templates/order-notification.tsx"
@@ -126,40 +129,57 @@ for (const auth of ["clerk", "workos"]) {
           }).toEqual({
             program: enabled,
             providerDependency: enabled,
-            route: enabled,
+            route: enabled && !connect,
             template: enabled,
-            webDependency: enabled,
+            webDependency: enabled && provider === "shopify",
             workflow: enabled,
           });
-          const connect = selection.addOns.includes(
-            "commerce-commercetools-connect-proxy"
-          );
           expect({
             adapter: output.has(
-              "packages/commerce-commercetools/connect-proxy/events.ts"
+              "packages/commerce-commercetools/webhooks/event.ts"
             ),
             integration: output.has(
-              "packages/commerce-commercetools/orders/connect-events.ts"
+              "packages/commerce-commercetools/orders/event-consumer.ts"
             ),
-            wrapped:
+            receiver: output.has(
+              "apps/api/app/webhooks/commercetools/route.ts"
+            ),
+            subscription:
               output
-                .get("apps/web/app/api/commerce/order-events/route.ts")
-                ?.includes("withConnectOrderEvents") ?? false,
+                .get("packages/commerce-commercetools/webhooks/subscription.ts")
+                ?.includes("orderSubscription") ?? false,
           }).toEqual({
             adapter: provider === "commercetools",
-            integration: connect && enabled,
-            wrapped: connect && enabled,
+            integration: provider === "commercetools" && enabled,
+            receiver: provider === "commercetools",
+            subscription: provider === "commercetools" && enabled,
           });
           expect(
-            output.has("apps/web/app/api/commerce/catalog-events/route.ts")
+            output.has(
+              provider === "commercetools"
+                ? "apps/web/app/api/revalidate/route.ts"
+                : "apps/web/app/api/commerce/catalog-events/route.ts"
+            )
           ).toBeTruthy();
           if (enabled) {
-            expect(output.get("apps/web/next.config.ts")).toContain(
-              "withOrderWorkflow"
-            );
             expect(
-              output.get("apps/web/app/api/commerce/order-events/route.ts")
-            ).toContain("@repo/commerce-provider/orders/events");
+              output.get(
+                provider === "commercetools"
+                  ? "apps/api/next.config.ts"
+                  : "apps/web/next.config.ts"
+              )
+            ).toContain(
+              provider === "commercetools"
+                ? "withWorkflow"
+                : "withOrderWorkflow"
+            );
+            if (!connect) {
+              expect(
+                output.get(
+                  `${provider === "commercetools" ? "apps/api" : "apps/web"}/app/api/commerce/order-events/route.ts`
+                )
+              ).toContain("@repo/commerce-provider/orders/events");
+            }
           }
           expect(composedWebTypeErrors(root, output, auth, provider)).toEqual(
             []

@@ -2,38 +2,38 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { webCmsServerEnvSchema } from "./env-schema";
+import { webServerEnvSchema } from "./env-schema";
 
-describe("Web CMS environment schema", () => {
+describe("Web environment schema", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
   it("reads the configured homepage slug", () => {
     expect(
-      webCmsServerEnvSchema.parse({
+      webServerEnvSchema.parse({
         CMS_HOMEPAGE_SLUG: "homepage",
       }).CMS_HOMEPAGE_SLUG
     ).toBe("homepage");
   });
 
   it("preserves root CMS lookup by default", () => {
-    expect(webCmsServerEnvSchema.parse({}).CMS_HOMEPAGE_SLUG).toBe("/");
+    expect(webServerEnvSchema.parse({}).CMS_HOMEPAGE_SLUG).toBe("/");
   });
 
-  it("reads a CMS revalidation secret", () => {
+  it("reads a shared revalidation secret", () => {
     expect(
-      webCmsServerEnvSchema.parse({
-        CMS_REVALIDATION_SECRET: "a-secure-cms-revalidation-secret-value",
-      }).CMS_REVALIDATION_SECRET
-    ).toBe("a-secure-cms-revalidation-secret-value");
+      webServerEnvSchema.parse({
+        REVALIDATION_SECRET: "a-secure-shared-revalidation-secret-value",
+      }).REVALIDATION_SECRET
+    ).toBe("a-secure-shared-revalidation-secret-value");
   });
 
-  it("rejects a short CMS revalidation secret", () => {
+  it("rejects a short revalidation secret", () => {
     expect(() =>
-      webCmsServerEnvSchema.parse({
-        CMS_REVALIDATION_SECRET: "too-short",
+      webServerEnvSchema.parse({
+        REVALIDATION_SECRET: "too-short",
       })
-    ).toThrow(/CMS_REVALIDATION_SECRET/u);
+    ).toThrow(/REVALIDATION_SECRET/u);
   });
 });

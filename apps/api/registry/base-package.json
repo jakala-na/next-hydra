@@ -17,14 +17,10 @@
     "typecheck": "next typegen && pnpm --workspace-root exec tsc --noEmit --project apps/api/tsconfig.json"
   },
   "dependencies": {
-    "@repo/auth": "workspace:@repo/auth-workos@*",
-    "@repo/commerce-provider": "workspace:@repo/commerce-commercetools@*",
     "@repo/design-system": "workspace:*",
-    "@repo/email": "workspace:*",
     "@repo/errors": "workspace:*",
     "@repo/next-config": "workspace:*",
     "@repo/observability": "workspace:*",
-    "@repo/company-registration": "workspace:*",
     "@repo/testing": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
     "effect": "catalog:",
@@ -33,12 +29,8 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "require-in-the-middle": "8.0.1",
-    "svix": "^1.66.0",
     "vitest": "catalog:",
-    "workflow": "4.8.0",
-    "zod": "^3.25.28",
-    "@repo/commerce-core": "workspace:*",
-    "@repo/commerce-b2b": "workspace:*"
+    "zod": "^3.25.28"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

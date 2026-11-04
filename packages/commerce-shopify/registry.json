@@ -1180,11 +1180,6 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-shopify/registry/templates/company/api-env.template.ts",
-              "target": "apps/api/env.ts",
-              "slots": {}
-            },
-            {
               "source": "packages/commerce-shopify/registry/templates/company/api-openapi.template.ts",
               "target": "apps/api/lib/openapi.ts",
               "slots": {}
@@ -1202,6 +1197,13 @@
               "module": "@repo/company-registration/components/registration-link",
               "export": "CompanyRegistrationLink",
               "order": 0
+            },
+            {
+              "target": "apps/api/env.ts",
+              "slot": "environments",
+              "module": "@repo/commerce-provider/admin/keys",
+              "export": "adminKeys",
+              "as": "commerceApiKeys"
             }
           ]
         },
@@ -1221,11 +1223,6 @@
       },
       "docs": "Configure Shopify registration role IDs, the API/admin origins, reviewer identities, email delivery and the API-app signed auth webhook described by the Shopify provider README. Provisioned companies still require an explicit pricing assignment; public product availability follows the regional Market and Headless publication.",
       "files": [
-        {
-          "path": "registry/apps/api/package.json",
-          "target": "~/apps/api/package.json",
-          "type": "registry:file"
-        },
         {
           "path": "registration/index.ts",
           "target": "~/packages/commerce-shopify/registration/index.ts",
@@ -1740,6 +1737,12 @@
               "name": "workflow",
               "specifier": "4.8.0",
               "section": "dependencies"
+            },
+            {
+              "cwd": "apps/web",
+              "name": "workflow",
+              "specifier": "4.8.0",
+              "section": "dependencies"
             }
           ]
         },
@@ -1751,6 +1754,13 @@
               "module": "@repo/commerce-provider/orders/next-config",
               "export": "withOrderWorkflow",
               "order": -20
+            }
+          ],
+          "templates": [
+            {
+              "source": "packages/commerce-core/registry/templates/order-events.template.ts",
+              "target": "apps/web/app/api/commerce/order-events/route.ts",
+              "slots": { "receiver": "call" }
             }
           ]
         },

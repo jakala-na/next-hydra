@@ -103,11 +103,8 @@ for (const auth of ["workos", "clerk"]) {
       );
       expect(names).not.toContain("commerce-commercetools-checkout");
       expect(
-        selected.selectedItems.find(
-          (item) =>
-            item.name ===
-            "commerce-commercetools-company-registration-integration"
-        )?.files
+        selected.selectedItems.find((item) => item.name === "commerce-api-base")
+          ?.files
       ).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ target: "~/apps/api/package.json" }),

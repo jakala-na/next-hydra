@@ -14,7 +14,7 @@ Run these commands from an installed workspace with the Drupal provider selected
    pnpm --filter cli cli cms provision --app-directory ../drupal
    ```
 
-2. Copy the settings from [`.env.example`](.env.example) into the web application's `.env.local`. Set `DRUPAL_BASE_URL` and the viewer and previewer OAuth credentials printed by the installer. Add its `CMS_REVALIDATION_SECRET` to the web environment too.
+2. Copy the settings from [`.env.example`](.env.example) into the web application's `.env.local`. Set `DRUPAL_BASE_URL` and the viewer and previewer OAuth credentials printed by the installer. Add its `REVALIDATION_SECRET` to the web environment too.
 
 3. Start the frontend with system certificates enabled for local DDEV HTTPS:
 

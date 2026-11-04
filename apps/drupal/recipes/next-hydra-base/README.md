@@ -34,7 +34,7 @@ The Canvas demo homepage mirrors the regular homepage's Hero and Featured Articl
 
 The frontend sends the requested Drupal langcode explicitly for GraphQL routes, menus, and previews. Canvas requests use Drupal's localized path. A translation therefore cannot reuse another locale's cached route or menu result.
 
-The recipe configures local revalidation through `http://host.docker.internal:3001/api/revalidate` and leaves the secret empty. `ddev install` generates a secret, stores it on the Drupal site, and prints the matching `CMS_REVALIDATION_SECRET` for `apps/web/.env.local`. During local development, run the Drupal package's `dev:web` command so Portless uses port 3001 and Next.js listens on the host for DDEV.
+The recipe configures local revalidation through `http://host.docker.internal:3001/api/revalidate` and leaves the secret empty. `ddev install` generates a secret, stores it on the Drupal site, and prints the matching `REVALIDATION_SECRET` for `apps/web/.env.local`. During local development, run the Drupal package's `dev:web` command so Portless uses port 3001 and Next.js listens on the host for DDEV.
 
 For a complete site, apply the selected homepage recipe to a fresh Drupal installation from the web root:
 

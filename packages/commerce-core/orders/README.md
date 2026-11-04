@@ -1,6 +1,6 @@
 # Custom order workflows
 
-The `commerce-order-workflow` add-on is an explicit opt-in for application-owned order logic with either commerce provider and either buying flavor. It installs the selected provider's Workflow SDK implementation, a signed/authenticated event receiver at `/api/commerce/order-events`, and Resend order emails. All implementation stays in packages; the application receives one route handler and the Workflow Next.js wrapper. Registration and the Admin application are independent of this recipe.
+The `commerce-order-workflow` add-on is an explicit opt-in for application-owned order logic with either commerce provider and either buying flavor. It installs the selected provider's Workflow SDK implementation, a provider-owned event receiver, and Resend order emails. All implementation stays in packages; the application receives one route handler and the Workflow Next.js wrapper. Registration and the Admin application are independent of this recipe.
 
 Shopify's standard order handling uses its native notifications, payment and fulfillment state, and configured automatic archiving. Leave this add-on unselected when using that behavior. Checkout and order listing/detail work independently. Without the add-on, composition omits the workflow runtime, event endpoint, workflow checkpoints and order-email implementation. Select it when the application needs custom order processing, such as coordinating an external system. The included implementation sends confirmation and shipped emails and archives paid, fulfilled orders; customize that behavior for the project's requirements and coordinate native notifications before enabling it.
 
@@ -24,7 +24,7 @@ Only the workflow's catch path, after SDK step retries are exhausted or a fatal 
 
 ## Runtime configuration
 
-Set `RESEND_TOKEN` and a verified `RESEND_FROM` in the web application. The selected provider also needs privileged Order credentials. No live email or native order state is changed during composition.
+Set `RESEND_TOKEN` and a verified `RESEND_FROM` in the workflow host: API for commercetools, web for Shopify. The selected provider also needs privileged Order credentials. No live email or native order state is changed during composition.
 
 ### Shopify
 
@@ -38,9 +38,9 @@ Closing uses `orderClose` after rereading fulfillment and payment. Shopify remai
 
 ### Commercetools
 
-The optional `commerce-commercetools-connect-proxy` add-on installs the signed Connect proxy integration. Follow [Connect proxy setup](../../commerce-commercetools/connect-proxy/README.md) when selected.
+Commercetools hosts the workflow in the API application, independently of company registration. Its order/payment consumer joins the independent `/webhooks/commercetools` API receiver. The optional `commerce-commercetools-connect-proxy` add-on deploys a hosted sender; consumer installation does not depend on it. Follow [Connect proxy setup](../../commerce-commercetools/connect-proxy/README.md) when selected.
 
-The repository supplies no other queue relay. If you supply your own queue consumer and HTTP forwarder, set `COMMERCETOOLS_ORDER_EVENTS_SECRET` to its strong shared secret. Configure a native Subscription in `Platform` format with your queue destination and the Order/Payment Message types listed in [Connect proxy setup](../../commerce-commercetools/connect-proxy/README.md). Its consumer forwards native Message deliveries unchanged to this receiver with `Authorization: Bearer <secret>`. The receiver checks the configured project and Order/Payment resource type, acknowledges native Subscription probes, and accepts documented payload-truncation metadata for large orders without needing the message body. This is a queue relay endpoint; commercetools Subscriptions do not deliver directly to arbitrary HTTP endpoints. Queue/cloud infrastructure is deployment-owned.
+The repository supplies no other queue relay. If you supply your own queue consumer and HTTP forwarder, set `COMMERCETOOLS_ORDER_EVENTS_SECRET` to its strong shared secret. Configure a native Subscription in `Platform` format with your queue destination and the Order/Payment Message types listed in [Connect proxy setup](../../commerce-commercetools/connect-proxy/README.md). Its consumer forwards native Message deliveries unchanged to the API application’s `/api/commerce/order-events` receiver with `Authorization: Bearer <secret>`. The receiver checks the configured project and Order/Payment resource type, acknowledges native Subscription probes, and accepts documented payload-truncation metadata for large orders without needing the message body. This is a queue relay endpoint; commercetools Subscriptions do not deliver directly to arbitrary HTTP endpoints. Queue/cloud infrastructure is deployment-owned.
 
 Run `commerce migrate` after selecting the workflow recipe to add the optional `orderWorkflow` String field to the existing Order Custom Type. The runtime needs `view_orders`, `manage_orders` and `view_payments` for Order and Payment operations; the existing provisioning scope set includes these. Workflow persistence uses native Order versions and checks for concurrent changes to workflow fields, while preserving unrelated Order updates.
 

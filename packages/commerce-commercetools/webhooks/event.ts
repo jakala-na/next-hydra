@@ -12,8 +12,10 @@ const Envelope = Schema.Struct({
   timestamp: Schema.String,
 });
 
+export type CommercetoolsWebhookEvent = typeof Envelope.Type;
+
 /** Matches the Connect proxy's timestamped HMAC protocol, independently of event consumers. */
-export const decodeConnectProxyEvent = (
+export const decodeCommercetoolsWebhookEvent = (
   headers: Headers,
   body: string,
   options: {
@@ -52,6 +54,42 @@ export const decodeConnectProxyEvent = (
   }
   if (decoded.value.projectKey !== options.projectKey) {
     return { status: 403 as const };
+  }
+  const native = Schema.decodeUnknownOption(
+    Schema.Struct({
+      notificationType: Schema.NonEmptyString,
+      payloadNotIncluded: Schema.optional(
+        Schema.Struct({ payloadType: Schema.NonEmptyString })
+      ),
+      projectKey: Schema.NonEmptyString,
+      resource: Schema.Struct({
+        id: Schema.NonEmptyString,
+        typeId: Schema.NonEmptyString,
+      }),
+      type: Schema.optional(Schema.NonEmptyString),
+    })
+  )(decoded.value.data);
+  if (
+    native._tag === "None" ||
+    native.value.projectKey !== decoded.value.projectKey ||
+    native.value.notificationType !== decoded.value.notificationType ||
+    native.value.resource.id !== decoded.value.resourceId ||
+    native.value.resource.typeId !== decoded.value.resourceTypeId
+  ) {
+    return { status: 400 as const };
+  }
+  const messageType =
+    native.value.type ?? native.value.payloadNotIncluded?.payloadType;
+  if (
+    decoded.value.notificationType === "Message" &&
+    (!messageType ||
+      (decoded.value.messageType !== undefined &&
+        decoded.value.messageType !== messageType))
+  ) {
+    return { status: 400 as const };
+  }
+  if (messageType) {
+    return { event: { ...decoded.value, messageType }, status: 202 as const };
   }
   return { event: decoded.value, status: 202 as const };
 };

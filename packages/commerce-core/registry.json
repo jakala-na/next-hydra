@@ -1179,25 +1179,10 @@
           ],
           "packages": [
             {
-              "cwd": "apps/web",
-              "name": "workflow",
-              "specifier": "4.8.0",
-              "section": "dependencies"
-            },
-            {
               "cwd": "packages/commerce-core",
               "name": "@repo/email",
               "specifier": "workspace:*",
               "section": "dependencies"
-            }
-          ]
-        },
-        "composition": {
-          "templates": [
-            {
-              "source": "packages/commerce-core/registry/templates/order-events.template.ts",
-              "target": "apps/web/app/api/commerce/order-events/route.ts",
-              "slots": { "receiver": "call" }
             }
           ]
         },
@@ -1210,7 +1195,7 @@
               "id": "commerce.order-workflow",
               "title": "Configure order email delivery",
               "order": 10,
-              "detail": "This opt-in recipe installs application-owned order processing and emails. Set RESEND_TOKEN and a verified RESEND_FROM in the web application. Follow the selected commerce provider event setup, and test creation, shipping, payment terms and cancellation with a sandbox order. Shopify does not require this recipe for native order handling; coordinate its native notifications before enabling these emails. See packages/commerce-core/orders/README.md. Personal order emails also need COMMERCE_ORDER_ACCESS_SECRET and NEXT_PUBLIC_WEB_URL for emailed Order access; see packages/commerce-core/orders/email-access.md."
+              "detail": "This opt-in recipe installs provider-owned order processing and emails. Configure RESEND_TOKEN, a verified RESEND_FROM, COMMERCE_ORDER_ACCESS_SECRET and NEXT_PUBLIC_WEB_URL in the workflow host: API for commercetools, web for Shopify. Follow the selected provider event setup and verify creation, shipping, payment terms and cancellation with a sandbox Order. Coordinate Shopify native notifications before enabling these emails. See packages/commerce-core/orders/README.md."
             }
           ]
         }

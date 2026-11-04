@@ -277,10 +277,6 @@ export const checkProviderCoreImports = (
           ["@repo/commerce-core/orders/emails"].includes(specifier)
         ) &&
         !(
-          sourcePath === "product/events.ts" &&
-          specifier === "@repo/commerce-core/product/invalidation"
-        ) &&
-        !(
           sourcePath === "fulfillment/http.ts" &&
           [
             "@repo/commerce-core/fulfillment/authentication",

@@ -6,7 +6,7 @@ import { keys as security } from "@repo/security/keys";
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
-import { webClientEnvFields, webCmsServerEnvFields } from "./env-schema";
+import { webClientEnvFields, webServerEnvFields } from "./env-schema";
 
 /*{% echo imports %}*/
 
@@ -29,10 +29,10 @@ export const env = createEnv({
     VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
     NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL,
     CMS_HOMEPAGE_SLUG: process.env.CMS_HOMEPAGE_SLUG,
-    CMS_REVALIDATION_SECRET: process.env.CMS_REVALIDATION_SECRET,
+    REVALIDATION_SECRET: process.env.REVALIDATION_SECRET,
   },
   server: {
-    ...webCmsServerEnvFields,
+    ...webServerEnvFields,
     ANALYZE: z.string().optional(),
     VERCEL: z.string().optional(),
     VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),

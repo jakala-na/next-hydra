@@ -7,7 +7,10 @@
       "type": "registry:item",
       "title": "Next Hydra Commercetools provider",
       "description": "Installs the Commercetools implementation package.",
-      "registryDependencies": ["commerce-core"],
+      "registryDependencies": [
+        "commerce-core",
+        "commerce-commercetools-catalog-events"
+      ],
       "docs": "Configure the Commercetools environment variables described by packages/commerce-commercetools before starting the applications.",
       "meta": {
         "nextHydra": {
@@ -39,7 +42,11 @@
             }
           ],
           "providerDependencies": [
-            { "cwd": "apps/cli", "slot": "commerce", "section": "dependencies" }
+            {
+              "cwd": "apps/cli",
+              "slot": "commerce",
+              "section": "dependencies"
+            }
           ],
           "recipeGroups": [
             {
@@ -51,12 +58,12 @@
               "choices": [
                 {
                   "value": "b2c",
-                  "title": "B2C — consumers",
+                  "title": "B2C \u2014 consumers",
                   "recipe": "commerce-commercetools-b2c-purchasing"
                 },
                 {
                   "value": "b2b",
-                  "title": "B2B — company buyers",
+                  "title": "B2B \u2014 company buyers",
                   "recipe": "commerce-commercetools-b2b-purchasing"
                 }
               ]
@@ -70,12 +77,12 @@
               "choices": [
                 {
                   "value": "custom",
-                  "title": "Custom checkout — application UI",
+                  "title": "Custom checkout \u2014 application UI",
                   "recipe": "commerce-commercetools-custom-checkout"
                 },
                 {
                   "value": "hosted",
-                  "title": "Hosted checkout — commercetools Checkout",
+                  "title": "Hosted checkout \u2014 commercetools Checkout",
                   "description": "Currently available for B2C only.",
                   "recipe": "commerce-commercetools-hosted-checkout"
                 }
@@ -105,23 +112,22 @@
             {
               "source": "packages/commerce-commercetools/registry/templates/cli/runtime-applications.template.ts",
               "target": "packages/commerce-commercetools/cli/project-provisioning/runtime-applications.ts",
-              "slots": { "applications": "string-array" }
-            },
-            {
-              "source": "packages/commerce-commercetools/registry/templates/catalog-events.template.ts",
-              "target": "apps/web/app/api/commerce/catalog-events/route.ts",
-              "slots": {}
+              "slots": {
+                "applications": "string-array"
+              }
             },
             {
               "source": "packages/commerce-commercetools/registry/templates/additional-services.template.ts",
               "target": "packages/commerce-commercetools/additional-services.ts",
-              "slots": { "layers": "members" }
+              "slots": {
+                "layers": "members"
+              }
             }
           ]
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce · commercetools",
+          "title": "Commerce \u00b7 commercetools",
           "order": 30,
           "steps": [
             {
@@ -138,12 +144,6 @@
               "commands": [
                 "pnpm --filter cli cli commerce project provision \\\n  --output commerce.env"
               ]
-            },
-            {
-              "id": "commerce.catalog-events",
-              "title": "Connect catalog changes to cache invalidation",
-              "order": 30,
-              "detail": "Deploy a Connect Proxy event application with API_ENDPOINT=https://<storefront>/api/commerce/catalog-events and the catalog subscription configuration in packages/commerce-commercetools/connect-proxy/README.md. Set matching COMMERCETOOLS_WEBHOOK_SECRET in the web application. This is independent of the optional order event receiver. Shared catalog reads require the hosting remote cache handler."
             }
           ]
         }
@@ -350,6 +350,11 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/commands/connect.ts",
+          "target": "~/packages/commerce-commercetools/cli/commands/connect.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli/commands/data.ts",
           "target": "~/packages/commerce-commercetools/cli/commands/data.ts",
           "type": "registry:file"
@@ -382,6 +387,31 @@
         {
           "path": "cli/commands/types.ts",
           "target": "~/packages/commerce-commercetools/cli/commands/types.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/connect/client.ts",
+          "target": "~/packages/commerce-commercetools/cli/connect/client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/connect/credentials.ts",
+          "target": "~/packages/commerce-commercetools/cli/connect/credentials.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/connect/deploy.test.ts",
+          "target": "~/packages/commerce-commercetools/cli/connect/deploy.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/connect/deploy.ts",
+          "target": "~/packages/commerce-commercetools/cli/connect/deploy.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/connect/model.ts",
+          "target": "~/packages/commerce-commercetools/cli/connect/model.ts",
           "type": "registry:file"
         },
         {
@@ -422,6 +452,11 @@
         {
           "path": "cli/project-provisioning/administration.ts",
           "target": "~/packages/commerce-commercetools/cli/project-provisioning/administration.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/project-provisioning/api-applications.ts",
+          "target": "~/packages/commerce-commercetools/cli/project-provisioning/api-applications.ts",
           "type": "registry:file"
         },
         {
@@ -642,21 +677,6 @@
         {
           "path": "connect-proxy/.env.example",
           "target": "~/packages/commerce-commercetools/connect-proxy/.env.example",
-          "type": "registry:file"
-        },
-        {
-          "path": "connect-proxy/catalog-subscription.json",
-          "target": "~/packages/commerce-commercetools/connect-proxy/catalog-subscription.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "connect-proxy/events.test.ts",
-          "target": "~/packages/commerce-commercetools/connect-proxy/events.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "connect-proxy/events.ts",
-          "target": "~/packages/commerce-commercetools/connect-proxy/events.ts",
           "type": "registry:file"
         },
         {
@@ -927,21 +947,6 @@
         {
           "path": "product/client.ts",
           "target": "~/packages/commerce-commercetools/product/client.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "product/event.test.ts",
-          "target": "~/packages/commerce-commercetools/product/event.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "product/event.ts",
-          "target": "~/packages/commerce-commercetools/product/event.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "product/events.ts",
-          "target": "~/packages/commerce-commercetools/product/events.ts",
           "type": "registry:file"
         },
         {
@@ -1225,7 +1230,9 @@
         "nextHydra": {
           "id": "next-hydra/add-on/commercetools-api",
           "kind": "add-on",
-          "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
+          "compatibility": {
+            "requires": ["next-hydra/commerce/commercetools"]
+          }
         },
         "composition": {
           "templates": [
@@ -1243,7 +1250,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce · commercetools",
+          "title": "Commerce \u00b7 commercetools",
           "order": 30,
           "steps": [
             {
@@ -1265,7 +1272,9 @@
         "nextHydra": {
           "id": "next-hydra/commerce/commercetools/api/backend",
           "kind": "recipe",
-          "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
+          "compatibility": {
+            "requires": ["next-hydra/commerce/commercetools"]
+          }
         },
         "composition": {
           "templates": [
@@ -1366,7 +1375,9 @@
               "section": "dependencies"
             }
           ],
-          "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
+          "compatibility": {
+            "requires": ["next-hydra/commerce/commercetools"]
+          }
         },
         "composition": {
           "slotBindings": [
@@ -1485,14 +1496,16 @@
               "slot": "applications",
               "module": "packages/commerce-commercetools/cli/project-provisioning/api-applications.ts",
               "export": "commerceApiApplications"
+            },
+            {
+              "target": "apps/api/env.ts",
+              "slot": "environments",
+              "module": "@repo/commerce-provider/keys",
+              "export": "keys",
+              "as": "commerceApiKeys"
             }
           ],
           "templates": [
-            {
-              "source": "packages/commerce-commercetools/registry/templates/company/api-env.template.ts",
-              "target": "apps/api/env.ts",
-              "slots": { "environments": "factory" }
-            },
             {
               "source": "packages/company-registration/registry/templates/api-openapi.template.ts",
               "target": "apps/api/lib/openapi.ts",
@@ -1506,7 +1519,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce · commercetools",
+          "title": "Commerce \u00b7 commercetools",
           "order": 30,
           "steps": [
             {
@@ -1537,16 +1550,6 @@
         {
           "path": "registration/registrations.ts",
           "target": "~/packages/commerce-commercetools/registration/registrations.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "registry/apps/api/registration-package.json",
-          "target": "~/apps/api/package.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "cli/project-provisioning/api-applications.ts",
-          "target": "~/packages/commerce-commercetools/cli/project-provisioning/api-applications.ts",
           "type": "registry:file"
         }
       ]
@@ -1729,7 +1732,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce · commercetools",
+          "title": "Commerce \u00b7 commercetools",
           "order": 30,
           "steps": [
             {
@@ -1793,7 +1796,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce · commercetools",
+          "title": "Commerce \u00b7 commercetools",
           "order": 30,
           "steps": [
             {
@@ -1927,7 +1930,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce · commercetools",
+          "title": "Commerce \u00b7 commercetools",
           "order": 30,
           "steps": [
             {
@@ -2060,7 +2063,9 @@
             {
               "source": "packages/commerce-b2b/registry/templates/account-links.template.ts",
               "target": "apps/web/components/layout/commerce-account-links.ts",
-              "slots": { "registration": "members" }
+              "slots": {
+                "registration": "members"
+              }
             }
           ],
           "slotBindings": [
@@ -2132,7 +2137,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce · commercetools",
+          "title": "Commerce \u00b7 commercetools",
           "order": 30,
           "steps": [
             {
@@ -2207,7 +2212,9 @@
             {
               "source": "packages/commerce-commercetools/checkout/registry/templates/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
-              "slots": { "services": "members" }
+              "slots": {
+                "services": "members"
+              }
             },
             {
               "source": "packages/commerce-core/registry/templates/commerce-runtime.template.ts",
@@ -2258,7 +2265,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce · commercetools",
+          "title": "Commerce \u00b7 commercetools",
           "order": 30,
           "steps": [
             {
@@ -2372,7 +2379,12 @@
       "name": "commerce-commercetools-order-workflow",
       "type": "registry:item",
       "title": "commercetools order workflow adapter",
-      "registryDependencies": ["commerce-commercetools"],
+      "registryDependencies": [
+        "commerce-commercetools",
+        "commerce-api-base",
+        "commerce-api-workflow",
+        "commerce-commercetools-webhooks"
+      ],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/recipe/commerce-commercetools-order-workflow",
@@ -2389,30 +2401,63 @@
               "name": "workflow",
               "specifier": "4.8.0",
               "section": "dependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-core",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "providerDependencies": [
+            {
+              "cwd": "apps/api",
+              "section": "dependencies",
+              "slot": "commerce"
+            }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "excludeAddOns": [
+                "next-hydra/add-on/commercetools-connect-proxy"
+              ],
+              "items": ["commerce-commercetools-order-relay"]
             }
           ]
         },
         "composition": {
           "slotBindings": [
             {
-              "target": "apps/web/next.config.ts",
-              "slot": "finalConfiguration",
-              "module": "@repo/commerce-provider/orders/next-config",
-              "export": "withOrderWorkflow",
-              "order": -20
+              "target": "packages/commerce-commercetools/webhooks/subscription.ts",
+              "slot": "subscriptions",
+              "module": "./../orders/subscription",
+              "export": "orderSubscription"
+            },
+            {
+              "target": "packages/commerce-commercetools/cli/project-provisioning/runtime-applications.ts",
+              "slot": "applications",
+              "module": "packages/commerce-commercetools/cli/project-provisioning/api-applications.ts",
+              "export": "commerceApiApplications"
+            },
+            {
+              "target": "packages/commerce-commercetools/webhooks/consumers.ts",
+              "slot": "consumers",
+              "module": "../orders/event-consumer",
+              "export": "orderEventConsumer"
             }
           ]
         },
         "setup": {
           "group": "commerce",
-          "title": "Orders · commercetools",
+          "title": "Orders \u00b7 commercetools",
           "order": 36,
           "steps": [
             {
               "id": "commerce.orders.commercetools",
               "title": "Connect native order events",
               "order": 20,
-              "detail": "Configure an order event source. The optional commerce-commercetools-connect-proxy add-on connects the Connect-hosted proxy; a customer-supplied queue consumer and HTTP forwarder can instead send native Messages using COMMERCETOOLS_ORDER_EVENTS_SECRET. Run commerce migrate to add orderCustomFields.orderWorkflow. Runtime credentials need view_orders, manage_orders and view_payments. The workflow reconciles captured Card Payments; Net Terms commitments remain unpaid until collection is recorded. See packages/commerce-core/orders/README.md."
+              "detail": "Configure the API-hosted workflow. Its Order/Payment consumer and native Message types join the independent /webhooks/commercetools receiver automatically. The optional Connect recipe deploys the sender; another trusted relay can implement the signed receiver protocol. Without Connect, the native Message bearer relay at API /api/commerce/order-events remains available using COMMERCETOOLS_ORDER_EVENTS_SECRET. Run commerce migrate to add orderCustomFields.orderWorkflow. API runtime credentials need view_orders, manage_orders and view_payments; configure email and web Order access links there. See packages/commerce-core/orders/README.md."
             }
           ]
         }
@@ -2444,11 +2489,6 @@
           "type": "registry:file"
         },
         {
-          "path": "orders/events.ts",
-          "target": "~/packages/commerce-commercetools/orders/events.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "orders/next-config.ts",
           "target": "~/packages/commerce-commercetools/orders/next-config.ts",
           "type": "registry:file"
@@ -2456,11 +2496,6 @@
         {
           "path": "orders/processing.test.ts",
           "target": "~/packages/commerce-commercetools/orders/processing.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "orders/events.test.ts",
-          "target": "~/packages/commerce-commercetools/orders/events.test.ts",
           "type": "registry:file"
         },
         {
@@ -2502,6 +2537,16 @@
           "path": "orders/native-event-dispatch.test.ts",
           "target": "~/packages/commerce-commercetools/orders/native-event-dispatch.test.ts",
           "type": "registry:file"
+        },
+        {
+          "path": "orders/subscription.ts",
+          "target": "~/packages/commerce-commercetools/orders/subscription.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/event-consumer.ts",
+          "target": "~/packages/commerce-commercetools/orders/event-consumer.ts",
+          "type": "registry:file"
         }
       ]
     },
@@ -2510,87 +2555,33 @@
       "type": "registry:item",
       "title": "Commercetools Connect proxy events",
       "description": "Optional Connect-hosted event transport. Consuming feature recipes provide event handling.",
-      "registryDependencies": ["commerce-commercetools-connect-proxy-core"],
+      "registryDependencies": ["commerce-commercetools-webhooks"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/add-on/commercetools-connect-proxy",
           "kind": "add-on",
           "compatibility": {
             "requires": ["next-hydra/commerce/commercetools"]
-          },
-          "conditionalDependencies": [
-            {
-              "providers": ["commerce"],
-              "addOnIds": ["next-hydra/add-on/commerce-order-workflow"],
-              "items": ["commerce-commercetools-order-workflow-connect-proxy"]
-            }
-          ]
+          }
         },
         "setup": {
           "group": "commerce",
-          "title": "Events · optional Connect proxy",
+          "title": "Events \u00b7 optional Connect proxy",
           "order": 37,
           "steps": [
             {
               "id": "commerce.connect-proxy",
               "title": "Deploy the optional Connect event source",
               "order": 10,
-              "detail": "Deploy jakala-na/commercetools-connect-proxy with a dedicated manage_subscriptions client, unique SUBSCRIPTION_SUFFIX, API_ENDPOINT, SUBSCRIPTION_CONFIG and secured WEBHOOK_SECRET. Set the matching COMMERCETOOLS_WEBHOOK_SECRET in the web app. With commerce-order-workflow, target /api/commerce/order-events; other consumers can use their existing API endpoint. See packages/commerce-commercetools/connect-proxy/README.md."
+              "detail": "The API webhook receiver and feature event lists are already composed independently of Connect. Deploy a pinned published sender using commerce connect deploy --endpoint <full-api-webhook-url> --output .env.connect.local. --env-file remains read-only input. Copy only COMMERCETOOLS_WEBHOOK_SECRET into API; keep CONNECT_PROXY_* credentials in provisioning. The Subscription is composed from installed feature recipes. Verify a sandbox delivery after setting up the API-to-web cache handoff. See packages/commerce-commercetools/connect-proxy/README.md.",
+              "commands": [
+                "pnpm --filter cli cli --env-file .env.bootstrap.local commerce connect deploy --connector-key <published-proxy-key> --connector-version <version> --deployment-key commerce-events --endpoint https://<api>/webhooks/commercetools --output .env.connect.local --dry-run"
+              ]
             }
           ]
         }
       },
       "files": []
-    },
-    {
-      "name": "commerce-commercetools-connect-proxy-core",
-      "type": "registry:item",
-      "title": "Commercetools Connect proxy protocol",
-      "registryDependencies": ["commerce-commercetools"],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/recipe/commercetools-connect-proxy-core",
-          "kind": "recipe"
-        }
-      },
-      "files": []
-    },
-    {
-      "name": "commerce-commercetools-order-workflow-connect-proxy",
-      "type": "registry:item",
-      "title": "Order workflow · Connect proxy integration",
-      "registryDependencies": [
-        "commerce-commercetools-order-workflow",
-        "commerce-commercetools-connect-proxy-core"
-      ],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/recipe/commercetools-order-workflow-connect-proxy",
-          "kind": "recipe"
-        },
-        "composition": {
-          "slotBindings": [
-            {
-              "target": "apps/web/app/api/commerce/order-events/route.ts",
-              "slot": "receiver",
-              "module": "@repo/commerce-provider/orders/connect-events",
-              "export": "withConnectOrderEvents"
-            }
-          ]
-        }
-      },
-      "files": [
-        {
-          "path": "orders/connect-events.ts",
-          "target": "~/packages/commerce-commercetools/orders/connect-events.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "orders/connect-events.test.ts",
-          "target": "~/packages/commerce-commercetools/orders/connect-events.test.ts",
-          "type": "registry:file"
-        }
-      ]
     },
     {
       "name": "commerce-commercetools-fulfillment-api",
@@ -2604,7 +2595,10 @@
         "nextHydra": {
           "id": "next-hydra/recipe/commerce-commercetools-fulfillment-api",
           "kind": "recipe",
-          "providerSlots": { "auth": "required", "commerce": "required" }
+          "providerSlots": {
+            "auth": "required",
+            "commerce": "required"
+          }
         },
         "composition": {
           "templates": [
@@ -2712,6 +2706,201 @@
         {
           "path": "shopping-lists/shopping-lists.test.ts",
           "target": "~/packages/commerce-commercetools/shopping-lists/shopping-lists.test.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-commercetools-order-relay",
+      "type": "registry:item",
+      "title": "Native order Message relay receiver",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commercetools-order-relay",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/recipe/commerce-commercetools-order-workflow"
+            ]
+          }
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/events/order-route.template.ts",
+              "target": "apps/api/app/api/commerce/order-events/route.ts",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "orders/events.ts",
+          "target": "~/packages/commerce-commercetools/orders/events.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/events.test.ts",
+          "target": "~/packages/commerce-commercetools/orders/events.test.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-commercetools-webhooks",
+      "type": "registry:item",
+      "title": "commercetools API webhook receiver",
+      "registryDependencies": ["commerce-api-base"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commercetools-webhooks",
+          "kind": "recipe",
+          "providerDependencies": [
+            {
+              "cwd": "apps/api",
+              "section": "dependencies",
+              "slot": "commerce"
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/events/consumers.template.ts",
+              "target": "packages/commerce-commercetools/webhooks/consumers.ts",
+              "slots": {
+                "consumers": "members"
+              }
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/events/route.template.ts",
+              "target": "apps/api/app/webhooks/commercetools/route.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/events/subscription.template.ts",
+              "target": "packages/commerce-commercetools/webhooks/subscription.ts",
+              "slots": {
+                "subscriptions": "members"
+              }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "packages/commerce-commercetools/cli/project-provisioning/runtime-applications.ts",
+              "slot": "applications",
+              "module": "packages/commerce-commercetools/cli/project-provisioning/api-applications.ts",
+              "export": "commerceApiApplications"
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Events \u00b7 commercetools receiver",
+          "order": 31,
+          "steps": [
+            {
+              "id": "commerce.webhooks",
+              "title": "Configure the API event receiver",
+              "order": 10,
+              "detail": "Expose POST /webhooks/commercetools in the API app and configure COMMERCETOOLS_PROJECT_KEY plus COMMERCETOOLS_WEBHOOK_SECRET. A trusted relay must use the documented timestamped HMAC event protocol. Feature recipes install their consumers and native Subscription definitions; Connect deployment is optional. See packages/commerce-commercetools/webhooks/README.md."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "webhooks/event.ts",
+          "target": "~/packages/commerce-commercetools/webhooks/event.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "webhooks/event.test.ts",
+          "target": "~/packages/commerce-commercetools/webhooks/event.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "webhooks/receiver.ts",
+          "target": "~/packages/commerce-commercetools/webhooks/receiver.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "webhooks/receiver.test.ts",
+          "target": "~/packages/commerce-commercetools/webhooks/receiver.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "webhooks/subscriptions.ts",
+          "target": "~/packages/commerce-commercetools/webhooks/subscriptions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "webhooks/README.md",
+          "target": "~/packages/commerce-commercetools/webhooks/README.md",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-commercetools-catalog-events",
+      "type": "registry:item",
+      "title": "commercetools catalog cache events",
+      "registryDependencies": ["commerce-commercetools-webhooks"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commercetools-catalog-events",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/commerce-commercetools/webhooks/consumers.ts",
+              "slot": "consumers",
+              "module": "../product/events",
+              "export": "catalogEventConsumer"
+            },
+            {
+              "target": "packages/commerce-commercetools/webhooks/subscription.ts",
+              "slot": "subscriptions",
+              "module": "../product/subscription",
+              "export": "catalogSubscription"
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Catalog cache invalidation",
+          "order": 32,
+          "steps": [
+            {
+              "id": "commerce.catalog-events",
+              "title": "Connect catalog changes to the web cache",
+              "order": 30,
+              "detail": "Catalog events are included in the API webhook recipe. Set REVALIDATION_ENDPOINT in API to the full web /api/revalidate URL, and the same REVALIDATION_SECRET in API and web. Deliver the composed native event subscription to API /webhooks/commercetools using a trusted signed relay. The optional Connect recipe deploys that sender; the receiver does not depend on Connect hosting. See packages/commerce-commercetools/webhooks/README.md."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "product/events.ts",
+          "target": "~/packages/commerce-commercetools/product/events.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/events.test.ts",
+          "target": "~/packages/commerce-commercetools/product/events.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/subscription.json",
+          "target": "~/packages/commerce-commercetools/product/subscription.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/subscription.ts",
+          "target": "~/packages/commerce-commercetools/product/subscription.ts",
           "type": "registry:file"
         }
       ]

@@ -2,6 +2,7 @@ import type { ConfigProvider, Effect as EffectType } from "effect";
 import { Effect } from "effect";
 import { Command } from "effect/cli";
 
+import { createConnectCommand } from "./commands/connect";
 import { createDataCommand } from "./commands/data";
 import { createMigrateCommand } from "./commands/migrate";
 import { createProjectCommand } from "./commands/project";
@@ -28,6 +29,7 @@ export const createCommerceCommand = <E, R>(
   return Command.make("commerce", {}, () => Effect.void).pipe(
     Command.withDescription("Commercetools administration commands"),
     Command.withSubcommands([
+      createConnectCommand(configProvider),
       createDataCommand(configProvider),
       createMigrateCommand().pipe(Command.provide(runtimeLayer)),
       createProjectCommand(configProvider),

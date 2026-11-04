@@ -47,15 +47,14 @@
     "./orders/workflow-dispatch": "./orders/workflow-dispatch.ts",
     "./orders/events": "./orders/events.ts",
     "./orders/next-config": "./orders/next-config.ts",
-    "./connect-proxy/events": "./connect-proxy/events.ts",
-    "./orders/connect-events": "./orders/connect-events.ts",
     "./orders/email-runtime": "./orders/email-runtime.ts",
     "./fulfillment/http": "./fulfillment/http.ts",
     "./fulfillment": "./fulfillment/index.ts",
     "./product/public-catalog": "./product/public-catalog.ts",
     "./product/events": "./product/events.ts",
     "./shopping-lists": "./shopping-lists/index.ts",
-    "./additional-services": "./additional-services.ts"
+    "./additional-services": "./additional-services.ts",
+    "./webhooks/consumers": "./webhooks/consumers.ts"
   },
   "dependencies": {
     "@commercetools/platform-sdk": "^8.16.0",

@@ -123,7 +123,7 @@ for (const cms of ["contentstack", "drupal"]) {
               ),
             }).toEqual({
               admin: registration,
-              api: registration,
+              api: registration || commerce === "commercetools",
               b2b: company,
               checkout: customCheckout,
               companyFixtures: customCheckout && company,

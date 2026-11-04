@@ -133,11 +133,6 @@
           "type": "registry:file"
         },
         {
-          "path": "lib/cms-revalidation.ts",
-          "target": "~/apps/web/lib/cms-revalidation.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "lib/cms-routing.ts",
           "target": "~/apps/web/lib/cms-routing.ts",
           "type": "registry:file"

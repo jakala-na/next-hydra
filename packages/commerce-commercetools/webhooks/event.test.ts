@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { decodeConnectProxyEvent } from "./events";
+import { decodeCommercetoolsWebhookEvent } from "./event";
 
 const now = 1_793_534_400_000;
 const options = {
@@ -34,7 +34,9 @@ const sign = (body: string, time = now) =>
 describe("Connect proxy event protocol", () => {
   it("accepts the proxy's normalized envelope and exact timestamped HMAC", () => {
     const body = JSON.stringify(payload);
-    expect(decodeConnectProxyEvent(sign(body), body, options)).toMatchObject({
+    expect(
+      decodeCommercetoolsWebhookEvent(sign(body), body, options)
+    ).toMatchObject({
       event: { data: payload.data, resourceId: "order-1" },
       status: 202,
     });
@@ -42,14 +44,18 @@ describe("Connect proxy event protocol", () => {
 
   it("rejects tampering, stale signatures and the wrong project", () => {
     const body = JSON.stringify(payload);
-    expect(decodeConnectProxyEvent(sign(body), `${body} `, options)).toEqual({
+    expect(
+      decodeCommercetoolsWebhookEvent(sign(body), `${body} `, options)
+    ).toEqual({
       status: 401,
     });
     expect(
-      decodeConnectProxyEvent(sign(body, now - 600_000), body, options)
+      decodeCommercetoolsWebhookEvent(sign(body, now - 600_000), body, options)
     ).toEqual({ status: 401 });
     const other = JSON.stringify({ ...payload, projectKey: "other" });
-    expect(decodeConnectProxyEvent(sign(other), other, options)).toEqual({
+    expect(
+      decodeCommercetoolsWebhookEvent(sign(other), other, options)
+    ).toEqual({
       status: 403,
     });
   });
@@ -58,10 +64,10 @@ describe("Connect proxy event protocol", () => {
     const body = JSON.stringify(payload);
     const headers = sign(body);
     headers.set("x-webhook-source", "other");
-    expect(decodeConnectProxyEvent(headers, body, options)).toEqual({
+    expect(decodeCommercetoolsWebhookEvent(headers, body, options)).toEqual({
       status: 401,
     });
-    expect(decodeConnectProxyEvent(sign("{}"), "{}", options)).toEqual({
+    expect(decodeCommercetoolsWebhookEvent(sign("{}"), "{}", options)).toEqual({
       status: 400,
     });
   });
