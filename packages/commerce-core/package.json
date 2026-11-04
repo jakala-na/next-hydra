@@ -137,7 +137,11 @@
     "./product/public-catalog-runtime": "./product/public-catalog-runtime.ts",
     "./product/catalog-reads": "./product/catalog-reads.ts",
     "./product/cache-tags": "./product/cache-tags.ts",
-    "./product/invalidation": "./product/invalidation.ts"
+    "./product/invalidation": "./product/invalidation.ts",
+    "./domain/shopping-list": "./domain/shopping-list.ts",
+    "./services/shopping-lists": "./services/shopping-lists.ts",
+    "./shopping-lists/postgres": "./shopping-lists/postgres/index.ts",
+    "./domain/shopping-list-operations": "./domain/shopping-list-operations.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
@@ -173,7 +177,8 @@
     "react-dom": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
-    "tsx": "^4.23.12"
+    "tsx": "^4.23.12",
+    "@repo/db": "workspace:*"
   },
   "peerDependencies": {
     "effect": "catalog:"

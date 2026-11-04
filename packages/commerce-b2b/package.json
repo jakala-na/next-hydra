@@ -31,7 +31,9 @@
     "./permissions": "./permissions.ts",
     "./provisioning/pipeline": "./provisioning/pipeline.ts",
     "./orders/pages": "./orders/pages.tsx",
-    "./orders/programs": "./orders/programs.ts"
+    "./orders/programs": "./orders/programs.ts",
+    "./shopping-lists/programs": "./shopping-lists/programs.ts",
+    "./shopping-lists/permissions": "./shopping-lists/permissions.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",

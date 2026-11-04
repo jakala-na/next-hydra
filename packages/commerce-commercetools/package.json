@@ -53,7 +53,9 @@
     "./fulfillment/http": "./fulfillment/http.ts",
     "./fulfillment": "./fulfillment/index.ts",
     "./product/public-catalog": "./product/public-catalog.ts",
-    "./product/events": "./product/events.ts"
+    "./product/events": "./product/events.ts",
+    "./shopping-lists": "./shopping-lists/index.ts",
+    "./additional-services": "./additional-services.ts"
   },
   "dependencies": {
     "@commercetools/platform-sdk": "^8.16.0",

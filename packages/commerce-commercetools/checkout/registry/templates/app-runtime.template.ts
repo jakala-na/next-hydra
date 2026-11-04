@@ -1,7 +1,7 @@
 /*{% echo imports %}*/
 import { authSessionAdapterLayer } from "@repo/auth/server";
-import "server-only";
 import { b2cPurchasingContextLayer } from "@repo/commerce-b2c/commerce-context";
+import "server-only";
 import {
   findOrderDetail as personalOrderDetail,
   listOrders as personalOrders,
@@ -10,6 +10,7 @@ import type { CommerceContextRequest } from "@repo/commerce-core/domain/commerce
 import type { CommerceRequestInput } from "@repo/commerce-core/runtime/commerce-request";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
+import { additionalCommerceServicesLayer } from "@repo/commerce-provider/additional-services";
 import { checkoutCartsLayer } from "@repo/commerce-provider/cart";
 import { checkoutClientLive } from "@repo/commerce-provider/checkout/client";
 import { orderQueriesLayer } from "@repo/commerce-provider/orders/queries";
@@ -61,6 +62,7 @@ export const CommerceApp = {
 };
 
 export const appLayer = Layer.mergeAll(
+  Layer.orDie(additionalCommerceServicesLayer),
   orderQueriesLayer.pipe(Layer.provide(commercetoolsClientsLayer), Layer.orDie),
   CommerceBaseApp.layer,
   Layer.orDie(checkoutClientLive),

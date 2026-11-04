@@ -371,6 +371,21 @@
           "type": "registry:file"
         },
         {
+          "path": "shopping-lists/permissions.ts",
+          "target": "~/packages/commerce-b2b/shopping-lists/permissions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/programs.test.ts",
+          "target": "~/packages/commerce-b2b/shopping-lists/programs.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/programs.ts",
+          "target": "~/packages/commerce-b2b/shopping-lists/programs.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "testing/address-book.test.ts",
           "target": "~/packages/commerce-b2b/testing/address-book.test.ts",
           "type": "registry:file"
@@ -457,6 +472,28 @@
         }
       },
       "files": []
+    },
+    {
+      "name": "commerce-b2b-shopping-lists-authorization",
+      "type": "registry:item",
+      "title": "Company shopping-list permissions",
+      "registryDependencies": ["commerce-b2b", "auth-contract"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2b/shopping-lists/authorization",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/auth-contract/permissions/storefront.ts",
+              "slot": "permissions",
+              "module": "packages/commerce-b2b/shopping-lists/permissions.ts",
+              "export": "shoppingListPermissions"
+            }
+          ]
+        }
+      }
     }
   ]
 }

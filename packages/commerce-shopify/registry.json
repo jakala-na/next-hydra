@@ -97,6 +97,11 @@
               "source": "packages/commerce-shopify/registry/templates/catalog-events.template.ts",
               "target": "apps/web/app/api/commerce/catalog-events/route.ts",
               "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/additional-services.template.ts",
+              "target": "packages/commerce-shopify/additional-services.ts",
+              "slots": { "layers": "members" }
             }
           ]
         },
@@ -1830,6 +1835,53 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "commerce-shopify-shopping-lists",
+      "type": "registry:item",
+      "title": "Shopify SQL shopping lists",
+      "registryDependencies": [
+        "commerce-shopify",
+        "commerce-shopping-lists-postgres"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-shopify-shopping-lists",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/commerce-shopify/additional-services.ts",
+              "slot": "layers",
+              "module": "@repo/commerce-shopify/shopping-lists",
+              "export": "shoppingListsLayer"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "shopping-lists/index.ts",
+          "target": "~/packages/commerce-shopify/shopping-lists/index.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-shopify-shopping-lists-customer",
+      "type": "registry:item",
+      "title": "Authenticated Shopify customer shopping lists",
+      "registryDependencies": ["commerce-shopify-shopping-lists"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-shopify-shopping-lists-customer",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": ["next-hydra/add-on/shopify-customer-accounts"]
+          }
+        }
+      }
     }
   ]
 }

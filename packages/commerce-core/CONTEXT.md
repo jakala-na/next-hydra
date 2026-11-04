@@ -20,6 +20,12 @@ Application-owned Order Lifecycle processing is installed only through the optio
 
 ## Language
 
+**Shopping List**: A saved collection of requested Product Variants and quantities in a Store. A Customer list belongs to that Customer. A Business Unit list retains its Business Unit and may also identify its associated Customer; permissions distinguish the buyer's own lists from colleagues' lists. A saved list does not establish current price or purchasability.
+
+**Shopping List Line Item**: A saved entry with its own identity, requested quantity and time of addition. Its identity is separate from the Product Variant reference. Adding the same Variant increases the saved quantity; changing a line's quantity replaces it.
+
+**Shopping List Revision**: An opaque observation of a saved list used to reject changes based on stale content.
+
 **Order Lifecycle**: Background processing that acknowledges an Order, observes fulfillment and payment, and completes the Order when no fulfillment or payment work remains.
 
 **Order Notification**: A message to the Order's recorded recipient based on recorded purchase data and a proven lifecycle transition.

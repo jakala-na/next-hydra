@@ -257,6 +257,16 @@
           "type": "registry:file"
         },
         {
+          "path": "shopping-lists/programs.test.ts",
+          "target": "~/packages/commerce-b2c/shopping-lists/programs.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/programs.ts",
+          "target": "~/packages/commerce-b2c/shopping-lists/programs.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "tsconfig.json",
           "target": "~/packages/commerce-b2c/tsconfig.json",
           "type": "registry:file"

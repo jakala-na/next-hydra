@@ -1776,6 +1776,9 @@ importers:
         specifier: ^2.0.3
         version: 2.0.7(react-dom@19.2.8)(react@19.2.8)
     devDependencies:
+      '@repo/db':
+        specifier: workspace:*
+        version: link:../db
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.0.6(effect@4.0.6)(vitest@5.0.1)

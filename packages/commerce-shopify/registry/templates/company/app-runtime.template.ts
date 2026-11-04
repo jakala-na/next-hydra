@@ -1,9 +1,10 @@
-/*{% echo imports %}*/
-import "server-only";
 import {
   findOrderDetail as companyOrderDetail,
   listOrders as companyOrders,
 } from "@repo/commerce-b2b/orders/programs";
+/*{% echo imports %}*/
+import "server-only";
+import { additionalCommerceServicesLayer } from "@repo/commerce-provider/additional-services";
 
 export const purchasingMode = "b2b" as const;
 import { identityUsersLayer } from "@repo/auth/identity-users";
@@ -72,6 +73,7 @@ export const CommerceApp = makeCommerceBaseApp({
   productDiscoveryLayer: companyProductDiscoveryLayer,
 });
 export const appLayer = Layer.mergeAll(
+  Layer.orDie(additionalCommerceServicesLayer),
   orderQueriesLayer,
   storefrontPermissionAdapterLayer,
   CommerceApp.layer,

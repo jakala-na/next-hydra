@@ -24,7 +24,8 @@
     "./permissions": "./permissions.ts",
     "./orders/pages": "./orders/pages.tsx",
     "./orders/programs": "./orders/programs.ts",
-    "./orders/blended-pages": "./orders/blended-pages.tsx"
+    "./orders/blended-pages": "./orders/blended-pages.tsx",
+    "./shopping-lists/programs": "./shopping-lists/programs.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",

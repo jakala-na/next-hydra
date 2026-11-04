@@ -56,7 +56,9 @@
     "./orders/email-runtime": "./orders/email-runtime.ts",
     "./product/search-params": "./product/search-params.ts",
     "./product/public-catalog": "./product/public-catalog.ts",
-    "./product/events": "./product/events.ts"
+    "./product/events": "./product/events.ts",
+    "./shopping-lists": "./shopping-lists/index.ts",
+    "./additional-services": "./additional-services.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",

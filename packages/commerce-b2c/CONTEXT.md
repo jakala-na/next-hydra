@@ -12,6 +12,8 @@
 
 ## Relationships
 
+- Customer Shopping Lists belong to the verified Customer and an explicit Store, independently of company lists. Customer ownership authorizes access without company Permission Grants.
+
 - Customer Registration belongs to the authenticated shopper; email matching alone does not establish ownership.
 - Customer Registration creates no company membership and requires no company approval.
 - The same Customer may use B2C purchasing and also belong to one or more companies.

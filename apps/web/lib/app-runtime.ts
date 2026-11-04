@@ -15,12 +15,13 @@ import {
   findOrderDetail as personalOrderDetail,
   listOrders as personalOrders,
 } from "@repo/commerce-b2c/orders/programs";
-import "server-only";
 import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
+import "server-only";
 import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import type { CommerceBaseStableServices } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
+import { additionalCommerceServicesLayer } from "@repo/commerce-provider/additional-services";
 import { orderQueriesLayer } from "@repo/commerce-provider/orders/queries";
 import {
   addressBookLayer,
@@ -99,6 +100,7 @@ const customerAccountMembers = customerAccountMembersLayer.pipe(
 );
 
 export const appLayer = Layer.mergeAll(
+  Layer.orDie(additionalCommerceServicesLayer),
   orderQueriesLayer.pipe(Layer.provide(commercetoolsClientsLayer), Layer.orDie),
   storefrontPermissionAdapterLayer,
   CommerceApp.layer,
