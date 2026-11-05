@@ -67,11 +67,25 @@ describe("configurePortlessEnvironment", () => {
     });
   });
 
+  it("preserves a manually configured API origin while deriving other URLs", () => {
+    vi.stubEnv("PORTLESS_URL", "https://feature.api.storefront.localhost");
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "https://public-api.example.test");
+
+    configurePortlessEnvironment("api");
+
+    expect(process.env).toMatchObject({
+      ADMIN_URL: "https://feature.admin.storefront.localhost",
+      NEXT_PUBLIC_API_URL: "https://public-api.example.test",
+      NEXT_PUBLIC_WEB_URL: "https://feature.web.storefront.localhost",
+    });
+  });
+
   it("preserves worktree prefixes and a custom proxy port", () => {
     vi.stubEnv(
       "PORTLESS_URL",
       "https://fix-auth.api.storefront.localhost:1355"
     );
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.storefront.localhost");
 
     configurePortlessEnvironment("api");
 

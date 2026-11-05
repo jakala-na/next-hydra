@@ -12,12 +12,14 @@ import {
   HttpClientResponse,
 } from "effect/http";
 
-export const impersonationAdminClient = (accessToken: string) =>
+export const impersonationAdminClient = (
+  accessToken?: string,
+  baseUrl?: string
+) =>
   Effect.gen(function* () {
-    const base = (yield* Config.String("IMPERSONATION_API_URL")).replace(
-      /\/$/u,
-      ""
-    );
+    const base = (
+      baseUrl ?? (yield* Config.String("IMPERSONATION_API_URL"))
+    ).replace(/\/$/u, "");
     const client = yield* HttpClient.HttpClient;
     const request = <A, I>(
       path: string,
@@ -27,10 +29,10 @@ export const impersonationAdminClient = (accessToken: string) =>
       Effect.gen(function* () {
         let input = HttpClientRequest.make(body ? "POST" : "GET")(
           `${base}${path}`
-        ).pipe(
-          HttpClientRequest.bearerToken(accessToken),
-          HttpClientRequest.acceptJson
-        );
+        ).pipe(HttpClientRequest.acceptJson);
+        if (accessToken) {
+          input = HttpClientRequest.bearerToken(input, accessToken);
+        }
         if (body) {
           input = yield* HttpClientRequest.bodyJson(input, body);
         }

@@ -14,7 +14,7 @@ import {
 } from "./registration-emails";
 
 export interface RegistrationEmailsLayerOptions {
-  readonly adminUrl: string;
+  readonly reviewUrl: string;
   readonly approverEmail: string;
   readonly webUrl: string;
 }
@@ -31,10 +31,10 @@ const getCompanyName = (registration: Registration) =>
   String(registration.details.companyName);
 
 export const registrationApprovalUrl = (
-  adminUrl: string,
+  reviewUrl: string,
   registrationId: string
 ) => {
-  const url = new URL("/registration-approvals", adminUrl);
+  const url = new URL(reviewUrl);
   url.searchParams.set("registrationId", registrationId);
   return url.toString();
 };
@@ -62,7 +62,7 @@ const sendRegistrationEmail = (
     .pipe(Effect.asVoid, Effect.mapError(toFailure(notification)));
 
 export const layerRegistrationEmails = ({
-  adminUrl,
+  reviewUrl,
   approverEmail,
   webUrl,
 }: RegistrationEmailsLayerOptions) =>
@@ -92,7 +92,7 @@ export const layerRegistrationEmails = ({
             react: (
               <RegistrationAwaitingApproverTemplate
                 approvalUrl={registrationApprovalUrl(
-                  adminUrl,
+                  reviewUrl,
                   String(registration.id)
                 )}
                 companyName={getCompanyName(registration)}

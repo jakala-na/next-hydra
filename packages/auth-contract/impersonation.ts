@@ -6,6 +6,8 @@ import { defineAuthorization } from "./permissions";
 import type { AuthUser } from "./session";
 import { AuthUsers } from "./users";
 
+export const IMPERSONATION_REASON_LIMIT = 1000;
+
 export const impersonationPermissions = [
   "impersonation.read",
   "impersonation.start",
@@ -40,7 +42,9 @@ export class ImpersonationFailure extends Schema.TaggedError<ImpersonationFailur
   }
 ) {}
 export const ImpersonationLaunchInput = Schema.Struct({
-  reason: Schema.NonEmptyString.check(Schema.isMaxLength(1000)),
+  reason: Schema.NonEmptyString.check(
+    Schema.isMaxLength(IMPERSONATION_REASON_LIMIT)
+  ),
   userId: AuthUserId,
 });
 export type ImpersonationLaunchInput = typeof ImpersonationLaunchInput.Type;

@@ -275,12 +275,6 @@
           "order": 20,
           "steps": [
             {
-              "id": "auth.admin",
-              "title": "Configure administration access",
-              "order": 15,
-              "detail": "Use a separate WorkOS project for apps/admin. Configure its credentials in apps/admin and the matching ADMIN_WORKOS_* credentials in apps/api. See packages/auth-workos/README.md."
-            },
-            {
               "id": "auth.provision",
               "title": "Register the customer webhook",
               "order": 20,
@@ -300,8 +294,8 @@
           "type": "registry:file"
         }
       ],
-      "registryDependencies": ["auth-workos-admin", "auth-workos-invitations"],
-      "docs": "Configure separate WorkOS projects for the customer web app and admin app. Keep each session cookie host-only by leaving WORKOS_COOKIE_DOMAIN unset. The admin app uses its own generic WORKOS_* credentials, while the API uses ADMIN_WORKOS_API_KEY and ADMIN_WORKOS_CLIENT_ID to verify reviewer tokens and resolve reviewer identities from the admin project. Run `pnpm --filter cli cli auth provision --api-url https://api.example.com --output workos-webhook.env` once with the customer WORKOS_API_KEY to create the customer webhook and signing-secret file. Alternatively, use `--store vercel` with repeated `--environment production|preview|preview:<branch>|<custom-environment>` selectors. The provider selects its required apps, and preflight checks each linked `apps/web` or `apps/api` Vercel project. The provider endpoint remains create-only and an exact endpoint can only be read on rerun to recover its secret. Vercel variables are create-only by default; operators may pass `--overwrite` to upsert only the exact provider manifest in the selected targets."
+      "registryDependencies": ["auth-workos-invitations"],
+      "docs": "Configure the customer identity provider for the storefront and API. Run `pnpm --filter cli cli auth provision --api-url https://api.example.com --output workos-webhook.env` once with the customer WORKOS_API_KEY to create the customer webhook and signing-secret file. Alternatively, use `--store vercel` with repeated `--environment production|preview|preview:<branch>|<custom-environment>` selectors. The provider selects its required apps, and preflight checks each linked `apps/web` or `apps/api` Vercel project. The provider endpoint remains create-only and an exact endpoint can only be read on rerun to recover its secret. Vercel variables are create-only by default; operators may pass `--overwrite` to upsert only the exact provider manifest in the selected targets."
     },
     {
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
@@ -311,6 +305,19 @@
         "nextHydra": {
           "id": "next-hydra/recipe/auth-workos-admin",
           "kind": "recipe"
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Identity · WorkOS",
+          "order": 20,
+          "steps": [
+            {
+              "id": "auth.admin",
+              "title": "Configure administration access",
+              "order": 15,
+              "detail": "Use a separate WorkOS project for apps/admin. Configure its credentials there and matching ADMIN_WORKOS_* verifier settings in each installed feature backend (apps/api for registration, apps/web for standalone impersonation or fulfillment). See packages/auth-workos/README.md."
+            }
+          ]
         }
       },
       "title": "Admin authentication routes",
@@ -330,7 +337,8 @@
           "target": "~/apps/admin/app/sign-in/route.ts",
           "type": "registry:file"
         }
-      ]
+      ],
+      "docs": "Configure separate WorkOS projects for the customer web app and admin app. Keep each session cookie host-only by leaving WORKOS_COOKIE_DOMAIN unset. The admin app uses its own generic WORKOS_* credentials, while the API uses ADMIN_WORKOS_API_KEY and ADMIN_WORKOS_CLIENT_ID to verify reviewer tokens and resolve reviewer identities from the admin project."
     },
     {
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",

@@ -4,6 +4,7 @@ import {
   webhookKeys as authWebhook,
 } from "@repo/auth/keys";
 import { keys as commerce } from "@repo/commerce-provider/keys";
+import { registrationApiKeys } from "@repo/company-registration/api/environment";
 import { keys as email } from "@repo/email/keys";
 import { configurePortlessEnvironment } from "@repo/next-config/portless";
 import { keys as observability } from "@repo/observability/keys";
@@ -23,16 +24,15 @@ export const env = createEnv({
     email(),
     payments(),
     observability(),
+    registrationApiKeys(),
   ],
   runtimeEnv: {
-    ADMIN_URL: process.env.ADMIN_URL,
     ANALYZE: process.env.ANALYZE,
     NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL,
     REGISTRATION_APPROVER_EMAIL: process.env.REGISTRATION_APPROVER_EMAIL,
     VERCEL: process.env.VERCEL,
   },
   server: {
-    ADMIN_URL: z.string().url(),
     ANALYZE: z.string().optional(),
     REGISTRATION_APPROVER_EMAIL: z.string().email(),
     VERCEL: z.string().optional(),

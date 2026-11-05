@@ -29,6 +29,7 @@
     "./impersonation-http": "./impersonation-http.ts",
     "./impersonation-screens": "./impersonation-screens.ts",
     "./impersonation-client": "./impersonation-client.ts",
+    "./impersonation-browser-client": "./impersonation-browser-client.ts",
     "./role-assignments": "./role-assignments.ts",
     "./session-claims": "./session-claims.ts",
     "./session-claims-cli": "./session-claims-cli.ts",

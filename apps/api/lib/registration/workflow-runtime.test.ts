@@ -1,6 +1,7 @@
 import {
   RegistrationWorkflow,
   RegistrationWorkflowInvitationResumeOutcomeUnknown,
+  RegistrationWorkflowStartOutcomeUnknown,
   RegistrationWorkflowStartUnavailable,
 } from "@repo/company-registration";
 import {
@@ -12,8 +13,12 @@ import {
 } from "@repo/company-registration/domain/identity";
 import type { RegistrationInvitationEvent } from "@repo/company-registration/services/registration-workflow";
 import { Cause, Effect, ManagedRuntime } from "effect";
-import { describe, expect, test } from "vitest";
-import { HookNotFoundError, WorkflowRuntimeError } from "workflow/errors";
+import { describe, expect, test, vi } from "vitest";
+import {
+  HookNotFoundError,
+  WorkflowRuntimeError,
+  WorkflowStartError,
+} from "workflow/errors";
 
 import {
   isRegistrationWorkflowHookPayloadValidationError,
@@ -109,7 +114,9 @@ describe("registration workflow runtime", () => {
 
   test("projects a rejected workflow start to one unavailable failure", async () => {
     const { startEffect } = makeHarness({
-      start: async () => Promise.reject(new Error("Vercel rejected kickoff")),
+      start: vi
+        .fn<RegistrationWorkflowAdapters["start"]>()
+        .mockRejectedValue(new Error("Vercel rejected kickoff")),
     });
 
     const failure = await Effect.runPromise(startEffect().pipe(Effect.flip));
@@ -119,8 +126,9 @@ describe("registration workflow runtime", () => {
 
   test("keeps Workflow SDK start failures as defects", async () => {
     const { startEffect } = makeHarness({
-      start: async () =>
-        Promise.reject(
+      start: vi
+        .fn<RegistrationWorkflowAdapters["start"]>()
+        .mockRejectedValue(
           new WorkflowRuntimeError(
             "'start' received an invalid workflow function"
           )
@@ -130,6 +138,17 @@ describe("registration workflow runtime", () => {
     const exit = await Effect.runPromise(startEffect().pipe(Effect.exit));
 
     expect(exit._tag === "Failure" && Cause.hasDies(exit.cause)).toBeTruthy();
+  });
+
+  test("reports uncertain atomic admission separately from a refused start", async () => {
+    const { startEffect } = makeHarness({
+      start: vi
+        .fn<RegistrationWorkflowAdapters["start"]>()
+        .mockRejectedValue(new WorkflowStartError("run_1", "admission")),
+    });
+
+    const failure = await Effect.runPromise(startEffect().pipe(Effect.flip));
+    expect(failure).toBeInstanceOf(RegistrationWorkflowStartOutcomeUnknown);
   });
 
   test("projects a rejected hook resume to an unknown outcome", async () => {

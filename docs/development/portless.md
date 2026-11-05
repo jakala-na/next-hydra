@@ -59,7 +59,7 @@ When Portless starts web, API, or admin, the application derives its sibling ser
 - Clerk authorized parties
 - `VERCEL_PROJECT_PRODUCTION_URL`
 
-Set `PORTLESS_AUTO_ENV=0` before starting an application only when intentionally preserving explicit `.env.local` or shell URLs, such as testing a local web application against a remote API.
+A public `NEXT_PUBLIC_API_URL` supplied in the environment takes precedence. The sample `api.<workspace>.localhost` URL follows the active worktree and proxy port. Set `PORTLESS_AUTO_ENV=0` to preserve all configured origins and callbacks.
 
 WorkOS and other identity providers still enforce their own redirect allowlists. Register the main web and admin callbacks, and register a worktree callback before exercising auth from that worktree. `pnpm exec portless list` shows the exact current origins.
 

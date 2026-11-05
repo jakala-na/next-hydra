@@ -9,11 +9,12 @@
     "admin-app",
     "commerce-shopify-api",
     "commerce-order-workflow",
-    "customer-impersonation-admin",
+    "customer-impersonation",
     "commerce-shopping-lists"
   ],
   "recipes": {
     "commerce.purchasing": ["b2b"],
-    "commerce.checkout": ["hosted"]
+    "commerce.checkout": ["hosted"],
+    "administration.host": ["admin"]
   }
 }

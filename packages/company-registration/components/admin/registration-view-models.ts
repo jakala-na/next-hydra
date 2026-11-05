@@ -3,23 +3,19 @@ import { CompanyPurchasingPolicyKey } from "@repo/commerce-core/domain/company-p
 import type { CompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
 import { Redacted, Schema } from "effect";
 
-import type { RegistrationReviewerActor } from "../../domain/actors";
 import { RegistrationId } from "../../domain/identity";
 import type {
   ApprovedRegistration,
-  RegistrationStatus as DomainRegistrationStatus,
   Registration,
 } from "../../domain/registration";
 import { RegistrationDecisionPublicError } from "../../public-errors";
 import { REGISTRATION_FIELD_LIMITS } from "../registration-form-schema";
-
-export type RegistrationDetailStatus =
-  | DomainRegistrationStatus
-  | "approval_processing";
+import type { RegistrationDetailStatus } from "./registration-lifecycle";
 
 export type RegistrationDetailView = {
   readonly purchasingPolicyKey?: CompanyPurchasingPolicyKey;
   readonly purchasingPolicies?: readonly CompanyPurchasingPolicy[];
+  readonly pendingDecision?: "approved" | "rejected" | undefined;
   readonly registrationId: string;
   readonly status: RegistrationDetailStatus;
   readonly companyName: string;
@@ -42,25 +38,9 @@ export type RegistrationDetailView = {
   readonly approvedAt?: string;
   readonly rejectedAt?: string;
   readonly approvalReason?: string;
-  readonly actorEmail?: string;
+  readonly actorEmail?: string | undefined;
   readonly actorName?: string;
 };
-
-export const registrationStatusLabels: Record<
-  RegistrationDetailStatus,
-  string
-> = {
-  approval_processing: "Approval processing",
-  approved: "Approved",
-  awaiting_approval: "Awaiting approval",
-  rejected: "Rejected",
-};
-
-export const registrationStatusFilters = [
-  "awaiting_approval",
-  "approved",
-  "rejected",
-] as const satisfies readonly RegistrationDetailStatus[];
 
 export const DecisionFormSchema = Schema.Struct({
   purchasingPolicyKey: Schema.optional(Schema.String),
@@ -111,9 +91,6 @@ export type RegistrationDecisionActionFailure = Extract<
   { readonly _tag: "Failure" }
 >["failure"];
 
-const reviewerEmail = (actor: RegistrationReviewerActor) =>
-  String(Redacted.value(actor.email));
-
 const decisionFields = (
   registration:
     | ApprovedRegistration
@@ -123,7 +100,10 @@ const decisionFields = (
   const decidedAt = decision.decidedAt.toISOString();
 
   return {
-    actorEmail: reviewerEmail(decision.actor),
+    actorEmail:
+      decision.actor.email === undefined
+        ? undefined
+        : String(Redacted.value(decision.actor.email)),
     actorName: decision.actor.name,
     ...(decision.reason ? { approvalReason: decision.reason } : {}),
     ...(decision.decision === "approved"
@@ -169,30 +149,19 @@ export const toRegistrationDetailView = (
     ...(registration._tag === "RejectedRegistration"
       ? decisionFields(registration)
       : {}),
+    pendingDecision:
+      registration._tag === "ApprovalProcessingRegistration"
+        ? registration.decision.decision
+        : undefined,
     createdAt: registration.createdAt.toISOString(),
     updatedAt: registration.updatedAt.toISOString(),
   };
 };
 
-export const canDecideRegistration = (status: RegistrationDetailStatus) =>
-  status === "awaiting_approval";
-
-export const getRegistrationDecisionUnavailableMessage = (
-  status: RegistrationDetailStatus
-) => {
-  switch (status) {
-    case "approval_processing": {
-      return "This registration decision is already being processed.";
-    }
-    case "approved":
-    case "rejected": {
-      return "This registration is finalized and cannot be updated from the dashboard.";
-    }
-    case "awaiting_approval": {
-      return;
-    }
-    default: {
-      return status satisfies never;
-    }
-  }
-};
+export {
+  canDecideRegistration,
+  getRegistrationDecisionUnavailableMessage,
+  registrationStatusLabels,
+  registrationStatusFilters,
+} from "./registration-lifecycle";
+export type { RegistrationDetailStatus } from "./registration-lifecycle";

@@ -135,6 +135,7 @@
     "packages/observability/registry.json",
     "packages/payments-stripe/registry.json",
     "packages/email/registry.json",
-    "packages/db/registry.json"
+    "packages/db/registry.json",
+    "apps/ct-admin/registry.json"
   ]
 }

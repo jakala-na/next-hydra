@@ -430,7 +430,8 @@
               "module": "packages/commerce-b2c/permissions.ts",
               "export": "customerPermissions"
             }
-          ]
+          ],
+          "templates": []
         }
       },
       "registryDependencies": ["auth-contract"]

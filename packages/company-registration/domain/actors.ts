@@ -9,7 +9,7 @@ export class RegistrationReviewerActor extends Schema.Class<RegistrationReviewer
 )({
   actorType: Schema.Literal("registration_reviewer"),
   authUserId: AuthUserId,
-  email: RedactedEmail,
+  email: Schema.optional(RedactedEmail),
   name: Schema.String,
 }) {}
 

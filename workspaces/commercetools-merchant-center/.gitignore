@@ -1,0 +1,11 @@
+# Commit workspace settings; Compose owns the materialized application and task configuration.
+/*
+!/apps/
+/apps/*
+!/apps/*/
+/apps/*/*
+!/.gitignore
+!/README.md
+!/next-hydra.json
+!/apps/*/.gitignore
+!/apps/*/vercel.json

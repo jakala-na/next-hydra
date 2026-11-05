@@ -37,6 +37,7 @@ import { RegistrationMarketPolicy } from "../services/registration-market-policy
 import type { RegistrationQueryRecord } from "../services/registration-queries";
 import {
   RegistrationWorkflow,
+  RegistrationWorkflowStartOutcomeUnknown,
   RegistrationWorkflowStartUnavailable,
 } from "../services/registration-workflow";
 import { Registrations } from "../services/registrations";
@@ -288,35 +289,38 @@ describe(submitRegistrationForReview, () => {
     }
   );
 
-  it.effect("discards the registration when workflow start defects", () => {
-    let startedRegistrationId: AwaitingApprovalRegistration["id"] | undefined;
-    const workflow = RegistrationWorkflow.of({
-      resumeInvitation: () => Effect.die("not used"),
-      resumeReview: () => Effect.die("not used"),
-      start: (registrationId) => {
-        startedRegistrationId = registrationId;
-        return Effect.die("invalid workflow function");
-      },
-    });
+  it.effect(
+    "retains the registration when workflow admission is uncertain",
+    () => {
+      const workflow = RegistrationWorkflow.of({
+        resumeInvitation: () => Effect.die("not used"),
+        resumeReview: () => Effect.die("not used"),
+        start: (registrationId) =>
+          Effect.fail(
+            new RegistrationWorkflowStartOutcomeUnknown({
+              cause: new Error("The queue did not confirm admission"),
+              message: "Registration workflow start could not be confirmed",
+              registrationId,
+            })
+          ),
+      });
 
-    return Effect.gen(function* () {
-      const exit = yield* submitRegistrationForReview({
-        details: details(),
-        storeKey: StoreKey.make("default-store"),
-      }).pipe(Effect.exit);
-      const registrations = yield* Registrations;
+      return Effect.gen(function* () {
+        const failure = yield* submitRegistrationForReview({
+          details: details(),
+          storeKey: StoreKey.make("default-store"),
+        }).pipe(Effect.flip);
+        const registrations = yield* Registrations;
 
-      expect(Exit.isFailure(exit)).toBeTruthy();
-      if (startedRegistrationId === undefined) {
-        return yield* Effect.die("Expected workflow start to be attempted");
-      }
+        if (failure._tag !== "RegistrationWorkflowStartOutcomeUnknown") {
+          return yield* Effect.die(failure);
+        }
 
-      const persisted = yield* registrations
-        .get(startedRegistrationId)
-        .pipe(Effect.exit);
-      expect(Exit.isFailure(persisted)).toBeTruthy();
-    }).pipe(Effect.provide(layerWithRecords([], { workflow })));
-  });
+        const persisted = yield* registrations.get(failure.registrationId);
+        expect(persisted.status).toBe("awaiting_approval");
+      }).pipe(Effect.provide(layerWithRecords([], { workflow })));
+    }
+  );
 
   it.effect(
     "rejects duplicate pending Registration emails before creating",

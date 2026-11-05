@@ -32,4 +32,4 @@ Existing combined commercetools storefronts remain on their complete assembly, i
 
 ## Verification
 
-Selection tests cover the five supported provider/context/checkout combinations, cardinality, incompatible choices, legacy behavior, inferred permission manifests and file ownership. Prompt tests exercise keyboard selection and checkbox minimums. Named workspaces are refreshed and checked for freshness before generated applications are compiled. Composition verification does not require or provision external commerce services.
+Selection tests use explicit registry fixtures to cover cardinality, incompatible choices, dependency expansion and legacy behavior. Prompt tests exercise keyboard selection and checkbox minimums. Verify feature compositions by materializing real workspaces and running each application's typecheck and build commands with its installed dependencies and TypeScript configuration. Refresh and check workspace freshness first. These checks do not provision external commerce services; application builds still require their documented environment configuration.

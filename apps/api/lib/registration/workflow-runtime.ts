@@ -9,9 +9,11 @@ import type {
 import type { RegistrationInvitationEvent } from "@repo/company-registration/services/registration-workflow";
 import { Layer, ManagedRuntime } from "effect";
 import { start } from "workflow/api";
+import { HookConflictError } from "workflow/errors";
 
 import {
   registerCompanyWorkflow,
+  registrationApprovalToken,
   resumeRegistrationApprovalHook,
   resumeRegistrationInvitationHook,
 } from "@/workflows/register-company";
@@ -28,10 +30,18 @@ export const registrationWorkflowLayer = registrationWorkflowLayerFrom({
     isRegistrationWorkflowHookPayloadValidationError,
   resumeApproval: resumeRegistrationApprovalHook,
   resumeInvitation: resumeRegistrationInvitationHook,
-  start: async (registrationId) =>
-    await start(registerCompanyWorkflow, [
-      { registrationId: String(registrationId) },
-    ]),
+  start: async (registrationId) => {
+    try {
+      return await start(registerCompanyWorkflow, [{ registrationId }], {
+        experimental_hook: { token: registrationApprovalToken(registrationId) },
+      });
+    } catch (error) {
+      if (HookConflictError.is(error) && error.conflictingRunId !== undefined) {
+        return { runId: error.conflictingRunId };
+      }
+      throw error;
+    }
+  },
 });
 
 export const registrationInvitationLayer = Layer.mergeAll(

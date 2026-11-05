@@ -1,4 +1,3 @@
-import { CompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
 import { StoreKey } from "@repo/commerce-core/store";
 import { Redacted, Schema } from "effect";
 
@@ -115,10 +114,9 @@ export class ApprovalProcessingRegistration extends Schema.TaggedClass<ApprovalP
   "ApprovalProcessingRegistration",
   {
     createdAt: Schema.Date,
+    decision: Schema.Union([ApprovedDecision, RejectedDecision]),
     details: CompanyRegistrationDetails,
     id: RegistrationId,
-    requestedDecision: Schema.Literals(["approved", "rejected"]),
-    requestedPurchasingPolicy: Schema.optional(CompanyPurchasingPolicy),
     status: Schema.Literal(RegistrationStatus.literals[1]),
     storeKey: StoreKey,
     submittedByAuthUserId: Schema.optional(AuthUserId),

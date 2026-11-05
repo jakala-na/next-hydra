@@ -5,6 +5,7 @@ const generatedPatterns = [
   "packages/cms-contentstack/gql/*",
   "packages/cms-drupal/gql/*",
   "packages/commerce-commercetools/gql/*",
+  "apps/ct-admin/gql/*",
   "apps/email/.react-email/",
   ".scratch/**",
   "repos/**",

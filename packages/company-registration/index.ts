@@ -302,6 +302,7 @@ export {
   RegistrationWorkflow,
   RegistrationWorkflowInvitationResumeOutcomeUnknown,
   RegistrationWorkflowResumeOutcomeUnknown,
+  RegistrationWorkflowStartOutcomeUnknown,
   RegistrationWorkflowStartUnavailable,
 } from "./services/registration-workflow";
 export {
@@ -344,7 +345,6 @@ export {
 export {
   type CreateAwaitingApprovalRegistrationInput,
   type MarkRegistrationApprovalProcessingInput,
-  type MarkRegistrationApprovalProcessingResult,
   type MarkRegistrationApprovedInput,
   type MarkRegistrationOnboardingStatusInput,
   type MarkRegistrationRejectedInput,

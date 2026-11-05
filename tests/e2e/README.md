@@ -38,7 +38,7 @@ Keep feature wording about application behavior, step bindings thin, and browser
 
 `pnpm --filter @repo/e2e test` runs the runner's fast helper tests. It does not run browser scenarios. Component tests and visual inspection can verify presentation changes without adding a customer journey scenario.
 
-Playwright loads test entrypoints. The Commercetools company-checkout fixture is supplied by its provider recipe for B2B, custom checkout, standalone Admin and the checkout HTTP API. It includes company registration, membership and Stripe test controls. It is not installed in B2C, Shopify, or hosted-checkout compositions. The fixture graph uses a scoped Jiti loader for provider modules containing bundler-oriented TypeScript imports. Provider-specific provisioning and cleanup remain in their provider packages.
+Playwright loads test entrypoints. The Commercetools company-checkout fixture is supplied by its provider recipe for B2B, custom checkout, standalone Admin and the checkout HTTP API. It includes company registration, membership and Stripe test controls. It is not installed in B2C, Shopify, hosted-checkout or Merchant Center compositions. The fixture graph uses a scoped Jiti loader for provider modules containing bundler-oriented TypeScript imports. Provider-specific provisioning and cleanup remain in their provider packages.
 
 ## Live search prerequisites
 

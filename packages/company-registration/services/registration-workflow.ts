@@ -29,7 +29,7 @@ export type RegistrationInvitationEvent =
 
 export const RegistrationReviewWorkflowReviewer = Schema.Struct({
   authUserId: AuthUserId,
-  email: Email,
+  email: Schema.optional(Email),
   name: Schema.String,
 });
 export type RegistrationReviewWorkflowReviewer =
@@ -46,6 +46,15 @@ export type RegistrationReviewWorkflowDecision =
 
 export class RegistrationWorkflowStartUnavailable extends Schema.TaggedError<RegistrationWorkflowStartUnavailable>()(
   "RegistrationWorkflowStartUnavailable",
+  {
+    cause: Schema.Defect(),
+    message: Schema.String,
+    registrationId: RegistrationId,
+  }
+) {}
+
+export class RegistrationWorkflowStartOutcomeUnknown extends Schema.TaggedError<RegistrationWorkflowStartOutcomeUnknown>()(
+  "RegistrationWorkflowStartOutcomeUnknown",
   {
     cause: Schema.Defect(),
     message: Schema.String,
@@ -78,7 +87,11 @@ export class RegistrationWorkflow extends Context.Service<
   {
     readonly start: (
       registrationId: RegistrationId
-    ) => Effect.Effect<void, RegistrationWorkflowStartUnavailable>;
+    ) => Effect.Effect<
+      void,
+      | RegistrationWorkflowStartUnavailable
+      | RegistrationWorkflowStartOutcomeUnknown
+    >;
     readonly resumeReview: (
       registrationId: RegistrationId,
       decision: RegistrationReviewWorkflowDecision

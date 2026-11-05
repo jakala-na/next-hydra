@@ -7,7 +7,8 @@
   },
   "recipes": {
     "commerce.purchasing": ["b2b"],
-    "commerce.checkout": ["custom"]
+    "commerce.checkout": ["custom"],
+    "administration.host": ["admin"]
   },
   "addOns": [
     "admin-app",
@@ -17,7 +18,7 @@
     "commerce-order-workflow",
     "commerce-fulfillment-api",
     "commerce-fulfillment-admin",
-    "customer-impersonation-admin",
+    "customer-impersonation",
     "commerce-shopping-lists"
   ]
 }

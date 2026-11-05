@@ -171,13 +171,17 @@ export const approveRegistration = (
     }
 
     const decidedAt = yield* nowDate;
-    const decision = new ApprovedDecision({
-      actor: input.actor,
-      decidedAt,
-      decision: "approved",
-      purchasingPolicy,
-      reason: input.reason,
-    });
+    const decision =
+      registration._tag === "ApprovalProcessingRegistration" &&
+      registration.decision.decision === "approved"
+        ? registration.decision
+        : new ApprovedDecision({
+            actor: input.actor,
+            decidedAt,
+            decision: "approved",
+            purchasingPolicy,
+            reason: input.reason,
+          });
 
     if (registration.submittedByAuthUserId !== undefined) {
       const identity = yield* identityUsers.getById(
@@ -236,12 +240,16 @@ export const rejectRegistration = (
     }
 
     const decidedAt = yield* nowDate;
-    const decision = new RejectedDecision({
-      actor: input.actor,
-      decidedAt,
-      decision: "rejected",
-      reason: input.reason,
-    });
+    const decision =
+      registration._tag === "ApprovalProcessingRegistration" &&
+      registration.decision.decision === "rejected"
+        ? registration.decision
+        : new RejectedDecision({
+            actor: input.actor,
+            decidedAt,
+            decision: "rejected",
+            reason: input.reason,
+          });
 
     return yield* registrations.markRejected({
       decision,

@@ -161,6 +161,7 @@ export function RegistrationDecisionSheet({
 
   const canSubmitDecision =
     canDecide && canDecideRegistration(registration.status);
+  const { pendingDecision } = registration;
   const decisionUnavailableMessage = getRegistrationDecisionUnavailableMessage(
     registration.status
   );
@@ -179,6 +180,7 @@ export function RegistrationDecisionSheet({
 
       const choices = registration.purchasingPolicies ?? [];
       if (
+        pendingDecision === undefined &&
         decision === "approved" &&
         choices.length > 0 &&
         !choices.some(({ key }) => key === values.purchasingPolicyKey)
@@ -190,17 +192,22 @@ export function RegistrationDecisionSheet({
         return;
       }
 
-      const result = await action({
+      const input: ApproveRegistrationInput = {
         registrationId: registration.registrationId,
-        ...(decision === "approved" && values.purchasingPolicyKey
-          ? {
-              purchasingPolicyKey: CompanyPurchasingPolicyKey.make(
-                values.purchasingPolicyKey
-              ),
-            }
-          : {}),
-        ...(values.reason ? { reason: values.reason } : {}),
-      });
+      };
+      if (pendingDecision === undefined) {
+        if (decision === "approved" && values.purchasingPolicyKey) {
+          Object.assign(input, {
+            purchasingPolicyKey: CompanyPurchasingPolicyKey.make(
+              values.purchasingPolicyKey
+            ),
+          });
+        }
+        if (values.reason) {
+          Object.assign(input, { reason: values.reason });
+        }
+      }
+      const result = await action(input);
 
       switch (result._tag) {
         case "Success": {
@@ -442,6 +449,18 @@ export function RegistrationDecisionSheet({
                   >
                     {isSubmitting ? "Saving..." : "Approve registration"}
                   </Button>
+                  {canDecide && pendingDecision && (
+                    <Button
+                      disabled={isSubmitting}
+                      onClick={() => {
+                        void submitDecision(pendingDecision);
+                      }}
+                      type="button"
+                      variant="outline"
+                    >
+                      Retry decision delivery
+                    </Button>
+                  )}
                 </div>
 
                 {decisionUnavailableMessage ? (

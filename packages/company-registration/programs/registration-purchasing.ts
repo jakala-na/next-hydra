@@ -1,5 +1,4 @@
 import type { CompanyPurchasingPolicyKey } from "@repo/commerce-core/domain/company-purchasing-policy";
-import { sameCompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
 import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
 import { Effect } from "effect";
 
@@ -36,11 +35,15 @@ export const validateRegistrationPurchasingPolicy = Effect.fn(
     }
     return registration.decision.purchasingPolicy;
   }
-  if (
-    registration._tag === "ApprovalProcessingRegistration" &&
-    registration.requestedPurchasingPolicy?.key !== policyKey
-  ) {
-    return yield* conflict();
+  if (registration._tag === "ApprovalProcessingRegistration") {
+    if (
+      registration.decision.decision !== "approved" ||
+      (policyKey !== undefined &&
+        registration.decision.purchasingPolicyKey !== policyKey)
+    ) {
+      return yield* conflict();
+    }
+    return registration.decision.purchasingPolicy;
   }
   const policies = yield* CompanyPurchasingPolicies;
   const choices = yield* policies.list(registration.storeKey);
@@ -50,15 +53,5 @@ export const validateRegistrationPurchasingPolicy = Effect.fn(
   ) {
     return yield* conflict();
   }
-  const selected = choices.find(({ key }) => key === policyKey);
-  if (
-    registration._tag === "ApprovalProcessingRegistration" &&
-    !sameCompanyPurchasingPolicy(
-      selected,
-      registration.requestedPurchasingPolicy
-    )
-  ) {
-    return yield* conflict();
-  }
-  return selected;
+  return choices.find(({ key }) => key === policyKey);
 });

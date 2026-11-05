@@ -60,7 +60,7 @@ const invitationSchema = Schema.toStandardSchemaV1(RegistrationInvitationEvent);
 const registrationApprovalHook = defineHook({ schema: approvalSchema });
 const registrationInvitationHook = defineHook({ schema: invitationSchema });
 
-const approvalToken = (registrationId: string) =>
+export const registrationApprovalToken = (registrationId: string) =>
   `registration-approval:${registrationId}`;
 const invitationToken = (invitationId: string) =>
   `registration-invitation:${invitationId}`;
@@ -85,7 +85,9 @@ const validateHookPayload = async <Output>(
 };
 
 const createRegistrationApprovalHook = (registrationId: string) =>
-  registrationApprovalHook.create({ token: approvalToken(registrationId) });
+  registrationApprovalHook.create({
+    token: registrationApprovalToken(registrationId),
+  });
 
 export const resumeRegistrationApprovalHook = async (
   registrationId: string,
@@ -95,7 +97,10 @@ export const resumeRegistrationApprovalHook = async (
     "approval",
     approvalSchema["~standard"].validate(payload)
   );
-  await registrationApprovalHook.resume(approvalToken(registrationId), payload);
+  await registrationApprovalHook.resume(
+    registrationApprovalToken(registrationId),
+    payload
+  );
 };
 
 const createRegistrationInvitationHook = (invitationId: string) =>
@@ -393,9 +398,12 @@ export async function registerCompanyWorkflow(
 ) {
   "use workflow";
 
-  await notifyAwaitingApprovalStep(input);
-
-  const decision = await createRegistrationApprovalHook(input.registrationId);
+  const [, decision] = await Promise.all([
+    // The SDK records failed notification attempts. Review can proceed after
+    // those retries are exhausted.
+    Promise.allSettled([notifyAwaitingApprovalStep(input)]),
+    createRegistrationApprovalHook(input.registrationId),
+  ]);
 
   if (decision.decision === "approved") {
     const registration = await approveRegistrationStep(input, decision);

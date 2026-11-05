@@ -359,17 +359,15 @@ describe("Registrations over versioned storage", () => {
         storeKey,
       });
 
-      const result = yield* registrations.markApprovalProcessing({
-        decision: "approved",
+      const decision = makeDecision();
+      const processing = yield* registrations.markApprovalProcessing({
+        decision,
         registrationId: created.id,
       });
-      const processing = result.registration;
-
-      expect(result.transitioned).toBeTruthy();
       expect(processing._tag).toBe("ApprovalProcessingRegistration");
       expect(processing.status).toBe("approval_processing");
       if (processing._tag === "ApprovalProcessingRegistration") {
-        expect(processing.requestedDecision).toBe("approved");
+        expect(processing.decision).toEqual(decision);
       }
     }).pipe(Effect.provide(Registrations.layerMemory))
   );
@@ -480,7 +478,7 @@ describe("Registrations over versioned storage", () => {
         storeKey,
       });
       yield* registrations.markApprovalProcessing({
-        decision: "approved",
+        decision: makeDecision(),
         registrationId: created.id,
       });
 

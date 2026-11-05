@@ -1,4 +1,5 @@
 import { authCapabilities } from "@repo/auth/capabilities";
+import { organizationRegistrationReviewAccessLayer } from "@repo/company-registration/admin/review-access";
 import { Layer } from "effect";
 
 import {
@@ -17,8 +18,10 @@ const registrationHttp = authCapabilities.registrationOnboarding
       layer: registrationLayer.pipe(
         Layer.provideMerge(registrationWorkflowLayer)
       ),
-      reviewerAuthenticationLayer: adminAuthenticationLayer,
-      reviewerIdentityLayer: adminIdentityUsersLayer,
+      reviewerAccessLayer: organizationRegistrationReviewAccessLayer.pipe(
+        Layer.provide(adminAuthenticationLayer),
+        Layer.provide(adminIdentityUsersLayer)
+      ),
     })
   : undefined;
 

@@ -43,6 +43,7 @@ const generatedPatterns = [
   "packages/cms-contentstack/gql/*",
   "packages/cms-drupal/gql/*",
   "packages/commerce-commercetools/gql/*",
+  "apps/ct-admin/gql/*",
   "apps/email/.react-email/",
 ];
 
@@ -80,6 +81,19 @@ export const commerceImportBoundaryConfig = {
     ),
   },
   overrides: [
+    {
+      files: ["apps/ct-admin/**"],
+      rules: {
+        "no-restricted-imports": restrictedCommerceImports(
+          [
+            ...commerceProviderPatterns,
+            "!@repo/commerce-commercetools/merchant-center/**",
+            "!@repo/commerce-commercetools/graphql",
+          ],
+          "The Merchant Center host composes only its provider-owned entry modules."
+        ),
+      },
+    },
     {
       files: [
         "packages/commerce-shopify/{checkout,customer-account,company}/**/*.{ts,tsx}",

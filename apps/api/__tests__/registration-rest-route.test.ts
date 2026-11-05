@@ -16,6 +16,7 @@ import {
 import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
 import { CompanyRegistrationEligibility } from "@repo/commerce-core/services/company-registration-eligibility";
 import { StoreKey } from "@repo/commerce-core/store";
+import { organizationRegistrationReviewAccessLayer } from "@repo/company-registration/admin/review-access";
 import { RegistrationReviewerActor } from "@repo/company-registration/domain/actors";
 import { ApprovedDecision } from "@repo/company-registration/domain/approval";
 import {
@@ -56,6 +57,7 @@ import {
   listRegistrationRecords,
   RegistrationQueryFailure,
 } from "@repo/company-registration/services/registration-queries";
+import { RegistrationReviewAccess } from "@repo/company-registration/services/registration-review-access";
 import {
   RegistrationWorkflow,
   RegistrationWorkflowInvitationResumeOutcomeUnknown,
@@ -269,7 +271,7 @@ const makeApiLayer = (
         registrations.delete(String(registrationId));
       }),
     get,
-    markApprovalProcessing: ({ registrationId, decision, purchasingPolicy }) =>
+    markApprovalProcessing: ({ registrationId, decision }) =>
       Effect.gen(function* markApprovalProcessing() {
         const current = registrations.get(String(registrationId));
 
@@ -281,20 +283,14 @@ const makeApiLayer = (
         }
 
         if (current._tag !== "AwaitingApprovalRegistration") {
-          if (
-            (current._tag === "ApprovalProcessingRegistration" &&
-              current.requestedDecision === decision) ||
-            (current._tag === "ApprovedRegistration" &&
-              decision === "approved") ||
-            (current._tag === "RejectedRegistration" && decision === "rejected")
-          ) {
-            return { registration: current, transitioned: false };
+          if (current.decision.decision === decision.decision) {
+            return current;
           }
 
           return yield* new RegistrationTransitionConflict({
-            attemptedDecision: decision,
+            attemptedDecision: decision.decision,
             currentState: current._tag,
-            message: `Cannot mark registration ${registrationId} as ${decision} from ${current._tag}`,
+            message: `Cannot mark registration ${registrationId} as ${decision.decision} from ${current._tag}`,
             registrationId,
           });
         }
@@ -302,17 +298,16 @@ const makeApiLayer = (
         const processing = new ApprovalProcessingRegistration({
           _tag: "ApprovalProcessingRegistration",
           createdAt: current.createdAt,
+          decision,
           details: current.details,
           id: current.id,
-          requestedDecision: decision,
-          requestedPurchasingPolicy: purchasingPolicy,
           status: "approval_processing",
           storeKey: current.storeKey,
           updatedAt: new Date("2026-03-22T00:00:01.000Z"),
         });
 
         registrations.set(String(registrationId), processing);
-        return { registration: processing, transitioned: true };
+        return processing;
       }),
     markApproved: () => Effect.die("not used"),
     markOnboardingStatus: (transition) =>
@@ -502,7 +497,8 @@ const makeHandler = async (
   layer: ReturnType<typeof makeApiLayer>["layer"],
   reviewerIdentityLayer: Layer.Layer<IdentityUsers> = layer,
   customerAuthenticationLayerOverride?: Layer.Layer<AccessTokenVerifier>,
-  reviewerAuthenticationLayerOverride?: Layer.Layer<AccessTokenVerifier>
+  reviewerAuthenticationLayerOverride?: Layer.Layer<AccessTokenVerifier>,
+  reviewerAccessLayer?: Layer.Layer<RegistrationReviewAccess>
 ) => {
   const { makeRegistrationHttpHandler } =
     await import("../lib/registration/http");
@@ -590,9 +586,14 @@ const makeHandler = async (
     customerAuthenticationLayer:
       customerAuthenticationLayerOverride ?? defaultAuthenticationLayer,
     layer: layer.pipe(Layer.provideMerge(workflowLayer)),
-    reviewerAuthenticationLayer:
-      reviewerAuthenticationLayerOverride ?? defaultAuthenticationLayer,
-    reviewerIdentityLayer,
+    reviewerAccessLayer:
+      reviewerAccessLayer ??
+      organizationRegistrationReviewAccessLayer.pipe(
+        Layer.provide(
+          reviewerAuthenticationLayerOverride ?? defaultAuthenticationLayer
+        ),
+        Layer.provide(reviewerIdentityLayer)
+      ),
   });
 };
 
@@ -1110,9 +1111,14 @@ describe("POST /registrations optional identity binding", () => {
   });
 });
 
-test("GET /registrations lists registrations through Registrations", async () => {
+test("GET /registrations lists registrations without loading a reviewer profile", async () => {
   const registration = makeAwaitingRegistration(crypto.randomUUID());
-  const api = makeApiLayer([registration]);
+  const api = makeApiLayer([registration], {
+    identityUserGetFailure: new IdentityUserNotFound({
+      authUserId: AuthUserId.make("auth-reviewer-1"),
+      message: "Reviewer profile was not found",
+    }),
+  });
   const { dispose, handler } = await makeHandler(api.layer);
 
   try {
@@ -1325,7 +1331,7 @@ test("registration review exposes configured policies and retains the approved p
       reviewer: reviewerWorkflowPayload,
     });
     expect(api.registrations.get(String(registration.id))).toMatchObject({
-      requestedPurchasingPolicy: policy,
+      decision: { purchasingPolicy: policy },
     });
   } finally {
     await dispose();
@@ -1812,8 +1818,10 @@ test("POST /registrations/:id/invitation/revoke requires decision permission", a
   }
 });
 
-test("POST /registrations/:id/approve reports an ambiguous decision outcome as refreshable", async () => {
-  workflowMocks.resumeReview.mockRejectedValue(new TypeError("fetch failed"));
+test("POST /registrations/:id/approve can redeliver a saved decision after an uncertain wake", async () => {
+  workflowMocks.resumeReview
+    .mockRejectedValueOnce(new TypeError("fetch failed"))
+    .mockResolvedValue(undefined);
   const registration = makeAwaitingRegistration(crypto.randomUUID());
   const api = makeApiLayer([registration]);
   const { dispose, handler } = await makeHandler(api.layer);
@@ -1841,6 +1849,24 @@ test("POST /registrations/:id/approve reports an ambiguous decision outcome as r
     });
     expect(api.registrations.get(registration.id)?._tag).toBe(
       "ApprovalProcessingRegistration"
+    );
+    const detail = await handler(
+      request("GET", `/registrations/${registration.id}`),
+      emptyContext()
+    );
+    expect(await detail.json()).toMatchObject({
+      pendingDecision: "approved",
+      status: "approval_processing",
+    });
+
+    const retry = await handler(
+      request("POST", `/registrations/${registration.id}/approve`, {}),
+      emptyContext()
+    );
+    expect(retry.status).toBe(HTTP_OK);
+    expect(workflowMocks.resumeReview).toHaveBeenCalledTimes(2);
+    expect(workflowMocks.resumeReview.mock.calls[1]).toEqual(
+      workflowMocks.resumeReview.mock.calls[0]
     );
   } finally {
     await dispose();
@@ -1873,6 +1899,57 @@ test("POST /registrations/:id/reject resumes the deterministic workflow hook", a
       decision: "rejected",
       reason: "Looks good",
       reviewer: reviewerWorkflowPayload,
+    });
+  } finally {
+    await dispose();
+  }
+});
+
+// Both review hosts enter the same HTTP handlers and durable review program.
+test("a selected reviewer adapter supplies the immutable audit actor to the shared workflow", async () => {
+  workflowMocks.resumeReview.mockResolvedValue(undefined);
+  const registration = makeAwaitingRegistration(crypto.randomUUID());
+  const api = makeApiLayer([registration]);
+  const actor = new RegistrationReviewerActor({
+    actorType: "registration_reviewer",
+    authUserId: AuthUserId.make("merchant-center:verified-merchant"),
+    name: "Verified merchant",
+  });
+  const reviewAccess = Layer.succeed(
+    RegistrationReviewAccess,
+    RegistrationReviewAccess.of({
+      authorize: () => Effect.succeed(actor),
+      check: () => Effect.void,
+    })
+  );
+  const { dispose, handler } = await makeHandler(
+    api.layer,
+    api.layer,
+    undefined,
+    undefined,
+    reviewAccess
+  );
+  try {
+    const response = await handler(
+      request(
+        "POST",
+        `/registrations/${registration.id}/approve`,
+        {
+          reason: "Reviewed",
+          reviewer: {
+            authUserId: "spoofed-user",
+            email: "spoofed@example.com",
+          },
+        },
+        { authorization: "Bearer merchant-exchange-token" }
+      ),
+      emptyContext()
+    );
+    expect(response.status).toBe(200);
+    expect(workflowMocks.resumeReview).toHaveBeenCalledWith(registration.id, {
+      decision: "approved",
+      reason: "Reviewed",
+      reviewer: { authUserId: actor.authUserId, name: actor.name },
     });
   } finally {
     await dispose();

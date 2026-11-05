@@ -1,5 +1,4 @@
 import { sameCompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
-import type { CompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
 import type { StoreKey } from "@repo/commerce-core/store";
 import {
   StoreFailureReason,
@@ -147,14 +146,8 @@ const submittedIdentityFields = (submittedByAuthUserId?: AuthUserId) =>
   submittedByAuthUserId === undefined ? {} : { submittedByAuthUserId };
 
 export interface MarkRegistrationApprovalProcessingInput {
-  readonly purchasingPolicy?: CompanyPurchasingPolicy | undefined;
   readonly registrationId: RegistrationId;
-  readonly decision: "approved" | "rejected";
-}
-
-export interface MarkRegistrationApprovalProcessingResult {
-  readonly registration: Registration;
-  readonly transitioned: boolean;
+  readonly decision: ApprovedDecision | RejectedDecision;
 }
 
 export interface MarkRegistrationRejectedInput {
@@ -219,10 +212,7 @@ export interface RegistrationsService extends RegistrationQueryOperations {
   ) => Effect.Effect<Registration, RegistrationReadError>;
   readonly markApprovalProcessing: (
     input: MarkRegistrationApprovalProcessingInput
-  ) => Effect.Effect<
-    MarkRegistrationApprovalProcessingResult,
-    RegistrationDecisionTransitionError
-  >;
+  ) => Effect.Effect<Registration, RegistrationDecisionTransitionError>;
   readonly markApproved: (
     input: MarkRegistrationApprovedInput
   ) => Effect.Effect<ApprovedRegistration, RegistrationDecisionTransitionError>;
@@ -366,9 +356,9 @@ export function registrationOperations(
 
     if (
       current.value._tag === "ApprovalProcessingRegistration" &&
-      (current.value.requestedDecision !== "approved" ||
+      (current.value.decision.decision !== "approved" ||
         !sameCompanyPurchasingPolicy(
-          current.value.requestedPurchasingPolicy,
+          current.value.decision.purchasingPolicy,
           input.decision.purchasingPolicy
         ))
     ) {
@@ -540,6 +530,7 @@ export function registrationOperations(
     "Registrations.markApprovalProcessing"
   )(function* (input: MarkRegistrationApprovalProcessingInput) {
     const key = input.registrationId;
+    const { decision } = input;
     const current = yield* persistence.get(key).pipe(
       Effect.flatMap((registration) =>
         Option.match(registration, {
@@ -560,29 +551,31 @@ export function registrationOperations(
 
     if (
       current.value._tag === "ApprovalProcessingRegistration" &&
-      current.value.requestedDecision === input.decision &&
-      sameCompanyPurchasingPolicy(
-        current.value.requestedPurchasingPolicy,
-        input.purchasingPolicy
-      )
+      current.value.decision.decision === decision.decision &&
+      (decision.decision === "rejected" ||
+        (current.value.decision.decision === "approved" &&
+          sameCompanyPurchasingPolicy(
+            current.value.decision.purchasingPolicy,
+            decision.purchasingPolicy
+          )))
     ) {
-      return { registration: current.value, transitioned: false };
+      return current.value;
     }
 
     if (
       (current.value._tag === "ApprovedRegistration" &&
-        input.decision === "approved") ||
+        decision.decision === "approved") ||
       (current.value._tag === "RejectedRegistration" &&
-        input.decision === "rejected")
+        decision.decision === "rejected")
     ) {
-      return { registration: current.value, transitioned: false };
+      return current.value;
     }
 
     if (current.value._tag !== "AwaitingApprovalRegistration") {
       return yield* new RegistrationTransitionConflict({
-        attemptedDecision: input.decision,
+        attemptedDecision: decision.decision,
         currentState: current.value._tag,
-        message: `Cannot mark registration ${input.registrationId} as ${input.decision} from ${current.value._tag}`,
+        message: `Cannot mark registration ${input.registrationId} as ${decision.decision} from ${current.value._tag}`,
         registrationId: input.registrationId,
       });
     }
@@ -591,10 +584,9 @@ export function registrationOperations(
     const processing = new ApprovalProcessingRegistration({
       _tag: "ApprovalProcessingRegistration",
       createdAt: current.value.createdAt,
+      decision,
       details: current.value.details,
       id: current.value.id,
-      requestedDecision: input.decision,
-      requestedPurchasingPolicy: input.purchasingPolicy,
       status: "approval_processing",
       storeKey: current.value.storeKey,
       ...submittedIdentityFields(current.value.submittedByAuthUserId),
@@ -610,7 +602,7 @@ export function registrationOperations(
       })
     );
 
-    return { registration: processing, transitioned: true };
+    return processing;
   });
 
   const markRejected = Effect.fn("Registrations.markRejected")(function* (
@@ -641,7 +633,7 @@ export function registrationOperations(
 
     if (
       current.value._tag === "ApprovalProcessingRegistration" &&
-      current.value.requestedDecision !== "rejected"
+      current.value.decision.decision !== "rejected"
     ) {
       return yield* new RegistrationTransitionConflict({
         attemptedDecision: "rejected",

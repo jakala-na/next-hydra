@@ -1,13 +1,15 @@
 import type { CompanyPurchasingPolicyKey } from "@repo/commerce-core/domain/company-purchasing-policy";
 import type { CommerceAccountUnavailable } from "@repo/commerce-core/services/commerce-accounts";
 import type { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
-import { Effect, Redacted } from "effect";
+import { DateTime, Effect, Redacted } from "effect";
 
 import { RegistrationReviewerActor } from "../domain/actors";
+import { ApprovedDecision, RejectedDecision } from "../domain/approval";
 import type { RegistrationId } from "../domain/identity";
 import type { Registration } from "../domain/registration";
 import { RegistrationWorkflow } from "../services/registration-workflow";
 import type {
+  RegistrationReviewWorkflowDecision,
   RegistrationReviewWorkflowReviewer,
   RegistrationWorkflowResumeOutcomeUnknown,
 } from "../services/registration-workflow";
@@ -26,7 +28,10 @@ export const registrationReviewerActorFromWorkflow = (
   new RegistrationReviewerActor({
     actorType: "registration_reviewer",
     authUserId: reviewer.authUserId,
-    email: Redacted.make(reviewer.email, { label: "email" }),
+    email:
+      reviewer.email === undefined
+        ? undefined
+        : Redacted.make(reviewer.email, { label: "email" }),
     name: reviewer.name,
   });
 
@@ -42,7 +47,8 @@ const toWorkflowReviewer = (
   reviewer: RegistrationReviewerActor
 ): RegistrationReviewWorkflowReviewer => ({
   authUserId: reviewer.authUserId,
-  email: Redacted.value(reviewer.email),
+  email:
+    reviewer.email === undefined ? undefined : Redacted.value(reviewer.email),
   name: reviewer.name,
 });
 
@@ -65,25 +71,44 @@ export const acceptRegistrationReviewDecision = Effect.fn(
     input.decision,
     input.purchasingPolicyKey
   );
-  const { registration, transitioned } =
-    yield* registrations.markApprovalProcessing({
-      decision: input.decision,
-      purchasingPolicy,
-      registrationId: input.registrationId,
-    });
-
-  if (!transitioned) {
+  const evidence = {
+    actor: input.reviewer,
+    decidedAt: yield* DateTime.nowAsDate,
+    reason: input.reason,
+  };
+  const registration = yield* registrations.markApprovalProcessing({
+    decision:
+      input.decision === "approved"
+        ? new ApprovedDecision({
+            ...evidence,
+            decision: "approved",
+            purchasingPolicy,
+          })
+        : new RejectedDecision({ ...evidence, decision: "rejected" }),
+    registrationId: input.registrationId,
+  });
+  if (registration._tag !== "ApprovalProcessingRegistration") {
     return registration;
   }
 
-  yield* workflow.resumeReview(input.registrationId, {
-    decision: input.decision,
-    ...(input.purchasingPolicyKey === undefined
-      ? {}
-      : { purchasingPolicyKey: input.purchasingPolicyKey }),
-    reviewer: toWorkflowReviewer(input.reviewer),
-    ...(input.reason === undefined ? {} : { reason: input.reason }),
-  });
+  // Retries deliver the decision that won the write, including its reviewer.
+  const { decision } = registration;
+  const payload: RegistrationReviewWorkflowDecision = {
+    decision: decision.decision,
+    reviewer: toWorkflowReviewer(decision.actor),
+  };
+  if (
+    decision.decision === "approved" &&
+    decision.purchasingPolicyKey !== undefined
+  ) {
+    Object.assign(payload, {
+      purchasingPolicyKey: decision.purchasingPolicyKey,
+    });
+  }
+  if (decision.reason !== undefined) {
+    Object.assign(payload, { reason: decision.reason });
+  }
+  yield* workflow.resumeReview(input.registrationId, payload);
 
   return registration;
 });

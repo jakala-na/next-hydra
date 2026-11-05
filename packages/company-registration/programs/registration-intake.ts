@@ -20,7 +20,10 @@ import { IdentityUsers } from "../services/identity-users";
 import { RegistrationMarketPolicy } from "../services/registration-market-policy";
 import type { RegistrationQueryFailure } from "../services/registration-queries";
 import type { RegistrationWorkflowStartUnavailable } from "../services/registration-workflow";
-import { RegistrationWorkflow } from "../services/registration-workflow";
+import {
+  RegistrationWorkflow,
+  RegistrationWorkflowStartOutcomeUnknown,
+} from "../services/registration-workflow";
 import type { RegistrationCreateError } from "../services/registrations";
 import { Registrations } from "../services/registrations";
 import { VatValidator } from "../services/vat-validator";
@@ -179,6 +182,7 @@ export const submitRegistrationForReview = Effect.fn(
   | RegistrationEligibilityProviderError
   | RegistrationIntakeValidationError
   | RegistrationCreateError
+  | RegistrationWorkflowStartOutcomeUnknown
   | RegistrationWorkflowStartUnavailable,
   | CompanyRegistrationEligibility
   | IdentityUsers
@@ -207,9 +211,20 @@ export const submitRegistrationForReview = Effect.fn(
   );
 
   return yield* workflow.start(registration.id).pipe(
-    Effect.as(registration),
-    Effect.onError(() =>
-      registrations.discardAwaitingApproval(registration.id).pipe(Effect.orDie)
-    )
+    Effect.catchTag("RegistrationWorkflowStartUnavailable", (failure) =>
+      registrations.discardAwaitingApproval(registration.id).pipe(
+        Effect.mapError(
+          (cause) =>
+            new RegistrationWorkflowStartOutcomeUnknown({
+              cause,
+              message:
+                "Registration could not be discarded after workflow start failed",
+              registrationId: registration.id,
+            })
+        ),
+        Effect.andThen(Effect.fail(failure))
+      )
+    ),
+    Effect.as(registration)
   );
 });

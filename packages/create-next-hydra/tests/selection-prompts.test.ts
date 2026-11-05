@@ -175,19 +175,23 @@ describe("Effect recipe prompts", () => {
                   registryFile: "registry.json",
                 })
             );
+            const recipes: Record<string, string[]> = {
+              "commerce.purchasing": [purchasing],
+              "commerce.checkout": [
+                commerce === "commercetools" && purchasing === "b2b"
+                  ? "custom"
+                  : "hosted",
+              ],
+            };
+            if (purchasing === "b2b") {
+              recipes["administration.host"] = ["admin"];
+            }
             yield* promptRecipes(
               catalog,
               {
                 addOns: [],
                 providers: { auth: "clerk", cms: "contentstack", commerce },
-                recipes: {
-                  "commerce.purchasing": [purchasing],
-                  "commerce.checkout": [
-                    commerce === "commercetools" && purchasing === "b2b"
-                      ? "custom"
-                      : "hosted",
-                  ],
-                },
+                recipes,
               },
               true
             );

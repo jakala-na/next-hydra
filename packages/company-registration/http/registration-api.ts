@@ -54,6 +54,7 @@ import {
   RegistrationDecisionAlreadyProcessing,
   RegistrationDecisionAlreadyProcessingFailure,
   RegistrationDecisionOutcomeUnknown,
+  RegistrationSubmissionOutcomeUnknown,
   RegistrationTransitionConflictFailure,
   PublicInvitationConflict,
   PublicInvitationConflictFailure,
@@ -181,8 +182,6 @@ export type RegistrationDecisionResponse =
 export class RegistrationDetailResponse extends Schema.Class<RegistrationDetailResponse>(
   "RegistrationDetailResponse"
 )({
-  purchasingPolicyKey: Schema.optional(CompanyPurchasingPolicyKey),
-  purchasingPolicies: Schema.optional(Schema.Array(CompanyPurchasingPolicy)),
   actorEmail: Schema.optional(Schema.String),
   actorName: Schema.optional(Schema.String),
   address: Schema.Struct({
@@ -202,6 +201,9 @@ export class RegistrationDetailResponse extends Schema.Class<RegistrationDetailR
   createdAt: Schema.String,
   email: Schema.String,
   invitationId: Schema.optional(InvitationId),
+  pendingDecision: Schema.optional(Schema.Literals(["approved", "rejected"])),
+  purchasingPolicies: Schema.optional(Schema.Array(CompanyPurchasingPolicy)),
+  purchasingPolicyKey: Schema.optional(CompanyPurchasingPolicyKey),
   registrationId: RegistrationId,
   rejectedAt: Schema.optional(Schema.String),
   status: RegistrationStatus,
@@ -270,6 +272,7 @@ export class RegistrationDecisionAccessMiddleware extends HttpApiMiddleware.Serv
 const RegistrationCreateErrors = [
   RegistrationApiError,
   RegistrationApiValidationError,
+  RegistrationSubmissionOutcomeUnknown,
 ] as const;
 
 const RegistrationReadErrors = [
@@ -427,7 +430,7 @@ export const toCompanyRegistrationDetails = (
   });
 
 const reviewerEmail = (actor: RegistrationReviewerActor) =>
-  String(Redacted.value(actor.email));
+  actor.email === undefined ? undefined : String(Redacted.value(actor.email));
 
 const decisionFields = (
   registration: Extract<Registration, { status: "approved" | "rejected" }>
@@ -451,12 +454,14 @@ const decisionFields = (
 };
 
 export const toRegistrationDetailResponse = (
-  registration: Registration
+  registration: Registration,
+  purchasingPolicies?: RegistrationDetailResponse["purchasingPolicies"]
 ): RegistrationDetailResponse => {
   const { details } = registration;
 
   return new RegistrationDetailResponse({
     registrationId: registration.id,
+    purchasingPolicies,
     status: registration.status,
     storeKey: registration.storeKey,
     companyName: String(details.companyName),
@@ -488,6 +493,10 @@ export const toRegistrationDetailResponse = (
     ...(registration._tag === "RejectedRegistration"
       ? decisionFields(registration)
       : {}),
+    pendingDecision:
+      registration._tag === "ApprovalProcessingRegistration"
+        ? registration.decision.decision
+        : undefined,
     createdAt: registration.createdAt.toISOString(),
     updatedAt: registration.updatedAt.toISOString(),
   });

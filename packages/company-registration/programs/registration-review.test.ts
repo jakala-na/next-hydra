@@ -22,7 +22,10 @@ import {
   CompanyAddress,
   CompanyRegistrationDetails,
 } from "../domain/registration";
-import { RegistrationWorkflow } from "../services/registration-workflow";
+import {
+  RegistrationWorkflow,
+  RegistrationWorkflowResumeOutcomeUnknown,
+} from "../services/registration-workflow";
 import {
   Registrations,
   RegistrationTransitionConflict,
@@ -36,6 +39,12 @@ const reviewer = new RegistrationReviewerActor({
     label: "email",
   }),
   name: "Registration Reviewer",
+});
+
+const approval = new ApprovedDecision({
+  actor: reviewer,
+  decidedAt: new Date("2026-03-22T00:00:00.000Z"),
+  decision: "approved",
 });
 
 const details = new CompanyRegistrationDetails({
@@ -111,7 +120,8 @@ describe(acceptRegistrationReviewDecision, () => {
           });
           expect(
             accepted._tag === "ApprovalProcessingRegistration" &&
-              accepted.requestedPurchasingPolicy
+              accepted.decision.decision === "approved" &&
+              accepted.decision.purchasingPolicy
           ).toEqual(policy);
           expect(resumed).toMatchObject([{ purchasingPolicyKey: policy.key }]);
           policy = { ...policy, pricingGroupKey: "another-group" };
@@ -119,7 +129,8 @@ describe(acceptRegistrationReviewDecision, () => {
             decision: "approved",
             registrationId: registration.id,
             reviewer,
-            purchasingPolicyKey: policy.key,
+            purchasingPolicyKey:
+              CompanyPurchasingPolicyKey.make("different-policy"),
           }).pipe(Effect.flip);
           expect(changed._tag).toBe("RegistrationTransitionConflict");
           expect(resumed).toHaveLength(1);
@@ -188,7 +199,7 @@ describe(acceptRegistrationReviewDecision, () => {
       const registrations = yield* Registrations;
       const registration = yield* createRegistration;
       yield* registrations.markApprovalProcessing({
-        decision: "approved",
+        decision: approval,
         registrationId: registration.id,
       });
       const exit = yield* acceptRegistrationReviewDecision({
@@ -223,43 +234,65 @@ describe(acceptRegistrationReviewDecision, () => {
     );
   });
 
-  it.effect("acknowledges an approval that is already processing", () => {
-    const resumed: unknown[] = [];
+  it.effect(
+    "redelivers the original decision when the first wake fails",
+    () => {
+      const resumed: unknown[] = [];
 
-    return Effect.gen(function* () {
-      const registrations = yield* Registrations;
-      const registration = yield* createRegistration;
-      yield* registrations.markApprovalProcessing({
-        decision: "approved",
-        registrationId: registration.id,
-      });
+      return Effect.gen(function* () {
+        const registration = yield* createRegistration;
+        const first = yield* acceptRegistrationReviewDecision({
+          decision: "approved",
+          reason: "Original decision",
+          registrationId: registration.id,
+          reviewer,
+        }).pipe(Effect.flip);
+        expect(first).toBeInstanceOf(RegistrationWorkflowResumeOutcomeUnknown);
 
-      const repeated = yield* acceptRegistrationReviewDecision({
-        decision: "approved",
-        registrationId: registration.id,
-        reviewer,
-      });
+        const repeated = yield* acceptRegistrationReviewDecision({
+          decision: "approved",
+          reason: "Changed reason",
+          registrationId: registration.id,
+          reviewer: new RegistrationReviewerActor({
+            actorType: "registration_reviewer",
+            authUserId: AuthUserId.make("another-reviewer"),
+            name: "Another Reviewer",
+          }),
+        });
 
-      expect(repeated._tag).toBe("ApprovalProcessingRegistration");
-      expect(resumed).toStrictEqual([]);
-    }).pipe(
-      Effect.provide(
-        Layer.mergeAll(
-          CompanyPurchasingPolicies.layerManual,
-          Registrations.layerMemory,
-          Layer.succeed(
-            RegistrationWorkflow,
-            RegistrationWorkflow.of({
-              resumeInvitation: () => Effect.die("not used"),
-              resumeReview: (registrationId, decision) =>
-                Effect.sync(() => resumed.push({ decision, registrationId })),
-              start: () => Effect.die("not used"),
-            })
+        expect(repeated._tag).toBe("ApprovalProcessingRegistration");
+        expect(resumed).toHaveLength(2);
+        expect(resumed[1]).toStrictEqual(resumed[0]);
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            CompanyPurchasingPolicies.layerManual,
+            Registrations.layerMemory,
+            Layer.succeed(
+              RegistrationWorkflow,
+              RegistrationWorkflow.of({
+                resumeInvitation: () => Effect.die("not used"),
+                resumeReview: (registrationId, decision) =>
+                  Effect.gen(function* () {
+                    resumed.push({ decision, registrationId });
+                    if (resumed.length === 1) {
+                      return yield* new RegistrationWorkflowResumeOutcomeUnknown(
+                        {
+                          cause: new Error("Could not wake workflow"),
+                          message: "Workflow wake is unconfirmed",
+                          registrationId,
+                        }
+                      );
+                    }
+                  }),
+                start: () => Effect.die("not used"),
+              })
+            )
           )
         )
-      )
-    );
-  });
+      );
+    }
+  );
 
   it.effect(
     "does not resume a consumed hook for a completed approval retry",
@@ -270,15 +303,11 @@ describe(acceptRegistrationReviewDecision, () => {
         const registrations = yield* Registrations;
         const registration = yield* createRegistration;
         yield* registrations.markApprovalProcessing({
-          decision: "approved",
+          decision: approval,
           registrationId: registration.id,
         });
         yield* registrations.markApproved({
-          decision: new ApprovedDecision({
-            actor: reviewer,
-            decidedAt: new Date("2026-03-22T00:00:00.000Z"),
-            decision: "approved",
-          }),
+          decision: approval,
           invitationId: InvitationId.make("invitation-completed"),
           registrationId: registration.id,
         });

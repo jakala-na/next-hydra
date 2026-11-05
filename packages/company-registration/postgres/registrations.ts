@@ -1,4 +1,3 @@
-import { CompanyPurchasingPolicy } from "@repo/commerce-core/domain/company-purchasing-policy";
 import { Database } from "@repo/db";
 import {
   and,
@@ -95,17 +94,6 @@ const encode = (registration: Registration) => {
       details.address.region === undefined
         ? null
         : Redacted.value(details.address.region),
-    requestedDecision:
-      registration._tag === "ApprovalProcessingRegistration"
-        ? registration.requestedDecision
-        : null,
-    requestedPurchasingPolicy:
-      registration._tag === "ApprovalProcessingRegistration" &&
-      registration.requestedPurchasingPolicy !== undefined
-        ? Schema.encodeSync(Schema.toCodecJson(CompanyPurchasingPolicy))(
-            registration.requestedPurchasingPolicy
-          )
-        : null,
     revision: crypto.randomUUID(),
     status: registration.status,
     storeKey: registration.storeKey,
@@ -139,8 +127,6 @@ const decode = (row: Row) =>
     id: row.id,
     invitationId: row.invitationId ?? null,
     onboarding: row.onboarding ?? null,
-    requestedDecision: row.requestedDecision ?? null,
-    requestedPurchasingPolicy: row.requestedPurchasingPolicy ?? null,
     status: row.status,
     storeKey: row.storeKey,
     submittedByAuthUserId: row.submittedByAuthUserId ?? null,

@@ -129,4 +129,43 @@ describe("Impersonation merchant HTTP contract", () => {
     expect(reply.status).toBe(400);
     expect(f.launches).toHaveLength(0);
   });
+
+  it("returns a private unavailable response when a runtime service cannot initialize", async () => {
+    const api = makeImpersonationHttpHandler({
+      authentication: Layer.effect(
+        ImpersonationAuthentication,
+        Effect.fail(new Error("Private provider initialization detail"))
+      ),
+      services: Layer.mergeAll(
+        Layer.effect(
+          AuthUsers,
+          Effect.fail(new Error("Private provider detail"))
+        ),
+        Layer.effect(
+          AuthImpersonation,
+          Effect.fail(new Error("Private provider detail"))
+        ),
+        Layer.effect(
+          ImpersonationAudit,
+          Effect.fail(new Error("Private provider detail"))
+        ),
+        Layer.effect(
+          ImpersonationDirectory,
+          Effect.fail(new Error("Private provider detail"))
+        )
+      ),
+    });
+    try {
+      const response = await api.handler(
+        new Request(`${url}/users?query=customer-1`, {
+          headers: { authorization: "Bearer merchant-token" },
+        })
+      );
+      expect(response.status).toBe(503);
+      await expect(response.json()).resolves.toEqual({ reason: "unavailable" });
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    } finally {
+      await api.dispose();
+    }
+  });
 });

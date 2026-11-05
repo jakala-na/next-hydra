@@ -1,15 +1,12 @@
 import { defineAuthorization } from "@repo/auth-contract/permissions";
 
-export const REGISTRATION_READ_PERMISSION = "registration.read";
-export const REGISTRATION_DECIDE_PERMISSION = "registration.decide";
-
-/** Merchant review permissions belong to Admin, not the applicant's storefront. */
-export const registrationPermissions = [
+import { registrationPermissions } from "./permission-definitions";
+export {
   REGISTRATION_READ_PERMISSION,
   REGISTRATION_DECIDE_PERMISSION,
-] as const;
-
-export type RegistrationPermission = (typeof registrationPermissions)[number];
+  registrationPermissions,
+} from "./permission-definitions";
+export type { RegistrationPermission } from "./permission-definitions";
 export const registrationAuthorization = defineAuthorization(
   registrationPermissions
 );

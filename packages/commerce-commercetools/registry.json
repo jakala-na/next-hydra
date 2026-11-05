@@ -44,12 +44,10 @@
               "providers": ["commerce", "auth"],
               "recipeIds": [
                 "next-hydra/commerce/commercetools/purchasing/b2b",
-                "next-hydra/commerce/commercetools/custom-checkout"
+                "next-hydra/commerce/commercetools/custom-checkout",
+                "next-hydra/commerce/admin"
               ],
-              "addOnIds": [
-                "next-hydra/add-on/commercetools-checkout-api",
-                "next-hydra/add-on/admin-app"
-              ],
+              "addOnIds": ["next-hydra/add-on/commercetools-checkout-api"],
               "items": ["commerce-commercetools-company-checkout-e2e"]
             }
           ],
@@ -1252,11 +1250,6 @@
               "recipeIds": ["next-hydra/commerce/commercetools/purchasing/b2b"],
               "items": ["commerce-b2b-http-role-authorization"],
               "providers": ["commerce"]
-            },
-            {
-              "recipeIds": ["next-hydra/commerce/commercetools/complete"],
-              "items": ["commerce-b2b-http-role-authorization"],
-              "providers": ["commerce"]
             }
           ]
         },
@@ -1418,7 +1411,8 @@
               "as": "payments",
               "order": 30
             }
-          ]
+          ],
+          "templates": []
         }
       },
       "files": []
@@ -1460,7 +1454,8 @@
               "export": "b2bProvisioningProfileLayer",
               "order": 30
             }
-          ]
+          ],
+          "templates": []
         }
       },
       "files": [
@@ -1493,7 +1488,7 @@
       "registryDependencies": [
         "commerce-registration-company-web",
         "commerce-registration-api",
-        "commerce-registration-admin",
+        "administration",
         "commerce-commercetools-company-identities"
       ],
       "meta": {
@@ -1512,6 +1507,23 @@
               "name": "@repo/company-registration",
               "specifier": "workspace:*",
               "section": "dependencies"
+            }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "recipeIds": ["next-hydra/commerce/admin"],
+              "items": ["commerce-registration-admin"]
+            },
+            {
+              "providers": ["commerce"],
+              "recipeIds": ["next-hydra/recipe/commercetools-admin"],
+              "items": ["commerce-commercetools-admin-registrations"]
+            },
+            {
+              "providers": ["auth"],
+              "legacy": true,
+              "items": ["commerce-registration-admin"]
             }
           ]
         },
@@ -1560,7 +1572,7 @@
               "id": "commercetools.registration",
               "title": "Configure company registration and approval",
               "order": 50,
-              "detail": "Configure the installed API/Admin origins, reviewer identities, email delivery and the customer webhook. Keep Admin and storefront credentials separate. B2B purchasing includes this workflow and requires NEXT_PUBLIC_API_URL."
+              "detail": "Configure the installed API and selected administration host, reviewer permissions, email delivery and the customer webhook. Standalone Admin uses isolated staff identity credentials; Merchant Center uses verified merchant sessions. B2B purchasing includes this workflow and requires NEXT_PUBLIC_API_URL."
             }
           ]
         }
@@ -1599,7 +1611,7 @@
         "commerce-checkout-api",
         "commerce-b2c",
         "commerce-registration-blended-web",
-        "commerce-api",
+        "commerce-commercetools-api",
         "commerce-commercetools-company-checkout-e2e",
         "commerce-commercetools-api-backend",
         "commerce-commercetools-complete-web",
@@ -1734,7 +1746,8 @@
               "module": "@repo/commerce-provider/http/api",
               "export": "CommercetoolsCommerceHttpApi"
             }
-          ]
+          ],
+          "templates": []
         }
       },
       "files": []
@@ -2658,7 +2671,8 @@
               "target": "apps/web/app/api/commerce/fulfillment/[[...rest]]/route.ts",
               "slots": {}
             }
-          ]
+          ],
+          "slotBindings": []
         },
         "setup": {
           "group": "commerce",
@@ -2732,7 +2746,8 @@
               "module": "@repo/commerce-commercetools/shopping-lists",
               "export": "shoppingListsLayer"
             }
-          ]
+          ],
+          "templates": []
         },
         "setup": {
           "group": "commerce",
@@ -2782,7 +2797,8 @@
               "target": "apps/api/app/api/commerce/order-events/route.ts",
               "slots": {}
             }
-          ]
+          ],
+          "slotBindings": []
         }
       },
       "files": [
@@ -2797,6 +2813,30 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "commerce-commercetools-merchant-center",
+      "type": "registry:item",
+      "title": "Merchant Center host primitives",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commercetools-merchant-center",
+          "kind": "recipe"
+        }
+      },
+      "files": [
+        {
+          "path": "merchant-center/clouds.ts",
+          "target": "~/packages/commerce-commercetools/merchant-center/clouds.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "merchant-center/permissions.ts",
+          "target": "~/packages/commerce-commercetools/merchant-center/permissions.ts",
+          "type": "registry:file"
+        }
+      ],
+      "registryDependencies": []
     },
     {
       "name": "commerce-commercetools-webhooks",
@@ -2909,7 +2949,8 @@
               "module": "../product/subscription",
               "export": "catalogSubscription"
             }
-          ]
+          ],
+          "templates": []
         },
         "setup": {
           "group": "commerce",
@@ -2949,100 +2990,138 @@
       ]
     },
     {
-      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
-      "name": "commerce-commercetools-company-checkout-e2e",
+      "name": "commerce-commercetools-merchant-center-api",
       "type": "registry:item",
-      "title": "Commercetools company checkout browser test setup",
+      "title": "Merchant Center API authentication",
       "registryDependencies": [
-        "workspace-e2e",
-        "auth-e2e",
-        "commerce-checkout-e2e",
-        "commerce-checkout-company-e2e",
-        "company-registration-e2e",
-        "commerce-b2b-e2e"
+        "commerce-commercetools-merchant-center",
+        "commerce-api-base"
       ],
-      "files": [],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/recipe/commercetools-company-checkout-e2e",
+          "id": "next-hydra/recipe/commerce-commercetools-merchant-center-api",
           "kind": "recipe",
-          "providerDependencies": [
-            {
-              "cwd": "tests/e2e",
-              "section": "devDependencies",
-              "slot": "commerce"
-            }
-          ],
           "packages": [
             {
-              "cwd": "tests/e2e",
-              "name": "@repo/auth-contract",
-              "specifier": "workspace:*",
-              "section": "devDependencies"
-            },
-            {
-              "cwd": "tests/e2e",
-              "name": "@repo/commerce-core",
-              "specifier": "workspace:*",
-              "section": "devDependencies"
-            },
-            {
-              "cwd": "tests/e2e",
-              "name": "@repo/payments-stripe",
-              "specifier": "workspace:*",
-              "section": "devDependencies"
-            },
-            {
-              "cwd": "tests/e2e",
-              "name": "@repo/company-registration",
-              "specifier": "workspace:*",
-              "section": "devDependencies"
-            },
-            {
-              "cwd": "tests/e2e",
-              "name": "admin",
-              "specifier": "workspace:*",
-              "section": "devDependencies"
-            },
-            {
-              "cwd": "tests/e2e",
-              "name": "api",
-              "specifier": "workspace:*",
-              "section": "devDependencies"
-            },
-            {
-              "cwd": "tests/e2e",
-              "name": "@repo/commerce-b2b",
-              "specifier": "workspace:*",
-              "section": "devDependencies"
-            },
-            {
-              "cwd": "tests/e2e",
-              "name": "@repo/commerce-checkout",
-              "specifier": "workspace:*",
-              "section": "devDependencies"
+              "cwd": "packages/commerce-commercetools",
+              "name": "jose",
+              "specifier": "^6.1.3",
+              "section": "dependencies"
             }
+          ],
+          "providerDependencies": [
+            { "cwd": "apps/api", "slot": "commerce", "section": "dependencies" }
           ]
         },
         "composition": {
           "slotBindings": [
             {
-              "target": "tests/e2e/composition.ts",
-              "slot": "fixtures",
-              "module": "./commercetools-company-checkout",
-              "export": "test",
-              "as": "commerceTest"
+              "target": "apps/api/env.ts",
+              "slot": "environments",
+              "module": "@repo/commerce-provider/merchant-center/environment",
+              "export": "merchantCenterApiKeys",
+              "as": "merchantCenter"
             }
           ],
+          "templates": []
+        }
+      },
+      "files": [
+        {
+          "path": "merchant-center/environment.ts",
+          "target": "~/packages/commerce-commercetools/merchant-center/environment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "merchant-center/exchange.ts",
+          "target": "~/packages/commerce-commercetools/merchant-center/exchange.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-commercetools-merchant-center-registrations",
+      "type": "registry:item",
+      "title": "Merchant Center registration API adapter",
+      "registryDependencies": [
+        "commerce-commercetools-merchant-center-api",
+        "commerce-registration-api"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-commercetools-merchant-center-registrations",
+          "kind": "recipe"
+        },
+        "composition": {
           "templates": [
             {
-              "source": "packages/commerce-commercetools/registry/templates/e2e/company-checkout.template.ts",
-              "target": "tests/e2e/commercetools-company-checkout.ts",
+              "source": "packages/commerce-commercetools/merchant-center/registry/templates/http-runtime.template.ts",
+              "target": "apps/api/lib/registration/http-runtime.ts",
               "slots": {}
             }
-          ]
+          ],
+          "slotBindings": []
         }
-      }
+      },
+      "files": [
+        {
+          "path": "merchant-center/review-access.test.ts",
+          "target": "~/packages/commerce-commercetools/merchant-center/review-access.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "merchant-center/registration-permissions.ts",
+          "target": "~/packages/commerce-commercetools/merchant-center/registration-permissions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "merchant-center/review-access.ts",
+          "target": "~/packages/commerce-commercetools/merchant-center/review-access.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-commercetools-merchant-center-impersonation",
+      "type": "registry:item",
+      "title": "Merchant Center impersonation API adapter",
+      "registryDependencies": [
+        "commerce-commercetools-merchant-center-api",
+        "commerce-impersonation-api"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-commercetools-merchant-center-impersonation",
+          "kind": "recipe"
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/merchant-center/registry/templates/impersonation-runtime.template.ts",
+              "target": "apps/api/lib/impersonation/http-runtime.ts",
+              "slots": {}
+            }
+          ],
+          "slotBindings": []
+        }
+      },
+      "files": [
+        {
+          "path": "merchant-center/impersonation.ts",
+          "target": "~/packages/commerce-commercetools/merchant-center/impersonation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "merchant-center/impersonation-permissions.ts",
+          "target": "~/packages/commerce-commercetools/merchant-center/impersonation-permissions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "merchant-center/impersonation.test.ts",
+          "target": "~/packages/commerce-commercetools/merchant-center/impersonation.test.ts",
+          "type": "registry:file"
+        }
+      ]
     },
     {
       "name": "commerce-commercetools-company-identities",
@@ -3186,6 +3265,102 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "commerce-commercetools-company-checkout-e2e",
+      "type": "registry:item",
+      "title": "Commercetools company checkout browser test setup",
+      "registryDependencies": [
+        "workspace-e2e",
+        "auth-e2e",
+        "commerce-checkout-e2e",
+        "commerce-checkout-company-e2e",
+        "company-registration-e2e",
+        "commerce-b2b-e2e"
+      ],
+      "files": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commercetools-company-checkout-e2e",
+          "kind": "recipe",
+          "providerDependencies": [
+            {
+              "cwd": "tests/e2e",
+              "section": "devDependencies",
+              "slot": "commerce"
+            }
+          ],
+          "packages": [
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/auth-contract",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/commerce-core",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/payments-stripe",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "admin",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "api",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/commerce-checkout",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "tests/e2e/composition.ts",
+              "slot": "fixtures",
+              "module": "./commercetools-company-checkout",
+              "export": "test",
+              "as": "commerceTest"
+            }
+          ],
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/e2e/company-checkout.template.ts",
+              "target": "tests/e2e/commercetools-company-checkout.ts",
+              "slots": {}
+            }
+          ]
+        }
+      }
     }
   ]
 }

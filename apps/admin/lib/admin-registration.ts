@@ -117,6 +117,9 @@ const toRegistrationDetailView = (
     vatId: registration.vatId,
   };
 
+  if (registration.pendingDecision !== undefined) {
+    Object.assign(detail, { pendingDecision: registration.pendingDecision });
+  }
   if (registration.invitationId !== undefined) {
     Object.assign(detail, {
       invitationId: String(registration.invitationId),

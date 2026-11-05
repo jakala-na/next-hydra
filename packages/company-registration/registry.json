@@ -33,6 +33,11 @@
           "type": "registry:file"
         },
         {
+          "path": "admin/review-access.ts",
+          "target": "~/packages/company-registration/admin/review-access.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "admin/screens.ts",
           "target": "~/packages/company-registration/admin/screens.ts",
           "type": "registry:file"
@@ -198,8 +203,23 @@
           "type": "registry:file"
         },
         {
+          "path": "http/browser-client.ts",
+          "target": "~/packages/company-registration/http/browser-client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/client.ts",
+          "target": "~/packages/company-registration/http/client.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "http/company-member-invitations.ts",
           "target": "~/packages/company-registration/http/company-member-invitations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/handler.ts",
+          "target": "~/packages/company-registration/http/handler.ts",
           "type": "registry:file"
         },
         {
@@ -210,6 +230,11 @@
         {
           "path": "http/registration-api.ts",
           "target": "~/packages/company-registration/http/registration-api.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/response-error.ts",
+          "target": "~/packages/company-registration/http/response-error.ts",
           "type": "registry:file"
         },
         {
@@ -225,6 +250,11 @@
         {
           "path": "member-invitation-runtime.ts",
           "target": "~/packages/company-registration/member-invitation-runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "permission-definitions.ts",
+          "target": "~/packages/company-registration/permission-definitions.ts",
           "type": "registry:file"
         },
         {
@@ -410,6 +440,11 @@
         {
           "path": "services/registration-queries.ts",
           "target": "~/packages/company-registration/services/registration-queries.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/registration-review-access.ts",
+          "target": "~/packages/company-registration/services/registration-review-access.ts",
           "type": "registry:file"
         },
         {

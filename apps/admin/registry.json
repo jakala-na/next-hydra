@@ -201,7 +201,11 @@
       "name": "commerce-registration-admin",
       "type": "registry:item",
       "title": "Company registration administration",
-      "registryDependencies": ["commerce-admin", "company-registration"],
+      "registryDependencies": [
+        "commerce-admin",
+        "company-registration",
+        "commerce-registration-admin-api"
+      ],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/recipe/commerce-registration-admin",
@@ -220,7 +224,7 @@
             {
               "target": "packages/auth-contract/permissions/admin.ts",
               "slot": "permissions",
-              "module": "packages/company-registration/permissions.ts",
+              "module": "packages/company-registration/permission-definitions.ts",
               "export": "registrationPermissions"
             },
             {
@@ -304,6 +308,41 @@
         "nextHydra": { "id": "next-hydra/add-on/admin-app", "kind": "add-on" }
       },
       "registryDependencies": ["commerce-admin"],
+      "files": []
+    },
+    {
+      "name": "administration",
+      "type": "registry:item",
+      "title": "Administration host",
+      "registryDependencies": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/administration",
+          "kind": "recipe",
+          "recipeGroups": [
+            {
+              "id": "administration.host",
+              "title": "Where will staff administer this application?",
+              "order": 30,
+              "min": 1,
+              "max": 1,
+              "choices": [
+                {
+                  "value": "admin",
+                  "title": "Standalone Admin app",
+                  "recipe": "commerce-admin"
+                },
+                {
+                  "value": "merchant-center",
+                  "title": "Merchant Center app",
+                  "description": "Requires commercetools.",
+                  "recipe": "commerce-commercetools-admin"
+                }
+              ]
+            }
+          ]
+        }
+      },
       "files": []
     }
   ]
