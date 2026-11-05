@@ -57,7 +57,14 @@ const addressBookEntryFields = {
   types: Schema.NonEmptyArray(AddressType).check(Schema.isUnique()),
 };
 
-const addressBookEntrySchema = Schema.Struct(addressBookEntryFields).check(
+const addressBookEntrySchema = Schema.Struct({
+  ...addressBookEntryFields,
+  // Saved provider records can be incomplete; write inputs still require a Country.
+  address: Schema.Struct({
+    ...Address.fields,
+    country: Schema.optional(Address.fields.country),
+  }),
+}).check(
   Schema.makeFilter<{
     readonly types: readonly AddressType[];
     readonly defaultShipping: boolean;
@@ -88,7 +95,18 @@ export class SaveAddressBookEntryInput extends Schema.Class<SaveAddressBookEntry
   "SaveAddressBookEntryInput"
 )(addressBookEntryFields) {}
 
-export const AddressBookOperation = Schema.Literals(["list", "get", "save"]);
+export type AddressBookChange =
+  | { readonly operation: "edit"; readonly address: Address }
+  | { readonly operation: "remove" | "setDefault" };
+
+export const AddressBookOperation = Schema.Literals([
+  "list",
+  "get",
+  "save",
+  "edit",
+  "remove",
+  "setDefault",
+]);
 export type AddressBookOperation = typeof AddressBookOperation.Type;
 
 export class AddressBookAccessDenied extends Schema.TaggedError<AddressBookAccessDenied>()(
@@ -127,12 +145,15 @@ export class AddressBookWriteOutcomeUnknown extends Schema.TaggedError<AddressBo
 ) {}
 
 const AddressBookMutationRejectedDefinition = definePublicError({
-  tag: "AddressBookMutationRejected",
-  code: "addressBook.rejected",
   category: "bad_input",
+  code: "addressBook.rejected",
+  fields: {
+    reason: Schema.optionalKey(Schema.Literal("defaultAddressRemoval")),
+    reference: AddressBookReference,
+  },
   recovery: "fix_input",
   status: 422,
-  fields: { reference: AddressBookReference },
+  tag: "AddressBookMutationRejected",
 });
 export const AddressBookMutationRejected =
   AddressBookMutationRejectedDefinition.schema;

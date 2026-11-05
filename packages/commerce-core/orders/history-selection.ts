@@ -1,20 +1,34 @@
 import { DateTime, Option, Schema } from "effect";
 
 import { ListOrdersInput } from "../domain/order-history";
+import { OrderId } from "../domain/order-identity";
 import type { CommerceLocale } from "../store";
 import { storeConfiguration } from "../store";
 
 export type OrderSearchParams = Readonly<
   Record<string, string | readonly string[] | undefined>
 >;
+export type OrderHistoryMode = "personal" | "company";
+export const orderHistoryStatuses = [
+  "unfulfilled",
+  "fulfilled",
+  "cancelled",
+] as const;
+
+/** Page params carry a URI component; providers receive the original opaque ID. */
+export const orderIdFromRoute = (value: string | undefined) =>
+  Option.getOrNull(
+    Schema.decodeUnknownOption(
+      Schema.StringFromUriComponent.pipe(Schema.decodeTo(OrderId))
+    )(value)
+  );
+
 const Search = Schema.Struct({
   after: Schema.optional(Schema.String),
-  cancellation: Schema.optional(Schema.String),
   from: Schema.optional(Schema.String),
-  fulfillment: Schema.optional(Schema.String),
   number: Schema.optional(Schema.String),
-  payment: Schema.optional(Schema.String),
   purchaseOrderNumber: Schema.optional(Schema.String),
+  status: Schema.optional(Schema.Literals(["", ...orderHistoryStatuses])),
   store: Schema.optional(Schema.String),
   to: Schema.optional(Schema.String),
 });
@@ -40,13 +54,19 @@ const calendarDate = (value: string) => {
 /** Browser dates include the last calendar day; domain bounds remain explicit UTC instants. */
 export const orderHistoryInput = (
   locale: CommerceLocale,
-  search: OrderSearchParams
+  search: OrderSearchParams,
+  mode: OrderHistoryMode
 ): Option.Option<ListOrdersInput> => {
-  const parsed = Schema.decodeUnknownOption(Search)(search);
+  const parsed = Schema.decodeUnknownOption(Search)(
+    mode === "company"
+      ? search
+      : { after: search.after, number: search.number, status: search.status }
+  );
   if (Option.isNone(parsed)) {
     return Option.none();
   }
   const raw = parsed.value;
+  const status = raw.status === "" ? undefined : raw.status;
   const store = raw.store?.trim();
   if (store && !storeConfiguration.some((item) => item.storeKey === store)) {
     return Option.none();
@@ -61,14 +81,14 @@ export const orderHistoryInput = (
   return Schema.decodeUnknownOption(ListOrdersInput)({
     after: searchValue(raw.after),
     filters: {
-      cancellation: searchValue(raw.cancellation),
+      cancellation:
+        status && (status === "cancelled" ? "cancelled" : "notCancelled"),
       createdBefore: end
         ? DateTime.formatIso(DateTime.add(end, { days: 1 }))
         : undefined,
       createdFrom: start ? DateTime.formatIso(start) : undefined,
-      fulfillment: searchValue(raw.fulfillment),
+      fulfillment: status === "cancelled" ? undefined : status,
       number: searchValue(raw.number),
-      payment: searchValue(raw.payment),
       purchaseOrderNumber: searchValue(raw.purchaseOrderNumber),
     },
     limit: 20,
@@ -108,14 +128,13 @@ export const orderHistorySearch = (
       ).slice(0, 10)
     );
   }
-  if (filters?.payment) {
-    query.set("payment", filters.payment);
-  }
-  if (filters?.fulfillment) {
-    query.set("fulfillment", filters.fulfillment);
-  }
-  if (filters?.cancellation) {
-    query.set("cancellation", filters.cancellation);
+  if (filters?.cancellation === "cancelled") {
+    query.set("status", "cancelled");
+  } else if (
+    filters?.fulfillment === "fulfilled" ||
+    filters?.fulfillment === "unfulfilled"
+  ) {
+    query.set("status", filters.fulfillment);
   }
   return query;
 };

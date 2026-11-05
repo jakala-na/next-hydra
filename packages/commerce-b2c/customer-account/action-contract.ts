@@ -1,6 +1,7 @@
 import { makeDisplayActionResultSchema } from "@repo/actions";
 import type {
   AddressBookAccessDenied,
+  AddressBookEntryNotFound,
   AddressBookProviderFailure,
   AddressBookWriteOutcomeUnknown,
 } from "@repo/commerce-core/domain/address-book";
@@ -97,6 +98,15 @@ const AddressOutcomeUnknown = definePublicError({
   tag: "AddressBookWriteOutcomeUnknown",
 });
 
+const AddressNotFound = definePublicError({
+  category: "not_found",
+  code: "customerAccount.address.notFound",
+  fields: { reference: AddressBookReference },
+  recovery: "refresh",
+  status: 404,
+  tag: "AddressBookEntryNotFound",
+});
+
 type CustomerAccountIdentityError =
   | typeof CustomerAccountUnauthenticatedFailure.schema.Type
   | typeof CustomerAccountEmailRequiredFailure.schema.Type;
@@ -107,6 +117,7 @@ export type CustomerAccountExpectedFailure =
   | CommerceAccountUnavailable
   | CommerceRequestContextNotFound
   | AddressBookAccessDenied
+  | AddressBookEntryNotFound
   | AddressBookProviderFailure
   | AddressBookWriteOutcomeUnknown
   | AddressBookMutationRejected;
@@ -119,6 +130,7 @@ export const CustomerAccountActionError = Schema.Union([
   AccountUnavailable.schema,
   ContextUnavailable.schema,
   AddressAccessDenied.schema,
+  AddressNotFound.schema,
   AddressUnavailable.schema,
   AddressOutcomeUnknown.schema,
 ]);
@@ -158,6 +170,12 @@ const toPublicError = (
         operation: error.operation,
       });
     }
+    case "AddressBookEntryNotFound": {
+      return AddressNotFound.make({
+        message: "This saved address is no longer available.",
+        reference: error.reference,
+      });
+    }
     case "AddressBookProviderFailure": {
       return AddressUnavailable.make({
         message: "The Address Book is temporarily unavailable.",
@@ -167,8 +185,7 @@ const toPublicError = (
     }
     case "AddressBookWriteOutcomeUnknown": {
       return AddressOutcomeUnknown.make({
-        message:
-          "Refresh the account before trying to save this address again.",
+        message: "Refresh the account to check whether this address changed.",
         reference: error.reference,
       });
     }
@@ -211,7 +228,12 @@ export const customerAccountFailureMessageKey = (
       return "addressOutcomeUnknown";
     }
     case "AddressBookMutationRejected": {
-      return "addressRejected";
+      return error.reason === "defaultAddressRemoval"
+        ? "defaultAddressRemoval"
+        : "addressRejected";
+    }
+    case "AddressBookEntryNotFound": {
+      return "addressNotFound";
     }
     case "CommerceRequestContextNotFound":
     case "AddressBookAccessDenied": {

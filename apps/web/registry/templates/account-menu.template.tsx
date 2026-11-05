@@ -2,8 +2,23 @@ import "server-only";
 import { getAuthRoutes, withAuth } from "@repo/auth/server";
 import type { AccountMenuUser } from "@repo/design-system/components/layout/account-menu";
 import { connection } from "next/server";
+import type { ComponentType } from "react";
 
 import { AccountMenuClient } from "./account-menu-client";
+/*{% echo imports %}*/
+
+type SignOutControlProps = {
+  readonly href: string;
+  readonly prepareSignOutAction?: () => Promise<void>;
+  readonly redirectUrl?: string;
+};
+
+const signOutOptions: Omit<SignOutControlProps, "href"> = {
+  /*{% echo slots.signOutOptions %}*/
+};
+const [SignOutControl]: readonly ComponentType<SignOutControlProps>[] = [
+  /*{% echo slots.signOutControl %}*/
+];
 
 const toAccountMenuUser = (
   user: Awaited<ReturnType<typeof withAuth>>["user"]
@@ -25,6 +40,11 @@ export async function AccountMenu() {
     <AccountMenuClient
       signInHref={routes.signInHref}
       signOutHref={routes.signOutHref}
+      signOutControl={
+        SignOutControl && session.user ? (
+          <SignOutControl href={routes.signOutHref} {...signOutOptions} />
+        ) : undefined
+      }
       user={toAccountMenuUser(session.user)}
     />
   );

@@ -28,11 +28,11 @@ const environment = {
 };
 const NativeAddress = Schema.Struct({
   id: Schema.String,
-  address1: Schema.String,
+  address1: Schema.NullOr(Schema.String),
   address2: Schema.NullOr(Schema.String),
-  city: Schema.String,
-  countryCode: Schema.String,
-  zip: Schema.String,
+  city: Schema.NullOr(Schema.String),
+  countryCode: Schema.NullOr(Schema.String),
+  zip: Schema.NullOr(Schema.String),
   zoneCode: Schema.NullOr(Schema.String),
   firstName: Schema.NullOr(Schema.String),
   lastName: Schema.NullOr(Schema.String),
@@ -61,6 +61,7 @@ const save = (
   options: {
     readonly defaultShipping?: boolean;
     readonly country?: CountryCode;
+    readonly region?: string;
   } = {}
 ) =>
   new SaveAddressBookEntryInput({
@@ -71,13 +72,19 @@ const save = (
       city: "New York",
       country: options.country ?? CountryCode.make("US"),
       postalCode: "10002",
-      region: "NY",
+      region: options.region ?? "NY",
     },
     types: ["shipping", "billing"],
     defaultShipping: options.defaultShipping ?? false,
     defaultBilling: false,
   });
-const fixture = (anonymous = false) => {
+const fixture = (
+  anonymous = false,
+  initialAddresses: readonly (typeof NativeAddress.Type)[] = [
+    nativeAddress(1),
+    nativeAddress(2),
+  ]
+) => {
   let customerId = String(principal.customerId);
   let firstName = "Original";
   let lastName = "Buyer";
@@ -87,7 +94,7 @@ const fixture = (anonymous = false) => {
     firstName,
     lastName,
   };
-  let addresses = [nativeAddress(1), nativeAddress(2)];
+  let addresses = [...initialAddresses];
   let defaultId = addresses[0]?.id;
   let lostWrite = false;
   let rejected = false;
@@ -331,6 +338,69 @@ describe("Shopify customer account management", () => {
       }).pipe(Effect.provide(f.layer));
     }
   );
+  it.effect(
+    "reads saved addresses with missing postal and street details",
+    () => {
+      const f = fixture(false, [
+        {
+          ...nativeAddress(1),
+          address1: null,
+          city: null,
+          zip: null,
+          countryCode: null,
+        },
+      ]);
+      return Effect.gen(function* () {
+        const entries = yield* AddressBook.list();
+        expect(entries).toHaveLength(1);
+        expect(entries[0]?.address).toMatchObject({
+          addressLine1: "",
+          city: "",
+          postalCode: "",
+        });
+        expect(entries[0]?.address.country).toBeUndefined();
+        expect(entries[0]?.defaultShipping).toBeTruthy();
+      }).pipe(Effect.provide(f.layer));
+    }
+  );
+
+  for (const [country, region, code] of [
+    ["US", "New York", "NY"],
+    ["CA", "Ontario", "ON"],
+    ["CA", "Québec", "QC"],
+  ] as const) {
+    it.effect(`sends the native region code for ${region}`, () => {
+      const f = fixture();
+      return Effect.gen(function* () {
+        yield* AddressBook.save(
+          save(undefined, { country: CountryCode.make(country), region })
+        );
+        expect(f.writes[0]?.variables.address).toMatchObject({
+          countryCode: country,
+          zoneCode: code,
+        });
+      }).pipe(Effect.provide(f.layer));
+    });
+  }
+
+  it.effect(
+    "creates the first saved address and returns its native default selection",
+    () => {
+      const f = fixture(false, []);
+      return Effect.gen(function* () {
+        expect(yield* AddressBook.list()).toEqual([]);
+        const created = yield* AddressBook.save(save());
+        expect(created.address.addressLine1).toBe("20 Oak Street");
+        expect(created).toMatchObject({
+          defaultBilling: true,
+          defaultShipping: true,
+        });
+        expect(yield* AddressBook.get(created.reference)).toEqual(created);
+        expect(f.writes).toHaveLength(1);
+      }).pipe(Effect.provide(f.layer));
+    }
+  );
+
   for (const failure of ["loseWrite", "loseFinalRead"] as const) {
     it.effect(
       `requires refresh after ${failure}, without repeating the native create`,
@@ -369,7 +439,7 @@ describe("Shopify customer account management", () => {
     }
   );
   it.effect(
-    "rejects another customer's reference and unsupported separate defaults before writing",
+    "rejects unowned references, unsupported defaults and countries before writing",
     () => {
       const f = fixture();
       return Effect.gen(function* () {
@@ -377,6 +447,15 @@ describe("Shopify customer account management", () => {
         expect(
           (yield* AddressBook.save(save(foreign)).pipe(Effect.flip))._tag
         ).toBe("AddressBookAccessDenied");
+        const [existingDefault] = yield* AddressBook.list();
+        if (!existingDefault) {
+          return yield* Effect.die("Fixture default address is missing");
+        }
+        expect(
+          (yield* AddressBook.save(save(existingDefault.reference)).pipe(
+            Effect.flip
+          ))._tag
+        ).toBe("AddressBookMutationRejected");
         expect(
           (yield* AddressBook.save(
             save(undefined, { defaultShipping: true })

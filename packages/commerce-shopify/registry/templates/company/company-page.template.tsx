@@ -1,4 +1,5 @@
 /*{% echo imports %}*/
+import { CompanyAccessSkeleton } from "@repo/commerce-b2b/customer-account/loading";
 import { CompanyPage } from "@repo/commerce-provider/company/company-page";
 import type { Locale } from "@repo/i18n/types";
 import { Suspense } from "react";
@@ -10,7 +11,7 @@ export default async function Page({
 }) {
   const { locale } = await params;
   return (
-    <Suspense fallback={<p>Loading company access…</p>}>
+    <Suspense fallback={<CompanyAccessSkeleton />}>
       <CompanyPage
         locale={locale}
         {...{

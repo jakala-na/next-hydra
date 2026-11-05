@@ -27,6 +27,7 @@ import { customerAccountKeys } from "./keys";
 import {
   clearShopifyCookies,
   isSameOriginLogout,
+  logoutRequestOrigin,
   LOGOUT_COMPLETION_PATH,
   LOGOUT_CONTINUATION_PATH,
 } from "./logout";
@@ -420,14 +421,14 @@ export class ShopifyCustomerAccounts extends Context.Service<
                 origin
               );
               if (url.pathname === "/account/logout") {
-                if (!isSameOriginLogout(request, origin)) {
+                if (!isSameOriginLogout(request)) {
                   return yield* new ShopifyCustomerSessionFailure({
                     reason: "unauthenticated",
                   });
                 }
                 const loaded = yield* load;
                 const cookies = yield* next.getCookies();
-                const destination = loaded
+                const destination = loaded?.storage.customer()
                   ? yield* attempt(
                       async () =>
                         await sdk.logout(
@@ -439,7 +440,7 @@ export class ShopifyCustomerAccounts extends Context.Service<
                           }
                         )
                     )
-                  : `${origin}/`;
+                  : new URL("/", logoutRequestOrigin(request) ?? origin).href;
                 yield* Effect.sync(() => {
                   clearShopifyCookies(cookies, request);
                   transientSession(cookies, "recovery").clear();
@@ -456,6 +457,10 @@ export class ShopifyCustomerAccounts extends Context.Service<
                 };
               }
               if (url.pathname === LOGOUT_CONTINUATION_PATH) {
+                const home = new URL(
+                  "/",
+                  logoutRequestOrigin(request) ?? origin
+                ).href;
                 const cookies = yield* next.getCookies();
                 const continuation = transientSession(cookies, "logout");
                 const destination =
@@ -473,13 +478,13 @@ export class ShopifyCustomerAccounts extends Context.Service<
                   )
                 );
                 if (session.user) {
-                  return { destination: `${origin}/`, synchronizeCart: false };
+                  return { destination: home, synchronizeCart: false };
                 }
                 const decoded = Schema.decodeUnknownOption(Schema.String)(
                   destination
                 );
                 return {
-                  destination: Option.getOrElse(decoded, () => `${origin}/`),
+                  destination: Option.getOrElse(decoded, () => home),
                   synchronizeCart: false,
                 };
               }

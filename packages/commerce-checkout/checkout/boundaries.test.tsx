@@ -1,5 +1,5 @@
 import { ActionClient, ActionMiddleware } from "@repo/actions";
-import { CountryCode } from "@repo/commerce-core/domain/address";
+import { Address, CountryCode } from "@repo/commerce-core/domain/address";
 import {
   AddressBookEntry,
   AddressBookReference,
@@ -49,7 +49,7 @@ import {
   PaymentReference,
   PreparedPaymentReference,
 } from "@repo/payments";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect, Layer, ManagedRuntime, Schema } from "effect";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -230,6 +230,7 @@ const makeCheckoutHarness = (options?: {
   };
 
   const addressBook = {
+    change: () => Effect.die("Address changes are not used in this test"),
     get: () => Effect.die("not used"),
     list: () => Effect.succeed([shippingAddress]),
     save: () => Effect.die("not used"),
@@ -386,7 +387,9 @@ describe("Checkout boundaries", () => {
             {
               reference: DeliveryGroupReference.make("delivery-1"),
               selectedShippingOption,
-              shippingAddress: shippingAddress.address,
+              shippingAddress: Schema.decodeUnknownSync(Address)(
+                shippingAddress.address
+              ),
               targets: [
                 {
                   lineItemId: LineItemId.make("line-item-1"),
@@ -463,7 +466,9 @@ describe("Checkout boundaries", () => {
     const preparedPayment = {
       amount: checkoutState.cart.totalPrice,
       attemptReference: PaymentAttemptReference.make("private-attempt"),
-      billingAddress: shippingAddress.address,
+      billingAddress: Schema.decodeUnknownSync(Address)(
+        shippingAddress.address
+      ),
       method: "card" as const,
       paymentReference: PaymentReference.make("private-payment-reference"),
       preparationReference: PreparedPaymentReference.make(

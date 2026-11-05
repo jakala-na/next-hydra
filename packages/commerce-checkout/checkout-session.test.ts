@@ -680,6 +680,44 @@ describe(CheckoutSession, () => {
   );
 
   it.effect(
+    "requires a country before using a saved address for delivery",
+    () => {
+      const partial = new AddressBookEntry({
+        address: { addressLine1: "20 Oak Street", city: "", postalCode: "" },
+        defaultShipping: true,
+        defaultBilling: false,
+        reference: AddressBookReference.make("partial"),
+        types: ["shipping"],
+      });
+      const addressBook = Layer.succeed(
+        AddressBook,
+        AddressBook.of({
+          change: () => Effect.die("Address changes are not used in this test"),
+          get: () => Effect.succeed(partial),
+          list: () => Effect.succeed([partial]),
+          save: () => Effect.die("Only selecting a saved address"),
+        })
+      );
+      return provideCheckout(
+        Effect.gen(function* () {
+          const error = yield* CheckoutSession.saveDeliveryDetails({
+            cart: { id: cart.id },
+            deliveryDetails: {
+              type: "addressBook",
+              addressBookReference: partial.reference,
+            },
+          }).pipe(Effect.flip);
+          expect(error._tag).toBe(
+            "CheckoutMutationAddressBookEntryUnavailable"
+          );
+        }),
+        undefined,
+        addressBook
+      );
+    }
+  );
+
+  it.effect(
     "preserves the saved Address Book reference when post-write re-quoting fails",
     () => {
       let savedEntry: AddressBookEntry | undefined;
@@ -688,6 +726,7 @@ describe(CheckoutSession, () => {
       const addressBook = Layer.succeed(
         AddressBook,
         AddressBook.of({
+          change: () => Effect.die("Address changes are not used in this test"),
           get: () =>
             savedEntry === undefined
               ? Effect.die("Address Book entry was not saved")
@@ -796,6 +835,8 @@ describe(CheckoutSession, () => {
         Layer.succeed(
           AddressBook,
           AddressBook.of({
+            change: () =>
+              Effect.die("Address changes are not used in this test"),
             get: () => Effect.die("not used"),
             list: () => Effect.die("not used"),
             save: (input) =>

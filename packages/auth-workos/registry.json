@@ -476,6 +476,12 @@
               "slot": "preparation",
               "module": "@repo/commerce-provider/customer-account/sign-out",
               "export": "prepareSignOutForRequest"
+            },
+            {
+              "target": "apps/web/components/layout/account-menu.tsx",
+              "slot": "signOutControl",
+              "module": "@repo/design-system/components/layout/account-menu",
+              "export": "PostSignOutMenuItem"
             }
           ]
         }

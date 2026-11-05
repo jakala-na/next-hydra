@@ -52,7 +52,7 @@ export function SiteHeader({
       <div className="bg-accent text-accent-foreground">
         <nav
           aria-label="Utility navigation"
-          className="container flex items-center justify-between gap-3 py-1 text-xs sm:text-sm"
+          className="container flex min-h-11 items-center justify-between gap-3 py-1 text-xs sm:text-sm"
         >
           {RegionSelectorSlot}
           <div className="flex items-center gap-2">

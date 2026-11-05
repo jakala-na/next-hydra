@@ -141,7 +141,15 @@
     "./domain/shopping-list": "./domain/shopping-list.ts",
     "./services/shopping-lists": "./services/shopping-lists.ts",
     "./shopping-lists/postgres": "./shopping-lists/postgres/index.ts",
-    "./domain/shopping-list-operations": "./domain/shopping-list-operations.ts"
+    "./domain/shopping-list-operations": "./domain/shopping-list-operations.ts",
+    "./domain/address-regions": "./domain/address-regions.ts",
+    "./customer-account/navigation": "./customer-account/navigation.ts",
+    "./orders/loading": "./orders/loading.tsx",
+    "./customer-account/home": "./customer-account/home.tsx",
+    "./customer-account/loading": "./customer-account/loading.tsx",
+    "./orders/navigation": "./orders/navigation.ts",
+    "./customer-account/bindings": "./customer-account/bindings.ts",
+    "./customer-account/layout": "./customer-account/layout.tsx"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

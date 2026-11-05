@@ -2,9 +2,13 @@ import type {
   Address,
   ByProjectKeyRequestBuilder,
   Order,
-  TypedMoney,
+  LineItem,
   TaxRate,
 } from "@commercetools/platform-sdk";
+import {
+  modelLabel,
+  productModel,
+} from "@repo/commerce-core/catalog/product-model";
 import type { AuthenticatedCommercePrincipal } from "@repo/commerce-core/domain/commerce-request-context";
 import {
   OrderDetail,
@@ -25,10 +29,13 @@ import {
 } from "@repo/commerce-core/lib/orders/filters";
 import { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import type { OrderDetailPrincipal } from "@repo/commerce-core/services/order-queries";
+import type { Locale } from "@repo/i18n/types";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
 
 import { CommercetoolsRestClient } from "../client/rest-client";
+import { normalizeProductAttributeValue } from "../product-attributes/reader";
 import { variantReference } from "../product/variant-reference";
+import { orderAmounts, orderMoney, orderShipping } from "./amounts";
 
 const failure = (
   operation: "list" | "findById",
@@ -74,31 +81,6 @@ const text = (
   value?.[locale.split("-")[0] ?? ""] ??
   Object.values(value ?? {})[0];
 
-/** Exact conversion uses the native scale, including high precision and zero-decimal money. */
-export const orderMoney = (money: TypedMoney) => {
-  const value =
-    money.type === "highPrecision" ? money.preciseAmount : money.centAmount;
-  const digits = money.fractionDigits;
-  if (
-    !Number.isSafeInteger(value) ||
-    !Number.isSafeInteger(digits) ||
-    digits < 0 ||
-    digits > 20
-  ) {
-    throw new Error("Invalid native order amount or scale");
-  }
-  const unsigned = BigInt(value < 0 ? -value : value)
-    .toString()
-    .padStart(digits + 1, "0");
-  const amount =
-    digits === 0
-      ? unsigned
-      : `${unsigned.slice(0, -digits)}.${unsigned.slice(-digits)}`;
-  return {
-    amount: `${value < 0 ? "-" : ""}${amount}`,
-    currencyCode: money.currencyCode,
-  };
-};
 const address = (value: Address | undefined) =>
   value === undefined
     ? undefined
@@ -122,10 +104,15 @@ const payment = new Map<string, OrderStatus["payment"]>([
   ["Pending", "pending"],
 ]);
 const delivery = new Map<string, OrderStatus["delivery"]>([
+  ["Pending", "pending"],
+  ["Ready", "ready"],
+  ["Delayed", "delayed"],
+  ["Backorder", "backordered"],
   ["Delivered", "delivered"],
   ["Shipped", "inTransit"],
 ]);
 const fulfillment = new Map<string, OrderStatus["fulfillment"]>([
+  ["Pending", "unfulfilled"],
   ["Delivered", "fulfilled"],
   ["Shipped", "fulfilled"],
   ["Ready", "unfulfilled"],
@@ -169,55 +156,87 @@ const summaryData = (
           label: text(order.state.obj.name, locale) ?? order.state.obj.key,
         },
 });
+const EnumOption = Schema.Struct({ key: Schema.String, label: Schema.String });
+const OptionValue = Schema.Union([Schema.String, Schema.Finite, EnumOption]);
+
+/** Values belong to the Order snapshot; the Product Model only identifies selection dimensions. */
+const recordedVariantOptions = (line: LineItem, locale: Locale) => {
+  const definition = productModel.productTypes.find(
+    ({ key }) => key === line.productType.obj?.key
+  );
+  return definition?.variantOptions.flatMap((key) => {
+    const attribute = definition.attributes.find(
+      (attribute) => attribute.key === key
+    );
+    const raw = Schema.decodeUnknownOption(Schema.Json)(
+      line.variant.attributes?.find((attribute) => attribute.name === key)
+        ?.value
+    );
+    if (attribute === undefined || Option.isNone(raw)) {
+      return [];
+    }
+    const selected = Schema.decodeUnknownOption(OptionValue)(
+      normalizeProductAttributeValue(raw.value, locale)
+    );
+    if (Option.isNone(selected)) {
+      return [];
+    }
+    const value = Schema.is(EnumOption)(selected.value)
+      ? selected.value.label
+      : String(selected.value);
+    return value
+      ? [
+          {
+            name: modelLabel(
+              attribute.labels,
+              locale,
+              productModel.defaultLocale
+            ),
+            value,
+          },
+        ]
+      : [];
+  });
+};
+
 const detailData = (
   order: Order,
   principal: OrderDetailPrincipal,
-  locale: string
+  locale: Locale
 ) => ({
   ...summaryData(order, principal, locale),
-  amounts: {
-    shipping:
-      order.shippingInfo === undefined
-        ? undefined
-        : {
-            money: orderMoney(
-              order.shippingInfo.taxedPrice?.totalGross ??
-                order.shippingInfo.price
-            ),
-            taxIncluded:
-              order.shippingInfo.taxedPrice === undefined ? "unknown" : "yes",
-          },
-    tax:
-      order.taxedPrice?.totalTax === undefined
-        ? undefined
-        : orderMoney(order.taxedPrice.totalTax),
-  },
+  amounts: orderAmounts(order),
   billingAddress: address(order.billingAddress),
   customerId: order.customerId,
-  fulfillments: [
-    ...(order.shippingInfo?.deliveries ?? []),
-    ...(order.shipping ?? []).flatMap(
-      (item) => item.shippingInfo.deliveries ?? []
-    ),
-  ].map((delivery) => ({
-    deliveryStatus: "unknown",
-    id: delivery.id,
-    lineItems: delivery.items.map((item) => ({
-      lineItemId: item.id,
-      quantity: item.quantity,
+  fulfillments: orderShipping(order)
+    .flatMap((info) => info.deliveries ?? [])
+    .map((nativeDelivery) => ({
+      deliveryStatus: ["Shipped", "Delivered"].includes(
+        order.shipmentState ?? ""
+      )
+        ? delivery.get(order.shipmentState ?? "")
+        : "unknown",
+      id: nativeDelivery.id,
+      lineItems: nativeDelivery.items.map((item) => ({
+        lineItemId: item.id,
+        quantity: item.quantity,
+      })),
+      status: ["Shipped", "Delivered"].includes(order.shipmentState ?? "")
+        ? "fulfilled"
+        : "unknown",
+      tracking: nativeDelivery.parcels
+        .filter((parcel) => !parcel.trackingData?.isReturn)
+        .flatMap((parcel) =>
+          parcel.trackingData === undefined
+            ? []
+            : [
+                {
+                  carrier: parcel.trackingData.carrier,
+                  number: parcel.trackingData.trackingId,
+                },
+              ]
+        ),
     })),
-    status: "unknown",
-    tracking: delivery.parcels.flatMap((parcel) =>
-      parcel.trackingData === undefined
-        ? []
-        : [
-            {
-              carrier: parcel.trackingData.carrier,
-              number: parcel.trackingData.trackingId,
-            },
-          ]
-    ),
-  })),
   lineItems: [
     ...order.lineItems.map((line) => ({
       id: line.id,
@@ -233,18 +252,19 @@ const detailData = (
       productId: line.productId,
       sku: line.variant.sku,
       total: {
-        money: orderMoney(line.totalPrice),
-        taxIncluded: taxTreatment(line.taxRate),
+        money: orderMoney(line.taxedPrice?.totalNet ?? line.totalPrice),
+        taxIncluded: line.taxedPrice ? "no" : taxTreatment(line.taxRate),
       },
       variantId: variantReference(line.productId, line.variant.id),
+      variantOptions: recordedVariantOptions(line, locale),
     })),
     ...order.customLineItems.map((line) => ({
       id: line.id,
       name: text(line.name, locale),
       orderedQuantity: line.quantity,
       total: {
-        money: orderMoney(line.totalPrice),
-        taxIncluded: taxTreatment(line.taxRate),
+        money: orderMoney(line.taxedPrice?.totalNet ?? line.totalPrice),
+        taxIncluded: line.taxedPrice ? "no" : taxTreatment(line.taxRate),
       },
     })),
   ],
@@ -281,7 +301,15 @@ export const orderQueriesLayerFrom = (api: ByProjectKeyRequestBuilder) =>
           const response = await api
             .orders()
             .withId({ ID: input.id })
-            .get({ queryArgs: { expand: ["state"] } })
+            .get({
+              queryArgs: {
+                expand: [
+                  "state",
+                  "lineItems[*].productType",
+                  "paymentInfo.payments[*]",
+                ],
+              },
+            })
             .execute();
           return response.body;
         },

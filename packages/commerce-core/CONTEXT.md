@@ -10,6 +10,8 @@ Core also owns the provider-neutral JSON Product Model, catalog input schema and
 
 Core's `CustomerProfiles` capability saves a Customer profile for a server-authenticated identity without provisioning a Business Unit. Authentication owns the identity and email; the account form owns editable names. B2C supplies Customer Registration and account programs and UI, while the application composes its authentication and commerce provider Layers.
 
+The customer account overview uses the verified site identity. Commerce Core installs the shared account layout, overview and overview loader. The layout resolves installed destinations through an application-owned navigation binding and keeps its header and sidebar mounted while child routes load. A small client leaf selects the active section with Next.js's selected layout segment. Feature packages supply content-only pages and loaders; each page and action retains its own authorization. Profile/address editing and company member management have distinct child routes. Provider-native authentication uses a document handoff only when a customer connection is required; connected account links use the App Router without prefetching.
+
 Shopping Store and currency derive from the configured locale mapping at storefront HTTP boundaries. API clients supply locale and an explicit Business Unit for company purchasing. An explicitly requested unavailable Business Unit is rejected; only an omitted web selection may use the first eligible membership.
 
 Historical Order HTTP requests explicitly select one Store or all Stores independently of presentation locale. Core owns the common Order transport schema and error mapping; buying recipes supply the existing B2C/B2B read programs and provider API add-ons optionally mount them. Company history checks the selected Business Unit permission against verified bearer metadata, separate from Admin authorization. See [HTTP contracts](http/README.md).
@@ -124,7 +126,7 @@ Application-owned Order Lifecycle processing is installed only through the optio
 
 **Order**: A recorded purchase with its own identity, recorded amounts and purchased item descriptions. A draft awaiting acceptance is not yet an Order. _Avoid_: Cart, Payment, checkout callback
 
-**Order History**: The Orders visible to a Customer buying on their own behalf or acting in a selected Business Unit, for an explicitly selected Store or across all Stores. Ownership and permission always constrain visibility; presentation locale does not select the Store, and amounts retain their recorded currencies. _Avoid_: Current Cart history, locale-derived history
+**Order History**: The Orders visible to a Customer buying on their own behalf or acting in a selected Business Unit, for an explicitly selected Store or across all Stores. Ownership and permission always constrain visibility; presentation locale does not select the Store, and amounts retain their recorded currencies. A provider with a rolling historical access window reports its day limit with the listing so storefront and HTTP clients can distinguish available history from unrestricted history. _Avoid_: Current Cart history, locale-derived history
 
 **Order Summary**: A compact observation of an Order's identity, creation date, purchasing context, current recorded total and independent status observations. _Avoid_: Cart projection, payment receipt
 

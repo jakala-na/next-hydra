@@ -3,6 +3,7 @@ import type { ProductDiscovery } from "@repo/commerce-core/product/product-disco
 import type { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import type { Locale } from "@repo/i18n/types";
 import type { Effect } from "effect";
+import { connection } from "next/server";
 
 /** Product queries need a buying context and discovery, not the checkout runtime. */
 export interface CatalogRuntimeBinding {
@@ -14,6 +15,10 @@ export interface CatalogRuntimeBinding {
 
 /** The reference storefront reuses its full Commerce runtime. */
 export const CatalogRuntime: CatalogRuntimeBinding = {
-  run: async (locale, program) =>
-    await NextCommerce.runPromise(program.pipe(NextCommerce.provide(locale))),
+  run: async (locale, program) => {
+    await connection();
+    return await NextCommerce.runPromise(
+      program.pipe(NextCommerce.provide(locale))
+    );
+  },
 };

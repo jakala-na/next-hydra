@@ -1,8 +1,9 @@
 import type { AddressBookEntry } from "@repo/commerce-core/domain/address-book";
 import type { CommerceCustomerProfile } from "@repo/commerce-core/domain/commerce-account";
-import { CustomerArea } from "@repo/design-system/components/layout/customer-area";
+import { CustomerAreaContent } from "@repo/design-system/components/layout/customer-area";
 import {
   Card,
+  CardAction,
   CardContent,
   CardHeader,
   CardTitle,
@@ -12,7 +13,11 @@ import type { Locale } from "@repo/i18n/types";
 import { Redacted } from "effect";
 
 import type { CustomerAccountAction } from "./action-contract";
-import { CustomerAddressForm, CustomerProfileForm } from "./forms";
+import {
+  CustomerAddressDialog,
+  CustomerProfileForm,
+  SavedAddressCard,
+} from "./forms";
 
 export const CustomerAccountView = async ({
   locale,
@@ -21,6 +26,7 @@ export const CustomerAccountView = async ({
   addressReference,
   saveProfile,
   saveAddress,
+  changeAddress,
 }: {
   readonly locale: Locale;
   readonly profile: CommerceCustomerProfile;
@@ -28,26 +34,13 @@ export const CustomerAccountView = async ({
   readonly addressReference: string;
   readonly saveProfile: CustomerAccountAction;
   readonly saveAddress: CustomerAccountAction;
+  readonly changeAddress: CustomerAccountAction;
 }) => {
   const t = await getTranslations({ locale, namespace: "web.customerAccount" });
-  const navigation = await getTranslations({
-    locale,
-    namespace: "web.customerArea.navigation",
-  });
   return (
-    <CustomerArea
-      accountLabel={t("label")}
+    <CustomerAreaContent
       description={t("description")}
-      title={t("title")}
-      navigation={[
-        {
-          current: true,
-          href: `/${locale}/account`,
-          label: navigation("accountManagement"),
-        },
-        { href: "#addresses", label: navigation("addresses") },
-        { href: `/${locale}/account/orders`, label: navigation("orders") },
-      ]}
+      title={t("customerDetails")}
     >
       <div className="grid gap-6">
         <CustomerProfileForm
@@ -67,38 +60,46 @@ export const CustomerAccountView = async ({
         />
         <section className="grid gap-6" id="addresses">
           <Card>
-            <CardHeader>
+            <CardHeader className="items-center">
               <CardTitle>{t("addressesTitle")}</CardTitle>
+              <CardAction>
+                <CustomerAddressDialog
+                  action={saveAddress}
+                  reference={addressReference}
+                />
+              </CardAction>
             </CardHeader>
             <CardContent>
               {addresses.length === 0 ? (
                 <p className="text-muted-foreground">{t("noAddresses")}</p>
               ) : (
                 <ul className="grid gap-4 sm:grid-cols-2">
-                  {addresses.map(({ reference, address }) => (
-                    <li key={reference}>
-                      <address className="rounded-md border p-4 not-italic">
-                        <p>{address.addressLine1}</p>
-                        {address.addressLine2 ? (
-                          <p>{address.addressLine2}</p>
-                        ) : null}
-                        <p>
-                          {address.city}, {address.region} {address.postalCode}
-                        </p>
-                        <p>{address.country}</p>
-                      </address>
-                    </li>
-                  ))}
+                  {addresses.map(
+                    ({
+                      address,
+                      defaultBilling,
+                      defaultShipping,
+                      reference,
+                    }) => (
+                      <li key={reference}>
+                        <SavedAddressCard
+                          action={changeAddress}
+                          entry={{
+                            address,
+                            defaultBilling,
+                            defaultShipping,
+                            reference,
+                          }}
+                        />
+                      </li>
+                    )
+                  )}
                 </ul>
               )}
             </CardContent>
           </Card>
-          <CustomerAddressForm
-            action={saveAddress}
-            reference={addressReference}
-          />
         </section>
       </div>
-    </CustomerArea>
+    </CustomerAreaContent>
   );
 };

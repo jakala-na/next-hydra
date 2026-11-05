@@ -34,3 +34,15 @@ export const CustomerAddressInput = Schema.Struct(customerAddressFields).check(
   requireAddressRegion
 );
 export type CustomerAddressInput = typeof CustomerAddressInput.Type;
+
+export const CustomerAddressChangeInput = Schema.Union([
+  Schema.Struct({
+    ...customerAddressFields,
+    operation: Schema.Literal("edit"),
+  }).check(requireAddressRegion),
+  Schema.Struct({
+    operation: Schema.Literals(["remove", "setDefault"]),
+    reference: AddressBookReference,
+  }),
+]);
+export type CustomerAddressChangeInput = typeof CustomerAddressChangeInput.Type;

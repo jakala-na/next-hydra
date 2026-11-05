@@ -34,7 +34,9 @@
     "./orders/programs": "./orders/programs.ts",
     "./shopping-lists/permissions": "./shopping-lists/permissions.ts",
     "./shopping-lists/layer": "./shopping-lists/layer.ts",
-    "./role-permissions": "./role-permissions.ts"
+    "./role-permissions": "./role-permissions.ts",
+    "./customer-account/loading": "./customer-account/loading.tsx",
+    "./customer-account/navigation": "./customer-account/navigation.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",

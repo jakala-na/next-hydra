@@ -1,4 +1,5 @@
 import {
+  AddressBookAccessDenied,
   AddressBookEntry,
   AddressBookEntryNotFound,
   normalizeAddressTypes,
@@ -93,6 +94,17 @@ export const companyAddressBookLayerMemory = () =>
         return entry;
       });
 
-      return AddressBook.of({ get, list, save });
+      return AddressBook.of({
+        change: (_reference, { operation }) =>
+          Effect.fail(
+            new AddressBookAccessDenied({
+              message: "These address changes require personal purchasing",
+              operation,
+            })
+          ),
+        get,
+        list,
+        save,
+      });
     })
   );

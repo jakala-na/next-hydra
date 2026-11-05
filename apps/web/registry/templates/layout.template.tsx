@@ -9,6 +9,7 @@ import { MobileMenu } from "@repo/design-system/components/layout/mobile-menu";
 import { Navigation } from "@repo/design-system/components/layout/navigation";
 import { SiteFooter } from "@repo/design-system/components/layout/site-footer";
 import { SiteHeader } from "@repo/design-system/components/layout/site-header";
+import { Skeleton } from "@repo/design-system/components/ui/skeleton";
 import { getLocale, hasLocale, NextIntlClientProvider } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import { notFound } from "next/navigation";
@@ -71,7 +72,16 @@ async function PageShell({ children }: { children: ReactNode }) {
           {...{
             /*{% if enabled.account %}*/
             AccountSlot: (
-              <Suspense fallback={null}>{/*{{ slots.account }}*/}</Suspense>
+              <Suspense
+                fallback={
+                  <Skeleton
+                    aria-hidden="true"
+                    className="size-8 rounded-full"
+                  />
+                }
+              >
+                {/*{{ slots.account }}*/}
+              </Suspense>
             ),
             /*{% endif %}*/
             /*{% if enabled.cart %}*/
@@ -79,7 +89,14 @@ async function PageShell({ children }: { children: ReactNode }) {
             /*{% endif %}*/
             /*{% if enabled.businessUnit %}*/
             BusinessUnitSwitcher: (
-              <Suspense fallback={null}>
+              <Suspense
+                fallback={
+                  <Skeleton
+                    aria-hidden="true"
+                    className="h-8 w-40 max-w-[35vw]"
+                  />
+                }
+              >
                 {/*{{ slots.businessUnit }}*/}
               </Suspense>
             ),

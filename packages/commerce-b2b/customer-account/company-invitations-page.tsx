@@ -1,6 +1,6 @@
 import "server-only";
 import { NextCommerce } from "@repo/commerce-b2b/invitation-bindings";
-import { CustomerArea } from "@repo/design-system/components/layout/customer-area";
+import { CustomerAreaContent } from "@repo/design-system/components/layout/customer-area";
 import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n/types";
 import { Redacted } from "effect";
@@ -31,22 +31,10 @@ export async function CompanyInvitationsPage({
   const t = await getTranslations({ locale, namespace: "web.customerArea" });
   const dates = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
   return (
-    <CustomerArea
-      title={t("title")}
+    <CustomerAreaContent
+      title={t("navigation.members")}
       description={t("description")}
       accountLabel={account.companyLabel}
-      navigation={[
-        { href: `/${locale}/account/orders`, label: t("navigation.orders") },
-        {
-          current: true,
-          href: `/${locale}/account`,
-          label: t("navigation.accountManagement"),
-        },
-        {
-          href: `/${locale}/account/company`,
-          label: t("companyProfile.title"),
-        },
-      ]}
     >
       <div className="grid gap-6">
         {account.canManageMembers ? (
@@ -86,6 +74,6 @@ export async function CompanyInvitationsPage({
           inviteAction={inviteCompanyMember}
         />
       </div>
-    </CustomerArea>
+    </CustomerAreaContent>
   );
 }

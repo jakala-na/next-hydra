@@ -21,6 +21,7 @@ export const OrderListingPage = ({
   readonly searchParams: OrderSearchParams;
 }) => (
   <Listing
+    mode="company"
     locale={locale}
     searchParams={searchParams}
     load={async (input) =>
@@ -45,6 +46,7 @@ export const OrderDetailPage = ({
   readonly searchParams: OrderSearchParams;
 }) => (
   <Detail
+    mode="company"
     locale={locale}
     orderId={orderId}
     searchParams={searchParams}

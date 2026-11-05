@@ -203,6 +203,7 @@ describe("CommerceApp composition", () => {
       Effect.sync(() => {
         constructed();
         return AddressBook.of({
+          change: () => Effect.die("Address changes are not used in this test"),
           get: () => Effect.die("not used"),
           list: () => Effect.succeed([]),
           save: () => Effect.die("not used"),

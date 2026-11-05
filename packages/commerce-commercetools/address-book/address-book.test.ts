@@ -143,6 +143,39 @@ const apiRootForBusinessUnit = () => {
 
 describe("addressBookLayer", () => {
   it.effect(
+    "reads incomplete company addresses without failing the Address Book",
+    () => {
+      const api = apiRootForBusinessUnit();
+      api.getExecute.mockResolvedValueOnce({
+        body: businessUnit({
+          addresses: [
+            {
+              id: "address-1",
+              key: toCommercetoolsAddressKey(reference),
+              country: "US",
+              state: "NY",
+            },
+          ],
+        }),
+      });
+      return Effect.gen(function* () {
+        const entries = yield* AddressBook.list();
+        expect(entries[0]).toMatchObject({
+          reference,
+          defaultShipping: true,
+          address: {
+            addressLine1: "",
+            city: "",
+            postalCode: "",
+            country: "US",
+            region: "NY",
+          },
+        });
+      }).pipe(Effect.provide(addressBookLayerFor(api.apiRoot)));
+    }
+  );
+
+  it.effect(
     "lists canonical entries through the verified associate scope",
     () =>
       Effect.gen(function* () {
@@ -527,6 +560,38 @@ describe("personal Customer Address Book", () => {
     } as unknown as ByProjectKeyRequestBuilder;
     return { ...api, root, withId };
   };
+
+  it.effect(
+    "reads a Customer address without optional city or postal code",
+    () => {
+      const api = b2cApi();
+      api.getExecute.mockResolvedValueOnce({
+        body: businessUnit({
+          addresses: [
+            {
+              id: "address-1",
+              key: toCommercetoolsAddressKey(reference),
+              country: "HK",
+              streetName: "20 Harbour Road",
+            },
+          ],
+        }),
+      });
+      return Effect.gen(function* () {
+        const entries = yield* AddressBook.list();
+        expect(entries[0]?.address).toMatchObject({
+          addressLine1: "20 Harbour Road",
+          city: "",
+          postalCode: "",
+          country: "HK",
+        });
+      }).pipe(
+        Effect.provide(
+          addressBookLayerFrom(api.root).pipe(Layer.provide(b2cContext))
+        )
+      );
+    }
+  );
 
   it.effect(
     "reads addresses by verified Customer id without an associate request",

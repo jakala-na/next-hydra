@@ -12,6 +12,7 @@ import {
   AddressBookEntryNotFound,
   AddressBookProviderFailure,
   AddressBookWriteOutcomeUnknown,
+  addressBookMutationRejected,
   normalizeAddressTypes,
 } from "@repo/commerce-core/domain/address-book";
 import type {
@@ -92,7 +93,7 @@ const providerFailure = (
 const writeOutcomeUnknown = (reference: AddressBookReference, cause: unknown) =>
   new AddressBookWriteOutcomeUnknown({
     cause,
-    message: "Could not confirm whether the Address Book entry was saved",
+    message: "Could not confirm whether the Address Book entry changed",
     reference,
   });
 
@@ -168,10 +169,10 @@ const toAddressBookEntry = (
         .filter(Boolean)
         .join(" "),
       addressLine2: address.additionalStreetInfo,
-      city: address.city,
+      city: address.city ?? "",
       country: address.country,
-      postalCode: address.postalCode,
-      region: address.region,
+      postalCode: address.postalCode ?? "",
+      region: address.region ?? address.state,
     },
     defaultBilling: address.id === businessUnit.defaultBillingAddressId,
     defaultShipping: address.id === businessUnit.defaultShippingAddressId,
@@ -301,7 +302,7 @@ const writeAddressOwner = (
   apiRoot: ByProjectKeyRequestBuilder,
   principal: AuthenticatedCommercePrincipal,
   businessUnit: AddressOwner,
-  input: SaveAddressBookEntryInput
+  actions: readonly AddressUpdateAction[]
 ) =>
   Effect.tryPromise({
     catch: (cause) => new CommercetoolsAddressBookWriteFailure(cause),
@@ -309,7 +310,7 @@ const writeAddressOwner = (
       const response = await addressOwnerRequest(apiRoot, principal)
         .post({
           body: {
-            actions: updateActions(input),
+            actions: [...actions],
             version: businessUnit.version,
           },
         })
@@ -349,7 +350,7 @@ const saveAbsentEntry = (
 > =>
   Effect.gen(function* () {
     const writeResult = yield* Effect.result(
-      writeAddressOwner(apiRoot, principal, businessUnit, input)
+      writeAddressOwner(apiRoot, principal, businessUnit, updateActions(input))
     );
 
     if (writeResult._tag === "Success") {
@@ -414,6 +415,96 @@ const addressBookImplementationLayer = Layer.effect(
     const { apiRoot } = yield* CommercetoolsRestClient;
 
     return AddressBook.of({
+      change: Effect.fn("CommercetoolsAddressBook.change")(
+        function* (reference, change) {
+          const principal = yield* authenticatedPrincipal;
+          const { operation } = change;
+          if (principal._tag !== "B2CPurchasingPrincipal") {
+            return yield* accessDenied(operation);
+          }
+          const customer = yield* readAddressOwner(
+            apiRoot,
+            principal,
+            operation
+          );
+          const previous = findAddress(customer, reference);
+          if (!previous?.id || !hasAddressType(customer, previous)) {
+            return yield* new AddressBookEntryNotFound({
+              message: "Address Book entry does not exist",
+              reference,
+            });
+          }
+          const { id: addressId, ...previousFields } = previous;
+          const actions: AddressUpdateAction[] = [];
+          switch (operation) {
+            case "edit": {
+              const { address } = change;
+              actions.push({
+                action: "changeAddress",
+                address: {
+                  ...previousFields,
+                  additionalStreetInfo: address.addressLine2,
+                  city: address.city,
+                  country: address.country,
+                  postalCode: address.postalCode,
+                  region: address.region,
+                  state: undefined,
+                  streetName: address.addressLine1,
+                  streetNumber: "",
+                },
+                addressId,
+              });
+              break;
+            }
+            case "remove": {
+              actions.push({ action: "removeAddress", addressId });
+              break;
+            }
+            case "setDefault": {
+              if (
+                customer.defaultShippingAddressId === addressId &&
+                customer.defaultBillingAddressId === addressId
+              ) {
+                return;
+              }
+              actions.push(
+                { action: "setDefaultShippingAddress", addressId },
+                { action: "setDefaultBillingAddress", addressId }
+              );
+              break;
+            }
+            default: {
+              return operation satisfies never;
+            }
+          }
+          const result = yield* Effect.result(
+            writeAddressOwner(apiRoot, principal, customer, actions)
+          );
+          if (result._tag === "Success") {
+            return;
+          }
+          const { cause } = result.failure;
+          if (isAccessDenied(cause)) {
+            return yield* accessDenied(operation);
+          }
+          if (isAmbiguousWriteFailure(cause)) {
+            return yield* writeOutcomeUnknown(reference, cause);
+          }
+          if (errorStatusCode(cause) === 400) {
+            return yield* Effect.fail(
+              addressBookMutationRejected({
+                message: "Commercetools rejected this address change",
+                reference,
+              })
+            );
+          }
+          return yield* providerFailure(
+            operation,
+            cause,
+            commercetoolsProviderFailureReason(cause)
+          );
+        }
+      ),
       get: Effect.fn("CommercetoolsAddressBook.get")(function* (reference) {
         const principal = yield* authenticatedPrincipal;
         const businessUnit = yield* readAddressOwner(apiRoot, principal, "get");

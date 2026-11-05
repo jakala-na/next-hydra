@@ -6,15 +6,13 @@ import { Effect, Exit } from "effect";
 import { ShopifyCartSession } from "../cart/session";
 import { ShopifyCustomerAccounts } from "./accounts";
 import { authenticatedCartStorageLayer } from "./cart";
-import { customerAccountKeys } from "./keys";
-import { isSameOriginLogout } from "./logout";
+import { isSameOriginLogout, logoutRequestOrigin } from "./logout";
 
 /** Capture Shopify's logout hint while the site's original session can still decrypt it. */
 export async function prepareSignOutForRequest(
   request: Request
 ): Promise<string> {
-  const { SHOPIFY_STOREFRONT_ORIGIN: origin } = customerAccountKeys();
-  if (!isSameOriginLogout(request, origin)) {
+  if (!isSameOriginLogout(request)) {
     throw new Error("Sign-out requires a same-origin POST.");
   }
   const destination = await NextCommerce.runPromise(
@@ -37,5 +35,5 @@ export async function prepareSignOutForRequest(
       return (yield* accounts.handle(request)).destination;
     })
   );
-  return new URL(destination, origin).href;
+  return new URL(destination, logoutRequestOrigin(request)).href;
 }

@@ -3,13 +3,14 @@ import {
   companyMemberIdentityProjectionLayer,
   companyMemberInvitationsLayer as authCompanyMemberInvitationsLayer,
 } from "@repo/auth/invitations";
-import { storefrontPermissionAdapterLayer } from "@repo/auth/permissions-server";
+import { storefrontRoleAssignmentsLayer } from "@repo/auth/permissions-server";
 import { authSessionAdapterLayer } from "@repo/auth/server";
 import { companyCommerceContextLayer } from "@repo/commerce-b2b/commerce-context";
 import {
   findOrderDetail as companyOrderDetail,
   listOrders as companyOrders,
 } from "@repo/commerce-b2b/orders/programs";
+import { companyPermissionAdapterLayer } from "@repo/commerce-b2b/role-permissions";
 import { makePurchasingCommerceContextLayer } from "@repo/commerce-b2c/commerce-context/purchasing-context";
 import {
   findOrderDetail as personalOrderDetail,
@@ -48,6 +49,10 @@ import { Layer, ManagedRuntime } from "effect";
 import { currentAuthLayer } from "./current-auth";
 import { nextRequestApiLayer } from "./next-request";
 import { nextServerLayer } from "./next-server";
+
+const storefrontPermissionAdapterLayer = companyPermissionAdapterLayer.pipe(
+  Layer.provide(storefrontRoleAssignmentsLayer)
+);
 
 const commerceAccounts = Layer.orDie(commerceAccountsLayer);
 const purchasingCommerceContextLayer = makePurchasingCommerceContextLayer(

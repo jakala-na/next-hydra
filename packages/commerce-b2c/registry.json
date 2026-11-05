@@ -8,7 +8,10 @@
       "title": "B2C purchasing",
       "description": "Personal Customer context for ordinary checkout without company membership.",
       "meta": {
-        "nextHydra": { "id": "next-hydra/commerce/b2c", "kind": "package" }
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2c",
+          "kind": "package"
+        }
       },
       "files": [
         {
@@ -92,6 +95,11 @@
           "type": "registry:file"
         },
         {
+          "path": "customer-account/forms.test.tsx",
+          "target": "~/packages/commerce-b2c/customer-account/forms.test.tsx",
+          "type": "registry:file"
+        },
+        {
           "path": "customer-account/forms.tsx",
           "target": "~/packages/commerce-b2c/customer-account/forms.tsx",
           "type": "registry:file"
@@ -109,6 +117,16 @@
         {
           "path": "customer-account/index.ts",
           "target": "~/packages/commerce-b2c/customer-account/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/loading.tsx",
+          "target": "~/packages/commerce-b2c/customer-account/loading.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/navigation.ts",
+          "target": "~/packages/commerce-b2c/customer-account/navigation.ts",
           "type": "registry:file"
         },
         {
@@ -436,6 +454,41 @@
               "source": "packages/commerce-b2c/registry/templates/orders-detail.template.tsx",
               "target": "apps/web/app/[locale]/account/orders/[id]/page.tsx",
               "slots": {}
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/loading.tsx",
+              "slots": {
+                "content": "element"
+              }
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
+              "slots": {
+                "content": "element"
+              }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/account/orders/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-core/orders/loading",
+              "export": "OrderListingSkeleton"
+            },
+            {
+              "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-core/orders/loading",
+              "export": "OrderDetailSkeleton"
+            },
+            {
+              "target": "apps/web/components/layout/customer-account-navigation.ts",
+              "slot": "sections",
+              "module": "@repo/commerce-core/orders/navigation",
+              "export": "orderHistoryNavigation",
+              "order": 10
             }
           ]
         }
@@ -471,6 +524,41 @@
               "source": "packages/commerce-b2c/registry/templates/orders-blended-detail.template.tsx",
               "target": "apps/web/app/[locale]/account/orders/[id]/page.tsx",
               "slots": {}
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/loading.tsx",
+              "slots": {
+                "content": "element"
+              }
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
+              "slots": {
+                "content": "element"
+              }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/account/orders/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-core/orders/loading",
+              "export": "OrderListingSkeleton"
+            },
+            {
+              "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-core/orders/loading",
+              "export": "OrderDetailSkeleton"
+            },
+            {
+              "target": "apps/web/components/layout/customer-account-navigation.ts",
+              "slot": "sections",
+              "module": "@repo/commerce-core/orders/navigation",
+              "export": "orderHistoryNavigation",
+              "order": 10
             }
           ]
         }

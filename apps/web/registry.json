@@ -263,6 +263,14 @@
               "slots": {
                 "links": "members"
               }
+            },
+            {
+              "source": "apps/web/registry/templates/account-menu.template.tsx",
+              "target": "apps/web/components/layout/account-menu.tsx",
+              "slots": {
+                "signOutControl": "members",
+                "signOutOptions": "members"
+              }
             }
           ],
           "slotBindings": [
@@ -338,11 +346,6 @@
         {
           "path": "components/layout/account-menu-client.tsx",
           "target": "~/apps/web/components/layout/account-menu-client.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/layout/account-menu.tsx",
-          "target": "~/apps/web/components/layout/account-menu.tsx",
           "type": "registry:file"
         },
         {
@@ -807,11 +810,6 @@
         {
           "path": "lib/header-commerce.test.ts",
           "target": "~/apps/web/lib/header-commerce.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/[locale]/account/page.tsx",
-          "target": "~/apps/web/app/[locale]/account/page.tsx",
           "type": "registry:file"
         },
         {

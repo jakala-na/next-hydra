@@ -8,6 +8,15 @@ import { Effect, Redacted } from "effect";
 
 import type { CustomerAddressInput, CustomerProfileInput } from "./schema";
 
+export const customerPostalAddress = (input: CustomerAddressInput) => ({
+  addressLine1: input.addressLine1,
+  addressLine2: input.addressLine2 || undefined,
+  city: input.city,
+  country: input.country,
+  postalCode: input.postalCode,
+  region: input.region || undefined,
+});
+
 export const saveCustomerProfile = Effect.fn("CustomerAccount.saveProfile")(
   function* (identity: CustomerProfileIdentity, input: CustomerProfileInput) {
     const profiles = yield* CustomerProfiles;
@@ -29,14 +38,7 @@ export const saveCustomerAddress = Effect.fn("CustomerAccount.saveAddress")(
     }
     return yield* AddressBook.save(
       new SaveAddressBookEntryInput({
-        address: {
-          addressLine1: input.addressLine1,
-          addressLine2: input.addressLine2 || undefined,
-          city: input.city,
-          country: input.country,
-          postalCode: input.postalCode,
-          region: input.region || undefined,
-        },
+        address: customerPostalAddress(input),
         defaultBilling: false,
         defaultShipping: false,
         reference: input.reference,

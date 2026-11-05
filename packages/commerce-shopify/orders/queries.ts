@@ -41,7 +41,7 @@ const fail = (
     cause,
     message:
       reason === "configuration"
-        ? "Order history requires read_orders and read_all_orders access on the Shopify Admin app."
+        ? "Order history requires read_orders or write_orders access on the Shopify Admin app."
         : "Shopify orders could not be loaded.",
     operation,
     reason,
@@ -69,6 +69,12 @@ const owns = (order: NativeSummary, principal: OrderDetailPrincipal) => {
 const inStore = (order: NativeSummary, stores: OrderStoreSelection) =>
   stores._tag === "AllStores" ||
   order.storeAttribution?.value === stores.storeKey;
+
+const orderNames = (number: string): readonly string[] => {
+  const digits = /^#?(?<digits>\d+)$/u.exec(number)?.groups?.digits;
+  return digits === undefined ? [number] : [digits, `#${digits}`];
+};
+
 const financial = new Map<string, OrderStatus["payment"]>([
   ["AUTHORIZED", "authorized"],
   ["EXPIRED", "expired"],
@@ -174,12 +180,10 @@ export const orderQueriesLayerWith = (admin: ShopifyCompanyAdmin["Service"]) =>
               (scope) => scope.handle
             )
           );
-          if (
-            !granted.has("read_all_orders") ||
-            !(granted.has("read_orders") || granted.has("write_orders"))
-          ) {
+          if (!(granted.has("read_orders") || granted.has("write_orders"))) {
             return yield* fail(operation, "configuration");
           }
+          return granted;
         });
       return OrderQueries.of({
         findById: Effect.fn("ShopifyOrderQueries.findById")(function* (
@@ -397,11 +401,21 @@ export const orderQueriesLayerWith = (admin: ShopifyCompanyAdmin["Service"]) =>
             Schema.NonEmptyString
           );
           let after = yield* cursor.decode;
-          yield* scopes("list");
+          const granted = yield* scopes("list");
+          const historyLimit = granted.has("read_all_orders")
+            ? {}
+            : { historyLimitDays: 60 };
           const company = principal._tag === "CustomerCommercePrincipal";
           const id = company ? principal.businessUnitId : principal.customerId;
-          const filters = encodeOrderFilters(input.filters);
+          const { number, ...orderFilters } = input.filters ?? {};
+          const names = number === undefined ? undefined : orderNames(number);
+          const filters = encodeOrderFilters(orderFilters);
           const search: string[] = [];
+          if (names) {
+            search.push(
+              `(${names.map((name) => `name:${JSON.stringify(name)}`).join(" OR ")})`
+            );
+          }
           if (filters.createdFrom) {
             search.push(`created_at:>=${JSON.stringify(filters.createdFrom)}`);
           }
@@ -480,8 +494,12 @@ export const orderQueriesLayerWith = (admin: ShopifyCompanyAdmin["Service"]) =>
                 )
             );
             items.push(
-              ...summaries.filter((order) =>
-                matchesOrderFilters(order, input.filters)
+              ...summaries.filter(
+                (order) =>
+                  (!names ||
+                    (order.number !== undefined &&
+                      names.includes(order.number))) &&
+                  matchesOrderFilters(order, orderFilters)
               )
             );
             if (items.length > input.limit) {
@@ -489,17 +507,21 @@ export const orderQueriesLayerWith = (admin: ShopifyCompanyAdmin["Service"]) =>
             }
             const continuation = page.owner.orders.pageInfo;
             if (!continuation.hasNextPage) {
-              return { items };
+              return { ...historyLimit, items };
             }
             if (!continuation.endCursor || continuation.endCursor === after) {
               return yield* fail("list", "invalidData");
             }
             after = continuation.endCursor;
             if (items.length === input.limit || scan === maxPages - 1) {
-              return { items, nextCursor: cursor.encode(after) };
+              return {
+                ...historyLimit,
+                items,
+                nextCursor: cursor.encode(after),
+              };
             }
           }
-          return { items };
+          return { ...historyLimit, items };
         }),
       });
     })

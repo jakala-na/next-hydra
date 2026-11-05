@@ -864,16 +864,83 @@ describe("Hydrogen customer sessions behind the provider", () => {
     }
   });
 
-  it("rejects cross-origin logout without changing customer cookies", async () => {
+  it.each<HeadersInit>([
+    { origin: "https://other.example" },
+    { host: "store.example", origin: "https://other.example" },
+    {
+      host: "internal:3000",
+      origin: "https://other.example",
+      "x-forwarded-host": "store.example",
+      "x-forwarded-proto": "https",
+    },
+    {
+      host: "store.example",
+      origin,
+      "x-forwarded-proto": "http",
+    },
+    { origin: "null", referer: `${origin}/sign-out` },
+    {},
+  ])(
+    "rejects an unverified logout without changing customer cookies: %j",
+    async (headers) => {
+      const f = fixture();
+      try {
+        const login = await f.login();
+        await f.authorize(login.searchParams.get("state") ?? "");
+        const before = new Map(f.values);
+        await expect(f.logout(headers)).rejects.toBeDefined();
+        expect(f.values).toEqual(before);
+      } finally {
+        await f.runtime.dispose();
+      }
+    }
+  );
+
+  it.each<HeadersInit>([
+    {
+      host: "web.shopify-b2c.localhost",
+      origin: "https://web.shopify-b2c.localhost",
+      "x-forwarded-proto": "https",
+    },
+    {
+      host: "localhost:3000",
+      origin: "https://web.shopify-b2c.localhost",
+      "x-forwarded-host": "web.shopify-b2c.localhost",
+      "x-forwarded-proto": "https",
+    },
+    {
+      host: "web.shopify-b2c.localhost",
+      referer: "https://web.shopify-b2c.localhost/sign-out",
+      "x-forwarded-proto": "https",
+    },
+  ])(
+    "accepts a same-origin storefront logout when the Shopify callback uses another host: %j",
+    async (headers) => {
+      const f = fixture();
+      try {
+        const login = await f.login();
+        await f.authorize(login.searchParams.get("state") ?? "");
+        const result = await f.logout(headers);
+        expect(result.destination).toBe("/account/logout/continue");
+        expect(f.values.has("shopify-customer.0")).toBeFalsy();
+      } finally {
+        await f.runtime.dispose();
+      }
+    }
+  );
+
+  it("returns to the current storefront after sign-out without a Shopify session", async () => {
     const f = fixture();
     try {
-      const login = await f.login();
-      await f.authorize(login.searchParams.get("state") ?? "");
-      const before = new Map(f.values);
-      await expect(
-        f.logout({ origin: "https://other.example" })
-      ).rejects.toBeDefined();
-      expect(f.values).toEqual(before);
+      const prepared = await f.logout({
+        host: "web.shopify-b2c.localhost",
+        origin: "https://web.shopify-b2c.localhost",
+        "x-forwarded-proto": "https",
+      });
+      f.setUser("");
+      const result = await f.handle(prepared.destination);
+      expect(result.destination).toBe("https://web.shopify-b2c.localhost/");
+      expect(f.values.size).toBe(0);
     } finally {
       await f.runtime.dispose();
     }

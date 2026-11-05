@@ -73,6 +73,7 @@ describe("personal account", () => {
         })
       );
       const addresses = AddressBook.of({
+        change: () => Effect.die("Address changes are not used in this test"),
         get: () => Effect.die("not used"),
         list: () => Effect.die("not used"),
         save: () => Effect.die("must reject before saving"),

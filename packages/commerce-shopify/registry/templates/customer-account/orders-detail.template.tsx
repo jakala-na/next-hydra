@@ -1,12 +1,15 @@
 /*{% echo imports %}*/
 import { withAuth, getAuthRoutes } from "@repo/auth/server";
-import { OrderDetailPage } from "@repo/commerce-b2c/orders/pages";
+import { OrderDetailSkeleton } from "@repo/commerce-core/orders/loading";
+import { orderIdFromRoute } from "@repo/commerce-core/orders/pages";
 import type { OrderSearchParams } from "@repo/commerce-core/orders/pages";
-import { prepareCustomerAccount } from "@repo/commerce-provider/customer-account/account-page";
+import { CustomerOrderDetailPage } from "@repo/commerce-provider/customer-account/order-pages";
 import { hasLocale, setRequestLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+
+const auth = { readSession: withAuth, routes: getAuthRoutes };
 
 async function OrderPage({
   params,
@@ -16,27 +19,26 @@ async function OrderPage({
   readonly searchParams: Promise<OrderSearchParams>;
 }) {
   const { locale, id } = await params;
-  if (!hasLocale(routing.locales, locale)) notFound();
+  const orderId = orderIdFromRoute(id);
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
   // oxlint-disable-next-line typescript/no-deprecated -- Uses the current locale route contract.
   setRequestLocale(locale);
-  if (!id) notFound();
-  const query = await searchParams;
-  const filter =
-    typeof query.store === "string" && query.store
-      ? `?${new URLSearchParams({ store: query.store })}`
-      : "";
-  const path = `/${locale}/account/orders/${encodeURIComponent(id)}`;
-  await prepareCustomerAccount({
-    locale,
-    auth: { readSession: withAuth, routes: getAuthRoutes },
-    returnTo: `${path}${filter}`,
-  });
-  return <OrderDetailPage locale={locale} orderId={id} searchParams={query} />;
+  if (!orderId) notFound();
+  return (
+    <CustomerOrderDetailPage
+      auth={auth}
+      locale={locale}
+      orderId={orderId}
+      searchParams={await searchParams}
+    />
+  );
 }
 
 export default function Orders(props: Parameters<typeof OrderPage>[0]) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<OrderDetailSkeleton />}>
       <OrderPage {...props} />
     </Suspense>
   );

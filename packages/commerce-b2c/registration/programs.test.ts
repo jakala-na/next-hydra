@@ -90,6 +90,7 @@ const registrationFixture = (options?: {
     Effect.gen(function* () {
       const context = yield* CommerceContext;
       return AddressBook.of({
+        change: () => Effect.die("Address changes are not used in this test"),
         get: () => Effect.die("not used"),
         list: () => Effect.die("not used"),
         save: (address) =>

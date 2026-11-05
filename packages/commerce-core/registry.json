@@ -59,14 +59,21 @@
               "target": "packages/commerce-core/catalog/images/b2b/replacement-attachment.png"
             }
           ],
-          "providerSlots": { "auth": "required", "search": "optional" },
+          "providerSlots": {
+            "auth": "required",
+            "search": "optional"
+          },
           "providerDependencies": [
             {
               "cwd": "apps/web",
               "section": "dependencies",
               "slot": "commerce"
             },
-            { "cwd": "apps/web", "section": "dependencies", "slot": "auth" }
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "slot": "auth"
+            }
           ],
           "packages": [
             {
@@ -99,6 +106,11 @@
               "cwd": "apps/web",
               "alias": "@repo/commerce-core/bindings",
               "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-core/customer-account/bindings",
+              "sourcePath": "apps/web/components/layout/customer-account-navigation.ts"
             }
           ]
         },
@@ -158,6 +170,18 @@
               "slot": "regionSelector",
               "module": "@repo/commerce-core/store/store-selector",
               "export": "StoreSelector"
+            },
+            {
+              "target": "apps/web/app/[locale]/orders/[id]/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-core/orders/loading",
+              "export": "EmailOrderDetailSkeleton"
+            },
+            {
+              "target": "apps/web/app/[locale]/account/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-core/customer-account/loading",
+              "export": "AccountHomeSkeleton"
             }
           ],
           "templates": [
@@ -170,6 +194,37 @@
               "source": "packages/commerce-core/registry/templates/email-order-access.template.ts",
               "target": "apps/web/app/[locale]/orders/[id]/access/route.ts",
               "slots": {}
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/account-navigation.template.ts",
+              "target": "apps/web/components/layout/customer-account-navigation.ts",
+              "slots": {
+                "sections": "members"
+              }
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/orders/[id]/loading.tsx",
+              "slots": {
+                "content": "element"
+              }
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/account-page.template.tsx",
+              "target": "apps/web/app/[locale]/account/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/account-layout.template.tsx",
+              "target": "apps/web/app/[locale]/account/layout.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/account/loading.tsx",
+              "slots": {
+                "content": "element"
+              }
             }
           ]
         }
@@ -423,8 +478,48 @@
           "type": "registry:file"
         },
         {
+          "path": "customer-account/bindings.ts",
+          "target": "~/packages/commerce-core/customer-account/bindings.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/home.test.tsx",
+          "target": "~/packages/commerce-core/customer-account/home.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/home.tsx",
+          "target": "~/packages/commerce-core/customer-account/home.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/layout.tsx",
+          "target": "~/packages/commerce-core/customer-account/layout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/loading.tsx",
+          "target": "~/packages/commerce-core/customer-account/loading.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/navigation-client.tsx",
+          "target": "~/packages/commerce-core/customer-account/navigation-client.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/navigation.ts",
+          "target": "~/packages/commerce-core/customer-account/navigation.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "domain/address-book.ts",
           "target": "~/packages/commerce-core/domain/address-book.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/address-regions.ts",
+          "target": "~/packages/commerce-core/domain/address-regions.ts",
           "type": "registry:file"
         },
         {
@@ -728,6 +823,11 @@
           "type": "registry:file"
         },
         {
+          "path": "orders/filter-select.tsx",
+          "target": "~/packages/commerce-core/orders/filter-select.tsx",
+          "type": "registry:file"
+        },
+        {
           "path": "orders/history-selection.test.ts",
           "target": "~/packages/commerce-core/orders/history-selection.test.ts",
           "type": "registry:file"
@@ -735,6 +835,16 @@
         {
           "path": "orders/history-selection.ts",
           "target": "~/packages/commerce-core/orders/history-selection.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/loading.tsx",
+          "target": "~/packages/commerce-core/orders/loading.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/navigation.ts",
+          "target": "~/packages/commerce-core/orders/navigation.ts",
           "type": "registry:file"
         },
         {
@@ -1164,7 +1274,9 @@
         "nextHydra": {
           "id": "next-hydra/add-on/commerce-order-workflow",
           "kind": "add-on",
-          "compatibility": { "requires": ["next-hydra/commerce/core"] },
+          "compatibility": {
+            "requires": ["next-hydra/commerce/core"]
+          },
           "conditionalDependencies": [
             {
               "providers": ["commerce"],
@@ -1324,14 +1436,16 @@
     {
       "name": "commerce-fulfillment-api",
       "type": "registry:item",
-      "title": "Fulfillment HTTP API · commercetools",
+      "title": "Fulfillment HTTP API \u00b7 commercetools",
       "description": "Optional merchant fulfillment API. Can be used independently of the Admin application.",
       "registryDependencies": ["commerce-commercetools-fulfillment-api"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/add-on/commerce-fulfillment-api",
           "kind": "add-on",
-          "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
+          "compatibility": {
+            "requires": ["next-hydra/commerce/commercetools"]
+          }
         }
       },
       "files": []
@@ -1339,7 +1453,7 @@
     {
       "name": "commerce-fulfillment-admin",
       "type": "registry:item",
-      "title": "Fulfillment Admin screen · commercetools",
+      "title": "Fulfillment Admin screen \u00b7 commercetools",
       "description": "Pack deliveries and ship parcels using the shared merchant fulfillment HTTP API.",
       "registryDependencies": ["commerce-fulfillment-api", "commerce-admin"],
       "meta": {
@@ -1504,7 +1618,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Shopping lists · Postgres",
+          "title": "Shopping lists \u00b7 Postgres",
           "order": 38,
           "steps": [
             {

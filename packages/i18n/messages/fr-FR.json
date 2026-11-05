@@ -4,13 +4,15 @@
       "account": "Espace client",
       "signUp": "S'inscrire",
       "signIn": "Se connecter",
-      "signOut": "Se déconnecter",
+      "signOut": "Se d\u00e9connecter",
+      "signingOut": "D\u00e9connexion en cours\u2026",
+      "signOutFailed": "Impossible de vous d\u00e9connecter. Veuillez r\u00e9essayer.",
       "user": "Utilisateur"
     },
     "product": {
       "addToCart": "Ajouter au panier",
       "quoteRequest": "Demander un devis",
-      "priceStartsAt": "Prix à partir de {price}",
+      "priceStartsAt": "Prix \u00e0 partir de {price}",
       "badgeNew": "Nouveau",
       "titlePlaceholder": "Titre de la variante du produit",
       "descriptionPlaceholder": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
@@ -18,27 +20,27 @@
       "inStock": "En stock",
       "outOfStock": "Rupture de stock",
       "currentlyOutOfStock": "Actuellement en rupture de stock",
-      "unitsAvailable": "{count, plural, one {# unité disponible} other {# unités disponibles}}",
-      "quantity": "Quantité",
+      "unitsAvailable": "{count, plural, one {# unit\u00e9 disponible} other {# unit\u00e9s disponibles}}",
+      "quantity": "Quantit\u00e9",
       "loading": "Chargement...",
-      "selectedConfiguration": "Configuration sélectionnée :",
-      "units": "{count, plural, one {unité} other {unités}}",
+      "selectedConfiguration": "Configuration s\u00e9lectionn\u00e9e :",
+      "units": "{count, plural, one {unit\u00e9} other {unit\u00e9s}}",
       "outOfStockSuffix": "(Rupture de stock)",
       "variantLabel": "Variante",
       "productHasNoVariants": "Le produit n'a pas de variantes",
-      "viewDetails": "Voir les détails",
+      "viewDetails": "Voir les d\u00e9tails",
       "combinationUnavailable": "Cette combinaison est indisponible"
     },
     "navigation": {
       "home": "Accueil",
       "products": "Produits",
-      "categoryFallback": "Catégorie"
+      "categoryFallback": "Cat\u00e9gorie"
     },
     "search": {
       "productListing": {
         "facets": {
-          "category": "Catégorie",
-          "availability": "Disponibilité",
+          "category": "Cat\u00e9gorie",
+          "availability": "Disponibilit\u00e9",
           "price": "Prix"
         },
         "filters": "Filtres",
@@ -54,16 +56,16 @@
       "readGuide": "Lire le guide"
     },
     "cart": {
-      "addedToCartAlert": "Ajouté {quantity} {variantLabel} au panier à {price} chacun.\nÉtat du stock : {stockStatus}",
+      "addedToCartAlert": "Ajout\u00e9 {quantity} {variantLabel} au panier \u00e0 {price} chacun.\n\u00c9tat du stock : {stockStatus}",
       "stockIn": "En Stock",
       "stockOut": "Rupture de Stock",
       "toast": {
-        "addedToCart": "Ajouté au panier",
-        "removedFromCart": "Retiré du panier",
-        "updatedQuantity": "Quantité mise à jour",
-        "failedToAdd": "Échec de l'ajout au panier",
-        "failedToRemove": "Échec de la suppression de l'article",
-        "failedToUpdate": "Échec de la mise à jour de la quantité"
+        "addedToCart": "Ajout\u00e9 au panier",
+        "removedFromCart": "Retir\u00e9 du panier",
+        "updatedQuantity": "Quantit\u00e9 mise \u00e0 jour",
+        "failedToAdd": "\u00c9chec de l'ajout au panier",
+        "failedToRemove": "\u00c9chec de la suppression de l'article",
+        "failedToUpdate": "\u00c9chec de la mise \u00e0 jour de la quantit\u00e9"
       },
       "title": "Panier ({count})",
       "empty": {
@@ -78,47 +80,47 @@
           "label": "Sous-total"
         },
         "shipping": {
-          "label": "Expédition",
-          "description": "Calculé lors du paiement"
+          "label": "Exp\u00e9dition",
+          "description": "Calcul\u00e9 lors du paiement"
         },
         "total": {
           "label": "Total",
-          "estimated": "Total estimé"
+          "estimated": "Total estim\u00e9"
         },
-        "taxesAndShippingNotice": "Le total est confirmé lors du paiement.",
+        "taxesAndShippingNotice": "Le total est confirm\u00e9 lors du paiement.",
         "tax": {
           "label": "Taxes",
           "included": "Taxes (incluses)",
-          "unknown": "Calculées lors du paiement",
+          "unknown": "Calcul\u00e9es lors du paiement",
           "estimated": "Estimation"
         }
       },
       "actions": {
-        "checkout": "Passer à la caisse",
+        "checkout": "Passer \u00e0 la caisse",
         "continueShopping": "Continuer vos achats",
         "viewCart": "Voir le panier"
       },
       "pageTitle": "Panier",
       "promotions": {
-        "code": "Code de réduction",
+        "code": "Code de r\u00e9duction",
         "apply": "Appliquer",
         "remove": "Supprimer {code}",
         "removeButton": "Supprimer",
-        "inapplicable": "Ce code ne s’applique pas au panier actuel.",
-        "failed": "Impossible de mettre à jour le code. Veuillez réessayer.",
-        "discount": "Réduction"
+        "inapplicable": "Ce code ne s\u2019applique pas au panier actuel.",
+        "failed": "Impossible de mettre \u00e0 jour le code. Veuillez r\u00e9essayer.",
+        "discount": "R\u00e9duction"
       }
     },
     "registration": {
       "page": {
         "eyebrow": "Inscription de l'entreprise",
-        "title": "Enregistrez votre entreprise et demandez l’accès.",
-        "description": "Partagez les informations de votre entreprise et celles du contact principal. Si votre inscription est approuvée, nous vous enverrons un lien sécurisé pour finaliser la configuration de l’accès."
+        "title": "Enregistrez votre entreprise et demandez l\u2019acc\u00e8s.",
+        "description": "Partagez les informations de votre entreprise et celles du contact principal. Si votre inscription est approuv\u00e9e, nous vous enverrons un lien s\u00e9curis\u00e9 pour finaliser la configuration de l\u2019acc\u00e8s."
       },
       "awaiting": {
         "eyebrow": "Examen en cours",
-        "title": "Votre inscription est en cours d’examen.",
-        "description": "Votre inscription a bien été reçue. Nous vous enverrons la suite par e-mail dès que votre entreprise aura été approuvée.",
+        "title": "Votre inscription est en cours d\u2019examen.",
+        "description": "Votre inscription a bien \u00e9t\u00e9 re\u00e7ue. Nous vous enverrons la suite par e-mail d\u00e8s que votre entreprise aura \u00e9t\u00e9 approuv\u00e9e.",
         "backToSite": "Retour au site"
       },
       "form": {
@@ -132,24 +134,24 @@
             "placeholder": "Nom de l'entreprise"
           },
           "companyPhone": {
-            "label": "Téléphone de l'entreprise",
-            "placeholder": "Téléphone de l'entreprise"
+            "label": "T\u00e9l\u00e9phone de l'entreprise",
+            "placeholder": "T\u00e9l\u00e9phone de l'entreprise"
           },
           "vatId": {
-            "label": "Numéro fiscal / TVA",
-            "placeholder": "Numéro fiscal / TVA"
+            "label": "Num\u00e9ro fiscal / TVA",
+            "placeholder": "Num\u00e9ro fiscal / TVA"
           },
           "country": {
             "label": "Pays",
-            "placeholder": "Sélectionnez un pays"
+            "placeholder": "S\u00e9lectionnez un pays"
           },
           "streetAddress": {
             "label": "Adresse",
             "placeholder": "Adresse"
           },
           "addressLine2": {
-            "label": "Adresse ligne 2",
-            "placeholder": "Bureau, étage, bâtiment ou service"
+            "label": "Appartement, \u00e9tage, etc. (facultatif)",
+            "placeholder": "Bureau, \u00e9tage, b\u00e2timent ou service"
           },
           "postalCode": {
             "label": "Code postal",
@@ -160,12 +162,14 @@
             "placeholder": "Ville"
           },
           "region": {
-            "requiredLabel": "État / province",
-            "optionalLabel": "État / région"
+            "requiredLabel": "\u00c9tat / province",
+            "optionalLabel": "\u00c9tat / r\u00e9gion",
+            "codeLabel": "Code de r\u00e9gion (facultatif)",
+            "selectPlaceholder": "Choisir un \u00c9tat ou une province"
           },
           "firstName": {
-            "label": "Prénom",
-            "placeholder": "Prénom"
+            "label": "Pr\u00e9nom",
+            "placeholder": "Pr\u00e9nom"
           },
           "lastName": {
             "label": "Nom",
@@ -176,172 +180,181 @@
             "placeholder": "E-mail"
           }
         },
-        "disclaimer": "Nous examinons chaque inscription d’entreprise avant d’accorder l’accès. Si elle est approuvée, nous enverrons à votre contact principal un lien sécurisé pour terminer la configuration du compte.",
+        "disclaimer": "Nous examinons chaque inscription d\u2019entreprise avant d\u2019accorder l\u2019acc\u00e8s. Si elle est approuv\u00e9e, nous enverrons \u00e0 votre contact principal un lien s\u00e9curis\u00e9 pour terminer la configuration du compte.",
         "actions": {
           "submit": "Enregistrer l'entreprise",
           "submitting": "Envoi..."
         },
         "errors": {
-          "invalidSubmission": "Veuillez vérifier les champs indiqués et réessayer.",
-          "unsupportedRegistrationCountry": "Nous ne pouvons pas encore accepter les inscriptions d’entreprises depuis ce pays.",
-          "submitFailed": "Nous n’avons pas pu envoyer votre inscription pour le moment. Veuillez réessayer.",
-          "submissionOutcomeUnknown": "Nous n’avons pas pu confirmer la réception de votre inscription. Contactez l’assistance avant de la soumettre à nouveau."
+          "invalidSubmission": "Veuillez v\u00e9rifier les champs indiqu\u00e9s et r\u00e9essayer.",
+          "unsupportedRegistrationCountry": "Nous ne pouvons pas encore accepter les inscriptions d\u2019entreprises depuis ce pays.",
+          "submitFailed": "Nous n\u2019avons pas pu envoyer votre inscription pour le moment. Veuillez r\u00e9essayer.",
+          "submissionOutcomeUnknown": "Nous n\u2019avons pas pu confirmer la r\u00e9ception de votre inscription. Contactez l\u2019assistance avant de la soumettre \u00e0 nouveau."
         },
         "validation": {
           "companyName": "Saisissez le nom de l'entreprise.",
           "companyNameMax": "Le nom de l'entreprise est trop long.",
-          "companyPhone": "Saisissez un numéro de téléphone professionnel valide.",
-          "vatId": "Le numéro fiscal / TVA est trop long.",
-          "firstName": "Saisissez un prénom.",
-          "firstNameMax": "Le prénom est trop long.",
+          "companyPhone": "Saisissez un num\u00e9ro de t\u00e9l\u00e9phone professionnel valide.",
+          "vatId": "Le num\u00e9ro fiscal / TVA est trop long.",
+          "firstName": "Saisissez un pr\u00e9nom.",
+          "firstNameMax": "Le pr\u00e9nom est trop long.",
           "lastName": "Saisissez un nom.",
           "lastNameMax": "Le nom est trop long.",
           "email": "Saisissez une adresse e-mail valide.",
-          "duplicateEmail": "Cette adresse e-mail est déjà associée à une inscription existante ou en attente.",
-          "invalidVatId": "Saisissez un numéro fiscal / TVA valide.",
+          "duplicateEmail": "Cette adresse e-mail est d\u00e9j\u00e0 associ\u00e9e \u00e0 une inscription existante ou en attente.",
+          "invalidVatId": "Saisissez un num\u00e9ro fiscal / TVA valide.",
           "streetAddress": "Saisissez une adresse.",
           "postalCode": "Saisissez un code postal.",
           "city": "Saisissez une ville.",
-          "region": "Saisissez un état, une province ou une région.",
-          "country": "Sélectionnez un pays."
+          "region": "Saisissez un \u00e9tat, une province ou une r\u00e9gion.",
+          "country": "S\u00e9lectionnez un pays."
         }
       },
       "gate": {
         "actions": {
-          "signOut": "Se déconnecter",
-          "backToHome": "Retour à l'accueil"
+          "signOut": "Se d\u00e9connecter",
+          "backToHome": "Retour \u00e0 l'accueil"
         },
         "accessUnavailable": {
-          "eyebrow": "Accès indisponible",
-          "title": "Ce compte n’est pas associé à un compte entreprise.",
-          "description": "Utilisez le lien reçu par e-mail après approbation ou contactez le support si vous pensiez avoir accès."
+          "eyebrow": "Acc\u00e8s indisponible",
+          "title": "Ce compte n\u2019est pas associ\u00e9 \u00e0 un compte entreprise.",
+          "description": "Utilisez le lien re\u00e7u par e-mail apr\u00e8s approbation ou contactez le support si vous pensiez avoir acc\u00e8s."
         },
         "rejected": {
-          "eyebrow": "Inscription non approuvée",
-          "title": "L’inscription de votre entreprise n’a pas été approuvée.",
-          "description": "Contactez le support si vous avez besoin d’un nouvel examen ou si vous souhaitez envoyer des informations mises à jour."
+          "eyebrow": "Inscription non approuv\u00e9e",
+          "title": "L\u2019inscription de votre entreprise n\u2019a pas \u00e9t\u00e9 approuv\u00e9e.",
+          "description": "Contactez le support si vous avez besoin d\u2019un nouvel examen ou si vous souhaitez envoyer des informations mises \u00e0 jour."
         },
         "failed": {
           "eyebrow": "Inscription indisponible",
-          "title": "Nous n’avons pas pu finaliser votre inscription.",
+          "title": "Nous n\u2019avons pas pu finaliser votre inscription.",
           "description": "Veuillez contacter le support ou soumettre une nouvelle inscription plus tard."
         },
         "pending": {
           "eyebrow": "Examen en cours",
-          "title": "L’inscription de votre entreprise est toujours en cours d’examen.",
-          "description": "Nous vous enverrons la suite par e-mail dès que votre entreprise aura été approuvée."
+          "title": "L\u2019inscription de votre entreprise est toujours en cours d\u2019examen.",
+          "description": "Nous vous enverrons la suite par e-mail d\u00e8s que votre entreprise aura \u00e9t\u00e9 approuv\u00e9e."
         }
       }
     },
     "customerArea": {
       "title": "Espace client",
-      "description": "Gérez le compte de votre entreprise et les personnes autorisées à acheter en son nom.",
+      "description": "G\u00e9rez le compte de votre entreprise et les personnes autoris\u00e9es \u00e0 acheter en son nom.",
       "navigation": {
         "accountManagement": "Gestion du compte",
         "orders": "Commandes",
         "addresses": "Adresses",
-        "comingSoon": "Bientôt"
+        "comingSoon": "Bient\u00f4t",
+        "overview": "Vue d\u2019ensemble",
+        "profile": "Profil et adresses",
+        "members": "Membres et invitations"
       },
       "users": {
         "adminOnly": {
-          "title": "Accès administrateur requis",
-          "description": "Seul un administrateur de l’entreprise peut inviter des utilisateurs."
+          "title": "Acc\u00e8s administrateur requis",
+          "description": "Seul un administrateur de l\u2019entreprise peut inviter des utilisateurs."
         },
         "invite": {
           "title": "Ajouter un utilisateur",
-          "description": "Invitez une personne et choisissez ce qu’elle peut faire pour votre entreprise.",
-          "firstNameLabel": "Prénom",
+          "description": "Invitez une personne et choisissez ce qu\u2019elle peut faire pour votre entreprise.",
+          "firstNameLabel": "Pr\u00e9nom",
           "firstNamePlaceholder": "Ada",
           "lastNameLabel": "Nom",
           "lastNamePlaceholder": "Lovelace",
           "emailLabel": "Adresse e-mail",
           "emailPlaceholder": "nom@entreprise.fr",
-          "rolesLabel": "Rôles dans l’entreprise",
-          "rolesDescription": "Sélectionnez un ou plusieurs rôles. Leurs autorisations sont combinées.",
+          "rolesLabel": "R\u00f4les dans l\u2019entreprise",
+          "rolesDescription": "S\u00e9lectionnez un ou plusieurs r\u00f4les. Leurs autorisations sont combin\u00e9es.",
           "roles": {
             "admin": {
               "label": "Administrateur",
-              "description": "Gérer les utilisateurs et les accès."
+              "description": "G\u00e9rer les utilisateurs et les acc\u00e8s."
             },
             "buyer": {
               "label": "Acheteur",
-              "description": "Passer des commandes pour l’entreprise."
+              "description": "Passer des commandes pour l\u2019entreprise."
             },
             "approver": {
               "label": "Approbateur",
-              "description": "Vérifier et approuver les commandes."
+              "description": "V\u00e9rifier et approuver les commandes."
             }
           },
-          "send": "Envoyer l’invitation",
+          "send": "Envoyer l\u2019invitation",
           "sending": "Envoi...",
-          "successTitle": "Invitation envoyée",
-          "successDescription": "Une invitation a été envoyée à {email}.",
-          "memberAddedTitle": "Utilisateur ajouté",
-          "memberAddedDescription": "{email} avait déjà un compte et a été ajouté à votre entreprise.",
-          "failureTitle": "Invitation non envoyée"
+          "successTitle": "Invitation envoy\u00e9e",
+          "successDescription": "Une invitation a \u00e9t\u00e9 envoy\u00e9e \u00e0 {email}.",
+          "memberAddedTitle": "Utilisateur ajout\u00e9",
+          "memberAddedDescription": "{email} avait d\u00e9j\u00e0 un compte et a \u00e9t\u00e9 ajout\u00e9 \u00e0 votre entreprise.",
+          "failureTitle": "Invitation non envoy\u00e9e"
         },
         "management": {
-          "title": "Utilisateurs de l’entreprise",
-          "description": "Gérez les utilisateurs actifs et les invitations en attente.",
+          "title": "Utilisateurs de l\u2019entreprise",
+          "description": "G\u00e9rez les utilisateurs actifs et les invitations en attente.",
           "empty": "Aucun utilisateur ni aucune invitation pour le moment.",
           "person": "Utilisateur",
-          "roles": "Rôles",
+          "roles": "R\u00f4les",
           "status": "Statut",
           "expiry": "Expiration",
           "actions": "Actions",
-          "cancel": "Annuler l’invitation",
+          "cancel": "Annuler l\u2019invitation",
           "reissue": "Renvoyer",
           "remove": "Supprimer",
           "currentUser": "Vous",
-          "inheritedMembership": "Géré par la société mère",
+          "inheritedMembership": "G\u00e9r\u00e9 par la soci\u00e9t\u00e9 m\u00e8re",
           "noAction": "Provisionnement",
           "statuses": {
             "active": "Actif",
             "pending": "En attente",
-            "accepted": "Acceptée",
-            "expired": "Expirée",
-            "revoked": "Annulée"
+            "accepted": "Accept\u00e9e",
+            "expired": "Expir\u00e9e",
+            "revoked": "Annul\u00e9e"
           }
         }
       },
       "errors": {
         "InputInvalid": "Saisissez une adresse e-mail valide.",
-        "InputInvalidName": "Saisissez le prénom et le nom de la personne.",
-        "InputInvalidRoles": "Sélectionnez au moins un rôle d’entreprise.",
+        "InputInvalidName": "Saisissez le pr\u00e9nom et le nom de la personne.",
+        "InputInvalidRoles": "S\u00e9lectionnez au moins un r\u00f4le d\u2019entreprise.",
         "InvitationPolicyError": "Seul un administrateur peut inviter des utilisateurs.",
-        "InvitationConflict": "Cet utilisateur ne peut pas être invité.",
-        "CommerceCustomerEmailConflict": "Cette adresse e-mail appartient à un autre client commerce.",
-        "CustomerAccountIdentityLookupFailure": "L’annuaire d’identités est temporairement indisponible. Réessayez.",
-        "InvitationProviderFailure": "L’opération d’invitation n’a pas pu être effectuée. Réessayez.",
-        "IdentityMembershipProjectionFailure": "L’adhésion à l’entreprise n’a pas pu être synchronisée. Réessayez.",
-        "InvitationIssueOutcomeUnknown": "L’invitation a peut-être été envoyée, mais le résultat n’a pas pu être confirmé. Ne la renvoyez pas.",
+        "InvitationConflict": "Cet utilisateur ne peut pas \u00eatre invit\u00e9.",
+        "CommerceCustomerEmailConflict": "Cette adresse e-mail appartient \u00e0 un autre client commerce.",
+        "CustomerAccountIdentityLookupFailure": "L\u2019annuaire d\u2019identit\u00e9s est temporairement indisponible. R\u00e9essayez.",
+        "InvitationProviderFailure": "L\u2019op\u00e9ration d\u2019invitation n\u2019a pas pu \u00eatre effectu\u00e9e. R\u00e9essayez.",
+        "IdentityMembershipProjectionFailure": "L\u2019adh\u00e9sion \u00e0 l\u2019entreprise n\u2019a pas pu \u00eatre synchronis\u00e9e. R\u00e9essayez.",
+        "InvitationIssueOutcomeUnknown": "L\u2019invitation a peut-\u00eatre \u00e9t\u00e9 envoy\u00e9e, mais le r\u00e9sultat n\u2019a pas pu \u00eatre confirm\u00e9. Ne la renvoyez pas.",
         "CustomerAccountProfileIncomplete": "Votre profil doit comporter une adresse e-mail.",
-        "CommerceRequestContextNotFound": "Le compte d’entreprise actuel est indisponible.",
-        "CommerceAccountUnavailable": "Le compte d’entreprise est temporairement indisponible.",
+        "CommerceRequestContextNotFound": "Le compte d\u2019entreprise actuel est indisponible.",
+        "CommerceAccountUnavailable": "Le compte d\u2019entreprise est temporairement indisponible.",
         "CommerceCustomerProfileNotFound": "Votre profil client est introuvable.",
         "CompanyMemberInvitationNotFound": "Cette invitation est introuvable. Actualisez la liste des membres.",
-        "CompanyMemberInvitationPersistenceFailure": "Les invitations de l’entreprise sont temporairement indisponibles. Réessayez.",
-        "CompanyMemberInvitationRecordConflict": "Cette invitation a changé pendant votre action. Actualisez la liste des membres.",
-        "InvitationExpired": "Cette invitation a expiré. Actualisez la liste des membres pour la réémettre.",
-        "InvitationNotFound": "Le fournisseur d’identité ne possède plus cette invitation. Actualisez la liste des membres.",
-        "CompanyMemberRemovalConflict": "Ce membre ne peut pas être supprimé dans l’état actuel de l’entreprise. Actualisez et réessayez.",
-        "CompanyMemberManagementForbidden": "Seul un administrateur de l’entreprise peut gérer les membres."
+        "CompanyMemberInvitationPersistenceFailure": "Les invitations de l\u2019entreprise sont temporairement indisponibles. R\u00e9essayez.",
+        "CompanyMemberInvitationRecordConflict": "Cette invitation a chang\u00e9 pendant votre action. Actualisez la liste des membres.",
+        "InvitationExpired": "Cette invitation a expir\u00e9. Actualisez la liste des membres pour la r\u00e9\u00e9mettre.",
+        "InvitationNotFound": "Le fournisseur d\u2019identit\u00e9 ne poss\u00e8de plus cette invitation. Actualisez la liste des membres.",
+        "CompanyMemberRemovalConflict": "Ce membre ne peut pas \u00eatre supprim\u00e9 dans l\u2019\u00e9tat actuel de l\u2019entreprise. Actualisez et r\u00e9essayez.",
+        "CompanyMemberManagementForbidden": "Seul un administrateur de l\u2019entreprise peut g\u00e9rer les membres."
       },
       "companyProfile": {
-        "title": "Informations et adresses de l’entreprise",
-        "description": "Gérez les informations de l’établissement sélectionné.",
-        "name": "Nom de l’établissement",
+        "title": "Informations et adresses de l\u2019entreprise",
+        "description": "G\u00e9rez les informations de l\u2019\u00e9tablissement s\u00e9lectionn\u00e9.",
+        "name": "Nom de l\u2019\u00e9tablissement",
         "shipping": "Adresse de livraison",
         "billing": "Adresse de facturation",
         "save": "Enregistrer",
-        "saving": "Enregistrement…",
+        "saving": "Enregistrement\u2026",
         "refresh": "Actualiser",
-        "readOnly": "Seuls les administrateurs de l’entreprise peuvent modifier ces informations.",
-        "invalid": "Vérifiez les champs obligatoires et les adresses.",
+        "readOnly": "Seuls les administrateurs de l\u2019entreprise peuvent modifier ces informations.",
+        "invalid": "V\u00e9rifiez les champs obligatoires et les adresses.",
         "forbidden": "Seuls les administrateurs peuvent modifier ces informations.",
-        "changed": "Ces informations ont changé. Actualisez avant d’enregistrer.",
-        "unknown": "L’enregistrement n’a pas pu être confirmé. Actualisez avant de réessayer.",
-        "unavailable": "Les informations de l’entreprise sont indisponibles."
+        "changed": "Ces informations ont chang\u00e9. Actualisez avant d\u2019enregistrer.",
+        "unknown": "L\u2019enregistrement n\u2019a pas pu \u00eatre confirm\u00e9. Actualisez avant de r\u00e9essayer.",
+        "unavailable": "Les informations de l\u2019entreprise sont indisponibles."
+      },
+      "overview": {
+        "account": "Mon compte",
+        "title": "Vue d\u2019ensemble",
+        "description": "Votre compte et vos achats.",
+        "details": "Vos informations"
       }
     },
     "checkout": {
@@ -359,41 +372,41 @@
         "useShippingAddress": "Use shipping address for billing"
       },
       "steps": {
-        "contact": "Coordonnées",
-        "deliveryDetails": "Détails de livraison",
+        "contact": "Coordonn\u00e9es",
+        "deliveryDetails": "D\u00e9tails de livraison",
         "shippingOptions": "Options de livraison",
         "paymentOptions": "Options de paiement",
-        "reviewOrder": "Vérification de la commande"
+        "reviewOrder": "V\u00e9rification de la commande"
       },
       "status": {
-        "complete": "Terminé",
+        "complete": "Termin\u00e9",
         "incomplete": "Incomplet"
       },
-      "activeStep": "Étape active",
+      "activeStep": "\u00c9tape active",
       "editingStep": "Modification",
-      "attention": "Cette étape nécessite votre attention",
+      "attention": "Cette \u00e9tape n\u00e9cessite votre attention",
       "actions": {
         "edit": "Modifier"
       },
       "errorBoundary": {
-        "tryAgain": "Réessayer"
+        "tryAgain": "R\u00e9essayer"
       },
       "cart": {
         "title": "Panier",
         "items": "{count, plural, one {# article} other {# articles}}",
-        "quantity": "Qté {quantity}",
-        "violations": "Problèmes de paiement",
+        "quantity": "Qt\u00e9 {quantity}",
+        "violations": "Probl\u00e8mes de paiement",
         "subtotal": "Sous-total"
       },
       "contact": {
         "fields": {
           "email": "E-mail",
-          "firstName": "Prénom",
+          "firstName": "Pr\u00e9nom",
           "lastName": "Nom",
-          "phone": "Téléphone"
+          "phone": "T\u00e9l\u00e9phone"
         },
         "actions": {
-          "save": "Enregistrer les coordonnées",
+          "save": "Enregistrer les coordonn\u00e9es",
           "saving": "Enregistrement...",
           "useCustomerProfile": "Utiliser le profil client"
         }
@@ -401,8 +414,8 @@
       "deliveryDetails": {
         "addressBook": {
           "chooseShippingAddress": "Choisir une adresse de livraison",
-          "defaultShipping": "Adresse de livraison par défaut",
-          "makeDefaultShipping": "Définir comme adresse de livraison par défaut",
+          "defaultShipping": "Adresse de livraison par d\u00e9faut",
+          "makeDefaultShipping": "D\u00e9finir comme adresse de livraison par d\u00e9faut",
           "saveShippingAddress": "Enregistrer cette adresse de livraison",
           "useNewAddress": "Utiliser une nouvelle adresse"
         },
@@ -411,11 +424,11 @@
           "addressLine2": "Adresse ligne 2",
           "city": "Ville",
           "postalCode": "Code postal",
-          "region": "Région",
+          "region": "R\u00e9gion",
           "country": "Pays"
         },
         "actions": {
-          "save": "Enregistrer les détails de livraison",
+          "save": "Enregistrer les d\u00e9tails de livraison",
           "saving": "Enregistrement..."
         }
       },
@@ -423,10 +436,10 @@
         "chooseOption": "Choisir une option de livraison",
         "choosePlan": "Choisir un plan de livraison",
         "delivery": "Livraison {number}",
-        "noOptions": "Aucune option n’est disponible pour cette livraison.",
-        "noPlans": "Aucun plan de livraison n’est disponible pour cette adresse.",
+        "noOptions": "Aucune option n\u2019est disponible pour cette livraison.",
+        "noPlans": "Aucun plan de livraison n\u2019est disponible pour cette adresse.",
         "plan": "Plan de livraison {number}",
-        "quantity": "Qté {quantity}",
+        "quantity": "Qt\u00e9 {quantity}",
         "actions": {
           "save": "Enregistrer les options de livraison",
           "saving": "Enregistrement..."
@@ -434,51 +447,51 @@
       },
       "errors": {
         "addressBook": {
-          "accessDenied": "Le carnet d’adresses n’est pas disponible pour ce paiement.",
-          "providerFailure": "Les adresses enregistrées n’ont pas pu être chargées. Réessayez."
+          "accessDenied": "Le carnet d\u2019adresses n\u2019est pas disponible pour ce paiement.",
+          "providerFailure": "Les adresses enregistr\u00e9es n\u2019ont pas pu \u00eatre charg\u00e9es. R\u00e9essayez."
         },
-        "badRequest": "La requête de paiement n’est pas valide.",
-        "cartMismatch": "Ce paiement n’est plus à jour. Actualisez la page et réessayez.",
-        "internal": "Le paiement n’a pas pu être effectué. Réessayez.",
+        "badRequest": "La requ\u00eate de paiement n\u2019est pas valide.",
+        "cartMismatch": "Ce paiement n\u2019est plus \u00e0 jour. Actualisez la page et r\u00e9essayez.",
+        "internal": "Le paiement n\u2019a pas pu \u00eatre effectu\u00e9. R\u00e9essayez.",
         "deliveryDetails": {
-          "addressBookEntryUnavailable": "Cette adresse enregistrée n’est plus disponible.",
-          "sourceUnavailable": "Cette source de livraison n’est pas disponible pour ce paiement.",
-          "providerFailure": "Les détails de livraison n’ont pas pu être enregistrés. Réessayez.",
-          "unsupported": "Cette source de livraison n’est pas encore prise en charge."
+          "addressBookEntryUnavailable": "Cette adresse enregistr\u00e9e n\u2019est plus disponible.",
+          "sourceUnavailable": "Cette source de livraison n\u2019est pas disponible pour ce paiement.",
+          "providerFailure": "Les d\u00e9tails de livraison n\u2019ont pas pu \u00eatre enregistr\u00e9s. R\u00e9essayez.",
+          "unsupported": "Cette source de livraison n\u2019est pas encore prise en charge."
         },
-        "notFound": "Le paiement est introuvable pour cette requête.",
+        "notFound": "Le paiement est introuvable pour cette requ\u00eate.",
         "paymentOptions": {
-          "unavailable": "Terminez l’étape actuelle du passage en caisse avant de préparer le paiement."
+          "unavailable": "Terminez l\u2019\u00e9tape actuelle du passage en caisse avant de pr\u00e9parer le paiement."
         },
-        "versionConflict": "Le paiement a changé avant l’enregistrement. Actualisez la page et réessayez.",
+        "versionConflict": "Le paiement a chang\u00e9 avant l\u2019enregistrement. Actualisez la page et r\u00e9essayez.",
         "saveContact": {
-          "CheckoutCartMismatch": "Ce paiement n’est plus à jour. Actualisez la page et réessayez.",
-          "CheckoutCustomerProfileIncomplete": "Des coordonnées obligatoires manquent dans votre profil client. Saisissez-les ci-dessous pour continuer.",
-          "InputInvalid": "Saisissez une adresse e-mail, un prénom et un nom.",
-          "CheckoutMutationOutcomeUnknown": "Nous n’avons pas pu confirmer l’enregistrement de vos coordonnées. Actualisez la page avant de réessayer.",
-          "CheckoutMutationSourceUnavailable": "Cette source de coordonnées n’est pas disponible pour ce paiement.",
-          "CheckoutMutationProviderFailure": "Les coordonnées n’ont pas pu être enregistrées. Réessayez.",
-          "CommerceAccountUnavailable": "Les coordonnées n’ont pas pu être enregistrées. Réessayez.",
-          "CommerceRequestFailure": "Les coordonnées n’ont pas pu être enregistrées. Réessayez.",
-          "CheckoutMutationUnsupported": "Cette source de coordonnées n’est pas encore prise en charge.",
-          "CheckoutUnavailable": "Le paiement est introuvable pour cette requête.",
-          "CommerceRequestContextNotFound": "Le paiement est introuvable pour cette requête.",
-          "CheckoutVersionConflict": "Le paiement a changé avant l’enregistrement. Actualisez la page et réessayez."
+          "CheckoutCartMismatch": "Ce paiement n\u2019est plus \u00e0 jour. Actualisez la page et r\u00e9essayez.",
+          "CheckoutCustomerProfileIncomplete": "Des coordonn\u00e9es obligatoires manquent dans votre profil client. Saisissez-les ci-dessous pour continuer.",
+          "InputInvalid": "Saisissez une adresse e-mail, un pr\u00e9nom et un nom.",
+          "CheckoutMutationOutcomeUnknown": "Nous n\u2019avons pas pu confirmer l\u2019enregistrement de vos coordonn\u00e9es. Actualisez la page avant de r\u00e9essayer.",
+          "CheckoutMutationSourceUnavailable": "Cette source de coordonn\u00e9es n\u2019est pas disponible pour ce paiement.",
+          "CheckoutMutationProviderFailure": "Les coordonn\u00e9es n\u2019ont pas pu \u00eatre enregistr\u00e9es. R\u00e9essayez.",
+          "CommerceAccountUnavailable": "Les coordonn\u00e9es n\u2019ont pas pu \u00eatre enregistr\u00e9es. R\u00e9essayez.",
+          "CommerceRequestFailure": "Les coordonn\u00e9es n\u2019ont pas pu \u00eatre enregistr\u00e9es. R\u00e9essayez.",
+          "CheckoutMutationUnsupported": "Cette source de coordonn\u00e9es n\u2019est pas encore prise en charge.",
+          "CheckoutUnavailable": "Le paiement est introuvable pour cette requ\u00eate.",
+          "CommerceRequestContextNotFound": "Le paiement est introuvable pour cette requ\u00eate.",
+          "CheckoutVersionConflict": "Le paiement a chang\u00e9 avant l\u2019enregistrement. Actualisez la page et r\u00e9essayez."
         },
         "saveDeliveryDetails": {
-          "CheckoutCartMismatch": "Ce paiement n’est plus à jour. Actualisez la page et réessayez.",
-          "CheckoutMutationAddressBookEntryUnavailable": "Cette adresse enregistrée n’est plus disponible.",
-          "InputInvalid": "Saisissez l’adresse ligne 1, le code postal, la ville et le pays.",
-          "CheckoutMutationOutcomeUnknown": "Nous n’avons pas pu confirmer l’enregistrement de vos informations de livraison. Actualisez la page avant de réessayer.",
-          "CheckoutMutationSourceUnavailable": "Cette source de livraison n’est pas disponible pour ce paiement.",
-          "CheckoutMutationProviderFailure": "Les détails de livraison n’ont pas pu être enregistrés. Réessayez.",
-          "CommerceAccountUnavailable": "Les détails de livraison n’ont pas pu être enregistrés. Réessayez.",
-          "CommerceRequestFailure": "Les détails de livraison n’ont pas pu être enregistrés. Réessayez.",
-          "CheckoutMutationUnsupported": "Cette source de livraison n’est pas encore prise en charge.",
-          "CheckoutUnavailable": "Le paiement est introuvable pour cette requête.",
-          "CommerceRequestContextNotFound": "Le paiement est introuvable pour cette requête.",
-          "CheckoutVersionConflict": "Le paiement a changé avant l’enregistrement. Actualisez la page et réessayez.",
-          "AddressBookMutationRejected": "L’adresse n’a pas été acceptée. Vérifiez le pays, la région, le code postal et la rue."
+          "CheckoutCartMismatch": "Ce paiement n\u2019est plus \u00e0 jour. Actualisez la page et r\u00e9essayez.",
+          "CheckoutMutationAddressBookEntryUnavailable": "Cette adresse enregistr\u00e9e n\u2019est plus disponible.",
+          "InputInvalid": "Saisissez l\u2019adresse ligne 1, le code postal, la ville et le pays.",
+          "CheckoutMutationOutcomeUnknown": "Nous n\u2019avons pas pu confirmer l\u2019enregistrement de vos informations de livraison. Actualisez la page avant de r\u00e9essayer.",
+          "CheckoutMutationSourceUnavailable": "Cette source de livraison n\u2019est pas disponible pour ce paiement.",
+          "CheckoutMutationProviderFailure": "Les d\u00e9tails de livraison n\u2019ont pas pu \u00eatre enregistr\u00e9s. R\u00e9essayez.",
+          "CommerceAccountUnavailable": "Les d\u00e9tails de livraison n\u2019ont pas pu \u00eatre enregistr\u00e9s. R\u00e9essayez.",
+          "CommerceRequestFailure": "Les d\u00e9tails de livraison n\u2019ont pas pu \u00eatre enregistr\u00e9s. R\u00e9essayez.",
+          "CheckoutMutationUnsupported": "Cette source de livraison n\u2019est pas encore prise en charge.",
+          "CheckoutUnavailable": "Le paiement est introuvable pour cette requ\u00eate.",
+          "CommerceRequestContextNotFound": "Le paiement est introuvable pour cette requ\u00eate.",
+          "CheckoutVersionConflict": "Le paiement a chang\u00e9 avant l\u2019enregistrement. Actualisez la page et r\u00e9essayez.",
+          "AddressBookMutationRejected": "L\u2019adresse n\u2019a pas \u00e9t\u00e9 accept\u00e9e. V\u00e9rifiez le pays, la r\u00e9gion, le code postal et la rue."
         },
         "savePaymentOptions": {
           "CheckoutCartMismatch": "This checkout is no longer current. Refresh and try again.",
@@ -486,7 +499,7 @@
           "CheckoutMutationOutcomeUnknown": "We could not confirm whether your payment options were saved. Refresh before trying again.",
           "CheckoutMutationProviderFailure": "Payment options could not be saved. Try again.",
           "CheckoutPaymentMethodUnavailable": "That payment method is no longer available. Refresh and choose again.",
-          "CheckoutPaymentOptionsUnavailable": "Terminez l’étape actuelle du passage en caisse avant de préparer le paiement.",
+          "CheckoutPaymentOptionsUnavailable": "Terminez l\u2019\u00e9tape actuelle du passage en caisse avant de pr\u00e9parer le paiement.",
           "CheckoutPaymentPreparationRefreshRequired": "Card details no longer match this checkout. Refresh and enter them again.",
           "CheckoutUnavailable": "Checkout was not found for the current request.",
           "CheckoutVersionConflict": "Checkout changed before your payment options could be saved. Refresh and try again.",
@@ -494,27 +507,27 @@
           "CommerceRequestContextNotFound": "Checkout was not found for the current request."
         },
         "saveShippingOptions": {
-          "CheckoutCartMismatch": "Ce paiement n’est plus à jour.",
+          "CheckoutCartMismatch": "Ce paiement n\u2019est plus \u00e0 jour.",
           "InputInvalid": "Choisissez une option pour chaque livraison.",
-          "CheckoutMutationOutcomeUnknown": "L’enregistrement n’a pas pu être confirmé. Actualisez la page.",
-          "CheckoutMutationProviderFailure": "Les options de livraison n’ont pas pu être enregistrées.",
-          "CheckoutShippingOptionsRefreshRequired": "Les options de livraison ont été enregistrées, mais le paiement n’a pas pu être actualisé. Actualisez la page.",
-          "CheckoutShippingSelectionUnavailable": "Cette option de livraison n’est plus disponible.",
+          "CheckoutMutationOutcomeUnknown": "L\u2019enregistrement n\u2019a pas pu \u00eatre confirm\u00e9. Actualisez la page.",
+          "CheckoutMutationProviderFailure": "Les options de livraison n\u2019ont pas pu \u00eatre enregistr\u00e9es.",
+          "CheckoutShippingOptionsRefreshRequired": "Les options de livraison ont \u00e9t\u00e9 enregistr\u00e9es, mais le paiement n\u2019a pas pu \u00eatre actualis\u00e9. Actualisez la page.",
+          "CheckoutShippingSelectionUnavailable": "Cette option de livraison n\u2019est plus disponible.",
           "CheckoutUnavailable": "Le paiement est introuvable.",
-          "CheckoutVersionConflict": "Le paiement a changé avant l’enregistrement.",
-          "CommerceAccountUnavailable": "Les options de livraison n’ont pas pu être enregistrées.",
+          "CheckoutVersionConflict": "Le paiement a chang\u00e9 avant l\u2019enregistrement.",
+          "CommerceAccountUnavailable": "Les options de livraison n\u2019ont pas pu \u00eatre enregistr\u00e9es.",
           "CommerceRequestContextNotFound": "Le paiement est introuvable."
         }
       },
       "violations": {
         "unknownCountry": "cette destination",
-        "shippingCountryUnavailable": "La livraison vers {country} n’est pas disponible.",
-        "guestItemLimit": "Les paniers invités sont limités à {maxQuantity} articles. Retirez au moins {excessQuantity, plural, one {# article} other {# articles}}.",
-        "incompatibleCartItems": "Ces articles ne peuvent pas être achetés ensemble.",
+        "shippingCountryUnavailable": "La livraison vers {country} n\u2019est pas disponible.",
+        "guestItemLimit": "Les paniers invit\u00e9s sont limit\u00e9s \u00e0 {maxQuantity} articles. Retirez au moins {excessQuantity, plural, one {# article} other {# articles}}.",
+        "incompatibleCartItems": "Ces articles ne peuvent pas \u00eatre achet\u00e9s ensemble.",
         "shippingAddressRestricted": "Cette adresse ne peut pas recevoir un ou plusieurs articles du panier.",
-        "policyUnavailable": "La disponibilité du paiement n’a pas pu être vérifiée.",
-        "generic": "Le paiement ne peut pas continuer tant que ce problème n’est pas résolu.",
-        "taxUnavailable": "Les taxes n’ont pas pu être calculées. Réessayez ou contactez l’assistance."
+        "policyUnavailable": "La disponibilit\u00e9 du paiement n\u2019a pas pu \u00eatre v\u00e9rifi\u00e9e.",
+        "generic": "Le paiement ne peut pas continuer tant que ce probl\u00e8me n\u2019est pas r\u00e9solu.",
+        "taxUnavailable": "Les taxes n\u2019ont pas pu \u00eatre calcul\u00e9es. R\u00e9essayez ou contactez l\u2019assistance."
       }
     },
     "customerAccount": {
@@ -531,6 +544,16 @@
       "profileTitle": "Personal details",
       "saveProfile": "Save details",
       "addressesTitle": "Saved addresses",
+      "editAddress": "Modifier",
+      "editAddressTitle": "Modifier l\u2019adresse",
+      "removeAddress": "Supprimer",
+      "removeAddressTitle": "Supprimer cette adresse\u00a0?",
+      "removeAddressDescription": "Cette adresse sera supprim\u00e9e de vos adresses enregistr\u00e9es.",
+      "cancelAddressChange": "Annuler",
+      "defaultAddress": "Par d\u00e9faut",
+      "defaultShippingAddress": "Livraison par d\u00e9faut",
+      "defaultBillingAddress": "Facturation par d\u00e9faut",
+      "setDefaultAddress": "D\u00e9finir par d\u00e9faut",
       "noAddresses": "You have no saved addresses yet.",
       "addAddress": "Add an address",
       "saveAddress": "Save address",
@@ -543,110 +566,144 @@
         "emailRequired": "Add an email address to your sign-in account before continuing.",
         "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
         "unavailable": "We could not save your details right now. Please try again.",
-        "addressOutcomeUnknown": "We could not confirm whether the address was saved. Refresh your account before trying again.",
+        "addressNotFound": "Cette adresse n\u2019est plus disponible. Actualisez votre compte.",
+        "defaultAddressRemoval": "D\u00e9finissez une autre adresse par d\u00e9faut avant de supprimer celle-ci. Ajoutez une nouvelle adresse si n\u00e9cessaire.",
+        "addressOutcomeUnknown": "La modification de l\u2019adresse n\u2019a pas pu \u00eatre confirm\u00e9e. Actualisez votre compte avant de r\u00e9essayer.",
         "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
-        "addressRejected": "L’adresse n’a pas été acceptée. Vérifiez le pays, la région, le code postal et la rue."
-      }
+        "addressRejected": "L\u2019adresse n\u2019a pas \u00e9t\u00e9 accept\u00e9e. V\u00e9rifiez le pays, la r\u00e9gion, le code postal et la rue."
+      },
+      "overview": "Overview",
+      "overviewDescription": "Your account, saved products and orders.",
+      "signedInAccount": "Signed-in account",
+      "customerDetails": "Customer details and addresses",
+      "manageDetails": "Manage details",
+      "orders": "Orders",
+      "ordersDescription": "View your purchases and delivery information.",
+      "viewOrders": "View orders",
+      "connectingAccount": "Connexion \u00e0 votre compte client\u2026",
+      "continueToAccount": "Continuer vers votre compte"
     },
     "commercetoolsCheckout": {
       "title": "Commande",
       "start": "Passer commande",
-      "starting": "Chargement…",
-      "startFailed": "La commande n’a pas pu démarrer. Actualisez la page et vérifiez votre panier et votre compte.",
-      "sessionOutcomeUnknown": "La session n’a pas pu être confirmée. Actualisez cette page avant de démarrer une nouvelle session.",
-      "checkoutFailed": "Le paiement n’a pas pu continuer. Actualisez cette page pour reprendre le même paiement.",
-      "orderReceived": "Commande reçue",
+      "starting": "Chargement\u2026",
+      "startFailed": "La commande n\u2019a pas pu d\u00e9marrer. Actualisez la page et v\u00e9rifiez votre panier et votre compte.",
+      "sessionOutcomeUnknown": "La session n\u2019a pas pu \u00eatre confirm\u00e9e. Actualisez cette page avant de d\u00e9marrer une nouvelle session.",
+      "checkoutFailed": "Le paiement n\u2019a pas pu continuer. Actualisez cette page pour reprendre le m\u00eame paiement.",
+      "orderReceived": "Commande re\u00e7ue",
       "orderNumber": "Commande {number}",
-      "confirmed": "Paiement confirmé.",
-      "pending": "Confirmation du paiement en attente. Actualisez cette page pour vérifier.",
-      "failed": "Échec du paiement. Contactez l’assistance au sujet de cette commande.",
+      "confirmed": "Paiement confirm\u00e9.",
+      "pending": "Confirmation du paiement en attente. Actualisez cette page pour v\u00e9rifier.",
+      "failed": "\u00c9chec du paiement. Contactez l\u2019assistance au sujet de cette commande.",
       "refresh": "Actualiser la commande",
-      "returnFailed": "Le retour du paiement n’a pas pu être repris. Contactez l’assistance avant de lancer un autre paiement."
+      "returnFailed": "Le retour du paiement n\u2019a pas pu \u00eatre repris. Contactez l\u2019assistance avant de lancer un autre paiement."
     },
     "orderHistory": {
       "title": "Commandes",
-      "description": "Historique des achats pour votre contexte d’achat actuel dans toutes les boutiques, dans la devise d’origine de chaque commande.",
-      "detailDescription": "Articles achetés, montants, livraison et suivi.",
+      "description": "Vos achats et le suivi de vos livraisons.",
+      "detailDescription": "Articles achet\u00e9s, montants, livraison et suivi.",
       "account": "Compte",
       "order": "Commande",
       "date": "Date",
       "store": "Boutique",
       "allStores": "Toutes les boutiques",
       "apply": "Appliquer",
-      "unattributed": "Non renseignée",
+      "unattributed": "Non renseign\u00e9e",
       "payment": "Paiement",
       "fulfillment": "Traitement",
       "delivery": "Livraison",
       "cancellation": "Annulation",
       "total": "Total",
-      "empty": "Aucune commande trouvée.",
-      "emptyPage": "Aucune commande correspondante trouvée pour le moment. Continuez la recherche.",
+      "empty": "Aucune commande pour le moment",
+      "findPreviousOrders": "Retrouver mes anciennes commandes",
+      "emptyPage": "Aucune commande correspondante trouv\u00e9e pour le moment. Continuez la recherche.",
       "nextPage": "Page suivante",
-      "firstPage": "Revenir à la première page",
+      "firstPage": "Commandes r\u00e9centes",
       "back": "Retour aux commandes",
-      "accessDenied": "Vous n’avez pas accès à cet historique. Connectez-vous ou sélectionnez une entreprise autorisée.",
-      "configuration": "L’historique des commandes n’est pas configuré. Contactez l’administrateur de la boutique.",
-      "invalidCursor": "Cette page de commandes n’est plus valide. Revenez à la première page.",
-      "unavailable": "Impossible de charger vos commandes. Veuillez réessayer.",
-      "purchaseOrder": "Référence d’achat",
-      "items": "Articles achetés",
+      "accessDenied": "Vous n\u2019avez pas acc\u00e8s \u00e0 cet historique. Connectez-vous ou s\u00e9lectionnez une entreprise autoris\u00e9e.",
+      "configuration": "L\u2019historique des commandes est temporairement indisponible. Veuillez r\u00e9essayer plus tard.",
+      "invalidCursor": "Cette page n\u2019est plus disponible. Revenez \u00e0 vos commandes r\u00e9centes.",
+      "unavailable": "Impossible de charger vos commandes. Veuillez r\u00e9essayer.",
+      "purchaseOrder": "R\u00e9f\u00e9rence d\u2019achat",
+      "items": "Articles achet\u00e9s",
       "sku": "SKU",
-      "quantity": "Quantité commandée",
-      "currentQuantity": "Quantité actuelle",
-      "each": "l’unité",
+      "quantity": "Quantit\u00e9 command\u00e9e",
+      "quantityShort": "Qt\u00e9",
+      "currentQuantity": "Quantit\u00e9 actuelle",
+      "each": "l\u2019unit\u00e9",
       "subtotal": "Sous-total",
-      "shipping": "Expédition",
+      "shipping": "Exp\u00e9dition",
       "tax": "Taxe",
-      "discounts": "Réductions",
-      "refunded": "Remboursé",
+      "discounts": "R\u00e9ductions",
+      "adjustments": "Ajustements",
+      "discountsApplied": "R\u00e9ductions d\u00e9j\u00e0 appliqu\u00e9es",
+      "taxIncluded": "Taxes incluses",
+      "refunded": "Rembours\u00e9",
       "outstanding": "Solde restant",
       "shippingAddress": "Adresse de livraison",
       "billingAddress": "Adresse de facturation",
-      "shipments": "Expéditions",
-      "track": "Suivre l’expédition",
+      "shipments": "Exp\u00e9ditions",
+      "tracking": "Suivi",
+      "track": "Suivre l\u2019exp\u00e9dition",
       "status": {
-        "notCancelled": "Non annulée",
-        "cancelled": "Annulée",
+        "notCancelled": "Non annul\u00e9e",
+        "cancelled": "Annul\u00e9e",
         "unknown": "Inconnu",
         "notRequired": "Non requis",
         "pending": "En attente",
-        "ready": "Prêt",
+        "ready": "Pr\u00eat",
         "inTransit": "En transit",
-        "partiallyDelivered": "Partiellement livré",
-        "delivered": "Livré",
-        "delayed": "Retardé",
-        "backordered": "En réapprovisionnement",
-        "failed": "Échec",
-        "unfulfilled": "Non traité",
+        "partiallyDelivered": "Partiellement livr\u00e9",
+        "delivered": "Livr\u00e9",
+        "delayed": "Retard\u00e9",
+        "backordered": "En r\u00e9approvisionnement",
+        "failed": "\u00c9chec",
+        "unfulfilled": "Non trait\u00e9",
         "inProgress": "En cours",
-        "partiallyFulfilled": "Partiellement traité",
-        "fulfilled": "Traité",
+        "partiallyFulfilled": "Partiellement trait\u00e9",
+        "fulfilled": "Trait\u00e9",
         "onHold": "Suspendu",
-        "scheduled": "Planifié",
-        "balanceDue": "Solde dû",
-        "authorized": "Autorisé",
-        "partiallyPaid": "Partiellement payé",
-        "paid": "Payé",
-        "partiallyRefunded": "Partiellement remboursé",
-        "refunded": "Remboursé",
-        "creditOwed": "Crédit dû",
-        "voided": "Invalidé",
-        "expired": "Expiré"
+        "scheduled": "Planifi\u00e9",
+        "balanceDue": "Solde d\u00fb",
+        "authorized": "Autoris\u00e9",
+        "partiallyPaid": "Partiellement pay\u00e9",
+        "paid": "Pay\u00e9",
+        "partiallyRefunded": "Partiellement rembours\u00e9",
+        "refunded": "Rembours\u00e9",
+        "creditOwed": "Cr\u00e9dit d\u00fb",
+        "voided": "Invalid\u00e9",
+        "expired": "Expir\u00e9"
       },
-      "orderNumberFilter": "Numéro de commande (exact)",
-      "purchaseOrderFilter": "Numéro de bon de commande (exact)",
-      "dateFrom": "À partir du (UTC)",
-      "dateTo": "Jusqu’au (UTC)",
+      "orderNumberFilter": "Num\u00e9ro de commande",
+      "purchaseOrderFilter": "Num\u00e9ro de bon de commande",
+      "dateFrom": "\u00c0 partir du",
+      "dateTo": "Jusqu\u2019au",
       "anyStatus": "Tous les statuts",
       "clearFilters": "Effacer les filtres",
       "continueSearch": "Continuer la recherche",
-      "invalidFilter": "Vérifiez les filtres et la période, puis réessayez."
+      "invalidFilter": "V\u00e9rifiez les filtres et la p\u00e9riode, puis r\u00e9essayez.",
+      "emptyDescription": "Vos commandes appara\u00eetront ici apr\u00e8s votre premier achat.",
+      "noMatches": "Aucune commande correspondante",
+      "noMatchesDescription": "Essayez un autre num\u00e9ro de commande ou modifiez vos filtres.",
+      "continueShopping": "Continuer mes achats",
+      "search": "Rechercher",
+      "searchPlaceholder": "Saisir un num\u00e9ro de commande",
+      "filters": "Filtres",
+      "statusLabel": "Statut",
+      "statusUnavailable": "Statut indisponible",
+      "viewOrder": "Voir la commande",
+      "pagination": "Pages de commandes",
+      "errorTitle": "Impossible de charger vos commandes",
+      "retry": "R\u00e9essayer",
+      "historyLimit": "Les commandes des {days, number} derniers jours sont affich\u00e9es. Les commandes plus anciennes ne sont pas disponibles ici.",
+      "emptyRecent": "Aucune commande r\u00e9cente",
+      "emptyRecentDescription": "Vous n\u2019avez aucune commande dans l\u2019historique disponible."
     },
     "categories": {
-      "title": "Catégories",
-      "description": "Parcourez les produits par catégorie.",
-      "empty": "Aucune catégorie disponible pour le moment.",
-      "allCategories": "Toutes les catégories"
+      "title": "Cat\u00e9gories",
+      "description": "Parcourez les produits par cat\u00e9gorie.",
+      "empty": "Aucune cat\u00e9gorie disponible pour le moment.",
+      "allCategories": "Toutes les cat\u00e9gories"
     }
   }
 }

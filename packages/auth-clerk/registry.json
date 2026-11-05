@@ -22,11 +22,26 @@
         "composition": {
           "templates": [
             {
+              "source": "packages/auth-clerk/registry/templates/sign-in-page.template.tsx",
+              "target": "apps/web/app/[locale]/sign-in/[[...sign-in]]/page.tsx",
+              "slots": {
+                "signUpPath": "members"
+              }
+            },
+            {
               "source": "packages/auth-clerk/registry/templates/sign-out-page.template.tsx",
               "target": "apps/web/app/[locale]/sign-out/page.tsx",
               "slots": {
                 "preparation": "members"
               }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/components/layout/account-menu.tsx",
+              "slot": "signOutControl",
+              "module": "@/components/layout/account-menu-sign-out",
+              "export": "ClerkSignOutMenuItem"
             }
           ]
         },
@@ -191,8 +206,8 @@
           "type": "registry:file"
         },
         {
-          "path": "registry/apps/web/app/[locale]/sign-in/[[...sign-in]]/page.tsx",
-          "target": "~/apps/web/app/[locale]/sign-in/[[...sign-in]]/page.tsx",
+          "path": "registry/apps/web/components/layout/account-menu-sign-out.tsx",
+          "target": "~/apps/web/components/layout/account-menu-sign-out.tsx",
           "type": "registry:file"
         },
         {
@@ -519,6 +534,20 @@
               "module": "@repo/commerce-provider/customer-account/logout",
               "export": "LOGOUT_CONTINUATION_PATH",
               "as": "redirectUrl"
+            },
+            {
+              "target": "apps/web/components/layout/account-menu.tsx",
+              "slot": "signOutOptions",
+              "module": "@repo/commerce-provider/customer-account/sign-out-action",
+              "export": "prepareSignOut",
+              "as": "prepareSignOutAction"
+            },
+            {
+              "target": "apps/web/components/layout/account-menu.tsx",
+              "slot": "signOutOptions",
+              "module": "@repo/commerce-provider/customer-account/logout",
+              "export": "LOGOUT_CONTINUATION_PATH",
+              "as": "redirectUrl"
             }
           ]
         }
@@ -625,6 +654,37 @@
           ]
         }
       }
+    },
+    {
+      "name": "auth-clerk-b2c-sign-up",
+      "type": "registry:item",
+      "title": "Clerk B2C storefront sign-up",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-b2c-sign-up",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": ["next-hydra/auth/clerk"]
+          }
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/sign-in/[[...sign-in]]/page.tsx",
+              "slot": "signUpPath",
+              "module": "@repo/auth/components/sign-up",
+              "export": "signUpPath"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "registry/apps/web/app/[locale]/sign-up/[[...sign-up]]/page.tsx",
+          "target": "~/apps/web/app/[locale]/sign-up/[[...sign-up]]/page.tsx",
+          "type": "registry:file"
+        }
+      ]
     }
   ]
 }

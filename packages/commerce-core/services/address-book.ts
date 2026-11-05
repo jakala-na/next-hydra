@@ -3,6 +3,8 @@ import { Context, Effect } from "effect";
 import type {
   AddressBookEntry,
   AddressBookAccessDenied,
+  AddressBookChange,
+  AddressBookEntryNotFound,
   AddressBookGetError,
   AddressBookProviderFailure,
   AddressBookReadError,
@@ -41,6 +43,10 @@ export class AddressBook extends Context.Service<
     readonly save: (
       input: SaveAddressBookEntryInput
     ) => Effect.Effect<AddressBookEntry, AddressBookSaveFailure>;
+    readonly change: (
+      reference: AddressBookReference,
+      change: AddressBookChange
+    ) => Effect.Effect<void, AddressBookSaveFailure | AddressBookEntryNotFound>;
   }
 >()("@repo/commerce-core/AddressBook") {
   static readonly list = Effect.fn("AddressBook.list")(function* () {
@@ -60,5 +66,13 @@ export class AddressBook extends Context.Service<
   ) {
     const addressBook = yield* AddressBook;
     return yield* addressBook.save(input);
+  });
+
+  static readonly change = Effect.fn("AddressBook.change")(function* (
+    reference: AddressBookReference,
+    change: AddressBookChange
+  ) {
+    const addressBook = yield* AddressBook;
+    yield* addressBook.change(reference, change);
   });
 }

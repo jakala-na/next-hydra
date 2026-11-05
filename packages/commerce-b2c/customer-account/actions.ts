@@ -4,6 +4,7 @@ import { Actions } from "@repo/commerce-b2c/bindings";
 import {
   CustomerProfileInput,
   CustomerAddressInput,
+  CustomerAddressChangeInput,
 } from "@repo/commerce-b2c/customer-account/schema";
 import type { InputInvalid } from "@repo/errors";
 import { getTranslations } from "@repo/i18n";
@@ -17,7 +18,11 @@ import {
   projectCustomerAccountFailure,
 } from "./action-contract";
 import type { CustomerAccountActionResult } from "./action-contract";
-import { updateCustomerProfile, addCustomerAddress } from "./procedures";
+import {
+  updateCustomerProfile,
+  addCustomerAddress,
+  changeCustomerAddress,
+} from "./procedures";
 
 const getFailureMessage = async (
   error: CustomerAccountActionError | InputInvalid,
@@ -41,6 +46,7 @@ const profileAction = Actions.procedure("CustomerAccount.saveProfile")
     getFailureMessage,
     onSuccess: (_output, { locale }) => {
       revalidatePath(`/${locale}/account`);
+      revalidatePath(`/${locale}/account/profile`);
     },
   });
 
@@ -55,6 +61,21 @@ const addressAction = Actions.procedure("CustomerAccount.saveAddress")
     getFailureMessage,
     onSuccess: (_output, { locale }) => {
       revalidatePath(`/${locale}/account`);
+      revalidatePath(`/${locale}/account/profile`);
+    },
+  });
+
+const changeAddressAction = Actions.procedure("CustomerAccount.changeAddress")
+  .input(Schema.fromFormData(CustomerAddressChangeInput))
+  .output(Schema.Null)
+  .error(CustomerAccountActionError)
+  .handle((input, { locale }) =>
+    projectCustomerAccountFailure(changeCustomerAddress(input, locale))
+  )
+  .toFormAction({
+    getFailureMessage,
+    onSuccess: (_output, { locale }) => {
+      revalidatePath(`/${locale}/account/profile`);
     },
   });
 
@@ -66,3 +87,8 @@ export const saveCustomerAddressAction = async (
   previous: CustomerAccountActionResult | null,
   form: FormData
 ): Promise<CustomerAccountActionResult> => await addressAction(previous, form);
+export const changeCustomerAddressAction = async (
+  previous: CustomerAccountActionResult | null,
+  form: FormData
+): Promise<CustomerAccountActionResult> =>
+  await changeAddressAction(previous, form);

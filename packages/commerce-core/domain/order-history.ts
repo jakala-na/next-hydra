@@ -110,6 +110,9 @@ export const OrderLineItem = Schema.Struct({
   unitPrice: Schema.optional(OrderMoney),
   variantId: Schema.optional(VariantId),
   variantLabel: Schema.optional(Schema.String),
+  variantOptions: Schema.optional(
+    Schema.Array(Schema.Struct({ name: Schema.String, value: Schema.String }))
+  ),
 });
 export type OrderLineItem = typeof OrderLineItem.Type;
 
@@ -235,6 +238,8 @@ export const FindOrderDetailInput = Schema.Struct({
 export type FindOrderDetailInput = typeof FindOrderDetailInput.Type;
 
 export const OrderPage = Schema.Struct({
+  /** Known rolling access limit imposed by the provider, not a shopper-selected date filter. */
+  historyLimitDays: Schema.optional(Schema.Int.check(Schema.isGreaterThan(0))),
   items: Schema.Array(OrderSummary),
   nextCursor: Schema.optional(OrderCursor),
 });

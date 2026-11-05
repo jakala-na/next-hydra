@@ -1,5 +1,6 @@
-/*{% echo imports %}*/
 import { OrderListingPage } from "@repo/commerce-b2b/orders/pages";
+/*{% echo imports %}*/
+import { OrderListingSkeleton } from "@repo/commerce-core/orders/loading";
 import type { OrderSearchParams } from "@repo/commerce-core/orders/pages";
 import { hasLocale, setRequestLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
@@ -22,7 +23,7 @@ async function OrderPage({
 
 export default function Orders(props: Parameters<typeof OrderPage>[0]) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<OrderListingSkeleton />}>
       <OrderPage {...props} />
     </Suspense>
   );

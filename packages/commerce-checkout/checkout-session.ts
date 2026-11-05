@@ -1,4 +1,4 @@
-import type { Address } from "@repo/commerce-core/domain/address";
+import { Address } from "@repo/commerce-core/domain/address";
 import {
   AddressBookReference,
   SaveAddressBookEntryInput,
@@ -103,6 +103,7 @@ import {
   Option,
   Random,
   Redacted,
+  Schema,
 } from "effect";
 
 import type {
@@ -451,14 +452,16 @@ const shippingDeliveryDetailsFromEntry = (
 ): Effect.Effect<
   CheckoutDeliveryDetails,
   CheckoutMutationAddressBookEntryUnavailable
-> =>
-  entry.types.includes("shipping")
+> => {
+  const address = Schema.decodeUnknownOption(Address)(entry.address);
+  return entry.types.includes("shipping") && Option.isSome(address)
     ? Effect.succeed({
         addressBookReference: entry.reference,
-        shippingAddress: entry.address,
+        shippingAddress: address.value,
         source: "addressBook",
       })
     : Effect.fail(addressBookEntryUnavailable(entry.reference));
+};
 
 const resolveCheckoutDeliveryDetails = Effect.fn(
   "CheckoutSession.resolveCheckoutDeliveryDetails"

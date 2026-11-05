@@ -1,3 +1,4 @@
+import { NextCommerce } from "@repo/commerce-b2b/bindings";
 import {
   OrderDetailPage as Detail,
   OrderListingPage as Listing,
@@ -6,7 +7,6 @@ import type { OrderSearchParams } from "@repo/commerce-core/orders/pages";
 import { presentOrderRead } from "@repo/commerce-core/orders/presentation";
 import type { Locale } from "@repo/i18n/types";
 
-import { NextCommerce } from "../bindings";
 import { findOrderDetail, listOrders } from "./programs";
 
 export const OrderListingPage = ({
@@ -17,6 +17,7 @@ export const OrderListingPage = ({
   readonly searchParams: OrderSearchParams;
 }) => (
   <Listing
+    mode="company"
     locale={locale}
     searchParams={searchParams}
     load={async (input) =>
@@ -39,6 +40,7 @@ export const OrderDetailPage = ({
   readonly searchParams: OrderSearchParams;
 }) => (
   <Detail
+    mode="company"
     locale={locale}
     orderId={orderId}
     searchParams={searchParams}

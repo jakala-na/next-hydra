@@ -5,6 +5,8 @@
       "signUp": "Aanmelden",
       "signIn": "Aanmelden",
       "signOut": "Afmelden",
+      "signingOut": "Bezig met afmelden\u2026",
+      "signOutFailed": "Afmelden is niet gelukt. Probeer het opnieuw.",
       "user": "Gebruiker"
     },
     "product": {
@@ -148,7 +150,7 @@
             "placeholder": "Adres"
           },
           "addressLine2": {
-            "label": "Adresregel 2",
+            "label": "Appartement, verdieping, enz. (optioneel)",
             "placeholder": "Suite, verdieping, gebouw of afdeling"
           },
           "postalCode": {
@@ -161,7 +163,9 @@
           },
           "region": {
             "requiredLabel": "Staat / provincie",
-            "optionalLabel": "Staat / regio"
+            "optionalLabel": "Staat / regio",
+            "codeLabel": "Regiocode (optioneel)",
+            "selectPlaceholder": "Kies staat of provincie"
           },
           "firstName": {
             "label": "Voornaam",
@@ -240,7 +244,10 @@
         "accountManagement": "Accountbeheer",
         "orders": "Bestellingen",
         "addresses": "Adressen",
-        "comingSoon": "Binnenkort"
+        "comingSoon": "Binnenkort",
+        "overview": "Overzicht",
+        "profile": "Profiel en adressen",
+        "members": "Leden en uitnodigingen"
       },
       "users": {
         "adminOnly": {
@@ -307,7 +314,7 @@
       "errors": {
         "InputInvalid": "Voer een geldig e-mailadres in.",
         "InputInvalidName": "Voer de voor- en achternaam van de persoon in.",
-        "InputInvalidRoles": "Selecteer ten minste één bedrijfsrol.",
+        "InputInvalidRoles": "Selecteer ten minste \u00e9\u00e9n bedrijfsrol.",
         "InvitationPolicyError": "Alleen een bedrijfsbeheerder kan gebruikers uitnodigen.",
         "InvitationConflict": "Deze gebruiker kan niet worden uitgenodigd.",
         "CommerceCustomerEmailConflict": "Dit e-mailadres hoort bij een andere commerce-klant.",
@@ -334,7 +341,7 @@
         "shipping": "Verzendadres",
         "billing": "Factuuradres",
         "save": "Wijzigingen opslaan",
-        "saving": "Opslaan…",
+        "saving": "Opslaan\u2026",
         "refresh": "Gegevens vernieuwen",
         "readOnly": "Alleen bedrijfsbeheerders kunnen deze gegevens wijzigen.",
         "invalid": "Controleer de verplichte velden en adressen.",
@@ -342,6 +349,12 @@
         "changed": "Deze gegevens zijn gewijzigd. Vernieuw ze voordat u opslaat.",
         "unknown": "Opslaan kon niet worden bevestigd. Vernieuw voordat u het opnieuw probeert.",
         "unavailable": "Bedrijfsgegevens zijn momenteel niet beschikbaar."
+      },
+      "overview": {
+        "account": "Mijn account",
+        "title": "Overzicht",
+        "description": "Je account en je aankopen.",
+        "details": "Je gegevens"
       }
     },
     "checkout": {
@@ -501,7 +514,7 @@
           "CheckoutShippingOptionsRefreshRequired": "De verzendopties zijn opgeslagen, maar de checkout kon niet worden vernieuwd. Vernieuw de pagina.",
           "CheckoutShippingSelectionUnavailable": "Deze verzendoptie is niet meer beschikbaar.",
           "CheckoutUnavailable": "Checkout is niet gevonden.",
-          "CheckoutVersionConflict": "De checkout is gewijzigd vóór het opslaan.",
+          "CheckoutVersionConflict": "De checkout is gewijzigd v\u00f3\u00f3r het opslaan.",
           "CommerceAccountUnavailable": "De verzendopties konden niet worden opgeslagen.",
           "CommerceRequestContextNotFound": "Checkout is niet gevonden."
         }
@@ -531,6 +544,16 @@
       "profileTitle": "Personal details",
       "saveProfile": "Save details",
       "addressesTitle": "Saved addresses",
+      "editAddress": "Bewerken",
+      "editAddressTitle": "Adres bewerken",
+      "removeAddress": "Verwijderen",
+      "removeAddressTitle": "Dit adres verwijderen?",
+      "removeAddressDescription": "Dit adres wordt uit je opgeslagen adressen verwijderd.",
+      "cancelAddressChange": "Annuleren",
+      "defaultAddress": "Standaard",
+      "defaultShippingAddress": "Standaard verzendadres",
+      "defaultBillingAddress": "Standaard factuuradres",
+      "setDefaultAddress": "Instellen als standaard",
       "noAddresses": "You have no saved addresses yet.",
       "addAddress": "Add an address",
       "saveAddress": "Save address",
@@ -543,15 +566,27 @@
         "emailRequired": "Add an email address to your sign-in account before continuing.",
         "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
         "unavailable": "We could not save your details right now. Please try again.",
-        "addressOutcomeUnknown": "We could not confirm whether the address was saved. Refresh your account before trying again.",
+        "addressNotFound": "Dit adres is niet meer beschikbaar. Vernieuw je accountpagina.",
+        "defaultAddressRemoval": "Stel eerst een ander adres in als standaard. Voeg indien nodig een nieuw adres toe.",
+        "addressOutcomeUnknown": "De adreswijziging kon niet worden bevestigd. Vernieuw je accountpagina voordat je het opnieuw probeert.",
         "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
         "addressRejected": "Het adres is niet geaccepteerd. Controleer het land, de regio, de postcode en de straat."
-      }
+      },
+      "overview": "Overview",
+      "overviewDescription": "Your account, saved products and orders.",
+      "signedInAccount": "Signed-in account",
+      "customerDetails": "Customer details and addresses",
+      "manageDetails": "Manage details",
+      "orders": "Orders",
+      "ordersDescription": "View your purchases and delivery information.",
+      "viewOrders": "View orders",
+      "connectingAccount": "Je klantaccount wordt verbonden\u2026",
+      "continueToAccount": "Ga verder naar je account"
     },
     "commercetoolsCheckout": {
       "title": "Afrekenen",
       "start": "Doorgaan naar afrekenen",
-      "starting": "Laden…",
+      "starting": "Laden\u2026",
       "startFailed": "Afrekenen kon niet worden gestart. Vernieuw de pagina en controleer je winkelwagen en account.",
       "sessionOutcomeUnknown": "De sessie kon niet worden bevestigd. Vernieuw deze pagina voordat je een nieuwe sessie start.",
       "checkoutFailed": "Afrekenen kon niet doorgaan. Vernieuw deze pagina om dezelfde checkout te hervatten.",
@@ -565,7 +600,7 @@
     },
     "orderHistory": {
       "title": "Bestellingen",
-      "description": "Aankoopgeschiedenis voor uw huidige aankoopcontext in alle winkels, weergegeven in de oorspronkelijke valuta van elke bestelling.",
+      "description": "Je aankopen en bezorgupdates.",
       "detailDescription": "Gekochte artikelen, bedragen, levering en tracking.",
       "account": "Account",
       "order": "Bestelling",
@@ -579,30 +614,36 @@
       "delivery": "Levering",
       "cancellation": "Annulering",
       "total": "Totaal",
-      "empty": "Geen bestellingen gevonden.",
+      "empty": "Nog geen bestellingen",
+      "findPreviousOrders": "Eerdere bestellingen zoeken",
       "emptyPage": "Nog geen overeenkomende bestellingen gevonden. Zoek verder.",
       "nextPage": "Volgende pagina",
-      "firstPage": "Terug naar de eerste pagina",
+      "firstPage": "Nieuwste bestellingen",
       "back": "Terug naar bestellingen",
       "accessDenied": "U hebt geen toegang tot deze geschiedenis. Meld u aan of selecteer een bevoegd bedrijf.",
-      "configuration": "De bestelgeschiedenis is niet ingesteld. Neem contact op met de winkelbeheerder.",
-      "invalidCursor": "Deze bestelpagina is niet meer geldig. Begin op de eerste pagina.",
+      "configuration": "De bestelgeschiedenis is tijdelijk niet beschikbaar. Probeer het later opnieuw.",
+      "invalidCursor": "Deze pagina is niet meer beschikbaar. Ga terug naar je nieuwste bestellingen.",
       "unavailable": "Uw bestellingen konden niet worden geladen. Probeer het opnieuw.",
       "purchaseOrder": "Inkoopreferentie",
       "items": "Gekochte artikelen",
       "sku": "SKU",
       "quantity": "Bestelde hoeveelheid",
+      "quantityShort": "Aantal",
       "currentQuantity": "Huidige hoeveelheid",
       "each": "per stuk",
       "subtotal": "Subtotaal",
       "shipping": "Verzending",
       "tax": "Belasting",
       "discounts": "Kortingen",
+      "adjustments": "Aanpassingen",
+      "discountsApplied": "Reeds toegepaste kortingen",
+      "taxIncluded": "Btw (inbegrepen)",
       "refunded": "Terugbetaald",
       "outstanding": "Openstaand",
       "shippingAddress": "Bezorgadres",
       "billingAddress": "Factuuradres",
       "shipments": "Zendingen",
+      "tracking": "Zending volgen",
       "track": "Zending volgen",
       "status": {
         "notCancelled": "Niet geannuleerd",
@@ -633,20 +674,36 @@
         "voided": "Ongeldig gemaakt",
         "expired": "Verlopen"
       },
-      "orderNumberFilter": "Bestelnummer (exact)",
-      "purchaseOrderFilter": "Inkoopordernummer (exact)",
-      "dateFrom": "Vanaf datum (UTC)",
-      "dateTo": "Tot en met datum (UTC)",
+      "orderNumberFilter": "Bestelnummer",
+      "purchaseOrderFilter": "Inkoopordernummer",
+      "dateFrom": "Vanaf",
+      "dateTo": "Tot en met",
       "anyStatus": "Alle statussen",
       "clearFilters": "Filters wissen",
       "continueSearch": "Verder zoeken",
-      "invalidFilter": "Controleer de filters en het datumbereik en probeer het opnieuw."
+      "invalidFilter": "Controleer de filters en het datumbereik en probeer het opnieuw.",
+      "emptyDescription": "Je bestellingen verschijnen hier na je eerste aankoop.",
+      "noMatches": "Geen overeenkomende bestellingen",
+      "noMatchesDescription": "Probeer een ander bestelnummer of pas je filters aan.",
+      "continueShopping": "Verder winkelen",
+      "search": "Zoeken",
+      "searchPlaceholder": "Voer bestelnummer in",
+      "filters": "Filters",
+      "statusLabel": "Status",
+      "statusUnavailable": "Status niet beschikbaar",
+      "viewOrder": "Bestelling bekijken",
+      "pagination": "Bestelpagina\u2019s",
+      "errorTitle": "We konden je bestellingen niet laden",
+      "retry": "Opnieuw proberen",
+      "historyLimit": "Bestellingen van de afgelopen {days, number} dagen worden getoond. Oudere bestellingen zijn hier niet beschikbaar.",
+      "emptyRecent": "Geen recente bestellingen",
+      "emptyRecentDescription": "Je hebt geen bestellingen in de beschikbare bestelgeschiedenis."
     },
     "categories": {
-      "title": "Categorieën",
+      "title": "Categorie\u00ebn",
       "description": "Bekijk producten per categorie.",
-      "empty": "Er zijn nog geen categorieën beschikbaar.",
-      "allCategories": "Alle categorieën"
+      "empty": "Er zijn nog geen categorie\u00ebn beschikbaar.",
+      "allCategories": "Alle categorie\u00ebn"
     }
   }
 }

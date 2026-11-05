@@ -1,5 +1,7 @@
-/*{% echo imports %}*/
 import { EmailOrderPage } from "@repo/commerce-core/orders/email-page";
+import { EmailOrderDetailSkeleton } from "@repo/commerce-core/orders/loading";
+/*{% echo imports %}*/
+import { orderIdFromRoute } from "@repo/commerce-core/orders/pages";
 import { loadEmailOrder } from "@repo/commerce-provider/orders/email-runtime";
 import { hasLocale, setRequestLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
@@ -18,15 +20,18 @@ async function OrderPage({
   readonly params: Promise<{ readonly locale: string; readonly id: string }>;
 }) {
   const { locale, id } = await params;
-  if (!hasLocale(routing.locales, locale)) notFound();
+  const orderId = orderIdFromRoute(id);
+  if (!hasLocale(routing.locales, locale) || !orderId) notFound();
   // oxlint-disable-next-line typescript/no-deprecated -- Uses the current locale route contract.
   setRequestLocale(locale);
-  return <EmailOrderPage locale={locale} orderId={id} load={loadEmailOrder} />;
+  return (
+    <EmailOrderPage locale={locale} orderId={orderId} load={loadEmailOrder} />
+  );
 }
 
 export default function Order(props: Parameters<typeof OrderPage>[0]) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<EmailOrderDetailSkeleton />}>
       <OrderPage {...props} />
     </Suspense>
   );

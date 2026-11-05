@@ -10,6 +10,14 @@ import { ShopifyCustomerAccounts } from "./accounts";
 import { authenticatedCartStorageLayer } from "./cart";
 import { LOGOUT_COMPLETION_PATH, LOGOUT_CONTINUATION_PATH } from "./logout";
 
+const documentNavigationPaths = new Set([
+  "/account/login",
+  "/account/authorize",
+  "/account/refresh",
+  LOGOUT_CONTINUATION_PATH,
+  LOGOUT_COMPLETION_PATH,
+]);
+
 /** Thin application routes re-export this package-owned transport. */
 export const GET = async (request: Request): Promise<Response> => {
   const headers = {
@@ -21,14 +29,14 @@ export const GET = async (request: Request): Promise<Response> => {
   const purpose =
     request.headers.get("sec-purpose") ?? request.headers.get("purpose");
   if (
-    [LOGOUT_CONTINUATION_PATH, LOGOUT_COMPLETION_PATH].includes(pathname) &&
+    documentNavigationPaths.has(pathname) &&
     (request.headers.has("rsc") ||
       request.headers.has("next-router-prefetch") ||
       purpose?.includes("prefetch") ||
       (destination !== null && destination !== "document"))
   ) {
-    // Router fetches can fail on the external redirect and fall back to a full page load.
-    // Leave the one-use cookies intact for that document request.
+    // OAuth transitions require a document request. Background requests must not
+    // replace pending state or consume one-use cookies/codes before browser navigation.
     return new Response(null, { headers, status: 409 });
   }
   const result = await NextCommerce.runPromise(

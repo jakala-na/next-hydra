@@ -32,7 +32,8 @@ export type OrderDetailPrincipal =
  * and still-matching recorded recipient. It never authorizes list or company reads.
  * Filters combine with AND and never replace ownership or Store constraints.
  * A bounded backend scan may return fewer matches and a continuation; only the
- * absence of nextCursor proves the end of the filtered history.
+ * absence of nextCursor proves the end of the available filtered history.
+ * A known provider access window is reported through OrderPage.historyLimitDays.
  */
 export class OrderQueries extends Context.Service<
   OrderQueries,

@@ -1,8 +1,9 @@
 import "server-only";
 import { NextCommerce } from "@repo/commerce-checkout/bindings";
+import { Address } from "@repo/commerce-core/domain/address";
 import { AddressBook } from "@repo/commerce-core/services/address-book";
 import type { Locale } from "@repo/i18n/types";
-import { Effect } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
@@ -81,11 +82,18 @@ export async function CheckoutPage({
             );
       return {
         paymentOptions: paymentSnapshot?.paymentOptions,
-        shippingAddressOptions: entries?.map((entry) => ({
-          address: { ...entry.address },
-          defaultShipping: entry.defaultShipping,
-          reference: entry.reference,
-        })),
+        shippingAddressOptions: entries?.flatMap((entry) => {
+          const address = Schema.decodeUnknownOption(Address)(entry.address);
+          return Option.isSome(address)
+            ? [
+                {
+                  address: address.value,
+                  defaultShipping: entry.defaultShipping,
+                  reference: entry.reference,
+                },
+              ]
+            : [];
+        }),
         snapshot: currentSnapshot,
       };
     }).pipe(

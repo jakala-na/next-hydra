@@ -1,10 +1,11 @@
-/*{% echo imports %}*/
 import { CompanyInvitationsPage } from "@repo/commerce-b2b/customer-account/company-invitations-page";
+/*{% echo imports %}*/
+import { CompanyMembersSkeleton } from "@repo/commerce-b2b/customer-account/loading";
 import { hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-export default async function AccountPage({
+export default async function Members({
   params,
 }: {
   readonly params: Promise<{ locale: string }>;
@@ -14,7 +15,7 @@ export default async function AccountPage({
     notFound();
   }
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<CompanyMembersSkeleton />}>
       <CompanyInvitationsPage locale={locale} />
     </Suspense>
   );

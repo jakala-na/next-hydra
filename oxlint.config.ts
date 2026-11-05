@@ -1,5 +1,6 @@
 import { recommended as effectRecommended } from "@effect/tsgo/oxlint-presets";
 import { defineConfig } from "oxlint";
+import type { OxlintConfig } from "oxlint";
 import core from "ultracite/oxlint/core";
 import next from "ultracite/oxlint/next";
 import react from "ultracite/oxlint/react";
@@ -55,10 +56,19 @@ const commerceProviderPatterns = [
 const restrictedCommerceImports = (
   group: string[],
   message: string
-): ["error", { patterns: { group: string[]; message: string }[] }] => [
+): NonNullable<OxlintConfig["rules"]>["no-restricted-imports"] => [
   "error",
   {
-    patterns: [{ group, message }],
+    patterns: [
+      {
+        regex: String.raw`^\.\.?/(?:.*/)?(?:bindings|invitation-bindings)(?:\.[cm]?[jt]sx?)?$`,
+        importNames: ["NextCommerce", "Actions", "CommerceActions"],
+        allowTypeImports: true,
+        message:
+          "Import application-selected runtimes through their public @repo/.../bindings alias. Relative value imports bypass recipe wiring.",
+      },
+      { group, message },
+    ],
   },
 ];
 

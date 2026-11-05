@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import {
   saveCustomerProfileAction,
   saveCustomerAddressAction,
+  changeCustomerAddressAction,
 } from "./actions";
 import type { CustomerAccountAuth } from "./auth";
 import { CustomerAccountView } from "./customer-account-view";
@@ -39,8 +40,10 @@ export async function CustomerAccountPage({
       if (context.principal._tag !== "B2CPurchasingPrincipal") {
         return { kind: "other" as const };
       }
-      const profile = yield* context.customerProfile();
-      const addresses = yield* AddressBook.list();
+      const [profile, addresses] = yield* Effect.all(
+        [context.customerProfile(), AddressBook.list()],
+        { concurrency: "unbounded" }
+      );
       return { addresses, kind: "personal" as const, profile };
     }).pipe(
       NextCommerce.provide(locale),
@@ -63,6 +66,7 @@ export async function CustomerAccountPage({
       addressReference={crypto.randomUUID()}
       saveProfile={saveCustomerProfileAction}
       saveAddress={saveCustomerAddressAction}
+      changeAddress={changeCustomerAddressAction}
     />
   );
 }

@@ -34,7 +34,9 @@ export class CommerceRuntimeNotConfigured extends Error {
   override readonly name = "CommerceRuntimeNotConfigured";
 
   constructor() {
-    super("The Commerce application runtime is not configured");
+    super(
+      "The Commerce application runtime is not configured. Check the installed recipe's runtime alias and import its public @repo/.../bindings entry."
+    );
   }
 }
 

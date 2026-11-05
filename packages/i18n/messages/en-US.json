@@ -5,6 +5,8 @@
       "signIn": "Sign in",
       "signUp": "Sign Up",
       "signOut": "Sign out",
+      "signingOut": "Signing out\u2026",
+      "signOutFailed": "Could not sign out. Please try again.",
       "user": "User"
     },
     "product": {
@@ -144,7 +146,7 @@
             "placeholder": "Street address"
           },
           "addressLine2": {
-            "label": "Address line 2",
+            "label": "Apartment, suite, etc. (optional)",
             "placeholder": "Suite, floor, building, or department"
           },
           "postalCode": {
@@ -157,7 +159,9 @@
           },
           "region": {
             "requiredLabel": "State / province",
-            "optionalLabel": "State / region"
+            "optionalLabel": "State / region",
+            "codeLabel": "Region code (optional)",
+            "selectPlaceholder": "Choose state or province"
           },
           "firstName": {
             "label": "First name",
@@ -236,7 +240,10 @@
         "accountManagement": "Account management",
         "orders": "Orders",
         "addresses": "Addresses",
-        "comingSoon": "Coming soon"
+        "comingSoon": "Coming soon",
+        "overview": "Overview",
+        "profile": "Profile & addresses",
+        "members": "Members & invitations"
       },
       "users": {
         "adminOnly": {
@@ -330,7 +337,7 @@
         "shipping": "Shipping address",
         "billing": "Billing address",
         "save": "Save changes",
-        "saving": "Saving…",
+        "saving": "Saving\u2026",
         "refresh": "Refresh details",
         "readOnly": "Only company administrators can edit these details.",
         "invalid": "Check the required fields and enter valid addresses.",
@@ -338,6 +345,12 @@
         "changed": "These details changed. Refresh before saving.",
         "unknown": "The save could not be confirmed. Refresh before trying again.",
         "unavailable": "Company details are currently unavailable."
+      },
+      "overview": {
+        "account": "My account",
+        "title": "Overview",
+        "description": "Your account and shopping activity.",
+        "details": "Your details"
       }
     },
     "checkout": {
@@ -527,6 +540,16 @@
       "profileTitle": "Personal details",
       "saveProfile": "Save details",
       "addressesTitle": "Saved addresses",
+      "editAddress": "Edit",
+      "editAddressTitle": "Edit address",
+      "removeAddress": "Remove",
+      "removeAddressTitle": "Remove this address?",
+      "removeAddressDescription": "This address will be removed from your saved addresses.",
+      "cancelAddressChange": "Cancel",
+      "defaultAddress": "Default",
+      "defaultShippingAddress": "Default shipping",
+      "defaultBillingAddress": "Default billing",
+      "setDefaultAddress": "Set as default",
       "noAddresses": "You have no saved addresses yet.",
       "addAddress": "Add an address",
       "saveAddress": "Save address",
@@ -539,15 +562,27 @@
         "emailRequired": "Add an email address to your sign-in account before continuing.",
         "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
         "unavailable": "We could not save your details right now. Please try again.",
-        "addressOutcomeUnknown": "We could not confirm whether the address was saved. Refresh your account before trying again.",
+        "addressNotFound": "This address is no longer available. Refresh your account.",
+        "defaultAddressRemoval": "Set another address as default before removing this one. Add a new address first if needed.",
+        "addressOutcomeUnknown": "We could not confirm whether the address changed. Refresh your account before trying again.",
         "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
         "addressRejected": "The address could not be accepted. Check the country, state or province, postal code and street line."
-      }
+      },
+      "overview": "Overview",
+      "overviewDescription": "Your account, saved products and orders.",
+      "signedInAccount": "Signed-in account",
+      "customerDetails": "Customer details and addresses",
+      "manageDetails": "Manage details",
+      "orders": "Orders",
+      "ordersDescription": "View your purchases and delivery information.",
+      "viewOrders": "View orders",
+      "connectingAccount": "Connecting your customer account\u2026",
+      "continueToAccount": "Continue to your account"
     },
     "commercetoolsCheckout": {
       "title": "Checkout",
       "start": "Continue to checkout",
-      "starting": "Starting checkout…",
+      "starting": "Starting checkout\u2026",
       "startFailed": "Checkout could not start. Refresh the page and review your cart or account before trying again.",
       "sessionOutcomeUnknown": "Checkout could not confirm the session. Refresh this page before starting another session.",
       "checkoutFailed": "Checkout could not continue. Refresh this page to resume the same checkout.",
@@ -561,7 +596,7 @@
     },
     "orderHistory": {
       "title": "Orders",
-      "description": "Purchase history for your current buying context across Stores, shown in each order’s original currency.",
+      "description": "Your purchases and delivery updates.",
       "detailDescription": "Purchased items, totals, delivery and tracking.",
       "account": "Account",
       "order": "Order",
@@ -575,30 +610,36 @@
       "delivery": "Delivery",
       "cancellation": "Cancellation",
       "total": "Total",
-      "empty": "No orders found.",
+      "empty": "No orders yet",
+      "findPreviousOrders": "Find previous orders",
       "emptyPage": "No matching orders found yet. Continue searching.",
       "nextPage": "Next page",
-      "firstPage": "Start from the first page",
+      "firstPage": "Latest orders",
       "back": "Back to orders",
       "accessDenied": "You do not have access to this order history. Sign in or select an authorized company.",
-      "configuration": "Order history is not configured. Contact the store administrator.",
-      "invalidCursor": "This order page is no longer valid. Start from the first page.",
+      "configuration": "Order history is temporarily unavailable. Please try again later.",
+      "invalidCursor": "This page is no longer available. Return to your latest orders.",
       "unavailable": "We could not load your orders. Please try again.",
       "purchaseOrder": "Purchase order",
       "items": "Purchased items",
       "sku": "SKU",
       "quantity": "Ordered quantity",
+      "quantityShort": "Qty",
       "currentQuantity": "Current quantity",
       "each": "each",
       "subtotal": "Subtotal",
       "shipping": "Shipping",
       "tax": "Tax",
       "discounts": "Discounts",
+      "adjustments": "Adjustments",
+      "discountsApplied": "Discounts already applied",
+      "taxIncluded": "Tax (included)",
       "refunded": "Refunded",
       "outstanding": "Outstanding",
       "shippingAddress": "Shipping address",
       "billingAddress": "Billing address",
       "shipments": "Shipments",
+      "tracking": "Tracking",
       "track": "Track shipment",
       "status": {
         "notCancelled": "Not cancelled",
@@ -629,14 +670,30 @@
         "voided": "Voided",
         "expired": "Expired"
       },
-      "orderNumberFilter": "Order number (exact)",
-      "purchaseOrderFilter": "Purchase order number (exact)",
-      "dateFrom": "From date (UTC)",
-      "dateTo": "Through date (UTC)",
+      "orderNumberFilter": "Order number",
+      "purchaseOrderFilter": "Purchase order number",
+      "dateFrom": "From date",
+      "dateTo": "To date",
       "anyStatus": "Any status",
       "clearFilters": "Clear filters",
       "continueSearch": "Continue searching",
-      "invalidFilter": "Check your filters and date range, then try again."
+      "invalidFilter": "Check your filters and date range, then try again.",
+      "emptyDescription": "Your orders will appear here after your first purchase.",
+      "noMatches": "No matching orders",
+      "noMatchesDescription": "Try another order number or adjust your filters.",
+      "continueShopping": "Continue shopping",
+      "search": "Search",
+      "searchPlaceholder": "Enter order number",
+      "filters": "Filters",
+      "statusLabel": "Status",
+      "statusUnavailable": "Status unavailable",
+      "viewOrder": "View order",
+      "pagination": "Order pages",
+      "errorTitle": "We couldn\u2019t load your orders",
+      "retry": "Try again",
+      "historyLimit": "Showing orders from the last {days, number} days. Older orders are not available here.",
+      "emptyRecent": "No recent orders",
+      "emptyRecentDescription": "You have no orders in the available history."
     },
     "categories": {
       "title": "Categories",

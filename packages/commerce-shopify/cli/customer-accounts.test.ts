@@ -65,7 +65,7 @@ const options = {
     publicationMode: "create" as const,
     yes: true,
   },
-  origin: "https://web.storefront-shopify-clerk.localhost",
+  origin: "https://web.shopify-b2c.localhost",
 };
 
 describe("Shopify customer-session configuration", () => {

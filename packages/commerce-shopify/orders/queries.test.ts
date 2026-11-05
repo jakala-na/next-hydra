@@ -67,7 +67,7 @@ const fixture = (
     query: string,
     variables: Readonly<Record<string, Schema.Json>>
   ) => Record<string, Schema.Json>,
-  fullHistory = true
+  accessScopes: readonly string[] = ["read_orders", "read_all_orders"]
 ) =>
   orderQueriesLayerWith({
     request: (query, variables = {}) =>
@@ -75,10 +75,7 @@ const fixture = (
         query.includes("OrderHistoryScopes")
           ? {
               currentAppInstallation: {
-                accessScopes: (fullHistory
-                  ? ["read_orders", "read_all_orders"]
-                  : ["read_orders"]
-                ).map((handle) => ({ handle })),
+                accessScopes: accessScopes.map((handle) => ({ handle })),
               },
             }
           : read(query, variables)
@@ -353,7 +350,7 @@ describe("Shopify order history", () => {
   );
 
   it.effect(
-    "uses native customer date and status filters but rechecks exact recorded numbers",
+    "finds a customer order when the search omits its leading hash",
     () =>
       Effect.gen(function* () {
         const result = yield* (yield* OrderQueries).list(
@@ -363,7 +360,7 @@ describe("Shopify order history", () => {
             filters: {
               createdBefore: "2026-11-01T00:00:00Z",
               createdFrom: "2026-10-01T00:00:00Z",
-              number: "#1001",
+              number: "1004",
               payment: "paid",
               purchaseOrderNumber: "PO-42",
             },
@@ -378,13 +375,14 @@ describe("Shopify order history", () => {
               'created_at:>="2026-10-01T00:00:00.000Z"'
             );
             expect(variables.query).toContain("financial_status:paid");
+            expect(variables.query).toContain('(name:"1004" OR name:"#1004")');
             return {
               owner: {
                 id: "customer-1",
                 orders: {
                   nodes: [
-                    order({ poNumber: "PO-42" }),
-                    order({ id: "other", poNumber: "PO-4" }),
+                    order({ name: "#1004", poNumber: "PO-42" }),
+                    order({ id: "other", name: "#10040", poNumber: "PO-42" }),
                   ],
                   pageInfo,
                 },
@@ -437,21 +435,55 @@ describe("Shopify order history", () => {
     }
   );
 
-  it.effect(
-    "reports incomplete order access instead of returning an apparently empty history",
-    () =>
+  for (const scope of ["read_orders", "write_orders"]) {
+    it.effect(`reads recent orders and details with ${scope}`, () =>
       Effect.gen(function* () {
-        const error = yield* (yield* OrderQueries)
-          .list(customer, input)
-          .pipe(Effect.flip);
-        expect(error.reason).toBe("configuration");
+        const queries = yield* OrderQueries;
+        const page = yield* queries.list(customer, input);
+        expect(page.items.map((item) => item.id)).toEqual(["order-1"]);
+        expect(page.historyLimitDays).toBe(60);
+        const detail = yield* queries.findById(customer, emailInput);
+        expect(Option.getOrThrow(detail).id).toBe("order-1");
       }).pipe(
         Effect.provide(
-          fixture(() => {
-            throw new Error("Order data must not be read without full access");
-          }, false)
+          fixture(
+            (query): AdminResponse => {
+              if (query.includes("OrderHistoryOwnership")) {
+                return { order: order() };
+              }
+              if (query.includes("OrderHistoryDetail")) {
+                return { order: emailDetail() };
+              }
+              return {
+                owner: {
+                  id: "customer-1",
+                  orders: { nodes: [order()], pageInfo },
+                },
+              };
+            },
+            [scope]
+          )
         )
       )
+    );
+  }
+
+  it.effect("rejects order reads when the app has no order scope", () =>
+    Effect.gen(function* () {
+      const queries = yield* OrderQueries;
+      const listError = yield* queries.list(customer, input).pipe(Effect.flip);
+      const detailError = yield* queries
+        .findById(customer, emailInput)
+        .pipe(Effect.flip);
+      expect(listError.reason).toBe("configuration");
+      expect(detailError.reason).toBe("configuration");
+    }).pipe(
+      Effect.provide(
+        fixture(() => {
+          throw new Error("Order data must not be read without an order scope");
+        }, ["read_products"])
+      )
+    )
   );
 
   it.effect(
@@ -498,6 +530,7 @@ describe("Shopify order history", () => {
             "line-1",
             "line-2",
           ]);
+          expect(result.value.lineItems[1]?.variantLabel).toBe("M / Red");
         }
       }).pipe(
         Effect.provide(
@@ -521,7 +554,10 @@ describe("Shopify order history", () => {
             if (query.includes("OrderHistoryLines")) {
               return {
                 order: {
-                  lineItems: { nodes: [line("line-2")], pageInfo },
+                  lineItems: {
+                    nodes: [{ ...line("line-2"), variantTitle: "M / Red" }],
+                    pageInfo,
+                  },
                   updatedAt: "2026-10-21T10:00:00Z",
                 },
               };

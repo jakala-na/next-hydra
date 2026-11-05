@@ -11,48 +11,58 @@ export interface SignOutProps {
   readonly prepareSignOutAction?: () => Promise<void>;
 }
 
-function PreparedSignOut({
+export function useSignOut({
   redirectUrl = "/",
   prepareSignOutAction,
-}: Required<Pick<SignOutProps, "prepareSignOutAction">> & SignOutProps) {
+}: SignOutProps) {
   const clerk = useClerk();
   const { isLoaded, sessionId } = useAuth();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const handleSignOut = async () => {
+  const disabled = busy || !isLoaded || !sessionId;
+  const signOut = async () => {
+    if (disabled) {
+      return;
+    }
     setBusy(true);
     setFailed(false);
-    await Effect.runPromise(
-      signOutWithPreparation({
-        prepare: prepareSignOutAction,
-        readSessionId: () => clerk.session?.id,
-        redirectUrl,
-        signOut: async (input) => {
-          await clerk.signOut(
-            () => {
-              // Shopify logout must run in the document, not a Next.js router fetch.
-              window.location.assign(input.redirectUrl);
-            },
-            { sessionId: input.sessionId }
-          );
-        },
-      }).pipe(
-        Effect.match({
-          onFailure: () => {
-            setBusy(false);
-            setFailed(true);
+    try {
+      if (!prepareSignOutAction) {
+        await clerk.signOut({ redirectUrl });
+        return;
+      }
+      await Effect.runPromise(
+        signOutWithPreparation({
+          prepare: prepareSignOutAction,
+          readSessionId: () => clerk.session?.id,
+          redirectUrl,
+          signOut: async (input) => {
+            await clerk.signOut(
+              () => {
+                // Shopify logout needs a full document navigation.
+                window.location.assign(input.redirectUrl);
+              },
+              { sessionId: input.sessionId }
+            );
           },
-          onSuccess: () => undefined,
         })
-      )
-    );
+      );
+    } catch {
+      setBusy(false);
+      setFailed(true);
+    }
   };
+  return { busy, disabled, failed, signOut };
+}
+
+function PreparedSignOut(props: SignOutProps) {
+  const { busy, disabled, failed, signOut } = useSignOut(props);
   return (
     <>
       <button
-        disabled={busy || !isLoaded || !sessionId}
+        disabled={disabled}
         onClick={() => {
-          void handleSignOut();
+          void signOut();
         }}
         type="button"
       >

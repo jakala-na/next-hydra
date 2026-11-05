@@ -47,7 +47,7 @@ export async function CompanyPage({
     redirect(result.destination ?? `/${locale}/sign-in`);
   }
   return (
-    <main className="container mx-auto max-w-2xl space-y-4 px-4 py-12">
+    <main className="container mx-auto min-h-96 max-w-2xl space-y-4 px-4 py-12">
       <h1 className="text-2xl font-semibold">Company purchasing</h1>
       {result.memberships.length === 0 ? (
         <>

@@ -5,7 +5,7 @@ import type {
   CustomerAccountInvitationListItem,
   CustomerAccountMemberListItem,
 } from "@repo/commerce-b2b/services/customer-account-members";
-import { CustomerArea } from "@repo/design-system/components/layout/customer-area";
+import { CustomerAreaContent } from "@repo/design-system/components/layout/customer-area";
 import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n/types";
 import { Effect, Redacted } from "effect";
@@ -86,31 +86,15 @@ export const CustomerAccountPage = async ({
   }
 
   const t = await getTranslations({ locale, namespace: "web.customerArea" });
-  const accountHref = `/${locale}/account`;
   const dateFormatter = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
   });
 
   return (
-    <CustomerArea
+    <CustomerAreaContent
       accountLabel={account.companyLabel}
       description={t("description")}
-      navigation={[
-        {
-          current: true,
-          href: accountHref,
-          label: t("navigation.accountManagement"),
-        },
-        {
-          href: `/${locale}/account/orders`,
-          label: t("navigation.orders"),
-        },
-        {
-          href: `/${locale}/account/company`,
-          label: t("companyProfile.title"),
-        },
-      ]}
-      title={t("title")}
+      title={t("navigation.members")}
     >
       <div className="grid gap-6">
         {account.canManageMembers ? (
@@ -130,6 +114,6 @@ export const CustomerAccountPage = async ({
           inviteAction={inviteCompanyMember}
         />
       </div>
-    </CustomerArea>
+    </CustomerAreaContent>
   );
 };

@@ -13,6 +13,10 @@ import type {
   AddressBookOperation,
   SaveAddressBookEntryInput,
 } from "@repo/commerce-core/domain/address-book";
+import {
+  addressRegionCode,
+  addressRegions,
+} from "@repo/commerce-core/domain/address-regions";
 import { AddressBook } from "@repo/commerce-core/services/address-book";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { createShopifyRequestContext } from "@shopify/hydrogen";
@@ -37,8 +41,11 @@ const createAddress =
   saved: customerAddressCreate(address:$address,defaultAddress:$defaultAddress) { customerAddress { id } userErrors { message } }
 }`);
 const updateAddress =
-  gql(`mutation CustomerAddressSaveExisting($id:ID!,$address:CustomerAddressInput!,$defaultAddress:Boolean!) {
+  gql(`mutation CustomerAddressSaveExisting($id:ID!,$address:CustomerAddressInput,$defaultAddress:Boolean) {
   saved: customerAddressUpdate(addressId:$id,address:$address,defaultAddress:$defaultAddress) { customerAddress { id } userErrors { message } }
+}`);
+const deleteAddress = gql(`mutation CustomerAddressRemove($id:ID!) {
+  removed: customerAddressDelete(addressId:$id) { deletedAddressId userErrors { code message } }
 }`);
 const NativeAddress = Schema.Struct({
   id: Schema.NonEmptyString,
@@ -74,6 +81,18 @@ const SavedAddress = Schema.Struct({
   customerAddress: Schema.NullOr(Schema.Struct({ id: Schema.NonEmptyString })),
   userErrors: Schema.Array(Schema.Struct({ message: Schema.String })),
 });
+const RemovedAddress = Schema.Struct({
+  deletedAddressId: Schema.NullOr(Schema.NonEmptyString),
+  userErrors: Schema.Array(
+    Schema.Struct({
+      code: Schema.NullOr(Schema.String),
+      message: Schema.String,
+    })
+  ),
+});
+const isUnsupportedCustomerAddressCountry = Schema.is(
+  Schema.Literals(["AQ", "AS", "FM", "GU", "MH", "MP", "PR", "PW", "VI"])
+);
 const referenceFor = (id: string) =>
   Schema.decodeUnknownSync(AddressBookReference)(
     `shopify_${Buffer.from(id).toString("base64url")}`
@@ -90,39 +109,35 @@ const denied = (operation: AddressBookOperation) =>
       "Saved customer addresses require the connected customer's personal purchasing context.",
     operation,
   });
-const uncertain = (input: SaveAddressBookEntryInput) =>
+const missing = (reference: AddressBookReference) =>
+  new AddressBookEntryNotFound({
+    message: "This customer address is unavailable.",
+    reference,
+  });
+const uncertain = (reference: AddressBookReference) =>
   new AddressBookWriteOutcomeUnknown({
     message:
-      "The address may have been saved. Refresh your account before submitting again.",
-    reference: input.reference,
+      "The address may have changed. Refresh your account before submitting again.",
+    reference,
   });
 const entry = (
   address: typeof NativeAddress.Type,
   defaultId: string | undefined
-) => {
-  if (
-    address.address1 === null ||
-    address.city === null ||
-    address.countryCode === null ||
-    address.zip === null
-  ) {
-    throw new Error("Shopify returned an incomplete customer address");
-  }
-  return new AddressBookEntry({
+) =>
+  new AddressBookEntry({
     reference: referenceFor(address.id),
     address: {
-      addressLine1: address.address1,
+      addressLine1: address.address1 ?? "",
       addressLine2: address.address2 ?? undefined,
-      city: address.city,
-      country: address.countryCode,
-      postalCode: address.zip,
+      city: address.city ?? "",
+      country: address.countryCode ?? undefined,
+      postalCode: address.zip ?? "",
       region: address.zoneCode ?? undefined,
     },
     defaultShipping: address.id === defaultId,
     defaultBilling: address.id === defaultId,
     types: ["shipping", "billing"],
   });
-};
 
 export const customerAddressBookLayerWith = ({
   environment,
@@ -238,6 +253,145 @@ export const customerAddressBookLayerWith = ({
             SchemaError: () => Effect.fail(unavailable(operation)),
           })
         );
+      const save = Effect.fn("ShopifyAddressBook.save")(function* (
+        input: SaveAddressBookEntryInput,
+        operation: "save" | "edit"
+      ) {
+        const current = yield* identity(operation, true);
+        if (
+          input.types.length !== 2 ||
+          input.defaultBilling !== input.defaultShipping
+        ) {
+          return yield* Effect.fail(
+            addressBookMutationRejected({
+              message:
+                "Shopify customer addresses are available for both billing and shipping and share one default.",
+              reference: input.reference,
+            })
+          );
+        }
+        const before = yield* list(
+          operation,
+          current.token,
+          current.customer.id
+        );
+        const previous = before.nodes.find(
+          (address) => referenceFor(address.id) === input.reference
+        );
+        if (!previous && operation === "edit") {
+          return yield* missing(input.reference);
+        }
+        if (!previous && input.reference.startsWith("shopify_")) {
+          return yield* denied("save");
+        }
+        if (
+          operation === "save" &&
+          previous &&
+          previous.id === before.defaultId &&
+          !input.defaultShipping
+        ) {
+          return yield* Effect.fail(
+            addressBookMutationRejected({
+              message:
+                "Choose another default address before clearing this default.",
+              reference: input.reference,
+            })
+          );
+        }
+        const countryCode = yield* Schema.encodeEffect(CountryCode)(
+          input.address.country
+        ).pipe(Effect.orDie);
+        const regions = addressRegions(countryCode);
+        const region = yield* Effect.succeed(
+          addressRegionCode(countryCode, input.address.region)
+        ).pipe(
+          Effect.filterOrFail(
+            (region) =>
+              regions.length === 0 ||
+              regions.some(({ code }) => code === region),
+            () =>
+              addressBookMutationRejected({
+                message: "Choose a valid state or province for this country.",
+                reference: input.reference,
+              })
+          )
+        );
+        if (isUnsupportedCustomerAddressCountry(countryCode)) {
+          return yield* Effect.fail(
+            addressBookMutationRejected({
+              message:
+                "This country code is not supported by Shopify's customer address API.",
+              reference: input.reference,
+            })
+          );
+        }
+        const address = {
+          address1: input.address.addressLine1,
+          address2: input.address.addressLine2 ?? null,
+          city: input.address.city,
+          countryCode,
+          zip: input.address.postalCode,
+          zoneCode: region ?? null,
+          firstName: previous ? previous.firstName : current.customer.firstName,
+          lastName: previous ? previous.lastName : current.customer.lastName,
+          company: previous?.company ?? null,
+          phoneNumber: previous?.phoneNumber ?? null,
+        };
+        const result = yield* Effect.tryPromise(async () =>
+          previous
+            ? await client.graphql(updateAddress, {
+                accessToken: current.token,
+                variables: {
+                  id: previous.id,
+                  address,
+                  defaultAddress:
+                    operation === "edit" ? undefined : input.defaultShipping,
+                },
+              })
+            : await client.graphql(createAddress, {
+                accessToken: current.token,
+                variables: {
+                  address,
+                  defaultAddress: input.defaultShipping,
+                },
+              })
+        ).pipe(Effect.mapError(() => uncertain(input.reference)));
+        if ((result.errors?.length ?? 0) > 0) {
+          return yield* uncertain(input.reference);
+        }
+        const saved = yield* Schema.decodeUnknownEffect(SavedAddress)(
+          result.data?.saved
+        ).pipe(Effect.mapError(() => uncertain(input.reference)));
+        if (saved.userErrors.length && saved.customerAddress === null) {
+          return yield* Effect.fail(
+            addressBookMutationRejected({
+              message:
+                "Shopify rejected this address. Check its country, region, postal code and street line.",
+              reference: input.reference,
+            })
+          );
+        }
+        const id = saved.customerAddress?.id;
+        if (
+          !id ||
+          saved.userErrors.length ||
+          (previous && id !== previous.id)
+        ) {
+          return yield* uncertain(input.reference);
+        }
+        const after = yield* list(
+          operation,
+          current.token,
+          current.customer.id
+        ).pipe(Effect.mapError(() => uncertain(input.reference)));
+        const confirmed = after.entries.find(
+          (item) => item.reference === referenceFor(id)
+        );
+        if (!confirmed || (input.defaultShipping && after.defaultId !== id)) {
+          return yield* uncertain(input.reference);
+        }
+        return confirmed;
+      });
       return AddressBook.of({
         list: () =>
           Effect.gen(function* () {
@@ -256,144 +410,123 @@ export const customerAddressBookLayerWith = ({
             const found = result.entries.find(
               (address) => address.reference === reference
             );
-            return (
-              found ??
-              (yield* new AddressBookEntryNotFound({
-                message: "This customer address is unavailable.",
-                reference,
-              }))
-            );
+            return found ?? (yield* missing(reference));
           }),
         save: (input) =>
-          Effect.gen(function* () {
-            const current = yield* identity("save", true);
-            if (
-              input.types.length !== 2 ||
-              input.defaultBilling !== input.defaultShipping
-            ) {
-              return yield* Effect.fail(
-                addressBookMutationRejected({
-                  message:
-                    "Shopify customer addresses are available for both billing and shipping and share one default.",
-                  reference: input.reference,
-                })
+          save(input, "save").pipe(
+            Effect.catchTag("AddressBookEntryNotFound", () =>
+              Effect.fail(denied("save"))
+            )
+          ),
+        change: Effect.fn("ShopifyAddressBook.change")(
+          function* (reference, change) {
+            const { operation } = change;
+            if (operation === "edit") {
+              yield* save(
+                {
+                  address: change.address,
+                  defaultBilling: false,
+                  defaultShipping: false,
+                  reference,
+                  types: ["shipping", "billing"],
+                },
+                "edit"
               );
+              return;
             }
+            const current = yield* identity(operation, true);
             const before = yield* list(
-              "save",
+              operation,
               current.token,
               current.customer.id
             );
             const previous = before.nodes.find(
-              (address) => referenceFor(address.id) === input.reference
+              (address) => referenceFor(address.id) === reference
             );
-            if (!previous && input.reference.startsWith("shopify_")) {
-              return yield* denied("save");
+            if (!previous) {
+              return yield* missing(reference);
             }
-            if (previous?.id === before.defaultId && !input.defaultShipping) {
-              return yield* Effect.fail(
-                addressBookMutationRejected({
-                  message:
-                    "Choose another default address before clearing this default.",
-                  reference: input.reference,
-                })
-              );
-            }
-            const countryCode = Schema.encodeSync(CountryCode)(
-              input.address.country
-            );
-            if (
-              countryCode === "AQ" ||
-              countryCode === "AS" ||
-              countryCode === "FM" ||
-              countryCode === "GU" ||
-              countryCode === "MH" ||
-              countryCode === "MP" ||
-              countryCode === "PR" ||
-              countryCode === "PW" ||
-              countryCode === "VI"
-            ) {
-              return yield* Effect.fail(
-                addressBookMutationRejected({
-                  message:
-                    "This country code is not supported by Shopify's customer address API.",
-                  reference: input.reference,
-                })
-              );
-            }
-            const address = {
-              address1: input.address.addressLine1,
-              address2: input.address.addressLine2 ?? null,
-              city: input.address.city,
-              countryCode,
-              zip: input.address.postalCode,
-              zoneCode: input.address.region ?? null,
-              firstName: previous
-                ? previous.firstName
-                : current.customer.firstName,
-              lastName: previous
-                ? previous.lastName
-                : current.customer.lastName,
-              company: previous?.company ?? null,
-              phoneNumber: previous?.phoneNumber ?? null,
-            };
-            const result = yield* Effect.tryPromise(async () =>
-              previous
-                ? await client.graphql(updateAddress, {
+            const rejected = (defaultRemoval = false) =>
+              addressBookMutationRejected({
+                message: defaultRemoval
+                  ? "Choose another default address before removing this address."
+                  : "Shopify rejected this address change.",
+                reason: defaultRemoval ? "defaultAddressRemoval" : undefined,
+                reference,
+              });
+            if (operation === "remove") {
+              if (before.defaultId === previous.id) {
+                return yield* Effect.fail(rejected(true));
+              }
+              const result = yield* Effect.tryPromise(
+                async () =>
+                  await client.graphql(deleteAddress, {
                     accessToken: current.token,
-                    variables: {
-                      id: previous.id,
-                      address,
-                      defaultAddress: input.defaultShipping,
-                    },
+                    variables: { id: previous.id },
                   })
-                : await client.graphql(createAddress, {
-                    accessToken: current.token,
-                    variables: {
-                      address,
-                      defaultAddress: input.defaultShipping,
-                    },
-                  })
-            ).pipe(Effect.mapError(() => uncertain(input)));
+              ).pipe(Effect.mapError(() => uncertain(reference)));
+              if ((result.errors?.length ?? 0) > 0) {
+                return yield* uncertain(reference);
+              }
+              const removed = yield* Schema.decodeUnknownEffect(RemovedAddress)(
+                result.data?.removed
+              ).pipe(Effect.mapError(() => uncertain(reference)));
+              if (
+                removed.userErrors.length &&
+                removed.deletedAddressId === null
+              ) {
+                return yield* Effect.fail(
+                  rejected(
+                    removed.userErrors.some(
+                      ({ code }) =>
+                        code === "DELETING_CUSTOMER_DEFAULT_ADDRESS_NOT_ALLOWED"
+                    )
+                  )
+                );
+              }
+              if (
+                removed.userErrors.length ||
+                removed.deletedAddressId !== previous.id
+              ) {
+                return yield* uncertain(reference);
+              }
+              return;
+            }
+            if (before.defaultId === previous.id) {
+              return;
+            }
+            const result = yield* Effect.tryPromise(
+              async () =>
+                await client.graphql(updateAddress, {
+                  accessToken: current.token,
+                  variables: { id: previous.id, defaultAddress: true },
+                })
+            ).pipe(Effect.mapError(() => uncertain(reference)));
             if ((result.errors?.length ?? 0) > 0) {
-              return yield* uncertain(input);
+              return yield* uncertain(reference);
             }
             const saved = yield* Schema.decodeUnknownEffect(SavedAddress)(
               result.data?.saved
-            ).pipe(Effect.mapError(() => uncertain(input)));
+            ).pipe(Effect.mapError(() => uncertain(reference)));
             if (saved.userErrors.length && saved.customerAddress === null) {
-              return yield* Effect.fail(
-                addressBookMutationRejected({
-                  message:
-                    "Shopify rejected this address. Check its country, region, postal code and street line.",
-                  reference: input.reference,
-                })
-              );
+              return yield* Effect.fail(rejected());
             }
-            const id = saved.customerAddress?.id;
             if (
-              !id ||
               saved.userErrors.length ||
-              (previous && id !== previous.id)
+              saved.customerAddress?.id !== previous.id
             ) {
-              return yield* uncertain(input);
+              return yield* uncertain(reference);
             }
             const after = yield* list(
-              "save",
+              operation,
               current.token,
               current.customer.id
-            ).pipe(Effect.mapError(() => uncertain(input)));
-            const confirmed = after.entries.find(
-              (item) => item.reference === referenceFor(id)
-            );
-            if (
-              !confirmed ||
-              (input.defaultShipping && after.defaultId !== id)
-            ) {
-              return yield* uncertain(input);
+            ).pipe(Effect.mapError(() => uncertain(reference)));
+            if (after.defaultId !== previous.id) {
+              return yield* uncertain(reference);
             }
-            return confirmed;
-          }),
+          }
+        ),
       });
     })
   );

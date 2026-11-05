@@ -1,6 +1,6 @@
-import "server-only";
 import { NextCommerce } from "@repo/commerce-b2b/bindings";
-import { CustomerArea } from "@repo/design-system/components/layout/customer-area";
+import "server-only";
+import { CustomerAreaContent } from "@repo/design-system/components/layout/customer-area";
 import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n/types";
 import { Effect } from "effect";
@@ -25,22 +25,10 @@ export async function CompanyProfilePage({
   );
   const t = await getTranslations({ locale, namespace: "web.customerArea" });
   return (
-    <CustomerArea
+    <CustomerAreaContent
       accountLabel={profile.companyName}
       title={t("companyProfile.title")}
       description={t("companyProfile.description")}
-      navigation={[
-        { href: `/${locale}/account/orders`, label: t("navigation.orders") },
-        {
-          href: `/${locale}/account`,
-          label: t("navigation.accountManagement"),
-        },
-        {
-          current: true,
-          href: `/${locale}/account/company`,
-          label: t("companyProfile.title"),
-        },
-      ]}
     >
       <CompanyProfileForm
         key={`${profile.businessUnitId}:${profile.revision}`}
@@ -56,6 +44,6 @@ export async function CompanyProfilePage({
         canEdit={canEdit}
         save={saveCompanyProfileAction}
       />
-    </CustomerArea>
+    </CustomerAreaContent>
   );
 }

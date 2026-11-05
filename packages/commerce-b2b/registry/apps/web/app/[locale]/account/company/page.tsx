@@ -1,4 +1,5 @@
 import { CompanyProfilePage } from "@repo/commerce-b2b/customer-account/company-profile-page";
+import { CompanyProfileSkeleton } from "@repo/commerce-b2b/customer-account/loading";
 import { hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import { notFound } from "next/navigation";
@@ -14,7 +15,7 @@ export default async function Page({
     notFound();
   }
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<CompanyProfileSkeleton />}>
       <CompanyProfilePage locale={locale} />
     </Suspense>
   );
