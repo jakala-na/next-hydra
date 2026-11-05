@@ -107,6 +107,7 @@ describe("Clerk OAuth CLI composition", () => {
   for (const [arguments_, expectedFlag] of [
     [["oauth", "provision", "--help"], "--redirect-uri"],
     [["provision", "--help"], "--api-url"],
+    [["claims", "provision", "--help"], "--dry-run"],
   ] as const) {
     it.effect(
       `retains ${arguments_.join(" ")} without resolving credentials`,

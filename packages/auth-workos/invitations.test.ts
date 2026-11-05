@@ -1,6 +1,9 @@
 import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
 /* oxlint-disable eslint/require-await -- WorkOS SDK test doubles intentionally implement asynchronous provider interfaces without network I/O. */
-import { permissionGrantFromDocument } from "@repo/auth-contract/permissions";
+import {
+  RoleAssignments,
+  scopedRolesFromDocument,
+} from "@repo/auth-contract/role-assignments";
 import {
   CompanyActor,
   registrationSystemActor,
@@ -40,7 +43,7 @@ import type {
   Invitation as WorkosInvitation,
   User as WorkosUser,
 } from "@workos-inc/node";
-import { Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
+import { Cause, DateTime, Effect, Exit, Layer, Redacted, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -173,27 +176,33 @@ const makeInvitationStore = (): Pick<
 > => {
   const records = new Map<RegistrationId, RegistrationInvitationRequest>();
   return {
-    prepareRegistration: (input) =>
-      Effect.sync(() => {
-        const existing = records.get(input.intent.registrationId);
-        if (existing) return { invitation: existing, created: false };
-        const invitation = new RegistrationInvitationRequest({
-          ...input,
-          createdAt: new Date(),
-        });
-        records.set(input.intent.registrationId, invitation);
-        return { invitation, created: true };
-      }),
     attachRegistrationDelivery: (input) =>
       Effect.sync(() => {
         const current = records.get(input.registrationId);
-        if (!current) throw new Error("Invitation has not been prepared");
+        if (!current) {
+          throw new Error("Invitation has not been prepared");
+        }
         const invitation = new RegistrationInvitationRequest({
+          // oxlint-disable-next-line typescript/no-misused-spread -- This fixture reconstructs a Schema class immediately after copying its fields.
           ...current,
           providerInvitationId: input.providerInvitationId,
         });
         records.set(input.registrationId, invitation);
         return invitation;
+      }),
+    prepareRegistration: (input) =>
+      Effect.sync(() => {
+        const existing = records.get(input.intent.registrationId);
+        if (existing) {
+          return { invitation: existing, created: false };
+        }
+        const invitation = new RegistrationInvitationRequest({
+          // oxlint-disable-next-line typescript/no-misused-spread -- This fixture copies schema fields into a fresh Schema class instance.
+          ...input,
+          createdAt: new Date(),
+        });
+        records.set(input.intent.registrationId, invitation);
+        return { invitation, created: true };
       }),
   };
 };
@@ -265,14 +274,17 @@ describe(makeWorkosInvitationCapabilities, () => {
       })
     );
 
-    expect(updatedUser).toStrictEqual({
-      metadata: {
-        application_permissions:
-          '{"grants":[{"permissions":["company.orders.read"],"scope":{"id":"business-unit-1","type":"business-unit"}}],"version":1}',
-        membership:
-          '{"businessUnitId":"business-unit-1","roles":["buyer","approver"]}',
-      },
-      userId: acceptedIdentity.authUserId,
+    expect(updatedUser?.userId).toBe(acceptedIdentity.authUserId);
+    expect(Object.keys(updatedUser?.metadata ?? {})).toEqual([
+      "application_roles",
+    ]);
+    expect(
+      Schema.decodeUnknownSync(Schema.fromJsonString(RoleAssignments))(
+        updatedUser?.metadata?.application_roles
+      )
+    ).toEqual({
+      scopes: { "business-unit": { "business-unit-1": ["approver", "buyer"] } },
+      version: 1,
     });
   });
 
@@ -296,14 +308,15 @@ describe(makeWorkosInvitationCapabilities, () => {
       })
     );
 
-    expect(updatedUser).toStrictEqual({
-      metadata: {
-        application_permissions: '{"grants":[],"version":1}',
-        invitation: null,
-        membership: null,
-      },
-      userId: acceptedIdentity.authUserId,
-    });
+    expect(updatedUser?.userId).toBe(acceptedIdentity.authUserId);
+    expect(Object.keys(updatedUser?.metadata ?? {})).toEqual([
+      "application_roles",
+    ]);
+    expect(
+      Schema.decodeUnknownSync(Schema.fromJsonString(RoleAssignments))(
+        updatedUser?.metadata?.application_roles
+      )
+    ).toEqual({ scopes: { "business-unit": {} }, version: 1 });
   });
 
   it("types only recoverable WorkOS membership projection failures", async () => {
@@ -896,22 +909,17 @@ describe(makeWorkosInvitationCapabilities, () => {
   });
 });
 
-describe("company permission lifecycle", () => {
-  it("initializes company action grants, preserves explicit grants on retry and revokes only the selected scope", async () => {
+describe("company role lifecycle", () => {
+  it("updates role assignments and revokes only the removed Business Unit", async () => {
     let metadata: WorkosCompanyMetadata = {
-      application_permissions: JSON.stringify({
-        grants: [
-          {
-            scope: { type: "business-unit", id: "other-company" },
-            permissions: ["company.profile.update"],
-          },
-        ],
+      application_roles: JSON.stringify({
+        scopes: { "business-unit": { "other-company": ["buyer"] } },
         version: 1,
       }),
     };
     const projection = makeWorkosCompanyMemberIdentityProjection(
       makeUserManagement({
-        getUser: async () => await Promise.resolve(makeWorkosUser(metadata)),
+        getUser: async () => makeWorkosUser(metadata),
         updateUser: async (input) => {
           metadata = Object.fromEntries(
             Object.entries({ ...metadata, ...input.metadata }).flatMap(
@@ -919,7 +927,7 @@ describe("company permission lifecycle", () => {
                 value === null || value === undefined ? [] : [[key, value]]
             )
           );
-          return await Promise.resolve(makeWorkosUser(metadata));
+          return makeWorkosUser(metadata);
         },
       })
     );
@@ -932,39 +940,25 @@ describe("company permission lifecycle", () => {
       authUserId: input.authUserId,
       scope: { id: input.businessUnitId, type: "business-unit" },
     };
-    const readGrant = async () =>
+    const readRoles = async () =>
       await Effect.runPromise(
-        permissionGrantFromDocument(context, metadata.application_permissions)
+        scopedRolesFromDocument(context, metadata.application_roles)
       );
     await Effect.runPromise(projection.projectMembership(input));
-    const initialized = await readGrant();
-    expect(initialized?.permissions).toEqual(
-      expect.arrayContaining([
-        "company.members.invite",
-        "company.members.remove",
-      ])
+    await expect(readRoles()).resolves.toEqual(["admin", "buyer"]);
+    await Effect.runPromise(
+      projection.projectMembership({ ...input, roles: ["buyer"] })
     );
-    metadata.application_permissions = JSON.stringify({
-      grants: [
-        { scope: context.scope, permissions: ["company.profile.update"] },
-        {
-          scope: { type: "business-unit", id: "other-company" },
-          permissions: ["company.profile.update"],
-        },
-      ],
-      version: 1,
-    });
-    await Effect.runPromise(projection.projectMembership(input));
-    const explicit = await readGrant();
-    expect(explicit?.permissions).toEqual(["company.profile.update"]);
+    await expect(readRoles()).resolves.toEqual(["buyer"]);
     await Effect.runPromise(projection.removeMembership(input));
-    await expect(readGrant()).resolves.toBeUndefined();
-    const otherGrant = await Effect.runPromise(
-      permissionGrantFromDocument(
-        { ...context, scope: { id: "other-company", type: "business-unit" } },
-        metadata.application_permissions
+    await expect(readRoles()).resolves.toEqual([]);
+    await expect(
+      Effect.runPromise(
+        scopedRolesFromDocument(
+          { ...context, scope: { id: "other-company", type: "business-unit" } },
+          metadata.application_roles
+        )
       )
-    );
-    expect(otherGrant?.permissions).toEqual(["company.profile.update"]);
+    ).resolves.toEqual(["buyer"]);
   });
 });

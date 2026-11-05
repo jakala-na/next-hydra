@@ -24,13 +24,15 @@
             {
               "source": "packages/auth-clerk/registry/templates/sign-out-page.template.tsx",
               "target": "apps/web/app/[locale]/sign-out/page.tsx",
-              "slots": { "preparation": "members" }
+              "slots": {
+                "preparation": "members"
+              }
             }
           ]
         },
         "setup": {
           "group": "auth",
-          "title": "Identity · Clerk",
+          "title": "Identity \u00b7 Clerk",
           "order": 20,
           "steps": [
             {
@@ -91,6 +93,11 @@
         {
           "path": "data-provisioning.ts",
           "target": "~/packages/auth-clerk/data-provisioning.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "identity-roles.ts",
+          "target": "~/packages/auth-clerk/identity-roles.ts",
           "type": "registry:file"
         },
         {
@@ -194,6 +201,16 @@
           "type": "registry:file"
         },
         {
+          "path": "session-claims-provisioning.test.ts",
+          "target": "~/packages/auth-clerk/session-claims-provisioning.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-provisioning.ts",
+          "target": "~/packages/auth-clerk/session-claims-provisioning.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "session.test.ts",
           "target": "~/packages/auth-clerk/session.test.ts",
           "type": "registry:file"
@@ -286,7 +303,7 @@
         },
         "setup": {
           "group": "auth",
-          "title": "Identity · Clerk",
+          "title": "Identity \u00b7 Clerk",
           "order": 20,
           "steps": [
             {
@@ -361,7 +378,7 @@
         },
         "setup": {
           "group": "auth",
-          "title": "Identity · Clerk",
+          "title": "Identity \u00b7 Clerk",
           "order": 20,
           "steps": [
             {
@@ -578,6 +595,36 @@
         }
       },
       "files": []
+    },
+    {
+      "name": "auth-clerk-role-claims",
+      "type": "registry:item",
+      "title": "Clerk scoped customer role claims",
+      "registryDependencies": ["auth-clerk", "auth-contract"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-role-claims",
+          "kind": "recipe"
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Customer session claims",
+          "order": 30,
+          "steps": [
+            {
+              "id": "auth.customer-role-claims",
+              "title": "Provision storefront role claims",
+              "order": 10,
+              "detail": "Sign in with the official Clerk CLI account flow. The existing customer CLERK_SECRET_KEY in the input env file identifies the exact instance. The command configures session.claims, replaces the previous B2B app_permissions claim, preserves other claims and session settings, and verifies the result. No Platform key is required. Refresh shopper tokens afterwards.",
+              "commands": [
+                "npx clerk@4.1.0 auth login",
+                "pnpm --filter cli cli --env-file \"$PWD/.env.bootstrap.local\" auth claims provision --dry-run",
+                "pnpm --filter cli cli --env-file \"$PWD/.env.bootstrap.local\" auth claims provision --yes"
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

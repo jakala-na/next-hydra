@@ -9,6 +9,10 @@ import type {
   PermissionContext,
   PermissionGrant,
 } from "@repo/auth-contract/permissions";
+import {
+  RoleAssignmentsSource,
+  scopedRolesFromDocument,
+} from "@repo/auth-contract/role-assignments";
 import { Context, Effect, Layer, Schema } from "effect";
 
 export const WORKOS_PERMISSION_METADATA_KEY = "application_permissions";
@@ -19,6 +23,7 @@ export const WorkosPermissionClaims = Schema.Struct({
   [WORKOS_PERMISSION_CLAIM]: Schema.optionalKey(Schema.Json),
   org_id: Schema.optionalKey(Schema.NonEmptyString),
   permissions: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+  app_roles: Schema.optionalKey(Schema.Json),
   sub: AuthUserId,
 });
 export type WorkosPermissionClaims = typeof WorkosPermissionClaims.Type;
@@ -143,3 +148,25 @@ export const permissionAdapterLayer = ({
       );
     })
   );
+
+export const roleAssignmentsLayer = Layer.effect(
+  RoleAssignmentsSource,
+  Effect.gen(function* () {
+    const session = yield* WorkosPermissionSession;
+    return RoleAssignmentsSource.of({
+      get: (context) =>
+        Effect.gen(function* () {
+          const current = yield* session.read;
+          if (current === undefined) {
+            return [];
+          }
+          if (current.sub !== context.authUserId) {
+            return yield* invalidGrant(
+              "Role assignments belong to another user."
+            );
+          }
+          return yield* scopedRolesFromDocument(context, current.app_roles);
+        }),
+    });
+  })
+);

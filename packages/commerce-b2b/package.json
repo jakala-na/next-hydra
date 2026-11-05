@@ -33,7 +33,8 @@
     "./orders/pages": "./orders/pages.tsx",
     "./orders/programs": "./orders/programs.ts",
     "./shopping-lists/permissions": "./shopping-lists/permissions.ts",
-    "./shopping-lists/layer": "./shopping-lists/layer.ts"
+    "./shopping-lists/layer": "./shopping-lists/layer.ts",
+    "./role-permissions": "./role-permissions.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",

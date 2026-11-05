@@ -19,7 +19,6 @@ describe("Commercetools setup destinations through the native SDK", () => {
       Effect.gen(function* () {
         const writes: Record<string, Schema.Json>[] = [];
         let unit: Record<string, Schema.Json> | undefined;
-        let associated = false;
         let externalId: string | undefined;
         const customer = () => ({
           authenticationMode: "ExternalAuth",
@@ -58,7 +57,20 @@ describe("Commercetools setup destinations through the native SDK", () => {
             externalId = "auth-1";
             return Response.json(customer());
           }
-          if (!unit) {
+          if (unit) {
+            const [action] = Schema.decodeUnknownSync(
+              Schema.Struct({
+                actions: Schema.NonEmptyArray(
+                  Schema.Struct({ associate: Schema.Json })
+                ),
+              })
+            )(body).actions;
+            unit = {
+              ...unit,
+              associates: [action.associate],
+              version: 2,
+            };
+          } else {
             unit = {
               ...body,
               addresses: [],
@@ -67,13 +79,6 @@ describe("Commercetools setup destinations through the native SDK", () => {
               storeMode: "Explicit",
               stores: [{ key: "trade" }],
               version: 1,
-            };
-          } else if (JSON.stringify(body).includes("addAssociate")) {
-            associated = true;
-            unit = {
-              ...unit,
-              associates: [{ customer: { id: "customer-1" } }],
-              version: 2,
             };
           }
           return Response.json(unit);
@@ -90,7 +95,7 @@ describe("Commercetools setup destinations through the native SDK", () => {
             projectKey: "fixtures",
           })
         );
-        const destination = makeBusinessUnitProvisioner(client, "buyer");
+        const destination = makeBusinessUnitProvisioner(client);
         const input = Schema.decodeSync(BusinessUnitInput)({
           key: "unit",
           label: "Warehouse",
@@ -115,14 +120,24 @@ describe("Commercetools setup destinations through the native SDK", () => {
           businessUnitId: "unit-1",
           customerId: "customer-1",
         });
-        yield* destination.addMembership(membership);
-        yield* destination.addMembership(membership);
-        expect(associated).toBeTruthy();
+        yield* destination.addMembership(membership, ["buyer"]);
+        yield* destination.addMembership(membership, ["buyer"]);
+        yield* destination.addMembership(membership, ["admin"]);
         expect(
           writes.filter((write) =>
             JSON.stringify(write).includes("addAssociate")
           )
         ).toHaveLength(1);
+        expect(writes[2]).toMatchObject({
+          actions: [
+            {
+              action: "changeAssociate",
+              associate: {
+                associateRoleAssignments: [{ associateRole: { key: "admin" } }],
+              },
+            },
+          ],
+        });
         const identity = Schema.decodeSync(CustomerIdentityLink)({
           authUserId: "auth-1",
           customerId: "customer-1",

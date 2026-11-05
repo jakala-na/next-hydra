@@ -1,5 +1,8 @@
 import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
-import { permissionGrantFromDocument } from "@repo/auth-contract/permissions";
+import {
+  RoleAssignments,
+  scopedRolesFromDocument,
+} from "@repo/auth-contract/role-assignments";
 import {
   CompanyActor,
   registrationSystemActor,
@@ -22,7 +25,7 @@ import {
 import type { Invitations } from "@repo/company-registration/services/company-invitations";
 import type { InvitationExpired } from "@repo/company-registration/services/invitations";
 import { InvitationIssueOutcomeUnknown } from "@repo/company-registration/services/invitations";
-import { Cause, Effect, Exit, Redacted } from "effect";
+import { Cause, Effect, Exit, Redacted, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -127,27 +130,33 @@ const makeInvitationStore = (): Pick<
 > => {
   const records = new Map<RegistrationId, RegistrationInvitationRequest>();
   return {
-    prepareRegistration: (input) =>
-      Effect.sync(() => {
-        const existing = records.get(input.intent.registrationId);
-        if (existing) return { invitation: existing, created: false };
-        const invitation = new RegistrationInvitationRequest({
-          ...input,
-          createdAt: new Date(),
-        });
-        records.set(input.intent.registrationId, invitation);
-        return { invitation, created: true };
-      }),
     attachRegistrationDelivery: (input) =>
       Effect.sync(() => {
         const current = records.get(input.registrationId);
-        if (!current) throw new Error("Invitation has not been prepared");
+        if (!current) {
+          throw new Error("Invitation has not been prepared");
+        }
         const invitation = new RegistrationInvitationRequest({
+          // oxlint-disable-next-line typescript/no-misused-spread -- This fixture reconstructs a Schema class immediately after copying its fields.
           ...current,
           providerInvitationId: input.providerInvitationId,
         });
         records.set(input.registrationId, invitation);
         return invitation;
+      }),
+    prepareRegistration: (input) =>
+      Effect.sync(() => {
+        const existing = records.get(input.intent.registrationId);
+        if (existing) {
+          return { invitation: existing, created: false };
+        }
+        const invitation = new RegistrationInvitationRequest({
+          // oxlint-disable-next-line typescript/no-misused-spread -- This fixture copies schema fields into a fresh Schema class instance.
+          ...input,
+          createdAt: new Date(),
+        });
+        records.set(input.intent.registrationId, invitation);
+        return { invitation, created: true };
       }),
   };
 };
@@ -177,18 +186,11 @@ describe(makeClerkInvitationCapabilities, () => {
       acceptedIdentity.authUserId,
       {
         publicMetadata: {
-          application_permissions: {
-            grants: [
-              {
-                permissions: ["company.orders.read"],
-                scope: { type: "business-unit", id: "business-unit-1" },
-              },
-            ],
+          application_roles: {
+            scopes: {
+              "business-unit": { "business-unit-1": ["approver", "buyer"] },
+            },
             version: 1,
-          },
-          membership: {
-            businessUnitId: "business-unit-1",
-            roles: ["buyer", "approver"],
           },
         },
       },
@@ -218,9 +220,7 @@ describe(makeClerkInvitationCapabilities, () => {
       acceptedIdentity.authUserId,
       {
         publicMetadata: {
-          application_permissions: { grants: [], version: 1 },
-          invitation: null,
-          membership: null,
+          application_roles: { scopes: { "business-unit": {} }, version: 1 },
         },
       },
     ]);
@@ -724,16 +724,11 @@ describe(makeClerkInvitationCapabilities, () => {
   });
 });
 
-describe("company permission lifecycle", () => {
-  it("initializes scoped company grants, preserves explicit grants on retry, and revokes only the removed scope", async () => {
+describe("company role lifecycle", () => {
+  it("updates role assignments and revokes only the removed Business Unit", async () => {
     let metadata: ClerkPermissionMetadata = {
-      application_permissions: {
-        grants: [
-          {
-            scope: { type: "business-unit", id: "other-company" },
-            permissions: ["company.profile.update"],
-          },
-        ],
+      application_roles: {
+        scopes: { "business-unit": { "other-company": ["buyer"] } },
         version: 1,
       },
     };
@@ -741,8 +736,29 @@ describe("company permission lifecycle", () => {
       getUser: async (id) =>
         await Promise.resolve({ id, publicMetadata: metadata }),
       updateUserMetadata: async (_id, input) => {
-        metadata = { ...metadata, ...input.publicMetadata };
         await Promise.resolve();
+        const previous = Schema.decodeUnknownSync(RoleAssignments)(
+          metadata.application_roles
+        );
+        const scopes = Object.fromEntries(
+          Object.entries(input.publicMetadata.application_roles.scopes).flatMap(
+            ([type, patch]) =>
+              patch === null
+                ? []
+                : [
+                    [
+                      type,
+                      Object.fromEntries(
+                        Object.entries({
+                          ...previous.scopes[type],
+                          ...patch,
+                        }).filter(([, roles]) => roles !== null)
+                      ),
+                    ],
+                  ]
+          )
+        );
+        metadata = { ...metadata, application_roles: { scopes, version: 1 } };
       },
     });
     const input = {
@@ -750,49 +766,29 @@ describe("company permission lifecycle", () => {
       businessUnitId: companyActor.businessUnitId,
       roles: ["admin", "buyer"] as const,
     };
-    await Effect.runPromise(projection.projectMembership(input));
     const context = {
       authUserId: input.authUserId,
       scope: { id: input.businessUnitId, type: "business-unit" },
     };
-    const readGrant = async () =>
+    const readRoles = async () =>
       await Effect.runPromise(
-        permissionGrantFromDocument(
-          context,
-          JSON.stringify(metadata.application_permissions)
-        )
+        scopedRolesFromDocument(context, metadata.application_roles)
       );
-    const initialized = await readGrant();
-    expect(initialized?.permissions).toEqual(
-      expect.arrayContaining([
-        "company.members.invite",
-        "company.members.remove",
-      ])
-    );
-    metadata = {
-      ...metadata,
-      application_permissions: {
-        grants: [
-          { scope: context.scope, permissions: ["company.profile.update"] },
-          {
-            scope: { type: "business-unit", id: "other-company" },
-            permissions: ["company.profile.update"],
-          },
-        ],
-        version: 1,
-      },
-    };
     await Effect.runPromise(projection.projectMembership(input));
-    const explicit = await readGrant();
-    expect(explicit?.permissions).toEqual(["company.profile.update"]);
-    await Effect.runPromise(projection.removeMembership(input));
-    await expect(readGrant()).resolves.toBeUndefined();
-    const otherGrant = await Effect.runPromise(
-      permissionGrantFromDocument(
-        { ...context, scope: { id: "other-company", type: "business-unit" } },
-        JSON.stringify(metadata.application_permissions)
-      )
+    await expect(readRoles()).resolves.toEqual(["admin", "buyer"]);
+    await Effect.runPromise(
+      projection.projectMembership({ ...input, roles: ["buyer"] })
     );
-    expect(otherGrant?.permissions).toEqual(["company.profile.update"]);
+    await expect(readRoles()).resolves.toEqual(["buyer"]);
+    await Effect.runPromise(projection.removeMembership(input));
+    await expect(readRoles()).resolves.toEqual([]);
+    await expect(
+      Effect.runPromise(
+        scopedRolesFromDocument(
+          { ...context, scope: { id: "other-company", type: "business-unit" } },
+          metadata.application_roles
+        )
+      )
+    ).resolves.toEqual(["buyer"]);
   });
 });

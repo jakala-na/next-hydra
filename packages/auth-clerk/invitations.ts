@@ -1,8 +1,6 @@
 import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { clerkClient } from "@clerk/nextjs/server";
-import { mergePermissionGrant } from "@repo/auth-contract/data-provisioning";
-import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
-import type { PermissionGrants } from "@repo/auth-contract/permissions";
+import { AuthUserId } from "@repo/auth-contract/access-token";
 import {
   Email,
   InvitationId,
@@ -15,11 +13,7 @@ import {
 } from "@repo/company-registration/domain/invitations";
 import { sameCompanyRoles } from "@repo/company-registration/domain/roles";
 import { Invitations } from "@repo/company-registration/services/company-invitations";
-import {
-  companyMembershipPermissionGrant,
-  CompanyMemberIdentityProjection,
-} from "@repo/company-registration/services/company-member-identity-projection";
-import type { ProjectCompanyMembershipIdentityInput } from "@repo/company-registration/services/company-member-identity-projection";
+import { CompanyMemberIdentityProjection } from "@repo/company-registration/services/company-member-identity-projection";
 import {
   CompanyMemberInvitations,
   InvitationConflict,
@@ -37,7 +31,6 @@ import type {
   RegistrationInvitationIssueInput,
   RegistrationInvitationRevocationInput,
 } from "@repo/company-registration/services/invitations";
-import { hasTransientTransportCode } from "@repo/errors/transport";
 import {
   Config,
   Context,
@@ -49,11 +42,15 @@ import {
   Schema,
 } from "effect";
 
+// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- This native provider adapter composes its injected metadata API into the shared role writer.
+import { makeClerkIdentityRoleAssignments } from "./identity-roles";
+import type { ClerkUserMetadataApi } from "./identity-roles";
 import {
   ClerkInvitationMetadata,
   clerkInvitationMetadataFromIntent,
 } from "./invitation-metadata";
-import type { ClerkPermissionMetadata } from "./permissions";
+
+export type { ClerkUserMetadataApi } from "./identity-roles";
 
 type ClerkInvitationIssueInput =
   | RegistrationInvitationIssueInput
@@ -94,26 +91,6 @@ export interface ClerkInvitationsApi {
   ) => Promise<typeof ClerkInvitation.Type>;
 }
 
-export interface ClerkUserMetadataApi {
-  readonly getUser: (userId: string) => Promise<{
-    readonly id: string;
-    readonly publicMetadata: ClerkPermissionMetadata;
-  }>;
-  readonly updateUserMetadata: (
-    userId: string,
-    input: {
-      readonly publicMetadata: {
-        readonly application_permissions?: typeof PermissionGrants.Type;
-        readonly invitation?: null;
-        readonly membership?: {
-          readonly businessUnitId: string;
-          readonly roles: readonly string[];
-        } | null;
-      };
-    }
-  ) => Promise<void>;
-}
-
 const toDate = (value: number) => new Date(value);
 const expiresAtFromClerk = (invitation: typeof ClerkInvitation.Type) =>
   new Date(
@@ -152,36 +129,6 @@ const providerFailure = (
     }`,
     operation,
   });
-
-const REQUEST_TIMEOUT_STATUS_CODE = 408;
-const RATE_LIMIT_STATUS_CODE = 429;
-const SERVER_ERROR_STATUS_CODE = 500;
-
-const isClerkMembershipProjectionUnavailable = (cause: unknown) =>
-  hasTransientTransportCode(cause) ||
-  (isClerkAPIResponseError(cause) &&
-    (cause.status === REQUEST_TIMEOUT_STATUS_CODE ||
-      cause.status === RATE_LIMIT_STATUS_CODE ||
-      cause.status >= SERVER_ERROR_STATUS_CODE));
-
-const identityMembershipProjection = <A>(
-  operation: IdentityMembershipProjectionFailure["operation"],
-  run: () => Promise<A>
-) =>
-  Effect.tryPromise({ catch: (error) => error, try: run }).pipe(
-    Effect.catch((error) =>
-      isClerkMembershipProjectionUnavailable(error)
-        ? Effect.fail(
-            new IdentityMembershipProjectionFailure({
-              cause: error,
-              message: `Failed to ${operation} Clerk company membership metadata`,
-              operation,
-              reason: "unavailable",
-            })
-          )
-        : Effect.die(error)
-    )
-  );
 
 const issueOutcomeUnknown = (
   input: ClerkInvitationIssueInput,
@@ -662,88 +609,26 @@ export const companyMemberInvitationsLayer = Layer.effectContext(
   )
 );
 
-const clerkCompanyMembershipMetadata = (
-  input: ProjectCompanyMembershipIdentityInput
-) => ({
-  businessUnitId: input.businessUnitId,
-  roles: input.roles,
-});
-
 export const makeClerkCompanyMemberIdentityProjection = (
   users: ClerkUserMetadataApi
-) =>
-  CompanyMemberIdentityProjection.of({
+) => {
+  const roles = makeClerkIdentityRoleAssignments(users);
+  return CompanyMemberIdentityProjection.of({
     projectAcceptedInvitation: () => Effect.void,
-    projectMembership: Effect.fn(
-      "CompanyMemberIdentityProjection.Clerk.projectMembership"
-    )(function* (input) {
-      const user = yield* identityMembershipProjection(
-        "project",
-        async () => await users.getUser(input.authUserId)
-      );
-      if (user.id !== input.authUserId) {
-        return yield* Effect.die("Clerk membership identity mismatch");
-      }
-      const document = yield* mergePermissionGrant(
-        user.publicMetadata.application_permissions,
-        companyMembershipPermissionGrant(input),
-        "initialize"
-      ).pipe(
-        Effect.mapError(
-          (cause) =>
-            new IdentityMembershipProjectionFailure({
-              cause,
-              message: "Company permissions could not be initialized.",
-              operation: "project",
-              reason: "unavailable",
-            })
-        )
-      );
-      yield* identityMembershipProjection("project", async () => {
-        await users.updateUserMetadata(input.authUserId, {
-          publicMetadata: {
-            application_permissions: document,
-            membership: clerkCompanyMembershipMetadata(input),
-          },
-        });
-      });
-    }),
-    removeMembership: Effect.fn(
-      "CompanyMemberIdentityProjection.Clerk.removeMembership"
-    )(function* (input) {
-      const user = yield* identityMembershipProjection(
-        "remove",
-        async () => await users.getUser(input.authUserId)
-      );
-      if (user.id !== input.authUserId) {
-        return yield* Effect.die("Clerk membership identity mismatch");
-      }
-      const document = yield* mergePermissionGrant(
-        user.publicMetadata.application_permissions,
-        companyMembershipPermissionGrant(input),
-        "remove"
-      ).pipe(
-        Effect.mapError(
-          (cause) =>
-            new IdentityMembershipProjectionFailure({
-              cause,
-              message: "Company permissions could not be removed.",
-              operation: "remove",
-              reason: "unavailable",
-            })
-        )
-      );
-      yield* identityMembershipProjection("remove", async () => {
-        await users.updateUserMetadata(input.authUserId, {
-          publicMetadata: {
-            application_permissions: document,
-            invitation: null,
-            membership: null,
-          },
-        });
-      });
-    }),
+    projectMembership: (input) =>
+      roles.set({
+        authUserId: AuthUserId.make(input.authUserId),
+        roles: input.roles,
+        scope: { id: input.businessUnitId, type: "business-unit" },
+      }),
+    removeMembership: (input) =>
+      roles.set({
+        authUserId: AuthUserId.make(input.authUserId),
+        roles: [],
+        scope: { id: input.businessUnitId, type: "business-unit" },
+      }),
   });
+};
 
 export const companyMemberIdentityProjectionLayer = Layer.succeed(
   CompanyMemberIdentityProjection,

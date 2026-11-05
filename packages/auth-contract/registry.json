@@ -158,6 +158,41 @@
           "type": "registry:file"
         },
         {
+          "path": "role-assignments.test.ts",
+          "target": "~/packages/auth-contract/role-assignments.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "role-assignments.ts",
+          "target": "~/packages/auth-contract/role-assignments.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-cli.test.ts",
+          "target": "~/packages/auth-contract/session-claims-cli.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-cli.ts",
+          "target": "~/packages/auth-contract/session-claims-cli.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-http.ts",
+          "target": "~/packages/auth-contract/session-claims-http.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-provisioning.test.ts",
+          "target": "~/packages/auth-contract/session-claims-provisioning.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-provisioning.ts",
+          "target": "~/packages/auth-contract/session-claims-provisioning.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "session.test.ts",
           "target": "~/packages/auth-contract/session.test.ts",
           "type": "registry:file"
@@ -194,12 +229,23 @@
             {
               "source": "packages/auth-contract/registry/templates/permissions-storefront.template.ts",
               "target": "packages/auth-contract/permissions/storefront.ts",
-              "slots": { "permissions": "string-array" }
+              "slots": {
+                "permissions": "string-array"
+              }
             },
             {
               "source": "packages/auth-contract/registry/templates/permissions-admin.template.ts",
               "target": "packages/auth-contract/permissions/admin.ts",
-              "slots": { "permissions": "string-array" }
+              "slots": {
+                "permissions": "string-array"
+              }
+            },
+            {
+              "source": "packages/auth-contract/registry/templates/session-claims.template.ts",
+              "target": "packages/auth-contract/session-claims.ts",
+              "slots": {
+                "definitions": "members"
+              }
             }
           ]
         }
@@ -255,7 +301,9 @@
         "nextHydra": {
           "id": "next-hydra/recipe/auth-impersonation-api",
           "kind": "recipe",
-          "providerSlots": { "auth": "required" },
+          "providerSlots": {
+            "auth": "required"
+          },
           "conditionalDependencies": [
             {
               "providers": ["auth"],
@@ -320,7 +368,11 @@
             }
           ],
           "providerDependencies": [
-            { "cwd": "apps/admin", "slot": "auth", "section": "dependencies" }
+            {
+              "cwd": "apps/admin",
+              "slot": "auth",
+              "section": "dependencies"
+            }
           ],
           "conditionalDependencies": [
             {

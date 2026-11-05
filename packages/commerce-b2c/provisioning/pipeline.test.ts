@@ -75,6 +75,7 @@ describe("Complete B2C provisioning group", () => {
         const profile = yield* prepareCustomerProfile(
           {
             auth: {
+              setRoles: () => Effect.void,
               setGrant: (input) =>
                 Effect.sync(() => {
                   expect(input.scope).toEqual({

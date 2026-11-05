@@ -7,7 +7,9 @@ import {
   AuthDataProvisioningFailure,
   mergePermissionGrant,
 } from "@repo/auth-contract/data-provisioning";
+import type { AuthDataProvisionerValue } from "@repo/auth-contract/data-provisioning";
 import type { PermissionGrant } from "@repo/auth-contract/permissions";
+import { IdentityRoleAssignments } from "@repo/auth-contract/role-assignments";
 import { ProvisionedAuthUser } from "@repo/auth-contract/user-input";
 import type { AuthUserInput } from "@repo/auth-contract/user-input";
 import {
@@ -19,6 +21,8 @@ import {
   Schema,
 } from "effect";
 import type { Effect as EffectType } from "effect";
+
+import { identityRoleAssignmentsLayerWith } from "./identity-roles";
 
 type Users = ReturnType<typeof createClerkClient>["users"];
 const ClerkPublicMetadata = Schema.Record(Schema.String, Schema.Unknown);
@@ -66,7 +70,7 @@ const request = <A>(run: () => Promise<A>) =>
 export const makeClerkDataProvisioner = (
   target: string,
   client: EffectType.Effect<ClerkProvisioningUsers, AuthDataProvisioningFailure>
-) => ({
+): AuthDataProvisionerValue => ({
   setGrant: Effect.fn("Clerk.provisionPermissionGrant")(function* (
     grant: PermissionGrant
   ) {
@@ -97,6 +101,23 @@ export const makeClerkDataProvisioner = (
     }
     return { ...grant, authUserId: AuthUserId.make(saved.id) };
   }),
+  setRoles: (assignment) =>
+    client.pipe(
+      Effect.flatMap((users) =>
+        IdentityRoleAssignments.pipe(
+          Effect.flatMap((roles) => roles.set(assignment)),
+          Effect.provide(
+            identityRoleAssignmentsLayerWith({
+              getUser: async (id) => await users.getUser(id),
+              updateUserMetadata: async (id, input) => {
+                await users.updateUserMetadata(id, input);
+              },
+            })
+          )
+        )
+      ),
+      Effect.mapError(fail)
+    ),
   target,
   upsertUser: Effect.fn("Clerk.provisionUser")(function* (
     input: AuthUserInput

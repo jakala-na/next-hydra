@@ -26,4 +26,8 @@
 
 **Permission Grant**: An explicit assignment of Permissions to one user in one Scope. A Role can group Permissions into a preset without restricting the application's Permission vocabulary. _Avoid_: Native commerce role, global company role table
 
+**Scoped Role Assignment**: A set of role keys assigned to an Auth User within one Scope. Verified session claims may carry these assignments; feature-owned policies derive Permissions from them. Assignments in one Scope grant nothing in another. _Avoid_: Active company, global user role
+
+**Session Claim Definition**: A recipe-selected mapping from server-managed user metadata into a named session claim. Auth Contract owns the generic scoped-role document's definition; domain recipes select it without defining provider template syntax. Provisioning configures the mapping. _Avoid_: User grant, role policy
+
 **Permission Check**: Evaluation of whether the current Permission Context has a particular Permission. Missing authority denies the action; inability to determine authority is a failed check. _Avoid_: Authentication check, company membership check

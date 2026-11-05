@@ -8,10 +8,15 @@ import type {
   PermissionContext,
   PermissionGrants,
 } from "@repo/auth-contract/permissions";
+import { RoleAssignmentsSource } from "@repo/auth-contract/role-assignments";
 import { Effect, Layer } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { ClerkPermissionSession, permissionAdapterLayer } from "./permissions";
+import {
+  ClerkPermissionSession,
+  permissionAdapterLayer,
+  roleAssignmentsLayer,
+} from "./permissions";
 import type {
   ClerkPermissionAdapterOptions,
   ClerkPermissionSessionValue,
@@ -408,5 +413,51 @@ describe("Clerk permission adapters", () => {
       )
     ).resolves.toMatchObject({ reason: "invalidGrant" });
     expect(reads).toBe(3);
+  });
+});
+
+describe("clerk scoped role claims", () => {
+  it("reads only the selected scope of the verified subject", async () => {
+    const roles = {
+      scopes: {
+        "business-unit": {
+          "warehouse-east": ["admin"],
+          "warehouse-west": ["buyer"],
+        },
+      },
+      version: 1,
+    };
+    const layer = roleAssignmentsLayer.pipe(
+      Layer.provide(
+        Layer.succeed(ClerkPermissionSession, {
+          read: Effect.succeed({
+            claims: { app_roles: roles, sub: alice },
+            has: () => false,
+          }),
+        })
+      )
+    );
+    const read = (context: PermissionContext) =>
+      RoleAssignmentsSource.pipe(
+        Effect.flatMap((source) => source.get(context)),
+        Effect.provide(layer)
+      );
+    await expect(Effect.runPromise(read(companyContext))).resolves.toEqual([
+      "admin",
+    ]);
+    await expect(
+      Effect.runPromise(
+        read({
+          ...companyContext,
+          scope: { type: "business-unit", id: "warehouse-west" },
+        })
+      )
+    ).resolves.toEqual(["buyer"]);
+    const failure = await Effect.runPromise(
+      read({ ...companyContext, authUserId: AuthUserId.make("bob") }).pipe(
+        Effect.flip
+      )
+    );
+    expect(failure.reason).toBe("invalidGrant");
   });
 });

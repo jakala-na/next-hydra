@@ -3,6 +3,7 @@ import { Context, Effect, Schema } from "effect";
 
 import type { PermissionGrant } from "./permissions";
 import { PermissionGrants } from "./permissions";
+import type { IdentityRoleAssignmentsValue } from "./role-assignments";
 import type { AuthUserInput, ProvisionedAuthUser } from "./user-input";
 
 export class AuthDataProvisioningFailure extends Schema.TaggedError<AuthDataProvisioningFailure>()(
@@ -18,6 +19,9 @@ export interface AuthDataProvisionerValue {
   readonly setGrant: (
     grant: PermissionGrant
   ) => Effect.Effect<PermissionGrant, AuthDataProvisioningFailure>;
+  readonly setRoles: (
+    assignment: Parameters<IdentityRoleAssignmentsValue["set"]>[0]
+  ) => Effect.Effect<void, AuthDataProvisioningFailure>;
 }
 export class AuthDataProvisioner extends Context.Service<
   AuthDataProvisioner,

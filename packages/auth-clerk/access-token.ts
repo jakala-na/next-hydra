@@ -53,6 +53,7 @@ export {
 export interface ClerkAccessTokenAuthentication {
   readonly actor?: unknown;
   readonly permissionGrants?: Schema.Json;
+  readonly roleAssignments?: Schema.Json;
   readonly hasPermission: (permission: `org:${string}:${string}`) => boolean;
   readonly organizationId?: string;
   readonly sessionId?: string;
@@ -132,6 +133,7 @@ const toVerifiedAccessToken = (
     authUserId: AuthUserId.make(authentication.userId),
     organizationId: authentication.organizationId,
     permissionGrants: authentication.permissionGrants,
+    roleAssignments: authentication.roleAssignments,
     permissions: {
       has: (permission: string) => {
         const clerkPermission = domainPermissionToClerkPermission(permission);
@@ -150,6 +152,7 @@ const toVerifiedAccessToken = (
         authUserId: token.authUserId,
         organizationId: token.organizationId,
         permissionGrants: token.permissionGrants,
+        roleAssignments: token.roleAssignments,
         permissions: token.permissions,
         sessionId: authentication.sessionId,
       });
@@ -248,6 +251,9 @@ export const accessTokenVerifierLayer = ({
             permissionGrants: Schema.decodeSync(ClerkPermissionClaims)(
               authentication.sessionClaims
             ).app_permissions,
+            roleAssignments: Schema.decodeSync(ClerkPermissionClaims)(
+              authentication.sessionClaims
+            ).app_roles,
             sessionId: authentication.sessionId,
             userId: authentication.userId,
           };

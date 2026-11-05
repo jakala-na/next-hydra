@@ -22,12 +22,18 @@ const fail = () =>
 const request = <A>(run: () => Promise<A>) =>
   Effect.tryPromise({ catch: fail, try: run });
 export const makeBusinessUnitProvisioner = (
-  client: Effect.Effect<ByProjectKeyRequestBuilder, DestinationError>,
-  buyerRoleKey: string
+  client: Effect.Effect<ByProjectKeyRequestBuilder, DestinationError>
 ) => ({
   addMembership: Effect.fn("Commercetools.provisionMembership")(function* (
-    input: BusinessUnitMembershipInput
+    input: BusinessUnitMembershipInput,
+    roles: readonly [string, ...string[]]
   ) {
+    if (roles.length > 5) {
+      return yield* new DestinationError({
+        message:
+          "A commercetools membership supports at most five Associate Roles.",
+      });
+    }
     const api = yield* client;
     const unit = (yield* request(
       async () =>
@@ -40,18 +46,25 @@ export const makeBusinessUnitProvisioner = (
     if (unit.id !== input.businessUnitId) {
       return yield* fail();
     }
-    if (
-      !unit.associates.some(({ customer }) => customer.id === input.customerId)
-    ) {
-      // Native permissions remain a merchant-controlled role, independent of application grants.
-      yield* request(
-        async () =>
-          await api
-            .associateRoles()
-            .withKey({ key: buyerRoleKey })
-            .get()
-            .execute()
+    const existing = unit.associates.find(
+      ({ customer }) => customer.id === input.customerId
+    );
+    const rolesMatch = (associate: typeof existing) =>
+      associate?.associateRoleAssignments.length === roles.length &&
+      associate.associateRoleAssignments.every(({ associateRole }) =>
+        roles.includes(associateRole.key)
       );
+    if (!rolesMatch(existing)) {
+      for (const key of roles) {
+        yield* Effect.tryPromise({
+          catch: () =>
+            new DestinationError({
+              message: `Could not read commercetools Associate Role ${key}. Check its key and the provisioning client's access.`,
+            }),
+          try: async () =>
+            await api.associateRoles().withKey({ key }).get().execute(),
+        });
+      }
       const saved = (yield* request(
         async () =>
           await api
@@ -61,17 +74,15 @@ export const makeBusinessUnitProvisioner = (
               body: {
                 actions: [
                   {
-                    action: "addAssociate",
+                    action: existing ? "changeAssociate" : "addAssociate",
                     associate: {
-                      associateRoleAssignments: [
-                        {
-                          associateRole: {
-                            key: buyerRoleKey,
-                            typeId: "associate-role",
-                          },
-                          inheritance: "Disabled",
-                        },
-                      ],
+                      associateRoleAssignments: roles.map((key) => ({
+                        associateRole: { key, typeId: "associate-role" },
+                        inheritance:
+                          existing?.associateRoleAssignments.find(
+                            ({ associateRole }) => associateRole.key === key
+                          )?.inheritance ?? "Disabled",
+                      })),
                       customer: { id: input.customerId, typeId: "customer" },
                     },
                   },
@@ -83,8 +94,10 @@ export const makeBusinessUnitProvisioner = (
       )).body;
       if (
         saved.id !== input.businessUnitId ||
-        !saved.associates.some(
-          ({ customer }) => customer.id === input.customerId
+        !rolesMatch(
+          saved.associates.find(
+            ({ customer }) => customer.id === input.customerId
+          )
         )
       ) {
         return yield* fail();

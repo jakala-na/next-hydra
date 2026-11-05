@@ -12,9 +12,10 @@ import {
   companyMemberInvitationsLayer,
   companyMemberIdentityProjectionLayer,
 } from "@repo/auth/invitations";
-import { storefrontPermissionAdapterLayer } from "@repo/auth/permissions-server";
+import { storefrontRoleAssignmentsLayer } from "@repo/auth/permissions-server";
 import { authSessionAdapterLayer } from "@repo/auth/server";
 import { companyBuyingContextLayer } from "@repo/commerce-b2b/commerce-context";
+import { companyPermissionAdapterLayer } from "@repo/commerce-b2b/role-permissions";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
 import { companyBuyerAccountsLayer } from "@repo/commerce-provider/company/accounts";
@@ -37,6 +38,10 @@ import { Layer, ManagedRuntime } from "effect";
 import { currentAuthLayer } from "./current-auth";
 import { nextRequestApiLayer } from "./next-request";
 import { nextServerLayer } from "./next-server";
+
+const storefrontPermissionAdapterLayer = companyPermissionAdapterLayer.pipe(
+  Layer.provide(storefrontRoleAssignmentsLayer)
+);
 
 const companyInvitations = makeCompanyMemberInvitationLayer({
   services: Layer.mergeAll(

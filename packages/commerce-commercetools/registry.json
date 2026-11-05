@@ -2103,7 +2103,7 @@
               "target": "apps/web/lib/app-runtime.ts",
               "slot": "companyAuth",
               "module": "@repo/auth/permissions-server",
-              "export": "storefrontPermissionAdapterLayer",
+              "export": "storefrontRoleAssignmentsLayer",
               "order": 0
             },
             {

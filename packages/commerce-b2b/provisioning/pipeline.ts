@@ -1,4 +1,4 @@
-import { storefrontPermissions } from "@repo/auth-contract/permissions/storefront";
+import { AuthUserId } from "@repo/auth-contract/access-token";
 import { makeJsonMigration } from "@repo/cli-core/json-migrations";
 import type { ProvisioningReferences } from "@repo/cli-core/json-migrations";
 import {
@@ -10,7 +10,6 @@ import {
   completeProfileRegistry,
   loadProvisioningCatalog,
   makeCustomerProfileMigrations,
-  makePermissionGrantMigration,
   sourceRevision,
 } from "@repo/commerce-core/provisioning/pipeline";
 import type {
@@ -39,7 +38,8 @@ export interface BusinessUnitProvisioningTargets extends CustomerProvisioningTar
     input: BusinessUnitInput
   ) => Effect.Effect<BusinessUnit, DestinationError>;
   readonly addMembership: (
-    input: BusinessUnitMembershipInput
+    input: BusinessUnitMembershipInput,
+    roles: BusinessUnitMembershipSourceInput["roles"]
   ) => Effect.Effect<BusinessUnitMembership, DestinationError>;
   readonly applyCompanyCatalogs: (
     catalog: ProvisioningCatalog,
@@ -49,8 +49,7 @@ export interface BusinessUnitProvisioningTargets extends CustomerProvisioningTar
 export const prepareBusinessUnitProfile = (
   options: ProfilePreparation,
   targets: BusinessUnitProvisioningTargets,
-  bindingsRevision: string,
-  permissions: readonly string[] = storefrontPermissions
+  bindingsRevision: string
 ) =>
   Effect.gen(function* () {
     const catalog = yield* loadProvisioningCatalog(options.directory);
@@ -63,8 +62,13 @@ export const prepareBusinessUnitProfile = (
     const { selling } = catalog;
     const inputs = yield* loadBusinessUnitProvisioningInputs(
       options.directory,
-      catalog.selling.stores.map(({ storeKey }) => storeKey),
-      permissions
+      catalog.selling.stores.map(({ storeKey }) => storeKey)
+    );
+    const authUsersByCustomer = new Map(
+      inputs.identityLinks.map(({ authUserKey, customerKey }) => [
+        customerKey,
+        authUserKey,
+      ])
     );
     const units = new Map<string, BusinessUnitSourceInput>(
       inputs.businessUnits.map((unit) => [unit.key, unit])
@@ -182,7 +186,12 @@ export const prepareBusinessUnitProfile = (
                 );
           };
           const memberships = yield* makeJsonMigration({
-            dependencies: [common.identities, ...unitDefinitions.values()],
+            dependencies: [
+              common.users,
+              common.customers,
+              common.identities,
+              ...unitDefinitions.values(),
+            ],
             destination: {
               entity: BusinessUnitMembership,
               reference: (entity, input) => ({
@@ -199,10 +208,37 @@ export const prepareBusinessUnitProfile = (
                     common.customers,
                     input.customerKey
                   );
-                  return yield* targets.addMembership({
-                    businessUnitId: CommerceBusinessUnitId.make(unit.id),
-                    customerId: CommerceCustomerId.make(customer.id),
-                  });
+                  const membership = yield* targets.addMembership(
+                    {
+                      businessUnitId: CommerceBusinessUnitId.make(unit.id),
+                      customerId: CommerceCustomerId.make(customer.id),
+                    },
+                    input.roles
+                  );
+                  const authUserKey = authUsersByCustomer.get(
+                    input.customerKey
+                  );
+                  if (authUserKey !== undefined) {
+                    const user = yield* references.get(
+                      common.users,
+                      authUserKey
+                    );
+                    yield* options.auth
+                      .setRoles({
+                        authUserId: AuthUserId.make(user.id),
+                        roles: input.roles,
+                        scope: {
+                          id: membership.businessUnitId,
+                          type: "business-unit",
+                        },
+                      })
+                      .pipe(
+                        Effect.mapError(
+                          ({ message }) => new DestinationError({ message })
+                        )
+                      );
+                  }
+                  return membership;
                 }),
             },
             group: "provision",
@@ -215,18 +251,6 @@ export const prepareBusinessUnitProfile = (
             },
             revision,
             store,
-          });
-          const permissions = yield* makePermissionGrantMigration({
-            auth: options.auth,
-            dependencies: [memberships],
-            items: inputs.permissionGrants,
-            resolveScope: (input, references) =>
-              resolveUnit(references, input.scope.key).pipe(
-                Effect.map((unit) => unit.id)
-              ),
-            revision,
-            store,
-            users: common.users,
           });
           const receipt = Schema.Struct({
             id: Schema.NonEmptyString,
@@ -261,7 +285,7 @@ export const prepareBusinessUnitProfile = (
             store,
           });
           return yield* completeProfileRegistry(
-            [...definitions, memberships, permissions, companyCatalogs],
+            [...definitions, memberships, companyCatalogs],
             store,
             revision
           );

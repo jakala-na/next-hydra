@@ -8,7 +8,10 @@ import {
   loadBusinessUnitProvisioningInputs,
   validateBusinessUnitProvisioningInputs,
 } from "./inputs";
-import { BusinessUnitSourceInput } from "./source-inputs";
+import {
+  BusinessUnitMembershipSourceInput,
+  BusinessUnitSourceInput,
+} from "./source-inputs";
 
 const directory = import.meta.dirname;
 const stores = ["earthworks-store", "warehouse-store"];
@@ -29,56 +32,50 @@ describe("Domain provisioning", () => {
           keys.indexOf(CommerceBusinessUnitKey.make("earthworks-service"))
         );
         expect(input.memberships).toHaveLength(4);
-        expect(input.permissionGrants).toHaveLength(2);
       }).pipe(Effect.provide(NodeServices.layer))
   );
 
-  it.effect(
-    "rejects unknown references, hierarchy cycles and Admin grants in a storefront profile",
-    () =>
-      Effect.gen(function* () {
-        const input = yield* loadBusinessUnitProvisioningInputs(
-          directory,
+  it.effect("rejects unknown Store references and hierarchy cycles", () =>
+    Effect.gen(function* () {
+      const input = yield* loadBusinessUnitProvisioningInputs(
+        directory,
+        stores
+      );
+      const cycle = Schema.decodeUnknownSync(
+        Schema.Array(BusinessUnitSourceInput)
+      )([
+        {
+          key: "earthworks",
+          label: "A",
+          parentKey: "earthworks",
+          storeKeys: ["earthworks-store"],
+        },
+      ]);
+      expect(
+        yield* validateBusinessUnitProvisioningInputs(
+          { ...input, businessUnits: cycle },
           stores
-        );
-        const cycle = Schema.decodeUnknownSync(
-          Schema.Array(BusinessUnitSourceInput)
-        )([
-          {
-            key: "earthworks",
-            label: "A",
-            parentKey: "earthworks",
-            storeKeys: ["earthworks-store"],
-          },
-        ]);
-        expect(
-          yield* validateBusinessUnitProvisioningInputs(
-            { ...input, businessUnits: cycle },
-            stores
-          ).pipe(Effect.isFailure)
-        ).toBeTruthy();
-        expect(
-          yield* validateBusinessUnitProvisioningInputs(input, [
-            "unconfigured-store",
-          ]).pipe(Effect.isFailure)
-        ).toBeTruthy();
-        const [grant] = input.permissionGrants;
-        if (!grant) {
-          return yield* Effect.die("Missing grant fixture");
-        }
-        expect(
-          yield* validateBusinessUnitProvisioningInputs(
-            {
-              ...input,
-              permissionGrants: [
-                { ...grant, scope: { ...grant.scope, type: "organization" } },
-              ],
-            },
-            stores
-          ).pipe(Effect.isFailure)
-        ).toBeTruthy();
-      }).pipe(Effect.provide(NodeServices.layer))
+        ).pipe(Effect.isFailure)
+      ).toBeTruthy();
+      expect(
+        yield* validateBusinessUnitProvisioningInputs(input, [
+          "unconfigured-store",
+        ]).pipe(Effect.isFailure)
+      ).toBeTruthy();
+    }).pipe(Effect.provide(NodeServices.layer))
   );
+
+  it("requires distinct role keys for a membership", () => {
+    const membership = { businessUnitKey: "unit", customerKey: "member" };
+    const decode = Schema.decodeUnknownOption(
+      BusinessUnitMembershipSourceInput
+    );
+    expect(decode({ ...membership, roles: [] })._tag).toBe("None");
+    expect(decode({ ...membership, roles: ["buyer", "buyer"] })._tag).toBe(
+      "None"
+    );
+    expect(decode({ ...membership, roles: ["buyer"] })._tag).toBe("Some");
+  });
 
   it("keeps domain IDs out of creation inputs and source keys out of resolved entity references", () => {
     const details = {

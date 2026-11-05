@@ -4,6 +4,10 @@ import {
   PermissionCheckFailure,
   permissionGrantFromDocument,
 } from "@repo/auth-contract/permissions";
+import {
+  RoleAssignmentsSource,
+  scopedRolesFromDocument,
+} from "@repo/auth-contract/role-assignments";
 import { Context, Effect, Layer, Schema } from "effect";
 
 import { domainPermissionToClerkPermission } from "./session";
@@ -21,6 +25,7 @@ export const CLERK_PERMISSION_CLAIM = "app_permissions";
 /** Decode only claims from a session authenticated by Clerk's server SDK. */
 export const ClerkPermissionClaims = Schema.Struct({
   [CLERK_PERMISSION_CLAIM]: Schema.optionalKey(Schema.Json),
+  app_roles: Schema.optionalKey(Schema.Json),
   sub: AuthUserId,
 });
 export type ClerkPermissionClaims = typeof ClerkPermissionClaims.Type;
@@ -161,3 +166,28 @@ export const permissionAdapterLayer = (
       });
     })
   );
+
+export const roleAssignmentsLayer = Layer.effect(
+  RoleAssignmentsSource,
+  Effect.gen(function* () {
+    const session = yield* ClerkPermissionSession;
+    return RoleAssignmentsSource.of({
+      get: (context) =>
+        Effect.gen(function* () {
+          const current = yield* session.read;
+          if (current === undefined) {
+            return [];
+          }
+          if (current.claims.sub !== context.authUserId) {
+            return yield* invalidGrant(
+              "Role assignments belong to another user."
+            );
+          }
+          return yield* scopedRolesFromDocument(
+            context,
+            current.claims.app_roles
+          );
+        }),
+    });
+  })
+);

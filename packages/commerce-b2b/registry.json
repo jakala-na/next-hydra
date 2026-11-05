@@ -17,6 +17,15 @@
               "export": "b2bInputModels",
               "order": 30
             }
+          ],
+          "templates": [
+            {
+              "source": "packages/commerce-b2b/registry/templates/role-policy.template.ts",
+              "target": "packages/commerce-b2b/role-policy.ts",
+              "slots": {
+                "policies": "members"
+              }
+            }
           ]
         },
         "nextHydra": {
@@ -35,6 +44,19 @@
               "cwd": "apps/web",
               "alias": "@repo/commerce-b2b/bindings",
               "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Company authorization",
+          "order": 31,
+          "steps": [
+            {
+              "id": "commerce.company-role-claims",
+              "title": "Configure scoped customer role claims",
+              "order": 10,
+              "detail": "B2B derives action permissions from server-managed application_roles metadata. Replace the previous app_permissions custom claim in the customer session template with app_roles, using the selected Auth provider README. The separate Admin application retains its own authorization source. Existing users need role reconciliation and refreshed sessions. Company names and selected-company state are not included in this role document."
             }
           ]
         }
@@ -351,11 +373,6 @@
           "type": "registry:file"
         },
         {
-          "path": "provisioning/storefront-permission-grants.json",
-          "target": "~/packages/commerce-b2b/provisioning/storefront-permission-grants.json",
-          "type": "registry:file"
-        },
-        {
           "path": "README.md",
           "target": "~/packages/commerce-b2b/README.md",
           "type": "registry:file"
@@ -363,6 +380,21 @@
         {
           "path": "registry/apps/web/app/[locale]/account/company/page.tsx",
           "target": "~/apps/web/app/[locale]/account/company/page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "role-definitions.ts",
+          "target": "~/packages/commerce-b2b/role-definitions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "role-permissions.test.ts",
+          "target": "~/packages/commerce-b2b/role-permissions.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "role-permissions.ts",
+          "target": "~/packages/commerce-b2b/role-permissions.ts",
           "type": "registry:file"
         },
         {
@@ -424,7 +456,19 @@
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/b2b/authorization",
-          "kind": "recipe"
+          "kind": "recipe",
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-role-claims"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-role-claims"]
+            }
+          ]
         },
         "composition": {
           "slotBindings": [
@@ -433,8 +477,15 @@
               "slot": "permissions",
               "module": "packages/commerce-b2b/permissions.ts",
               "export": "companyPermissions"
+            },
+            {
+              "target": "packages/auth-contract/session-claims.ts",
+              "slot": "definitions",
+              "module": "./session-claims-provisioning",
+              "export": "scopedRoleSessionClaims"
             }
-          ]
+          ],
+          "templates": []
         }
       },
       "registryDependencies": ["auth-contract"]
@@ -505,6 +556,12 @@
               "slot": "services",
               "module": "@repo/commerce-b2b/shopping-lists/layer",
               "export": "withShoppingListAuthorization"
+            },
+            {
+              "target": "packages/commerce-b2b/role-policy.ts",
+              "slot": "policies",
+              "module": "./shopping-lists/permissions",
+              "export": "shoppingListRolePermissions"
             }
           ]
         }

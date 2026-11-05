@@ -1,7 +1,7 @@
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { AuthUserId } from "@repo/auth-contract/access-token";
-import type { PermissionGrant } from "@repo/auth-contract/permissions";
+import type { AuthDataProvisionerValue } from "@repo/auth-contract/data-provisioning";
 import type { AuthUserInput } from "@repo/auth-contract/user-input";
 import { ProvisionedAuthUser } from "@repo/auth-contract/user-input";
 import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
@@ -28,7 +28,6 @@ import { InMemorySource } from "migrate-sdk/sources/in-memory";
 import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";
 
 import { BusinessUnit, BusinessUnitMembership } from "../domain/business-unit";
-import { companyPermissions } from "../permissions";
 import { prepareBusinessUnitProfile } from "./pipeline";
 import type { BusinessUnitProvisioningTargets } from "./pipeline";
 
@@ -96,21 +95,20 @@ describe("Complete B2B provisioning group", () => {
           const writes: string[] = [];
           const customers = new Set<string>();
           const units = new Set<string>();
-          const memberships = new Set<string>();
-          const auth = {
-            setGrant: (grant: PermissionGrant) =>
+          const memberships = new Map<string, readonly string[]>();
+          const projected = new Set<string>();
+          const auth: AuthDataProvisionerValue = {
+            setGrant: () => Effect.die("B2B must provision scoped roles"),
+            setRoles: ({ authUserId, roles, scope }) =>
               Effect.sync(() => {
-                expect(grant.authUserId).toMatch(/^auth:/u);
-                expect(
-                  memberships.has(
-                    JSON.stringify([
-                      grant.scope.id,
-                      grant.authUserId.replace("auth:", "customer:"),
-                    ])
-                  )
-                ).toBeTruthy();
-                writes.push("grant");
-                return grant;
+                expect(scope.type).toBe("business-unit");
+                const key = JSON.stringify([
+                  scope.id,
+                  authUserId.replace("auth:", "customer:"),
+                ]);
+                expect(memberships.get(key)).toEqual(roles);
+                projected.add(key);
+                writes.push("roles");
               }),
             target: "auth:test-client",
             upsertUser: (input: AuthUserInput) =>
@@ -127,12 +125,13 @@ describe("Complete B2B provisioning group", () => {
               }),
           };
           const targets: BusinessUnitProvisioningTargets = {
-            addMembership: (input) =>
+            addMembership: (input, roles) =>
               Effect.sync(() => {
                 expect(units.has(input.businessUnitId)).toBeTruthy();
                 expect(customers.has(input.customerId)).toBeTruthy();
-                memberships.add(
-                  JSON.stringify([input.businessUnitId, input.customerId])
+                memberships.set(
+                  JSON.stringify([input.businessUnitId, input.customerId]),
+                  roles
                 );
                 writes.push("membership");
                 return BusinessUnitMembership.make(input);
@@ -211,8 +210,7 @@ describe("Complete B2B provisioning group", () => {
           const profile = yield* prepareBusinessUnitProfile(
             { auth, config: ConfigProvider.fromEnv(), directory },
             targets,
-            "mapping-v1",
-            companyPermissions
+            "mapping-v1"
           );
           const state = InMemoryMigrationStore.makeState();
           const registry = yield* profile.build(
@@ -236,7 +234,7 @@ describe("Complete B2B provisioning group", () => {
             expect(
               writes.filter((value) => value === "membership")
             ).toHaveLength(4);
-            expect(writes.filter((value) => value === "grant")).toHaveLength(2);
+            expect(projected).toEqual(new Set(memberships.keys()));
             expect(writes).toContain("pricing");
             const count = writes.length;
             yield* provisionMigrationGroup(registry, "provision");

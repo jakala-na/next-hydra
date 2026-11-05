@@ -4,6 +4,7 @@ import { Layer } from "effect";
 
 import {
   permissionAdapterLayer,
+  roleAssignmentsLayer,
   workosPermissionSessionLayerWith,
 } from "./permissions";
 
@@ -16,3 +17,7 @@ export const workosPermissionSessionLayer = workosPermissionSessionLayerWith({
 export const storefrontPermissionAdapterLayer = permissionAdapterLayer({
   source: "metadata",
 }).pipe(Layer.provide(workosPermissionSessionLayer));
+
+export const storefrontRoleAssignmentsLayer = roleAssignmentsLayer.pipe(
+  Layer.provide(workosPermissionSessionLayer)
+);

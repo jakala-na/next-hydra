@@ -18,7 +18,7 @@ The current Commerce selection brings this package through its registry dependen
 
 ## Company account permissions
 
-Feature programs use `companyAuthorization.has(permission)` through `hasCompanyPermission`, bound to the verified Commerce principal and the selected `business-unit` scope. Invitation policy uses the same typed definitions and actor scope. The WorkOS and Clerk web compositions supply their metadata permission adapter, reading `app_permissions` from the current verified session. No company roles or memberships are loaded when the shared adapter is constructed.
+Feature programs use `companyAuthorization.has(permission)` through `hasCompanyPermission`, bound to the verified Commerce principal and the selected `business-unit` scope. Invitation policy uses the same typed definitions and actor scope. The WorkOS and Clerk web compositions supply a role assignment source that reads `app_roles` from the current verified session. No company roles or memberships are loaded when the shared adapter is constructed.
 
 | Action                              | Required permission          |
 | ----------------------------------- | ---------------------------- |
@@ -29,7 +29,7 @@ Feature programs use `companyAuthorization.has(permission)` through `hasCompanyP
 
 UI visibility uses these checks, and server mutations enforce them independently. Member removal checks provisioning status through a focused internal port and does not require invitation-management permission. Role assignments, inherited memberships, self-removal and final-administrator rules remain domain constraints.
 
-Storefronts need server-managed `application_permissions` metadata exposed as `app_permissions` in verified sessions; see the selected [WorkOS](../auth-workos/README.md) or [Clerk](../auth-clerk/README.md) setup. The grant scope ID is the selected commercetools Business Unit ID or Shopify Company Location ID, with type `business-unit`. A native `admin` role alone grants none of these actions. Missing grants deny; failed permission reads fail closed. Existing users need explicit grants and refreshed sessions. Composition installs definitions and adapters, but does not provision grants or token templates.
+B2B storefronts use server-managed `application_roles` exposed as `app_roles` in verified sessions. The selected Business Unit’s roles are evaluated by the installed feature role policies; see the selected [WorkOS](../auth-workos/README.md) or [Clerk](../auth-clerk/README.md) setup. The grant scope ID is the selected commercetools Business Unit ID or Shopify Company Location ID, with type `business-unit`. The default application policy maps `admin` to company-management actions and `buyer`/`approver` to Order reading. Unknown role keys grant nothing unless a policy is supplied. Missing grants deny; failed permission reads fail closed. Existing users need role reconciliation and refreshed sessions. Use `commerce data setup` to seed linked memberships and `auth claims provision` to configure the session claim.
 
 Merchant registration review uses the separate Admin realm and its organization permissions. It never uses the shopper's company grant.
 
@@ -42,3 +42,5 @@ pnpm boundaries
 ```
 
 Member removal updates the native commerce membership and then the linked auth permissions directly. Failures are returned to the caller; no removal checkpoints are persisted.
+
+Feature-owned role policies are assembled into `role-policy.ts` through recipes. The generic schema and identity writer live in auth-contract; Clerk/WorkOS own encoding and verified claim reads. Company names and the selected Business Unit are not stored in the role document.

@@ -24,13 +24,15 @@
             {
               "source": "packages/auth-workos/registry/templates/sign-out-route.template.ts",
               "target": "apps/web/app/api/auth/signout/route.ts",
-              "slots": { "preparation": "members" }
+              "slots": {
+                "preparation": "members"
+              }
             }
           ]
         },
         "setup": {
           "group": "auth",
-          "title": "Identity · WorkOS",
+          "title": "Identity \u00b7 WorkOS",
           "order": 20,
           "steps": [
             {
@@ -86,6 +88,11 @@
         {
           "path": "data-provisioning.ts",
           "target": "~/packages/auth-workos/data-provisioning.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "identity-roles.ts",
+          "target": "~/packages/auth-workos/identity-roles.ts",
           "type": "registry:file"
         },
         {
@@ -184,6 +191,16 @@
           "type": "registry:file"
         },
         {
+          "path": "session-claims-provisioning.test.ts",
+          "target": "~/packages/auth-workos/session-claims-provisioning.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-provisioning.ts",
+          "target": "~/packages/auth-workos/session-claims-provisioning.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "session.test.ts",
           "target": "~/packages/auth-workos/session.test.ts",
           "type": "registry:file"
@@ -256,7 +273,7 @@
         },
         "setup": {
           "group": "auth",
-          "title": "Identity · WorkOS",
+          "title": "Identity \u00b7 WorkOS",
           "order": 20,
           "steps": [
             {
@@ -336,7 +353,7 @@
         },
         "setup": {
           "group": "auth",
-          "title": "Identity · WorkOS",
+          "title": "Identity \u00b7 WorkOS",
           "order": 20,
           "steps": [
             {
@@ -535,6 +552,35 @@
         }
       },
       "files": []
+    },
+    {
+      "name": "auth-workos-role-claims",
+      "type": "registry:item",
+      "title": "WorkOS scoped customer role claims",
+      "registryDependencies": ["auth-workos", "auth-contract"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-workos-role-claims",
+          "kind": "recipe"
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Customer session claims",
+          "order": 30,
+          "steps": [
+            {
+              "id": "auth.customer-role-claims",
+              "title": "Provision storefront role claims",
+              "order": 10,
+              "detail": "Use the customer WorkOS environment API key as WORKOS_API_KEY in the input env file. The command configures the installed role claim, replaces the previous B2B app_permissions claim, preserves other custom claims and verifies the result. Keep the Admin environment separate; refresh existing shopper tokens afterwards.",
+              "commands": [
+                "pnpm --filter cli cli --env-file \"$PWD/.env.bootstrap.local\" auth claims provision --dry-run",
+                "pnpm --filter cli cli --env-file \"$PWD/.env.bootstrap.local\" auth claims provision --yes"
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

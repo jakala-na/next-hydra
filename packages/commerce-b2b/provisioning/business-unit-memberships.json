@@ -1,9 +1,22 @@
 [
-  { "businessUnitKey": "earthworks", "customerKey": "earthworks-manager" },
+  {
+    "businessUnitKey": "earthworks",
+    "customerKey": "earthworks-manager",
+    "roles": ["admin"]
+  },
   {
     "businessUnitKey": "earthworks-service",
-    "customerKey": "earthworks-manager"
+    "customerKey": "earthworks-manager",
+    "roles": ["admin"]
   },
-  { "businessUnitKey": "earthworks", "customerKey": "earthworks-buyer" },
-  { "businessUnitKey": "warehouse", "customerKey": "warehouse-buyer" }
+  {
+    "businessUnitKey": "earthworks",
+    "customerKey": "earthworks-buyer",
+    "roles": ["buyer"]
+  },
+  {
+    "businessUnitKey": "warehouse",
+    "customerKey": "warehouse-buyer",
+    "roles": ["buyer"]
+  }
 ]

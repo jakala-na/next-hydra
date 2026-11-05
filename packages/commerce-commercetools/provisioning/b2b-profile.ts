@@ -6,7 +6,7 @@ import {
   readProfileDocument,
   sourceRevision,
 } from "@repo/commerce-core/provisioning/pipeline";
-import { Config, ConfigProvider, Effect, Layer } from "effect";
+import { Effect, Layer } from "effect";
 import { DestinationError } from "migrate-sdk";
 
 import {
@@ -43,14 +43,9 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
             validateCompanyCatalogBindings(bindings, catalog.plans);
           },
         });
-        const role = yield* Config.String(
-          "COMMERCETOOLS_PROVISIONING_BUYER_ROLE_KEY"
-        ).pipe(
-          Effect.provideService(ConfigProvider.ConfigProvider, options.config)
-        );
         const base = yield* prepareTargets(options.config);
         const targets = yield* withTaxSetup(options, base, base.client);
-        const units = makeBusinessUnitProvisioner(targets.client, role);
+        const units = makeBusinessUnitProvisioner(targets.client);
         return yield* prepareBusinessUnitProfile(
           options,
           {
@@ -74,11 +69,7 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
                     })
                   ),
           },
-          sourceRevision([
-            "native-business-unit-customer-groups-v1",
-            bindings,
-            role,
-          ])
+          sourceRevision(["native-business-unit-customer-groups-v1", bindings])
         );
       }).pipe(
         Effect.mapError((cause) =>

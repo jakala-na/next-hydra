@@ -3,7 +3,9 @@ import {
   AuthDataProvisioningFailure,
   mergePermissionGrant,
 } from "@repo/auth-contract/data-provisioning";
+import type { AuthDataProvisionerValue } from "@repo/auth-contract/data-provisioning";
 import type { PermissionGrant } from "@repo/auth-contract/permissions";
+import { IdentityRoleAssignments } from "@repo/auth-contract/role-assignments";
 import { ProvisionedAuthUser } from "@repo/auth-contract/user-input";
 import type { AuthUserInput } from "@repo/auth-contract/user-input";
 import { WorkOS } from "@workos-inc/node";
@@ -16,6 +18,8 @@ import {
   Schema,
 } from "effect";
 import type { Effect as EffectType } from "effect";
+
+import { identityRoleAssignmentsLayerWith } from "./identity-roles";
 
 type Users = WorkOS["userManagement"];
 interface WorkosProvisioningUser {
@@ -53,7 +57,7 @@ export const makeWorkosDataProvisioner = (
     WorkosProvisioningUsers,
     AuthDataProvisioningFailure
   >
-) => ({
+): AuthDataProvisionerValue => ({
   setGrant: Effect.fn("WorkOS.provisionPermissionGrant")(function* (
     grant: PermissionGrant
   ) {
@@ -95,6 +99,16 @@ export const makeWorkosDataProvisioner = (
     }
     return grant;
   }),
+  setRoles: (assignment) =>
+    client.pipe(
+      Effect.flatMap((users) =>
+        IdentityRoleAssignments.pipe(
+          Effect.flatMap((roles) => roles.set(assignment)),
+          Effect.provide(identityRoleAssignmentsLayerWith(users))
+        )
+      ),
+      Effect.mapError(fail)
+    ),
   target,
   upsertUser: Effect.fn("WorkOS.provisionUser")(function* (
     input: AuthUserInput

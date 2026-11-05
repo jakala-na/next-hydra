@@ -64,9 +64,13 @@ export const CommerceApp = makeCheckoutApp({
 });
 
 /*{% if enabled.company %}*/
-const [companyPermissions, ...companyIdentityLayers] = [
+import { companyPermissionAdapterLayer } from "@repo/commerce-b2b/role-permissions";
+const [companyRoleSource, ...companyIdentityLayers] = [
   {/*{{ slots.companyAuth }}*/},
 ] as const;
+const companyPermissions = companyPermissionAdapterLayer.pipe(
+  Layer.provide(companyRoleSource)
+);
 const companyServices = {/*{{ slots.company }}*/}.pipe(
   Layer.provideMerge(
     Layer.mergeAll(companyPermissions, ...companyIdentityLayers)

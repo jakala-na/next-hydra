@@ -5,6 +5,7 @@ import { Layer } from "effect";
 import {
   clerkPermissionSessionLayerWith,
   permissionAdapterLayer,
+  roleAssignmentsLayer,
 } from "./permissions";
 
 export const clerkPermissionSessionLayer = clerkPermissionSessionLayerWith({
@@ -14,3 +15,7 @@ export const clerkPermissionSessionLayer = clerkPermissionSessionLayerWith({
 export const storefrontPermissionAdapterLayer = permissionAdapterLayer({
   source: "metadata",
 }).pipe(Layer.provide(clerkPermissionSessionLayer));
+
+export const storefrontRoleAssignmentsLayer = roleAssignmentsLayer.pipe(
+  Layer.provide(clerkPermissionSessionLayer)
+);

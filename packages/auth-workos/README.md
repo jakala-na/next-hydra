@@ -80,3 +80,26 @@ pnpm --filter cli cli auth provision \
 Replace the placeholder before running the command. Relative output paths resolve in `apps/cli`. Configure the returned signing secret in the API application's environment. The endpoint is create-only; an exact existing endpoint can be read on rerun to recover its secret.
 
 For Vercel publication use `--store vercel` and repeat `--environment` for the required deployment environments. The command checks the linked API project and publishes the webhook signing secret there. Existing variables require explicit `--overwrite`; redeploy after publication.
+
+## Scoped company roles
+
+B2B recipes select `storefrontRoleAssignmentsLayer` and the Commerce B2B role policy instead of the explicit-grants adapter. Server-managed `application_roles` contains `{ "version": 1, "scopes": { "business-unit": { "unit-a": ["admin", "buyer"], "unit-b": ["buyer"] } } }`. Expose it as the verified `app_roles` session claim. In the B2B customer session template, replace the previous `app_permissions` claim rather than copying both documents into the token. The role source reads only the requested user's selected scope; native Organization permission checks and the separate Admin application remain independent.
+
+WorkOS JWT template: `{"app_roles": {{ user.metadata.application_roles }}}`. This is a JSON-encoded metadata value; the adapter accepts either string or object claims and enforces the 600-character ASCII value limit.
+
+### Provision storefront session claims
+
+In a workspace using WorkOS, B2B recipes select the scoped-role claim definition from Auth Contract. The CLI translates that definition into the native WorkOS template. B2C without additional claim definitions requires no template changes.
+
+```sh
+pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
+  auth claims provision --dry-run
+pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
+  auth claims provision --yes
+```
+
+The input file must contain the customer environment's `WORKOS_API_KEY`; `ADMIN_WORKOS_API_KEY` is not used. The command adds `app_roles`, removes the superseded B2B `app_permissions` claim, preserves unrelated claims and native expressions, and verifies the saved template. Identical reruns do not write. The env file is input only; this command produces no credentials and requires no output file.
+
+WorkOS has one JWT template per environment. Keep the customer and Admin environments separate. Existing sessions need a token refresh to receive the new claim. Templates with Liquid control blocks (`{% ... %}`) require manual editing; the command refuses them before writing.
+
+Role changes reach existing tokens on refresh. Larger role sets need a backend role source.

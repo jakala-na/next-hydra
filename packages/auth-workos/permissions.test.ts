@@ -8,12 +8,14 @@ import type {
   PermissionContext,
   PermissionGrants,
 } from "@repo/auth-contract/permissions";
+import { RoleAssignmentsSource } from "@repo/auth-contract/role-assignments";
 import { Effect, Layer } from "effect";
 import { describe, expect, it } from "vitest";
 
 import {
   WorkosPermissionSession,
   decodeWorkosPermissionClaims,
+  roleAssignmentsLayer,
   permissionAdapterLayer,
 } from "./permissions";
 import type {
@@ -333,5 +335,51 @@ describe("WorkOS permission adapters", () => {
         decodeWorkosPermissionClaims({ sub: "" }).pipe(Effect.flip)
       )
     ).resolves.toMatchObject({ reason: "invalidGrant" });
+  });
+});
+
+describe("workos scoped role claims", () => {
+  it("reads only the selected scope of the verified subject", async () => {
+    const roles = {
+      scopes: {
+        "business-unit": {
+          "warehouse-east": ["admin"],
+          "warehouse-west": ["buyer"],
+        },
+      },
+      version: 1,
+    };
+    const layer = roleAssignmentsLayer.pipe(
+      Layer.provide(
+        Layer.succeed(WorkosPermissionSession, {
+          read: Effect.succeed({
+            app_roles: JSON.stringify(roles),
+            sub: alice,
+          }),
+        })
+      )
+    );
+    const read = (context: PermissionContext) =>
+      RoleAssignmentsSource.pipe(
+        Effect.flatMap((source) => source.get(context)),
+        Effect.provide(layer)
+      );
+    await expect(Effect.runPromise(read(companyContext))).resolves.toEqual([
+      "admin",
+    ]);
+    await expect(
+      Effect.runPromise(
+        read({
+          ...companyContext,
+          scope: { type: "business-unit", id: "warehouse-west" },
+        })
+      )
+    ).resolves.toEqual(["buyer"]);
+    const failure = await Effect.runPromise(
+      read({ ...companyContext, authUserId: AuthUserId.make("bob") }).pipe(
+        Effect.flip
+      )
+    );
+    expect(failure.reason).toBe("invalidGrant");
   });
 });

@@ -14,6 +14,7 @@ export type BusinessUnitSourceInput = typeof BusinessUnitSourceInput.Type;
 export const BusinessUnitMembershipSourceInput = Schema.Struct({
   businessUnitKey: CommerceBusinessUnitKey,
   customerKey: CustomerKey,
+  roles: Schema.NonEmptyArray(Schema.NonEmptyString).check(Schema.isUnique()),
 });
 export type BusinessUnitMembershipSourceInput =
   typeof BusinessUnitMembershipSourceInput.Type;

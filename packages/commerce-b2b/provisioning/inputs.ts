@@ -1,4 +1,3 @@
-import { PermissionGrantInput } from "@repo/auth-contract/permission-grant-input";
 import { readJsonInputs } from "@repo/cli-core/json-migrations";
 import {
   loadCustomerProvisioningInputs,
@@ -7,7 +6,6 @@ import {
 import type { CustomerProvisioningInputs } from "@repo/commerce-core/provisioning/inputs";
 import { Effect, Path, Schema } from "effect";
 
-import { companyPermissions } from "../permissions";
 import {
   BusinessUnitSourceInput,
   BusinessUnitMembershipSourceInput,
@@ -16,7 +14,6 @@ import {
 export interface BusinessUnitProvisioningInputs extends CustomerProvisioningInputs {
   readonly businessUnits: readonly BusinessUnitSourceInput[];
   readonly memberships: readonly BusinessUnitMembershipSourceInput[];
-  readonly permissionGrants: readonly PermissionGrantInput[];
 }
 
 export class BusinessUnitProvisioningInputInvalid extends Schema.TaggedError<BusinessUnitProvisioningInputInvalid>()(
@@ -45,15 +42,12 @@ const byKey = <A extends { readonly key: string }>(
 /** Check the complete file set before any provider destination is allowed to run. */
 export const validateBusinessUnitProvisioningInputs = (
   inputs: BusinessUnitProvisioningInputs,
-  availableStoreKeys: readonly string[],
-  permissions: readonly string[] = companyPermissions
+  availableStoreKeys: readonly string[]
 ) =>
   Effect.gen(function* () {
     yield* validateCustomerProvisioningInputs(inputs);
-    const users = new Set<string>(inputs.authUsers.map(({ key }) => key));
     const customers = new Set<string>(inputs.customers.map(({ key }) => key));
     const units = yield* byKey(inputs.businessUnits, "Business Unit");
-    yield* byKey(inputs.permissionGrants, "Permission Grant");
     const stores = new Set(availableStoreKeys);
     const children = new Map<string, BusinessUnitSourceInput[]>();
     const queue: BusinessUnitSourceInput[] = [];
@@ -100,40 +94,12 @@ export const validateBusinessUnitProvisioningInputs = (
       }
       memberships.add(identity);
     }
-    const linkedCustomers = new Map<string, string>(
-      inputs.identityLinks.map((link) => [link.authUserKey, link.customerKey])
-    );
-    const grants = new Set<string>();
-    const allowed = new Set(permissions);
-    for (const grant of inputs.permissionGrants) {
-      const identity = JSON.stringify([
-        grant.authUserKey,
-        grant.scope.type,
-        grant.scope.key,
-      ]);
-      const customer = linkedCustomers.get(grant.authUserKey);
-      if (
-        !users.has(grant.authUserKey) ||
-        grant.scope.type !== "business-unit" ||
-        !units.has(grant.scope.key) ||
-        grants.has(identity) ||
-        grant.permissions.some((permission) => !allowed.has(permission)) ||
-        !customer ||
-        !memberships.has(JSON.stringify([grant.scope.key, customer]))
-      ) {
-        return yield* invalid(
-          "Permission Grants must reference unique storefront Business Unit scopes and declared permissions."
-        );
-      }
-      grants.add(identity);
-    }
     return { ...inputs, businessUnits: ordered };
   });
 
 export const loadBusinessUnitProvisioningInputs = (
   directory: string,
-  availableStoreKeys: readonly string[],
-  permissions: readonly string[] = companyPermissions
+  availableStoreKeys: readonly string[]
 ) =>
   Effect.gen(function* () {
     const path = yield* Path.Path;
@@ -148,10 +114,6 @@ export const loadBusinessUnitProvisioningInputs = (
           BusinessUnitMembershipSourceInput,
           path.join(directory, "business-unit-memberships.json")
         ),
-        permissionGrants: readJsonInputs(
-          PermissionGrantInput,
-          path.join(directory, "storefront-permission-grants.json")
-        ),
       },
       { concurrency: "unbounded" }
     );
@@ -160,9 +122,7 @@ export const loadBusinessUnitProvisioningInputs = (
         ...input.customerInputs,
         businessUnits: input.businessUnits,
         memberships: input.memberships,
-        permissionGrants: input.permissionGrants,
       },
-      availableStoreKeys,
-      permissions
+      availableStoreKeys
     );
   });
