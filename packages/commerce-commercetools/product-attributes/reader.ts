@@ -115,10 +115,15 @@ const decodeLocalizedEnumValue = Schema.decodeUnknownOption(LocalizedEnumValue);
 const decodeLocalizedValue = Schema.decodeUnknownOption(LocalizedValue);
 const decodeJsonArray = Schema.decodeUnknownOption(JsonArray);
 
-const normalizeValue = (value: Schema.Json, locale: Locale): Schema.Json => {
+export const normalizeProductAttributeValue = (
+  value: Schema.Json,
+  locale: Locale
+): Schema.Json => {
   const array = decodeJsonArray(value);
   if (Option.isSome(array)) {
-    return array.value.map((item) => normalizeValue(item, locale));
+    return array.value.map((item) =>
+      normalizeProductAttributeValue(item, locale)
+    );
   }
 
   const productReference = decodeProductReference(value);
@@ -161,7 +166,7 @@ const decodeAttributes = <ProductType extends ProductTypeKey>(
       Object.fromEntries(
         attributes.map(({ name, value }) => [
           name,
-          normalizeValue(value, locale),
+          normalizeProductAttributeValue(value, locale),
         ])
       )
     ),

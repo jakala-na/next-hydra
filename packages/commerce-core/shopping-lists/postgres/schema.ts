@@ -8,7 +8,10 @@ import {
   text,
   timestamp,
   uuid,
+  uniqueIndex,
 } from "@repo/db/pg-core";
+
+import type { ShoppingListPurpose } from "../../domain/shopping-list";
 
 const date = (name: string) =>
   timestamp(name, { mode: "date", precision: 3, withTimezone: true });
@@ -17,8 +20,12 @@ export const shoppingLists = pgTable(
   {
     id: text("id").primaryKey(),
     storeKey: text("store_key").notNull(),
+    purpose: text("purpose")
+      .$type<ShoppingListPurpose>()
+      .notNull()
+      .default("shopping"),
     businessUnitId: text("business_unit_id"),
-    customerId: text("customer_id"),
+    authUserId: text("auth_user_id"),
     name: jsonb("name").$type<Readonly<Record<string, string>>>().notNull(),
     description: jsonb("description").$type<Readonly<Record<string, string>>>(),
     revision: uuid("revision").notNull(),
@@ -29,12 +36,23 @@ export const shoppingLists = pgTable(
   },
   (t) => [
     check(
-      "commerce_shopping_lists_owner_check",
-      sql`${t.customerId} is not null or ${t.businessUnitId} is not null`
+      "commerce_shopping_list_purpose_check",
+      sql`${t.purpose} in ('shopping', 'favorites')`
     ),
-    index("commerce_shopping_lists_customer_idx").on(
+    check(
+      "commerce_shopping_list_favorites_auth_user_check",
+      sql`${t.purpose} <> 'favorites' or ${t.authUserId} is not null`
+    ),
+    uniqueIndex("commerce_shopping_list_favorites_owner_idx")
+      .on(t.storeKey, t.authUserId, sql`coalesce(${t.businessUnitId}, '')`)
+      .where(sql`${t.purpose} = 'favorites'`),
+    check(
+      "commerce_shopping_lists_owner_check",
+      sql`${t.authUserId} is not null or ${t.businessUnitId} is not null`
+    ),
+    index("commerce_shopping_lists_auth_user_idx").on(
       t.storeKey,
-      t.customerId,
+      t.authUserId,
       t.createdAt,
       t.id
     ),

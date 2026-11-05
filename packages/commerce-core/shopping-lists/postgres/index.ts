@@ -2,8 +2,8 @@ import { Database } from "@repo/db";
 import { and, desc, eq, isNull, lt, ne, or, sql } from "@repo/db/orm";
 import { Clock, DateTime, Effect, Layer, Option, Schema } from "effect";
 
-import type { AuthenticatedCommercePrincipal } from "../../domain/commerce-request-context";
 import {
+  ShoppingListBuyer,
   DeleteShoppingListInput,
   ListShoppingListsInput,
   ShoppingList,
@@ -12,7 +12,7 @@ import {
   ShoppingListId,
   ShoppingListRevision,
   ShoppingListSummary,
-  ShoppingListTarget,
+  ShoppingListReadInput,
   UpdateShoppingListInput,
 } from "../../domain/shopping-list";
 import {
@@ -44,25 +44,25 @@ const failure =
                 : "outcomeUnknown",
           message: "Shopping lists could not be stored or read.",
         });
-const scope = (principal: AuthenticatedCommercePrincipal, storeKey: string) =>
+const scope = (principal: ShoppingListBuyer, storeKey: string) =>
   and(
     eq(lists.storeKey, storeKey),
-    principal._tag === "B2CPurchasingPrincipal"
+    principal.businessUnit === undefined
       ? and(
           isNull(lists.businessUnitId),
-          eq(lists.customerId, principal.customerId)
+          eq(lists.authUserId, principal.authUserId)
         )
-      : eq(lists.businessUnitId, principal.businessUnitId)
+      : eq(lists.businessUnitId, principal.businessUnit.id)
   );
 const header = (row: typeof lists.$inferSelect) => ({
   ...row,
   ownership:
     row.businessUnitId === null
-      ? { _tag: "Customer", customerId: row.customerId }
+      ? { _tag: "Customer", authUserId: row.authUserId }
       : {
           _tag: "BusinessUnit",
           businessUnitId: row.businessUnitId,
-          customerId: row.customerId ?? undefined,
+          authUserId: row.authUserId ?? undefined,
         },
   description: row.description ?? undefined,
   createdBy: row.createdBy ?? undefined,
@@ -74,13 +74,23 @@ export const shoppingListsPostgresLayer = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const read = Effect.fn("PostgresShoppingLists.read")(function* (
-      principal: AuthenticatedCommercePrincipal,
-      input: typeof ShoppingListTarget.Type
+      principal: ShoppingListBuyer,
+      input: typeof ShoppingListReadInput.Type
     ) {
       const [row] = yield* db
         .select()
         .from(lists)
-        .where(and(scope(principal, input.storeKey), eq(lists.id, input.id)))
+        .where(
+          and(
+            scope(principal, input.storeKey),
+            "id" in input
+              ? eq(lists.id, input.id)
+              : and(
+                  eq(lists.purpose, "favorites"),
+                  eq(lists.authUserId, principal.authUserId)
+                )
+          )
+        )
         .limit(1);
       if (!row) return Option.none<ShoppingList>();
       const lines = yield* db
@@ -97,7 +107,7 @@ export const shoppingListsPostgresLayer = Layer.effect(
     });
     const requireCurrent = Effect.fn("PostgresShoppingLists.requireCurrent")(
       function* (
-        principal: AuthenticatedCommercePrincipal,
+        principal: ShoppingListBuyer,
         input: typeof DeleteShoppingListInput.Type,
         operation: "update" | "delete"
       ) {
@@ -144,11 +154,11 @@ export const shoppingListsPostgresLayer = Layer.effect(
               and(
                 scope(principal, input.storeKey),
                 input.ownership === "mine"
-                  ? eq(lists.customerId, principal.customerId)
+                  ? eq(lists.authUserId, principal.authUserId)
                   : input.ownership === "others"
                     ? or(
-                        isNull(lists.customerId),
-                        ne(lists.customerId, principal.customerId)
+                        isNull(lists.authUserId),
+                        ne(lists.authUserId, principal.authUserId)
                       )
                     : undefined,
                 cursor
@@ -211,6 +221,7 @@ export const shoppingListsPostgresLayer = Layer.effect(
           const now = new Date(yield* Clock.currentTimeMillis);
           const initial: ShoppingList = {
             ...draft,
+            purpose: draft.purpose ?? "shopping",
             id: ShoppingListId.make(
               yield* Effect.sync(() => crypto.randomUUID())
             ),
@@ -232,14 +243,25 @@ export const shoppingListsPostgresLayer = Layer.effect(
           );
           return yield* db.transaction(() =>
             Effect.gen(function* () {
-              yield* db.insert(lists).values({
-                ...next,
-                businessUnitId:
-                  next.ownership._tag === "BusinessUnit"
-                    ? next.ownership.businessUnitId
-                    : null,
-                customerId: next.ownership.customerId ?? null,
-              });
+              const inserted = yield* db
+                .insert(lists)
+                .values({
+                  ...next,
+                  businessUnitId:
+                    next.ownership._tag === "BusinessUnit"
+                      ? next.ownership.businessUnitId
+                      : null,
+                  authUserId: next.ownership.authUserId ?? null,
+                })
+                .onConflictDoNothing()
+                .returning({ id: lists.id });
+              if (inserted.length === 0) {
+                return yield* new ShoppingListFailure({
+                  operation: "create",
+                  reason: "conflict",
+                  message: "A list already exists for this purpose and owner.",
+                });
+              }
               if (next.items.length)
                 yield* db
                   .insert(items)

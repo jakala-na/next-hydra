@@ -1,15 +1,15 @@
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
-import type { AuthenticatedCommercePrincipal } from "../domain/commerce-request-context";
 import type {
+  ShoppingListBuyer,
   DeleteShoppingListInput,
   ListShoppingListsInput,
   ShoppingList,
   ShoppingListDraft,
   ShoppingListFailure,
   ShoppingListPage,
-  ShoppingListTarget,
+  ShoppingListReadInput,
   UpdateShoppingListInput,
 } from "../domain/shopping-list";
 
@@ -28,23 +28,23 @@ export class ShoppingLists extends Context.Service<
   ShoppingLists,
   {
     readonly list: (
-      principal: AuthenticatedCommercePrincipal,
+      principal: ShoppingListBuyer,
       input: ListShoppingListsInput
     ) => Effect.Effect<ShoppingListPage, ShoppingListFailure>;
     readonly get: (
-      principal: AuthenticatedCommercePrincipal,
-      input: ShoppingListTarget
+      principal: ShoppingListBuyer,
+      input: ShoppingListReadInput
     ) => Effect.Effect<Option.Option<ShoppingList>, ShoppingListFailure>;
     readonly create: (
-      principal: AuthenticatedCommercePrincipal,
+      principal: ShoppingListBuyer,
       draft: typeof ShoppingListDraft.Type
     ) => Effect.Effect<ShoppingList, ShoppingListFailure>;
     readonly update: (
-      principal: AuthenticatedCommercePrincipal,
+      principal: ShoppingListBuyer,
       input: UpdateShoppingListInput
     ) => Effect.Effect<ShoppingList, ShoppingListFailure>;
     readonly delete: (
-      principal: AuthenticatedCommercePrincipal,
+      principal: ShoppingListBuyer,
       input: DeleteShoppingListInput
     ) => Effect.Effect<void, ShoppingListFailure>;
   }

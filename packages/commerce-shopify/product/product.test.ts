@@ -1,7 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
 import { loadCatalog } from "@repo/commerce-core/catalog/files";
 import { AnonymousCommerceContextRequest } from "@repo/commerce-core/domain/commerce-request-context";
-import { ProductId, ProductSlug } from "@repo/commerce-core/product/identity";
+import {
+  ProductId,
+  ProductSlug,
+  VariantId,
+} from "@repo/commerce-core/product/identity";
 import {
   ProductDiscovery,
   ListProductCardsInput,
@@ -75,6 +79,49 @@ const layer = (
   );
 
 describe("Shopify product discovery", () => {
+  it.effect(
+    "resolves saved Variants with native product labels and omits deleted Variants",
+    () => {
+      const id = VariantId.make("gid://shopify/ProductVariant/123");
+      const missing = VariantId.make("gid://shopify/ProductVariant/456");
+      return ProductDiscovery.pipe(
+        Effect.flatMap((products) =>
+          products.findVariantCards([id, id, missing])
+        ),
+        Effect.tap((cards) =>
+          Effect.sync(() => {
+            expect(cards).toHaveLength(1);
+            expect(cards[0]).toMatchObject({
+              id,
+              title: "Jacket",
+              slug: "jacket",
+              options: [{ name: "Color", value: "Blue" }],
+            });
+          })
+        ),
+        Effect.provide(
+          layer((request) => {
+            expect(request.variables.ids).toEqual([id, missing]);
+            return Effect.succeed({
+              nodes: [
+                {
+                  ...variant(id, "Blue"),
+                  __typename: "ProductVariant",
+                  product: {
+                    id: "product",
+                    handle: "jacket",
+                    title: "Jacket",
+                    featuredImage: null,
+                  },
+                },
+                null,
+              ],
+            });
+          })
+        )
+      );
+    }
+  );
   it("maps native option references and image/color swatches into shared options", () => {
     const variants = [variant("v1", "Rouge")];
     const detail = mapProductDetail(

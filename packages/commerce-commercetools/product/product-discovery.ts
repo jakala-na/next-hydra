@@ -3,11 +3,13 @@ import {
   ProductDiscoveryFailure,
 } from "@repo/commerce-core/product";
 import type { ProductCard, ProductDetail } from "@repo/commerce-core/product";
+import { toProductVariantCards } from "@repo/commerce-core/product/variant-cards";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { Effect, Layer, Option } from "effect";
 
 import { CommercetoolsProductDiscoveryClient } from "./client";
 import { mapProductCard, mapProductDetail } from "./mapping";
+import { resolveVariantReference } from "./variant-reference";
 
 const productDiscoveryImplementationLayer = Layer.effect(
   ProductDiscovery,
@@ -30,6 +32,49 @@ const productDiscoveryImplementationLayer = Layer.effect(
     });
 
     return ProductDiscovery.of({
+      findVariantCards: Effect.fn("ProductDiscovery.findVariantCards")(
+        function* (ids) {
+          if (ids.length === 0) return [];
+          const requested = new Set(ids);
+          const productIds = [
+            ...new Set(
+              ids.flatMap((id) => {
+                const reference = resolveVariantReference(id);
+                return Option.isSome(reference)
+                  ? [reference.value.productId]
+                  : [];
+              })
+            ),
+          ];
+          if (productIds.length === 0) return [];
+          const context = yield* resolveProductContext;
+          const products = yield* client.listProductProjections({
+            context,
+            currency: commerceContext.store.currency,
+            locale: commerceContext.store.locale,
+            limit: productIds.length,
+            productIds,
+          });
+          const cards = yield* Effect.forEach(products, (product) =>
+            product.allVariants.length === 0
+              ? Effect.succeed([])
+              : mapProductDetail(
+                  product,
+                  product.allVariants,
+                  commerceContext.store.locale
+                ).pipe(Effect.map(toProductVariantCards))
+          );
+          return cards.flat().filter((card) => requested.has(card.id));
+        },
+        Effect.mapError(
+          (cause) =>
+            new ProductDiscoveryFailure({
+              cause,
+              message: "Commercetools saved Product lookup failed",
+              operation: "findVariantCards",
+            })
+        )
+      ),
       findCategoryBySlug: (slug) =>
         client
           .findCategoryBySlug({ locale: commerceContext.store.locale, slug })

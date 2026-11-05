@@ -203,6 +203,13 @@
               }
             },
             {
+              "source": "packages/commerce-core/registry/templates/product-detail-extensions.template.tsx",
+              "target": "packages/commerce-core/product/product-detail-extensions.tsx",
+              "slots": {
+                "extensions": "members"
+              }
+            },
+            {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/orders/[id]/loading.tsx",
               "slots": {
@@ -1028,6 +1035,11 @@
           "type": "registry:file"
         },
         {
+          "path": "product/variant-cards.ts",
+          "target": "~/packages/commerce-core/product/variant-cards.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "provisioning/input-models.ts",
           "target": "~/packages/commerce-core/provisioning/input-models.ts",
           "type": "registry:file"
@@ -1230,6 +1242,11 @@
         {
           "path": "services/shopping-lists.ts",
           "target": "~/packages/commerce-core/services/shopping-lists.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/public-errors.ts",
+          "target": "~/packages/commerce-core/shopping-lists/public-errors.ts",
           "type": "registry:file"
         },
         {
@@ -1546,7 +1563,7 @@
       "name": "commerce-shopping-lists",
       "type": "registry:item",
       "title": "Shopping lists",
-      "description": "Customer and company shopping-list services using the selected commerce provider.",
+      "description": "Customer and company shopping-list pages and services using the selected commerce provider.",
       "registryDependencies": ["commerce-core"],
       "meta": {
         "nextHydra": {
@@ -1581,11 +1598,6 @@
             },
             {
               "providers": ["commerce"],
-              "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2c"],
-              "items": ["commerce-shopify-shopping-lists-customer"]
-            },
-            {
-              "providers": ["commerce"],
               "recipeIds": ["next-hydra/commerce/commercetools/purchasing/b2c"],
               "items": ["commerce-b2c-shopping-lists-authorization"]
             },
@@ -1594,9 +1606,199 @@
               "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2c"],
               "items": ["commerce-b2c-shopping-lists-authorization"]
             }
+          ],
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-core/shopping-lists/web/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-core/registry/templates/shopping-lists-page.template.tsx",
+              "target": "apps/web/app/[locale]/account/shopping-lists/page.tsx",
+              "slots": {
+                "loading": "element"
+              }
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/shopping-lists-page.template.tsx",
+              "target": "apps/web/app/[locale]/account/shopping-lists/[id]/page.tsx",
+              "slots": {
+                "loading": "element"
+              }
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/account/shopping-lists/loading.tsx",
+              "slots": {
+                "content": "element"
+              }
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/account/shopping-lists/[id]/loading.tsx",
+              "slots": {
+                "content": "element"
+              }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/components/layout/customer-account-navigation.ts",
+              "slot": "sections",
+              "module": "@repo/commerce-core/shopping-lists/web/navigation",
+              "export": "shoppingListNavigation",
+              "order": 20
+            },
+            {
+              "target": "packages/commerce-core/product/product-detail-extensions.tsx",
+              "slot": "extensions",
+              "module": "@repo/commerce-core/shopping-lists/web/favorites-pdp",
+              "export": "FavoriteProductDetail"
+            },
+            {
+              "target": "apps/web/app/[locale]/account/shopping-lists/page.tsx",
+              "slot": "loading",
+              "module": "@repo/commerce-core/shopping-lists/web/loading",
+              "export": "ShoppingListsSkeleton"
+            },
+            {
+              "target": "apps/web/app/[locale]/account/shopping-lists/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-core/shopping-lists/web/loading",
+              "export": "ShoppingListsSkeleton"
+            },
+            {
+              "target": "apps/web/app/[locale]/account/shopping-lists/[id]/page.tsx",
+              "slot": "loading",
+              "module": "@repo/commerce-core/shopping-lists/web/loading",
+              "export": "ShoppingListSkeleton"
+            },
+            {
+              "target": "apps/web/app/[locale]/account/shopping-lists/[id]/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-core/shopping-lists/web/loading",
+              "export": "ShoppingListSkeleton"
+            }
           ]
         }
-      }
+      },
+      "files": [
+        {
+          "path": "shopping-lists/web/bindings.ts",
+          "target": "~/packages/commerce-core/shopping-lists/web/bindings.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/action-contract.ts",
+          "target": "~/packages/commerce-core/shopping-lists/web/action-contract.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/procedures.ts",
+          "target": "~/packages/commerce-core/shopping-lists/web/procedures.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/procedures.test.ts",
+          "target": "~/packages/commerce-core/shopping-lists/web/procedures.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/command.ts",
+          "target": "~/packages/commerce-core/shopping-lists/web/command.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/actions.ts",
+          "target": "~/packages/commerce-core/shopping-lists/web/actions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/form.tsx",
+          "target": "~/packages/commerce-core/shopping-lists/web/form.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/pages.tsx",
+          "target": "~/packages/commerce-core/shopping-lists/web/pages.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/navigation.ts",
+          "target": "~/packages/commerce-core/shopping-lists/web/navigation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/command.test.ts",
+          "target": "~/packages/commerce-core/shopping-lists/web/command.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/form.test.tsx",
+          "target": "~/packages/commerce-core/shopping-lists/web/form.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/favorites.ts",
+          "target": "~/packages/commerce-core/shopping-lists/favorites.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/favorites-pdp.tsx",
+          "target": "~/packages/commerce-core/shopping-lists/web/favorites-pdp.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/favorites-button.tsx",
+          "target": "~/packages/commerce-core/shopping-lists/web/favorites-button.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/favorites-button.test.tsx",
+          "target": "~/packages/commerce-core/shopping-lists/web/favorites-button.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/buyer.ts",
+          "target": "~/packages/commerce-core/shopping-lists/web/buyer.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/buyer.test.ts",
+          "target": "~/packages/commerce-core/shopping-lists/web/buyer.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/items.tsx",
+          "target": "~/packages/commerce-core/shopping-lists/web/items.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/items.test.tsx",
+          "target": "~/packages/commerce-core/shopping-lists/web/items.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/settings.tsx",
+          "target": "~/packages/commerce-core/shopping-lists/web/settings.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/settings.test.tsx",
+          "target": "~/packages/commerce-core/shopping-lists/web/settings.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/web/loading.tsx",
+          "target": "~/packages/commerce-core/shopping-lists/web/loading.tsx",
+          "type": "registry:file"
+        }
+      ]
     },
     {
       "name": "commerce-shopping-lists-postgres",
@@ -1664,6 +1866,36 @@
         {
           "path": "shopping-lists/postgres/schema.ts",
           "target": "~/packages/commerce-core/shopping-lists/postgres/schema.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/postgres/migrations/20261104134531_commerce-shopping-lists_favorites/migration.sql",
+          "target": "~/packages/commerce-core/shopping-lists/postgres/migrations/20261104134531_commerce-shopping-lists_favorites/migration.sql",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/postgres/migrations/20261104134531_commerce-shopping-lists_favorites/snapshot.json",
+          "target": "~/packages/commerce-core/shopping-lists/postgres/migrations/20261104134531_commerce-shopping-lists_favorites/snapshot.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/postgres/migrations/20261104134531_commerce-shopping-lists_favorites/migration.sql",
+          "target": "~/packages/db/migrations/20261104134531_commerce-shopping-lists_favorites/migration.sql",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/postgres/migrations/20261104165020_commerce-shopping-lists_auth-owner/migration.sql",
+          "target": "~/packages/commerce-core/shopping-lists/postgres/migrations/20261104165020_commerce-shopping-lists_auth-owner/migration.sql",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/postgres/migrations/20261104165020_commerce-shopping-lists_auth-owner/snapshot.json",
+          "target": "~/packages/commerce-core/shopping-lists/postgres/migrations/20261104165020_commerce-shopping-lists_auth-owner/snapshot.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/postgres/migrations/20261104165020_commerce-shopping-lists_auth-owner/migration.sql",
+          "target": "~/packages/db/migrations/20261104165020_commerce-shopping-lists_auth-owner/migration.sql",
           "type": "registry:file"
         }
       ]

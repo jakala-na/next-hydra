@@ -3,7 +3,10 @@ import { Schema } from "effect";
 
 import { VariantId } from "../product/identity";
 import { StoreKey } from "../store";
-import { CommerceBusinessUnitId, CommerceCustomerId } from "./commerce-account";
+import {
+  CommerceBusinessUnitId,
+  CommerceBusinessUnitKey,
+} from "./commerce-account";
 
 export const ShoppingListId = Schema.NonEmptyString.pipe(
   Schema.brand("ShoppingListId")
@@ -17,6 +20,8 @@ export const ShoppingListRevision = Schema.NonEmptyString.pipe(
   Schema.brand("ShoppingListRevision")
 );
 export type ShoppingListRevision = typeof ShoppingListRevision.Type;
+export const ShoppingListPurpose = Schema.Literals(["shopping", "favorites"]);
+export type ShoppingListPurpose = typeof ShoppingListPurpose.Type;
 export const ShoppingListLocale = Schema.String.check(
   Schema.isPattern(/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/u)
 );
@@ -32,11 +37,20 @@ export const ShoppingListQuantity = Schema.Int.check(
   Schema.isGreaterThan(0),
   Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER)
 );
+/** Verified site identity; provider customer IDs are resolved inside native adapters. */
+export const ShoppingListBuyer = Schema.Struct({
+  authUserId: AuthUserId,
+  businessUnit: Schema.optional(
+    Schema.Struct({ id: CommerceBusinessUnitId, key: CommerceBusinessUnitKey })
+  ),
+});
+export type ShoppingListBuyer = typeof ShoppingListBuyer.Type;
+
 export const ShoppingListOwnership = Schema.Union([
-  Schema.TaggedStruct("Customer", { customerId: CommerceCustomerId }),
+  Schema.TaggedStruct("Customer", { authUserId: AuthUserId }),
   Schema.TaggedStruct("BusinessUnit", {
     businessUnitId: CommerceBusinessUnitId,
-    customerId: Schema.optional(CommerceCustomerId),
+    authUserId: Schema.optional(AuthUserId),
   }),
 ]);
 export type ShoppingListOwnership = typeof ShoppingListOwnership.Type;
@@ -51,6 +65,7 @@ export const ShoppingListLineItem = Schema.Struct({
 });
 export const ShoppingListDraft = Schema.Struct({
   storeKey: StoreKey,
+  purpose: Schema.optional(ShoppingListPurpose),
   name: ShoppingListText,
   description: Schema.optional(ShoppingListText),
   items: Schema.Array(ShoppingListItemDraft),
@@ -59,6 +74,7 @@ const header = {
   id: ShoppingListId,
   revision: ShoppingListRevision,
   storeKey: StoreKey,
+  purpose: ShoppingListPurpose,
   ownership: ShoppingListOwnership,
   name: ShoppingListText,
   description: Schema.optional(ShoppingListText),
@@ -87,6 +103,12 @@ export const ShoppingListTarget = Schema.Struct({
   storeKey: StoreKey,
 });
 export type ShoppingListTarget = typeof ShoppingListTarget.Type;
+/** Favorites are found by purpose within the acting Customer and explicit Store/company scope. */
+export const ShoppingListReadInput = Schema.Union([
+  ShoppingListTarget,
+  Schema.Struct({ purpose: Schema.Literal("favorites"), storeKey: StoreKey }),
+]);
+export type ShoppingListReadInput = typeof ShoppingListReadInput.Type;
 export const ShoppingListAction = Schema.Union([
   Schema.TaggedStruct("SetName", {
     locale: ShoppingListLocale,

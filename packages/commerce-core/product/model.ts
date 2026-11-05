@@ -44,6 +44,22 @@ export const ProductAvailability = Schema.Struct({
 });
 export type ProductAvailability = typeof ProductAvailability.Type;
 
+/** Current catalog information for an exact saved Variant, independent of list storage. */
+export const ProductVariantCard = Schema.Struct({
+  availability: ProductAvailability,
+  featuredImage: Schema.optional(ProductImage),
+  id: VariantId,
+  options: Schema.Array(
+    Schema.Struct({ name: Schema.String, value: Schema.String })
+  ),
+  price: Schema.optional(ProductPrice),
+  productId: ProductId,
+  sku: Schema.optional(Sku),
+  slug: ProductSlug,
+  title: Schema.NonEmptyString,
+});
+export type ProductVariantCard = typeof ProductVariantCard.Type;
+
 export const ProductOptionSwatch = Schema.Struct({
   color: Schema.optional(
     Schema.String.check(Schema.isPattern(/^#[\da-f]{6}$/iu))

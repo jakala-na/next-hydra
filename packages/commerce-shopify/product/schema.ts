@@ -79,3 +79,26 @@ export const ShopifyProduct = Schema.Struct({
 export type ShopifyProduct = typeof ShopifyProduct.Type;
 export type ShopifyVariant = typeof ShopifyVariant.Type;
 export type ShopifyProductCard = typeof ShopifyProductCard.Type;
+
+export const VariantCardsResponse = Schema.Struct({
+  nodes: Schema.Array(
+    Schema.NullOr(
+      Schema.Struct({
+        __typename: Schema.Literal("ProductVariant"),
+        id: Schema.String,
+        sku: Schema.NullOr(Schema.String),
+        availableForSale: Schema.Boolean,
+        image: Schema.NullOr(ShopifyImage),
+        selectedOptions: SelectedOptions,
+        price: ShopifyMoney,
+        compareAtPrice: Schema.NullOr(ShopifyMoney),
+        product: Schema.Struct({
+          id: Schema.String,
+          handle: Schema.String,
+          title: Schema.String,
+          featuredImage: Schema.NullOr(ShopifyImage),
+        }),
+      })
+    )
+  ),
+});

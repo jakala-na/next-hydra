@@ -3,8 +3,8 @@ import type {
   ShoppingList as NativeList,
   ShoppingListUpdateAction,
 } from "@commercetools/platform-sdk";
-import type { AuthenticatedCommercePrincipal } from "@repo/commerce-core/domain/commerce-request-context";
 import {
+  ShoppingListBuyer,
   DeleteShoppingListInput,
   ListShoppingListsInput,
   ShoppingList,
@@ -13,7 +13,7 @@ import {
   ShoppingListId,
   ShoppingListRevision,
   ShoppingListSummary,
-  ShoppingListTarget,
+  ShoppingListReadInput,
   UpdateShoppingListInput,
 } from "@repo/commerce-core/domain/shopping-list";
 import {
@@ -63,7 +63,8 @@ const failure =
                     "AssociateIsNotAssignedToBusinessUnit"
                   )
                 ? "accessDenied"
-                : isConcurrentModification(cause)
+                : isConcurrentModification(cause) ||
+                    hasCommercetoolsErrorCode(cause, "DuplicateField")
                   ? "conflict"
                   : hasCommercetoolsErrorCode(cause, "ResourceNotFound") ||
                       Schema.is(
@@ -76,41 +77,65 @@ const failure =
                         ? "unavailable"
                         : "outcomeUnknown",
         });
+type NativeBuyer = ShoppingListBuyer & { readonly customerId: string };
+
 const quote = (value: string) => JSON.stringify(value);
+/** Native keys are project-global; native customer/company UUIDs disambiguate each Store-scoped list. */
+const favoritesKey = (
+  principal: NativeBuyer,
+  storeKey: string,
+  customerId: string = principal.customerId
+) =>
+  principal.businessUnit !== undefined
+    ? `favorites_company_${storeKey}_${principal.businessUnit.id}_${customerId}`
+    : `favorites_customer_${storeKey}_${customerId}`;
+const purpose = (principal: NativeBuyer, native: NativeList) =>
+  native.customer &&
+  native.key ===
+    favoritesKey(principal, native.store?.key ?? "", native.customer.id)
+    ? ("favorites" as const)
+    : ("shopping" as const);
 const request = (
   api: ByProjectKeyRequestBuilder,
-  principal: AuthenticatedCommercePrincipal,
+  principal: NativeBuyer,
   storeKey: string
 ) =>
-  principal._tag === "B2CPurchasingPrincipal"
+  principal.businessUnit === undefined
     ? api.inStoreKeyWithStoreKeyValue({ storeKey }).shoppingLists()
     : api
         .asAssociate()
         .withAssociateIdValue({ associateId: principal.customerId })
         .inBusinessUnitKeyWithBusinessUnitKeyValue({
-          businessUnitKey: principal.businessUnitKey,
+          businessUnitKey: principal.businessUnit.key,
         })
         .shoppingLists();
-const fromNative = (
-  principal: AuthenticatedCommercePrincipal,
-  native: NativeList
-) =>
+const fromNative = (principal: NativeBuyer, native: NativeList) =>
   Effect.try({
     try: () => ({
       id: native.id,
       revision: String(native.version),
       storeKey: native.store?.key,
+      purpose: purpose(principal, native),
       ownership: native.businessUnit
         ? {
             _tag: "BusinessUnit",
             businessUnitId:
-              principal._tag === "CustomerCommercePrincipal" &&
-              native.businessUnit.key === principal.businessUnitKey
-                ? principal.businessUnitId
+              principal.businessUnit !== undefined &&
+              native.businessUnit.key === principal.businessUnit.key
+                ? principal.businessUnit.id
                 : undefined,
-            customerId: native.customer?.id,
+            authUserId:
+              native.customer?.id === principal.customerId
+                ? principal.authUserId
+                : undefined,
           }
-        : { _tag: "Customer", customerId: native.customer?.id },
+        : {
+            _tag: "Customer",
+            authUserId:
+              native.customer?.id === principal.customerId
+                ? principal.authUserId
+                : undefined,
+          },
       name: native.name,
       description: native.description,
       createdAt: new Date(native.createdAt),
@@ -171,23 +196,63 @@ export const shoppingListsLayerWithClient = Layer.effect(
   ShoppingLists,
   Effect.gen(function* () {
     const { apiRoot } = yield* CommercetoolsRestClient;
+    const resolveBuyer = Effect.fn("CommercetoolsShoppingLists.resolveBuyer")(
+      function* (buyer: ShoppingListBuyer) {
+        const response = yield* Effect.tryPromise({
+          try: () =>
+            apiRoot
+              .customers()
+              .get({
+                queryArgs: {
+                  where: `externalId=${quote(buyer.authUserId)}`,
+                  limit: 2,
+                },
+              })
+              .execute(),
+          catch: failure("get"),
+        });
+        const [customer] = response.body.results;
+        if (
+          !customer ||
+          response.body.results.length !== 1 ||
+          customer.externalId !== buyer.authUserId
+        ) {
+          return yield* new ShoppingListFailure({
+            operation: "get",
+            reason: "accessDenied",
+            message: "The authenticated user has no linked commerce customer.",
+          });
+        }
+        return { ...buyer, customerId: customer.id };
+      }
+    );
     const get = Effect.fn("CommercetoolsShoppingLists.get")(
       function* (
-        principal: AuthenticatedCommercePrincipal,
-        input: typeof ShoppingListTarget.Type
+        principal: NativeBuyer,
+        input: typeof ShoppingListReadInput.Type
       ) {
         const native = yield* Effect.tryPromise({
           try: async () => {
             const endpoint = request(apiRoot, principal, input.storeKey);
-            if (principal._tag === "CustomerCommercePrincipal") {
+            if (!("id" in input) || principal.businessUnit !== undefined) {
+              const lookup =
+                "id" in input
+                  ? `id=${quote(input.id)}`
+                  : `key=${quote(favoritesKey(principal, input.storeKey))}`;
+              const predicates = [
+                lookup,
+                `store(key=${quote(input.storeKey)})`,
+              ];
+              if (principal.businessUnit !== undefined)
+                predicates.push(
+                  `businessUnit(key=${quote(principal.businessUnit.key)})`
+                );
+              if (!("id" in input))
+                predicates.push(`customer(id=${quote(principal.customerId)})`);
               const response = await endpoint
                 .get({
                   queryArgs: {
-                    where: [
-                      `id=${quote(input.id)}`,
-                      `store(key=${quote(input.storeKey)})`,
-                      `businessUnit(key=${quote(principal.businessUnitKey)})`,
-                    ],
+                    where: predicates,
                     limit: 1,
                     withTotal: false,
                     expand: ["lineItems[*].variant"],
@@ -216,10 +281,10 @@ export const shoppingListsLayerWithClient = Layer.effect(
         const row = native.value;
         if (
           row.store?.key !== input.storeKey ||
-          (principal._tag === "B2CPurchasingPrincipal"
+          (principal.businessUnit === undefined
             ? row.businessUnit !== undefined ||
               row.customer?.id !== principal.customerId
-            : row.businessUnit?.key !== principal.businessUnitKey)
+            : row.businessUnit?.key !== principal.businessUnit.key)
         )
           return Option.none<ShoppingList>();
         const list = yield* fromNative(principal, row);
@@ -232,7 +297,7 @@ export const shoppingListsLayerWithClient = Layer.effect(
     const requireCurrent = Effect.fn(
       "CommercetoolsShoppingLists.requireCurrent"
     )(function* (
-      principal: AuthenticatedCommercePrincipal,
+      principal: NativeBuyer,
       input: typeof DeleteShoppingListInput.Type,
       operation: "update" | "delete"
     ) {
@@ -252,9 +317,14 @@ export const shoppingListsLayerWithClient = Layer.effect(
       return found.value;
     });
     return ShoppingLists.of({
-      get,
+      get: Effect.fn("CommercetoolsShoppingLists.read")((buyer, input) =>
+        resolveBuyer(buyer).pipe(
+          Effect.flatMap((principal) => get(principal, input))
+        )
+      ),
       list: Effect.fn("CommercetoolsShoppingLists.list")(
-        function* (principal, raw) {
+        function* (buyer, raw) {
+          const principal = yield* resolveBuyer(buyer);
           const input = yield* Schema.decodeUnknownEffect(
             ListShoppingListsInput
           )(raw).pipe(
@@ -271,9 +341,9 @@ export const shoppingListsLayerWithClient = Layer.effect(
           const cursor = yield* readShoppingListCursor(input.cursor);
           const predicates = [
             `store(key=${quote(input.storeKey)})`,
-            principal._tag === "B2CPurchasingPrincipal"
+            principal.businessUnit === undefined
               ? `customer(id=${quote(principal.customerId)}) and businessUnit is not defined`
-              : `businessUnit(key=${quote(principal.businessUnitKey)})`,
+              : `businessUnit(key=${quote(principal.businessUnit.key)})`,
           ];
           if (input.ownership === "mine")
             predicates.push(`customer(id=${quote(principal.customerId)})`);
@@ -308,17 +378,27 @@ export const shoppingListsLayerWithClient = Layer.effect(
                 id: row.id,
                 revision: String(row.version),
                 storeKey: row.store?.key,
+                purpose: purpose(principal, row),
                 ownership: row.businessUnit
                   ? {
                       _tag: "BusinessUnit",
                       businessUnitId:
-                        principal._tag === "CustomerCommercePrincipal" &&
-                        row.businessUnit.key === principal.businessUnitKey
-                          ? principal.businessUnitId
+                        principal.businessUnit !== undefined &&
+                        row.businessUnit.key === principal.businessUnit.key
+                          ? principal.businessUnit.id
                           : undefined,
-                      customerId: row.customer?.id,
+                      authUserId:
+                        row.customer?.id === principal.customerId
+                          ? principal.authUserId
+                          : undefined,
                     }
-                  : { _tag: "Customer", customerId: row.customer?.id },
+                  : {
+                      _tag: "Customer",
+                      authUserId:
+                        row.customer?.id === principal.customerId
+                          ? principal.authUserId
+                          : undefined,
+                    },
                 name: row.name,
                 description: row.description,
                 createdAt: new Date(row.createdAt),
@@ -337,7 +417,8 @@ export const shoppingListsLayerWithClient = Layer.effect(
         Effect.mapError(failure("list"))
       ),
       create: Effect.fn("CommercetoolsShoppingLists.create")(
-        function* (principal, raw) {
+        function* (buyer, raw) {
+          const principal = yield* resolveBuyer(buyer);
           const draft = yield* Schema.decodeUnknownEffect(ShoppingListDraft)(
             raw
           ).pipe(
@@ -354,6 +435,7 @@ export const shoppingListsLayerWithClient = Layer.effect(
           const now = new Date(yield* Clock.currentTimeMillis);
           const seed: ShoppingList = {
             ...draft,
+            purpose: draft.purpose ?? "shopping",
             items: [],
             id: ShoppingListId.make("new"),
             revision: ShoppingListRevision.make("new"),
@@ -381,17 +463,21 @@ export const shoppingListsLayerWithClient = Layer.effect(
               request(apiRoot, principal, draft.storeKey)
                 .post({
                   body: {
+                    key:
+                      draft.purpose === "favorites"
+                        ? favoritesKey(principal, draft.storeKey)
+                        : undefined,
                     name: draft.name,
                     ...(draft.description
                       ? { description: draft.description }
                       : {}),
                     store: { typeId: "store", key: draft.storeKey },
                     customer: { typeId: "customer", id: principal.customerId },
-                    ...(principal._tag === "CustomerCommercePrincipal"
+                    ...(principal.businessUnit !== undefined
                       ? {
                           businessUnit: {
                             typeId: "business-unit",
-                            key: principal.businessUnitKey,
+                            key: principal.businessUnit.key,
                           },
                         }
                       : {}),
@@ -417,7 +503,8 @@ export const shoppingListsLayerWithClient = Layer.effect(
         Effect.mapError(failure("create"))
       ),
       update: Effect.fn("CommercetoolsShoppingLists.update")(
-        function* (principal, raw) {
+        function* (buyer, raw) {
+          const principal = yield* resolveBuyer(buyer);
           const input = yield* Schema.decodeUnknownEffect(
             UpdateShoppingListInput
           )(raw).pipe(
@@ -496,7 +583,8 @@ export const shoppingListsLayerWithClient = Layer.effect(
         Effect.mapError(failure("update"))
       ),
       delete: Effect.fn("CommercetoolsShoppingLists.delete")(
-        function* (principal, raw) {
+        function* (buyer, raw) {
+          const principal = yield* resolveBuyer(buyer);
           const input = yield* Schema.decodeUnknownEffect(
             DeleteShoppingListInput
           )(raw).pipe(

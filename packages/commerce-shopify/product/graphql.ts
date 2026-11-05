@@ -90,3 +90,20 @@ export const collectionProductsQuery = gql(
   }`,
   [productCard]
 );
+
+export const variantCardsQuery = gql(`
+  query VariantCards($ids: [ID!]!, $country: CountryCode!, $language: LanguageCode!, $buyer: BuyerInput)
+  @inContext(country: $country, language: $language, buyer: $buyer) {
+    nodes(ids: $ids) {
+      __typename
+      ... on ProductVariant {
+        id sku availableForSale
+        image { url altText }
+        selectedOptions { name value }
+        price { amount currencyCode }
+        compareAtPrice { amount currencyCode }
+        product { id handle title featuredImage { url altText } }
+      }
+    }
+  }
+`);

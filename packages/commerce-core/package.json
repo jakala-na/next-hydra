@@ -149,7 +149,18 @@
     "./customer-account/loading": "./customer-account/loading.tsx",
     "./orders/navigation": "./orders/navigation.ts",
     "./customer-account/bindings": "./customer-account/bindings.ts",
-    "./customer-account/layout": "./customer-account/layout.tsx"
+    "./customer-account/layout": "./customer-account/layout.tsx",
+    "./shopping-lists/public-errors": "./shopping-lists/public-errors.ts",
+    "./shopping-lists/web/bindings": "./shopping-lists/web/bindings.ts",
+    "./shopping-lists/web/buyer": "./shopping-lists/web/buyer.ts",
+    "./shopping-lists/web/command": "./shopping-lists/web/command.ts",
+    "./shopping-lists/web/actions": "./shopping-lists/web/actions.ts",
+    "./shopping-lists/web/pages": "./shopping-lists/web/pages.tsx",
+    "./shopping-lists/web/navigation": "./shopping-lists/web/navigation.ts",
+    "./shopping-lists/favorites": "./shopping-lists/favorites.ts",
+    "./shopping-lists/web/favorites-pdp": "./shopping-lists/web/favorites-pdp.tsx",
+    "./product/variant-cards": "./product/variant-cards.ts",
+    "./shopping-lists/web/loading": "./shopping-lists/web/loading.tsx"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

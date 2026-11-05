@@ -2,24 +2,27 @@ import {
   PermissionAdapter,
   Permissions,
 } from "@repo/auth-contract/permissions";
-import type {
-  AuthenticatedCommercePrincipal,
-  CustomerCommercePrincipal,
-} from "@repo/commerce-core/domain/commerce-request-context";
 import { ShoppingListFailure } from "@repo/commerce-core/domain/shopping-list";
-import type { ShoppingListTarget } from "@repo/commerce-core/domain/shopping-list";
+import type {
+  ShoppingListBuyer,
+  ShoppingListReadInput,
+} from "@repo/commerce-core/domain/shopping-list";
 import { ShoppingLists } from "@repo/commerce-core/services/shopping-lists";
 import { Effect, Layer, Option } from "effect";
 
 import { companyPermissionContext } from "../permissions";
 import { shoppingListAuthorization } from "./permissions";
 
+type CompanyBuyer = ShoppingListBuyer & {
+  readonly businessUnit: NonNullable<ShoppingListBuyer["businessUnit"]>;
+};
+
 const buyer = (
-  principal: AuthenticatedCommercePrincipal,
+  principal: ShoppingListBuyer,
   operation: ShoppingListFailure["operation"]
 ) =>
-  principal._tag === "CustomerCommercePrincipal"
-    ? Effect.succeed(principal)
+  principal.businessUnit !== undefined
+    ? Effect.succeed({ ...principal, businessUnit: principal.businessUnit })
     : Effect.fail(
         new ShoppingListFailure({
           operation,
@@ -35,14 +38,20 @@ export const shoppingListsAuthorizationLayer = Layer.effect(
     const lists = yield* ShoppingLists;
     const adapter = yield* PermissionAdapter;
     const authorize = (
-      principal: CustomerCommercePrincipal,
+      principal: CompanyBuyer,
       permission: Parameters<typeof shoppingListAuthorization.has>[0],
       operation: ShoppingListFailure["operation"]
     ) =>
       Effect.gen(function* () {
         const allowed = yield* shoppingListAuthorization.has(permission).pipe(
           Effect.provide(
-            Permissions.layerWith(companyPermissionContext(principal), adapter)
+            Permissions.layerWith(
+              companyPermissionContext({
+                authUserId: principal.authUserId,
+                businessUnitId: principal.businessUnit.id,
+              }),
+              adapter
+            )
           ),
           Effect.mapError(
             (cause) =>
@@ -65,8 +74,8 @@ export const shoppingListsAuthorizationLayer = Layer.effect(
           });
       });
     const accessible = (
-      principal: AuthenticatedCommercePrincipal,
-      input: ShoppingListTarget,
+      principal: ShoppingListBuyer,
+      input: ShoppingListReadInput,
       operation: "get" | "update" | "delete"
     ) =>
       Effect.gen(function* () {
@@ -83,7 +92,7 @@ export const shoppingListsAuthorizationLayer = Layer.effect(
           )
         );
         if (Option.isSome(found)) {
-          const own = found.value.ownership.customerId === actor.customerId;
+          const own = found.value.ownership.authUserId === actor.authUserId;
           const action = operation === "get" ? "read" : operation;
           yield* authorize(
             actor,

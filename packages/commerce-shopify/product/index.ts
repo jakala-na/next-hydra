@@ -1,3 +1,4 @@
+import { ProductVariantCard } from "@repo/commerce-core/product/model";
 import type { ProductCard } from "@repo/commerce-core/product/model";
 import type { ProductSearchAudience } from "@repo/commerce-core/product/product-discovery";
 import {
@@ -7,11 +8,13 @@ import {
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { Effect, Layer, Option, Schema } from "effect";
 
-import { PageInfo } from "../client/schema";
+import { mapMoney, PageInfo } from "../client/schema";
 import { ShopifyStorefrontClient } from "../client/storefront";
 import type { ShopifyRequestFailure } from "../client/storefront";
+import { visibleOptions } from "./attributes";
 import { categoryDiscoveryMethods } from "./categories";
 import {
+  variantCardsQuery,
   productQuery,
   variantsQuery,
   cardPriceVariantsQuery,
@@ -21,6 +24,7 @@ import {
 import { mapProductCard, mapProductDetail } from "./mapping";
 import { attributeIdentifiers } from "./model";
 import {
+  VariantCardsResponse,
   ShopifyProduct,
   ShopifyProductCard,
   VariantConnection,
@@ -29,7 +33,8 @@ import {
 import type { ShopifyVariant } from "./schema";
 
 const failure =
-  (operation: "findBySlug" | "listCards") => (cause: ShopifyRequestFailure) => {
+  (operation: "findBySlug" | "listCards" | "findVariantCards") =>
+  (cause: ShopifyRequestFailure) => {
     const subject =
       operation === "findBySlug" ? "product lookup" : "product listing";
     const codes = cause.codes ?? [];
@@ -105,6 +110,70 @@ export const productDiscoveryLayerWith = <R>(
       }
 
       return ProductDiscovery.of({
+        findVariantCards: Effect.fn("ShopifyProductDiscovery.findVariantCards")(
+          function* (ids) {
+            const requested: readonly string[] = [
+              ...new Set(
+                ids.filter((id) =>
+                  /^gid:\/\/shopify\/ProductVariant\/\d+$/u.test(id)
+                )
+              ),
+            ];
+            const cards: ProductVariantCard[] = [];
+            for (let index = 0; index < requested.length; index += 50) {
+              const page = requested.slice(index, index + 50);
+              const response = yield* client
+                .execute(
+                  async (sdk, signal) =>
+                    await sdk.graphql(variantCardsQuery, {
+                      signal,
+                      variables: { ids: page, buyer },
+                    })
+                )
+                .pipe(
+                  execute,
+                  Effect.flatMap(
+                    Schema.decodeUnknownEffect(VariantCardsResponse)
+                  )
+                );
+              for (const node of response.nodes) {
+                if (!node || !requested.includes(node.id)) continue;
+                const image = node.image ?? node.product.featuredImage;
+                const effective = mapMoney(node.price, store);
+                const compareAt = node.compareAtPrice
+                  ? mapMoney(node.compareAtPrice, store)
+                  : undefined;
+                cards.push(
+                  yield* Schema.decodeUnknownEffect(ProductVariantCard)({
+                    availability: { availableForSale: node.availableForSale },
+                    featuredImage: image
+                      ? { url: image.url, altText: image.altText ?? undefined }
+                      : undefined,
+                    id: node.id,
+                    productId: node.product.id,
+                    slug: node.product.handle,
+                    title: node.product.title,
+                    sku: node.sku || undefined,
+                    options: visibleOptions(node.selectedOptions),
+                    price:
+                      compareAt && compareAt.centAmount > effective.centAmount
+                        ? { regular: compareAt, discounted: effective }
+                        : { regular: effective },
+                  })
+                );
+              }
+            }
+            return cards;
+          },
+          Effect.mapError(
+            (cause) =>
+              new ProductDiscoveryFailure({
+                cause,
+                operation: "findVariantCards",
+                message: "Shopify saved Product lookup failed",
+              })
+          )
+        ),
         ...categoryDiscoveryMethods(client, context),
         findBySlug: (slug) =>
           Effect.gen(function* () {

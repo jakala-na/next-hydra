@@ -10,16 +10,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
-  CommerceCustomerId,
 } from "../../domain/commerce-account";
-import {
-  B2CPurchasingPrincipal,
-  CustomerCommercePrincipal,
-} from "../../domain/commerce-request-context";
 import { ShoppingListLineItemId } from "../../domain/shopping-list";
 import { VariantId } from "../../product/identity";
 import { ShoppingLists } from "../../services/shopping-lists";
 import { StoreKey } from "../../store";
+import { setFavorite } from "../favorites";
 import { shoppingListsPostgresLayer } from "./index";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -35,22 +31,20 @@ const runtime = ManagedRuntime.make(
     )
   )
 );
-const buyer = new B2CPurchasingPrincipal({
+const buyer = {
   authUserId: AuthUserId.make("buyer"),
-  customerId: CommerceCustomerId.make("customer"),
-});
-const other = new B2CPurchasingPrincipal({
+};
+const other = {
   authUserId: AuthUserId.make("other"),
-  customerId: CommerceCustomerId.make("other-customer"),
+};
+const companyBuyer = (customer = "customer", company = "company") => ({
+  authUserId: AuthUserId.make(customer),
+
+  businessUnit: {
+    id: CommerceBusinessUnitId.make(company),
+    key: CommerceBusinessUnitKey.make(company),
+  },
 });
-const companyBuyer = (customer = "customer", company = "company") =>
-  new CustomerCommercePrincipal({
-    authUserId: AuthUserId.make(customer),
-    customerId: CommerceCustomerId.make(customer),
-    businessUnitId: CommerceBusinessUnitId.make(company),
-    businessUnitKey: CommerceBusinessUnitKey.make(company),
-    roles: ["buyer"],
-  });
 const storeKey = StoreKey.make("shop");
 const variantId = VariantId.make("opaque-variant");
 const draft = {
@@ -60,6 +54,89 @@ const draft = {
 };
 
 (url ? describe : describe.skip)("Postgres ShoppingLists capability", () => {
+  it("keeps one Favorites list during concurrent saves and makes saving a variant idempotent", async () => {
+    const principal = {
+      authUserId: AuthUserId.make("favorites-buyer"),
+    };
+    const save = (variantId: string, saved = true) =>
+      setFavorite(principal, {
+        storeKey,
+        name: { en: "Wish List" },
+        variantId: VariantId.make(variantId),
+        saved,
+      });
+    const rows = await Promise.all(
+      ["blue-medium", "green-large"].map(
+        async (variant) => await runtime.runPromise(save(variant))
+      )
+    );
+    expect(new Set(rows.map((row) => Option.getOrThrow(row).id)).size).toBe(1);
+    await runtime.runPromise(save("blue-medium"));
+    const current = await runtime.runPromise(
+      ShoppingLists.pipe(
+        Effect.flatMap((lists) =>
+          lists.get(principal, { storeKey, purpose: "favorites" })
+        )
+      )
+    );
+    expect(
+      Option.getOrThrow(current)
+        .items.map((item) => [item.variantId, item.quantity])
+        .sort()
+    ).toEqual([
+      ["blue-medium", 1],
+      ["green-large", 1],
+    ]);
+    await runtime.runPromise(save("blue-medium", false));
+    const remaining = await runtime.runPromise(
+      ShoppingLists.pipe(
+        Effect.flatMap((lists) =>
+          lists.get(principal, { storeKey, purpose: "favorites" })
+        )
+      )
+    );
+    expect(
+      Option.getOrThrow(remaining).items.map((item) => item.variantId)
+    ).toEqual(["green-large"]);
+    const hidden = await runtime.runPromise(
+      ShoppingLists.pipe(
+        Effect.flatMap((lists) =>
+          lists.get(other, { storeKey, purpose: "favorites" })
+        )
+      )
+    );
+    expect(Option.isNone(hidden)).toBe(true);
+  });
+  it("separates Favorites by Store and the selected company for the same buyer", async () => {
+    await runtime.runPromise(
+      Effect.gen(function* () {
+        const principal = companyBuyer(
+          "favorites-associate",
+          "favorites-company-a"
+        );
+        const created = yield* setFavorite(principal, {
+          storeKey,
+          name: { en: "Wish List" },
+          variantId,
+          saved: true,
+        });
+        expect(Option.isSome(created)).toBe(true);
+        const lists = yield* ShoppingLists;
+        expect(
+          yield* lists.get(
+            companyBuyer("favorites-associate", "favorites-company-b"),
+            { storeKey, purpose: "favorites" }
+          )
+        ).toEqual(Option.none());
+        expect(
+          yield* lists.get(principal, {
+            storeKey: StoreKey.make("other-store"),
+            purpose: "favorites",
+          })
+        ).toEqual(Option.none());
+      })
+    );
+  });
   beforeAll(async () => {
     await runtime.runPromise(
       Effect.gen(function* () {

@@ -396,15 +396,25 @@ export const commercetoolsProductDiscoveryClientLayerWith = ({
                 "Commercetools Product Search can retrieve at most 10000 results",
             });
           }
+          const filters = [
+            storeVariantFilter(input.context),
+            ...(input.categoryId === undefined
+              ? []
+              : [{ exact: { field: "categories", value: input.categoryId } }]),
+            ...(input.productIds === undefined
+              ? []
+              : [
+                  {
+                    or: input.productIds.map((id) => ({
+                      exact: { field: "id", value: id },
+                    })),
+                  },
+                ]),
+          ];
           const searchQuery =
-            input.categoryId === undefined
+            filters.length === 1
               ? storeVariantFilter(input.context)
-              : {
-                  filter: [
-                    storeVariantFilter(input.context),
-                    { exact: { field: "categories", value: input.categoryId } },
-                  ],
-                };
+              : { filter: filters };
           const products: CommercetoolsProductProjection[] = [];
           let offset = 0;
           let total = input.limit;

@@ -158,6 +158,39 @@ const listProductCards = (input: ListProductCardsInput) =>
 
 describe("Commercetools Product Discovery", () => {
   it.effect(
+    "looks up the exact saved Variant in the current Store catalog",
+    () =>
+      runWithClient(
+        ProductDiscovery.pipe(
+          Effect.flatMap((products) =>
+            products.findVariantCards([variantReference(productId, 2)])
+          ),
+          Effect.tap((cards) =>
+            Effect.sync(() => {
+              expect(cards).toHaveLength(1);
+              expect(cards[0]).toMatchObject({
+                id: variantReference(productId, 2),
+                title: "Crawler crane",
+                slug: "crawler-crane",
+                sku: "second-sku",
+              });
+            })
+          )
+        ),
+        makeClientLayer({
+          listProductProjections: (input) => {
+            expect(input.productIds).toEqual([productId]);
+            expect(input.context).toEqual(context);
+            return Effect.succeed([
+              projection({
+                allVariants: [variant(), variant({ id: 2, sku: "second-sku" })],
+              }),
+            ]);
+          },
+        })
+      )
+  );
+  it.effect(
     "resolves provider Store details from CommerceContext without exposing them to the caller",
     () =>
       Effect.gen(function* () {

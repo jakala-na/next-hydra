@@ -3,12 +3,7 @@ import { AuthUserId } from "@repo/auth-contract/access-token";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
-  CommerceCustomerId,
 } from "@repo/commerce-core/domain/commerce-account";
-import {
-  B2CPurchasingPrincipal,
-  CustomerCommercePrincipal,
-} from "@repo/commerce-core/domain/commerce-request-context";
 import { ShoppingLists } from "@repo/commerce-core/services/shopping-lists";
 import { StoreKey } from "@repo/commerce-core/store";
 import { Effect, Layer } from "effect";
@@ -16,17 +11,17 @@ import { Effect, Layer } from "effect";
 import { withShoppingListAuthorization } from "./layer";
 
 const storeKey = StoreKey.make("store");
-const buyer = new B2CPurchasingPrincipal({
+const buyer = {
   authUserId: AuthUserId.make("actor"),
-  customerId: CommerceCustomerId.make("buyer"),
-});
-const company = new CustomerCommercePrincipal({
+};
+const company = {
   authUserId: buyer.authUserId,
-  customerId: buyer.customerId,
-  businessUnitId: CommerceBusinessUnitId.make("company"),
-  businessUnitKey: CommerceBusinessUnitKey.make("company"),
-  roles: ["buyer"],
-});
+
+  businessUnit: {
+    id: CommerceBusinessUnitId.make("company"),
+    key: CommerceBusinessUnitKey.make("company"),
+  },
+};
 const unused = () => Effect.die("Unexpected shopping-list operation");
 it.effect(
   "lists the explicit Customer and Store without company permission grants",
@@ -86,7 +81,7 @@ it.effect(
         delete: unused,
         list: (principal) =>
           Effect.sync(() => {
-            observed.push(principal.customerId);
+            observed.push(principal.authUserId);
             return { items: [] };
           }),
       })
@@ -94,12 +89,11 @@ it.effect(
     return Effect.gen(function* () {
       const lists = yield* ShoppingLists;
       yield* lists.list(buyer, { storeKey, ownership: "mine", limit: 20 });
-      const other = new B2CPurchasingPrincipal({
+      const other = {
         authUserId: AuthUserId.make("another-actor"),
-        customerId: CommerceCustomerId.make("another-customer"),
-      });
+      };
       yield* lists.list(other, { storeKey, ownership: "mine", limit: 20 });
-      expect(observed).toEqual(["buyer", "another-customer"]);
+      expect(observed).toEqual(["actor", "another-actor"]);
     }).pipe(Effect.provide(layer));
   }
 );

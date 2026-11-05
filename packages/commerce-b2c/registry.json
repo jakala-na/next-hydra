@@ -597,7 +597,8 @@
               "module": "@repo/commerce-b2c/shopping-lists/layer",
               "export": "withShoppingListAuthorization"
             }
-          ]
+          ],
+          "templates": []
         }
       }
     }

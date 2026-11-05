@@ -7,12 +7,7 @@ import {
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
-  CommerceCustomerId,
 } from "@repo/commerce-core/domain/commerce-account";
-import {
-  B2CPurchasingPrincipal,
-  CustomerCommercePrincipal,
-} from "@repo/commerce-core/domain/commerce-request-context";
 import {
   ShoppingListId,
   ShoppingListRevision,
@@ -24,22 +19,24 @@ import { Effect, Layer, Option } from "effect";
 
 import { withShoppingListAuthorization } from "./layer";
 
-const principal = new CustomerCommercePrincipal({
+const principal = {
   authUserId: AuthUserId.make("actor"),
-  customerId: CommerceCustomerId.make("buyer"),
-  businessUnitId: CommerceBusinessUnitId.make("company"),
-  businessUnitKey: CommerceBusinessUnitKey.make("company-key"),
-  roles: ["buyer"],
-});
+
+  businessUnit: {
+    id: CommerceBusinessUnitId.make("company"),
+    key: CommerceBusinessUnitKey.make("company-key"),
+  },
+};
 const storeKey = StoreKey.make("store");
 const saved: ShoppingList = {
+  purpose: "shopping",
   id: ShoppingListId.make("list"),
   revision: ShoppingListRevision.make("1"),
   storeKey,
   ownership: {
     _tag: "BusinessUnit",
-    businessUnitId: principal.businessUnitId,
-    customerId: CommerceCustomerId.make("colleague"),
+    businessUnitId: principal.businessUnit.id,
+    authUserId: AuthUserId.make("colleague"),
   },
   name: { en: "Shared" },
   createdAt: new Date(0),
@@ -142,13 +139,14 @@ it.effect("checks each call's acting user and selected company", () =>
     yield* Effect.gen(function* () {
       const lists = yield* ShoppingLists;
       yield* lists.list(principal, { storeKey, ownership: "mine", limit: 20 });
-      const another = new CustomerCommercePrincipal({
+      const another = {
         authUserId: AuthUserId.make("second-actor"),
-        customerId: CommerceCustomerId.make("second-customer"),
-        businessUnitId: CommerceBusinessUnitId.make("second-company"),
-        businessUnitKey: CommerceBusinessUnitKey.make("second-company-key"),
-        roles: ["buyer"],
-      });
+
+        businessUnit: {
+          id: CommerceBusinessUnitId.make("second-company"),
+          key: CommerceBusinessUnitKey.make("second-company-key"),
+        },
+      };
       yield* lists.list(another, {
         storeKey: StoreKey.make("second-store"),
         ownership: "mine",
@@ -174,10 +172,9 @@ it.effect("rejects customer purchasing before checking company grants", () =>
     const source = fixture(["company.shoppingLists.create"]);
     const failure = yield* Effect.gen(function* () {
       return yield* (yield* ShoppingLists).create(
-        new B2CPurchasingPrincipal({
+        {
           authUserId: principal.authUserId,
-          customerId: principal.customerId,
-        }),
+        },
         { storeKey, name: { en: "Weekly" }, items: [] }
       );
     }).pipe(Effect.provide(source.layer), Effect.flip);

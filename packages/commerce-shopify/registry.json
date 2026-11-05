@@ -2002,21 +2002,6 @@
           "type": "registry:file"
         }
       ]
-    },
-    {
-      "name": "commerce-shopify-shopping-lists-customer",
-      "type": "registry:item",
-      "title": "Authenticated Shopify customer shopping lists",
-      "registryDependencies": ["commerce-shopify-shopping-lists"],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/recipe/commerce-shopify-shopping-lists-customer",
-          "kind": "recipe",
-          "compatibility": {
-            "requires": ["next-hydra/add-on/shopify-customer-accounts"]
-          }
-        }
-      }
     }
   ]
 }

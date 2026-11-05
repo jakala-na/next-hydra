@@ -46,6 +46,7 @@ export interface FindCommercetoolsProductBySlugInput {
 }
 
 export interface ListCommercetoolsProductProjectionsInput {
+  readonly productIds?: readonly string[];
   readonly categoryId?: CategoryId;
   readonly limit: number;
   readonly locale: CommerceLocale;

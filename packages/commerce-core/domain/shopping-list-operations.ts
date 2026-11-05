@@ -1,40 +1,40 @@
 import type { AuthUserId } from "@repo/auth-contract/access-token";
 import { Effect, Schema } from "effect";
 
-import type { AuthenticatedCommercePrincipal } from "./commerce-request-context";
 import {
   ShoppingListAction,
   ShoppingListFailure,
   ShoppingListLineItemId,
 } from "./shopping-list";
 import type {
+  ShoppingListBuyer,
   ShoppingList,
   ShoppingListOwnership,
   ShoppingListTarget,
 } from "./shopping-list";
 
 export const shoppingListOwnership = (
-  principal: AuthenticatedCommercePrincipal
+  principal: ShoppingListBuyer
 ): ShoppingListOwnership =>
-  principal._tag === "B2CPurchasingPrincipal"
-    ? { _tag: "Customer", customerId: principal.customerId }
+  principal.businessUnit === undefined
+    ? { _tag: "Customer", authUserId: principal.authUserId }
     : {
         _tag: "BusinessUnit",
-        businessUnitId: principal.businessUnitId,
-        customerId: principal.customerId,
+        businessUnitId: principal.businessUnit.id,
+        authUserId: principal.authUserId,
       };
 
 export const ownsShoppingList = (
-  principal: AuthenticatedCommercePrincipal,
-  input: ShoppingListTarget,
+  principal: ShoppingListBuyer,
+  input: Pick<ShoppingListTarget, "storeKey">,
   list: ShoppingList
 ) =>
   list.storeKey === input.storeKey &&
-  (principal._tag === "B2CPurchasingPrincipal"
+  (principal.businessUnit === undefined
     ? list.ownership._tag === "Customer" &&
-      list.ownership.customerId === principal.customerId
+      list.ownership.authUserId === principal.authUserId
     : list.ownership._tag === "BusinessUnit" &&
-      list.ownership.businessUnitId === principal.businessUnitId);
+      list.ownership.businessUnitId === principal.businessUnit.id);
 
 export const changeShoppingList = Effect.fn("ShoppingLists.change")(function* (
   current: ShoppingList,

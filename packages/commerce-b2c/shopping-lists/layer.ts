@@ -1,13 +1,13 @@
-import type { AuthenticatedCommercePrincipal } from "@repo/commerce-core/domain/commerce-request-context";
+import type { ShoppingListBuyer } from "@repo/commerce-core/domain/shopping-list";
 import { ShoppingListFailure } from "@repo/commerce-core/domain/shopping-list";
 import { ShoppingLists } from "@repo/commerce-core/services/shopping-lists";
 import { Effect, Layer } from "effect";
 
 const customer = (
-  principal: AuthenticatedCommercePrincipal,
+  principal: ShoppingListBuyer,
   operation: ShoppingListFailure["operation"]
 ) =>
-  principal._tag === "B2CPurchasingPrincipal"
+  principal.businessUnit === undefined
     ? Effect.succeed(principal)
     : Effect.fail(
         new ShoppingListFailure({

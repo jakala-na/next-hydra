@@ -30,6 +30,7 @@ import {
   CommerceProductPurchase,
   CommerceProductSelection,
 } from "./product-detail-client";
+import { ProductDetailExtensions } from "./product-detail-extensions";
 
 interface ProductDetailBoundaryProps {
   readonly locale: Locale;
@@ -113,6 +114,9 @@ async function SelectedProduct({
             slug={props.slug}
             product={selected}
           />
+        </Suspense>
+        <Suspense fallback={null}>
+          <ProductDetailExtensions locale={props.locale} product={selected} />
         </Suspense>
       </ProductDetailPurchase>
     </CommerceProductSelection>

@@ -4,12 +4,7 @@ import { AuthUserId } from "@repo/auth-contract/access-token";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
-  CommerceCustomerId,
 } from "@repo/commerce-core/domain/commerce-account";
-import {
-  B2CPurchasingPrincipal,
-  CustomerCommercePrincipal,
-} from "@repo/commerce-core/domain/commerce-request-context";
 import {
   ShoppingListId,
   ShoppingListLineItemId,
@@ -23,17 +18,17 @@ import { CommercetoolsRestClient } from "../client/rest-client";
 import { variantReference } from "../product/variant-reference";
 import { shoppingListsLayerWithClient } from "./index";
 
-const buyer = new B2CPurchasingPrincipal({
+const buyer = {
   authUserId: AuthUserId.make("actor"),
-  customerId: CommerceCustomerId.make("buyer"),
-});
-const company = new CustomerCommercePrincipal({
+};
+const company = {
   authUserId: buyer.authUserId,
-  customerId: buyer.customerId,
-  businessUnitId: CommerceBusinessUnitId.make("company-id"),
-  businessUnitKey: CommerceBusinessUnitKey.make("company-key"),
-  roles: ["buyer"],
-});
+
+  businessUnit: {
+    id: CommerceBusinessUnitId.make("company-id"),
+    key: CommerceBusinessUnitKey.make("company-key"),
+  },
+};
 const target = {
   id: ShoppingListId.make("list"),
   storeKey: StoreKey.make("store"),
@@ -69,7 +64,9 @@ const fixture = (read: (request: Request) => object) =>
       CommercetoolsRestClient.testLayer(
         createApiBuilderFromCtpClient({
           execute: async (request: Request) => ({
-            body: read(request),
+            body: request.uri.includes("/customers?")
+              ? { results: [{ id: "buyer", externalId: buyer.authUserId }] }
+              : read(request),
             statusCode: 200,
           }),
         }).withProjectKey({ projectKey: "project" })
@@ -78,6 +75,63 @@ const fixture = (read: (request: Request) => object) =>
   );
 
 describe("native commercetools ShoppingLists", () => {
+  it.effect(
+    "finds Favorites by native key within the acting customer's company and Store",
+    () =>
+      Effect.gen(function* () {
+        const list = yield* (yield* ShoppingLists).get(company, {
+          storeKey: target.storeKey,
+          purpose: "favorites",
+        });
+        expect(Option.getOrThrow(list).purpose).toBe("favorites");
+      }).pipe(
+        Effect.provide(
+          fixture(({ uri }) => {
+            const decoded = decodeURIComponent(uri);
+            expect(decoded).toContain(
+              'key="favorites_company_store_company-id_buyer"'
+            );
+            expect(decoded).toContain('customer(id="buyer")');
+            expect(decoded).toContain('businessUnit(key="company-key")');
+            return {
+              results: [
+                row({
+                  key: "favorites_company_store_company-id_buyer",
+                  businessUnit: { key: "company-key", typeId: "business-unit" },
+                }),
+              ],
+            };
+          })
+        )
+      )
+  );
+  it.effect(
+    "creates Favorites with a stable native key rather than identifying a translated name",
+    () =>
+      Effect.gen(function* () {
+        const list = yield* (yield* ShoppingLists).create(buyer, {
+          storeKey: target.storeKey,
+          purpose: "favorites",
+          name: { fr: "Favoris" },
+          items: [],
+        });
+        expect(list.purpose).toBe("favorites");
+      }).pipe(
+        Effect.provide(
+          fixture(({ body }) => {
+            expect(body).toMatchObject({
+              key: "favorites_customer_store_buyer",
+              name: { fr: "Favoris" },
+            });
+            return row({
+              key: "favorites_customer_store_buyer",
+              lineItems: [],
+              name: { fr: "Favoris" },
+            });
+          })
+        )
+      )
+  );
   it.effect(
     "returns absence when no company list matches the selected scope",
     () =>
@@ -184,7 +238,7 @@ describe("native commercetools ShoppingLists", () => {
       expect(found.ownership).toEqual({
         _tag: "BusinessUnit",
         businessUnitId: "company-id",
-        customerId: "buyer",
+        authUserId: buyer.authUserId,
       });
     }).pipe(
       Effect.provide(
