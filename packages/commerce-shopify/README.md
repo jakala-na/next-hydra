@@ -184,7 +184,7 @@ Server components only read sessions. Token refresh and cookie writes happen in 
 
 Customer-session and cart tests use the real Hydrogen SDK with controlled HTTP responses. Remote federation, credential-free redirects and a real purchase still need verification against the configured services.
 
-The named `storefront-shopify-clerk` (B2C) and `storefront-shopify-b2b-clerk` workspaces use Contentstack and Clerk, with Algolia search and hosted checkout included. WorkOS remains a supported Auth Provider in recipes. Compose and check freshness before running application tests or typechecks; see [named workspaces](../../workspaces/README.md).
+The named `shopify-b2c` (B2C) and `shopify-b2b` workspaces use Contentstack and Clerk, with Algolia search and hosted checkout included. WorkOS remains a supported Auth Provider in recipes. Compose and check freshness before running application tests or typechecks; see [named workspaces](../../workspaces/README.md).
 
 ## References
 
@@ -213,7 +213,7 @@ Product and collection queries include the customer's token and selected company
 
 Use [catalog B2B setup](catalog/README.md#company-assortments-and-fixed-prices) to provision price-only company Markets; public availability remains controlled by the regional Markets and sales-channel publication. These are provider resources and never become extra entries in the Core Store selector. The [company import guide](../commerce-b2b/catalog/README.md) explains the shared JSON model. Enable the new Markets functionality and native Companies in the Plus sandbox and configure the Headless Customer Account client/identity provider before live verification.
 
-`workspaces/storefront-shopify-b2b-clerk/next-hydra.json` demonstrates the B2B recipe with Clerk. Refresh with `pnpm --filter create-next-hydra compose storefront-shopify-b2b-clerk`, require its `--check` to pass, and then run application checks inside that workspace. Unit/native HTTP fixtures cover company access, contextual prices, cart isolation, checkout identity, Market membership changes and migration recovery; they do not replace a purchase against a live Plus sandbox.
+`workspaces/shopify-b2b/next-hydra.json` demonstrates the B2B recipe with Clerk. Refresh with `pnpm --filter create-next-hydra compose shopify-b2b`, require its `--check` to pass, and then run application checks inside that workspace. Unit/native HTTP fixtures cover company access, contextual prices, cart isolation, checkout identity, Market membership changes and migration recovery; they do not replace a purchase against a live Plus sandbox.
 
 ## Company member invitations
 
@@ -246,7 +246,7 @@ References: [native contact creation](https://shopify.dev/docs/api/admin-graphql
 
 ## Company registration and approval
 
-Selecting Shopify B2B automatically includes the company application form, registration API, reviewer application and durable registration workflow, using Clerk or WorkOS. It does not install custom checkout, its delivery API or Stripe. The named `storefront-shopify-b2b-clerk` workspace demonstrates this assembly without a registration Add-on. The former `commerce-shopify-company-registration` Add-on remains accepted as a compatibility alias and is omitted from new prompts.
+Selecting Shopify B2B automatically includes the company application form, registration API, reviewer application and durable registration workflow, using Clerk or WorkOS. It does not install custom checkout, its delivery API or Stripe. The named `shopify-b2b` workspace demonstrates this assembly without a registration Add-on. The former `commerce-shopify-company-registration` Add-on remains accepted as a compatibility alias and is omitted from new prompts.
 
 The header's sign-up link points to `/register`, and customers without a company location receive a company-application link. Applications record the explicit Core Store selected by the request. Reviewer authentication remains separate from customer sign-in: configure the selected Auth Provider's existing admin application, API reviewer token verification and reviewer permissions as described by that provider. Set the web/API/admin public origins, `REGISTRATION_APPROVER_EMAIL`, and the existing email delivery credentials. The application owns its concrete Layer choices; provider modules implement native company/account operations. The provider-neutral Postgres recipe supplies registration and invitation persistence.
 

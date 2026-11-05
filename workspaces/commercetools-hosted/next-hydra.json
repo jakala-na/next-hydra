@@ -1,0 +1,14 @@
+{
+  "providers": {
+    "cms": "drupal",
+    "auth": "workos",
+    "commerce": "commercetools",
+    "search": "algolia"
+  },
+  "addOns": [],
+  "recipes": {
+    "commerce.purchasing": ["b2c"],
+    "commerce.checkout": ["hosted"]
+  },
+  "preserve": ["apps/drupal/composer.json", "apps/drupal/composer.lock"]
+}

@@ -59,21 +59,14 @@
               "target": "packages/commerce-core/catalog/images/b2b/replacement-attachment.png"
             }
           ],
-          "providerSlots": {
-            "auth": "required",
-            "search": "optional"
-          },
+          "providerSlots": { "auth": "required", "search": "optional" },
           "providerDependencies": [
             {
               "cwd": "apps/web",
               "section": "dependencies",
               "slot": "commerce"
             },
-            {
-              "cwd": "apps/web",
-              "section": "dependencies",
-              "slot": "auth"
-            }
+            { "cwd": "apps/web", "section": "dependencies", "slot": "auth" }
           ],
           "packages": [
             {
@@ -198,23 +191,17 @@
             {
               "source": "packages/commerce-core/registry/templates/account-navigation.template.ts",
               "target": "apps/web/components/layout/customer-account-navigation.ts",
-              "slots": {
-                "sections": "members"
-              }
+              "slots": { "sections": "members" }
             },
             {
               "source": "packages/commerce-core/registry/templates/product-detail-extensions.template.tsx",
               "target": "packages/commerce-core/product/product-detail-extensions.tsx",
-              "slots": {
-                "extensions": "members"
-              }
+              "slots": { "extensions": "members" }
             },
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/orders/[id]/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             },
             {
               "source": "packages/commerce-core/registry/templates/account-page.template.tsx",
@@ -229,9 +216,7 @@
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             }
           ]
         }
@@ -895,11 +880,6 @@
           "type": "registry:file"
         },
         {
-          "path": "product/catalog-runtime.test.ts",
-          "target": "~/packages/commerce-core/product/catalog-runtime.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "product/catalog-runtime.ts",
           "target": "~/packages/commerce-core/product/catalog-runtime.ts",
           "type": "registry:file"
@@ -1291,9 +1271,7 @@
         "nextHydra": {
           "id": "next-hydra/add-on/commerce-order-workflow",
           "kind": "add-on",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/core"]
-          },
+          "compatibility": { "requires": ["next-hydra/commerce/core"] },
           "conditionalDependencies": [
             {
               "providers": ["commerce"],
@@ -1453,16 +1431,14 @@
     {
       "name": "commerce-fulfillment-api",
       "type": "registry:item",
-      "title": "Fulfillment HTTP API \u00b7 commercetools",
+      "title": "Fulfillment HTTP API · commercetools",
       "description": "Optional merchant fulfillment API. Can be used independently of the Admin application.",
       "registryDependencies": ["commerce-commercetools-fulfillment-api"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/add-on/commerce-fulfillment-api",
           "kind": "add-on",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/commercetools"]
-          }
+          "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
         }
       },
       "files": []
@@ -1470,7 +1446,7 @@
     {
       "name": "commerce-fulfillment-admin",
       "type": "registry:item",
-      "title": "Fulfillment Admin screen \u00b7 commercetools",
+      "title": "Fulfillment Admin screen · commercetools",
       "description": "Pack deliveries and ship parcels using the shared merchant fulfillment HTTP API.",
       "registryDependencies": ["commerce-fulfillment-api", "commerce-admin"],
       "meta": {
@@ -1620,30 +1596,22 @@
             {
               "source": "packages/commerce-core/registry/templates/shopping-lists-page.template.tsx",
               "target": "apps/web/app/[locale]/account/shopping-lists/page.tsx",
-              "slots": {
-                "loading": "element"
-              }
+              "slots": { "loading": "element" }
             },
             {
               "source": "packages/commerce-core/registry/templates/shopping-lists-page.template.tsx",
               "target": "apps/web/app/[locale]/account/shopping-lists/[id]/page.tsx",
-              "slots": {
-                "loading": "element"
-              }
+              "slots": { "loading": "element" }
             },
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/shopping-lists/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             },
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/shopping-lists/[id]/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             }
           ],
           "slotBindings": [
@@ -1820,7 +1788,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Shopping lists \u00b7 Postgres",
+          "title": "Shopping lists · Postgres",
           "order": 38,
           "steps": [
             {

@@ -803,16 +803,6 @@
           "type": "registry:file"
         },
         {
-          "path": "lib/commerce-runtime.test.ts",
-          "target": "~/apps/web/lib/commerce-runtime.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/header-commerce.test.ts",
-          "target": "~/apps/web/lib/header-commerce.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "lib/commerce-context-actions.test.ts",
           "target": "~/apps/web/lib/commerce-context-actions.test.ts",
           "type": "registry:file"

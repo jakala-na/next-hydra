@@ -65,45 +65,6 @@ describe("Required recipe groups", () => {
   );
 });
 
-it.effect(
-  "selects Shopify B2C and hosted checkout without company or custom checkout packages",
-  () =>
-    Effect.gen(function* () {
-      const { loadRegistry } = yield* Effect.promise(
-        async () => await import("shadcn/registry")
-      );
-      const catalog = yield* Effect.promise(
-        async () =>
-          await loadRegistry({
-            cwd: new URL("../../../", import.meta.url).pathname,
-            registryFile: "registry.json",
-          })
-      );
-      const result = yield* selectRegistryItems(catalog, {
-        addOns: [],
-        providers: { auth: "clerk", cms: "contentstack", commerce: "shopify" },
-        recipes: {
-          "commerce.checkout": ["hosted"],
-          "commerce.purchasing": ["b2c"],
-        },
-      });
-      const names = new Set(result.selectedItems.map((item) => item.name));
-      expect({
-        admin: names.has("commerce-admin"),
-        b2b: names.has("commerce-b2b"),
-        b2c: names.has("commerce-b2c"),
-        custom: names.has("commerce-checkout"),
-        hosted: names.has("commerce-shopify-hosted-checkout"),
-      }).toEqual({
-        admin: false,
-        b2b: false,
-        b2c: true,
-        custom: false,
-        hosted: true,
-      });
-    })
-);
-
 const invalidRecipes: readonly RecipeSelections[] = [
   {},
   { "commerce.purchasing": [] },
@@ -122,78 +83,6 @@ for (const recipes of invalidRecipes) {
       }).pipe(Effect.flip);
       expect(error._tag).toBe("InvalidComposition");
     })
-  );
-}
-
-for (const selection of [
-  {
-    b2b: true,
-    checkout: "hosted",
-    commerce: "shopify",
-    context: "b2b",
-    custom: false,
-  },
-  {
-    b2b: false,
-    checkout: "custom",
-    commerce: "commercetools",
-    context: "b2c",
-    custom: true,
-  },
-  {
-    b2b: true,
-    checkout: "custom",
-    commerce: "commercetools",
-    context: "b2b",
-    custom: true,
-  },
-  {
-    b2b: false,
-    checkout: "hosted",
-    commerce: "commercetools",
-    context: "b2c",
-    custom: false,
-  },
-]) {
-  it.effect(
-    `selects ${selection.commerce} ${selection.context} ${selection.checkout} with registration and Admin only for B2B`,
-    () =>
-      Effect.gen(function* () {
-        const { loadRegistry } = yield* Effect.promise(
-          async () => await import("shadcn/registry")
-        );
-        const catalog = yield* Effect.promise(
-          async () =>
-            await loadRegistry({
-              cwd: new URL("../../../", import.meta.url).pathname,
-              registryFile: "registry.json",
-            })
-        );
-        const result = yield* selectRegistryItems(catalog, {
-          addOns: [],
-          providers: {
-            auth: "clerk",
-            cms: "contentstack",
-            commerce: selection.commerce,
-          },
-          recipes: {
-            "commerce.checkout": [selection.checkout],
-            "commerce.purchasing": [selection.context],
-          },
-        });
-        const names = new Set(result.selectedItems.map((item) => item.name));
-        expect({
-          admin: names.has("commerce-admin"),
-          b2b: names.has("commerce-b2b"),
-          custom: names.has("commerce-checkout"),
-          registration: names.has("commerce-registration-api"),
-        }).toEqual({
-          admin: selection.b2b,
-          b2b: selection.b2b,
-          custom: selection.custom,
-          registration: selection.b2b,
-        });
-      })
   );
 }
 

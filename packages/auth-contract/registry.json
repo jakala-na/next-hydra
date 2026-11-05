@@ -229,39 +229,21 @@
             {
               "source": "packages/auth-contract/registry/templates/permissions-storefront.template.ts",
               "target": "packages/auth-contract/permissions/storefront.ts",
-              "slots": {
-                "permissions": "string-array"
-              }
+              "slots": { "permissions": "string-array" }
             },
             {
               "source": "packages/auth-contract/registry/templates/permissions-admin.template.ts",
               "target": "packages/auth-contract/permissions/admin.ts",
-              "slots": {
-                "permissions": "string-array"
-              }
+              "slots": { "permissions": "string-array" }
             },
             {
               "source": "packages/auth-contract/registry/templates/session-claims.template.ts",
               "target": "packages/auth-contract/session-claims.ts",
-              "slots": {
-                "definitions": "members"
-              }
+              "slots": { "definitions": "members" }
             }
           ]
         }
       }
-    },
-    {
-      "name": "auth-commerce-e2e",
-      "type": "registry:item",
-      "title": "Company login browser scenarios",
-      "files": [
-        {
-          "path": "e2e/@auth/company-login.feature",
-          "target": "~/packages/auth-contract/e2e/@auth/company-login.feature",
-          "type": "registry:file"
-        }
-      ]
     },
     {
       "name": "auth-impersonation",
@@ -301,9 +283,7 @@
         "nextHydra": {
           "id": "next-hydra/recipe/auth-impersonation-api",
           "kind": "recipe",
-          "providerSlots": {
-            "auth": "required"
-          },
+          "providerSlots": { "auth": "required" },
           "conditionalDependencies": [
             {
               "providers": ["auth"],
@@ -368,11 +348,7 @@
             }
           ],
           "providerDependencies": [
-            {
-              "cwd": "apps/admin",
-              "slot": "auth",
-              "section": "dependencies"
-            }
+            { "cwd": "apps/admin", "slot": "auth", "section": "dependencies" }
           ],
           "conditionalDependencies": [
             {

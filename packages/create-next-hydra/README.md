@@ -77,8 +77,8 @@ The source checkout contains canonical modules, templates and registry ownership
 Deploy the same named folder used for development:
 
 ```sh
-pnpm --filter create-next-hydra compose storefront-contentstack
-pnpm --dir workspaces/storefront-contentstack exec turbo run build --filter=web
+pnpm --filter create-next-hydra compose commercetools-b2b
+pnpm --dir workspaces/commercetools-b2b exec turbo run build --filter=web
 ```
 
 Named composition uses the same application task configuration as project creation. Source, dependency and environment changes invalidate caches; unchanged inputs can restore prior outputs. Host-specific cache placement belongs in the build invocation, not a different generated Turbo configuration. Portless remains installed; named workspaces retain optional `development.port`; source credentials are copied only with explicit `--copy-env`. Existing destination environment files are preserved, not scrubbed.
@@ -198,8 +198,8 @@ Composition validates native syntax, every template variable (including inactive
 Raw templates are excluded from semantic TypeScript/lint checks and package copying. Normal code completion and formatting work for the visible source, but comment contents have no TypeScript completion or diagnostics. After composition, run the same preflight used by CI:
 
 ```sh
-pnpm --filter create-next-hydra compose storefront-drupal
-pnpm --filter create-next-hydra workspace:check storefront-drupal
+pnpm --filter create-next-hydra compose commercetools-hosted
+pnpm --filter create-next-hydra workspace:check commercetools-hosted
 ```
 
 This requires fresh files and installed dependencies, generates local Canvas and Next route declarations, and typechecks the installed web, CLI, API and Admin applications, the E2E project, and the owning package projects for public generated modules. Route generation uses the shared base Next configuration in a temporary project, then copies its generated route declarations back. The workspace's Next and TypeScript configurations and existing `next-env.d.ts` stay untouched, including editor saves during generation. Preflight uses fresh route declarations even when an earlier development session left stale types behind. It does not validate remote provider services or replace a production build. Type checking reads selected provider modules through the application graph, and the gate verifies that every rendered template is covered by an installed application or its owning package TypeScript program, including CLI-only templates and public permission manifests that an application has not imported.

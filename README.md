@@ -97,12 +97,12 @@ Use Node.js 24 and pnpm 12.16.1, as pinned in `.node-version` and `package.json`
 ```bash
 pnpm install
 pnpm exec portless trust
-pnpm --filter create-next-hydra compose storefront-contentstack --copy-env
-pnpm --dir workspaces/storefront-contentstack dev
+pnpm --filter create-next-hydra compose commercetools-b2b --copy-env
+pnpm --dir workspaces/commercetools-b2b dev
 ```
 
 The checkout is canonical source, not a preassembled storefront. **Compose** reads a named workspace's `next-hydra.json`, selects its packages and recipes, and materializes a runnable application in that workspace's folder. Rerunning it safely refreshes the output; all application files are physical copies, with the same imports and aliases used in scaffolded projects. Use `--explain` to find canonical sources and `--diff` to inspect workspace-local changes.
 
-The commands above are for local development; `--copy-env` copies only missing local env files. The four committed definitions cover Contentstack and Drupal, each as a CMS-only site or a complete storefront. Compose the definition you want, then use its ordinary application commands. See [Named workspaces](workspaces/README.md) for template refresh and committed settings, and [Vercel Git deployments](workspaces/README.md#vercel-git-deployments) for hosted installation and selected-app builds.
+The commands above are for local development; `--copy-env` copies only missing local env files. Seven committed definitions cover minimal CMS, content search, Shopify and Commercetools B2C/B2B, and hosted and custom checkout. Compose the definition you want, then use its ordinary application commands. See [Named workspaces](workspaces/README.md) for template refresh and committed settings, and [Vercel Git deployments](workspaces/README.md#vercel-git-deployments) for hosted installation and selected-app builds.
 
-Root `pnpm test` runs package/provider suites and composition checks from source, and common application tests once in `storefront-contentstack` (WorkOS, Contentstack, commercetools). Root `pnpm typecheck` and `pnpm build` check and build the composition CLI. Run application tasks inside a composed workspace, just as in a scaffolded project. Local HTTP applications use stable Portless origins and worktree-aware routing; see [Portless local development](docs/development/portless.md) for certificate setup and local routing.
+Root `pnpm test` runs package/provider suites and composition checks from source, and common application tests once in `commercetools-b2b` (WorkOS, Contentstack, commercetools). Root `pnpm typecheck` and `pnpm build` check and build the composition CLI. Run application tasks inside a composed workspace, just as in a scaffolded project. Local HTTP applications use stable Portless origins and worktree-aware routing; see [Portless local development](docs/development/portless.md) for certificate setup and local routing.

@@ -29,9 +29,7 @@
             {
               "source": "packages/commerce-b2b/registry/templates/role-policy.template.ts",
               "target": "packages/commerce-b2b/role-policy.ts",
-              "slots": {
-                "policies": "members"
-              }
+              "slots": { "policies": "members" }
             }
           ]
         },
@@ -282,11 +280,6 @@
         {
           "path": "e2e/business-unit-lookup.ts",
           "target": "~/packages/commerce-b2b/e2e/business-unit-lookup.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "e2e/company-switcher.steps.ts",
-          "target": "~/packages/commerce-b2b/e2e/company-switcher.steps.ts",
           "type": "registry:file"
         },
         {
@@ -544,16 +537,12 @@
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/orders/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             },
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             }
           ],
           "slotBindings": [
@@ -662,6 +651,30 @@
         }
       },
       "files": []
+    },
+    {
+      "name": "commerce-b2b-e2e",
+      "type": "registry:item",
+      "title": "Company purchasing browser scenarios",
+      "registryDependencies": ["commerce-b2b"],
+      "files": [
+        {
+          "path": "e2e/company-switcher.steps.ts",
+          "target": "~/packages/commerce-b2b/e2e/company-switcher.steps.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@commerce/company-login.feature",
+          "target": "~/packages/commerce-b2b/e2e/@commerce/company-login.feature",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-b2b-e2e",
+          "kind": "recipe"
+        }
+      }
     }
   ]
 }

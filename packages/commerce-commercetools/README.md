@@ -91,7 +91,13 @@ pnpm exec turbo run test:live --filter=@repo/commerce-commercetools
 
 The live task enables `COMMERCETOOLS_LIVE_TESTS=1` and disables Turbo caching so each invocation exercises the provider. It is separate from application build dependencies. The repository boundary task runs Biome to restrict imports of this package to application environment, Layer-composition, and CLI tooling roots, then checks which package manifests may declare the provider dependency.
 
+### Browser fixture composition
+
+The provider owns `commerce-commercetools-company-checkout-e2e`. Explicit selections include it only for B2B, custom checkout, standalone Admin and the checkout HTTP API. It composes the domain-owned company, registration and checkout scenario recipes with native Commercetools/Stripe setup and cleanup. B2C, hosted checkout and Shopify do not receive this fixture.
+
 ## Required checkout choice
+
+The HTTP API is a separate, optional selection: `commerce-commercetools-api` works with either checkout implementation. It exposes cart, catalog, Orders and `GET /api/commerce/address-book`. Address-book requests require a verified site bearer token, `X-Context-Locale`, and either `X-Context-Purchasing-Context: personal` or `company` plus `X-Context-Business-Unit-Id`. The server verifies the selected membership; it does not infer a company from an omitted selector. Address and Order reads do not initialize a Cart. Selecting or omitting that API add-on does not change the checkout choice.
 
 Every Commercetools storefront includes exactly one checkout implementation. The default assembly installs our custom checkout. Selecting `commerce-commercetools-checkout` in `addOns` replaces it with Commercetools-hosted Complete Checkout for B2C and guests. These alternatives are mutually exclusive; omitting that selection keeps custom checkout installed. The current selection format represents the hosted replacement through `addOns`.
 
@@ -194,7 +200,7 @@ Order reads require a bearer token and `view_orders` (or `manage_orders`) on the
 
 New compositions use `recipes: { "commerce.purchasing": ["b2c"], "commerce.checkout": ["custom"] }` in their workspace definition, or repeat `--recipe commerce.purchasing=b2c --recipe commerce.checkout=custom` during creation. Choose exactly one purchasing context. B2C supports custom or hosted checkout; B2B currently supports custom checkout only. Hosted and custom checkout are exclusive.
 
-The `storefront-commercetools-b2c` workspace exercises custom checkout without company registration or Admin. The `storefront-commercetools-b2b` workspace automatically includes company registration/approval and its API/Admin applications. The `storefront-commercetools-checkout` workspace exercises hosted B2C. Commerce HTTP APIs remain optional. The former company-registration Add-on remains accepted as a compatibility alias and is omitted from new prompts.
+The `commercetools-b2c` workspace exercises custom checkout without company registration or Admin. The `commercetools-b2b` workspace automatically includes company registration/approval and its API/Admin applications. The `commercetools-hosted` workspace exercises hosted B2C. Commerce HTTP APIs remain optional. The former company-registration Add-on remains accepted as a compatibility alias and is omitted from new prompts.
 
 The replacement Add-on examples above remain legacy-compatible. Definitions that omit `recipes` retain their existing assembly, including blended storefronts. Explicit legacy Add-on CLI flags also retain their previous behavior when no `--recipe` flags are supplied, and print migration guidance. New interactive menus use the required recipe groups.
 

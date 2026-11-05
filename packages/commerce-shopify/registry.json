@@ -17,11 +17,7 @@
             "sourcePath": "packages/commerce-shopify"
           },
           "providerDependencies": [
-            {
-              "cwd": "apps/cli",
-              "slot": "commerce",
-              "section": "dependencies"
-            }
+            { "cwd": "apps/cli", "slot": "commerce", "section": "dependencies" }
           ],
           "conditionalDependencies": [
             {
@@ -45,12 +41,12 @@
               "choices": [
                 {
                   "value": "b2c",
-                  "title": "B2C \u2014 consumers",
+                  "title": "B2C — consumers",
                   "recipe": "commerce-shopify-b2c-purchasing"
                 },
                 {
                   "value": "b2b",
-                  "title": "B2B \u2014 company buyers",
+                  "title": "B2B — company buyers",
                   "recipe": "commerce-shopify-b2b-purchasing"
                 }
               ]
@@ -105,15 +101,13 @@
             {
               "source": "packages/commerce-shopify/registry/templates/additional-services.template.ts",
               "target": "packages/commerce-shopify/additional-services.ts",
-              "slots": {
-                "layers": "members"
-              }
+              "slots": { "layers": "members" }
             }
           ]
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce \u00b7 Shopify",
+          "title": "Commerce · Shopify",
           "order": 30,
           "steps": [
             {
@@ -943,9 +937,7 @@
         "nextHydra": {
           "id": "next-hydra/recipe/commerce-shopify-b2c",
           "kind": "recipe",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/shopify"]
-          },
+          "compatibility": { "requires": ["next-hydra/commerce/shopify"] },
           "packages": [
             {
               "cwd": "apps/web",
@@ -967,9 +959,7 @@
             {
               "source": "packages/commerce-shopify/registry/templates/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
-              "slots": {
-                "services": "members"
-              }
+              "slots": { "services": "members" }
             },
             {
               "source": "packages/commerce-shopify/registry/templates/commerce-runtime.template.ts",
@@ -1040,9 +1030,7 @@
         "nextHydra": {
           "id": "next-hydra/recipe/shopify-customer-session",
           "kind": "recipe",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/shopify"]
-          },
+          "compatibility": { "requires": ["next-hydra/commerce/shopify"] },
           "conditionalDependencies": [
             {
               "providers": ["auth"],
@@ -1068,9 +1056,7 @@
         "nextHydra": {
           "id": "next-hydra/recipe/shopify-customer-routes",
           "kind": "recipe",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/shopify"]
-          },
+          "compatibility": { "requires": ["next-hydra/commerce/shopify"] },
           "conditionalDependencies": [
             {
               "providers": ["auth"],
@@ -1223,7 +1209,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce \u00b7 Shopify",
+          "title": "Commerce · Shopify",
           "order": 30,
           "steps": [
             {
@@ -1279,9 +1265,7 @@
         "nextHydra": {
           "id": "next-hydra/add-on/shopify-api",
           "kind": "add-on",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/shopify"]
-          },
+          "compatibility": { "requires": ["next-hydra/commerce/shopify"] },
           "packages": [
             {
               "cwd": "packages/commerce-shopify",
@@ -1303,9 +1287,7 @@
             {
               "source": "packages/commerce-shopify/registry/templates/http/route.template.ts",
               "target": "apps/web/app/api/commerce/[[...rest]]/route.ts",
-              "slots": {
-                "permissionAdapter": "members"
-              }
+              "slots": { "permissionAdapter": "members" }
             },
             {
               "source": "packages/commerce-shopify/registry/templates/http/openapi-route.template.ts",
@@ -1317,7 +1299,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce \u00b7 Shopify",
+          "title": "Commerce · Shopify",
           "order": 30,
           "steps": [
             {
@@ -1449,9 +1431,7 @@
             {
               "source": "packages/commerce-shopify/registry/templates/customer-account/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
-              "slots": {
-                "services": "members"
-              }
+              "slots": { "services": "members" }
             },
             {
               "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-runtime.template.ts",
@@ -1496,23 +1476,17 @@
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/orders/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             },
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             },
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/profile/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             }
           ],
           "slotBindings": [
@@ -1552,7 +1526,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce \u00b7 Shopify",
+          "title": "Commerce · Shopify",
           "order": 30,
           "steps": [
             {
@@ -1712,9 +1686,7 @@
             {
               "source": "packages/commerce-shopify/registry/templates/company/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
-              "slots": {
-                "services": "members"
-              }
+              "slots": { "services": "members" }
             },
             {
               "source": "packages/commerce-shopify/registry/templates/commerce-runtime.template.ts",
@@ -1739,16 +1711,12 @@
             {
               "source": "packages/commerce-shopify/registry/templates/company/company-page.template.tsx",
               "target": "apps/web/app/[locale]/company/page.tsx",
-              "slots": {
-                "registration": "element"
-              }
+              "slots": { "registration": "element" }
             },
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/company/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             },
             {
               "source": "packages/commerce-shopify/registry/templates/company/members-page.template.tsx",
@@ -1758,9 +1726,7 @@
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/members/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             }
           ],
           "slotBindings": [
@@ -1799,7 +1765,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce \u00b7 Shopify",
+          "title": "Commerce · Shopify",
           "order": 30,
           "steps": [
             {
@@ -1822,9 +1788,7 @@
         "nextHydra": {
           "id": "next-hydra/commerce/shopify/hosted-checkout",
           "kind": "recipe",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/shopify"]
-          },
+          "compatibility": { "requires": ["next-hydra/commerce/shopify"] },
           "conditionalDependencies": [
             {
               "providers": ["commerce"],
@@ -1893,15 +1857,13 @@
             {
               "source": "packages/commerce-core/registry/templates/order-events.template.ts",
               "target": "apps/web/app/api/commerce/order-events/route.ts",
-              "slots": {
-                "receiver": "call"
-              }
+              "slots": { "receiver": "call" }
             }
           ]
         },
         "setup": {
           "group": "commerce",
-          "title": "Custom order workflows \u00b7 Shopify",
+          "title": "Custom order workflows · Shopify",
           "order": 36,
           "steps": [
             {

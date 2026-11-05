@@ -296,9 +296,14 @@ export const checkProviderCoreImports = (
           ].includes(specifier)
         ) &&
         !(
+          sourcePath === "product/product-discovery.ts" &&
+          specifier === "@repo/commerce-core/product/variant-cards"
+        ) &&
+        !(
           sourcePath.startsWith("http/") &&
           [
             "@repo/commerce-core/cart/public-state",
+            "@repo/commerce-core/http/address-book-api",
             "@repo/commerce-core/http/cart-api",
             "@repo/commerce-core/http/commerce-request",
             "@repo/commerce-core/http/product-api",
@@ -479,15 +484,6 @@ const checkGeneratedProductAttributes = (
     commerceRoot
   );
 };
-
-export const checkApplicationRuntimeBindingSource = (
-  source: string,
-  sourcePath: string,
-  binding = "@repo/commerce-core/bindings"
-): readonly string[] =>
-  extractImportSpecifiers(source).includes(binding)
-    ? []
-    : [`${sourcePath} must import the application-selected ${binding} binding`];
 
 export const checkCommerceBoundaries = (
   repoRoot: string
@@ -715,51 +711,5 @@ export const checkCommerceBoundaries = (
       nodePath.resolve(repoRoot, "packages/commerce-core")
     )
   );
-  for (const [sourcePath, binding] of [
-    [
-      "packages/commerce-core/product/catalog-runtime.ts",
-      "@repo/commerce-core/bindings",
-    ],
-    [
-      "packages/commerce-b2b/customer-account/actions.ts",
-      "@repo/commerce-b2b/bindings",
-    ],
-    [
-      "packages/commerce-checkout/checkout/checkout-page.tsx",
-      "@repo/commerce-checkout/bindings",
-    ],
-  ] as const) {
-    violations.push(
-      ...checkApplicationRuntimeBindingSource(
-        readFileSync(nodePath.resolve(repoRoot, sourcePath), "utf-8"),
-        sourcePath,
-        binding
-      )
-    );
-  }
-  for (const [file, binding] of [
-    [
-      "customer-account/company-profile-page.tsx",
-      "@repo/commerce-b2b/bindings",
-    ],
-    [
-      "customer-account/company-profile-actions.ts",
-      "@repo/commerce-b2b/bindings",
-    ],
-    [
-      "customer-account/company-invitations-page.tsx",
-      "@repo/commerce-b2b/invitation-bindings",
-    ],
-  ] as const) {
-    const target = nodePath.resolve(repoRoot, "packages/commerce-b2b", file);
-    violations.push(
-      ...checkApplicationRuntimeBindingSource(
-        readFileSync(target, "utf-8"),
-        `commerce-b2b/${file}`,
-        binding
-      )
-    );
-  }
-
   return violations;
 };

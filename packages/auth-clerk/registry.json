@@ -24,16 +24,12 @@
             {
               "source": "packages/auth-clerk/registry/templates/sign-in-page.template.tsx",
               "target": "apps/web/app/[locale]/sign-in/[[...sign-in]]/page.tsx",
-              "slots": {
-                "signUpPath": "members"
-              }
+              "slots": { "signUpPath": "members" }
             },
             {
               "source": "packages/auth-clerk/registry/templates/sign-out-page.template.tsx",
               "target": "apps/web/app/[locale]/sign-out/page.tsx",
-              "slots": {
-                "preparation": "members"
-              }
+              "slots": { "preparation": "members" }
             }
           ],
           "slotBindings": [
@@ -47,7 +43,7 @@
         },
         "setup": {
           "group": "auth",
-          "title": "Identity \u00b7 Clerk",
+          "title": "Identity · Clerk",
           "order": 20,
           "steps": [
             {
@@ -318,7 +314,7 @@
         },
         "setup": {
           "group": "auth",
-          "title": "Identity \u00b7 Clerk",
+          "title": "Identity · Clerk",
           "order": 20,
           "steps": [
             {
@@ -393,7 +389,7 @@
         },
         "setup": {
           "group": "auth",
-          "title": "Identity \u00b7 Clerk",
+          "title": "Identity · Clerk",
           "order": 20,
           "steps": [
             {
@@ -663,9 +659,7 @@
         "nextHydra": {
           "id": "next-hydra/recipe/auth-clerk-b2c-sign-up",
           "kind": "recipe",
-          "compatibility": {
-            "requires": ["next-hydra/auth/clerk"]
-          }
+          "compatibility": { "requires": ["next-hydra/auth/clerk"] }
         },
         "composition": {
           "slotBindings": [

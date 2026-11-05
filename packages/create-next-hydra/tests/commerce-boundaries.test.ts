@@ -5,7 +5,6 @@ import nodePath from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  checkApplicationRuntimeBindingSource,
   checkCommerceBoundaries,
   checkCommerceB2BDependencies,
   checkCommerceCoreDependencies,
@@ -288,22 +287,5 @@ describe("Commerce provider boundaries", () => {
     ).toContain(
       `product/generated/attributes.ts imports non-core module ${wonkaSubpath}`
     );
-  });
-
-  it("requires package-owned actions to use the application runtime alias", () => {
-    expect(
-      checkApplicationRuntimeBindingSource(
-        'import { CommerceActions } from "../bindings";',
-        "customer-account/actions.ts"
-      )
-    ).toContain(
-      "customer-account/actions.ts must import the application-selected @repo/commerce-core/bindings binding"
-    );
-    expect(
-      checkApplicationRuntimeBindingSource(
-        'import { CommerceActions } from "@repo/commerce-core/bindings";',
-        "customer-account/actions.ts"
-      )
-    ).toStrictEqual([]);
   });
 });

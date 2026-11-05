@@ -39,14 +39,22 @@
               ],
               "items": ["commerce-commercetools-complete-assembly"],
               "legacy": true
+            },
+            {
+              "providers": ["commerce", "auth"],
+              "recipeIds": [
+                "next-hydra/commerce/commercetools/purchasing/b2b",
+                "next-hydra/commerce/commercetools/custom-checkout"
+              ],
+              "addOnIds": [
+                "next-hydra/add-on/commercetools-checkout-api",
+                "next-hydra/add-on/admin-app"
+              ],
+              "items": ["commerce-commercetools-company-checkout-e2e"]
             }
           ],
           "providerDependencies": [
-            {
-              "cwd": "apps/cli",
-              "slot": "commerce",
-              "section": "dependencies"
-            }
+            { "cwd": "apps/cli", "slot": "commerce", "section": "dependencies" }
           ],
           "recipeGroups": [
             {
@@ -58,12 +66,12 @@
               "choices": [
                 {
                   "value": "b2c",
-                  "title": "B2C \u2014 consumers",
+                  "title": "B2C — consumers",
                   "recipe": "commerce-commercetools-b2c-purchasing"
                 },
                 {
                   "value": "b2b",
-                  "title": "B2B \u2014 company buyers",
+                  "title": "B2B — company buyers",
                   "recipe": "commerce-commercetools-b2b-purchasing"
                 }
               ]
@@ -77,12 +85,12 @@
               "choices": [
                 {
                   "value": "custom",
-                  "title": "Custom checkout \u2014 application UI",
+                  "title": "Custom checkout — application UI",
                   "recipe": "commerce-commercetools-custom-checkout"
                 },
                 {
                   "value": "hosted",
-                  "title": "Hosted checkout \u2014 commercetools Checkout",
+                  "title": "Hosted checkout — commercetools Checkout",
                   "description": "Currently available for B2C only.",
                   "recipe": "commerce-commercetools-hosted-checkout"
                 }
@@ -112,22 +120,18 @@
             {
               "source": "packages/commerce-commercetools/registry/templates/cli/runtime-applications.template.ts",
               "target": "packages/commerce-commercetools/cli/project-provisioning/runtime-applications.ts",
-              "slots": {
-                "applications": "string-array"
-              }
+              "slots": { "applications": "string-array" }
             },
             {
               "source": "packages/commerce-commercetools/registry/templates/additional-services.template.ts",
               "target": "packages/commerce-commercetools/additional-services.ts",
-              "slots": {
-                "layers": "members"
-              }
+              "slots": { "layers": "members" }
             }
           ]
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce \u00b7 commercetools",
+          "title": "Commerce · commercetools",
           "order": 30,
           "steps": [
             {
@@ -1256,9 +1260,7 @@
             {
               "source": "packages/commerce-commercetools/registry/templates/http/route.template.ts",
               "target": "apps/web/app/api/commerce/[[...rest]]/route.ts",
-              "slots": {
-                "permissionAdapter": "members"
-              }
+              "slots": { "permissionAdapter": "members" }
             },
             {
               "source": "packages/commerce-commercetools/registry/templates/http/openapi-route.template.ts",
@@ -1270,7 +1272,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce \u00b7 commercetools",
+          "title": "Commerce · commercetools",
           "order": 30,
           "steps": [
             {
@@ -1292,9 +1294,7 @@
         "nextHydra": {
           "id": "next-hydra/commerce/commercetools/api/backend",
           "kind": "recipe",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/commercetools"]
-          }
+          "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
         },
         "composition": {
           "templates": [
@@ -1401,9 +1401,7 @@
               "section": "dependencies"
             }
           ],
-          "compatibility": {
-            "requires": ["next-hydra/commerce/commercetools"]
-          }
+          "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
         },
         "composition": {
           "slotBindings": [
@@ -1545,7 +1543,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce \u00b7 commercetools",
+          "title": "Commerce · commercetools",
           "order": 30,
           "steps": [
             {
@@ -1592,11 +1590,12 @@
         "commerce-b2c",
         "commerce-registration-blended-web",
         "commerce-api",
-        "commerce-e2e",
+        "commerce-commercetools-company-checkout-e2e",
         "commerce-commercetools-api-backend",
         "commerce-commercetools-complete-web",
         "commerce-checkout-company",
-        "commerce-blended-orders-web"
+        "commerce-blended-orders-web",
+        "commerce-commercetools-checkout-api"
       ],
       "meta": {
         "nextHydra": {
@@ -1752,7 +1751,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce \u00b7 commercetools",
+          "title": "Commerce · commercetools",
           "order": 30,
           "steps": [
             {
@@ -1817,7 +1816,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce \u00b7 commercetools",
+          "title": "Commerce · commercetools",
           "order": 30,
           "steps": [
             {
@@ -1941,9 +1940,7 @@
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/profile/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             }
           ],
           "slotBindings": [
@@ -1976,7 +1973,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce \u00b7 commercetools",
+          "title": "Commerce · commercetools",
           "order": 30,
           "steps": [
             {
@@ -2104,9 +2101,7 @@
             {
               "source": "packages/commerce-b2b/registry/templates/account-links.template.ts",
               "target": "apps/web/components/layout/commerce-account-links.ts",
-              "slots": {
-                "registration": "members"
-              }
+              "slots": { "registration": "members" }
             },
             {
               "source": "packages/commerce-b2b/registry/templates/members-page.template.tsx",
@@ -2116,9 +2111,7 @@
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/members/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             }
           ],
           "slotBindings": [
@@ -2196,7 +2189,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce \u00b7 commercetools",
+          "title": "Commerce · commercetools",
           "order": 30,
           "steps": [
             {
@@ -2271,9 +2264,7 @@
             {
               "source": "packages/commerce-commercetools/checkout/registry/templates/app-runtime.template.ts",
               "target": "apps/web/lib/app-runtime.ts",
-              "slots": {
-                "services": "members"
-              }
+              "slots": { "services": "members" }
             },
             {
               "source": "packages/commerce-core/registry/templates/commerce-runtime.template.ts",
@@ -2313,9 +2304,7 @@
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/profile/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             }
           ],
           "slotBindings": [
@@ -2344,7 +2333,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Commerce \u00b7 commercetools",
+          "title": "Commerce · commercetools",
           "order": 30,
           "steps": [
             {
@@ -2489,11 +2478,7 @@
             }
           ],
           "providerDependencies": [
-            {
-              "cwd": "apps/api",
-              "section": "dependencies",
-              "slot": "commerce"
-            }
+            { "cwd": "apps/api", "section": "dependencies", "slot": "commerce" }
           ],
           "conditionalDependencies": [
             {
@@ -2529,7 +2514,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Orders \u00b7 commercetools",
+          "title": "Orders · commercetools",
           "order": 36,
           "steps": [
             {
@@ -2639,13 +2624,11 @@
         "nextHydra": {
           "id": "next-hydra/add-on/commercetools-connect-proxy",
           "kind": "add-on",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/commercetools"]
-          }
+          "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
         },
         "setup": {
           "group": "commerce",
-          "title": "Events \u00b7 optional Connect proxy",
+          "title": "Events · optional Connect proxy",
           "order": 37,
           "steps": [
             {
@@ -2674,10 +2657,7 @@
         "nextHydra": {
           "id": "next-hydra/recipe/commerce-commercetools-fulfillment-api",
           "kind": "recipe",
-          "providerSlots": {
-            "auth": "required",
-            "commerce": "required"
-          }
+          "providerSlots": { "auth": "required", "commerce": "required" }
         },
         "composition": {
           "templates": [
@@ -2836,11 +2816,7 @@
           "id": "next-hydra/recipe/commercetools-webhooks",
           "kind": "recipe",
           "providerDependencies": [
-            {
-              "cwd": "apps/api",
-              "section": "dependencies",
-              "slot": "commerce"
-            }
+            { "cwd": "apps/api", "section": "dependencies", "slot": "commerce" }
           ]
         },
         "composition": {
@@ -2848,9 +2824,7 @@
             {
               "source": "packages/commerce-commercetools/registry/templates/events/consumers.template.ts",
               "target": "packages/commerce-commercetools/webhooks/consumers.ts",
-              "slots": {
-                "consumers": "members"
-              }
+              "slots": { "consumers": "members" }
             },
             {
               "source": "packages/commerce-commercetools/registry/templates/events/route.template.ts",
@@ -2860,9 +2834,7 @@
             {
               "source": "packages/commerce-commercetools/registry/templates/events/subscription.template.ts",
               "target": "packages/commerce-commercetools/webhooks/subscription.ts",
-              "slots": {
-                "subscriptions": "members"
-              }
+              "slots": { "subscriptions": "members" }
             }
           ],
           "slotBindings": [
@@ -2876,7 +2848,7 @@
         },
         "setup": {
           "group": "commerce",
-          "title": "Events \u00b7 commercetools receiver",
+          "title": "Events · commercetools receiver",
           "order": 31,
           "steps": [
             {
@@ -2983,6 +2955,102 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "commerce-commercetools-company-checkout-e2e",
+      "type": "registry:item",
+      "title": "Commercetools company checkout browser test setup",
+      "registryDependencies": [
+        "workspace-e2e",
+        "auth-e2e",
+        "commerce-checkout-e2e",
+        "commerce-checkout-company-e2e",
+        "company-registration-e2e",
+        "commerce-b2b-e2e"
+      ],
+      "files": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commercetools-company-checkout-e2e",
+          "kind": "recipe",
+          "providerDependencies": [
+            {
+              "cwd": "tests/e2e",
+              "section": "devDependencies",
+              "slot": "commerce"
+            }
+          ],
+          "packages": [
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/auth-contract",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/commerce-core",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/payments-stripe",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "admin",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "api",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/commerce-checkout",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "tests/e2e/composition.ts",
+              "slot": "fixtures",
+              "module": "./commercetools-company-checkout",
+              "export": "test",
+              "as": "commerceTest"
+            }
+          ],
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/e2e/company-checkout.template.ts",
+              "target": "tests/e2e/commercetools-company-checkout.ts",
+              "slots": {}
+            }
+          ]
+        }
+      }
     }
   ]
 }

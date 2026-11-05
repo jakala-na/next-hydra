@@ -15,7 +15,7 @@ Provider-owned Complete Checkout for B2C and guest buyers. It uses Commercetools
 }
 ```
 
-Clerk is also supported. `workspaces/storefront-commercetools-checkout/next-hydra.json` is the reference definition. Checkout is required: every Commercetools storefront includes exactly one implementation. This selection replaces the default custom checkout assembly with hosted Checkout. Omitting it keeps custom checkout installed, and composition rejects combining the two assemblies. The optional `commerce-commercetools-api` selection independently controls cart/catalog HTTP routes.
+Clerk is also supported. `workspaces/commercetools-hosted/next-hydra.json` is the reference definition. Checkout is required: every Commercetools storefront includes exactly one implementation. This selection replaces the default custom checkout assembly with hosted Checkout. Omitting it keeps custom checkout installed, and composition rejects combining the two assemblies. The optional `commerce-commercetools-api` selection independently controls cart/catalog HTTP routes.
 
 The recipe installs Core, B2C accounts/registration, provider checkout modules, thin routes and application composition templates. It omits `commerce-checkout`, its API routes, company registration/admin, and `payments-stripe`. To expose cart and catalog operations to another client, also select `commerce-commercetools-api`. It installs `/api/commerce` and its OpenAPI document in the web app, reusing this recipe’s `CommerceBaseApp` and single-shipping carts. It does not install custom checkout or a separate API app; checkout still uses this provider’s SDK and session workflow. See [cart and catalog HTTP API](../README.md#cart-and-catalog-http-api).
 
@@ -47,6 +47,6 @@ The Browser SDK is loaded from the pinned `@commercetools/checkout-browser-sdk@1
 
 ## Verification
 
-Source tests cover cart/session authority, policy rejection, payment-return recovery and SDK configuration, receipt ownership after cart retirement, repeat guest purchases, authoritative payment states, Sessions API payloads, ambiguous outcomes without retries and the real Action procedure serialization boundary. Recipe tests cover both auth providers and exclusion of custom checkout. To check the composed app, run `compose storefront-commercetools-checkout --offline`, then `compose storefront-commercetools-checkout --check --offline` before app tests. A live purchase additionally requires the configured Checkout Application and Connector.
+Source tests cover cart/session authority, policy rejection, payment-return recovery and SDK configuration, receipt ownership after cart retirement, repeat guest purchases, authoritative payment states, Sessions API payloads, ambiguous outcomes without retries and the real Action procedure serialization boundary. Recipe tests cover both auth providers and exclusion of custom checkout. To check the composed app, run `compose commercetools-hosted --offline`, then `compose commercetools-hosted --check --offline` before app tests. A live purchase additionally requires the configured Checkout Application and Connector.
 
 Provider contracts: [integrating Checkout](https://docs.commercetools.com/checkout/installing-checkout), [Browser SDK](https://docs.commercetools.com/checkout/browser-sdk), [API scopes](https://docs.commercetools.com/checkout/scopes).

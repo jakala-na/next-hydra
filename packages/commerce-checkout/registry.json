@@ -222,31 +222,6 @@
           "type": "registry:file"
         },
         {
-          "path": "e2e/@commerce/anonymous-checkout.feature",
-          "target": "~/packages/commerce-checkout/e2e/@commerce/anonymous-checkout.feature",
-          "type": "registry:file"
-        },
-        {
-          "path": "e2e/@commerce/checkout.steps.ts",
-          "target": "~/packages/commerce-checkout/e2e/@commerce/checkout.steps.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "e2e/@commerce/order-placement.feature",
-          "target": "~/packages/commerce-checkout/e2e/@commerce/order-placement.feature",
-          "type": "registry:file"
-        },
-        {
-          "path": "e2e/@commerce/order-placement.steps.ts",
-          "target": "~/packages/commerce-checkout/e2e/@commerce/order-placement.steps.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "e2e/@commerce/payment-options.feature",
-          "target": "~/packages/commerce-checkout/e2e/@commerce/payment-options.feature",
-          "type": "registry:file"
-        },
-        {
           "path": "e2e/card-payment-entry-driver.ts",
           "target": "~/packages/commerce-checkout/e2e/card-payment-entry-driver.ts",
           "type": "registry:file"
@@ -407,6 +382,52 @@
           ]
         }
       },
+      "files": []
+    },
+    {
+      "name": "commerce-checkout-e2e",
+      "type": "registry:item",
+      "title": "Custom checkout browser scenarios",
+      "registryDependencies": ["commerce-checkout"],
+      "files": [
+        {
+          "path": "e2e/@commerce/anonymous-checkout.feature",
+          "target": "~/packages/commerce-checkout/e2e/@commerce/anonymous-checkout.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@commerce/checkout.steps.ts",
+          "target": "~/packages/commerce-checkout/e2e/@commerce/checkout.steps.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@commerce/order-placement.feature",
+          "target": "~/packages/commerce-checkout/e2e/@commerce/order-placement.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@commerce/order-placement.steps.ts",
+          "target": "~/packages/commerce-checkout/e2e/@commerce/order-placement.steps.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@commerce/payment-options.feature",
+          "target": "~/packages/commerce-checkout/e2e/@commerce/payment-options.feature",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-checkout-e2e",
+          "kind": "recipe"
+        }
+      }
+    },
+    {
+      "name": "commerce-checkout-company-e2e",
+      "type": "registry:item",
+      "title": "Company checkout browser scenarios",
+      "registryDependencies": ["commerce-checkout-company"],
       "files": [
         {
           "path": "e2e/@commerce/authenticated-checkout.feature",
@@ -428,7 +449,13 @@
           "target": "~/packages/commerce-checkout/e2e/@commerce/company-order-placement.feature",
           "type": "registry:file"
         }
-      ]
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-checkout-company-e2e",
+          "kind": "recipe"
+        }
+      }
     }
   ]
 }

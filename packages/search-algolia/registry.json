@@ -22,10 +22,7 @@
             "sourcePath": "packages/search-algolia"
           },
           "conditionalDependencies": [
-            {
-              "providers": ["commerce"],
-              "items": ["search-algolia-commerce"]
-            },
+            { "providers": ["commerce"], "items": ["search-algolia-commerce"] },
             {
               "providers": ["commerce"],
               "providerIds": ["next-hydra/commerce/commercetools"],
@@ -43,10 +40,7 @@
             {
               "source": "packages/search-algolia/registry/templates/composition.template.ts",
               "target": "packages/search-algolia/composition.ts",
-              "slots": {
-                "products": "members",
-                "productProvider": "call"
-              }
+              "slots": { "products": "members", "productProvider": "call" }
             }
           ]
         },

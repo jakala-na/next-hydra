@@ -15,7 +15,7 @@ import { Effect, Layer, Option, Redacted, Schema } from "effect";
 import { CommercetoolsRestClient } from "../client/rest-client";
 import { isConcurrentModification } from "../client/versioned-write";
 import { variantReference } from "../product/variant-reference";
-import { orderMoney as money } from "./queries";
+import { orderMoney as money } from "./amounts";
 
 const taxIncluded = (rate: TaxRate | undefined) => {
   if (!rate) {

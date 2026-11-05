@@ -24,15 +24,13 @@
             {
               "source": "packages/auth-workos/registry/templates/sign-out-route.template.ts",
               "target": "apps/web/app/api/auth/signout/route.ts",
-              "slots": {
-                "preparation": "members"
-              }
+              "slots": { "preparation": "members" }
             }
           ]
         },
         "setup": {
           "group": "auth",
-          "title": "Identity \u00b7 WorkOS",
+          "title": "Identity · WorkOS",
           "order": 20,
           "steps": [
             {
@@ -273,7 +271,7 @@
         },
         "setup": {
           "group": "auth",
-          "title": "Identity \u00b7 WorkOS",
+          "title": "Identity · WorkOS",
           "order": 20,
           "steps": [
             {
@@ -353,7 +351,7 @@
         },
         "setup": {
           "group": "auth",
-          "title": "Identity \u00b7 WorkOS",
+          "title": "Identity · WorkOS",
           "order": 20,
           "steps": [
             {

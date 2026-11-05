@@ -8,10 +8,7 @@
       "title": "B2C purchasing",
       "description": "Personal Customer context for ordinary checkout without company membership.",
       "meta": {
-        "nextHydra": {
-          "id": "next-hydra/commerce/b2c",
-          "kind": "package"
-        }
+        "nextHydra": { "id": "next-hydra/commerce/b2c", "kind": "package" }
       },
       "files": [
         {
@@ -470,16 +467,12 @@
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/orders/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             },
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             }
           ],
           "slotBindings": [
@@ -540,16 +533,12 @@
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/orders/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             },
             {
               "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
               "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
-              "slots": {
-                "content": "element"
-              }
+              "slots": { "content": "element" }
             }
           ],
           "slotBindings": [

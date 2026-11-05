@@ -36,7 +36,7 @@ For local development in the source-only checkout, run `pnpm --filter create-nex
 Each package keeps a `dev:app` script that starts its framework directly. Use that script for a focused fallback or noninteractive environment:
 
 ```bash
-pnpm --dir workspaces/storefront-contentstack --filter web dev:app
+pnpm --dir workspaces/commercetools-b2b --filter web dev:app
 ```
 
 Direct Next.js application scripts use the framework's default port unless `PORT` is supplied, so they are not intended to start the whole workspace together. Build, test, typecheck, and CI tasks do not require the Portless proxy or certificate authority.
@@ -75,10 +75,10 @@ For a session that runs the rest of the workspace locally and exposes only the A
 
 ```bash
 # Terminal 1
-pnpm --dir workspaces/storefront-contentstack exec turbo run dev --filter='!api'
+pnpm --dir workspaces/commercetools-b2b exec turbo run dev --filter='!api'
 
 # Terminal 2
-pnpm --dir workspaces/storefront-contentstack --filter api dev:public
+pnpm --dir workspaces/commercetools-b2b --filter api dev:public
 ```
 
 Portless prints the temporary public ngrok URL, adds it to `portless list`, and injects it into the API process as `PORTLESS_NGROK_URL`. The local API remains available at its Portless HTTPS origin. The tunnel stops with the API process.

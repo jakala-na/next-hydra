@@ -143,26 +143,6 @@
           "type": "registry:file"
         },
         {
-          "path": "e2e/@registration/company-member-invitation.feature",
-          "target": "~/packages/company-registration/e2e/@registration/company-member-invitation.feature",
-          "type": "registry:file"
-        },
-        {
-          "path": "e2e/@registration/company-member-invitations.steps.ts",
-          "target": "~/packages/company-registration/e2e/@registration/company-member-invitations.steps.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "e2e/@registration/registration-review.feature",
-          "target": "~/packages/company-registration/e2e/@registration/registration-review.feature",
-          "type": "registry:file"
-        },
-        {
-          "path": "e2e/@registration/registration-review.steps.ts",
-          "target": "~/packages/company-registration/e2e/@registration/registration-review.steps.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "e2e/company-member-name.ts",
           "target": "~/packages/company-registration/e2e/company-member-name.ts",
           "type": "registry:file"
@@ -170,11 +150,6 @@
         {
           "path": "e2e/company-roles.ts",
           "target": "~/packages/company-registration/e2e/company-roles.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "e2e/company.steps.ts",
-          "target": "~/packages/company-registration/e2e/company.steps.ts",
           "type": "registry:file"
         },
         {
@@ -617,6 +592,45 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "company-registration-e2e",
+      "type": "registry:item",
+      "title": "Company registration browser scenarios",
+      "registryDependencies": ["company-registration"],
+      "files": [
+        {
+          "path": "e2e/@registration/company-member-invitation.feature",
+          "target": "~/packages/company-registration/e2e/@registration/company-member-invitation.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@registration/company-member-invitations.steps.ts",
+          "target": "~/packages/company-registration/e2e/@registration/company-member-invitations.steps.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@registration/registration-review.feature",
+          "target": "~/packages/company-registration/e2e/@registration/registration-review.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@registration/registration-review.steps.ts",
+          "target": "~/packages/company-registration/e2e/@registration/registration-review.steps.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/company.steps.ts",
+          "target": "~/packages/company-registration/e2e/company.steps.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/company-registration-e2e",
+          "kind": "recipe"
+        }
+      }
     }
   ]
 }

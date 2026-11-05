@@ -8,10 +8,7 @@
       "title": "Commerce backend application",
       "description": "Backend application configuration for the combined commerce assembly.",
       "meta": {
-        "nextHydra": {
-          "id": "next-hydra/commerce/api",
-          "kind": "recipe"
-        }
+        "nextHydra": { "id": "next-hydra/commerce/api", "kind": "recipe" }
       },
       "files": [
         {
@@ -65,16 +62,8 @@
           "id": "next-hydra/commerce/registration/api",
           "kind": "recipe",
           "providerDependencies": [
-            {
-              "cwd": "apps/api",
-              "section": "dependencies",
-              "slot": "auth"
-            },
-            {
-              "cwd": "apps/api",
-              "section": "dependencies",
-              "slot": "commerce"
-            }
+            { "cwd": "apps/api", "section": "dependencies", "slot": "auth" },
+            { "cwd": "apps/api", "section": "dependencies", "slot": "commerce" }
           ],
           "assets": [
             {
@@ -279,25 +268,18 @@
       "type": "registry:item",
       "title": "Commerce API application shell",
       "meta": {
-        "nextHydra": {
-          "id": "next-hydra/commerce/api/base",
-          "kind": "recipe"
-        },
+        "nextHydra": { "id": "next-hydra/commerce/api/base", "kind": "recipe" },
         "composition": {
           "templates": [
             {
               "source": "apps/api/registry/templates/env.template.ts",
               "target": "apps/api/env.ts",
-              "slots": {
-                "environments": "factory"
-              }
+              "slots": { "environments": "factory" }
             },
             {
               "source": "apps/api/registry/templates/next-config.template.ts",
               "target": "apps/api/next.config.ts",
-              "slots": {
-                "finalConfiguration": "call"
-              }
+              "slots": { "finalConfiguration": "call" }
             }
           ]
         }

@@ -74,7 +74,7 @@ Watch's platform-specific config discovery uses `git var` from Git 2.42 or newer
 From a source checkout containing a workspace definition:
 
 ```sh
-node packages/create-next-hydra/dist/cli.js compose storefront-contentstack --explain 'apps/web/app/[locale]/layout.tsx'
+node packages/create-next-hydra/dist/cli.js compose commercetools-b2b --explain 'apps/web/app/[locale]/layout.tsx'
 ```
 
 Prefer a targeted explanation. It reports a canonical source or template path and its registry owner. Templates also show selected module references, slots and their binding order. Whole-package files point at their canonical package paths; files constructed by built-in composition policy are labeled as such instead of inventing a copy source. Source attribution is not a promise of byte-identical copying: manifest, alias and hostname policies still apply. An explicitly requested existing workspace setting points at that workspace's own file, not a shared default that Sync omits. Without a file, Explain lists the selected managed-file origins; it does not scan local output for edits or list every workspace-owned setting.

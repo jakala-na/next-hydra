@@ -24,7 +24,7 @@ const transactionsFrom = (dataTable: DataTable) => {
 
 When(
   "the buyer submits Place Order twice for the same Checkout",
-  async ({ apiRequest, page }) => {
+  async ({ page }) => {
     test.setTimeout(60_000);
     const checkout = new CheckoutDriver(page);
     const input = await checkout.orderPlacementInput();
@@ -39,7 +39,7 @@ When(
       timeout: 15_000,
     });
 
-    const replay = await apiRequest.post("/checkout/orders", {
+    const replay = await page.request.post("/api/checkout/orders", {
       data: {
         cart: { id: input.cartId },
       },

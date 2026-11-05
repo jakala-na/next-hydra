@@ -84,7 +84,7 @@ describe("deployment tooling installation", () => {
         readFileSync(
           path.join(
             repository,
-            "workspaces/storefront-contentstack/apps/web/vercel.json"
+            "workspaces/commercetools-b2b/apps/web/vercel.json"
           ),
           "utf-8"
         )
