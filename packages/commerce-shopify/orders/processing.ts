@@ -2,7 +2,8 @@ import "server-only";
 import type { OrderId } from "@repo/commerce-core/domain/order-identity";
 import {
   OrderLifecycleFailure,
-  OrderLifecycleSnapshot,
+  OrderLifecycleState,
+  OrderNotice,
 } from "@repo/commerce-core/domain/order-lifecycle";
 import { OrderProcessing } from "@repo/commerce-core/services/order-processing";
 import { CommerceLocale, storeConfiguration } from "@repo/commerce-core/store";
@@ -23,13 +24,19 @@ const Line = Schema.Struct({
   sku: Schema.NullOr(Schema.String),
   title: Schema.String,
 });
-const NativeOrder = Schema.Struct({
+const NativeState = Schema.Struct({
   cancelledAt: Schema.NullOr(Schema.String),
   closed: Schema.Boolean,
-  currentTotalPriceSet: Schema.Struct({ presentmentMoney: Money }),
-  customerLocale: Schema.NullOr(Schema.String),
+  createdAt: Schema.String,
   displayFinancialStatus: Schema.NullOr(Schema.String),
   displayFulfillmentStatus: Schema.String,
+  id: Schema.String,
+  paymentTerms: Schema.NullOr(Schema.Struct({ __typename: Schema.String })),
+  storeAttribution: Schema.NullOr(ShopifyStoreAttribution),
+});
+const NativeOrder = Schema.Struct({
+  currentTotalPriceSet: Schema.Struct({ presentmentMoney: Money }),
+  customerLocale: Schema.NullOr(Schema.String),
   email: Schema.NullOr(Schema.String),
   fulfillments: Schema.Array(
     Schema.Struct({
@@ -51,10 +58,12 @@ const NativeOrder = Schema.Struct({
   storeAttribution: Schema.NullOr(ShopifyStoreAttribution),
   updatedAt: Schema.String,
 });
+const storeField =
+  'storeAttribution:metafield(namespace:"commerce",key:"store_key") { type value }';
 const lineFields =
   "id title quantity sku discountedTotalSet { presentmentMoney { amount currencyCode } }";
-const fields = `id name email customerLocale updatedAt cancelledAt closed displayFinancialStatus displayFulfillmentStatus purchasingEntity { __typename }
- storeAttribution:metafield(namespace:"commerce",key:"store_key") { type value }
+const fields = `id name email customerLocale updatedAt purchasingEntity { __typename }
+ ${storeField}
  currentTotalPriceSet { presentmentMoney { amount currencyCode } }
  fulfillments { id status trackingInfo { company number url } }
  lineItems(first:100) { nodes { ${lineFields} } pageInfo { hasNextPage endCursor } }`;
@@ -70,7 +79,39 @@ const failure = (orderId: OrderId, cause?: unknown) =>
 export const orderProcessingLayerWith = (
   admin: ShopifyCompanyAdmin["Service"]
 ) => {
-  const read = (id: OrderId) =>
+  const read = Effect.fn("ShopifyOrderProcessing.read")(function* (
+    id: OrderId
+  ) {
+    const result = yield* admin
+      .request(
+        `query OrderWorkflowState($id:ID!) { order(id:$id) {
+        id createdAt cancelledAt closed displayFinancialStatus displayFulfillmentStatus
+        paymentTerms { __typename }
+        ${storeField}
+      } }`,
+        { id }
+      )
+      .pipe(Effect.mapError((cause) => failure(id, cause)));
+    const { order } = yield* Schema.decodeUnknownEffect(
+      Schema.Struct({ order: NativeState })
+    )(result).pipe(Effect.mapError((cause) => failure(id, cause)));
+    if (order.id !== id) {
+      return yield* failure(id);
+    }
+    return OrderLifecycleState.make({
+      cancelled: order.cancelledAt !== null,
+      closed: order.closed,
+      createdAt: order.createdAt,
+      deferredPayment: order.paymentTerms !== null,
+      fullyShipped: order.displayFulfillmentStatus === "FULFILLED",
+      managed: storeConfiguration.some(
+        (store) => store.storeKey === order.storeAttribution?.value
+      ),
+      paymentSettled: order.displayFinancialStatus === "PAID",
+    });
+  });
+
+  const notice = (id: OrderId) =>
     Effect.gen(function* () {
       const response = yield* admin.request(
         `query OrderProcessing($id:ID!) { order(id:$id) { ${fields} } }`,
@@ -112,74 +153,59 @@ export const orderProcessingLayerWith = (
       const store = storeConfiguration.find(
         (item) => item.storeKey === order.storeAttribution?.value
       );
-      const snapshot = yield* Schema.decodeUnknownEffect(
-        OrderLifecycleSnapshot
-      )({
-        cancelled: order.cancelledAt !== null,
-        fullyShipped: order.displayFulfillmentStatus === "FULFILLED",
-        managed: store !== undefined,
-        notice: {
-          fulfillments: order.fulfillments
-            .filter((item) => item.status === "SUCCESS")
-            .map((item) => ({
-              deliveryStatus: "unknown",
-              id: item.id,
-              lineItems: [],
-              status: "fulfilled",
-              tracking: item.trackingInfo.map((tracking) => ({
-                carrier: tracking.company ?? undefined,
-                number: tracking.number ?? undefined,
-                url: tracking.url ?? undefined,
-              })),
+      return yield* Schema.decodeUnknownEffect(OrderNotice)({
+        fulfillments: order.fulfillments
+          .filter((item) => item.status === "SUCCESS")
+          .map((item) => ({
+            deliveryStatus: "unknown",
+            id: item.id,
+            lineItems: [],
+            status: "fulfilled",
+            tracking: item.trackingInfo.map((tracking) => ({
+              carrier: tracking.company ?? undefined,
+              number: tracking.number ?? undefined,
+              url: tracking.url ?? undefined,
             })),
-          id,
-          lineItems: lines.map((line) => ({
-            id: line.id,
-            name: line.title,
-            orderedQuantity: line.quantity,
-            sku: line.sku?.trim() === "" ? undefined : (line.sku ?? undefined),
-            total: {
-              money: line.discountedTotalSet.presentmentMoney,
-              taxIncluded: "unknown",
-            },
           })),
-          locale: Option.getOrElse(
-            Schema.decodeUnknownOption(CommerceLocale)(order.customerLocale),
-            () => store?.locale ?? CommerceLocale.make("en-US")
-          ),
-          number: order.name,
-          purchasingMode:
-            order.purchasingEntity?.__typename === "PurchasingCompany"
-              ? "b2b"
-              : "b2c",
-          recipient:
-            order.email === null
-              ? undefined
-              : Redacted.make(order.email, { label: "email" }),
-          storeKey: order.storeAttribution?.value,
-          total: order.currentTotalPriceSet.presentmentMoney,
-        },
-        paymentSettled: order.displayFinancialStatus === "PAID",
+        id,
+        lineItems: lines.map((line) => ({
+          id: line.id,
+          name: line.title,
+          orderedQuantity: line.quantity,
+          sku: line.sku?.trim() === "" ? undefined : (line.sku ?? undefined),
+          total: {
+            money: line.discountedTotalSet.presentmentMoney,
+            taxIncluded: "unknown",
+          },
+        })),
+        locale: Option.getOrElse(
+          Schema.decodeUnknownOption(CommerceLocale)(order.customerLocale),
+          () => store?.locale ?? CommerceLocale.make("en-US")
+        ),
+        number: order.name,
+        purchasingMode:
+          order.purchasingEntity?.__typename === "PurchasingCompany"
+            ? "b2b"
+            : "b2c",
+        recipient:
+          order.email === null
+            ? undefined
+            : Redacted.make(order.email, { label: "email" }),
+        storeKey: order.storeAttribution?.value,
+        total: order.currentTotalPriceSet.presentmentMoney,
       });
-      return { closed: order.closed, snapshot };
     }).pipe(Effect.mapError((cause) => failure(id, cause)));
   return Layer.succeed(OrderProcessing, {
     close: Effect.fn("ShopifyOrderProcessing.close")(function* (id: OrderId) {
-      const { snapshot, closed } = yield* read(id);
+      const state = yield* read(id);
       if (
-        !snapshot.managed ||
-        snapshot.cancelled ||
-        !snapshot.fullyShipped ||
-        !snapshot.paymentSettled
+        !state.managed ||
+        state.cancelled ||
+        state.closed ||
+        !state.fullyShipped ||
+        !state.paymentSettled
       ) {
-        return yield* new OrderLifecycleFailure({
-          message: "Order is not ready to close",
-          orderId: id,
-          reason: "conflict",
-        });
-      }
-      if (closed) {
-        return;
+        return state;
       }
       const data = yield* admin
         .request(
@@ -204,10 +230,11 @@ export const orderProcessingLayerWith = (
       ) {
         return yield* failure(id);
       }
+      return { ...state, closed: true };
     }),
-    read: Effect.fn("ShopifyOrderProcessing.read")((id: OrderId) =>
-      read(id).pipe(Effect.map((value) => value.snapshot))
-    ),
+    notice,
+    read,
+    reconcilePayment: read,
   });
 };
 export const orderProcessingLayer = Layer.unwrap(

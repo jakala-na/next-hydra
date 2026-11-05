@@ -20,13 +20,14 @@ export const handleOrderEvent = async (request: Request): Promise<Response> => {
         shopDomain: configuration.SHOPIFY_STORE_DOMAIN,
       });
       if ("orderId" in event && event.orderId !== undefined) {
-        const { orderId } = event;
-        yield* Effect.tryPromise({
+        const { orderId, trigger } = event;
+        const result = yield* Effect.tryPromise({
           catch: () => "unavailable" as const,
-          try: async () => {
-            await dispatchOrderEvent(orderId);
-          },
+          try: async () => await dispatchOrderEvent(orderId, trigger),
         });
+        if (result === "waitingForStart") {
+          return 503;
+        }
       }
       return event.status;
     }).pipe(Effect.match({ onFailure: () => 503, onSuccess: (value) => value }))

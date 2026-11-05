@@ -1825,20 +1825,14 @@
           "packages": [
             {
               "cwd": "packages/commerce-shopify",
-              "name": "@repo/email",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "packages/commerce-shopify",
               "name": "workflow",
-              "specifier": "4.8.0",
+              "specifier": "5.4.0",
               "section": "dependencies"
             },
             {
               "cwd": "apps/web",
               "name": "workflow",
-              "specifier": "4.8.0",
+              "specifier": "5.4.0",
               "section": "dependencies"
             }
           ]
@@ -1882,18 +1876,18 @@
           "type": "registry:file"
         },
         {
-          "path": "orders/lifecycle-records.ts",
-          "target": "~/packages/commerce-shopify/orders/lifecycle-records.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "orders/workflow-runtime.ts",
-          "target": "~/packages/commerce-shopify/orders/workflow-runtime.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "orders/workflow.ts",
           "target": "~/packages/commerce-shopify/orders/workflow.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-operations.ts",
+          "target": "~/packages/commerce-shopify/orders/workflow-operations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-steps.ts",
+          "target": "~/packages/commerce-shopify/orders/workflow-steps.ts",
           "type": "registry:file"
         },
         {
@@ -1919,16 +1913,6 @@
         {
           "path": "orders/events.test.ts",
           "target": "~/packages/commerce-shopify/orders/events.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "orders/lifecycle-records.test.ts",
-          "target": "~/packages/commerce-shopify/orders/lifecycle-records.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "orders/workflow-dispatch.test.ts",
-          "target": "~/packages/commerce-shopify/orders/workflow-dispatch.test.ts",
           "type": "registry:file"
         },
         {

@@ -84,8 +84,7 @@
     "@repo/commerce-b2c": "workspace:*",
     "@repo/errors": "workspace:*",
     "@repo/commerce-b2b": "workspace:*",
-    "@repo/email": "workspace:*",
-    "workflow": "4.8.0"
+    "workflow": "5.4.0"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

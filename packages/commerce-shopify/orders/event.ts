@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import type { OrderWorkflowSignal } from "@repo/commerce-core/domain/order-lifecycle";
 import { Schema } from "effect";
 
 const Event = Schema.Struct({
@@ -43,6 +44,7 @@ export const decodeShopifyOrderEvent = (
       : {
           orderId: `gid://shopify/Order/${fulfillment.value.order_id}`,
           status: 202 as const,
+          trigger: "fulfillment" as const,
         };
   }
   if (
@@ -56,8 +58,20 @@ export const decodeShopifyOrderEvent = (
   ) {
     return { status: 204 as const };
   }
+  let trigger: "created" | OrderWorkflowSignal = "fulfillment";
+  if (topic === "orders/create") {
+    trigger = "created";
+  } else if (topic === "orders/paid") {
+    trigger = "payment";
+  } else if (topic === "orders/cancelled") {
+    trigger = "cancellation";
+  }
   const decoded = Schema.decodeOption(Schema.fromJsonString(Event))(body);
   return decoded._tag === "None"
     ? { status: 400 as const }
-    : { orderId: decoded.value.admin_graphql_api_id, status: 202 as const };
+    : {
+        orderId: decoded.value.admin_graphql_api_id,
+        status: 202 as const,
+        trigger,
+      };
 };

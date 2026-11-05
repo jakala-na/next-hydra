@@ -38,7 +38,7 @@ The catalog consumer posts the derived cache tags to this protected web endpoint
 
 Catalog Change Subscriptions cover products/categories, inventory, standalone prices, product discounts/types, Store selections/tailoring and channels. Broad dependencies expire broadly. Repeated or out-of-order events are safe: refills reread current platform state. Public Product Search uses the `hours` fallback because its projection is eventually consistent. Algolia ingestion completes separately, so native events leave its short result cache on its timed policy. See [Core cache policy](../../commerce-core/README.md#catalog-caching).
 
-Order processing contributes a consumer and subscribes to the order and payment Message types in [`orders/subscription.ts`](../orders/subscription.ts), including creation, payment, shipment, delivery and parcel changes. Payment messages wake Orders referencing that Payment. The workflow rereads native Order state, resumes its durable hook or starts a run when none exists. Configure privileged commerce credentials, email delivery and Order access secrets in **API** when using this recipe; see [order workflows](../../commerce-core/orders/README.md).
+Order processing contributes a consumer for the Message types in [`orders/subscription.ts`](../orders/subscription.ts). `OrderCreated` admits the run. Shipment and parcel changes wake fulfillment. Payment changes wake an open payment hook. The workflow reads the provider's current state on wakeup. If an eligible Order update arrives before admission, the API returns HTTP 503 so the relay retries. See [order workflows](../../commerce-core/orders/README.md).
 
 ## Signed receiver protocol
 

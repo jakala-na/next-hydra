@@ -5,10 +5,13 @@ import { OrderId } from "@repo/commerce-core/domain/order-identity";
 import { OrderProcessing } from "@repo/commerce-core/services/order-processing";
 import { Effect, Redacted, Schema } from "effect";
 
+import { cardPaymentKeyForCheckout } from "../payment-repository/keys";
 import { orderProcessingLayerFrom } from "./processing";
 
 const id = OrderId.make("order-1");
+const cartId = "checkout-cart";
 const order = (overrides: Partial<Order> = {}) => ({
+  createdAt: "2026-11-01T10:00:00Z",
   customLineItems: [
     {
       id: "service",
@@ -94,6 +97,9 @@ const fixture = (initial: ReturnType<typeof order>) => {
     conflict: () => {
       conflict = true;
     },
+    edit: (changes: Partial<Order>) => {
+      Object.assign(native, changes, { version: native.version + 1 });
+    },
     layer: orderProcessingLayerFrom(api),
     writes,
   };
@@ -117,6 +123,7 @@ const payment = (overrides: Partial<Payment> = {}): Payment => ({
   createdAt: "2026-11-01T10:00:00Z",
   id: "payment-1",
   interfaceInteractions: [],
+  key: cardPaymentKeyForCheckout(cartId),
   lastModifiedAt: "2026-11-01T10:00:00Z",
   paymentMethodInfo: { method: "card" },
   paymentStatus: {},
@@ -126,6 +133,7 @@ const payment = (overrides: Partial<Payment> = {}): Payment => ({
 });
 const capturedOrder = (value = payment(), overrides: Partial<Order> = {}) =>
   order({
+    cart: { id: cartId, typeId: "cart" },
     paymentInfo: {
       payments: [{ id: value.id, obj: value, typeId: "payment" }],
     },
@@ -139,8 +147,12 @@ it.effect(
     const f = fixture(capturedOrder());
     return Effect.gen(function* () {
       const processing = yield* OrderProcessing;
-      expect((yield* processing.read(id)).paymentSettled).toBeTruthy();
-      expect((yield* processing.read(id)).paymentSettled).toBeTruthy();
+      expect(
+        (yield* processing.reconcilePayment(id)).paymentSettled
+      ).toBeTruthy();
+      expect(
+        (yield* processing.reconcilePayment(id)).paymentSettled
+      ).toBeTruthy();
       yield* processing.close(id);
       expect(f.writes).toEqual([
         {
@@ -162,17 +174,87 @@ it.effect(
     const f = fixture(capturedOrder(payment(), { shipmentState: "Pending" }));
     return Effect.gen(function* () {
       const processing = yield* OrderProcessing;
-      expect(yield* processing.read(id)).toMatchObject({
+      expect(yield* processing.reconcilePayment(id)).toMatchObject({
         fullyShipped: false,
         paymentSettled: true,
       });
-      yield* processing.close(id).pipe(Effect.flip);
+      expect((yield* processing.close(id)).closed).toBeFalsy();
       expect(f.writes).toEqual([
         {
           actions: [{ action: "changePaymentState", paymentState: "Paid" }],
           version: 7,
         },
       ]);
+    }).pipe(Effect.provide(f.layer));
+  }
+);
+
+it.effect(
+  "rereads the payable amount before closing a previously paid Order",
+  () => {
+    const original = payment();
+    const f = fixture(capturedOrder(original, { paymentState: "Paid" }));
+    return Effect.gen(function* () {
+      const processing = yield* OrderProcessing;
+      expect((yield* processing.read(id)).paymentSettled).toBeTruthy();
+
+      const updatedTotal = { ...amount, centAmount: amount.centAmount + 1000 };
+      f.edit({ totalPrice: updatedTotal });
+      expect(yield* processing.close(id)).toMatchObject({
+        closed: false,
+        paymentSettled: false,
+      });
+      expect(f.writes).toHaveLength(0);
+
+      const topUp = payment({
+        amountPlanned: { ...amount, centAmount: 1000 },
+        id: "top-up",
+        key: "top-up",
+        transactions: [
+          transaction({ amount: { ...amount, centAmount: 1000 } }),
+        ],
+      });
+      f.edit({
+        paymentInfo: {
+          payments: [original, topUp].map((value) => ({
+            id: value.id,
+            obj: value,
+            typeId: "payment",
+          })),
+        },
+      });
+      expect((yield* processing.close(id)).closed).toBeTruthy();
+      expect(f.writes).toEqual([
+        {
+          actions: [{ action: "changeOrderState", orderState: "Complete" }],
+          version: 9,
+        },
+      ]);
+    }).pipe(Effect.provide(f.layer));
+  }
+);
+
+it.effect(
+  "keeps a checkout Order open after a successful refund reduces its paid balance",
+  () => {
+    const refunded = payment({
+      transactions: [
+        transaction(),
+        transaction({
+          amount: { ...amount, centAmount: 1000 },
+          id: "refund",
+          type: "Refund",
+        }),
+      ],
+    });
+    const f = fixture(capturedOrder(refunded, { paymentState: "Paid" }));
+    return Effect.gen(function* () {
+      const processing = yield* OrderProcessing;
+      expect(yield* processing.close(id)).toMatchObject({
+        closed: false,
+        paymentSettled: false,
+      });
+      expect(f.writes).toHaveLength(0);
     }).pipe(Effect.provide(f.layer));
   }
 );
@@ -228,8 +310,10 @@ for (const example of [
     const f = fixture(capturedOrder(example.payment));
     return Effect.gen(function* () {
       const processing = yield* OrderProcessing;
-      expect((yield* processing.read(id)).paymentSettled).toBeFalsy();
-      yield* processing.close(id).pipe(Effect.flip);
+      expect(
+        (yield* processing.reconcilePayment(id)).paymentSettled
+      ).toBeFalsy();
+      expect((yield* processing.close(id)).closed).toBeFalsy();
       expect(f.writes).toEqual([]);
     }).pipe(Effect.provide(f.layer));
   });
@@ -241,7 +325,9 @@ it.effect(
     const f = fixture(capturedOrder());
     f.conflict();
     return Effect.gen(function* () {
-      const error = yield* (yield* OrderProcessing).read(id).pipe(Effect.flip);
+      const error = yield* (yield* OrderProcessing)
+        .reconcilePayment(id)
+        .pipe(Effect.flip);
       expect(error.reason).toBe("conflict");
       expect(f.writes).toEqual([]);
     }).pipe(Effect.provide(f.layer));
@@ -253,19 +339,18 @@ it.effect(
     const f = fixture(order());
     return Effect.gen(function* () {
       const processing = yield* OrderProcessing;
-      const result = yield* processing.read(id);
-      expect(result).toMatchObject({
+      const state = yield* processing.read(id);
+      expect(state).toMatchObject({
         fullyShipped: true,
         managed: true,
-        notice: {
-          total: { amount: "12.345", currencyCode: "BHD" },
-        },
         paymentSettled: true,
       });
-      expect(
-        result.notice.recipient && Redacted.value(result.notice.recipient)
-      ).toBe("buyer@example.test");
-      expect(result.notice.lineItems[0]?.name).toBe("Recorded service");
+      const notice = yield* processing.notice(id);
+      expect(notice.total).toEqual({ amount: "12.345", currencyCode: "BHD" });
+      expect(notice.recipient && Redacted.value(notice.recipient)).toBe(
+        "buyer@example.test"
+      );
+      expect(notice.lineItems[0]?.name).toBe("Recorded service");
       yield* processing.close(id);
       expect(f.writes).toEqual([
         {
@@ -287,16 +372,34 @@ it.effect("leaves an unpaid B2B order open even after shipment", () => {
     expect(
       (yield* (yield* OrderProcessing).read(id)).paymentSettled
     ).toBeFalsy();
-    expect(
-      yield* (yield* OrderProcessing).close(id).pipe(Effect.flip)
-    ).toMatchObject({ reason: "conflict" });
+    expect(yield* (yield* OrderProcessing).close(id)).toMatchObject({
+      closed: false,
+      paymentSettled: false,
+    });
     expect(f.writes).toEqual([]);
   }).pipe(Effect.provide(f.layer));
 });
 it.effect("does not change a cancelled order", () => {
   const f = fixture(order({ orderState: "Cancelled" }));
   return Effect.gen(function* () {
-    yield* (yield* OrderProcessing).close(id).pipe(Effect.flip);
+    expect((yield* (yield* OrderProcessing).close(id)).cancelled).toBeTruthy();
     expect(f.writes).toEqual([]);
+  }).pipe(Effect.provide(f.layer));
+});
+
+it.effect("reconciles the gross capture on a tax-exclusive order", () => {
+  const net = { ...amount, centAmount: 10_000 };
+  const f = fixture(
+    capturedOrder(payment(), {
+      taxedPrice: { taxPortions: [], totalGross: amount, totalNet: net },
+      totalPrice: net,
+    })
+  );
+  return Effect.gen(function* () {
+    const processing = yield* OrderProcessing;
+    expect(
+      (yield* processing.reconcilePayment(id)).paymentSettled
+    ).toBeTruthy();
+    expect((yield* processing.close(id)).closed).toBeTruthy();
   }).pipe(Effect.provide(f.layer));
 });

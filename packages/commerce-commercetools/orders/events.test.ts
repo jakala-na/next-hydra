@@ -17,19 +17,21 @@ describe("commerce-commercetools order event authentication", () => {
     expect(decodeCommercetoolsOrderEvent(headers, body(), options)).toEqual({
       orderId: "order-1",
       status: 202,
+      trigger: "created",
     });
   });
 
   it.each([
-    "OrderPaymentStateChanged",
-    "OrderPaymentAdded",
-    "OrderShipmentStateChanged",
-    "OrderStateChanged",
-    "ParcelAddedToDelivery",
-  ])("dispatches native %s changes", (type) => {
+    ["OrderPaymentStateChanged", "payment"],
+    ["OrderPaymentAdded", "payment"],
+    ["OrderShipmentStateChanged", "fulfillment"],
+    ["OrderStateChanged", "cancellation"],
+    ["OrderEditApplied", "orderChanged"],
+    ["ParcelAddedToDelivery", "fulfillment"],
+  ])("routes native %s to the %s hook", (type, trigger) => {
     expect(
       decodeCommercetoolsOrderEvent(headers, body({ type }), options)
-    ).toEqual({ orderId: "order-1", status: 202 });
+    ).toEqual({ orderId: "order-1", status: 202, trigger });
   });
 
   it.each(["PaymentTransactionAdded", "PaymentTransactionStateChanged"])(
@@ -88,7 +90,7 @@ describe("commerce-commercetools order event authentication", () => {
         }),
         options
       )
-    ).toEqual({ orderId: "order-1", status: 202 });
+    ).toEqual({ orderId: "order-1", status: 202, trigger: "created" });
   });
 
   it("acknowledges the configured Subscription destination probe", () => {

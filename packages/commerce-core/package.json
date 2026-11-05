@@ -107,8 +107,9 @@
     "./domain/order-lifecycle": "./domain/order-lifecycle.ts",
     "./services/order-processing": "./services/order-processing.ts",
     "./orders/emails": "./orders/emails.tsx",
-    "./lib/orders/process-order": "./lib/orders/process-order.ts",
-    "./lib/orders/workflow-execution": "./lib/orders/workflow-execution.ts",
+    "./orders/workflow": "./orders/workflow.ts",
+    "./orders/workflow-steps": "./orders/workflow-steps.ts",
+    "./orders/workflow-events": "./orders/workflow-events.ts",
     "./domain/order-access": "./domain/order-access.ts",
     "./services/order-access-links": "./services/order-access-links.ts",
     "./lib/orders/access-links": "./lib/orders/access-links.ts",
@@ -165,7 +166,8 @@
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
-    "test": "NODE_ENV=test vitest run",
+    "test": "NODE_ENV=test vitest run && pnpm test:workflow",
+    "test:workflow": "NODE_ENV=test vitest run --config vitest.workflow.config.ts",
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/commerce-core/tsconfig.json",
     "catalog": "node --import tsx catalog/cli.ts"
   },
@@ -182,10 +184,12 @@
     "server-only": "catalog:",
     "sonner": "^2.0.3",
     "migrate-sdk": "0.17.1",
-    "@repo/email": "workspace:*"
+    "@repo/email": "workspace:*",
+    "workflow": "5.4.0"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
+    "@workflow/vitest": "5.0.8",
     "@repo/e2e-testing": "workspace:*",
     "@repo/testing": "workspace:*",
     "@repo/typescript-config": "workspace:*",

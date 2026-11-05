@@ -29,17 +29,6 @@
         "name": "String"
       },
       "inputHint": "MultiLine"
-    },
-    {
-      "name": "orderWorkflow",
-      "label": {
-        "en-US": "Order workflow"
-      },
-      "required": false,
-      "type": {
-        "name": "String"
-      },
-      "inputHint": "MultiLine"
     }
   ]
 }

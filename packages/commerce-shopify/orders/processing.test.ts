@@ -18,6 +18,7 @@ const line = {
 const order = (overrides: Record<string, Schema.Json> = {}) => ({
   cancelledAt: null,
   closed: false,
+  createdAt: "2026-11-01T10:00:00Z",
   currentTotalPriceSet: { presentmentMoney: money },
   customerLocale: "en-US",
   displayFinancialStatus: "PAID",
@@ -36,6 +37,7 @@ const order = (overrides: Record<string, Schema.Json> = {}) => ({
     pageInfo: { endCursor: null, hasNextPage: false },
   },
   name: "#1001",
+  paymentTerms: null,
   purchasingEntity: null,
   storeAttribution: { type: "single_line_text_field", value: "default-store" },
   updatedAt: "2026-11-01T10:00:00Z",
@@ -47,10 +49,10 @@ it.effect(
     const mutations: string[] = [];
     return Effect.gen(function* () {
       const processing = yield* OrderProcessing;
-      const result = yield* processing.read(id);
-      expect(result.notice.total).toEqual(money);
-      expect(result.notice.lineItems[0]?.sku).toBeUndefined();
-      expect(result.notice.fulfillments[0]?.tracking[0]?.number).toBe("TRACK");
+      const notice = yield* processing.notice(id);
+      expect(notice.total).toEqual(money);
+      expect(notice.lineItems[0]?.sku).toBeUndefined();
+      expect(notice.fulfillments[0]?.tracking[0]?.number).toBe("TRACK");
       yield* processing.close(id);
       expect(mutations).toHaveLength(1);
     }).pipe(
@@ -75,7 +77,11 @@ it.effect(
   () => {
     let writes = 0;
     return Effect.gen(function* () {
-      yield* (yield* OrderProcessing).close(id).pipe(Effect.flip);
+      expect(yield* (yield* OrderProcessing).close(id)).toMatchObject({
+        closed: false,
+        deferredPayment: true,
+        paymentSettled: false,
+      });
       expect(writes).toBe(0);
     }).pipe(
       Effect.provide(
@@ -85,7 +91,12 @@ it.effect(
               if (query.includes("mutation")) {
                 writes += 1;
               }
-              return { order: order({ displayFinancialStatus: "PENDING" }) };
+              return {
+                order: order({
+                  displayFinancialStatus: "PENDING",
+                  paymentTerms: { __typename: "PaymentTerms" },
+                }),
+              };
             }),
         })
       )
@@ -95,7 +106,7 @@ it.effect(
 it.effect("exhausts line pages and rejects a changed snapshot", () => {
   let queries = 0;
   return Effect.gen(function* () {
-    yield* (yield* OrderProcessing).read(id).pipe(Effect.flip);
+    yield* (yield* OrderProcessing).notice(id).pipe(Effect.flip);
     expect(queries).toBe(2);
   }).pipe(
     Effect.provide(

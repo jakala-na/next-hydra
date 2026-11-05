@@ -25,20 +25,22 @@ describe("commerce-shopify order event authentication", () => {
     expect(decodeShopifyOrderEvent(headers(), body, options)).toEqual({
       orderId: "gid://shopify/Order/123",
       status: 202,
+      trigger: "created",
     });
   });
 
   it.each([
-    "orders/paid",
-    "orders/fulfilled",
-    "orders/partially_fulfilled",
-    "orders/cancelled",
-  ])("dispatches signed %s changes", (topic) => {
+    ["orders/paid", "payment"],
+    ["orders/fulfilled", "fulfillment"],
+    ["orders/partially_fulfilled", "fulfillment"],
+    ["orders/cancelled", "cancellation"],
+  ])("routes signed %s changes to the %s hook", (topic, trigger) => {
     const value = headers();
     value.set("x-shopify-topic", topic);
     expect(decodeShopifyOrderEvent(value, body, options)).toEqual({
       orderId: "gid://shopify/Order/123",
       status: 202,
+      trigger,
     });
   });
 
@@ -54,6 +56,7 @@ describe("commerce-shopify order event authentication", () => {
       expect(decodeShopifyOrderEvent(value, payload, options)).toEqual({
         orderId: "gid://shopify/Order/123",
         status: 202,
+        trigger: "fulfillment",
       });
     }
   );

@@ -30,7 +30,10 @@ export const orderEventConsumer: CommerceEventConsumer = {
           ? error
           : new EventConsumerFailure({
               consumer: "orders",
-              message: "Order workflow dispatch failed",
+              message:
+                error === "waitingForStart"
+                  ? "Order workflow hook is not ready; retry the update"
+                  : "Order workflow dispatch failed",
               operation: "orders.workflow.dispatch",
               reason: "transport",
               status: 503,

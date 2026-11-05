@@ -1,11 +1,10 @@
 import { Context } from "effect";
-import type { Effect, Option } from "effect";
+import type { Effect } from "effect";
 
 import type { OrderId } from "../domain/order-identity";
 import type {
-  OrderLifecycleCheckpoint,
   OrderLifecycleFailure,
-  OrderLifecycleSnapshot,
+  OrderLifecycleState,
   OrderNotice,
 } from "../domain/order-lifecycle";
 
@@ -13,35 +12,20 @@ import type {
 export class OrderProcessing extends Context.Service<
   OrderProcessing,
   {
-    /** Read lifecycle facts, reconciling recorded card settlement with native Order state when needed. */
     readonly read: (
       id: OrderId
-    ) => Effect.Effect<OrderLifecycleSnapshot, OrderLifecycleFailure>;
-    /** Recheck native fulfillment and settlement before closing; a changed order must remain open. */
-    readonly close: (id: OrderId) => Effect.Effect<void, OrderLifecycleFailure>;
+    ) => Effect.Effect<OrderLifecycleState, OrderLifecycleFailure>;
+    readonly notice: (
+      id: OrderId
+    ) => Effect.Effect<OrderNotice, OrderLifecycleFailure>;
+    readonly reconcilePayment: (
+      id: OrderId
+    ) => Effect.Effect<OrderLifecycleState, OrderLifecycleFailure>;
+    readonly close: (
+      id: OrderId
+    ) => Effect.Effect<OrderLifecycleState, OrderLifecycleFailure>;
   }
 >()("@repo/commerce-core/OrderProcessing") {}
-
-export interface VersionedOrderLifecycle {
-  readonly checkpoint: OrderLifecycleCheckpoint;
-  readonly revision: string;
-}
-export class OrderLifecycleRecords extends Context.Service<
-  OrderLifecycleRecords,
-  {
-    readonly get: (
-      id: OrderId
-    ) => Effect.Effect<
-      Option.Option<VersionedOrderLifecycle>,
-      OrderLifecycleFailure
-    >;
-    readonly save: (
-      id: OrderId,
-      checkpoint: OrderLifecycleCheckpoint,
-      current: Option.Option<VersionedOrderLifecycle>
-    ) => Effect.Effect<void, OrderLifecycleFailure>;
-  }
->()("@repo/commerce-core/OrderLifecycleRecords") {}
 
 export class OrderEmails extends Context.Service<
   OrderEmails,

@@ -273,8 +273,15 @@ export const checkProviderCoreImports = (
           specifier === "@repo/commerce-core/catalog/files"
         ) &&
         !(
-          sourcePath === "orders/workflow-runtime.ts" &&
-          ["@repo/commerce-core/orders/emails"].includes(specifier)
+          (sourcePath === "orders/workflow.ts" &&
+            specifier === "@repo/commerce-core/orders/workflow") ||
+          ([
+            "orders/workflow-operations.ts",
+            "orders/workflow-steps.ts",
+          ].includes(sourcePath) &&
+            specifier === "@repo/commerce-core/orders/workflow-steps") ||
+          (sourcePath === "orders/workflow-dispatch.ts" &&
+            specifier === "@repo/commerce-core/orders/workflow-events")
         ) &&
         !(
           sourcePath === "fulfillment/http.ts" &&

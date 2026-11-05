@@ -230,6 +230,11 @@
       ],
       "files": [
         {
+          "path": ".gitignore",
+          "target": "~/packages/commerce-core/.gitignore",
+          "type": "registry:file"
+        },
+        {
           "path": "bindings.test.ts",
           "target": "~/packages/commerce-core/bindings.test.ts",
           "type": "registry:file"
@@ -1290,6 +1295,12 @@
               "name": "@repo/email",
               "specifier": "workspace:*",
               "section": "dependencies"
+            },
+            {
+              "cwd": "packages/commerce-core",
+              "name": "workflow",
+              "specifier": "5.4.0",
+              "section": "dependencies"
             }
           ]
         },
@@ -1319,18 +1330,23 @@
           "type": "registry:file"
         },
         {
-          "path": "lib/orders/process-order.ts",
-          "target": "~/packages/commerce-core/lib/orders/process-order.ts",
+          "path": "orders/workflow.ts",
+          "target": "~/packages/commerce-core/orders/workflow.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-steps.ts",
+          "target": "~/packages/commerce-core/orders/workflow-steps.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-events.ts",
+          "target": "~/packages/commerce-core/orders/workflow-events.ts",
           "type": "registry:file"
         },
         {
           "path": "orders/emails.tsx",
           "target": "~/packages/commerce-core/orders/emails.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/orders/process-order.test.ts",
-          "target": "~/packages/commerce-core/lib/orders/process-order.test.ts",
           "type": "registry:file"
         },
         {
@@ -1341,16 +1357,6 @@
         {
           "path": "orders/README.md",
           "target": "~/packages/commerce-core/orders/README.md",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/orders/workflow-execution.ts",
-          "target": "~/packages/commerce-core/lib/orders/workflow-execution.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/orders/workflow-execution.test.ts",
-          "target": "~/packages/commerce-core/lib/orders/workflow-execution.test.ts",
           "type": "registry:file"
         }
       ]

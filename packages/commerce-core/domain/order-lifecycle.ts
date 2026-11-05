@@ -22,88 +22,37 @@ export const OrderNotice = Schema.Struct({
 });
 export type OrderNotice = typeof OrderNotice.Type;
 
-export const OrderLifecycleSnapshot = Schema.Struct({
+export const OrderLifecycleState = Schema.Struct({
   cancelled: Schema.Boolean,
+  closed: Schema.Boolean,
+  createdAt: Schema.NonEmptyString,
+  deferredPayment: Schema.Boolean,
   fullyShipped: Schema.Boolean,
   managed: Schema.Boolean,
-  notice: OrderNotice,
   paymentSettled: Schema.Boolean,
 });
-export type OrderLifecycleSnapshot = typeof OrderLifecycleSnapshot.Type;
+export type OrderLifecycleState = typeof OrderLifecycleState.Type;
 
-export const OrderLifecycleStage = Schema.Literals([
-  "processing",
-  "awaitingFulfillment",
-  "awaitingPayment",
-  "completed",
-  "cancelled",
-  "ignored",
-]);
-export type OrderLifecycleStage = typeof OrderLifecycleStage.Type;
+export type OrderWorkflowSignal =
+  | "fulfillment"
+  | "payment"
+  | "cancellation"
+  | "orderChanged";
 
-export const OrderWorkflowRunId = Schema.NonEmptyString.pipe(
-  Schema.brand("OrderWorkflowRunId")
-);
-export type OrderWorkflowRunId = typeof OrderWorkflowRunId.Type;
+export const orderWorkflowAdmissionWindow = 7 * 24 * 60 * 60 * 1000;
 
-export const OrderWorkflowFailure = Schema.Struct({
-  attempt: Schema.Int,
-  causeCode: Schema.optional(Schema.Union([Schema.String, Schema.Finite])),
-  causeStatus: Schema.optional(Schema.Finite),
-  message: Schema.String,
-  name: Schema.NonEmptyString,
-  occurredAt: Schema.DateTimeUtcFromString,
-  operation: Schema.NonEmptyString,
-  reason: Schema.Literals([
-    "unavailable",
-    "configuration",
-    "invalidData",
-    "conflict",
-    "unexpected",
-  ]),
-  stepId: Schema.NonEmptyString,
-});
-export type OrderWorkflowFailure = typeof OrderWorkflowFailure.Type;
+export const orderWorkflowToken = (orderId: string) =>
+  `order-fulfillment:${orderId}`;
 
-/** Execution status is separate from the native Order's business state. */
-export const OrderWorkflowExecution = Schema.Struct({
-  lastFailure: Schema.optional(OrderWorkflowFailure),
-  runId: OrderWorkflowRunId,
-  startedAt: Schema.DateTimeUtcFromString,
-  status: Schema.Literals([
-    "running",
-    "waiting",
-    "completed",
-    "cancelled",
-    "ignored",
-    "failed",
-  ]),
-  updatedAt: Schema.DateTimeUtcFromString,
-});
-export type OrderWorkflowExecution = typeof OrderWorkflowExecution.Type;
+export const orderPaymentToken = (orderId: string) =>
+  `order-payment:${orderId}`;
 
-/** Supplied by the Workflow SDK adapter for the current step attempt. */
-export const OrderWorkflowAttempt = Schema.Struct({
-  attempt: Schema.Int,
-  runId: OrderWorkflowRunId,
-  startedAt: Schema.DateTimeUtcFromString,
-  stepId: Schema.NonEmptyString,
-});
-export type OrderWorkflowAttempt = typeof OrderWorkflowAttempt.Type;
-
-const notification = Schema.Struct({
-  notice: OrderNotice,
-  preparedAt: Schema.DateTimeUtcFromString,
-  status: Schema.Literals(["pending", "sent", "skipped"]),
-});
-/** Pending notification data is persisted before delivery so retries send the same content. */
-export const OrderLifecycleCheckpoint = Schema.Struct({
-  created: Schema.optional(notification),
-  shipped: Schema.optional(notification),
-  stage: OrderLifecycleStage,
-  workflow: Schema.optional(OrderWorkflowExecution),
-});
-export type OrderLifecycleCheckpoint = typeof OrderLifecycleCheckpoint.Type;
+export const orderWorkflowAccepts = (
+  order: OrderLifecycleState,
+  now: number
+): boolean =>
+  order.managed &&
+  now - Date.parse(order.createdAt) < orderWorkflowAdmissionWindow;
 
 export class OrderLifecycleFailure extends Schema.TaggedError<OrderLifecycleFailure>()(
   "OrderLifecycleFailure",

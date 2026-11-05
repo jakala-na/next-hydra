@@ -1,26 +1,31 @@
+export const orderCreatedMessage = "OrderCreated";
+export const orderChangeMessages: readonly string[] = [
+  "OrderPaymentStateChanged",
+  "OrderPaymentAdded",
+  "OrderShipmentStateChanged",
+  "OrderStateChanged",
+  "OrderEditApplied",
+  "DeliveryAdded",
+  "DeliveryItemsUpdated",
+  "ParcelAddedToDelivery",
+  "ParcelItemsUpdated",
+  "ParcelTrackingDataUpdated",
+];
+export const paymentChangeMessages: readonly string[] = [
+  "PaymentTransactionAdded",
+  "PaymentTransactionStateChanged",
+];
+
 export const orderSubscription = {
   changes: [],
   messages: [
     {
       resourceTypeId: "order",
-      types: [
-        "OrderCreated",
-        "OrderImported",
-        "OrderPaymentStateChanged",
-        "OrderPaymentAdded",
-        "OrderShipmentStateChanged",
-        "OrderStateChanged",
-        "OrderEditApplied",
-        "DeliveryAdded",
-        "DeliveryItemsUpdated",
-        "ParcelAddedToDelivery",
-        "ParcelItemsUpdated",
-        "ParcelTrackingDataUpdated",
-      ],
+      types: [orderCreatedMessage, ...orderChangeMessages],
     },
     {
       resourceTypeId: "payment",
-      types: ["PaymentTransactionAdded", "PaymentTransactionStateChanged"],
+      types: paymentChangeMessages,
     },
   ],
 } as const;

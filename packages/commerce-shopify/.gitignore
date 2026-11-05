@@ -4,3 +4,4 @@ customer-account-graphql-env.d.ts
 
 catalog/.env
 catalog/.migrate/
+/.swc

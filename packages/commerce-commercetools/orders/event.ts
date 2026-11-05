@@ -1,6 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
 
+import type { OrderWorkflowSignal } from "@repo/commerce-core/domain/order-lifecycle";
 import { Schema } from "effect";
+
+import {
+  orderChangeMessages,
+  orderCreatedMessage,
+  paymentChangeMessages,
+} from "./subscription";
 
 /** The trusted subscription relay forwards native Message deliveries unchanged. */
 const Event = Schema.Struct({
@@ -45,29 +52,29 @@ export const orderEventFromMessage = (
     return { status: 400 as const };
   }
   if (decoded.value.resource.typeId === "payment") {
-    return [
-      "PaymentTransactionAdded",
-      "PaymentTransactionStateChanged",
-    ].includes(messageType)
+    return paymentChangeMessages.includes(messageType)
       ? { paymentId: decoded.value.resource.id, status: 202 as const }
       : { status: 204 as const };
   }
-  return [
-    "OrderCreated",
-    "OrderImported",
-    "OrderPaymentStateChanged",
-    "OrderPaymentAdded",
-    "OrderShipmentStateChanged",
-    "OrderStateChanged",
-    "OrderEditApplied",
-    "DeliveryAdded",
-    "DeliveryItemsUpdated",
-    "ParcelAddedToDelivery",
-    "ParcelItemsUpdated",
-    "ParcelTrackingDataUpdated",
-  ].includes(messageType)
-    ? { orderId: decoded.value.resource.id, status: 202 as const }
-    : { status: 204 as const };
+  const orderId = decoded.value.resource.id;
+  if (messageType === orderCreatedMessage) {
+    return { orderId, status: 202 as const, trigger: "created" as const };
+  }
+  if (orderChangeMessages.includes(messageType)) {
+    let trigger: OrderWorkflowSignal = "fulfillment";
+    if (
+      messageType === "OrderPaymentStateChanged" ||
+      messageType === "OrderPaymentAdded"
+    ) {
+      trigger = "payment";
+    } else if (messageType === "OrderStateChanged") {
+      trigger = "cancellation";
+    } else if (messageType === "OrderEditApplied") {
+      trigger = "orderChanged";
+    }
+    return { orderId, status: 202 as const, trigger };
+  }
+  return { status: 204 as const };
 };
 
 export const decodeCommercetoolsOrderEvent = (

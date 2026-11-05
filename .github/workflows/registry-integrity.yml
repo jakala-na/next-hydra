@@ -52,6 +52,9 @@ jobs:
       - name: Test registry composition
         run: pnpm --filter create-next-hydra test
 
+      - name: Test order workflows on the Workflow SDK
+        run: pnpm --filter @repo/commerce-core test:workflow
+
       - name: Build composition tooling
         run: pnpm --filter create-next-hydra build
 

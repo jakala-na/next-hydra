@@ -8,7 +8,7 @@ import { dispatchNativeOrderEvent } from "./native-event-dispatch";
 describe("native Payment event routing", () => {
   it("pages through linked Orders with the real SDK and wakes each one", async () => {
     const requests: URL[] = [];
-    const orders: string[] = [];
+    const orders: { id: string; trigger: string }[] = [];
     const root = createApiBuilderFromCtpClient({
       execute: async (request: { readonly uri: string }) => {
         const url = new URL(request.uri, "https://api.example.test");
@@ -29,13 +29,18 @@ describe("native Payment event routing", () => {
     await Effect.runPromise(
       dispatchNativeOrderEvent(
         { paymentId: "payment-1", status: 202 },
-        async (id) => {
-          orders.push(id);
+        async (id, trigger) => {
+          orders.push({ id, trigger });
           await Promise.resolve();
         }
       ).pipe(Effect.provide(CommercetoolsRestClient.testLayer(root)))
     );
-    expect(orders).toHaveLength(101);
+    expect(orders).toEqual(
+      Array.from({ length: 101 }, (_, i) => ({
+        id: `order-${String(i).padStart(3, "0")}`,
+        trigger: "payment",
+      }))
+    );
     expect(requests[0]?.searchParams.getAll("where")).toEqual([
       'paymentInfo(payments(id="payment-1"))',
     ]);
@@ -53,13 +58,35 @@ describe("native Payment event routing", () => {
     await expect(
       Effect.runPromise(
         dispatchNativeOrderEvent(
-          { orderId: "order-1", status: 202 },
+          { orderId: "order-1", status: 202, trigger: "payment" },
           async () => {
             await Promise.resolve();
             throw new Error("SDK unavailable");
           }
         ).pipe(Effect.provide(CommercetoolsRestClient.testLayer(root)))
       )
-    ).rejects.toBeDefined();
+    ).rejects.toBe("unavailable");
+  });
+
+  it("requests redelivery for an update that is waiting for creation", async () => {
+    const result = await Effect.runPromise(
+      Effect.flip(
+        dispatchNativeOrderEvent(
+          { orderId: "order-1", status: 202, trigger: "payment" },
+          async () => await Promise.resolve("waitingForStart" as const)
+        ).pipe(
+          Effect.provide(
+            CommercetoolsRestClient.testLayer(
+              createApiBuilderFromCtpClient({
+                execute: () => {
+                  throw new Error("Unexpected provider read");
+                },
+              }).withProjectKey({ projectKey: "project" })
+            )
+          )
+        )
+      )
+    );
+    expect(result).toBe("waitingForStart");
   });
 });

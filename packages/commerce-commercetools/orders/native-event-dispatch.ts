@@ -1,58 +1,75 @@
-import { Effect } from "effect";
+import type { OrderWorkflowSignal } from "@repo/commerce-core/domain/order-lifecycle";
+import { Effect, Schema } from "effect";
 
 import { CommercetoolsRestClient } from "../client/rest-client";
 import type { orderEventFromMessage } from "./event";
 import { dispatchOrderEvent } from "./workflow-dispatch";
 
+const quotePredicateValue = Schema.encodeSync(
+  Schema.fromJsonString(Schema.String)
+);
+
 /** A Payment is a separate resource; wake every Order that references it. */
 export const dispatchNativeOrderEvent = (
-  event: ReturnType<typeof orderEventFromMessage>,
+  event: Extract<ReturnType<typeof orderEventFromMessage>, { status: 202 }>,
   dispatch = dispatchOrderEvent
 ) =>
   Effect.gen(function* () {
-    const resume = (id: string) =>
+    const dispatchOrder = (
+      id: string,
+      trigger: "created" | OrderWorkflowSignal
+    ) =>
       Effect.tryPromise({
         catch: () => "unavailable" as const,
-        try: async () => {
-          await dispatch(id);
-        },
+        try: async () => await dispatch(id, trigger),
       });
+
     if ("orderId" in event && event.orderId !== undefined) {
-      yield* resume(event.orderId);
-    } else if ("paymentId" in event && event.paymentId !== undefined) {
-      const { apiRoot } = yield* CommercetoolsRestClient;
-      let after: string | undefined;
-      for (;;) {
-        const cursor = after;
-        const response = yield* Effect.tryPromise({
-          catch: () => "unavailable" as const,
-          try: async () =>
-            await apiRoot
-              .orders()
-              .get({
-                queryArgs: {
-                  limit: 100,
-                  sort: ["id asc"],
-                  where: [
-                    `paymentInfo(payments(id=${JSON.stringify(event.paymentId)}))`,
-                    ...(cursor ? [`id>${JSON.stringify(cursor)}`] : []),
-                  ],
-                  withTotal: false,
-                },
-              })
-              .execute(),
-        });
-        for (const order of response.body.results) {
-          yield* resume(order.id);
-        }
-        if (response.body.results.length < 100) {
-          break;
-        }
-        const last = response.body.results.at(-1)?.id;
-        if (!last || (after && last <= after)) {
-          return yield* Effect.fail("unavailable" as const);
-        }
-        after = last;
+      const result = yield* dispatchOrder(event.orderId, event.trigger);
+      if (result === "waitingForStart") {
+        return yield* Effect.fail(result);
       }
+      return;
+    }
+    const { apiRoot } = yield* CommercetoolsRestClient;
+    let after: string | undefined;
+    let waitingForStart = false;
+    for (;;) {
+      const cursor = after;
+      const response = yield* Effect.tryPromise({
+        catch: () => "unavailable" as const,
+        try: async () =>
+          await apiRoot
+            .orders()
+            .get({
+              queryArgs: {
+                limit: 100,
+                sort: ["id asc"],
+                where: [
+                  `paymentInfo(payments(id=${quotePredicateValue(event.paymentId)}))`,
+                  ...(cursor ? [`id>${quotePredicateValue(cursor)}`] : []),
+                ],
+                withTotal: false,
+              },
+            })
+            .execute(),
+      });
+      for (const order of response.body.results) {
+        const result = yield* dispatchOrder(order.id, "payment");
+        if (result === "waitingForStart") {
+          waitingForStart = true;
+        }
+      }
+      if (response.body.results.length < 100) {
+        break;
+      }
+      const last = response.body.results.at(-1)?.id;
+      if (!last || (after && last <= after)) {
+        return yield* Effect.fail("unavailable" as const);
+      }
+      after = last;
+    }
+    if (waitingForStart) {
+      return yield* Effect.fail("waitingForStart" as const);
     }
   });

@@ -159,6 +159,11 @@
           "type": "registry:file"
         },
         {
+          "path": ".gitignore",
+          "target": "~/packages/commerce-commercetools/.gitignore",
+          "type": "registry:file"
+        },
+        {
           "path": "address-book/address-book-key.ts",
           "target": "~/packages/commerce-commercetools/address-book/address-book-key.ts",
           "type": "registry:file"
@@ -2460,14 +2465,8 @@
           "packages": [
             {
               "cwd": "packages/commerce-commercetools",
-              "name": "@repo/email",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "packages/commerce-commercetools",
               "name": "workflow",
-              "specifier": "4.8.0",
+              "specifier": "5.4.0",
               "section": "dependencies"
             },
             {
@@ -2510,7 +2509,8 @@
               "module": "../orders/event-consumer",
               "export": "orderEventConsumer"
             }
-          ]
+          ],
+          "templates": []
         },
         "setup": {
           "group": "commerce",
@@ -2521,7 +2521,7 @@
               "id": "commerce.orders.commercetools",
               "title": "Connect native order events",
               "order": 20,
-              "detail": "Configure the API-hosted workflow. Its Order/Payment consumer and native Message types join the independent /webhooks/commercetools receiver automatically. The optional Connect recipe deploys the sender; another trusted relay can implement the signed receiver protocol. Without Connect, the native Message bearer relay at API /api/commerce/order-events remains available using COMMERCETOOLS_ORDER_EVENTS_SECRET. Run commerce migrate to add orderCustomFields.orderWorkflow. API runtime credentials need view_orders, manage_orders and view_payments; configure email and web Order access links there. See packages/commerce-core/orders/README.md."
+              "detail": "Configure the API-hosted workflow. Its Order/Payment consumer and native Message types join the independent /webhooks/commercetools receiver automatically. The optional Connect recipe deploys the sender; another trusted relay can implement the signed receiver protocol. Without Connect, the native Message bearer relay at API /api/commerce/order-events remains available using COMMERCETOOLS_ORDER_EVENTS_SECRET. API runtime credentials need view_orders, manage_orders and view_payments; configure email and web Order access links there. See packages/commerce-core/orders/README.md."
             }
           ]
         }
@@ -2533,18 +2533,18 @@
           "type": "registry:file"
         },
         {
-          "path": "orders/lifecycle-records.ts",
-          "target": "~/packages/commerce-commercetools/orders/lifecycle-records.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "orders/workflow-runtime.ts",
-          "target": "~/packages/commerce-commercetools/orders/workflow-runtime.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "orders/workflow.ts",
           "target": "~/packages/commerce-commercetools/orders/workflow.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-operations.ts",
+          "target": "~/packages/commerce-commercetools/orders/workflow-operations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-steps.ts",
+          "target": "~/packages/commerce-commercetools/orders/workflow-steps.ts",
           "type": "registry:file"
         },
         {
@@ -2563,16 +2563,6 @@
           "type": "registry:file"
         },
         {
-          "path": "orders/lifecycle-records.test.ts",
-          "target": "~/packages/commerce-commercetools/orders/lifecycle-records.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "orders/workflow-dispatch.test.ts",
-          "target": "~/packages/commerce-commercetools/orders/workflow-dispatch.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "orders/event.ts",
           "target": "~/packages/commerce-commercetools/orders/event.ts",
           "type": "registry:file"
@@ -2580,16 +2570,6 @@
         {
           "path": "orders/workflow.env.example",
           "target": "~/packages/commerce-commercetools/orders/workflow.env.example",
-          "type": "registry:file"
-        },
-        {
-          "path": "migrations/scripts/2026-11-01-120000-add-order-workflow-field.ts",
-          "target": "~/packages/commerce-commercetools/migrations/scripts/2026-11-01-120000-add-order-workflow-field.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "orders/lifecycle-migration.test.ts",
-          "target": "~/packages/commerce-commercetools/orders/lifecycle-migration.test.ts",
           "type": "registry:file"
         },
         {

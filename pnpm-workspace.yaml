@@ -53,3 +53,20 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   yarn: false
+minimumReleaseAgeExclude:
+  - "@workflow/astro@5.0.8"
+  - "@workflow/builders@5.0.8"
+  - "@workflow/cli@5.0.8"
+  - "@workflow/core@5.4.0"
+  - "@workflow/nest@5.1.6"
+  - "@workflow/next@5.0.8"
+  - "@workflow/nitro@5.0.8"
+  - "@workflow/nuxt@5.0.8"
+  - "@workflow/rollup@5.0.8"
+  - "@workflow/sveltekit@5.0.8"
+  - "@workflow/vite@5.0.8"
+  - "@workflow/web@5.0.8"
+  - "@workflow/world-local@5.2.1"
+  - "@workflow/world-vercel@5.4.0"
+  - workflow@5.4.0
+  - "@workflow/vitest@5.0.8"

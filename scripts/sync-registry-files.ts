@@ -241,6 +241,12 @@ function sourceFiles(
     )
     // Prototypes are maintainer references, not generated workspace source.
     .filter((file) => !file.startsWith(`${sourceRoot}/prototypes/`))
+    // The SDK runtime harness runs in the maintainer repository.
+    .filter(
+      (file) =>
+        file !== "packages/commerce-core/vitest.workflow.config.ts" &&
+        !file.startsWith("packages/commerce-core/orders/testing/")
+    )
     // Composition authoring inputs produce ordinary targets; they are not
     // themselves installed into customer workspaces.
     .filter((file) => !declaredTemplateSources.has(file))

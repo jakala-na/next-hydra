@@ -365,7 +365,7 @@
             {
               "cwd": "apps/api",
               "name": "workflow",
-              "specifier": "4.8.0",
+              "specifier": "5.4.0",
               "section": "dependencies"
             }
           ]

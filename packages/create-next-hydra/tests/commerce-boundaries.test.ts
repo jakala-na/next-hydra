@@ -164,20 +164,16 @@ describe("Commerce provider boundaries", () => {
     ).toHaveLength(1);
   });
 
-  it("allows background order assembly to compose domain programs and its email renderer", () => {
+  it("allows order workflow entrypoints to compose shared order workflow code", () => {
     expect(
       checkProviderCoreImports(
-        [
-          "@repo/commerce-core/lib/orders/process-order",
-          "@repo/commerce-core/lib/orders/process-order",
-          "@repo/commerce-core/orders/emails",
-        ],
-        "orders/workflow-runtime.ts"
+        ["@repo/commerce-core/orders/workflow"],
+        "orders/workflow.ts"
       )
     ).toEqual([]);
     expect(
       checkProviderCoreImports(
-        ["@repo/commerce-core/orders/emails"],
+        ["@repo/commerce-core/orders/workflow-steps"],
         "orders/processing.ts"
       )
     ).toHaveLength(1);
