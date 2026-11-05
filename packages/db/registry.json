@@ -17,19 +17,19 @@
               "id": "database.connection",
               "title": "Configure the shared database",
               "order": 0,
-              "detail": "Set the same server-only DATABASE_URL in applications using SQL persistence. DATABASE_POOL_SIZE defaults to 5 connections per runtime. For local development, pnpm --filter @repo/db postgres:up starts Docker Postgres; use postgresql://app:app@127.0.0.1:5432/app. Keep credentials outside source control. See packages/db/README.md."
+              "detail": "Set the same server-only DATABASE_URL in applications using SQL persistence. DATABASE_POOL_SIZE defaults to 5 connections per runtime. For local development, copy packages/db/.env.example to packages/db/.env, then run pnpm --filter @repo/db postgres:up. DB commands load this private file; shell variables take precedence. The example uses local Docker Postgres. Keep credentials outside source control. See packages/db/README.md."
             },
             {
               "id": "database.migrations",
               "title": "Apply installed feature migrations",
               "order": 10,
-              "detail": "From the workspace root, run pnpm --filter @repo/db migrate before starting applications. Drizzle discovers package-qualified SQL folders in db/migrations and tracks them in its standard single migration history table. It reads credentials from the shell or deployment environment; it does not load Next.js .env.local files automatically."
+              "detail": "From the workspace root, run pnpm --filter @repo/db migrate before starting applications. Drizzle discovers package-qualified SQL folders in db/migrations and tracks them in its standard single migration history table. It loads packages/db/.env by default; shell/deployment values take precedence. Application env files can be selected explicitly using Node --env-file."
             },
             {
               "id": "database.studio",
               "title": "Inspect development records",
               "order": 20,
-              "detail": "Optionally run pnpm --filter @repo/db studio with DATABASE_URL in the shell. Open https://local.drizzle.studio to inspect installed database tables. Direct edits bypass application validation and workflows."
+              "detail": "Optionally run pnpm --filter @repo/db studio after configuring packages/db/.env or DATABASE_URL in the environment. Open https://local.drizzle.studio to inspect installed database tables. Direct edits bypass application validation and workflows."
             }
           ]
         }
