@@ -5,6 +5,7 @@ import {
 import { hasTransientTransportCode } from "@repo/errors/transport";
 import {
   GenericServerException,
+  NotFoundException,
   RateLimitExceededException,
   WorkOS,
 } from "@workos-inc/node";
@@ -29,6 +30,7 @@ export const makeWorkosIdentityRoleAssignments = (users: {
   ) => Promise<{ readonly id: string }>;
 }) =>
   makeIdentityRoleAssignments({
+    isNotFound: (cause) => cause instanceof NotFoundException,
     isRecoverableFailure: isWorkosMembershipProjectionUnavailable,
     read: async (userId) => {
       const user = await users.getUser(userId);

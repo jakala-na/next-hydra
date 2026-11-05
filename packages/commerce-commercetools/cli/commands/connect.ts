@@ -1,6 +1,5 @@
 /* oxlint-disable anti-slop-effect/no-service-constructor-imports -- The provider CLI composes its Connect administration layer. */
-import { withCommandOutput } from "@repo/cli-core/command-output";
-import { privateDotEnvFileLayer } from "@repo/cli-core/private-dotenv";
+import { renderReport, withCommandOutput } from "@repo/cli-core/command-output";
 import { ConfigProvider, Console, Effect, Layer } from "effect";
 import { CliError, Command, Flag, Prompt } from "effect/cli";
 
@@ -9,6 +8,7 @@ import {
   connectHttpClientLayer,
 } from "../connect/client";
 import { deployConnectProxy } from "../connect/deploy";
+import { connectDeploymentReport } from "../connect/output";
 import { BootstrapCommercetoolsConfig } from "../project-provisioning/bootstrap-config";
 
 export const createConnectCommand = <E, R>(
@@ -29,7 +29,7 @@ export const createConnectCommand = <E, R>(
       ),
       connectorVersion: Flag.Int("connector-version").pipe(
         Flag.withDescription(
-          "Exact published Connector version; never upgrades implicitly"
+          "Expected Connector version. New deployments and upgrades use the latest published version."
         )
       ),
       deploymentKey: Flag.String("deployment-key").pipe(
@@ -41,15 +41,9 @@ export const createConnectCommand = <E, R>(
           "Full public HTTPS API receiver URL, including its path"
         )
       ),
-      output: Flag.String("output").pipe(
-        Flag.withDescription(
-          "Private env output containing reusable proxy credentials and the runtime signing secret"
-        ),
-        Flag.withDefault(".env.connect.local")
-      ),
       redeploy: Flag.Boolean("redeploy").pipe(
         Flag.withDescription(
-          "Explicitly reconfigure or retry the same pinned deployment"
+          "Update or retry an existing installation using its original deployment key"
         ),
         Flag.withDefault(false)
       ),
@@ -71,22 +65,21 @@ export const createConnectCommand = <E, R>(
       redeploy,
       timeoutSeconds,
       type,
-      output,
       yes,
     }) =>
       withCommandOutput(
         {
           context: "commercetools Connect",
           failureNote:
-            "A deployment may still be running. Preserve the --output env file and inspect Connect before retrying.",
+            "Review the error below. If Connect accepted the deployment, it may keep building. Rerun the same command without --redeploy to check its state and resume waiting.",
           title: "Deploy commerce event proxy",
         },
-        () =>
+        (style) =>
           Effect.gen(function* () {
             if (!dryRun && !yes) {
               const confirmed = yield* Prompt.Confirm({
                 initial: false,
-                message: `Deploy ${connectorKey} version ${connectorVersion} as ${deploymentKey} and save its provisioning output?`,
+                message: `Deploy ${connectorKey} version ${connectorVersion} as ${deploymentKey}? Connect will generate the proxy's API credentials.`,
               });
               if (!confirmed) {
                 return yield* new CliError.UserError({
@@ -103,7 +96,6 @@ export const createConnectCommand = <E, R>(
                 deploymentKey,
                 dryRun,
                 endpoint,
-                output,
                 redeploy,
                 timeoutSeconds,
                 type,
@@ -119,21 +111,15 @@ export const createConnectCommand = <E, R>(
               )
             );
             yield* Console.log(
-              `${receipt.action}: ${receipt.deploymentKey} (${receipt.status})`
+              renderReport(connectDeploymentReport(receipt), style)
             );
-            yield* Console.log(`Receiver: ${receipt.endpoint}`);
-            if (receipt.subscriptionVerified) {
-              yield* Console.log(
-                "Native Subscription verified. Copy only COMMERCETOOLS_WEBHOOK_SECRET from the output into the API runtime; keep CONNECT_PROXY_* credentials in provisioning."
-              );
-            }
           })
       )
   ).pipe(
     Command.withDescription(
-      "Deploy a pinned, published Connect Proxy for the installed commerce event consumers"
+      "Deploy a published Connect Proxy for the installed commerce event consumers"
     ),
-    Command.provide(Layer.mergeAll(administration, privateDotEnvFileLayer))
+    Command.provide(administration)
   );
   return Command.make("connect", {}, () => Effect.void).pipe(
     Command.withDescription("Commercetools Connect deployment commands"),

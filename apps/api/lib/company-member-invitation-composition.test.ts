@@ -55,6 +55,14 @@ vi.mock(import("@repo/auth/invitations"), async (importOriginal) => {
 });
 
 vi.mock(
+  import("@repo/commerce-provider/registration"),
+  async (importOriginal) => ({
+    ...(await importOriginal()),
+    withCompanyMemberIdentityProjection: (auth) => auth,
+  })
+);
+
+vi.mock(
   import("@repo/commerce-provider/commerce-accounts"),
   async (importOriginal) => {
     const actual = await importOriginal();

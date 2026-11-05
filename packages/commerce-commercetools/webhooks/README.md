@@ -21,7 +21,7 @@ The API forwards the derived cache tags through Effect HttpClient. Web authentic
 
 ## Runtime configuration
 
-Set `COMMERCETOOLS_PROJECT_KEY` to the expected project and configure a strong `COMMERCETOOLS_WEBHOOK_SECRET` shared with the trusted sender. If using Connect, copy **only** the signing secret from its generated output into API; keep `CONNECT_PROXY_*` credentials in provisioning. The proxy receives its dedicated subscription credentials through Connect's secured configuration.
+Set `COMMERCETOOLS_PROJECT_KEY` to the expected project and configure a strong `COMMERCETOOLS_WEBHOOK_SECRET` shared with the trusted sender. For Connect, supply the same signing secret in the CLI input file and API environment (`apps/api/.env.local` during local development). Existing matching values need no change. Connect creates and injects the proxy's subscription credentials; there is no generated proxy credentials file to copy.
 
 The API app cannot invalidate another Next.js application's caches directly. Configure this handoff explicitly:
 
@@ -46,7 +46,7 @@ Any trusted relay can send the normalized JSON envelope to the API receiver. It 
 
 Set `x-webhook-source: commercetools-event-proxy`, `x-webhook-timestamp` to current Unix milliseconds, and `x-webhook-signature` to `sha256=<hex HMAC-SHA256 of timestamp + "." + exact raw body>`, using `COMMERCETOOLS_WEBHOOK_SECRET`. This wire protocol is compatible with the Connect proxy; it does not require the sender to run on Connect. Sign each forwarding attempt with a current timestamp; the receiver allows five minutes of clock skew.
 
-The receiver acknowledges unrelated valid events and returns retryable `503` when a consumer fails. Each consumer must tolerate duplicate delivery, because a later consumer's failure causes the sender to retry the delivery. Authentication or malformed-payload responses are `4xx`; the Connect sender does not retry those.
+The receiver acknowledges unrelated valid events and returns retryable `503` when a consumer fails. Each consumer must tolerate duplicate delivery, because a later consumer's failure causes the sender to retry the delivery. The receiver returns `4xx` for authentication and payload rejections. The Connect proxy reports these as failed deliveries so Connect can retry after the configuration is corrected.
 
 ## Recipes and event definitions
 
@@ -55,3 +55,5 @@ The receiver acknowledges unrelated valid events and returns retryable `503` whe
 The catalog definition is in `product/subscription.json`; the order definition is in `orders/subscription.ts`. Other recipes can contribute their own pure definition and runtime consumer to those same slots. Handlers must tolerate duplicate delivery. The optional Connect deployment command reads the composed Subscription without loading the runtime consumers.
 
 Setup steps are owned by the receiver and feature recipes, so they accompany the corresponding installed code. Verify delivery with a sandbox product update; if order workflows are installed, also verify an Order update and its durable workflow. Source-level checks do not prove live delivery.
+
+The B2B company recipe also contributes Business Unit and Customer changes and associate-removal messages. Its consumer starts a Workflow SDK run to synchronize customer identity role metadata. Its ID-only reconciliation checkpoints and initial seed command are documented in [company identity synchronization](../company/identity-sync.md).

@@ -1,5 +1,4 @@
 import { Context, Effect, Schema } from "effect";
-import type { Redacted } from "effect";
 
 export class ConnectDeploymentError extends Schema.TaggedError<ConnectDeploymentError>()(
   "ConnectDeploymentError",
@@ -17,8 +16,17 @@ export const Configuration = Schema.Struct({
   standardConfiguration: Schema.Array(
     Schema.Struct({ key: Schema.String, value: Schema.String })
   ),
+  topic: Schema.optional(Schema.NullOr(Schema.String)),
 });
+const ManagedApiClient = Schema.Struct({ scopes: Schema.Array(Schema.String) });
+export const Connector = Schema.Struct({
+  apiClient: Schema.optional(ManagedApiClient),
+  key: ConnectKey,
+  version: Schema.Int,
+});
+export type Connector = typeof Connector.Type;
 export const Deployment = Schema.Struct({
+  apiClient: Schema.optional(ManagedApiClient),
   applications: Schema.Array(Configuration).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([]))
   ),
@@ -40,15 +48,6 @@ export const Deployment = Schema.Struct({
 });
 export type Deployment = typeof Deployment.Type;
 
-export interface ProxyCredentials {
-  readonly projectKey: string;
-  readonly region: string;
-  readonly deploymentKey: string;
-  readonly connectorKey: string;
-  readonly clientId: string;
-  readonly clientSecret: Redacted.Redacted;
-  readonly webhookSecret: Redacted.Redacted;
-}
 export interface ProxyConfiguration {
   readonly applicationName: string;
   readonly standardConfiguration: readonly {
@@ -67,7 +66,38 @@ export interface DeploymentInput {
   readonly region: string;
   readonly configurations: readonly ProxyConfiguration[];
 }
+export const SubscriptionHealth = Schema.Literals([
+  "Healthy",
+  "ConfigurationError",
+  "ConfigurationErrorDeliveryStopped",
+  "TemporaryError",
+  "ManuallySuspended",
+]);
+export interface VerifiedSubscription {
+  readonly health: typeof SubscriptionHealth.Type;
+  readonly topic: string;
+}
+export interface ConnectDeploymentReceipt {
+  readonly action:
+    | "would-create"
+    | "would-redeploy"
+    | "would-reuse"
+    | "created"
+    | "redeployed"
+    | "reused";
+  readonly deploymentKey: string;
+  readonly connectorKey: string;
+  readonly connectorVersion: number;
+  readonly projectKey: string;
+  readonly endpoint: string;
+  readonly status: Deployment["status"] | "NotCreated";
+  readonly subscription?: VerifiedSubscription;
+  readonly subscriptionVerified: boolean;
+}
 export interface ConnectAdministrationValue {
+  readonly getConnector: (
+    key: string
+  ) => Effect.Effect<Connector, ConnectDeploymentError>;
   readonly getDeployment: (
     key: string
   ) => Effect.Effect<Deployment | null, ConnectDeploymentError>;
@@ -76,25 +106,13 @@ export interface ConnectAdministrationValue {
   ) => Effect.Effect<Deployment, ConnectDeploymentError>;
   readonly redeploy: (
     deployment: Deployment,
-    configurations: readonly ProxyConfiguration[]
+    configurations: readonly ProxyConfiguration[],
+    updateConnector: boolean
   ) => Effect.Effect<Deployment, ConnectDeploymentError>;
-  readonly findProxyClients: (
-    name: string
-  ) => Effect.Effect<readonly string[], ConnectDeploymentError>;
-  readonly createProxyClient: (
-    name: string
-  ) => Effect.Effect<
-    { readonly id: string; readonly secret: Redacted.Redacted },
-    ConnectDeploymentError
-  >;
-  readonly deleteProxyClient: (
-    id: string
-  ) => Effect.Effect<void, ConnectDeploymentError>;
   readonly verifySubscription: (
-    credentials: ProxyCredentials,
-    suffix: string,
+    deployment: Deployment,
     subscription: Subscription
-  ) => Effect.Effect<void, ConnectDeploymentError>;
+  ) => Effect.Effect<VerifiedSubscription, ConnectDeploymentError>;
 }
 export const Subscription = Schema.Struct({
   changes: Schema.Array(Schema.Struct({ resourceTypeId: Schema.String })),

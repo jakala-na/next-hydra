@@ -19,11 +19,15 @@ import {
 const repoRoot = nodePath.resolve(import.meta.dirname, "../../..");
 
 describe("Commerce provider boundaries", () => {
-  it("permits catalog invalidation only in the provider's framework receiver", () => {
-    const imports = ["@repo/commerce-core/product/invalidation"];
-    expect(checkProviderCoreImports(imports, "product/events.ts")).toEqual([]);
+  it("keeps framework cache access out of the API catalog consumer", () => {
     expect(
-      checkProviderCoreImports(imports, "product/mapping.ts")
+      checkProviderCoreImports(
+        ["@repo/commerce-core/product/cache-tags"],
+        "product/events.ts"
+      )
+    ).toEqual([]);
+    expect(
+      checkCommerceDomainImports(["next/cache"], "product/events.ts")
     ).toHaveLength(1);
     expect(
       checkCommerceDomainImports(

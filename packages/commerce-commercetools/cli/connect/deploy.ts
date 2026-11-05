@@ -1,9 +1,8 @@
-import { randomBytes } from "node:crypto";
-
+import { note, phase } from "@repo/cli-core/command-output";
 import {
+  Clock,
   Config,
   ConfigProvider,
-  Console,
   Effect,
   Redacted,
   Schema,
@@ -11,14 +10,19 @@ import {
 
 import { commerceEventSubscription } from "../../webhooks/subscription";
 import { BootstrapCommercetoolsConfig } from "../project-provisioning/bootstrap-config";
-import { readProxyCredentials, saveProxyCredentials } from "./credentials";
 import {
   ConnectAdministration,
   ConnectDeploymentError,
   ConnectKey,
+  Subscription,
   connectFailure,
 } from "./model";
-import type { Deployment, ProxyConfiguration } from "./model";
+import type {
+  ConnectDeploymentReceipt,
+  Deployment,
+  ProxyConfiguration,
+} from "./model";
+import { connectSteps } from "./output";
 
 export interface DeployConnectOptions {
   readonly connectorKey: string;
@@ -26,7 +30,6 @@ export interface DeployConnectOptions {
   readonly deploymentKey: string;
   readonly endpoint: string;
   readonly type: "sandbox" | "production";
-  readonly output: string;
   readonly dryRun: boolean;
   readonly redeploy: boolean;
   readonly timeoutSeconds: number;
@@ -34,8 +37,8 @@ export interface DeployConnectOptions {
 
 const validateOptions = (options: DeployConnectOptions) =>
   Effect.gen(function* () {
-    yield* Schema.decodeUnknownEffect(ConnectKey)(options.connectorKey);
-    yield* Schema.decodeUnknownEffect(ConnectKey)(options.deploymentKey);
+    yield* Schema.decodeEffect(ConnectKey)(options.connectorKey);
+    yield* Schema.decodeEffect(ConnectKey)(options.deploymentKey);
     const endpoint = URL.parse(options.endpoint);
     if (
       endpoint?.protocol !== "https:" ||
@@ -65,90 +68,107 @@ const validateOptions = (options: DeployConnectOptions) =>
     return endpoint.href;
   });
 
+const managesSubscriptions = (scopes: readonly string[], projectKey: string) =>
+  scopes.includes("manage_subscriptions") ||
+  scopes.includes(`manage_subscriptions:${projectKey}`);
+
+const eventConfiguration = (deployment: Deployment | null) =>
+  deployment?.applications.find(
+    ({ applicationName }) => applicationName === "event"
+  )?.standardConfiguration;
+
+const forwardingHeaders = (deployment: Deployment | null) =>
+  (eventConfiguration(deployment) ?? []).filter(
+    ({ key }) => key === "ADDITIONAL_HEADERS"
+  );
+
 const standardMatches = (
   deployment: Deployment,
   desired: ProxyConfiguration
 ) => {
-  const application = deployment.applications.find(
-    ({ applicationName }) => applicationName === "event"
-  );
-  if (deployment.applications.length !== 1 || application === undefined) {
+  const configuration = eventConfiguration(deployment);
+  if (deployment.applications.length !== 1 || configuration === undefined) {
     return false;
   }
-  const current = new Map(
-    application.standardConfiguration.map(({ key, value }) => [key, value])
-  );
+  const current = new Map(configuration.map(({ key, value }) => [key, value]));
   return desired.standardConfiguration.every(
     ({ key, value }) => current.get(key) === value
   );
 };
 
-const assertExistingDeployment = (
-  existing: Deployment | null,
-  hasCredentials: boolean,
+const assertTarget = (
+  existing: Deployment,
   options: DeployConnectOptions,
-  region: string,
-  configured: boolean
+  region: string
 ) =>
-  Effect.gen(function* () {
-    if (existing === null) {
-      return;
-    }
-    if (!hasCredentials) {
-      return yield* connectFailure(
-        "ownership",
-        "This deployment already exists but its provisioning output file is missing. Restore that file or choose a new deployment key; existing deployments are never adopted by name."
-      );
-    }
-    if (
-      existing.connector.key !== options.connectorKey ||
-      existing.connector.version !== options.connectorVersion ||
-      existing.deployedRegion !== region ||
-      existing.type !== options.type
-    ) {
-      return yield* connectFailure(
+  existing.connector.key === options.connectorKey &&
+  existing.deployedRegion === region &&
+  existing.type === options.type
+    ? Effect.void
+    : connectFailure(
         "configuration",
-        "The existing deployment has another connector version, type or region. Use a new deployment key; this command does not upgrade the pinned connector implicitly."
+        "This deployment belongs to another Connector, region or deployment type. Check --deployment-key or choose a new key."
       );
-    }
-    const pending = ["Draft", "Queued", "Deploying"].includes(existing.status);
-    if (
-      !pending &&
-      (!configured ||
-        existing.status === "Failed" ||
-        existing.status === "UndeployFailed") &&
-      !options.redeploy
-    ) {
-      return yield* connectFailure(
-        "configuration",
-        "The deployment needs reconfiguration or a retry. Re-run with --redeploy and the same --output file."
-      );
-    }
-    if (existing.status === "Undeploying") {
-      return yield* connectFailure(
-        "deployment",
-        "The deployment is being removed; wait for that operation to finish."
-      );
-    }
-    if (options.redeploy && ["Queued", "Deploying"].includes(existing.status)) {
-      return yield* connectFailure(
-        "deployment",
-        "A deployment is already in progress. Resume without --redeploy or wait for it to finish."
-      );
-    }
-  });
 
-const dryRunAction = (existing: Deployment | null, redeploy: boolean) => {
+const changeKeyInstructions =
+  "To use a different key, uninstall the existing app in Merchant Center > Connect > Installations, wait for removal to finish, then deploy with the new key without --redeploy.";
+
+const assertSubscriptionKey = (
+  existing: Deployment | null,
+  options: DeployConnectOptions
+) => {
   if (existing === null) {
-    return "would-create";
+    return options.redeploy
+      ? connectFailure(
+          "configuration",
+          `No installation found for --deployment-key ${options.deploymentKey}. Redeploy requires the existing deployment key. ${changeKeyInstructions}`
+        )
+      : Effect.void;
   }
-  return redeploy ? "would-redeploy" : "would-reuse";
+
+  const installedSuffix = eventConfiguration(existing)?.find(
+    ({ key }) => key === "SUBSCRIPTION_SUFFIX"
+  )?.value;
+  if (installedSuffix === undefined) {
+    return options.redeploy
+      ? connectFailure(
+          "configuration",
+          "Could not verify the installed subscription key. Check SUBSCRIPTION_SUFFIX in Connect before retrying."
+        )
+      : Effect.void;
+  }
+  return installedSuffix === options.deploymentKey
+    ? Effect.void
+    : connectFailure(
+        "configuration",
+        `The installed SUBSCRIPTION_SUFFIX differs from --deployment-key ${options.deploymentKey}. Redeploy cannot change the subscription key. ${changeKeyInstructions}`
+      );
 };
+
+const checkPublishedConnector = Effect.fn("Connect.checkPublishedConnector")(
+  function* (options: DeployConnectOptions, projectKey: string) {
+    const api = yield* ConnectAdministration;
+    const connector = yield* api.getConnector(options.connectorKey);
+    if (connector.version !== options.connectorVersion) {
+      return yield* connectFailure(
+        "configuration",
+        `Connector ${options.connectorKey} is currently published at version ${connector.version}; requested ${options.connectorVersion}. Use the published version. Connect upgrades only to the latest published Connector.`
+      );
+    }
+    if (!managesSubscriptions(connector.apiClient?.scopes ?? [], projectKey)) {
+      return yield* connectFailure(
+        "configuration",
+        `Connector ${options.connectorKey} version ${options.connectorVersion} does not declare Connect-managed credentials with manage_subscriptions. Publish the updated proxy Connector before deploying this version.`
+      );
+    }
+  }
+);
 
 export const waitForConnectDeployment = Effect.fn("Connect.waitForDeployment")(
   (initial: Deployment, timeoutSeconds: number) =>
     Effect.gen(function* () {
       const api = yield* ConnectAdministration;
+      const startedAt = yield* Clock.currentTimeMillis;
       let deployment = initial;
       while (deployment.status !== "Deployed") {
         if (
@@ -158,15 +178,21 @@ export const waitForConnectDeployment = Effect.fn("Connect.waitForDeployment")(
         ) {
           return yield* connectFailure(
             "deployment",
-            `Deployment ${initial.key} is ${deployment.status}. Inspect Connect build logs; saved credentials can be reused with --redeploy.`
+            `Deployment ${initial.key} is ${deployment.status}. Check its build logs in Merchant Center > Connect > Installations, then retry with --redeploy.`
           );
         }
+        const elapsed = Math.floor(
+          ((yield* Clock.currentTimeMillis) - startedAt) / 1000
+        );
+        yield* note(
+          `${initial.key}: ${deployment.status} · ${elapsed}s elapsed · timeout ${timeoutSeconds}s`
+        );
         yield* Effect.sleep("3 seconds");
         const current = yield* api.getDeployment(initial.key);
         if (current === null || current.id !== initial.id) {
           return yield* connectFailure(
             "deployment",
-            "The deployment disappeared or was replaced while waiting. Inspect Connect before retrying."
+            "The deployment disappeared or was replaced while waiting. Check its state in Connect before retrying."
           );
         }
         deployment = current;
@@ -177,7 +203,7 @@ export const waitForConnectDeployment = Effect.fn("Connect.waitForDeployment")(
       Effect.catchTag("TimeoutError", () =>
         connectFailure(
           "timeout",
-          `Timed out waiting for ${initial.key}. Deployment may continue; rerun with the same --output file to resume.`
+          `Timed out waiting for ${initial.key}. Connect may still be building it. Rerun the same command without --redeploy to check and resume waiting.`
         )
       )
     )
@@ -191,190 +217,198 @@ export const deployConnectProxy = Effect.fn("Connect.deployProxy")(
     const endpoint = yield* validateOptions(options);
     const config = yield* BootstrapCommercetoolsConfig;
     const api = yield* ConnectAdministration;
-    const scope = `manage_connectors_deployments:${config.projectKey}`;
+    const managesProject = config.scopes.includes(
+      `manage_project:${config.projectKey}`
+    );
+    for (const scope of [
+      "manage_connectors_deployments",
+      "manage_subscriptions",
+    ]) {
+      if (
+        !managesProject &&
+        !config.scopes.includes(`${scope}:${config.projectKey}`)
+      ) {
+        return yield* connectFailure(
+          "permissions",
+          `The management API Client needs ${scope}:${config.projectKey}. Add the grant to the client and include its granted scopes in CTP_SCOPES.`
+        );
+      }
+    }
+    const webhookSecret = yield* Config.schema(
+      Schema.RedactedFromValue(Schema.NonEmptyString),
+      "COMMERCETOOLS_WEBHOOK_SECRET"
+    ).pipe(
+      Effect.provideService(ConfigProvider.ConfigProvider, environment),
+      Effect.mapError(() =>
+        connectFailure(
+          "configuration",
+          "Set COMMERCETOOLS_WEBHOOK_SECRET in --env-file to the same value configured in the receiving API app."
+        )
+      )
+    );
+    const existing = yield* phase(
+      connectSteps.inspect,
+      api.getDeployment(options.deploymentKey)
+    );
+    if (existing) {
+      yield* assertTarget(existing, options, config.region);
+    }
+    yield* assertSubscriptionKey(existing, options);
+    const upgrade =
+      existing !== null &&
+      existing.connector.version !== options.connectorVersion;
+    const pending =
+      existing !== null && ["Queued", "Deploying"].includes(existing.status);
     if (
-      !config.scopes.includes(scope) &&
-      !config.scopes.includes(`manage_project:${config.projectKey}`)
+      existing === null ||
+      upgrade ||
+      (!pending &&
+        !managesSubscriptions(
+          existing.apiClient?.scopes ?? [],
+          config.projectKey
+        ))
     ) {
-      return yield* connectFailure(
-        "permissions",
-        `The bootstrap API Client requires ${scope}.`
+      yield* phase(
+        connectSteps.connector,
+        checkPublishedConnector(options, config.projectKey)
       );
     }
-    const target = {
-      connectorKey: options.connectorKey,
-      deploymentKey: options.deploymentKey,
-      projectKey: config.projectKey,
-      region: config.region,
+    const subscriptionConfig = yield* Schema.encodeEffect(
+      Schema.fromJsonString(Subscription)
+    )(commerceEventSubscription);
+    const configuration: ProxyConfiguration = {
+      applicationName: "event",
+      securedConfiguration: [
+        { key: "WEBHOOK_SECRET", value: Redacted.value(webhookSecret) },
+      ],
+      standardConfiguration: [
+        { key: "API_ENDPOINT", value: endpoint },
+        { key: "SUBSCRIPTION_SUFFIX", value: options.deploymentKey },
+        {
+          key: "SUBSCRIPTION_CONFIG",
+          value: subscriptionConfig,
+        },
+        ...forwardingHeaders(existing),
+      ],
     };
-    let credentials = yield* readProxyCredentials(options.output, target);
-    const existing = yield* api.getDeployment(options.deploymentKey);
-    const subscription = commerceEventSubscription;
-    const standardConfiguration = [
-      { key: "CTP_REGION", value: config.region },
-      { key: "API_ENDPOINT", value: endpoint },
-      { key: "SUBSCRIPTION_SUFFIX", value: options.deploymentKey },
-      { key: "SUBSCRIPTION_CONFIG", value: JSON.stringify(subscription) },
-    ];
-    const configured =
-      existing !== null &&
-      standardMatches(existing, {
-        applicationName: "event",
-        securedConfiguration: [],
-        standardConfiguration,
-      });
-    yield* assertExistingDeployment(
-      existing,
-      credentials !== null,
-      options,
-      config.region,
-      configured
-    );
+    if (existing?.status === "Undeploying") {
+      return yield* connectFailure(
+        "deployment",
+        "The deployment is being removed. Wait for removal to finish before retrying."
+      );
+    }
     if (
-      credentials === null &&
+      pending &&
+      (options.redeploy || upgrade || !standardMatches(existing, configuration))
+    ) {
+      return yield* connectFailure(
+        "deployment",
+        "A deployment is already in progress. Wait for it to finish, or rerun its original command without --redeploy to resume waiting."
+      );
+    }
+    if (
+      existing !== null &&
+      !pending &&
+      !options.redeploy &&
+      (upgrade ||
+        existing.status !== "Deployed" ||
+        !standardMatches(existing, configuration))
+    ) {
+      return yield* connectFailure(
+        "configuration",
+        "The deployment needs an upgrade, configuration update or retry. Rerun with --redeploy to apply the requested Connector, endpoint and event selection."
+      );
+    }
+    if (
+      (existing === null || options.redeploy) &&
       !config.scopes.includes(`manage_api_clients:${config.projectKey}`)
     ) {
       return yield* connectFailure(
         "permissions",
-        `Creating the dedicated proxy client requires manage_api_clients:${config.projectKey}.`
+        `Connect-managed credentials require manage_api_clients:${config.projectKey} on the management API Client. Include this granted scope in CTP_SCOPES.`
       );
     }
-    if (options.dryRun) {
-      return {
-        action: dryRunAction(existing, options.redeploy),
-        deploymentKey: options.deploymentKey,
-        endpoint,
-        status: existing?.status ?? "NotCreated",
-        subscriptionVerified: false,
-      };
-    }
-    const configuredSecret = yield* Config.option(
-      Config.schema(
-        Schema.RedactedFromValue(Schema.NonEmptyString),
-        "COMMERCETOOLS_WEBHOOK_SECRET"
-      )
-    ).pipe(Effect.provideService(ConfigProvider.ConfigProvider, environment));
-    const secret =
-      configuredSecret._tag === "Some" ? configuredSecret.value : undefined;
-    if (
-      credentials !== null &&
-      secret !== undefined &&
-      Redacted.value(secret) !== Redacted.value(credentials.webhookSecret)
-    ) {
-      return yield* connectFailure(
-        "credentials",
-        "COMMERCETOOLS_WEBHOOK_SECRET differs from the saved deployment secret. Reuse the saved value; automatic secret rotation is not supported."
-      );
-    }
-    const webhookSecret =
-      credentials?.webhookSecret ??
-      secret ??
-      Redacted.make(
-        yield* Effect.sync(() => randomBytes(32).toString("base64url"))
-      );
-    if (credentials === null) {
-      const name = `Commerce event proxy (${config.projectKey}/${options.deploymentKey})`;
-      if ((yield* api.findProxyClients(name)).length > 0) {
-        return yield* connectFailure(
-          "credentials",
-          `A proxy API Client named "${name}" already exists. Restore its provisioning output file or inspect it before retrying; clients are not adopted or rotated by name.`
-        );
-      }
-      const created = yield* api.createProxyClient(name);
-      const next = {
-        ...target,
-        clientId: created.id,
-        clientSecret: created.secret,
-        webhookSecret,
-      };
-      yield* saveProxyCredentials(options.output, next).pipe(
-        Effect.onError(() =>
-          api
-            .deleteProxyClient(created.id)
-            .pipe(
-              Effect.catch(() =>
-                Console.warn(
-                  `Could not remove newly created proxy API Client ${created.id}; inspect API Clients before retrying.`
-                )
-              )
-            )
-        )
-      );
-      credentials = next;
-    }
-    const configurations = [
-      {
-        applicationName: "event",
-        securedConfiguration: [
-          { key: "CTP_PROJECT_KEY", value: credentials.projectKey },
-          { key: "CTP_CLIENT_ID", value: credentials.clientId },
-          {
-            key: "CTP_CLIENT_SECRET",
-            value: Redacted.value(credentials.clientSecret),
-          },
-          {
-            key: "CTP_SCOPE",
-            value: `manage_subscriptions:${credentials.projectKey}`,
-          },
-          {
-            key: "WEBHOOK_SECRET",
-            value: Redacted.value(credentials.webhookSecret),
-          },
-        ],
-        standardConfiguration,
-      },
-    ] satisfies readonly [ProxyConfiguration];
-    let deployment = existing;
-    let action = "reused";
-    if (deployment === null) {
-      deployment = yield* api.createDeployment({
-        configurations,
-        connector: {
-          key: options.connectorKey,
-          version: options.connectorVersion,
-        },
-        key: options.deploymentKey,
-        region: config.region,
-        type: options.type,
-      });
-      action = "created";
-    } else if (options.redeploy) {
-      deployment = yield* api.redeploy(deployment, configurations);
-      action = "redeployed";
-    }
-    yield* Console.log(
-      `Connect deployment ${options.deploymentKey}: ${deployment.status}`
-    );
-    deployment = yield* waitForConnectDeployment(
-      deployment,
-      options.timeoutSeconds
-    );
-    yield* assertExistingDeployment(
-      deployment,
-      true,
-      { ...options, redeploy: false },
-      config.region,
-      deployment !== null && standardMatches(deployment, configurations[0])
-    );
-    yield* api.verifySubscription(
-      credentials,
-      options.deploymentKey,
-      subscription
-    );
-    return {
-      action,
+    const receipt = {
+      connectorKey: options.connectorKey,
+      connectorVersion: options.connectorVersion,
       deploymentKey: options.deploymentKey,
       endpoint,
-      status: "Deployed",
-      subscriptionVerified: true,
+      projectKey: config.projectKey,
     };
+    if (options.dryRun) {
+      let plannedAction: ConnectDeploymentReceipt["action"] = "would-reuse";
+      if (existing === null) {
+        plannedAction = "would-create";
+      } else if (options.redeploy) {
+        plannedAction = "would-redeploy";
+      }
+      return {
+        ...receipt,
+        action: plannedAction,
+        status: existing?.status ?? "NotCreated",
+        subscriptionVerified: false,
+      } satisfies ConnectDeploymentReceipt;
+    }
+    let deployment = existing;
+    let action: ConnectDeploymentReceipt["action"] = "reused";
+    if (deployment === null) {
+      deployment = yield* phase(
+        connectSteps.create,
+        api.createDeployment({
+          configurations: [configuration],
+          connector: {
+            key: options.connectorKey,
+            version: options.connectorVersion,
+          },
+          key: options.deploymentKey,
+          region: config.region,
+          type: options.type,
+        })
+      );
+      action = "created";
+    } else if (options.redeploy) {
+      deployment = yield* phase(
+        connectSteps.redeploy,
+        api.redeploy(deployment, [configuration], upgrade)
+      );
+      action = "redeployed";
+    }
+    deployment = yield* phase(
+      connectSteps.wait,
+      waitForConnectDeployment(deployment, options.timeoutSeconds)
+    );
+    yield* assertTarget(deployment, options, config.region);
+    if (
+      deployment.connector.version !== options.connectorVersion ||
+      !managesSubscriptions(
+        deployment.apiClient?.scopes ?? [],
+        config.projectKey
+      ) ||
+      !standardMatches(deployment, configuration)
+    ) {
+      return yield* connectFailure(
+        "configuration",
+        "Connect finished with a different Connector, credential configuration or event selection. Inspect the installation before retrying."
+      );
+    }
+    const subscription = yield* phase(
+      connectSteps.subscription,
+      api.verifySubscription(deployment, commerceEventSubscription)
+    );
+    return {
+      ...receipt,
+      action,
+      status: "Deployed",
+      subscription,
+      subscriptionVerified: true,
+    } satisfies ConnectDeploymentReceipt;
   },
   Effect.mapError((error) =>
     Schema.is(ConnectDeploymentError)(error)
       ? error
       : connectFailure(
           "deployment",
-          "Connect setup failed. Check bootstrap credentials, private-file permissions and output configuration. Provider secrets are not printed."
+          "Connect setup could not be confirmed. Check the management credentials in --env-file and the installation logs in Connect. Secrets are not printed."
         )
   )
 );

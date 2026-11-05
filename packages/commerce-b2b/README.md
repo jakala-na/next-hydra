@@ -43,4 +43,4 @@ pnpm boundaries
 
 Member removal updates the native commerce membership and then the linked auth permissions directly. Failures are returned to the caller; no removal checkpoints are persisted.
 
-Feature-owned role policies are assembled into `role-policy.ts` through recipes. The generic schema and identity writer live in auth-contract; Clerk/WorkOS own encoding and verified claim reads. Company names and the selected Business Unit are not stored in the role document.
+Feature-owned role policies are assembled into `role-policy.ts` through recipes. The generic schema and identity writer live in auth-contract; Clerk/WorkOS own encoding and verified claim reads. Company names and the selected Business Unit are not stored in the role document. See [company synchronization](../commerce-commercetools/company/identity-sync.md).

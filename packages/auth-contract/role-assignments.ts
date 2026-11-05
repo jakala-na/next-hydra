@@ -88,6 +88,11 @@ export const accessTokenRoleAssignmentsLayer = (
     },
   });
 
+export class IdentityRoleUserNotFound extends Schema.TaggedError<IdentityRoleUserNotFound>()(
+  "IdentityRoleUserNotFound",
+  {}
+) {}
+
 export interface IdentityRoleAssignmentsValue {
   readonly set: (
     input: PermissionContext & { readonly roles: readonly string[] }
@@ -96,7 +101,10 @@ export interface IdentityRoleAssignmentsValue {
     readonly authUserId: AuthUserId;
     readonly scopeType: string;
     readonly assignments: Readonly<Record<string, readonly string[]>>;
-  }) => Effect.Effect<void, IdentityMembershipProjectionFailure>;
+  }) => Effect.Effect<
+    void,
+    IdentityMembershipProjectionFailure | IdentityRoleUserNotFound
+  >;
 }
 
 export class IdentityRoleAssignments extends Context.Service<
@@ -114,17 +122,20 @@ export const makeIdentityRoleAssignments = (users: {
     roles: RoleAssignments,
     previous: RoleAssignments
   ) => Promise<void>;
+  readonly isNotFound?: (cause: unknown) => boolean;
   readonly isRecoverableFailure?: (cause: unknown) => boolean;
 }): IdentityRoleAssignmentsValue => {
   const request = <A>(run: () => Promise<A>) =>
     Effect.tryPromise({
       catch: (cause) =>
-        new IdentityMembershipProjectionFailure({
-          cause,
-          message: "Could not synchronize identity role assignments.",
-          operation: "project",
-          reason: "unavailable",
-        }),
+        users.isNotFound?.(cause)
+          ? new IdentityRoleUserNotFound()
+          : new IdentityMembershipProjectionFailure({
+              cause,
+              message: "Could not synchronize identity role assignments.",
+              operation: "project",
+              reason: "unavailable",
+            }),
       try: run,
     }).pipe(
       Effect.catchTag("IdentityMembershipProjectionFailure", (error) =>
@@ -144,26 +155,28 @@ export const makeIdentityRoleAssignments = (users: {
           new Error("Identity role projection returned another user.")
         );
       }
-      const current = yield* decodeRoleAssignments(user.roles);
-      const next = yield* Schema.decodeUnknownEffect(RoleAssignments)(
-        modify(current)
+      const [current, next] = yield* decodeRoleAssignments(user.roles).pipe(
+        Effect.flatMap((previous) =>
+          Schema.decodeEffect(RoleAssignments)(modify(previous)).pipe(
+            Effect.map((replacement) => [previous, replacement] as const)
+          )
+        ),
+        Effect.mapError(
+          (cause) =>
+            new IdentityMembershipProjectionFailure({
+              cause,
+              message: "Could not decode identity role assignments.",
+              operation: "project",
+              reason: "unavailable",
+            })
+        )
       );
       if (JSON.stringify(current) !== JSON.stringify(next)) {
         yield* request(async () => {
           await users.write(authUserId, next, current);
         });
       }
-    }).pipe(
-      Effect.mapError(
-        (cause) =>
-          new IdentityMembershipProjectionFailure({
-            cause,
-            message: "Could not synchronize identity role assignments.",
-            operation: "project",
-            reason: "unavailable",
-          })
-      )
-    );
+    });
   return {
     replace: ({ authUserId, scopeType, assignments }) =>
       update(authUserId, (current) => ({
@@ -203,6 +216,6 @@ export const makeIdentityRoleAssignments = (users: {
           scopes: { ...current.scopes, [scope.type]: assignments },
           version: 1,
         };
-      }),
+      }).pipe(Effect.catchTag("IdentityRoleUserNotFound", Effect.die)),
   };
 };

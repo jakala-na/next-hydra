@@ -126,6 +126,11 @@
               "source": "packages/commerce-commercetools/registry/templates/additional-services.template.ts",
               "target": "packages/commerce-commercetools/additional-services.ts",
               "slots": { "layers": "members" }
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/cli/index.template.ts",
+              "target": "packages/commerce-commercetools/cli/index.ts",
+              "slots": { "companyIdentities": "members" }
             }
           ]
         },
@@ -404,11 +409,6 @@
           "type": "registry:file"
         },
         {
-          "path": "cli/connect/credentials.ts",
-          "target": "~/packages/commerce-commercetools/cli/connect/credentials.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "cli/connect/deploy.test.ts",
           "target": "~/packages/commerce-commercetools/cli/connect/deploy.test.ts",
           "type": "registry:file"
@@ -424,8 +424,8 @@
           "type": "registry:file"
         },
         {
-          "path": "cli/index.ts",
-          "target": "~/packages/commerce-commercetools/cli/index.ts",
+          "path": "cli/connect/output.ts",
+          "target": "~/packages/commerce-commercetools/cli/connect/output.ts",
           "type": "registry:file"
         },
         {
@@ -1427,7 +1427,11 @@
       "name": "commerce-commercetools-company",
       "type": "registry:item",
       "title": "Commercetools company capabilities",
-      "registryDependencies": ["commerce-b2b", "company-registration"],
+      "registryDependencies": [
+        "commerce-b2b",
+        "company-registration",
+        "commerce-commercetools-company-identities"
+      ],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/commercetools/company",
@@ -1489,7 +1493,8 @@
       "registryDependencies": [
         "commerce-registration-company-web",
         "commerce-registration-api",
-        "commerce-registration-admin"
+        "commerce-registration-admin",
+        "commerce-commercetools-company-identities"
       ],
       "meta": {
         "nextHydra": {
@@ -2189,6 +2194,13 @@
               "slot": "content",
               "module": "@repo/commerce-b2b/customer-account/loading",
               "export": "CompanyMembersSkeleton"
+            },
+            {
+              "target": "apps/web/lib/app-runtime.ts",
+              "slot": "companyAuth",
+              "module": "@repo/auth/identity-roles",
+              "export": "identityRoleAssignmentsLayer",
+              "order": 4
             }
           ]
         },
@@ -2615,9 +2627,9 @@
               "id": "commerce.connect-proxy",
               "title": "Deploy the optional Connect event source",
               "order": 10,
-              "detail": "The API webhook receiver and feature event lists are already composed independently of Connect. Deploy a pinned published sender using commerce connect deploy --endpoint <full-api-webhook-url> --output .env.connect.local. --env-file remains read-only input. Copy only COMMERCETOOLS_WEBHOOK_SECRET into API; keep CONNECT_PROXY_* credentials in provisioning. The Subscription is composed from installed feature recipes. Verify a sandbox delivery after setting up the API-to-web cache handoff. See packages/commerce-commercetools/connect-proxy/README.md.",
+              "detail": "The API receiver and event selection are already installed. Deploy a published proxy Connector that uses Connect-managed credentials. Set the same COMMERCETOOLS_WEBHOOK_SECRET in --env-file and the receiving API environment (apps/api/.env.local for local development); existing matching values need no change. Supply the full public HTTPS receiver URL with --endpoint, including /webhooks/commercetools. Connect creates the proxy's commerce credentials; no local credentials output file is needed. The command shows deployment progress and verifies the project subscription. Then publish a test product and check for HTTP 202 in API logs. See packages/commerce-commercetools/connect-proxy/README.md.",
               "commands": [
-                "pnpm --filter cli cli --env-file .env.bootstrap.local commerce connect deploy --connector-key <published-proxy-key> --connector-version <version> --deployment-key commerce-events --endpoint https://<api>/webhooks/commercetools --output .env.connect.local --dry-run"
+                "pnpm --filter cli cli --env-file \"$PWD/.env.bootstrap.local\" commerce connect deploy --connector-key <published-proxy-key> --connector-version <published-managed-version> --deployment-key commerce-events --endpoint https://<api>/webhooks/commercetools --dry-run"
               ]
             }
           ]
@@ -3031,6 +3043,149 @@
           ]
         }
       }
+    },
+    {
+      "name": "commerce-commercetools-company-identities",
+      "type": "registry:item",
+      "title": "Company and customer identity synchronization",
+      "registryDependencies": [
+        "commerce-api-workflow",
+        "commerce-commercetools-webhooks",
+        "commerce-b2b"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/commercetools/company-identities",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/commerce-commercetools",
+              "name": "workflow",
+              "specifier": "5.4.0",
+              "section": "dependencies"
+            }
+          ],
+          "providerDependencies": [
+            {
+              "cwd": "packages/commerce-commercetools",
+              "slot": "auth",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/company-identities/consumer.template.ts",
+              "target": "packages/commerce-commercetools/company/identity-event-consumer.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/company-identities/workflow.template.ts",
+              "target": "packages/commerce-commercetools/company/identity-workflow.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/company-identities/workflow-steps.template.ts",
+              "target": "packages/commerce-commercetools/company/identity-workflow-steps.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/company-identities/command.template.ts",
+              "target": "packages/commerce-commercetools/cli/identity-sync-command.ts",
+              "slots": {}
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "packages/commerce-commercetools/webhooks/consumers.ts",
+              "slot": "consumers",
+              "module": "../company/identity-event-consumer",
+              "export": "companyIdentityEventConsumer"
+            },
+            {
+              "target": "packages/commerce-commercetools/webhooks/subscription.ts",
+              "slot": "subscriptions",
+              "module": "../company/identity-subscription",
+              "export": "companyIdentitySubscription"
+            },
+            {
+              "target": "packages/commerce-commercetools/cli/index.ts",
+              "slot": "companyIdentities",
+              "module": "./identity-sync-command",
+              "export": "createCompanyIdentitySyncCommand"
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Company identity synchronization",
+          "order": 32,
+          "steps": [
+            {
+              "id": "commerce.company-identities",
+              "title": "Seed and synchronize company role metadata",
+              "order": 10,
+              "detail": "Configure the customer Auth API credentials in API and provisioning. Expose application_roles as app_roles in customer sessions. Run commerce company-identities sync once before enabling company/customer event delivery. The API-hosted workflow reconciles subsequent events. If using Connect, update the installation with its existing deployment key and --redeploy. Supply the same COMMERCETOOLS_WEBHOOK_SECRET in the CLI input file and API. The native runtime needs view_business_units, view_customers and manage_key_value_documents. Existing customer identity links use externalId, never email. See packages/commerce-commercetools/company/identity-sync.md.",
+              "commands": [
+                "pnpm --filter cli cli --env-file \"$PWD/.env.bootstrap.local\" commerce company-identities sync"
+              ]
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "company/identity-sync.ts",
+          "target": "~/packages/commerce-commercetools/company/identity-sync.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/identity-sync-source.ts",
+          "target": "~/packages/commerce-commercetools/company/identity-sync-source.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/identity-events.ts",
+          "target": "~/packages/commerce-commercetools/company/identity-events.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/identity-subscription.ts",
+          "target": "~/packages/commerce-commercetools/company/identity-subscription.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/identity-sync.md",
+          "target": "~/packages/commerce-commercetools/company/identity-sync.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/identity-sync.test.ts",
+          "target": "~/packages/commerce-commercetools/company/identity-sync.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/commands/company-identities.ts",
+          "target": "~/packages/commerce-commercetools/cli/commands/company-identities.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/identity-sync-source.test.ts",
+          "target": "~/packages/commerce-commercetools/company/identity-sync-source.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/identity-events.test.ts",
+          "target": "~/packages/commerce-commercetools/company/identity-events.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/identity-projection.ts",
+          "target": "~/packages/commerce-commercetools/company/identity-projection.ts",
+          "type": "registry:file"
+        }
+      ]
     }
   ]
 }

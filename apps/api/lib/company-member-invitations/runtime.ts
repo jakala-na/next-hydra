@@ -1,6 +1,10 @@
+import { identityRoleAssignmentsLayer } from "@repo/auth/identity-roles";
 import { companyMemberIdentityProjectionLayer } from "@repo/auth/invitations";
 import { commerceAccountsLayer } from "@repo/commerce-provider/commerce-accounts";
-import { companyInvitationsLayer } from "@repo/commerce-provider/registration";
+import {
+  companyInvitationsLayer,
+  withCompanyMemberIdentityProjection,
+} from "@repo/commerce-provider/registration";
 import {
   acceptCompanyMemberInvitation,
   dispatchInvitationLifecycleEvent,
@@ -13,7 +17,7 @@ import type {
   InvitationLifecycleEventType,
   PersonName,
 } from "@repo/company-registration";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Layer, ManagedRuntime } from "effect";
 
 import { registrationInvitationLayer } from "@/lib/registration/workflow-runtime";
 
@@ -28,7 +32,10 @@ const companyMemberInvitationRuntime = ManagedRuntime.make(
   Layer.mergeAll(
     companyInvitationsLayer,
     commerceAccountsLayer,
-    companyMemberIdentityProjectionLayer,
+    withCompanyMemberIdentityProjection(
+      companyMemberIdentityProjectionLayer,
+      identityRoleAssignmentsLayer
+    ),
     registrationInvitationLayer
   )
 );

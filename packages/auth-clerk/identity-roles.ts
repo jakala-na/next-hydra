@@ -1,4 +1,5 @@
 import { createClerkClient } from "@clerk/backend";
+import { isClerkAPIResponseError } from "@clerk/backend/errors";
 import {
   IdentityRoleAssignments,
   makeIdentityRoleAssignments,
@@ -44,6 +45,8 @@ export interface ClerkUserMetadataApi {
 
 export const makeClerkIdentityRoleAssignments = (users: ClerkUserMetadataApi) =>
   makeIdentityRoleAssignments({
+    isNotFound: (cause) =>
+      isClerkAPIResponseError(cause) && cause.status === 404,
     isRecoverableFailure: isClerkMembershipProjectionUnavailable,
     read: async (userId) => {
       const user = await users.getUser(userId);

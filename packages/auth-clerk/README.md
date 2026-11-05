@@ -94,7 +94,7 @@ For Vercel publication use `--store vercel` and repeat `--environment` for the r
 
 ## Scoped company roles
 
-B2B recipes select `storefrontRoleAssignmentsLayer` and the Commerce B2B role policy instead of the explicit-grants adapter. Server-managed `application_roles` contains `{ "version": 1, "scopes": { "business-unit": { "unit-a": ["admin", "buyer"], "unit-b": ["buyer"] } } }`. Expose it as the verified `app_roles` session claim. In the B2B customer session template, replace the previous `app_permissions` claim rather than copying both documents into the token. The role source reads only the requested user's selected scope; native Organization permission checks and the separate Admin application remain independent.
+B2B recipes select `storefrontRoleAssignmentsLayer` and the Commerce B2B role policy instead of the explicit-grants adapter. Server-managed `application_roles` contains `{ "version": 1, "scopes": { "business-unit": { "unit-a": ["admin", "buyer"], "unit-b": ["buyer"] } } }`. Expose it as the verified `app_roles` session claim. In the B2B customer session template, replace the previous `app_permissions` claim rather than copying both documents into the token. The role source reads only the requested user's selected scope; native Organization permission checks and the separate Admin application remain independent. Company onboarding/member operations use the same writer as subscription synchronization.
 
 Clerk custom session claims: `{"app_roles":"{{user.public_metadata.application_roles}}"}`. Only the role document goes into the token. The writer enforces a 900-byte budget; account for other custom claims separately.
 
@@ -116,4 +116,4 @@ B2B recipes select the scoped-role claim definition from Auth Contract. The comm
 
 The input env file is not modified and this command produces no credential output file. `ADMIN_CLERK_SECRET_KEY` is never used as a fallback. The command targets only the instance identified by the customer key, independently of any application selected in Clerk's CLI. Existing shopper tokens need a refresh before the new claim appears.
 
-Role changes reach existing tokens on refresh. Larger role sets need a backend role source.
+Role changes reach existing tokens on refresh. Larger role sets need a backend role source. See [company synchronization](../commerce-commercetools/company/identity-sync.md) for initial reconciliation, event handling and native membership verification.

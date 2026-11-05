@@ -22,21 +22,16 @@ import type { DeploymentInput, ProxyConfiguration } from "./model";
 import {
   ConnectAdministration,
   ConnectDeploymentError,
+  Connector,
   Deployment,
   Subscription,
+  SubscriptionHealth,
   connectFailure,
 } from "./model";
 
 const Token = Schema.Struct({
   access_token: Schema.RedactedFromValue(Schema.NonEmptyString),
   expires_in: Schema.Int.check(Schema.isGreaterThan(60)),
-});
-const Client = Schema.Struct({
-  id: Schema.NonEmptyString,
-  secret: Schema.RedactedFromValue(Schema.NonEmptyString),
-});
-const ClientList = Schema.Struct({
-  results: Schema.Array(Schema.Struct({ id: Schema.NonEmptyString })),
 });
 const regions = new Set([
   "us-central1.gcp",
@@ -48,7 +43,6 @@ const regions = new Set([
 
 type ConnectRequestBody =
   | DeploymentInput
-  | { readonly name: string; readonly scope: string }
   | {
       readonly version: number;
       readonly actions: readonly {
@@ -71,9 +65,21 @@ const NativeSubscription = Schema.Struct({
   changes: Subscription.fields.changes.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([]))
   ),
+  destination: Schema.Union([
+    Schema.Struct({
+      projectId: Schema.NonEmptyString,
+      topic: Schema.NonEmptyString,
+      type: Schema.Literal("GoogleCloudPubSub"),
+    }),
+    Schema.Struct({
+      topicArn: Schema.NonEmptyString,
+      type: Schema.Literal("SNS"),
+    }),
+  ]),
   messages: Subscription.fields.messages.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([]))
   ),
+  status: SubscriptionHealth,
 });
 
 const subscriptionSignature = (subscription: Subscription) =>
@@ -132,7 +138,7 @@ export const connectAdministrationLayer = Layer.effect(
               if (response.status !== 200) {
                 return yield* connectFailure(
                   "authentication",
-                  `Commercetools token exchange failed (HTTP ${response.status}); check the API Client and scopes.`
+                  `Commercetools token exchange failed (HTTP ${response.status}). Check CTP_CLIENT_ID, CTP_CLIENT_SECRET and CTP_SCOPES in --env-file.`
                 );
               }
               return yield* HttpClientResponse.schemaBodyJson(Token)(response);
@@ -147,7 +153,7 @@ export const connectAdministrationLayer = Layer.effect(
         );
         return (
           operation: string,
-          method: "GET" | "POST" | "DELETE",
+          method: "GET" | "POST",
           url: string,
           body?: ConnectRequestBody
         ) =>
@@ -189,7 +195,6 @@ export const connectAdministrationLayer = Layer.effect(
     );
     const deploymentUrl = (key?: string) =>
       `${connectUrl}/${encodeURIComponent(config.projectKey)}/deployments${key === undefined ? "" : `/key=${encodeURIComponent(key)}`}`;
-    const apiClientsUrl = `${config.apiUrl}/${encodeURIComponent(config.projectKey)}/api-clients`;
     return ConnectAdministration.of({
       createDeployment: Effect.fn("Connect.createDeployment")(
         function* (input) {
@@ -198,46 +203,20 @@ export const connectAdministrationLayer = Layer.effect(
           );
         }
       ),
-      createProxyClient: Effect.fn("Connect.createProxyClient")(
-        function* (name) {
-          const data = yield* request(
-            "createProxyClient",
-            "POST",
-            apiClientsUrl,
-            { name, scope: `manage_subscriptions:${config.projectKey}` }
-          );
-          return yield* Schema.decodeUnknownEffect(Client)(data).pipe(
-            Effect.mapError(() =>
-              connectFailure(
-                "createProxyClient",
-                "API Client creation may have succeeded without a usable secret. Inspect API Clients before retrying."
-              )
-            )
-          );
-        }
-      ),
-      deleteProxyClient: (id) =>
-        request(
-          "deleteProxyClient",
-          "DELETE",
-          `${apiClientsUrl}/${encodeURIComponent(id)}`
-        ).pipe(Effect.asVoid),
-      findProxyClients: Effect.fn("Connect.findProxyClients")(function* (name) {
-        const where = `name=${JSON.stringify(name)}`;
+      getConnector: Effect.fn("Connect.getConnector")(function* (key) {
         const data = yield* request(
-          "findProxyClients",
+          "readConnector",
           "GET",
-          `${apiClientsUrl}?limit=1&where=${encodeURIComponent(where)}`
+          `${connectUrl}/connectors/key=${encodeURIComponent(key)}`
         );
-        const result = yield* Schema.decodeUnknownEffect(ClientList)(data).pipe(
+        return yield* Schema.decodeUnknownEffect(Connector)(data).pipe(
           Effect.mapError(() =>
             connectFailure(
-              "findProxyClients",
-              "Could not read existing proxy API Clients."
+              "readConnector",
+              `Published Connector ${key} was not found or returned an invalid configuration.`
             )
           )
         );
-        return result.results.map(({ id }) => id);
       }),
       getDeployment: Effect.fn("Connect.getDeployment")(function* (key) {
         const data = yield* request(
@@ -248,7 +227,7 @@ export const connectAdministrationLayer = Layer.effect(
         return data === null ? null : yield* decodeDeployment(data);
       }),
       redeploy: Effect.fn("Connect.redeploy")(
-        function* (deployment, configurations) {
+        function* (deployment, configurations, updateConnector) {
           return yield* decodeDeployment(
             yield* request("redeploy", "POST", deploymentUrl(deployment.key), {
               actions: [
@@ -256,7 +235,7 @@ export const connectAdministrationLayer = Layer.effect(
                   action: "redeploy",
                   configurationValues: configurations,
                   skipScripts: false,
-                  updateConnector: false,
+                  updateConnector,
                 },
               ],
               version: deployment.version,
@@ -265,16 +244,11 @@ export const connectAdministrationLayer = Layer.effect(
         }
       ),
       verifySubscription: Effect.fn("Connect.verifySubscription")(
-        function* (credentials, suffix, expected) {
-          const proxyRequest = yield* makeRequest(
-            credentials.clientId,
-            credentials.clientSecret,
-            [`manage_subscriptions:${config.projectKey}`]
-          );
-          const data = yield* proxyRequest(
+        function* (deployment, expected) {
+          const data = yield* request(
             "verifySubscription",
             "GET",
-            `${config.apiUrl}/${encodeURIComponent(config.projectKey)}/subscriptions/key=ct-event-proxy-subscription-${encodeURIComponent(suffix)}`
+            `${config.apiUrl}/${encodeURIComponent(config.projectKey)}/subscriptions/key=ct-event-proxy-subscription-${encodeURIComponent(deployment.key)}`
           );
           const actual = yield* Schema.decodeUnknownEffect(NativeSubscription)(
             data
@@ -294,6 +268,27 @@ export const connectAdministrationLayer = Layer.effect(
               "The deployed native Subscription does not match the requested events. Check postDeploy logs."
             );
           }
+          const appTopic = deployment.applications.find(
+            ({ applicationName }) => applicationName === "event"
+          )?.topic;
+          if (!appTopic) {
+            return yield* connectFailure(
+              "verifySubscription",
+              `Connect did not report a topic for the deployed event app. Subscription health is ${actual.status}.`
+            );
+          }
+          const { destination } = actual;
+          const topic =
+            destination.type === "GoogleCloudPubSub"
+              ? `projects/${destination.projectId}/topics/${destination.topic}`
+              : destination.topicArn;
+          if (topic !== appTopic) {
+            return yield* connectFailure(
+              "verifySubscription",
+              `The native Subscription points to a different topic than the deployed event app. Subscription health is ${actual.status}. Check postDeploy logs.`
+            );
+          }
+          return { health: actual.status, topic };
         }
       ),
     });

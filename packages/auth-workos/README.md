@@ -83,7 +83,7 @@ For Vercel publication use `--store vercel` and repeat `--environment` for the r
 
 ## Scoped company roles
 
-B2B recipes select `storefrontRoleAssignmentsLayer` and the Commerce B2B role policy instead of the explicit-grants adapter. Server-managed `application_roles` contains `{ "version": 1, "scopes": { "business-unit": { "unit-a": ["admin", "buyer"], "unit-b": ["buyer"] } } }`. Expose it as the verified `app_roles` session claim. In the B2B customer session template, replace the previous `app_permissions` claim rather than copying both documents into the token. The role source reads only the requested user's selected scope; native Organization permission checks and the separate Admin application remain independent.
+B2B recipes select `storefrontRoleAssignmentsLayer` and the Commerce B2B role policy instead of the explicit-grants adapter. Server-managed `application_roles` contains `{ "version": 1, "scopes": { "business-unit": { "unit-a": ["admin", "buyer"], "unit-b": ["buyer"] } } }`. Expose it as the verified `app_roles` session claim. In the B2B customer session template, replace the previous `app_permissions` claim rather than copying both documents into the token. The role source reads only the requested user's selected scope; native Organization permission checks and the separate Admin application remain independent. Company onboarding/member operations use the same writer as subscription synchronization.
 
 WorkOS JWT template: `{"app_roles": {{ user.metadata.application_roles }}}`. This is a JSON-encoded metadata value; the adapter accepts either string or object claims and enforces the 600-character ASCII value limit.
 
@@ -102,4 +102,4 @@ The input file must contain the customer environment's `WORKOS_API_KEY`; `ADMIN_
 
 WorkOS has one JWT template per environment. Keep the customer and Admin environments separate. Existing sessions need a token refresh to receive the new claim. Templates with Liquid control blocks (`{% ... %}`) require manual editing; the command refuses them before writing.
 
-Role changes reach existing tokens on refresh. Larger role sets need a backend role source.
+Role changes reach existing tokens on refresh. Larger role sets need a backend role source. See [company synchronization](../commerce-commercetools/company/identity-sync.md) for initial reconciliation, event handling and native membership verification.

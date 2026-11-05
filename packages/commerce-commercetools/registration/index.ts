@@ -8,6 +8,7 @@ import {
 } from "../versioned-store";
 import { registrationsLayer } from "./registrations";
 
+export { withCompanyMemberIdentityProjection } from "../company/identity-projection";
 export { registrationsLayer, registrationsLayerFrom } from "./registrations";
 
 export const companyInvitationsLayer = Layer.unwrap(

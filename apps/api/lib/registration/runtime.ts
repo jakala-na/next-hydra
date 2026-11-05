@@ -1,9 +1,11 @@
+import { identityRoleAssignmentsLayer } from "@repo/auth/identity-roles";
 import { identityUsersLayer } from "@repo/auth/identity-users";
 import {
   companyMemberIdentityProjectionLayer,
   invitationsLayer,
 } from "@repo/auth/invitations";
 import { commerceAccountsLayer } from "@repo/commerce-provider/commerce-accounts";
+import { withCompanyMemberIdentityProjection } from "@repo/commerce-provider/registration";
 import { layerRegistrationEmails } from "@repo/company-registration";
 import { RegistrationMarketPolicy } from "@repo/company-registration/services/registration-market-policy";
 import { VatValidator } from "@repo/company-registration/services/vat-validator";
@@ -27,7 +29,12 @@ const registrationInvitationsLayer = invitationsLayer.pipe(
 export const registrationLayer = registrationRepositoryLayer.pipe(
   Layer.provideMerge(commerceAccountsLayer),
   Layer.provideMerge(identityUsersLayer),
-  Layer.provideMerge(companyMemberIdentityProjectionLayer),
+  Layer.provideMerge(
+    withCompanyMemberIdentityProjection(
+      companyMemberIdentityProjectionLayer,
+      identityRoleAssignmentsLayer
+    )
+  ),
   Layer.provideMerge(registrationInvitationsLayer),
   Layer.provideMerge(RegistrationMarketPolicy.layerDefault),
   Layer.provideMerge(
