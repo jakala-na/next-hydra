@@ -1,6 +1,7 @@
 import type { VerifiedAccessToken } from "@repo/auth-contract/access-token";
 import { AccessTokenVerifier } from "@repo/auth-contract/access-token";
 import { accessTokenPermissionAdapterLayer } from "@repo/auth-contract/permissions";
+import type { PermissionAdapter } from "@repo/auth-contract/permissions";
 import { CartId } from "@repo/commerce-core/domain/cart";
 import { currentCartOperationFailure } from "@repo/commerce-core/domain/cart-errors";
 import {
@@ -9,6 +10,7 @@ import {
   B2CPurchasingContextRequest,
   CustomerCommerceContextRequest,
 } from "@repo/commerce-core/domain/commerce-request-context";
+import { addressBookHttpPrograms } from "@repo/commerce-core/http/address-book-api";
 import { cartHttpPrograms } from "@repo/commerce-core/http/cart-api";
 import { CommerceRequestHeaders } from "@repo/commerce-core/http/commerce-request";
 import {
@@ -29,6 +31,7 @@ import type {
   CommerceRequestProvisionError,
   CommerceBaseStableServices,
 } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import type { AddressBook } from "@repo/commerce-core/services/address-book";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import type { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import { resolveStore } from "@repo/commerce-core/store";
@@ -45,22 +48,29 @@ import {
 } from "effect/http";
 import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
 
+import { addressBookLayer } from "../address-book";
 import { commercetoolsRestClientLayer } from "../client/layers";
 import { orderQueriesLayer } from "../orders/queries";
+import {
+  CommercetoolsAccountContext,
+  accountContextLayer,
+} from "./account-context";
 import {
   commerceForbidden,
   commerceUnauthorized,
   commerceUnavailable,
   CommerceHttpSchemaErrors,
   CommerceHttpSession,
-  CommerceHttpOrderSession,
+  CommerceHttpAccountSession,
   CommercetoolsCommerceHttpApi,
 } from "./api";
-import { CommercetoolsOrderContext, orderContextLayer } from "./order-context";
 
 export interface CommerceHttpDependencies<
   StableServices = CommerceBaseStableServices,
 > {
+  readonly permissionAdapterLayer?: (
+    token: VerifiedAccessToken | undefined
+  ) => Layer.Layer<PermissionAdapter>;
   readonly authenticationLayer: Layer.Layer<
     AccessTokenVerifier,
     Config.ConfigError
@@ -71,9 +81,15 @@ export interface CommerceHttpDependencies<
     StableServices
   >;
   readonly orderPrograms: OrderHttpPrograms;
-  readonly orderContextLayer?: Layer.Layer<
-    CommercetoolsOrderContext,
+  readonly purchasingMode: "b2c" | "b2b" | "blended";
+  readonly accountContextLayer?: Layer.Layer<
+    CommercetoolsAccountContext,
     Config.ConfigError
+  >;
+  readonly addressBookLayer?: Layer.Layer<
+    AddressBook,
+    Config.ConfigError,
+    CommerceContext
   >;
   readonly ordersLayer?: Layer.Layer<OrderQueries, Config.ConfigError>;
   readonly basePath?: `/${string}`;
@@ -227,6 +243,7 @@ const requestIdentity = (
 
 const sessionLayer = <StableServices>({
   commerceApp,
+  permissionAdapterLayer = accessTokenPermissionAdapterLayer,
 }: CommerceHttpDependencies<StableServices>) =>
   Layer.effect(
     CommerceHttpSession,
@@ -240,7 +257,7 @@ const sessionLayer = <StableServices>({
               yield* requestIdentity(verifier, credential);
             const request = yield* requestInput(headers, authUserId);
             return yield* program.pipe(
-              Effect.provide(accessTokenPermissionAdapterLayer(authentication)),
+              Effect.provide(permissionAdapterLayer(authentication)),
               commerceApp.provide(request),
               Effect.provide(services),
               Effect.catchTags({
@@ -254,39 +271,55 @@ const sessionLayer = <StableServices>({
     })
   );
 
-const orderSessionLayer = Layer.effect(
-  CommerceHttpOrderSession,
-  Effect.gen(function* () {
-    const resolver = yield* CommercetoolsOrderContext;
-    const verifier = yield* AccessTokenVerifier;
-    return {
-      accessToken: (program, { credential }) =>
-        Effect.gen(function* () {
-          const { headers, authentication } = yield* requestIdentity(
-            verifier,
-            credential
-          );
-          if (authentication === undefined) {
-            return yield* Effect.fail(unauthorized());
-          }
-          const request = yield* requestInput(
-            headers,
-            authentication.authUserId
-          );
-          const context = yield* resolver.resolve(request.context).pipe(
-            Effect.catchTags({
-              CommerceAccountUnavailable: () => Effect.fail(unavailable()),
-              CommerceRequestContextNotFound: () => Effect.fail(forbidden()),
-            })
-          );
-          return yield* program.pipe(
-            Effect.provideService(CommerceContext, context),
-            Effect.provide(accessTokenPermissionAdapterLayer(authentication))
-          );
-        }),
-    };
-  })
-);
+const accountSessionLayer = <Services>(
+  dependencies: CommerceHttpDependencies<Services>
+) =>
+  Layer.effect(
+    CommerceHttpAccountSession,
+    Effect.gen(function* () {
+      const resolver = yield* CommercetoolsAccountContext;
+      const verifier = yield* AccessTokenVerifier;
+      return {
+        accessToken: (program, { credential }) =>
+          Effect.gen(function* () {
+            const { headers, authentication } = yield* requestIdentity(
+              verifier,
+              credential
+            );
+            if (authentication === undefined) {
+              return yield* Effect.fail(unauthorized());
+            }
+            const request = yield* requestInput(
+              headers,
+              authentication.authUserId
+            );
+            const personal =
+              request.context._tag === "B2CPurchasingContextRequest";
+            if (
+              dependencies.purchasingMode !== "blended" &&
+              personal !== (dependencies.purchasingMode === "b2c")
+            ) {
+              return yield* Effect.fail(forbidden());
+            }
+            const context = yield* resolver.resolve(request.context).pipe(
+              Effect.catchTags({
+                CommerceAccountUnavailable: () => Effect.fail(unavailable()),
+                CommerceRequestContextNotFound: () => Effect.fail(forbidden()),
+              })
+            );
+            return yield* program.pipe(
+              Effect.provideService(CommerceContext, context),
+              Effect.provide(
+                (
+                  dependencies.permissionAdapterLayer ??
+                  accessTokenPermissionAdapterLayer
+                )(authentication)
+              )
+            );
+          }),
+      };
+    })
+  );
 
 export const makeCommerceHttpHandler = <StableServices>(
   dependencies: CommerceHttpDependencies<StableServices>
@@ -318,8 +351,17 @@ export const makeCommerceHttpHandler = <StableServices>(
       .handle("list", ({ query }) => orders.list(query))
       .handle("detail", ({ params, query }) => orders.detail(params.id, query))
   );
+  const addressHandlers = HttpApiBuilder.group(api, "addressBook", (handlers) =>
+    handlers.handle("list", () =>
+      addressBookHttpPrograms.list.pipe(
+        Effect.provide(dependencies.addressBookLayer ?? addressBookLayer),
+        Effect.catchTag("ConfigError", (error) => Effect.die(error))
+      )
+    )
+  );
   return HttpRouter.toWebHandler(
     HttpApiBuilder.layer(api).pipe(
+      Layer.provide(addressHandlers),
       Layer.provide(orderHandlers),
       Layer.provide(orderHttpQueriesLayer),
       Layer.provide(
@@ -335,8 +377,8 @@ export const makeCommerceHttpHandler = <StableServices>(
         )
       ),
       Layer.provide(sessionLayer(dependencies)),
-      Layer.provide(orderSessionLayer),
-      Layer.provide(dependencies.orderContextLayer ?? orderContextLayer),
+      Layer.provide(accountSessionLayer(dependencies)),
+      Layer.provide(dependencies.accountContextLayer ?? accountContextLayer),
       Layer.provide(unexpectedHttpErrorsLayer),
       Layer.provide(dependencies.authenticationLayer),
       Layer.provide(dependencies.commerceApp.layer),

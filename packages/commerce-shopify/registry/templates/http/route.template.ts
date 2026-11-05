@@ -9,6 +9,9 @@ import { purchasingMode, orderPrograms } from "@/lib/app-runtime";
 
 const commerceHttp = makeShopifyHttpHandler({
   authenticationLayer: accessTokenVerifierLayer(),
+  /*{% if enabled.permissionAdapter %}*/
+  permissionAdapterLayer: {/*{{ slots.permissionAdapter }}*/},
+  /*{% endif %}*/
   orderPrograms,
   authUsersLayer,
   mode: purchasingMode,

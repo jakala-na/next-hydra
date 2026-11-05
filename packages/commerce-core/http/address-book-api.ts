@@ -1,32 +1,10 @@
 import { AddressBookEntry } from "@repo/commerce-core/domain/address-book";
-import type { AddressBook } from "@repo/commerce-core/services/address-book";
-import { InputInvalid, definePublicError } from "@repo/errors";
-import { UnexpectedHttpErrors } from "@repo/errors/http";
-import { Schema } from "effect";
-import {
-  HttpApi,
-  HttpApiEndpoint,
-  HttpApiGroup,
-  HttpApiMiddleware,
-  HttpApiSecurity,
-  OpenApi,
-} from "effect/http-api";
+import { AddressBook } from "@repo/commerce-core/services/address-book";
+import { definePublicError } from "@repo/errors";
+import { Effect, Schema } from "effect";
+import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api";
 
 import { CommerceRequestHeaders } from "./commerce-request";
-
-const AddressBookApiUnauthorizedDefinition = definePublicError({
-  category: "unauthenticated",
-  code: "auth.unauthorized",
-  fields: {},
-  recovery: "reauthenticate",
-  status: 401,
-  tag: "AddressBookApiUnauthorized",
-});
-export const AddressBookApiUnauthorized =
-  AddressBookApiUnauthorizedDefinition.schema;
-export type AddressBookApiUnauthorized = typeof AddressBookApiUnauthorized.Type;
-export const makeAddressBookApiUnauthorized =
-  AddressBookApiUnauthorizedDefinition.make;
 
 const AddressBookApiForbiddenDefinition = definePublicError({
   category: "forbidden",
@@ -74,54 +52,58 @@ export const AddressBookApiError = AddressBookApiErrorDefinition.schema;
 export type AddressBookApiError = typeof AddressBookApiError.Type;
 export const makeAddressBookApiError = AddressBookApiErrorDefinition.make;
 
-export class AddressBookSchemaErrorMiddleware extends HttpApiMiddleware.Service<
-  AddressBookSchemaErrorMiddleware,
-  { readonly requires: never }
->()("@repo/commerce-core/http/AddressBookSchemaErrorMiddleware", {
-  error: InputInvalid,
-}) {}
+export const addressBookHttpPrograms = {
+  list: AddressBook.list().pipe(
+    Effect.catchTags({
+      AddressBookAccessDenied: () =>
+        Effect.fail(
+          makeAddressBookApiForbidden({
+            message: "Address book access is denied.",
+          })
+        ),
+      AddressBookProviderFailure: (error) =>
+        error.reason === "unavailable"
+          ? Effect.logError("Address Book provider request failed", error).pipe(
+              Effect.annotateLogs({ "addressBook.operation": error.operation }),
+              Effect.andThen(
+                Effect.fail(
+                  makeAddressBookApiError({
+                    message: "The address book is temporarily unavailable.",
+                  })
+                )
+              )
+            )
+          : Effect.die(error),
+      CommerceRequestContextNotFound: ({ reason }) =>
+        Effect.fail(
+          makeAddressBookContextUnavailable({
+            reason,
+            message: "The selected customer or company context is unavailable.",
+          })
+        ),
+    })
+  ),
+};
 
-export class AddressBookAccessMiddleware extends HttpApiMiddleware.Service<
-  AddressBookAccessMiddleware,
-  {
-    readonly provides: AddressBook;
-    readonly requires: never;
-  }
->()("@repo/commerce-core/http/AddressBookAccessMiddleware", {
-  error: [
-    InputInvalid,
-    AddressBookApiUnauthorized,
-    AddressBookApiForbidden,
-    AddressBookContextUnavailable,
-    AddressBookApiError,
-  ],
-  security: {
-    accessToken: HttpApiSecurity.bearer,
-  },
-}) {}
-
-export class AddressBookApiGroup extends HttpApiGroup.make("addressBook")
-  .add(
+/** Hosts authenticate the caller and provide the selected customer's or company's Address Book. */
+export const makeAddressBookApiGroup = <Headers extends Schema.Top>(
+  headers: Headers
+) =>
+  HttpApiGroup.make("addressBook").add(
     HttpApiEndpoint.get("list", "/address-book", {
-      headers: CommerceRequestHeaders,
+      headers,
       success: Schema.Array(AddressBookEntry),
-    }).annotate(OpenApi.Summary, "List the current Business Unit address book")
-  )
-  .middleware(AddressBookSchemaErrorMiddleware)
-  .middleware(AddressBookAccessMiddleware)
-  .annotateMerge(
-    OpenApi.annotations({
-      description: "Authenticated Business Unit Address Book endpoints",
-      title: "Address Book",
-    })
-  ) {}
+      error: [
+        AddressBookApiForbidden,
+        AddressBookContextUnavailable,
+        AddressBookApiError,
+      ],
+    }).annotate(
+      OpenApi.Summary,
+      "List the selected customer or company address book"
+    )
+  );
 
-export class AddressBookHttpApi extends HttpApi.make("address-book-http-api")
-  .add(AddressBookApiGroup)
-  .middleware(UnexpectedHttpErrors)
-  .annotateMerge(
-    OpenApi.annotations({
-      title: "Address Book HTTP API",
-      version: "1.0.0",
-    })
-  ) {}
+export class AddressBookApiGroup extends makeAddressBookApiGroup(
+  CommerceRequestHeaders
+) {}

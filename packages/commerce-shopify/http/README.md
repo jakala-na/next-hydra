@@ -59,9 +59,9 @@ An uncertain native cart write returns `CartWriteOutcomeUnknown`. Preserve the r
 
 ## Order history and detail
 
-Order requests use the same verified site and Shopify customer tokens, with no cart credential required. The selected company must be an authorized Shopify location. B2B also requires `company.orders.read` in the verified site's signed `app_permissions` claim for that exact location ID; configure metadata claim projection and refresh the token after changing grants. Auth Provider organizations are not required.
+Order requests use the same verified site and Shopify customer tokens, with no cart credential required. The selected company must be an authorized Shopify location. B2B also requires a role that grants `company.orders.read` in the verified site's signed `app_roles` claim for that exact location ID. Configure the customer claim projection and refresh the token after changing roles. Auth Provider organizations are not required.
 
-Runtime Admin credentials need `read_orders` (or `write_orders`), `read_all_orders` and protected Order data access. This implementation requires `read_all_orders` for every Order read, including recent orders, so history is never silently limited to sixty days. The provider uses backend Admin reads after application authorization, allowing the selected company to share its Order pool under our domain permission policy. B2C remains limited to that linked Customer's personal Orders.
+Runtime Admin credentials need `read_orders` (or `write_orders`) and protected Order data access. With these scopes, Shopify exposes the most recent sixty days and list responses include `historyLimitDays: 60`. Add `read_all_orders` for older history. The provider uses backend Admin reads after application authorization, allowing the selected company to share its Order pool under our domain permission policy. B2C remains limited to that linked Customer's personal Orders.
 
 History requires exactly one of `allStores=true` or `storeKey=...`, independent of the locale-derived shopping Store. It retains recorded currencies, does not load or synchronize a cart and emits no cart credential. See [Core's HTTP contract](../../commerce-core/http/README.md) for filters, cursor handling, examples and errors. Guest email tokens cannot authorize this API. Order reads do not require the optional Order workflow.
 

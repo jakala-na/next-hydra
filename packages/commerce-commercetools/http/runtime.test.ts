@@ -6,6 +6,10 @@ import {
 } from "@repo/auth-contract/access-token";
 import { PermissionAdapter } from "@repo/auth-contract/permissions";
 import { CartPublicState } from "@repo/commerce-core/cart/public-state";
+import {
+  AddressBookAccessDenied,
+  AddressBookProviderFailure,
+} from "@repo/commerce-core/domain/address-book";
 import { CartId, ProductId, VariantId } from "@repo/commerce-core/domain/cart";
 import { CartWriteOutcomeUnknown } from "@repo/commerce-core/domain/cart-errors";
 import { ProductTypeKey } from "@repo/commerce-core/domain/cart-snapshot";
@@ -28,6 +32,8 @@ import { ANONYMOUS_CART_COOKIE_NAME } from "@repo/commerce-core/lib/cart/utils/a
 import { ProductDiscovery } from "@repo/commerce-core/product/product-discovery";
 import type { CommerceBaseStableServices } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
+import { AddressBook } from "@repo/commerce-core/services/address-book";
+import type { AddressBookListFailure } from "@repo/commerce-core/services/address-book";
 import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
 import { Carts } from "@repo/commerce-core/services/carts";
 import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
@@ -38,7 +44,7 @@ import { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import { Effect, Layer, Option, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { orderContextLayerWith } from "./order-context";
+import { accountContextLayerWith } from "./account-context";
 import { makeCommerceHttpHandler } from "./runtime";
 
 const profileUnavailable = () =>
@@ -71,7 +77,13 @@ const principalFor = (request: CommerceContextRequest) => {
   });
 };
 
-const fixture = (uncertain = false, basePath?: `/${string}`) => {
+const fixture = (
+  uncertain = false,
+  basePath?: `/${string}`,
+  addressFailure?: AddressBookListFailure,
+  purchasingMode: "b2c" | "b2b" = "b2c"
+) => {
+  const addressReads: string[] = [];
   const contexts: CommerceContextRequest[] = [];
   const orderReads: {
     input: ListOrdersInput;
@@ -169,6 +181,31 @@ const fixture = (uncertain = false, basePath?: `/${string}`) => {
     productDiscoveryLayer: ProductDiscovery.testLayer(),
   });
   const transport = makeCommerceHttpHandler({
+    addressBookLayer: Layer.effect(
+      AddressBook,
+      Effect.gen(function* () {
+        const { principal } = yield* CommerceContext;
+        return AddressBook.of({
+          change: () => Effect.die("Address changes are not used in this test"),
+          list: () =>
+            Effect.sync(() => {
+              addressReads.push(
+                principal._tag === "CustomerCommercePrincipal"
+                  ? principal.businessUnitId
+                  : "personal"
+              );
+            }).pipe(
+              Effect.andThen(
+                addressFailure === undefined
+                  ? Effect.succeed([])
+                  : Effect.fail(addressFailure)
+              )
+            ),
+          get: () => Effect.die("Unused address detail"),
+          save: () => Effect.die("Unused address write"),
+        });
+      })
+    ),
     authenticationLayer: Layer.succeed(AccessTokenVerifier, {
       verify: (token) =>
         token === "valid"
@@ -195,10 +232,10 @@ const fixture = (uncertain = false, basePath?: `/${string}`) => {
     }),
     basePath,
     commerceApp: commerce,
-    orderContextLayer: Layer.unwrap(
+    accountContextLayer: Layer.unwrap(
       CommerceAccounts.pipe(
         Effect.map((account) =>
-          orderContextLayerWith(account, (_customerId, businessUnitId) =>
+          accountContextLayerWith(account, (_customerId, businessUnitId) =>
             Effect.succeed(
               ["company-1", "company-2"].includes(businessUnitId)
                 ? Option.some(
@@ -217,7 +254,11 @@ const fixture = (uncertain = false, basePath?: `/${string}`) => {
         )
       )
     ).pipe(Layer.provide(accounts)),
-    orderPrograms: { company: orderPrograms, personal: orderPrograms },
+    orderPrograms:
+      purchasingMode === "b2b"
+        ? { company: orderPrograms }
+        : { personal: orderPrograms },
+    purchasingMode,
     ordersLayer: Layer.succeed(OrderQueries, {
       findById: () => Effect.die("Unused native Order fixture"),
       list: () => Effect.die("Unused native Order fixture"),
@@ -251,7 +292,14 @@ const fixture = (uncertain = false, basePath?: `/${string}`) => {
     }
     return response;
   };
-  return { contexts, cookie: () => cookie, orderReads, send, transport };
+  return {
+    addressReads,
+    contexts,
+    cookie: () => cookie,
+    orderReads,
+    send,
+    transport,
+  };
 };
 const item = { quantity: 1, variantId: "opaque/purchase:reference" };
 const personal = {
@@ -276,6 +324,121 @@ const readCart = async (response: Promise<Response>) => {
 };
 
 describe("commercetools commerce HTTP API", () => {
+  it.each([
+    {
+      purchasingMode: "b2c",
+      headers: personal,
+      otherHeaders: company,
+      owner: "personal",
+    },
+    {
+      purchasingMode: "b2b",
+      headers: company,
+      otherHeaders: personal,
+      owner: "company-1",
+    },
+  ] as const)(
+    "lists the $purchasingMode address book without constructing a Cart",
+    async ({ purchasingMode, headers, otherHeaders, owner }) => {
+      const f = fixture(false, undefined, undefined, purchasingMode);
+      try {
+        const personalResponse = await f.send(
+          "/address-book",
+          "GET",
+          undefined,
+          headers
+        );
+        const body: unknown = await personalResponse.json();
+        expect({
+          status: personalResponse.status,
+          body,
+          cache: personalResponse.headers.get("cache-control"),
+        }).toEqual({ status: 200, body: [], cache: "private, no-store" });
+        await expect(
+          statusOf(f.send("/address-book", "GET", undefined, otherHeaders))
+        ).resolves.toBe(403);
+        expect({
+          reads: f.addressReads,
+          cartContexts: f.contexts,
+          cookie: f.cookie(),
+        }).toEqual({
+          reads: [owner],
+          cartContexts: [],
+          cookie: undefined,
+        });
+      } finally {
+        await f.transport.dispose();
+      }
+    }
+  );
+
+  const deniedAddressRequests: readonly {
+    headers: Record<string, string>;
+    status: number;
+  }[] = [
+    { headers: {}, status: 401 },
+    { headers: { authorization: "Bearer invalid" }, status: 401 },
+    { headers: { authorization: "Bearer valid" }, status: 403 },
+    {
+      headers: {
+        ...company,
+        "x-context-business-unit-id": "unassigned-company",
+      },
+      status: 403,
+    },
+  ];
+
+  it.each(deniedAddressRequests)(
+    "rejects inaccessible address requests with $status before reading addresses",
+    async ({ headers, status }) => {
+      const f = fixture(false, undefined, undefined, "b2b");
+      try {
+        await expect(
+          statusOf(f.send("/address-book", "GET", undefined, headers))
+        ).resolves.toBe(status);
+        expect(f.addressReads).toEqual([]);
+      } finally {
+        await f.transport.dispose();
+      }
+    }
+  );
+
+  it.each([
+    {
+      failure: new AddressBookAccessDenied({
+        message: "Private provider denial",
+        operation: "list",
+      }),
+      status: 403,
+    },
+    {
+      failure: new AddressBookProviderFailure({
+        message: "Private transport details",
+        operation: "list",
+        reason: "unavailable",
+      }),
+      status: 503,
+    },
+  ])(
+    "projects address read failures to a safe $status response",
+    async ({ failure, status }) => {
+      const f = fixture(false, undefined, failure);
+      try {
+        const response = await f.send(
+          "/address-book",
+          "GET",
+          undefined,
+          personal
+        );
+        expect(response.status).toBe(status);
+        const body = await response.text();
+        expect(body).not.toContain("Private");
+      } finally {
+        await f.transport.dispose();
+      }
+    }
+  );
+
   it("exposes authenticated Order reads independently of cart credentials", async () => {
     const f = fixture();
     try {
@@ -305,7 +468,7 @@ describe("commercetools commerce HTTP API", () => {
   });
 
   it("passes an explicitly selected company and Store to Order reads and uses safe missing-detail responses", async () => {
-    const f = fixture();
+    const f = fixture(false, undefined, undefined, "b2b");
     try {
       await expect(
         statusOf(f.send("/orders?storeKey=historic", "GET", undefined, company))
@@ -321,12 +484,12 @@ describe("commercetools commerce HTTP API", () => {
             "/orders/opaque%2Fid?allStores=true",
             "GET",
             undefined,
-            personal
+            company
           )
         )
       ).resolves.toBe(404);
       await expect(
-        statusOf(f.send("/orders", "GET", undefined, personal))
+        statusOf(f.send("/orders", "GET", undefined, company))
       ).resolves.toBe(400);
     } finally {
       await f.transport.dispose();
@@ -336,7 +499,7 @@ describe("commercetools commerce HTTP API", () => {
   it.each(["allStores=true", "storeKey=historic"])(
     "reads company history in a different presentation Store with %s",
     async (selection) => {
-      const f = fixture();
+      const f = fixture(false, undefined, undefined, "b2b");
       try {
         const response = await f.send(
           `/orders?${selection}`,

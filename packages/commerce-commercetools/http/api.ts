@@ -1,4 +1,5 @@
 import type { PermissionAdapter } from "@repo/auth-contract/permissions";
+import { makeAddressBookApiGroup } from "@repo/commerce-core/http/address-book-api";
 import { makeCartApiGroup } from "@repo/commerce-core/http/cart-api";
 import { CommerceRequestHeaders } from "@repo/commerce-core/http/commerce-request";
 import { makeOrderApiGroup } from "@repo/commerce-core/http/order-api";
@@ -6,6 +7,7 @@ import { makeProductApiGroup } from "@repo/commerce-core/http/product-api";
 import type { CommerceBaseRequestServices } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import type { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { definePublicError, InputInvalid } from "@repo/errors";
+import { UnexpectedHttpErrors } from "@repo/errors/http";
 import {
   HttpApi,
   HttpApiMiddleware,
@@ -54,14 +56,14 @@ export class CommerceHttpSession extends HttpApiMiddleware.Service<
   security: { accessToken: HttpApiSecurity.bearer },
 }) {}
 
-/** Order authority is independent of the shopping Store, Cart and Product Discovery. */
-export class CommerceHttpOrderSession extends HttpApiMiddleware.Service<
-  CommerceHttpOrderSession,
+/** Account authority is independent of the shopping Store, Cart and Product Discovery. */
+export class CommerceHttpAccountSession extends HttpApiMiddleware.Service<
+  CommerceHttpAccountSession,
   {
     readonly provides: CommerceContext | PermissionAdapter;
     readonly requires: never;
   }
->()("@repo/commerce-commercetools/http/OrderSession", {
+>()("@repo/commerce-commercetools/http/AccountSession", {
   error: [
     InputInvalid,
     commerceUnauthorized.schema,
@@ -103,10 +105,16 @@ export class CommercetoolsCommerceHttpApi extends HttpApi.make("commerce-api")
   )
   .add(
     makeOrderApiGroup(CommerceRequestHeaders).middleware(
-      CommerceHttpOrderSession
+      CommerceHttpAccountSession
+    )
+  )
+  .add(
+    makeAddressBookApiGroup(CommerceRequestHeaders).middleware(
+      CommerceHttpAccountSession
     )
   )
   .middleware(CommerceHttpSchemaErrors)
+  .middleware(UnexpectedHttpErrors)
   .annotateMerge(
     OpenApi.annotations({ title: "Commerce", version: "1.0.0" })
   ) {}

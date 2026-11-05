@@ -8,7 +8,7 @@ import {
   AccessTokenVerificationFailure,
   AccessTokenVerifier,
   VerifiedAccessToken,
-} from "@repo/auth/access-token";
+} from "@repo/auth-contract/access-token";
 import { companyCommerceContextLayer } from "@repo/commerce-b2b/commerce-context";
 import { companyAddressBookLayerMemory } from "@repo/commerce-b2b/testing/address-book";
 import { makeExplicitPurchasingCommerceContextLayer } from "@repo/commerce-b2c/commerce-context/purchasing-context";
@@ -645,6 +645,7 @@ const makeCheckoutLayer = (
     Carts,
     Carts.of({
       addItem: () => Effect.die("not used"),
+      changeDiscountCode: () => Effect.die("not used"),
       clearPaymentOptions: ({ target }) => {
         if (activeCart === undefined) {
           return Effect.die("Cart missing");
@@ -824,6 +825,7 @@ const makeAddressBookLayer = (
           );
 
       return AddressBook.of({
+        change: () => Effect.die("Address changes are not used in this test"),
         get: (reference) =>
           withPrincipal((principal) =>
             Effect.gen(function* get() {
@@ -1069,7 +1071,8 @@ const makeHandler = async (
   checkoutPaymentsLayer: Layer.Layer<CheckoutPayments> = CheckoutPayments.unavailableLayer,
   ordersLayer: Layer.Layer<Orders> = Orders.layerMemory()
 ) => {
-  const { makeCheckoutHttpHandler } = await import("../lib/checkout/http");
+  const { makeCheckoutHttpHandler } =
+    await import("@repo/commerce-checkout/http/runtime");
   const commerceApp = makeTestCommerceApp(
     layer,
     addressBookLayer,
@@ -1122,9 +1125,8 @@ describe("Checkout REST API", () => {
         emptyContext()
       );
       expect(response.status).toBe(HTTP_OK);
-      expect((await response.json()).scope).toMatchObject({
-        channel: "storefrontPersonal",
-        locale: "en-US",
+      await expect(response.json()).resolves.toMatchObject({
+        scope: { channel: "storefrontPersonal", locale: "en-US" },
       });
       const absent = await handler(
         new Request("https://store.example/checkout/current", {
@@ -1177,6 +1179,7 @@ describe("Checkout REST API", () => {
       Effect.gen(function* () {
         const context = yield* CommerceContext;
         return AddressBook.of({
+          change: () => Effect.die("Address changes are not used in this test"),
           get: (requestedReference) => {
             expect(context.principal).toMatchObject({
               _tag: "B2CPurchasingPrincipal",

@@ -107,3 +107,9 @@ export const orderPrograms = {
   },
   /*{% endif %}*/
 };
+
+/*{% if enabled.company %}*/
+export const purchasingMode = "b2b" as const;
+/*{% else %}*/
+export const purchasingMode = "b2c" as const;
+/*{% endif %}*/

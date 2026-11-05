@@ -10,7 +10,7 @@ Both endpoints require a verified site bearer token and `X-Context-Locale`. Supp
 
 | Method | Path | Response |
 | --- | --- | --- |
-| GET | `/orders?allStores=true` | `OrderPage`: `items`, optional `nextCursor` |
+| GET | `/orders?allStores=true` | `OrderPage`: `items`, optional `nextCursor` and `historyLimitDays` |
 | GET | `/orders/:id?storeKey=...` | `OrderDetail` |
 
 Every request explicitly selects **exactly one** of `allStores=true` or `storeKey=<opaque Store key>`. Neither omission nor `allStores=false` is accepted. This historical selection is independent of the locale-derived shopping Store. Locale affects presentation; each Order retains its recorded currency. Orders lacking Store attribution can appear in all-Store history, never in a single-Store result.
@@ -33,23 +33,20 @@ Pass an Order's opaque `id` back unchanged, URL-encoded once as a path segment. 
 
 Order reads do not load, mutate or synchronize carts and do not return cart credentials. Responses are private and not cacheable. Email-authorized guest links grant access only through the dedicated Order-page flow; they cannot authorize HTTP history or substitute for these credentials.
 
-## Company permission grants
+## Company permissions
 
-The selected Auth Provider verifies the site token. The HTTP adapter reads the signed `app_permissions` claim using the same metadata grant format as storefront sessions. For example:
+The selected Auth Provider verifies the site token. For B2B, the HTTP adapter reads the signed `app_roles` claim and evaluates the installed company permission policy for the selected Business Unit. For example:
 
 ```json
 {
   "version": 1,
-  "grants": [
-    {
-      "scope": { "type": "business-unit", "id": "<selected Business Unit ID>" },
-      "permissions": ["company.orders.read"]
-    }
-  ]
+  "scopes": {
+    "business-unit": { "<selected Business Unit ID>": ["buyer"] }
+  }
 }
 ```
 
-Configure the Auth Provider's existing metadata-to-claim projection and refresh the bearer token after changing grants. The grant must belong to that verified subject and exact selected Business Unit. Missing grants deny access; malformed or ambiguous grants fail closed. No paid Auth Provider organization or browser cookie is needed. Admin uses its separate identity and authorization configuration.
+Configure the Auth Provider's metadata-to-claim projection and refresh the bearer token after changing roles. A role must grant `company.orders.read` for that verified subject and exact selected Business Unit. Missing roles deny access. Malformed assignments fail closed. No paid Auth Provider organization or browser cookie is needed. Admin uses its separate identity and authorization configuration.
 
 ## Failures
 
@@ -58,3 +55,7 @@ Invalid query parameters or mismatched cursors return 400. Missing/invalid ident
 ## Cart discount codes
 
 `PATCH /api/commerce/cart/discount-codes` accepts `{ "action": "add", "code": "WELCOME" }` or `"action": "remove"` and returns fresh `CartPublicState`, with the same buyer headers and Cart credentials as other Cart mutations. Requests cannot choose a Customer or Cart ID. Applied codes expose `applicable`; a false value means no eligible discount currently applies. Rejected codes return the standard mutation failure. Native automatic offers and allocations are returned in `cart.discounts`, while `subtotalPrice` is merchandise before Cart discounts and `totalPrice` is the native payable total. No additional API add-on is needed beyond the existing provider Commerce API recipe.
+
+## Address book
+
+`makeAddressBookApiGroup` and `addressBookHttpPrograms.list` describe the authenticated `GET /address-book` operation and project domain read failures to public HTTP errors. Hosts supply verified customer/company context and the provider Address Book layer. The commercetools commerce API recipe mounts it at `/api/commerce/address-book`. It accepts the buying context selected by the recipe. The endpoint works independently of company registration and checkout.

@@ -81,3 +81,5 @@ export const orderPrograms = {
     listOrders: personalOrders,
   },
 };
+
+export const purchasingMode = "b2c" as const;

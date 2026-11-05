@@ -1509,6 +1509,9 @@ importers:
       '@repo/commerce-b2b':
         specifier: workspace:*
         version: link:../commerce-b2b
+      '@repo/commerce-checkout':
+        specifier: workspace:*
+        version: link:../commerce-checkout
       '@repo/testing':
         specifier: workspace:*
         version: link:../testing

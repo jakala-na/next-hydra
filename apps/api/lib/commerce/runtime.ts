@@ -3,6 +3,7 @@ import {
   findOrderDetail as companyOrderDetail,
   listOrders as companyOrders,
 } from "@repo/commerce-b2b/orders/programs";
+import { companyTokenPermissionAdapterLayer } from "@repo/commerce-b2b/role-permissions";
 import { makeExplicitPurchasingCommerceContextLayer } from "@repo/commerce-b2c/commerce-context/purchasing-context";
 import {
   findOrderDetail as personalOrderDetail,
@@ -64,7 +65,9 @@ export const commerceApp = makeCheckoutApp({
 
 const commerceHttp = makeCommerceHttpHandler({
   authenticationLayer: apiAuthenticationLayer,
+  permissionAdapterLayer: companyTokenPermissionAdapterLayer,
   commerceApp: commerceBaseApp,
+  purchasingMode: "blended",
   orderPrograms: {
     company: { findOrderDetail: companyOrderDetail, listOrders: companyOrders },
     personal: {

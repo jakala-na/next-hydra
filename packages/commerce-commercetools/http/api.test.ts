@@ -35,6 +35,7 @@ describe("commercetools commerce OpenAPI", () => {
       "/api/commerce/products/{slug}",
       "/api/commerce/orders",
       "/api/commerce/orders/{id}",
+      "/api/commerce/address-book",
     ]);
   });
 });

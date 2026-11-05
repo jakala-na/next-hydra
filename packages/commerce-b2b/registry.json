@@ -638,6 +638,30 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "commerce-b2b-http-role-authorization",
+      "type": "registry:item",
+      "title": "Company HTTP role authorization",
+      "registryDependencies": ["commerce-b2b"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2b/http-role-authorization",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/app/api/commerce/[[...rest]]/route.ts",
+              "slot": "permissionAdapter",
+              "module": "@repo/commerce-b2b/role-permissions",
+              "export": "companyTokenPermissionAdapterLayer"
+            }
+          ],
+          "templates": []
+        }
+      },
+      "files": []
     }
   ]
 }

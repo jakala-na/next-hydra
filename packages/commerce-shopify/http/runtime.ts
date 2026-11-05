@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 
+import type { VerifiedAccessToken } from "@repo/auth-contract/access-token";
 import { AccessTokenVerifier } from "@repo/auth-contract/access-token";
 import { accessTokenPermissionAdapterLayer } from "@repo/auth-contract/permissions";
+import type { PermissionAdapter } from "@repo/auth-contract/permissions";
 import { AuthUsers } from "@repo/auth-contract/users";
 import {
   CommerceCustomerId,
@@ -86,6 +88,10 @@ const invalidInput = (cause: Schema.SchemaError) =>
   });
 
 export interface ShopifyHttpDependencies {
+  readonly permissionAdapterLayer?: (
+    token: VerifiedAccessToken | undefined
+  ) => Layer.Layer<PermissionAdapter>;
+
   readonly authenticationLayer: Layer.Layer<
     AccessTokenVerifier,
     Config.ConfigError
@@ -253,7 +259,12 @@ const identityLayer = (dependencies: ShopifyHttpDependencies) =>
                 mode: dependencies.mode,
                 store,
               }),
-              Effect.provide(accessTokenPermissionAdapterLayer(authentication))
+              Effect.provide(
+                (
+                  dependencies.permissionAdapterLayer ??
+                  accessTokenPermissionAdapterLayer
+                )(authentication)
+              )
             );
           }),
       };

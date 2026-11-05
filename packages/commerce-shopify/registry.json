@@ -1289,6 +1289,13 @@
               "specifier": "workspace:*",
               "section": "dependencies"
             }
+          ],
+          "conditionalDependencies": [
+            {
+              "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2b"],
+              "items": ["commerce-b2b-http-role-authorization"],
+              "providers": ["commerce"]
+            }
           ]
         },
         "composition": {
@@ -1296,14 +1303,17 @@
             {
               "source": "packages/commerce-shopify/registry/templates/http/route.template.ts",
               "target": "apps/web/app/api/commerce/[[...rest]]/route.ts",
-              "slots": {}
+              "slots": {
+                "permissionAdapter": "members"
+              }
             },
             {
               "source": "packages/commerce-shopify/registry/templates/http/openapi-route.template.ts",
               "target": "apps/web/app/api/commerce/openapi.json/route.ts",
               "slots": {}
             }
-          ]
+          ],
+          "slotBindings": []
         },
         "setup": {
           "group": "commerce",
@@ -1314,7 +1324,7 @@
               "id": "shopify.api",
               "title": "Verify the commerce HTTP API",
               "order": 60,
-              "detail": "Operations are installed at /api/commerce under the storefront origin. Native clients supply independently verified site and Shopify customer tokens. Order history also needs read_orders, read_all_orders and protected Order data access; company reads require company.orders.read in signed app_permissions. Check /api/commerce/openapi.json and packages/commerce-shopify/http/README.md."
+              "detail": "Operations are installed at /api/commerce under the storefront origin. Native clients supply independently verified site and Shopify customer tokens. Order history needs read_orders or write_orders and protected Order data access. Add read_all_orders for history beyond 60 days. Company reads require a role granting company.orders.read in signed app_roles for the selected location. Check /api/commerce/openapi.json and packages/commerce-shopify/http/README.md."
             }
           ]
         }

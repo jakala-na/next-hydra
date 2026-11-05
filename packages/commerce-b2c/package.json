@@ -57,7 +57,8 @@
     "@repo/commerce-b2b": "workspace:*",
     "@effect/platform-node": "catalog:",
     "migrate-sdk": "0.17.1",
-    "@repo/cli-core": "workspace:*"
+    "@repo/cli-core": "workspace:*",
+    "@repo/commerce-checkout": "workspace:*"
   },
   "peerDependencies": {
     "effect": "catalog:"

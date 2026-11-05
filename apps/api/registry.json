@@ -6,34 +6,17 @@
       "name": "commerce-api",
       "type": "registry:item",
       "title": "Commerce backend application",
-      "description": "The Commerce backend: Checkout, Address Book, company Registration and its workflow. Installed with the whole Commerce package.",
+      "description": "Backend application configuration for the combined commerce assembly.",
       "meta": {
-        "nextHydra": { "id": "next-hydra/commerce/api", "kind": "recipe" }
+        "nextHydra": {
+          "id": "next-hydra/commerce/api",
+          "kind": "recipe"
+        }
       },
       "files": [
         {
-          "path": "__tests__/address-book-rest-route.test.ts",
-          "target": "~/apps/api/__tests__/address-book-rest-route.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": ".env.example",
           "target": "~/apps/api/.env.example",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/address-book/route.ts",
-          "target": "~/apps/api/app/address-book/route.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/address-book/http.ts",
-          "target": "~/apps/api/lib/address-book/http.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/address-book/runtime.ts",
-          "target": "~/apps/api/lib/address-book/runtime.ts",
           "type": "registry:file"
         }
       ],
@@ -51,11 +34,6 @@
         }
       },
       "files": [
-        {
-          "path": "__tests__/checkout-rest-route.test.ts",
-          "target": "~/apps/api/__tests__/checkout-rest-route.test.ts",
-          "type": "registry:file"
-        },
         {
           "path": "app/checkout/[[...rest]]/route.ts",
           "target": "~/apps/api/app/checkout/[[...rest]]/route.ts",
@@ -87,8 +65,16 @@
           "id": "next-hydra/commerce/registration/api",
           "kind": "recipe",
           "providerDependencies": [
-            { "cwd": "apps/api", "section": "dependencies", "slot": "auth" },
-            { "cwd": "apps/api", "section": "dependencies", "slot": "commerce" }
+            {
+              "cwd": "apps/api",
+              "section": "dependencies",
+              "slot": "auth"
+            },
+            {
+              "cwd": "apps/api",
+              "section": "dependencies",
+              "slot": "commerce"
+            }
           ],
           "assets": [
             {
@@ -293,18 +279,25 @@
       "type": "registry:item",
       "title": "Commerce API application shell",
       "meta": {
-        "nextHydra": { "id": "next-hydra/commerce/api/base", "kind": "recipe" },
+        "nextHydra": {
+          "id": "next-hydra/commerce/api/base",
+          "kind": "recipe"
+        },
         "composition": {
           "templates": [
             {
               "source": "apps/api/registry/templates/env.template.ts",
               "target": "apps/api/env.ts",
-              "slots": { "environments": "factory" }
+              "slots": {
+                "environments": "factory"
+              }
             },
             {
               "source": "apps/api/registry/templates/next-config.template.ts",
               "target": "apps/api/next.config.ts",
-              "slots": { "finalConfiguration": "call" }
+              "slots": {
+                "finalConfiguration": "call"
+              }
             }
           ]
         }

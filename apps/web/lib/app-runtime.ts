@@ -122,6 +122,8 @@ export const appLayer = Layer.mergeAll(
 
 export const AppRuntime = ManagedRuntime.make(appLayer);
 
+export const purchasingMode = "blended" as const;
+
 export const orderPrograms = {
   company: { findOrderDetail: companyOrderDetail, listOrders: companyOrders },
   personal: {

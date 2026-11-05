@@ -22,9 +22,9 @@ import {
   commerceAccountsLayerFrom,
 } from "../commerce-accounts/commerce-accounts";
 
-/** Resolves verified Order authority without applying shopping Store eligibility. */
-export class CommercetoolsOrderContext extends Context.Service<
-  CommercetoolsOrderContext,
+/** Resolves verified customer or company authority without applying shopping Store eligibility. */
+export class CommercetoolsAccountContext extends Context.Service<
+  CommercetoolsAccountContext,
   {
     readonly resolve: (
       request: CommerceContextRequest
@@ -33,7 +33,7 @@ export class CommercetoolsOrderContext extends Context.Service<
       CommerceRequestProvisionError
     >;
   }
->()("@repo/commerce-commercetools/http/OrderContext") {}
+>()("@repo/commerce-commercetools/http/AccountContext") {}
 
 type FindMembership = (
   customerId: CommerceCustomerId,
@@ -43,20 +43,20 @@ type FindMembership = (
   CommerceAccountUnavailable
 >;
 
-export const orderContextLayerWith = (
+export const accountContextLayerWith = (
   accounts: Pick<
     CommerceAccounts["Service"],
     "getCustomerIdByAuthUserId" | "getCustomerProfile"
   >,
   findMembership: FindMembership
 ) =>
-  Layer.succeed(CommercetoolsOrderContext, {
-    resolve: Effect.fn("CommercetoolsOrderContext.resolve")(function* (
+  Layer.succeed(CommercetoolsAccountContext, {
+    resolve: Effect.fn("CommercetoolsAccountContext.resolve")(function* (
       request: CommerceContextRequest
     ) {
       if (request._tag === "AnonymousCommerceContextRequest") {
         return yield* new CommerceRequestContextNotFound({
-          message: "Sign in to read Order history.",
+          message: "Sign in to access your account.",
           reason: "noPrincipal",
         });
       }
@@ -81,7 +81,7 @@ export const orderContextLayerWith = (
         }
         if (request.businessUnitId === undefined) {
           return yield* new CommerceRequestContextNotFound({
-            message: "Select a company to read its Orders.",
+            message: "Select a company to access its account.",
             reason: "noBuyingContext",
           });
         }
@@ -112,11 +112,11 @@ export const orderContextLayerWith = (
     }),
   });
 
-export const orderContextLayer = Layer.unwrap(
+export const accountContextLayer = Layer.unwrap(
   Effect.gen(function* () {
     const { apiRoot } = yield* CommercetoolsRestClient;
     const accounts = yield* CommerceAccounts;
-    return orderContextLayerWith(
+    return accountContextLayerWith(
       accounts,
       businessUnitMembershipForCustomerWith(apiRoot)
     );

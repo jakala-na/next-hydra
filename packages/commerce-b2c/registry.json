@@ -371,6 +371,12 @@
               "section": "devDependencies",
               "name": "@repo/commerce-b2b",
               "specifier": "workspace:*"
+            },
+            {
+              "cwd": "packages/commerce-b2c",
+              "section": "devDependencies",
+              "name": "@repo/commerce-checkout",
+              "specifier": "workspace:*"
             }
           ]
         },
@@ -388,7 +394,8 @@
               "module": "@repo/company-registration/components/registration-link",
               "export": "CompanyRegistrationLink"
             }
-          ]
+          ],
+          "templates": []
         }
       },
       "files": [
@@ -400,6 +407,11 @@
         {
           "path": "testing/b2c-cart.test.ts",
           "target": "~/packages/commerce-b2c/testing/b2c-cart.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/checkout-http.test.ts",
+          "target": "~/packages/commerce-b2c/testing/checkout-http.test.ts",
           "type": "registry:file"
         }
       ]

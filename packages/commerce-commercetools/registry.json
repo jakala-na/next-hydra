@@ -785,6 +785,11 @@
           "type": "registry:file"
         },
         {
+          "path": "http/account-context.ts",
+          "target": "~/packages/commerce-commercetools/http/account-context.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "http/api.test.ts",
           "target": "~/packages/commerce-commercetools/http/api.test.ts",
           "type": "registry:file"
@@ -792,11 +797,6 @@
         {
           "path": "http/api.ts",
           "target": "~/packages/commerce-commercetools/http/api.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "http/order-context.ts",
-          "target": "~/packages/commerce-commercetools/http/order-context.ts",
           "type": "registry:file"
         },
         {
@@ -1230,28 +1230,43 @@
       "name": "commerce-commercetools-api",
       "type": "registry:item",
       "title": "Commercetools commerce HTTP API",
-      "description": "Optional cart, catalog and authenticated Order history HTTP operations with custom or hosted checkout.",
+      "description": "Optional cart, catalog, authenticated address-book and Order history HTTP operations with custom or hosted checkout.",
       "meta": {
         "nextHydra": {
           "id": "next-hydra/add-on/commercetools-api",
           "kind": "add-on",
           "compatibility": {
             "requires": ["next-hydra/commerce/commercetools"]
-          }
+          },
+          "conditionalDependencies": [
+            {
+              "recipeIds": ["next-hydra/commerce/commercetools/purchasing/b2b"],
+              "items": ["commerce-b2b-http-role-authorization"],
+              "providers": ["commerce"]
+            },
+            {
+              "recipeIds": ["next-hydra/commerce/commercetools/complete"],
+              "items": ["commerce-b2b-http-role-authorization"],
+              "providers": ["commerce"]
+            }
+          ]
         },
         "composition": {
           "templates": [
             {
               "source": "packages/commerce-commercetools/registry/templates/http/route.template.ts",
               "target": "apps/web/app/api/commerce/[[...rest]]/route.ts",
-              "slots": {}
+              "slots": {
+                "permissionAdapter": "members"
+              }
             },
             {
               "source": "packages/commerce-commercetools/registry/templates/http/openapi-route.template.ts",
               "target": "apps/web/app/api/commerce/openapi.json/route.ts",
               "slots": {}
             }
-          ]
+          ],
+          "slotBindings": []
         },
         "setup": {
           "group": "commerce",
@@ -1262,7 +1277,7 @@
               "id": "commerce-commercetools-api.http",
               "title": "Verify the selected storefront HTTP API",
               "order": 60,
-              "detail": "Operations are installed at /api/commerce under the storefront origin. Check /api/commerce/openapi.json. Order endpoints require bearer authentication and an explicit allStores=true or storeKey query selection; company reads require company.orders.read in the signed app_permissions claim. This API does not require a separately deployed API application."
+              "detail": "Operations are installed at /api/commerce under the storefront origin. Check /api/commerce/openapi.json. Order endpoints require bearer authentication and an explicit allStores=true or storeKey query selection; company reads require a role granting company.orders.read in the signed app_roles claim for the selected Business Unit. This API does not require a separately deployed API application."
             }
           ]
         }
@@ -1297,8 +1312,14 @@
               "source": "packages/commerce-commercetools/registry/templates/http/backend-orders-route.template.ts",
               "target": "apps/api/app/orders/[[...rest]]/route.ts",
               "slots": {}
+            },
+            {
+              "source": "packages/commerce-commercetools/registry/templates/http/backend-address-book-route.template.ts",
+              "target": "apps/api/app/address-book/route.ts",
+              "slots": {}
             }
-          ]
+          ],
+          "slotBindings": []
         }
       },
       "files": []
@@ -1700,12 +1721,6 @@
             },
             {
               "target": "apps/api/lib/openapi.ts",
-              "slot": "addressBook",
-              "module": "@repo/commerce-core/http/address-book-api",
-              "export": "AddressBookHttpApi"
-            },
-            {
-              "target": "apps/api/lib/openapi.ts",
               "slot": "commerce",
               "module": "@repo/commerce-provider/http/api",
               "export": "CommercetoolsCommerceHttpApi"
@@ -1797,7 +1812,8 @@
               "target": "apps/web/app/api/checkout/openapi.json/route.ts",
               "slots": {}
             }
-          ]
+          ],
+          "slotBindings": []
         },
         "setup": {
           "group": "commerce",
