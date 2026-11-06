@@ -16,7 +16,7 @@ const companyNavigation = async (locale: Locale) =>
 export async function CompanySwitcher() {
   const locale = await getLocale();
   const data = await companyNavigation(locale);
-  if (!data) {
+  if (data?._tag !== "Company") {
     return null;
   }
   return (
@@ -32,16 +32,19 @@ export async function CompanySwitcher() {
   );
 }
 
-/** Keep company carts out of sign-in pages and reset client cart state when the buying company changes. */
+/** Reset client cart state when the buying context changes. */
 async function ReadyCompanyCommerceProvider(
   props: ComponentProps<typeof CommerceCartProvider>
 ) {
   const data = await companyNavigation(props.locale);
+  const isGuest = data?._tag === "Guest";
+  const selectedCompany = data?._tag === "Company" ? data.selected : undefined;
+  const canReadCart = isGuest || selectedCompany !== undefined;
   return (
     <CommerceCartProvider
       {...props}
-      key={data?.selected ?? "no-company"}
-      cartPromise={data?.selected ? undefined : Promise.resolve(null)}
+      key={isGuest ? "guest" : (selectedCompany ?? "no-company")}
+      cartPromise={canReadCart ? props.cartPromise : Promise.resolve(null)}
     />
   );
 }

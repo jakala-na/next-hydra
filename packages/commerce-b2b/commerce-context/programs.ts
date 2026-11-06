@@ -51,13 +51,13 @@ export const selectCompanyProgram = Effect.fn(
   yield* next.refresh();
 });
 
-/** A stale cookie requires an explicit verified selection before loading a cart. */
+/** Distinguish guest purchasing from a signed-in buyer without a verified company. */
 export const companyNavigationProgram = (locale: Locale) =>
   Effect.gen(function* () {
     const auth = yield* AuthSessionAdapter;
     const session = yield* auth.read;
     if (!session.user) {
-      return undefined;
+      return { _tag: "Guest" } as const;
     }
     const accounts = yield* CommerceBuyerAccounts;
     const customerId = yield* accounts.getCustomerIdByAuthUserId(
@@ -75,6 +75,7 @@ export const companyNavigationProgram = (locale: Locale) =>
     const cookies = yield* request.getCookies();
     const selected = cookies.get(BUSINESS_UNIT_COOKIE_NAME)?.value;
     return {
+      _tag: "Company" as const,
       memberships,
       selected:
         selected === undefined

@@ -82,19 +82,18 @@ it.effect(
       const stale = yield* companyNavigationProgram("en-US").pipe(
         Effect.provide(layer)
       );
-      expect({
-        selected: stale?.selected,
-        memberships: stale?.memberships.length,
-        writes,
-      }).toEqual({ selected: undefined, memberships: 1, writes: [] });
+      expect(stale).toMatchObject({
+        memberships: [expect.objectContaining({ businessUnitId: "company-1" })],
+        selected: undefined,
+      });
+      expect(writes).toEqual([]);
       yield* selectCompanyProgram("company-1").pipe(Effect.provide(layer));
       expect({ refreshes, writes }).toEqual({
         refreshes: 1,
         writes: ["company-1"],
       });
       expect(
-        (yield* companyNavigationProgram("en-US").pipe(Effect.provide(layer)))
-          ?.selected
-      ).toBe("company-1");
+        yield* companyNavigationProgram("en-US").pipe(Effect.provide(layer))
+      ).toMatchObject({ selected: "company-1" });
     })
 );
