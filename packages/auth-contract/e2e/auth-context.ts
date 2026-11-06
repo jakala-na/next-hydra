@@ -15,7 +15,10 @@ interface AuthApplication {
 }
 
 export interface AuthContextOptions {
-  readonly applications: Readonly<Record<AuthTestApplication, AuthApplication>>;
+  readonly applications: {
+    readonly web: AuthApplication;
+    readonly admin?: AuthApplication;
+  };
   readonly scenario: AuthScenario;
 }
 
@@ -33,6 +36,14 @@ export class AuthContext {
 
   constructor(options: AuthContextOptions) {
     this.#options = options;
+  }
+
+  #application(name: AuthTestApplication): AuthApplication {
+    const application = this.#options.applications[name];
+    if (application === undefined) {
+      throw new Error(`The ${name} authentication fixture is unavailable`);
+    }
+    return application;
   }
 
   rememberIdentity(
@@ -63,7 +74,7 @@ export class AuthContext {
     name: string,
     input: GivenAuthUserInput
   ): Promise<AuthTestIdentity> {
-    const application = this.#options.applications[input.application];
+    const application = this.#application(input.application);
     const identityInput: CreateAuthTestIdentityInput = {
       email: input.email,
       firstName: input.firstName,
@@ -83,14 +94,17 @@ export class AuthContext {
     return identity;
   }
 
+  emailAddressFor(uniqueSeed: string): string {
+    return this.#application("web").auth.emailAddressFor(uniqueSeed);
+  }
+
   async loginAs(name: string): Promise<void> {
     const scenarioIdentity = this.#options.scenario.identities.get(name);
     if (scenarioIdentity === undefined) {
       throw new Error(`The scenario does not have a user named ${name}`);
     }
 
-    const application =
-      this.#options.applications[scenarioIdentity.application];
+    const application = this.#application(scenarioIdentity.application);
     await Effect.runPromise(
       application.auth.signIn({
         applicationUrl: application.url,
@@ -107,7 +121,7 @@ export class AuthContext {
     page: Page,
     applicationName: AuthTestApplication = "web"
   ): Promise<AuthTestIdentity> {
-    const application = this.#options.applications[applicationName];
+    const application = this.#application(applicationName);
     const identity = await Effect.runPromise(
       application.auth.acceptPendingInvitation({
         applicationUrl: application.url,
@@ -143,9 +157,9 @@ export class AuthContext {
       try {
         // oxlint-disable-next-line no-await-in-loop -- Identity teardown is intentionally ordered and continues after independent failures.
         await Effect.runPromise(
-          this.#options.applications[
-            provisioned.application
-          ].auth.deleteIdentity(provisioned.identity)
+          this.#application(provisioned.application).auth.deleteIdentity(
+            provisioned.identity
+          )
         );
       } catch (error) {
         failures.push(error);

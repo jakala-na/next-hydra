@@ -670,6 +670,11 @@
           "type": "registry:file"
         },
         {
+          "path": "e2e/drivers/product.driver.ts",
+          "target": "~/packages/commerce-core/e2e/drivers/product.driver.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "e2e/shipping-options-test-control.ts",
           "target": "~/packages/commerce-core/e2e/shipping-options-test-control.ts",
           "type": "registry:file"

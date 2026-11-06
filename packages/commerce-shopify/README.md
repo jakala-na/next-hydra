@@ -95,6 +95,19 @@ The checkout route reads a fresh cart and checkout URL, evaluates Core cart poli
 
 Provider-local availability, pricing and checkout behavior must also be configured in Shopify. Core cart policies alone cannot prevent someone using Shopify's hosted checkout directly.
 
+### B2C checkout browser tests
+
+The Shopify B2C recipe with the customer accounts add-on includes two Playwright BDD scenarios. They cover placing a guest test Order and carrying the guest Cart through sign-in to Shopify Checkout.
+
+Use a dedicated Shopify Plus sandbox with the seeded B2C catalog, a US shipping rate, and [Shopify's Test payment gateway](https://help.shopify.com/en/manual/checkout-settings/test-orders/payments-test-mode) active. The sandbox Checkout must be accessible to a fresh browser without a store password prompt. Connect Shopify Customer Accounts to the same test identity provider as the storefront and register the Headless Customer Account callback for the exact HTTPS storefront origin. Set `E2E_SHOPIFY_CHECKOUT_ORIGIN` to the sandbox's hosted checkout origin, with no path. The payment step checks that origin and the visible test gateway before submitting test card details. Cancel completed test Orders in the sandbox and restock the test variant between runs.
+
+After composing the workspace and checking freshness, start the configured applications and run:
+
+```sh
+E2E_SHOPIFY_CHECKOUT_ORIGIN='https://<sandbox-checkout-host>' \
+  pnpm --dir workspaces/shopify-b2c test:e2e -- --grep 'Shopify B2C Checkout' --workers=1
+```
+
 ## HTTP API for mobile clients
 
 Select the optional `commerce-shopify-api` recipe to expose catalog, authorized company locations, cart operations and hosted-checkout start under the storefront origin's `/api/commerce`. Core owns the shared shopping contracts; Shopify and the selected Auth Provider supply request credentials and native operations. Both Clerk and WorkOS are supported without installing company registration for B2C. See the [HTTP integration guide](http/README.md) for mobile OAuth, headers, opaque cart sessions and current completion scope.

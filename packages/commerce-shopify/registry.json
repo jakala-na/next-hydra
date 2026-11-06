@@ -1396,7 +1396,7 @@
       "name": "commerce-shopify-authenticated-b2c-web",
       "type": "registry:item",
       "title": "Shopify authenticated B2C storefront wiring",
-      "registryDependencies": [],
+      "registryDependencies": ["commerce-shopify-b2c-e2e"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/shopify/b2c/authenticated-web",
@@ -1586,6 +1586,61 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "commerce-shopify-b2c-e2e",
+      "type": "registry:item",
+      "title": "Shopify B2C checkout browser tests",
+      "registryDependencies": ["auth-e2e"],
+      "files": [
+        {
+          "path": "e2e/@commerce/shopify-b2c-checkout.feature",
+          "target": "~/packages/commerce-shopify/e2e/@commerce/shopify-b2c-checkout.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@commerce/shopify-b2c-checkout.steps.ts",
+          "target": "~/packages/commerce-shopify/e2e/@commerce/shopify-b2c-checkout.steps.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/hosted-checkout.driver.ts",
+          "target": "~/packages/commerce-shopify/e2e/hosted-checkout.driver.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/shopify-b2c-e2e",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/auth-contract",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "tests/e2e/composition.ts",
+              "slot": "fixtures",
+              "module": "./shopify-b2c-checkout",
+              "export": "test",
+              "as": "shopifyCheckoutTest"
+            }
+          ],
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/e2e/b2c-checkout.template.ts",
+              "target": "tests/e2e/shopify-b2c-checkout.ts",
+              "slots": {}
+            }
+          ]
+        }
+      }
     },
     {
       "name": "commerce-shopify-b2b-purchasing",

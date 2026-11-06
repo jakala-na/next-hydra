@@ -2,8 +2,8 @@ import type {
   ProductExpectation,
   StoreExpectation,
 } from "@repo/commerce-checkout/e2e/checkout-scenario";
-import { matchesVariantAttributes } from "@repo/commerce-core/e2e/checkout-expectations";
 import { expectMoney } from "@repo/commerce-core/e2e/drivers/money.driver";
+import { ProductDriver } from "@repo/commerce-core/e2e/drivers/product.driver";
 import {
   CommerceLocale,
   resolveStore,
@@ -74,7 +74,7 @@ export class CatalogDriver {
     await expect(this.#productCard(product.name)).toBeVisible();
     await this.openProduct(product.name);
     await this.#expectCommerceContext(store);
-    await this.selectVariant(product.attributes);
+    await new ProductDriver(this.#page).selectVariant(product.attributes);
     await expect(
       this.#page.getByText("In Stock", { exact: true }).first()
     ).toBeVisible();
@@ -95,42 +95,6 @@ export class CatalogDriver {
     await expect(
       this.#page.getByRole("heading", { level: 2, name: productName })
     ).toBeVisible({ timeout: 30_000 });
-  }
-
-  async selectVariant(attributes: ReadonlyMap<string, string>): Promise<void> {
-    if (attributes.size === 0) {
-      throw new Error("The Product Variant must define at least one attribute");
-    }
-
-    const selectOption = async (name: string, value: string) => {
-      const radio = this.#page
-        .getByRole("radiogroup", { name, exact: true })
-        .getByRole("radio", { name: value, exact: true });
-      await expect(radio).toBeEnabled();
-      await radio.click();
-      await expect(radio).toBeChecked();
-    };
-    for (const [name, value] of attributes) {
-      // oxlint-disable-next-line no-await-in-loop -- Each option changes the current combination before the next choice.
-      await selectOption(name, value);
-    }
-    const rendered = await this.#page
-      .locator('[data-commerce-product-option][data-state="checked"]')
-      .evaluateAll((markers) =>
-        markers.map((marker) => ({
-          name: marker.dataset.productOptionName ?? "",
-          value: marker.dataset.productOptionValue ?? "",
-        }))
-      );
-    expect(matchesVariantAttributes(rendered, attributes)).toBeTruthy();
-  }
-
-  async addSelectedVariantToCart(quantity: number): Promise<void> {
-    const quantityInput = this.#page.getByLabel("Quantity", { exact: true });
-    await quantityInput.fill(String(quantity));
-    await quantityInput.blur();
-    await this.#page.getByRole("button", { name: "Add to Cart" }).click();
-    await expect(this.#page.getByRole("dialog")).toBeVisible();
   }
 
   async #expectCommerceContext(store: StoreExpectation): Promise<void> {

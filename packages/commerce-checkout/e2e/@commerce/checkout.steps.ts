@@ -1,6 +1,7 @@
 import type { AuthContext } from "@repo/auth-contract/e2e/auth-context";
 import { CatalogDriver } from "@repo/commerce-checkout/e2e/drivers/catalog.driver";
 import { CartDriver } from "@repo/commerce-core/e2e/drivers/cart.driver";
+import { ProductDriver } from "@repo/commerce-core/e2e/drivers/product.driver";
 import type { ShippingOptionExpectation } from "@repo/commerce-core/e2e/shipping-options-test-control";
 import { Given, Then, When } from "@repo/e2e-testing";
 import type { DataTable } from "@repo/e2e-testing";
@@ -212,7 +213,7 @@ When(
     const product = checkoutScenario.requireProduct();
     const attributes = keyValueTable(dataTable, ["Attribute", "Value"]);
     expectSameValues(attributes, product.attributes, "Selected attributes");
-    await new CatalogDriver(page).selectVariant(attributes);
+    await new ProductDriver(page).selectVariant(attributes);
   }
 );
 
@@ -220,7 +221,7 @@ When(
   "the buyer adds {int} unit of the selected Product Variant to their Cart",
   async ({ checkoutScenario, page }, quantity: number) => {
     try {
-      await new CatalogDriver(page).addSelectedVariantToCart(quantity);
+      await new ProductDriver(page).addSelectedVariantToCart(quantity);
     } finally {
       await checkoutScenario.observeAnonymousCart();
     }

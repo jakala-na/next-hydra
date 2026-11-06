@@ -2000,6 +2000,9 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.0.6(effect@4.0.6)(vitest@5.0.1)
+      '@repo/e2e-testing':
+        specifier: workspace:*
+        version: link:../e2e-testing
       '@repo/testing':
         specifier: workspace:*
         version: link:../testing

@@ -11,7 +11,9 @@ export class CartDriver {
   }
 
   async open(): Promise<void> {
-    await this.#page.locator("[data-cart-trigger]").click();
+    await this.#page
+      .getByRole("button", { exact: true, name: "Open cart" })
+      .click();
     await expect(this.#cart()).toBeVisible();
   }
 
@@ -61,8 +63,14 @@ export class CartDriver {
 
     await Promise.all([
       this.#page.waitForURL(/\/checkout\/?$/u),
-      this.#cart().getByRole("link", { name: "Proceed to Checkout" }).click(),
+      this.startCheckout(),
     ]);
+  }
+
+  async startCheckout(): Promise<void> {
+    await this.#cart()
+      .getByRole("link", { name: "Proceed to Checkout" })
+      .click();
   }
 
   #cart(): Locator {
