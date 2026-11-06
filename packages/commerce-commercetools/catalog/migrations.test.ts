@@ -13,24 +13,40 @@ const fixture = (catalogs?: CatalogSources) => {
   const operations: string[] = [];
   const remote = new Map<string, string>();
   let rejectOnce: string | undefined;
+  let rejectedType: string | undefined;
   const destination: CatalogDestination = {
-    completeProduct: (name, product, id, collection, relatedIds, categoryIds) =>
+    addProductCategories: (id, categoryIds) =>
+      Effect.sync(() => {
+        expect([...remote.values()]).toContain(id);
+        expect(
+          categoryIds.every((categoryId) => categoryId.includes(":"))
+        ).toBeTruthy();
+        operations.push(`memberships:${id}`);
+      }),
+    assignProductReferences: (product, id, relatedIds) =>
       Effect.sync(() => {
         expect(id).toBe(remote.get(product.key));
-        expect(collection).toBe(`${name}-selection`);
         expect(relatedIds).toEqual(
           product.relatedProductKeys.map((key) => remote.get(key))
         );
-        expect(categoryIds).toEqual(
-          product.categoryKeys.map((key) => `${name}:${key}`)
-        );
-        operations.push(`publish:${product.key}`);
         return undefined;
       }),
-    ensureDefinitions: () =>
+    assignSelectionProduct: (id, collection) =>
       Effect.sync(() => {
+        expect(collection).toMatch(/-selection$/u);
+        const productKey = [...remote].find(
+          ([, productId]) => productId === id
+        )?.[0];
+        expect(productKey).toBeDefined();
+        operations.push(`selection:${productKey}`);
+      }),
+    upsertInventory: (sku) => Effect.succeed(`inventory:${sku}`),
+    ensureProductType: (key) =>
+      Effect.suspend(() => {
         operations.push("definitions");
-        return undefined;
+        return key === rejectedType
+          ? new DestinationError({ message: "Incompatible Product Type" })
+          : Effect.succeed(`type-${key}`);
       }),
     ensureSelection: (name) =>
       Effect.sync(() => {
@@ -57,10 +73,14 @@ const fixture = (catalogs?: CatalogSources) => {
       }),
   };
   const store = InMemoryMigrationStore.layer();
-  const registry = makeCatalogRegistry({ destination, store, catalogs });
-  const execution = MigrationExecution.make({ registry });
-  const run = (group: string) =>
+  const run = (group: string, sources = catalogs) =>
     Effect.gen(function* () {
+      const registry = makeCatalogRegistry({
+        destination,
+        store,
+        catalogs: sources,
+      });
+      const execution = MigrationExecution.make({ registry });
       const start = yield* execution.run({ group, withDependencies: true });
       if (start.kind === "completed") {
         return start.summary;
@@ -76,6 +96,9 @@ const fixture = (catalogs?: CatalogSources) => {
     });
   return {
     operations,
+    rejectType: (key: string) => {
+      rejectedType = key;
+    },
     rejectNext: (key: string) => {
       rejectOnce = key;
     },
@@ -85,6 +108,45 @@ const fixture = (catalogs?: CatalogSources) => {
 };
 
 describe("catalog migrations through Migrate SDK", () => {
+  it.effect("admits Products only after their own Product Type succeeds", () =>
+    Effect.gen(function* () {
+      const catalog = loadCatalog("b2c");
+      const [{ productType }] = catalog.products;
+      const state = fixture({ b2c: catalog });
+      state.rejectType(productType);
+      yield* state.run("b2c");
+      expect(new Set(state.remote.keys())).toEqual(
+        new Set(
+          catalog.products
+            .filter((product) => product.productType !== productType)
+            .map(({ key }) => key)
+        )
+      );
+    })
+  );
+
+  it.effect("runs category-only edits through the membership migration", () =>
+    Effect.gen(function* () {
+      const catalog = loadCatalog("b2c");
+      const [product, ...others] = catalog.products;
+      const state = fixture({ b2c: catalog });
+      yield* state.run("b2c");
+      const before = state.operations.length;
+      yield* state.run("b2c", {
+        b2c: {
+          ...catalog,
+          products: [
+            { ...product, categoryKeys: product.categoryKeys.slice(1) },
+            ...others,
+          ],
+        },
+      });
+      const changed = state.operations.slice(before);
+      expect(changed).toContain(`memberships:${state.remote.get(product.key)}`);
+      expect(changed).not.toContain(`b2c:${product.key}`);
+    })
+  );
+
   it.effect(
     "imports an explicitly supplied catalog under its own persistent group name",
     () =>
@@ -112,7 +174,7 @@ describe("catalog migrations through Migrate SDK", () => {
           expect(state.remote.size).toBe(4);
           expect(
             state.operations.filter((operation) =>
-              operation.startsWith("publish:")
+              operation.startsWith("selection:")
             )
           ).toHaveLength(4);
           const first = [...state.operations];
@@ -122,16 +184,18 @@ describe("catalog migrations through Migrate SDK", () => {
     );
   }
   it.effect(
-    "retries an ambiguous product creation without duplicating products and completes pending publication",
+    "retries an ambiguous product creation without duplicating products and completes pending selection membership",
     () =>
       Effect.gen(function* () {
         const state = fixture();
         state.rejectNext("outdoor-trail-jacket");
         yield* state.run("b2c");
-        expect(state.operations).not.toContain("publish:outdoor-trail-jacket");
+        expect(state.operations).not.toContain(
+          "selection:outdoor-trail-jacket"
+        );
         yield* state.run("b2c");
         expect(state.remote.size).toBe(4);
-        expect(state.operations).toContain("publish:outdoor-trail-jacket");
+        expect(state.operations).toContain("selection:outdoor-trail-jacket");
         expect(
           state.operations.filter((item) => item === "b2c:outdoor-trail-jacket")
         ).toHaveLength(2);

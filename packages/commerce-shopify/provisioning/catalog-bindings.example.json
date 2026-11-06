@@ -11,6 +11,12 @@
       "currency": "USD",
       "marketHandle": "standard-dealers-usd",
       "marketName": "Standard dealers USD"
+    },
+    {
+      "pricingGroupKey": "standard-dealers",
+      "currency": "EUR",
+      "marketHandle": "standard-dealers-eur",
+      "marketName": "Standard dealers EUR"
     }
   ]
 }

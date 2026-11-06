@@ -1,14 +1,14 @@
+import type { CategoryDraft } from "@commercetools/platform-sdk";
 import type {
-  PriceDraft,
-  CategoryDraft,
-  ProductDraft,
-  ProductVariantDraft,
-} from "@commercetools/platform-sdk";
+  ProductDraftInput,
+  ProductPriceDraftInput,
+  ProductVariantDraftInput,
+} from "@migrate-sdk/commercetools/destination";
 import type {
   Catalog,
   CatalogCategory,
   CatalogName,
-  CatalogProduct,
+  CatalogProductContent,
 } from "@repo/commerce-core/catalog";
 import {
   productModel,
@@ -25,7 +25,7 @@ export const discountKey = (name: CatalogName) => `catalog-seed-${name}-prices`;
 
 /** Native enum writes use keys; labels remain owned by the Product Type. */
 export const variantAttributes = (
-  variant: CatalogProduct["variants"][number],
+  variant: CatalogProductContent["variants"][number],
   productType?: string
 ) =>
   Object.entries(
@@ -59,10 +59,10 @@ export interface CatalogTarget {
 }
 
 export const variantPrice = (
-  variant: CatalogProduct["variants"][number],
+  variant: CatalogProductContent["variants"][number],
   target: CatalogTarget
-): PriceDraft => {
-  const base: PriceDraft = {
+): ProductPriceDraftInput => {
+  const base: ProductPriceDraftInput = {
     channel: { id: target.distributionChannelId, typeId: "channel" },
     value: variant.price.regular,
   };
@@ -78,7 +78,7 @@ export const variantPrice = (
 };
 
 export const nativeImage = (
-  image: CatalogProduct["variants"][number]["images"][number]
+  image: CatalogProductContent["variants"][number]["images"][number]
 ) => {
   const base = {
     dimensions: { h: image.height, w: image.width },
@@ -87,7 +87,7 @@ export const nativeImage = (
   return image.altText === undefined ? base : { ...base, label: image.altText };
 };
 const localizedText = (
-  content: CatalogCategory | CatalogProduct,
+  content: Pick<CatalogCategory, "title" | "description" | "translations">,
   defaultLocale: Catalog["defaultLocale"],
   field: "title" | "description"
 ): Record<string, string> => {
@@ -103,12 +103,12 @@ const localizedText = (
 
 export const productDraft = (
   name: CatalogName,
-  product: CatalogProduct,
+  product: CatalogProductContent,
   target: CatalogTarget,
   defaultLocale: Catalog["defaultLocale"] = "en-US"
-): ProductDraft => {
+): ProductDraftInput => {
   const variants = product.variants.map(
-    (variant): ProductVariantDraft => ({
+    (variant): ProductVariantDraftInput => ({
       attributes: variantAttributes(variant, product.productType).filter(
         ({ name }) =>
           productTypeDefinition(product.productType).attributes.find(
@@ -122,10 +122,6 @@ export const productDraft = (
     })
   );
   return {
-    categories: product.categoryKeys.map((key) => ({
-      key,
-      typeId: "category",
-    })),
     description: localizedText(product, defaultLocale, "description"),
     key: product.key,
     masterVariant: variants[0],

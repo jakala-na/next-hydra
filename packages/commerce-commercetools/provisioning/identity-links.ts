@@ -3,6 +3,8 @@ import type { CustomerIdentityLink } from "@repo/commerce-core/domain/customer-i
 import { Effect } from "effect";
 import { DestinationError } from "migrate-sdk";
 
+import { recordCatalogChange } from "../catalog/journal";
+
 const fail = () =>
   new DestinationError({
     message:
@@ -61,6 +63,7 @@ export const makeIdentityLinkDestination = (
             })
             .execute()
       )).body;
+      yield* recordCatalogChange("customer.link-identity", saved);
       if (saved.externalId !== input.authUserId) {
         return yield* fail();
       }

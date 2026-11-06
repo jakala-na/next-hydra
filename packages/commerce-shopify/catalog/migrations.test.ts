@@ -14,29 +14,60 @@ const fixture = (catalogs?: CatalogSources) => {
   const operations: string[] = [];
   const remote = new Map<string, string>();
   let rejectOnce: string | undefined;
+  let rejectedSku: string | undefined;
   const destination: CatalogDestination = {
-    completeProduct: (name, product, id, collection, relatedIds, categoryIds) =>
+    addCollectionProduct: () => Effect.succeed(undefined),
+    addCategories: (name, key, id, categoryIds) =>
+      Effect.sync(() => {
+        expect(id).toBe(remote.get(key));
+        expect(
+          categoryIds.every((categoryId) => categoryId.startsWith(`${name}:`))
+        ).toBeTruthy();
+        return undefined;
+      }),
+    assignGallery: (_name, _key, _id, sku) => Effect.succeed(`variant-${sku}`),
+    assignReferences: (_name, product, id, relatedIds) =>
       Effect.sync(() => {
         expect(id).toBe(remote.get(product.key));
-        expect(collection).toBe(`${name}-collection`);
         expect(relatedIds).toEqual(
           product.relatedProductKeys.map((key) => remote.get(key))
         );
-        expect(categoryIds).toEqual(
-          product.categoryKeys.map((key) => `${name}:${key}`)
-        );
-        operations.push(`publish:${product.key}`);
         return undefined;
+      }),
+    publish: (id) =>
+      Effect.sync(() => {
+        const product = [...remote].find(([, nativeId]) => nativeId === id);
+        if (product) {
+          operations.push(`publish:${product[0]}`);
+        }
+        return undefined;
+      }),
+    translateCategory: () => Effect.succeed(undefined),
+    translateProduct: (_name, product) =>
+      Effect.sync(() => {
+        operations.push(`translate:${product.key}`);
+      }),
+    upsertInventory: (_name, _key, _id, sku) =>
+      Effect.suspend(() => {
+        operations.push(`inventory:${sku}`);
+        if (sku === rejectedSku) {
+          rejectedSku = undefined;
+          return new DestinationError({ message: "Inventory write failed" });
+        }
+        return Effect.succeed(`inventory-${sku}`);
       }),
     ensureCollection: (name) =>
       Effect.sync(() => {
         operations.push(`${name}:collection`);
         return `${name}-collection`;
       }),
-    ensureDefinitions: () =>
+    ensureDefinition: () => Effect.succeed(undefined),
+    ensureLocale: () => Effect.succeed([]),
+    ensureStoreAttribution: () => Effect.succeed("unchanged" as const),
+    preflight: () =>
       Effect.sync(() => {
-        operations.push("definitions");
-        return undefined;
+        operations.push("preflight");
+        return "location";
       }),
     upsertCategory: (name, category) =>
       Effect.sync(() => {
@@ -85,6 +116,9 @@ const fixture = (catalogs?: CatalogSources) => {
     rejectNext: (key: string) => {
       rejectOnce = key;
     },
+    rejectInventory: (sku: string) => {
+      rejectedSku = sku;
+    },
     remote,
     run,
     setCatalogs: (nextCatalogs: CatalogSources) => {
@@ -95,7 +129,7 @@ const fixture = (catalogs?: CatalogSources) => {
 
 describe("catalog migrations through Migrate SDK", () => {
   it.effect(
-    "reprocesses unchanged products when the catalog adds a language for model labels",
+    "updates option translations without republishing when the catalog adds a language",
     () =>
       Effect.gen(function* () {
         const catalog = loadCatalog("b2b");
@@ -127,9 +161,14 @@ describe("catalog migrations through Migrate SDK", () => {
         for (const product of catalog.products) {
           expect(
             state.operations.filter(
-              (operation) => operation === `publish:${product.key}`
+              (operation) => operation === `translate:${product.key}`
             )
           ).toHaveLength(2);
+          expect(
+            state.operations.filter(
+              (operation) => operation === `publish:${product.key}`
+            )
+          ).toHaveLength(1);
         }
         const completed = [...state.operations];
         yield* state.run("equipment");
@@ -160,7 +199,7 @@ describe("catalog migrations through Migrate SDK", () => {
         Effect.gen(function* () {
           const state = fixture();
           yield* state.run(group);
-          expect(state.operations[0]).toBe("definitions");
+          expect(state.operations[0]).toBe("preflight");
           expect(state.remote.size).toBe(4);
           expect(
             state.operations.filter((operation) =>
@@ -187,6 +226,23 @@ describe("catalog migrations through Migrate SDK", () => {
         expect(
           state.operations.filter((item) => item === "b2c:outdoor-trail-jacket")
         ).toHaveLength(2);
+      })
+  );
+
+  it.effect(
+    "publishes the Product and retries its failed inventory SKU independently",
+    () =>
+      Effect.gen(function* () {
+        const catalog = loadCatalog("b2c");
+        const [product] = catalog.products;
+        const [{ sku }] = product.variants;
+        const state = fixture();
+        state.rejectInventory(sku);
+        expect((yield* state.run("b2c")).status).toBe("failed");
+        expect(state.operations).toContain(`publish:${product.key}`);
+        const before = state.operations.length;
+        expect((yield* state.run("b2c")).status).toBe("succeeded");
+        expect(state.operations.slice(before)).toEqual([`inventory:${sku}`]);
       })
   );
 

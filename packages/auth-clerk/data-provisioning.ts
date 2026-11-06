@@ -7,7 +7,11 @@ import {
   AuthDataProvisioningFailure,
   mergePermissionGrant,
 } from "@repo/auth-contract/data-provisioning";
-import type { AuthDataProvisionerValue } from "@repo/auth-contract/data-provisioning";
+import type {
+  AuthDataProvisionerValue,
+  RecordAuthProvisioningWrite,
+} from "@repo/auth-contract/data-provisioning";
+import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
 import type { PermissionGrant } from "@repo/auth-contract/permissions";
 import { IdentityRoleAssignments } from "@repo/auth-contract/role-assignments";
 import { ProvisionedAuthUser } from "@repo/auth-contract/user-input";
@@ -72,7 +76,8 @@ export const makeClerkDataProvisioner = (
   client: EffectType.Effect<ClerkProvisioningUsers, AuthDataProvisioningFailure>
 ): AuthDataProvisionerValue => ({
   setGrant: Effect.fn("Clerk.provisionPermissionGrant")(function* (
-    grant: PermissionGrant
+    grant: PermissionGrant,
+    recordWrite?: RecordAuthProvisioningWrite
   ) {
     if (grant.scope.type === "organization") {
       return yield* fail();
@@ -94,6 +99,7 @@ export const makeClerkDataProvisioner = (
           publicMetadata: { application_permissions: document },
         })
     );
+    yield* recordWrite?.("grant.update", user.id) ?? Effect.void;
     if (
       !isDeepStrictEqual(saved.publicMetadata.application_permissions, document)
     ) {
@@ -101,11 +107,26 @@ export const makeClerkDataProvisioner = (
     }
     return { ...grant, authUserId: AuthUserId.make(saved.id) };
   }),
-  setRoles: (assignment) =>
+  setRoles: (assignment, recordWrite) =>
     client.pipe(
       Effect.flatMap((users) =>
         IdentityRoleAssignments.pipe(
-          Effect.flatMap((roles) => roles.set(assignment)),
+          Effect.flatMap((roles) =>
+            roles.set(
+              assignment,
+              recordWrite?.("roles.update", assignment.authUserId).pipe(
+                Effect.mapError(
+                  (cause) =>
+                    new IdentityMembershipProjectionFailure({
+                      cause,
+                      message: cause.message,
+                      operation: "project",
+                      reason: "unavailable",
+                    })
+                )
+              )
+            )
+          ),
           Effect.provide(
             identityRoleAssignmentsLayerWith({
               getUser: async (id) => await users.getUser(id),
@@ -120,7 +141,8 @@ export const makeClerkDataProvisioner = (
     ),
   target,
   upsertUser: Effect.fn("Clerk.provisionUser")(function* (
-    input: AuthUserInput
+    input: AuthUserInput,
+    recordWrite?: RecordAuthProvisioningWrite
   ) {
     const users = yield* client;
     const found = yield* request(
@@ -150,6 +172,7 @@ export const makeClerkDataProvisioner = (
               lastName: input.lastName,
             })
         );
+        yield* recordWrite?.("user.update", user.id) ?? Effect.void;
       }
     } else {
       user = yield* request(
@@ -163,6 +186,7 @@ export const makeClerkDataProvisioner = (
             skipPasswordRequirement: true,
           })
       );
+      yield* recordWrite?.("user.create", user.id) ?? Effect.void;
     }
     const { primaryEmailAddressId } = user;
     const email = user.emailAddresses.find(

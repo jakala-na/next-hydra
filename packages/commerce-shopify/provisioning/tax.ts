@@ -1,6 +1,10 @@
+import { readSourceFile } from "@repo/cli-core/json-migrations";
 import { validateTaxClassMappings } from "@repo/commerce-core/catalog/tax";
 import type { CatalogTaxSetup } from "@repo/commerce-core/catalog/tax";
-import { readProfileDocument } from "@repo/commerce-core/provisioning/pipeline";
+import {
+  loadProvisioningCatalog,
+  readProfileDocument,
+} from "@repo/commerce-core/provisioning/pipeline";
 import type {
   CustomerProvisioningTargets,
   ProfilePreparation,
@@ -13,6 +17,7 @@ import {
 } from "@repo/commerce-core/provisioning/tax";
 import { Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
+import type { Tracking } from "migrate-sdk";
 
 import type { CatalogAdmin } from "../catalog/admin";
 
@@ -62,8 +67,8 @@ export const validateTaxConfig = (
   }
 };
 
-export const applyTaxSetup = (
-  admin: CatalogAdmin,
+export const applyTaxSetup = <R>(
+  admin: CatalogAdmin<R>,
   setup: CatalogTaxSetup,
   config: ShopifyTaxConfig,
   products: ReadonlyMap<string, string>
@@ -112,7 +117,7 @@ export const applyTaxSetup = (
       const productId = products.get(assignment.productKey);
       if (!productId) {
         return yield* new DestinationError({
-          message: `Missing published Product: ${assignment.productKey}`,
+          message: `Missing tracked Product: ${assignment.productKey}`,
         });
       }
       const data = yield* admin.request(
@@ -185,14 +190,14 @@ export const applyTaxSetup = (
 export const withTaxSetup = <T extends CustomerProvisioningTargets>(
   options: ProfilePreparation,
   targets: T,
-  admin: CatalogAdmin
+  admin: CatalogAdmin<Tracking>
 ) =>
   Effect.gen(function* () {
     const tax = yield* loadTaxSetup(options);
     if (!tax) {
       return targets;
     }
-    const config = yield* readProfileDocument(
+    const loadConfig = readProfileDocument(
       ShopifyTaxConfig,
       tax.configFile
     ).pipe(
@@ -203,6 +208,17 @@ export const withTaxSetup = <T extends CustomerProvisioningTargets>(
             message: "Invalid Shopify --tax-config JSON.",
           })
       )
+    );
+    const config = yield* loadConfig;
+    const readConfig = readSourceFile(loadConfig);
+    const readTax = Effect.all({ setup: tax.read, config: readConfig }).pipe(
+      Effect.mapError(
+        (cause) =>
+          new DestinationError({ cause, message: "Unable to read tax sources" })
+      )
+    );
+    const readCatalog = readSourceFile(
+      loadProvisioningCatalog(options.directory)
     );
     yield* Effect.try({
       catch: (cause) =>
@@ -228,25 +244,64 @@ export const withTaxSetup = <T extends CustomerProvisioningTargets>(
           ...definitions,
           makeTaxDefinition({
             apply: (products) =>
-              applyTaxSetup(admin, tax.setup, config, products),
-            dependencies: definitions,
-            products: Object.entries(catalog.catalogs).flatMap(
-              ([name, source]) => {
-                const definition = definitions.find(
-                  ({ id }) => id === `${name}-publication`
-                );
-                if (!definition) {
-                  throw new Error(
-                    `Missing catalog publication definition: ${name}`
-                  );
-                }
-                return source.products.map(({ key }) => ({ definition, key }));
-              }
+              readTax.pipe(
+                Effect.flatMap(({ setup, config }) =>
+                  Effect.forEach(
+                    setup.products.filter(({ productKey }) =>
+                      products.has(productKey)
+                    ),
+                    (assignment) =>
+                      applyTaxSetup(
+                        admin,
+                        { ...setup, products: [assignment] },
+                        config,
+                        products
+                      ),
+                    { discard: true }
+                  )
+                )
+              ),
+            dependencies: [],
+            productDefinitions: definitions.filter(
+              ({ id }) => id === `${catalog.files.catalogName}-products`
             ),
-            revision: [
-              "shopify-tax-v1",
-              JSON.stringify([tax.setup, config, catalog.catalogs]),
-            ],
+            readProducts: Effect.all({
+              catalog: readCatalog,
+              tax: readTax,
+            }).pipe(
+              Effect.map(({ catalog, tax: { setup, config } }) =>
+                Object.entries(catalog.catalogs).flatMap(([name, source]) => {
+                  const definition = definitions.find(
+                    ({ id }) => id === `${name}-products`
+                  );
+                  if (!definition) {
+                    throw new Error(
+                      `Missing catalog Product definition: ${name}`
+                    );
+                  }
+                  return source.products.map(({ key, variants }) => {
+                    const taxClassKey = setup.products.find(
+                      ({ productKey }) => productKey === key
+                    )?.taxClassKey;
+                    return {
+                      definition,
+                      key,
+                      versionInputs: [
+                        variants.map(({ sku }) => sku),
+                        config.expectedShopSettings,
+                        config.classes.find(
+                          (item) => item.taxClassKey === taxClassKey
+                        ) ?? null,
+                        config.productCategories.find(
+                          ({ productKey }) => productKey === key
+                        ) ?? null,
+                      ],
+                    };
+                  });
+                })
+              )
+            ),
+            revision: ["shopify-tax-v2"],
             store,
           }),
         ];

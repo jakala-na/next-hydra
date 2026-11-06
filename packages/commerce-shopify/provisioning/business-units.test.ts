@@ -1,5 +1,5 @@
 /* oxlint-disable vitest/max-expects -- This integration scenario verifies one complete provisioning and retry protocol. */
-import { describe, expect, it } from "@effect/vitest";
+import { expect, layer } from "@effect/vitest";
 import {
   BusinessUnitInput,
   BusinessUnitMembershipInput,
@@ -7,7 +7,8 @@ import {
 import { CustomerIdentityLink } from "@repo/commerce-core/domain/customer-identity-link";
 import { Effect, Schema } from "effect";
 
-import { makeCatalogAdmin } from "../catalog/admin";
+import { journalCatalogAdmin, makeCatalogAdmin } from "../catalog/admin";
+import { testTracking } from "../catalog/tracking.test-fixture";
 import { makeBusinessUnitProvisioner } from "./business-units";
 import { makeIdentityLinkDestination } from "./identity-links";
 
@@ -45,6 +46,7 @@ const fixture = () => {
   >();
   let companyCreates = 0,
     failCreateResponse = false,
+    failLookupResponse = false,
     hideSearch = false,
     linkedContact = false,
     locationCreates = 0,
@@ -115,6 +117,10 @@ const fixture = () => {
       );
     }
     if (query.includes("ProvisioningCompanies")) {
+      if (failLookupResponse) {
+        failLookupResponse = false;
+        return new Response("read failed", { status: 400 });
+      }
       return result("companies", {
         nodes: [],
         pageInfo: { hasNextPage: false },
@@ -213,14 +219,19 @@ const fixture = () => {
     }
     throw new Error(`Unexpected operation: ${query}`);
   };
-  const admin = makeCatalogAdmin(
-    Effect.succeed({ domain: "fixtures.myshopify.com", token: "test" }),
-    fetcher
+  const admin = journalCatalogAdmin(
+    makeCatalogAdmin(
+      Effect.succeed({ domain: "fixtures.myshopify.com", token: "test" }),
+      fetcher
+    )
   );
   return {
     counts: () => ({ companyCreates, locationCreates, roleAssignments }),
     destination: makeBusinessUnitProvisioner(admin),
     link: makeIdentityLinkDestination(admin),
+    failCompanyLookup: () => {
+      failLookupResponse = true;
+    },
     search: (visible: boolean) => {
       hideSearch = !visible;
     },
@@ -229,7 +240,7 @@ const fixture = () => {
     },
   };
 };
-describe("Shopify setup destinations", () => {
+layer(testTracking)("Shopify setup destinations", (it) => {
   it.effect(
     "maps a parent and child to distinct locations in one company and attaches buyer memberships by ID",
     () =>
@@ -278,6 +289,22 @@ describe("Shopify setup destinations", () => {
             )
             .pipe(Effect.isFailure)
         ).toBeTruthy();
+      })
+  );
+  it.effect(
+    "can retry when the root lookup fails before company creation",
+    () =>
+      Effect.gen(function* () {
+        const target = fixture();
+        const input = Schema.decodeSync(BusinessUnitInput)({
+          key: "company",
+          label: "Company",
+          storeKeys: ["trade"],
+        });
+        target.failCompanyLookup();
+        yield* target.destination.upsertUnit(input).pipe(Effect.flip);
+        yield* target.destination.upsertUnit(input);
+        expect(target.counts().companyCreates).toBe(1);
       })
   );
   it.effect(

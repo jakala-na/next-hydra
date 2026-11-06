@@ -15,8 +15,18 @@
     "roles": ["buyer"]
   },
   {
+    "businessUnitKey": "earthworks-parts",
+    "customerKey": "earthworks-manager",
+    "roles": ["admin"]
+  },
+  {
     "businessUnitKey": "warehouse",
     "customerKey": "warehouse-buyer",
+    "roles": ["buyer"]
+  },
+  {
+    "businessUnitKey": "france",
+    "customerKey": "france-buyer",
     "roles": ["buyer"]
   }
 ]

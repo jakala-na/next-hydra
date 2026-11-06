@@ -1,3 +1,4 @@
+import { readSourceFile } from "@repo/cli-core/json-migrations";
 /* oxlint-disable anti-slop-effect/no-service-constructor-imports -- This CLI composition root assembles provider-owned Migrate destinations. */
 import { prepareBusinessUnitProfile } from "@repo/commerce-b2b/provisioning/pipeline";
 import {
@@ -11,9 +12,12 @@ import { DestinationError } from "migrate-sdk";
 
 import {
   CompanyCatalogBindings,
-  makeCompanyCatalogDestination,
   validateCompanyCatalogBindings,
 } from "../catalog/b2b";
+import { makeCompanyCatalogMigrations } from "../catalog/company-migrations";
+import { makeMarketInventoryMigration } from "../catalog/market-inventory";
+import { catalogProductsId } from "../catalog/migrations";
+import { makeProjectSetupMigrations } from "../catalog/project-setup";
 import { makeBusinessUnitProvisioner } from "./business-units";
 import { prepareTargets } from "./profile";
 import { withTaxSetup } from "./tax";
@@ -33,7 +37,18 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
           CompanyCatalogBindings,
           options.bindingsFile
         );
-        const catalog = yield* loadProvisioningCatalog(options.directory);
+        const loadCatalog = loadProvisioningCatalog(options.directory);
+        const catalog = yield* loadCatalog;
+        const readCatalog = readSourceFile(loadCatalog).pipe(
+          Effect.mapError(
+            (cause) =>
+              new DestinationError({
+                cause,
+                message: "Unable to read company provisioning sources",
+              })
+          )
+        );
+        const readPlans = readCatalog.pipe(Effect.map(({ plans }) => plans));
         yield* Effect.try({
           catch: () =>
             new DestinationError({
@@ -51,23 +66,81 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
           {
             ...targets,
             ...units,
-            applyCompanyCatalogs: (setup) =>
-              setup.selling
-                ? Effect.forEach(
-                    setup.plans,
-                    makeCompanyCatalogDestination(
-                      targets.client,
-                      bindings,
-                      setup.files.catalogName,
-                      setup.selling.key
-                    ),
-                    { discard: true }
-                  )
-                : Effect.fail(
-                    new DestinationError({
-                      message: "Missing selling catalog.",
-                    })
+            projectSetupMigrations: (setup, store, definitions) =>
+              Effect.gen(function* () {
+                const name = setup.files.catalogName;
+                const products = definitions.find(
+                  ({ id }) => id === catalogProductsId(name)
+                );
+                if (!products || !setup.selling) {
+                  return yield* new DestinationError({
+                    message: `Missing Product migration for ${name}`,
+                  });
+                }
+                const project = yield* makeProjectSetupMigrations({
+                  bindings,
+                  client: base.catalogClient,
+                  readSetup: readCatalog.pipe(
+                    Effect.flatMap(({ selling, plans }) =>
+                      selling
+                        ? Effect.succeed({ stores: selling.stores, plans })
+                        : Effect.fail(
+                            new DestinationError({
+                              message: "Missing company selling catalog",
+                            })
+                          )
+                    )
                   ),
+                  store,
+                });
+                const stock = makeMarketInventoryMigration({
+                  bindings,
+                  catalog: name,
+                  channels: project.channels,
+                  client: base.catalogClient,
+                  group: "provision",
+                  readPlans,
+                  products,
+                  store,
+                });
+                return {
+                  ...project,
+                  definitions: [...project.definitions, stock],
+                };
+              }),
+            companyCatalogMigrations: (setup, units, definitions, store) =>
+              Effect.gen(function* () {
+                const { selling } = setup;
+                const name = setup.files.catalogName;
+                const products = definitions.find(
+                  ({ id }) => id === catalogProductsId(name)
+                );
+                const channels = definitions.find(
+                  ({ id }) => id === "commercetools-channels"
+                );
+                const stores = definitions.find(
+                  ({ id }) => id === "commercetools-stores"
+                );
+                if (!selling || !products || !channels || !stores) {
+                  return yield* new DestinationError({
+                    message:
+                      "Missing selling catalog, Product, Channel or Store migration.",
+                  });
+                }
+                return yield* makeCompanyCatalogMigrations({
+                  bindings,
+                  channels,
+                  client: base.catalogClient,
+                  group: "provision",
+                  readPlans,
+                  products,
+                  sellingKey: selling.key,
+                  sourceCatalog: name,
+                  store,
+                  stores,
+                  units,
+                });
+              }),
           },
           sourceRevision(["native-business-unit-customer-groups-v1", bindings])
         );

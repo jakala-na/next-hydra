@@ -72,7 +72,7 @@ export const shopifyMoney = (money: Money) => {
     : `${amount / scale}.${String(amount % scale).padStart(precision, "0")}`;
 };
 
-export const productOptions = (product: CatalogProduct) =>
+export const productOptions = (product: Pick<CatalogProduct, "options">) =>
   product.options.length === 0
     ? [{ name: "Title", values: [{ name: "Default Title" }] }]
     : product.options.map(({ label, values }, index) => ({
@@ -82,8 +82,8 @@ export const productOptions = (product: CatalogProduct) =>
       }));
 
 export const variantOptions = (
-  product: CatalogProduct,
-  variant: CatalogProduct["variants"][number]
+  product: Pick<CatalogProduct, "options">,
+  variant: Pick<CatalogProduct["variants"][number], "optionValues" | "sku">
 ) =>
   product.options.length === 0
     ? [{ name: "Default Title", optionName: "Title" }]
@@ -108,7 +108,7 @@ export const catalogTranslationLocales = (catalog: Catalog) =>
 
 /** Only export model labels for languages used by this catalog. */
 export const productOptionTranslations = (
-  product: CatalogProduct,
+  product: Pick<CatalogProduct, "options" | "productType">,
   locales: readonly string[],
   model: ProductModel = productModel
 ) => {

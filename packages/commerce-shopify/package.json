@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./catalog/migrate": "./catalog/migration-config.ts",
     "./provisioning/customers": "./provisioning/customers.ts",
     "./admin/access-token": "./admin/access-token.ts",
     "./admin/keys": "./admin/keys.ts",

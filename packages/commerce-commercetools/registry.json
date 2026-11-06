@@ -306,13 +306,13 @@
           "type": "registry:file"
         },
         {
-          "path": "catalog/b2b.test.ts",
-          "target": "~/packages/commerce-commercetools/catalog/b2b.test.ts",
+          "path": "catalog/b2b.ts",
+          "target": "~/packages/commerce-commercetools/catalog/b2b.ts",
           "type": "registry:file"
         },
         {
-          "path": "catalog/b2b.ts",
-          "target": "~/packages/commerce-commercetools/catalog/b2b.ts",
+          "path": "catalog/company-migrations.ts",
+          "target": "~/packages/commerce-commercetools/catalog/company-migrations.ts",
           "type": "registry:file"
         },
         {
@@ -326,6 +326,11 @@
           "type": "registry:file"
         },
         {
+          "path": "catalog/journal.ts",
+          "target": "~/packages/commerce-commercetools/catalog/journal.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "catalog/mapping.test.ts",
           "target": "~/packages/commerce-commercetools/catalog/mapping.test.ts",
           "type": "registry:file"
@@ -336,8 +341,18 @@
           "type": "registry:file"
         },
         {
+          "path": "catalog/market-inventory.ts",
+          "target": "~/packages/commerce-commercetools/catalog/market-inventory.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "catalog/migrate.config.ts",
           "target": "~/packages/commerce-commercetools/catalog/migrate.config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/migration-config.ts",
+          "target": "~/packages/commerce-commercetools/catalog/migration-config.ts",
           "type": "registry:file"
         },
         {
@@ -348,6 +363,11 @@
         {
           "path": "catalog/migrations.ts",
           "target": "~/packages/commerce-commercetools/catalog/migrations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/project-setup.ts",
+          "target": "~/packages/commerce-commercetools/catalog/project-setup.ts",
           "type": "registry:file"
         },
         {
@@ -363,6 +383,11 @@
         {
           "path": "catalog/schema.ts",
           "target": "~/packages/commerce-commercetools/catalog/schema.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/tracking.test-fixture.ts",
+          "target": "~/packages/commerce-commercetools/catalog/tracking.test-fixture.ts",
           "type": "registry:file"
         },
         {
@@ -1463,6 +1488,11 @@
         }
       },
       "files": [
+        {
+          "path": "catalog/b2b.test.ts",
+          "target": "~/packages/commerce-commercetools/catalog/b2b.test.ts",
+          "type": "registry:file"
+        },
         {
           "path": "provisioning/b2b-profile.ts",
           "target": "~/packages/commerce-commercetools/provisioning/b2b-profile.ts",

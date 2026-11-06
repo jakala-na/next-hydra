@@ -14,7 +14,7 @@ import {
 } from "./source-inputs";
 
 const directory = import.meta.dirname;
-const stores = ["earthworks-store", "warehouse-store"];
+const stores = ["earthworks-store", "warehouse-store", "france-store"];
 
 describe("Domain provisioning", () => {
   it.effect(
@@ -31,7 +31,7 @@ describe("Domain provisioning", () => {
         ).toBeLessThan(
           keys.indexOf(CommerceBusinessUnitKey.make("earthworks-service"))
         );
-        expect(input.memberships).toHaveLength(4);
+        expect(input.memberships).toHaveLength(6);
       }).pipe(Effect.provide(NodeServices.layer))
   );
 

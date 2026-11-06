@@ -13,6 +13,7 @@
     "catalog:b2b": "migrate --config catalog/b2b.migrate.config.ts"
   },
   "exports": {
+    "./catalog/migrate": "./catalog/migration-config.ts",
     "./merchant-center/permissions": "./merchant-center/permissions.ts",
     "./provisioning/customers": "./provisioning/customers.ts",
     "./next-config": "./next-config.ts",
@@ -65,9 +66,11 @@
     "./merchant-center/impersonation-permissions": "./merchant-center/impersonation-permissions.ts"
   },
   "dependencies": {
-    "@commercetools/platform-sdk": "^8.16.0",
+    "@commercetools/importapi-sdk": "^7.1.1",
+    "@commercetools/platform-sdk": "^8.27.0",
     "@commercetools/ts-client": "^4.2.1",
     "@gql.tada/cli-utils": "^1.6.3",
+    "@migrate-sdk/commercetools": "0.17.1",
     "@repo/cli-core": "workspace:*",
     "@repo/errors": "workspace:*",
     "@repo/i18n": "workspace:*",

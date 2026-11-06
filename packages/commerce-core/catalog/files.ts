@@ -6,7 +6,11 @@ import { Schema } from "effect";
 import { productModelSignature } from "../product/generated/attributes";
 import { CompanyCatalogAssignments, companyCatalogPlans } from "./company";
 import type { Catalog, CatalogSources } from "./model";
-import { CatalogName, decodeCatalog } from "./model";
+import {
+  Catalog as CatalogSchema,
+  CatalogName,
+  validateCatalog,
+} from "./model";
 import { productModel } from "./product-model";
 import { decodeSellingCatalog } from "./selling";
 
@@ -21,44 +25,65 @@ export const assertGeneratedModel = () => {
     );
   }
 };
-export const loadCatalog = (name: CatalogName) => {
+const readCatalog = (file: string | URL) => {
   assertGeneratedModel();
-  const file = new URL(`${CatalogName.make(name)}.json`, import.meta.url);
-  return decodeCatalog(
-    Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))(
-      readFileSync(file, "utf-8")
-    )
+  return validateCatalog(
+    Schema.decodeUnknownSync(Schema.fromJsonString(CatalogSchema))(
+      readFileSync(file, "utf-8"),
+      { onExcessProperty: "error" }
+    ),
+    productModel
   );
 };
 
+export const loadCatalog = (name: CatalogName) =>
+  readCatalog(new URL(`${CatalogName.make(name)}.json`, import.meta.url));
+
 /** Explicit custom input; relative paths resolve from the invoking process. */
-export const loadCatalogFile = (file: string) => {
-  assertGeneratedModel();
-  return decodeCatalog(JSON.parse(readFileSync(file, "utf-8")));
-};
-export type { CatalogSources } from "./model";
-export const loadCatalogSources = (
-  environment: Readonly<Record<string, string | undefined>> = {}
-): CatalogSources => {
-  const { COMMERCE_CATALOG_FILE: file, COMMERCE_CATALOG_NAME: name } =
-    environment;
-  if (file === undefined && name === undefined) {
-    // oxlint-disable-next-line anti-slop/no-known-value-widening -- Catalog names are runtime input; both branches implement the dynamic CatalogSources contract.
-    return { b2b: loadCatalog("b2b"), b2c: loadCatalog("b2c") };
-  }
-  if (file === undefined || name === undefined) {
-    throw new Error(
-      "Set both COMMERCE_CATALOG_FILE and COMMERCE_CATALOG_NAME for a custom catalog"
-    );
-  }
-  // oxlint-disable-next-line anti-slop/no-known-value-widening -- Custom catalog names are supplied by the operator at runtime.
-  return { [CatalogName.make(name)]: loadCatalogFile(file) };
+export const loadCatalogFile = (file: string | URL) => readCatalog(file);
+
+export type CatalogReaders = Readonly<Record<string, () => Catalog>>;
+export type CatalogFiles = Readonly<Record<string, string | URL>>;
+export interface CompanyCatalogFiles {
+  readonly assignmentsFile: string | URL;
+  readonly sellingFile?: string | URL;
+}
+export interface CatalogMigrationOptions {
+  readonly catalogs: CatalogFiles;
+  readonly stateDirectory: string | URL;
+  readonly company?: CompanyCatalogFiles & {
+    readonly bindingsFile: string | URL;
+  };
+  readonly environment?: Readonly<Record<string, string | undefined>>;
+}
+
+export const bundledCatalogFiles = {
+  b2b: new URL("b2b.json", import.meta.url),
+  b2c: new URL("b2c.json", import.meta.url),
 };
 
-export const catalogByName = (
-  catalogs: Readonly<Record<string, Catalog>>,
+export type { CatalogSources } from "./model";
+export const catalogReaders = (
+  files: CatalogFiles = bundledCatalogFiles
+): CatalogReaders =>
+  Object.fromEntries(
+    Object.entries(files).map(([name, file]) => [
+      Schema.decodeSync(CatalogName)(name),
+      () => loadCatalogFile(file),
+    ])
+  );
+
+export const loadCatalogSources = (
+  files: CatalogFiles = bundledCatalogFiles
+): CatalogSources =>
+  Object.fromEntries(
+    Object.entries(catalogReaders(files)).map(([name, read]) => [name, read()])
+  );
+
+export const catalogByName = <A>(
+  catalogs: Readonly<Record<string, A>>,
   name: string
-): Catalog => {
+): A => {
   const catalog = catalogs[name];
   if (catalog === undefined) {
     throw new Error(`Missing catalog: ${name}`);
@@ -66,7 +91,10 @@ export const catalogByName = (
   return catalog;
 };
 
-export const loadSellingCatalog = (catalogs: CatalogSources, file?: string) => {
+export const loadSellingCatalog = (
+  catalogs: CatalogSources,
+  file?: string | URL
+) => {
   const input = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))(
     readFileSync(file ?? new URL("b2b-selling.json", import.meta.url), "utf-8")
   );
@@ -74,22 +102,14 @@ export const loadSellingCatalog = (catalogs: CatalogSources, file?: string) => {
 };
 
 export const loadCompanyCatalogSetup = (
-  environment: Readonly<Record<string, string | undefined>> = {}
+  { assignmentsFile, sellingFile }: CompanyCatalogFiles,
+  files?: CatalogFiles
 ) => {
-  const assignmentFile = environment.COMMERCE_B2B_ASSIGNMENTS_FILE;
-  if (!assignmentFile) {
-    throw new Error(
-      "Set COMMERCE_B2B_ASSIGNMENTS_FILE to an explicit company assignments JSON file before planning or importing"
-    );
-  }
-  const catalogs = loadCatalogSources(environment);
-  const selling = loadSellingCatalog(
-    catalogs,
-    environment.COMMERCE_SELLING_CATALOG_FILE
-  );
+  const catalogs = loadCatalogSources(files);
+  const selling = loadSellingCatalog(catalogs, sellingFile);
   const assignments = Schema.decodeUnknownSync(
     Schema.fromJsonString(CompanyCatalogAssignments)
-  )(readFileSync(assignmentFile, "utf-8"), { onExcessProperty: "error" });
+  )(readFileSync(assignmentsFile, "utf-8"), { onExcessProperty: "error" });
   return {
     catalogs,
     plans: companyCatalogPlans(assignments, selling, catalogs),

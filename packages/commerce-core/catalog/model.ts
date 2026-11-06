@@ -1,5 +1,5 @@
 import { locales } from "@repo/i18n/config";
-import { Schema } from "effect";
+import { Array as EffectArray, pipe, Schema } from "effect";
 
 import { Money } from "../domain/money";
 import { ProductImage } from "../product/image";
@@ -78,6 +78,38 @@ export const CatalogProduct = makeProductSchema(
   Schema.Record(Schema.String, Schema.Json)
 );
 export type CatalogProduct = typeof CatalogProduct.Type;
+const productFields = CatalogProduct.fields;
+const variantFields = productFields.variants.value.fields;
+export const CatalogProductContent = Schema.Struct({
+  key: productFields.key,
+  title: productFields.title,
+  description: productFields.description,
+  productType: productFields.productType,
+  options: productFields.options,
+  translations: productFields.translations,
+  variants: Schema.NonEmptyArray(
+    Schema.Struct({
+      attributes: variantFields.attributes,
+      images: variantFields.images,
+      optionValues: variantFields.optionValues,
+      price: variantFields.price,
+      sku: variantFields.sku,
+    })
+  ),
+});
+export type CatalogProductContent = typeof CatalogProductContent.Type;
+export const CatalogProductReferences = Schema.Struct({
+  key: productFields.key,
+  productType: productFields.productType,
+  relatedProductKeys: productFields.relatedProductKeys,
+  variants: Schema.Array(
+    Schema.Struct({
+      attributes: variantFields.attributes,
+      sku: variantFields.sku,
+    })
+  ),
+});
+export type CatalogProductReferences = typeof CatalogProductReferences.Type;
 export const Catalog = Schema.Struct({
   categories: Schema.Array(CatalogCategory),
   defaultLocale: Schema.Literals(locales),
@@ -88,9 +120,57 @@ export type CatalogSources = Readonly<Record<string, Catalog>>;
 export const CatalogName = CatalogKey;
 export type CatalogName = typeof CatalogName.Type;
 
+const referenceAttributeKeys = (product: Pick<CatalogProduct, "productType">) =>
+  new Set(
+    productTypeDefinition(product.productType)
+      .attributes.filter(({ type }) => type === "product-reference")
+      .map(({ key }) => key)
+  );
+
+/** Product content writers leave stock and reference fields to their owners. */
+export const catalogProductContent = (
+  product: CatalogProduct
+): CatalogProductContent => {
+  const references = referenceAttributeKeys(product);
+  const {
+    categoryKeys: _categories,
+    relatedProductKeys: _related,
+    ...content
+  } = product;
+  return {
+    ...content,
+    variants: pipe(
+      product.variants,
+      EffectArray.map(({ attributes, quantity: _quantity, ...variant }) => ({
+        ...variant,
+        attributes: Object.fromEntries(
+          Object.entries(attributes).filter(([key]) => !references.has(key))
+        ),
+      }))
+    ),
+  };
+};
+
+export const catalogProductReferences = (
+  product: CatalogProduct
+): CatalogProductReferences => {
+  const references = referenceAttributeKeys(product);
+  return {
+    key: product.key,
+    productType: product.productType,
+    relatedProductKeys: product.relatedProductKeys,
+    variants: product.variants.map(({ attributes, sku }) => ({
+      sku,
+      attributes: Object.fromEntries(
+        Object.entries(attributes).filter(([key]) => references.has(key))
+      ),
+    })),
+  };
+};
+
 /** Source product keys for both the built-in relationship and custom reference attributes. */
 export const catalogReferenceKeys = (
-  product: CatalogProduct,
+  product: CatalogProductReferences,
   model: ProductModel = productModel
 ): readonly string[] => {
   const references = new Set(product.relatedProductKeys);

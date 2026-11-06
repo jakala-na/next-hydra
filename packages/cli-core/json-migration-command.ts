@@ -12,6 +12,8 @@ import {
   // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- This command composes SDK definitions; the factory is not an Effect service constructor.
   makeJsonMigration,
   readJsonInputs,
+  readSourceFile,
+  validateJsonMigrationKeys,
 } from "./json-migrations";
 import type { JsonMigrationDestination } from "./json-migrations";
 import { provisionMigrationGroup } from "./provision-migrations";
@@ -71,6 +73,7 @@ export const makeJsonProvisionCommand = <A, I, B, BI, E, R>(options: {
               { group: "Inputs", title: "Read and validate source records" },
               readJsonInputs(options.schema, input)
             );
+            yield* validateJsonMigrationKeys(options.id, items, options.key);
             const { target, destination } = yield* options.prepare;
             const path = yield* Path.Path;
             const namespace = createHash("sha256")
@@ -80,7 +83,11 @@ export const makeJsonProvisionCommand = <A, I, B, BI, E, R>(options: {
               destination,
               group: "provision",
               id: options.id,
-              input: { items, key: options.key, schema: options.schema },
+              input: {
+                read: readSourceFile(readJsonInputs(options.schema, input)),
+                key: options.key,
+                schema: options.schema,
+              },
               revision: options.revision,
               store: FileMigrationStore.layer({
                 directory: path.resolve(stateDirectory, namespace),

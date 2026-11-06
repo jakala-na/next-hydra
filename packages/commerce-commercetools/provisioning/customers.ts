@@ -7,6 +7,8 @@ import { Customer } from "@repo/commerce-core/domain/customer";
 import { Effect, Redacted, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
+import { recordCatalogChange } from "../catalog/journal";
+
 const request = <A>(operation: () => Promise<A>) =>
   Effect.tryPromise({
     catch: () =>
@@ -111,6 +113,7 @@ export const makeCustomerDestination = (
         Schema.Struct({ customer: NativeCustomer })
       )(created.body).pipe(Effect.mapError(invalidResponse));
       customer = createdCustomer;
+      yield* recordCatalogChange("customer.create", customer);
     } else if (actions.length > 0) {
       const updated = yield* request(
         async () =>
@@ -123,6 +126,7 @@ export const makeCustomerDestination = (
       customer = yield* Schema.decodeUnknownEffect(NativeCustomer)(
         updated.body
       ).pipe(Effect.mapError(invalidResponse));
+      yield* recordCatalogChange("customer.update", customer);
     } else {
       customer = existing;
     }

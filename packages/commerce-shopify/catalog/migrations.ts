@@ -1,16 +1,21 @@
-import { createHash } from "node:crypto";
-
+import { documentRows } from "@repo/cli-core/json-migrations";
+import type { DocumentRow } from "@repo/cli-core/json-migrations";
 import {
   CatalogCategory,
-  CatalogProduct,
+  CatalogImage,
+  CatalogProductContent,
+  CatalogProductReferences,
   catalogReferenceKeys,
+  catalogProductReferences,
+  catalogProductContent,
 } from "@repo/commerce-core/catalog";
 import type { Catalog, CatalogName } from "@repo/commerce-core/catalog";
 import {
-  loadCatalogSources,
+  catalogReaders,
   catalogByName,
 } from "@repo/commerce-core/catalog/files";
-import { productModel } from "@repo/commerce-core/catalog/product-model";
+import type { CatalogReaders } from "@repo/commerce-core/catalog/files";
+import { productTypeDefinition } from "@repo/commerce-core/catalog/product-model";
 import { Effect, Schema } from "effect";
 import type { Layer } from "effect";
 import {
@@ -21,15 +26,22 @@ import {
   SourceIdentity,
   Tracking,
 } from "migrate-sdk";
-import type { MigrationStore, MigrationStoreError } from "migrate-sdk";
-import { InMemorySource } from "migrate-sdk/sources/in-memory";
+import type {
+  AnySelfContainedMigrationDefinition,
+  MigrationReferenceForDefinition,
+  MigrationReferenceLookupTarget,
+  MigrationStore,
+  MigrationStoreError,
+} from "migrate-sdk";
 
-import { attributeDefinitions } from "../product/attributes";
 import type { CatalogDestination } from "./destination";
+import {
+  CatalogMetafieldDefinition,
+  catalogMetafieldDefinitions,
+} from "./destination";
 import { catalogTranslationLocales } from "./mapping";
+import { ShopifyProductTranslation } from "./options";
 
-const fingerprint = (value: Schema.Json) =>
-  createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const identity = SourceIdentity.make({
   id: "catalog-key@v1",
   schema: SourceIdentity.key("key", Schema.NonEmptyString),
@@ -38,202 +50,609 @@ const IdTracking = Tracking.record({
   id: "shopify-resource@v1",
   schema: Schema.Struct({ id: Schema.String }),
 });
-const source = <A, I extends Schema.Json>(
-  schema: Schema.Codec<A, I>,
-  items: readonly { readonly key: string; readonly item: I }[],
-  revision = ""
-) =>
-  InMemorySource.make({
-    identity,
-    items: items.map(({ key, item }) => ({
-      identityKey: key,
-      item,
-      version: `shopify-catalog-v4:${fingerprint([JSON.stringify(productModel), revision, item])}`,
-    })),
-    sourceSchema: schema,
+export const trackedShopifyRecord = <
+  Definition extends AnySelfContainedMigrationDefinition,
+>(
+  definition: Definition,
+  key: MigrationReferenceLookupTarget<Definition>["sourceIdentityKey"]
+): Effect.Effect<
+  MigrationReferenceForDefinition<Definition>["trackingRecord"],
+  DestinationError,
+  MigrationReferenceLookup
+> =>
+  Effect.gen(function* () {
+    const references = yield* MigrationReferenceLookup;
+    const reference = yield* references
+      .lookup({ definition, sourceIdentityKey: key })
+      .pipe(
+        Effect.mapError(
+          (cause) =>
+            new DestinationError({
+              cause,
+              message: `${definition.id}: cannot resolve tracking record for ${key}`,
+            })
+        )
+      );
+    if (reference?.status !== "migrated") {
+      return yield* new DestinationError({
+        message: `${definition.id}: no successful record for ${key}`,
+      });
+    }
+    return reference.trackingRecord;
   });
+
+const CategoryMembership = Schema.Struct({
+  productKey: Schema.NonEmptyString,
+  categoryKeys: Schema.Array(Schema.NonEmptyString),
+});
+const { translations: _translations, ...shopifyContentFields } =
+  CatalogProductContent.fields;
+const ShopifyProductContent = Schema.Struct(shopifyContentFields);
+const PublicationProduct = Schema.Struct({
+  key: Schema.NonEmptyString,
+  skus: Schema.Array(Schema.NonEmptyString),
+});
+const Gallery = Schema.Struct({
+  productKey: Schema.NonEmptyString,
+  sku: Schema.NonEmptyString,
+  images: Schema.Array(CatalogImage),
+});
+const InventoryItem = Schema.Struct({
+  productKey: Schema.NonEmptyString,
+  sku: Schema.NonEmptyString,
+  quantity: Schema.Int,
+});
+
+const localeItems = (catalog: Catalog) =>
+  catalogTranslationLocales(catalog).map((key) => ({ item: key, key }));
 
 export const makeCatalogRegistry = (options: {
   readonly store: Layer.Layer<MigrationStore, MigrationStoreError>;
   readonly destination: CatalogDestination;
   readonly catalogs?: Readonly<Record<string, Catalog>>;
+  readonly readers?: CatalogReaders;
 }) => {
   const { destination, store } = options;
-  const catalogs = options.catalogs ?? loadCatalogSources();
+  const readers =
+    options.readers ??
+    (options.catalogs
+      ? Object.fromEntries(
+          Object.entries(options.catalogs).map(([name, catalog]) => [
+            name,
+            () => catalog,
+          ])
+        )
+      : catalogReaders());
   const makeCatalog = (name: CatalogName) => {
-    const catalog = catalogByName(catalogs, name);
-    if (catalog === undefined) {
-      throw new Error(`Missing catalog: ${name}`);
-    }
-    const { products } = catalog;
-    const definitions = MigrationDefinition.make({
-      group: name,
-      id: `${name}-attribute-definitions`,
-      process: () => destination.ensureDefinitions(name),
-      source: source(
-        Schema.String,
-        [
-          {
-            item: fingerprint([
-              attributeDefinitions,
-              catalog.defaultLocale,
-              catalog.products.map(({ translations }) =>
-                Object.keys(translations)
-              ),
-              catalog.categories.map(({ translations }) =>
-                Object.keys(translations)
-              ),
-            ]),
-            key: "commerce-attributes",
-          },
-        ],
-        "catalog-locales-and-store-attribution-v2"
-      ),
-      store,
+    const read = Effect.try({
+      try: catalogByName(readers, name),
+      catch: (cause) =>
+        new DestinationError({
+          cause,
+          message: `Unable to read catalog ${name}`,
+        }),
     });
-
-    const collection = MigrationDefinition.make({
-      dependencies: { required: [definitions.id] },
+    const source = <A>(
+      schema: Schema.Codec<A, unknown>,
+      select: (catalog: Catalog) => readonly DocumentRow<A>[]
+    ) =>
+      documentRows(
+        Schema.toType(schema),
+        read.pipe(Effect.map(select)),
+        identity
+      );
+    const preflight = MigrationDefinition.make({
       group: name,
-      id: `${name}-collection`,
+      id: `${name}-preflight`,
       process: () =>
         destination
-          .ensureCollection(name)
+          .preflight(name)
           .pipe(Effect.flatMap((id) => Tracking.setRecord({ id }))),
-      source: source(Schema.String, [{ item: name, key: name }]),
+      source: source(Schema.String, (catalog) => [
+        {
+          key: name,
+          item: name,
+          inputs: [
+            catalog.defaultLocale,
+            catalogTranslationLocales(catalog),
+            catalog.products.map(({ key, options, variants }) => ({
+              key,
+              optionCount: options.length,
+              variants: variants.map(({ price, attributes }) => ({
+                currencyCode: price.regular.currencyCode,
+                attributeCount: Object.keys(attributes).length,
+              })),
+            })),
+          ],
+        },
+      ]),
+      store,
+      tracking: IdTracking,
+    });
+    const locales = MigrationDefinition.make({
+      dependencies: { required: [preflight.id] },
+      execution: { process: { concurrency: 1 } },
+      group: name,
+      id: `${name}-locales`,
+      process: Effect.fn("ShopifyCatalog.locale")(function* (entry) {
+        yield* trackedShopifyRecord(preflight, name);
+        yield* destination.ensureLocale(name, entry.item.item.payload);
+        yield* Tracking.setRecord({ id: entry.item.item.payload });
+      }),
+      source: source(Schema.String, (catalog) =>
+        localeItems(catalog).map((row) => ({
+          ...row,
+          inputs: catalog.defaultLocale,
+        }))
+      ),
+      store,
+      tracking: IdTracking,
+    });
+    const attribution = MigrationDefinition.make({
+      dependencies: { required: [preflight.id] },
+      group: name,
+      id: `${name}-store-attribution`,
+      process: Effect.fn("ShopifyCatalog.storeAttribution")(function* (entry) {
+        yield* trackedShopifyRecord(preflight, name);
+        yield* destination.ensureStoreAttribution();
+        yield* Tracking.setRecord({ id: entry.item.item.payload });
+      }),
+      source: source(Schema.String, () => [
+        { item: "ORDER/commerce/store_key", key: name },
+      ]),
+      store,
+      tracking: IdTracking,
+    });
+    const definitionItems = catalogMetafieldDefinitions.map((item) => ({
+      item,
+      key: `${item.ownerType}/${item.namespace}/${item.key}`,
+    }));
+    const definitions = MigrationDefinition.make({
+      dependencies: { required: [preflight.id] },
+      execution: { process: { concurrency: 1 } },
+      group: name,
+      id: `${name}-metafield-definitions`,
+      process: Effect.fn("ShopifyCatalog.metafieldDefinition")(
+        function* (entry) {
+          yield* trackedShopifyRecord(preflight, name);
+          yield* destination.ensureDefinition(entry.item.item.payload);
+          const { ownerType, namespace, key } = entry.item.item.payload;
+          yield* Tracking.setRecord({ id: `${ownerType}/${namespace}/${key}` });
+        }
+      ),
+      source: source(CatalogMetafieldDefinition, () => definitionItems),
+      store,
+      tracking: IdTracking,
+    });
+    const schemaReady = Effect.fn("ShopifyCatalog.schemaReady")(function* () {
+      yield* trackedShopifyRecord(attribution, name);
+      yield* Effect.forEach(
+        definitionItems,
+        ({ key }) => trackedShopifyRecord(definitions, key),
+        { discard: true }
+      );
+    });
+    const localesReady = read.pipe(
+      Effect.flatMap((catalog) =>
+        Effect.forEach(
+          localeItems(catalog),
+          ({ key }) => trackedShopifyRecord(locales, key),
+          { discard: true }
+        )
+      )
+    );
+    const collection = MigrationDefinition.make({
+      dependencies: { required: [definitions.id, attribution.id] },
+      group: name,
+      id: `${name}-collection`,
+      process: Effect.fn("ShopifyCatalog.collection")(function* () {
+        yield* schemaReady();
+        const id = yield* destination.ensureCollection(name);
+        yield* Tracking.setRecord({ id });
+      }),
+      source: source(Schema.String, () => [{ item: name, key: name }]),
       store,
       tracking: IdTracking,
     });
     const categories = MigrationDefinition.make({
-      dependencies: { required: [definitions.id] },
+      dependencies: { required: [definitions.id, attribution.id] },
       execution: { process: { concurrency: 1 } },
       group: name,
       id: `${name}-categories`,
-      process: (entry) =>
-        destination
-          .upsertCategory(name, entry.item)
-          .pipe(Effect.flatMap((id) => Tracking.setRecord({ id }))),
-      source: source(
-        CatalogCategory,
-        catalog.categories.map((item) => ({ item, key: item.key })),
-        catalog.defaultLocale
+      process: Effect.fn("ShopifyCatalog.category")(function* (entry) {
+        yield* schemaReady();
+        const id = yield* destination.upsertCategory(
+          name,
+          entry.item.item.payload
+        );
+        yield* Tracking.setRecord({ id });
+      }),
+      source: source(CatalogCategory, ({ categories, defaultLocale }) =>
+        categories.map((item) => ({
+          item,
+          key: item.key,
+          inputs: defaultLocale,
+        }))
       ),
       store,
       tracking: IdTracking,
     });
-    const catalogSource = source(
-      CatalogProduct,
-      products.map((item) => ({ item, key: item.key })),
-      JSON.stringify([
-        catalog.defaultLocale,
-        catalogTranslationLocales(catalog),
-      ])
+    const categorySource = source(
+      CatalogCategory,
+      ({ categories, defaultLocale }) =>
+        categories.map((item) => ({
+          item,
+          key: item.key,
+          inputs: defaultLocale,
+        }))
+    );
+    const categoryTranslations = MigrationDefinition.make({
+      dependencies: { required: [categories.id, locales.id] },
+      execution: { process: { concurrency: 1 } },
+      group: name,
+      id: `${name}-category-translations`,
+      process: Effect.fn("ShopifyCatalog.categoryTranslations")(
+        function* (entry) {
+          yield* localesReady;
+          const { id } = yield* trackedShopifyRecord(
+            categories,
+            entry.item.item.payload.key
+          );
+          yield* destination.translateCategory(id, entry.item.item.payload);
+          yield* Tracking.setRecord({ id });
+        }
+      ),
+      source: categorySource,
+      store,
+      tracking: IdTracking,
+    });
+    const categoryPublication = MigrationDefinition.make({
+      dependencies: { required: [categoryTranslations.id] },
+      execution: { process: { concurrency: 1 } },
+      group: name,
+      id: `${name}-category-publication`,
+      process: Effect.fn("ShopifyCatalog.categoryPublication")(
+        function* (entry) {
+          const { id } = yield* trackedShopifyRecord(
+            categoryTranslations,
+            entry.item.item.payload.key
+          );
+          yield* destination.publish(id);
+          yield* Tracking.setRecord({ id });
+        }
+      ),
+      source: categorySource,
+      store,
+      tracking: IdTracking,
+    });
+    const collectionPublication = MigrationDefinition.make({
+      dependencies: { required: [collection.id] },
+      group: name,
+      id: `${name}-collection-publication`,
+      process: Effect.fn("ShopifyCatalog.collectionPublication")(
+        function* (entry) {
+          const { id } = yield* trackedShopifyRecord(
+            collection,
+            entry.item.item.payload
+          );
+          yield* destination.publish(id);
+          yield* Tracking.setRecord({ id });
+        }
+      ),
+      source: source(Schema.String, () => [{ item: name, key: name }]),
+      store,
+      tracking: IdTracking,
+    });
+    const productKeys = source(Schema.String, ({ products }) =>
+      products.map(({ key }) => ({ item: key, key }))
+    );
+    const productContent = source(ShopifyProductContent, ({ products }) =>
+      products.map((product) => {
+        const { translations: _translations, ...item } =
+          catalogProductContent(product);
+        return {
+          key: product.key,
+          item,
+          inputs: JSON.stringify(productTypeDefinition(product.productType)),
+        };
+      })
     );
     const importedProducts = MigrationDefinition.make({
-      dependencies: { required: [collection.id, categories.id] },
+      dependencies: { required: [definitions.id, attribution.id] },
       execution: { process: { concurrency: 1 } },
       group: name,
       id: `${name}-products`,
-      process: (entry) =>
-        destination
-          .upsertProduct(name, entry.item)
-          .pipe(Effect.flatMap((id) => Tracking.setRecord({ id }))),
-      source: catalogSource,
+      process: Effect.fn("ShopifyCatalog.importProduct")(function* ({
+        item: {
+          item: { payload: item },
+        },
+      }) {
+        yield* schemaReady();
+        const id = yield* destination.upsertProduct(name, item);
+        yield* Tracking.setRecord({ id });
+      }),
+      source: productContent,
+      store,
+      tracking: IdTracking,
+    });
+    const categoryProducts = MigrationDefinition.make({
+      dependencies: { required: [importedProducts.id, categoryPublication.id] },
+      execution: { process: { concurrency: 1 } },
+      group: name,
+      id: `${name}-category-products`,
+      process: Effect.fn("ShopifyCatalog.categoryProducts")(function* (entry) {
+        const { productKey, categoryKeys } = entry.item.item.payload;
+        const { id } = yield* trackedShopifyRecord(
+          importedProducts,
+          productKey
+        );
+        const categoryIds = yield* Effect.forEach(
+          categoryKeys,
+          (key) =>
+            trackedShopifyRecord(categoryPublication, key).pipe(
+              Effect.map(({ id }) => id)
+            ),
+          { concurrency: 1 }
+        );
+        yield* destination.addCategories(name, productKey, id, categoryIds);
+        yield* Tracking.setRecord({ id });
+      }),
+      source: source(CategoryMembership, ({ products }) =>
+        products.map(({ key, categoryKeys }) => ({
+          key,
+          item: { productKey: key, categoryKeys },
+        }))
+      ),
+      store,
+      tracking: IdTracking,
+    });
+    const references = MigrationDefinition.make({
+      dependencies: { required: [importedProducts.id] },
+      execution: { process: { concurrency: 1 } },
+      group: name,
+      id: `${name}-product-references`,
+      process: Effect.fn("ShopifyCatalog.productReferences")(function* ({
+        item: {
+          item: { payload: product },
+        },
+      }) {
+        const { id } = yield* trackedShopifyRecord(
+          importedProducts,
+          product.key
+        );
+        const ids = yield* Effect.forEach(
+          product.relatedProductKeys,
+          (key) =>
+            trackedShopifyRecord(importedProducts, key).pipe(
+              Effect.map(({ id }) => id)
+            ),
+          { concurrency: 1 }
+        );
+        const entries = yield* Effect.forEach(
+          catalogReferenceKeys(product),
+          (key) =>
+            trackedShopifyRecord(importedProducts, key).pipe(
+              Effect.map(({ id: referenceId }) => [key, referenceId] as const)
+            ),
+          { concurrency: 1 }
+        );
+        yield* destination.assignReferences(
+          name,
+          product,
+          id,
+          ids,
+          Object.fromEntries(entries)
+        );
+        yield* Tracking.setRecord({ id });
+      }),
+      source: source(CatalogProductReferences, ({ products }) =>
+        products.map((product) => ({
+          key: product.key,
+          item: catalogProductReferences(product),
+          inputs: JSON.stringify(productTypeDefinition(product.productType)),
+        }))
+      ),
+      store,
+      tracking: IdTracking,
+    });
+    const galleries = MigrationDefinition.make({
+      dependencies: { required: [importedProducts.id] },
+      execution: { process: { concurrency: 1 } },
+      group: name,
+      id: `${name}-variant-galleries`,
+      process: Effect.fn("ShopifyCatalog.gallery")(function* (entry) {
+        const { images, productKey, sku } = entry.item.item.payload;
+        const { id } = yield* trackedShopifyRecord(
+          importedProducts,
+          productKey
+        );
+        const variantId = yield* destination.assignGallery(
+          name,
+          productKey,
+          id,
+          sku,
+          images
+        );
+        yield* Tracking.setRecord({ id: variantId });
+      }),
+      source: source(Gallery, ({ products }) =>
+        products.flatMap(({ key, variants }) =>
+          variants.map(({ sku, images }) => ({
+            key: sku,
+            item: { productKey: key, sku, images },
+          }))
+        )
+      ),
+      store,
+      tracking: IdTracking,
+    });
+    const translations = MigrationDefinition.make({
+      dependencies: { required: [importedProducts.id, locales.id] },
+      execution: { process: { concurrency: 1 } },
+      group: name,
+      id: `${name}-product-translations`,
+      process: Effect.fn("ShopifyCatalog.productTranslations")(function* ({
+        item: {
+          item: { payload: product },
+        },
+      }) {
+        const { id } = yield* trackedShopifyRecord(
+          importedProducts,
+          product.key
+        );
+        yield* localesReady;
+        yield* destination.translateProduct(name, product, id);
+        yield* Tracking.setRecord({ id });
+      }),
+      source: source(ShopifyProductTranslation, (catalog) =>
+        catalog.products.map(
+          ({ key, productType, options, translations, variants }) => ({
+            key,
+            item: {
+              key,
+              productType,
+              options,
+              translations,
+              variants: variants.map(({ sku, optionValues }) => ({
+                sku,
+                optionValues,
+              })),
+            },
+            inputs: [
+              catalogTranslationLocales(catalog),
+              JSON.stringify(productTypeDefinition(productType)),
+            ],
+          })
+        )
+      ),
+      store,
+      tracking: IdTracking,
+    });
+    const inventory = MigrationDefinition.make({
+      dependencies: { required: [importedProducts.id] },
+      execution: { process: { concurrency: 1 } },
+      group: name,
+      id: `${name}-inventory`,
+      process: Effect.fn("ShopifyCatalog.inventory")(function* (entry) {
+        const { productKey, quantity, sku } = entry.item.item.payload;
+        const { id } = yield* trackedShopifyRecord(
+          importedProducts,
+          productKey
+        );
+        const inventoryId = yield* destination.upsertInventory(
+          name,
+          productKey,
+          id,
+          sku,
+          quantity
+        );
+        yield* Tracking.setRecord({ id: inventoryId });
+      }),
+      source: source(InventoryItem, ({ products }) =>
+        products.flatMap(({ key, variants }) =>
+          variants.map(({ sku, quantity }) => ({
+            key: sku,
+            item: { productKey: key, quantity, sku },
+          }))
+        )
+      ),
+      store,
+      tracking: IdTracking,
+    });
+    const collectionProducts = MigrationDefinition.make({
+      dependencies: {
+        required: [collectionPublication.id, importedProducts.id],
+      },
+      execution: { process: { concurrency: 1 } },
+      group: name,
+      id: `${name}-collection-products`,
+      process: Effect.fn("ShopifyCatalog.collectionProducts")(function* ({
+        item: {
+          item: { payload: key },
+        },
+      }) {
+        const { id } = yield* trackedShopifyRecord(importedProducts, key);
+        const { id: collectionId } = yield* trackedShopifyRecord(
+          collectionPublication,
+          name
+        );
+        yield* destination.addCollectionProduct(collectionId, id);
+        yield* Tracking.setRecord({ id });
+      }),
+      source: productKeys,
       store,
       tracking: IdTracking,
     });
     const publishedProducts = MigrationDefinition.make({
-      dependencies: { required: [importedProducts.id] },
+      dependencies: {
+        required: [
+          importedProducts.id,
+          categoryProducts.id,
+          references.id,
+          galleries.id,
+          translations.id,
+          collectionProducts.id,
+        ],
+      },
       execution: { process: { concurrency: 1 } },
       group: name,
       id: `${name}-publication`,
-      process: Effect.fn("ShopifyCatalog.publish")(function* (entry) {
-        const references = yield* MigrationReferenceLookup;
-        const product = yield* references.lookup({
-          definition: importedProducts,
-          sourceIdentityKey: entry.item.key,
-        });
-        const targetCollection = yield* references.lookup({
-          definition: collection,
-          sourceIdentityKey: name,
-        });
-        if (
-          product?.status !== "migrated" ||
-          targetCollection?.status !== "migrated"
-        ) {
-          return yield* new DestinationError({
-            message:
-              "Catalog product or collection has not imported successfully",
-          });
+      process: Effect.fn("ShopifyCatalog.productPublication")(function* ({
+        item: {
+          item: { payload: product },
+        },
+      }) {
+        for (const definition of [
+          categoryProducts,
+          references,
+          translations,
+          collectionProducts,
+        ]) {
+          yield* trackedShopifyRecord(definition, product.key);
         }
-        const related = yield* Effect.forEach((key: string) =>
-          references
-            .lookup({ definition: importedProducts, sourceIdentityKey: key })
-            .pipe(
-              Effect.flatMap((reference) =>
-                reference?.status === "migrated"
-                  ? Effect.succeed(reference.trackingRecord.id)
-                  : new DestinationError({
-                      message: `Related product has not imported successfully: ${key}`,
-                    })
-              )
-            )
-        )(entry.item.relatedProductKeys);
-        const referenceEntries = yield* Effect.forEach(
-          catalogReferenceKeys(entry.item),
-          (key) =>
-            references
-              .lookup({ definition: importedProducts, sourceIdentityKey: key })
-              .pipe(
-                Effect.flatMap((reference) =>
-                  reference?.status === "migrated"
-                    ? Effect.succeed([
-                        key,
-                        reference.trackingRecord.id,
-                      ] as const)
-                    : new DestinationError({
-                        message: `Referenced product has not imported successfully: ${key}`,
-                      })
-                )
-              )
+        yield* Effect.forEach(
+          product.skus,
+          (sku) => trackedShopifyRecord(galleries, sku),
+          { discard: true }
         );
-        const categoryIds = yield* Effect.forEach((key: string) =>
-          references
-            .lookup({ definition: categories, sourceIdentityKey: key })
-            .pipe(
-              Effect.flatMap((reference) =>
-                reference?.status === "migrated"
-                  ? Effect.succeed(reference.trackingRecord.id)
-                  : new DestinationError({
-                      message: `Category has not imported successfully: ${key}`,
-                    })
-              )
-            )
-        )(entry.item.categoryKeys);
-        yield* destination.completeProduct(
-          name,
-          entry.item,
-          product.trackingRecord.id,
-          targetCollection.trackingRecord.id,
-          related,
-          categoryIds,
-          Object.fromEntries(referenceEntries)
+        const { id } = yield* trackedShopifyRecord(
+          importedProducts,
+          product.key
         );
-        yield* Tracking.setRecord({ id: product.trackingRecord.id });
+        yield* destination.publish(id);
+        yield* Tracking.setRecord({ id });
       }),
-      source: catalogSource,
+      source: source(PublicationProduct, ({ products }) =>
+        products.map(({ key, variants }) => ({
+          key,
+          item: { key, skus: variants.map(({ sku }) => sku) },
+        }))
+      ),
       store,
       tracking: IdTracking,
     });
+
     return [
+      preflight,
+      locales,
+      attribution,
       definitions,
       collection,
       categories,
+      categoryTranslations,
+      categoryPublication,
+      collectionPublication,
       importedProducts,
+      categoryProducts,
+      references,
+      galleries,
+      translations,
+      inventory,
+      collectionProducts,
       publishedProducts,
     ] as const;
   };
   return MigrationDefinitionRegistry.make({
-    definitions: Object.keys(catalogs).flatMap(makeCatalog),
+    definitions: Object.keys(readers).flatMap(makeCatalog),
   });
 };

@@ -189,4 +189,5 @@ export const assignBusinessUnitCustomerGroup = (
           "Business Unit Customer Group assignment could not be confirmed; retry to reconcile it",
       });
     }
+    return updated;
   });

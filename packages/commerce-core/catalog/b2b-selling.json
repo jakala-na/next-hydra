@@ -19,6 +19,15 @@
       "displayCode": "WARE",
       "displayName": "Warehouse trade",
       "assortmentKey": "warehouse"
+    },
+    {
+      "storeKey": "france-store",
+      "locale": "fr-FR",
+      "currency": "EUR",
+      "isDefault": true,
+      "displayCode": "FR",
+      "displayName": "France",
+      "assortmentKey": "warehouse"
     }
   ],
   "assortments": [
@@ -74,6 +83,14 @@
       "currency": "USD",
       "prices": [
         {
+          "sku": "EXC-180",
+          "centAmount": 2350000
+        },
+        {
+          "sku": "EXC-250",
+          "centAmount": 3100000
+        },
+        {
           "sku": "LIFT-RED",
           "centAmount": 435000
         },
@@ -90,6 +107,28 @@
           "centAmount": 16500
         }
       ]
+    },
+    {
+      "key": "standard-eur",
+      "currency": "EUR",
+      "prices": [
+        {
+          "sku": "LIFT-RED",
+          "centAmount": 399000
+        },
+        {
+          "sku": "LIFT-BLUE",
+          "centAmount": 379000
+        },
+        {
+          "sku": "PALLET-2000",
+          "centAmount": 39000
+        },
+        {
+          "sku": "ATTACH-STD",
+          "centAmount": 14500
+        }
+      ]
     }
   ],
   "pricingGroups": [
@@ -99,7 +138,7 @@
     },
     {
       "key": "standard-dealers",
-      "priceListKeys": ["standard-usd"]
+      "priceListKeys": ["standard-usd", "standard-eur"]
     }
   ]
 }

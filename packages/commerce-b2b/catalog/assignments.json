@@ -15,10 +15,24 @@
       "pricingGroupKey": "gold-dealers"
     },
     {
+      "key": "earthworks-parts-trade",
+      "businessUnitKey": "earthworks-parts",
+      "storeKey": "earthworks-store",
+      "locale": "en-US",
+      "pricingGroupKey": "standard-dealers"
+    },
+    {
       "key": "warehouse-trade",
       "businessUnitKey": "warehouse",
       "storeKey": "warehouse-store",
       "locale": "en-US",
+      "pricingGroupKey": "standard-dealers"
+    },
+    {
+      "key": "france-trade",
+      "businessUnitKey": "france",
+      "storeKey": "france-store",
+      "locale": "fr-FR",
       "pricingGroupKey": "standard-dealers"
     }
   ]

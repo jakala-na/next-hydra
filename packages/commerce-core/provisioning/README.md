@@ -58,7 +58,9 @@ The Permission Grant schema derives its allowed permission names from the compos
 
 The current `data provision` command executes the **customer group only**. It does not create auth users, memberships, identity links or grants. `--plan` validates input and displays execution order without reading or writing native resources; it is not a remote change preview. Plans need a destination identity but not credentials. Shopify uses `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_ADMIN_CLIENT_ID` and `SHOPIFY_ADMIN_CLIENT_SECRET` to acquire and cache an Admin token with customer read/write access. A separately managed `SHOPIFY_ADMIN_ACCESS_TOKEN` is also supported without a client secret. Commercetools uses the standard project/region/client credentials and a scope permitting customer management; runtime checkout scopes are not required just to seed Customers.
 
-The SDK store is scoped by the provider, destination identity and migration definition under `--state-directory` (default `.migrate`). It contains no access tokens. Group execution waits for the SDK's terminal result and returns failure when any item fails. Unchanged successful inputs are skipped; mapping revisions participate in source versions. This is progress tracking, not a cross-provider transaction or drift detection. When a destination is invoked again, it reconciles native state; lost responses and concurrent writes cannot be rolled back across platforms.
+The SDK store is scoped by the provider, destination identity and migration definition under `--state-directory` (default `.migrate`). It contains no access tokens. Group execution waits for the SDK's terminal result and returns failure when any item fails. Unchanged successful inputs are skipped. The document source reads the JSON files again during discovery and retry, and derives versions from the selected payload and its mapping inputs. When a destination is invoked again, it reconciles native state.
+
+When repopulating a wiped destination, pass a fresh `--state-directory` so the run starts with empty tracking state.
 
 The Shopify destination uses an exact source-key metafield plus a technical search tag, never an email/name lookup. It rejects mismatched ownership and preserves unrelated tags during updates. The commercetools destination uses its native key and versioned profile updates, retaining existing authentication settings. New profiles use `ExternalAuth` without passwords. Neither destination fabricates Shopify sessions or private identity associations; the existing verified registration/SSO flow establishes the identity link.
 
@@ -67,13 +69,16 @@ The Shopify destination uses an exact source-key metafield plus a technical sear
 Inside a provider-owned assembly, the migration uses the domain input directly:
 
 ```ts
-const items = yield * readJsonInputs(CustomerInput, customerFile);
 const customers =
   yield *
   makeJsonMigration({
     id: "customers",
     group: "provision",
-    input: { schema: CustomerInput, items, key: (input) => input.key },
+    input: {
+      schema: CustomerInput,
+      read: readSourceFile(readJsonInputs(CustomerInput, customerFile)),
+      key: (input) => input.key,
+    },
     destination: customerDestination,
     store: targetStore,
     revision: "customer-mapping-v1",
@@ -150,7 +155,7 @@ Both B2C and B2B `commerce data setup` accept an optional pair of JSON files:
 - `--taxes`: shared Tax Classes and explicit Product assignments, decoded by Commerce Core's `CatalogTaxSetup` schema.
 - `--tax-config`: the selected provider's native configuration. Rates and collection settings belong to that provider, rather than the shared catalog model.
 
-Supply both flags together. These files are optional when tax is already managed elsewhere. Opting into this setup requires exactly one Tax Class assignment for every Product in the profile's catalog, including exempt or zero-rated Products. Class keys and references are validated before execution. The stage resolves successfully published Product IDs from Migrate tracking; it does not adopt Products by name, SKU or a guessed identifier. All Variants of an assigned Product share its classification.
+Supply both flags together. These files are optional when tax is already managed elsewhere. Opting into this setup requires exactly one Tax Class assignment for every Product in the profile's catalog, including exempt or zero-rated Products. Class keys and references are validated before execution. Each Product tax assignment resolves its own successful Product record from Migrate tracking. Commercetools also tracks Tax Categories, Shipping Method assignments and project tax settings separately. All Variants of an assigned Product share its classification.
 
 The bundled assignment files are `packages/commerce-core/catalog/b2c-tax.json` and `b2b-tax.json`. A custom source looks like:
 

@@ -1,9 +1,10 @@
 import { createApiBuilderFromCtpClient } from "@commercetools/platform-sdk";
 import { ClientBuilder } from "@commercetools/ts-client";
-import { describe, expect, it } from "@effect/vitest";
+import { expect, layer } from "@effect/vitest";
 import { CatalogTaxSetup } from "@repo/commerce-core/catalog/tax";
 import { Effect, Schema } from "effect";
 
+import { testTracking } from "../catalog/tracking.test-fixture";
 import {
   applyTaxSetup,
   CommercetoolsTaxConfig,
@@ -73,47 +74,56 @@ const fixture = (responses: readonly Schema.Json[]) => {
   return { client, requests };
 };
 
-describe("Commercetools tax provisioning", () => {
-  it("validates jurisdictions and reference mappings, including zero rates", () => {
-    expect(() => {
-      validateTaxConfig(setup, config);
-    }).not.toThrow();
-    expect(() =>
-      Schema.decodeUnknownSync(CommercetoolsTaxConfig)({
-        ...config,
-        classes: [{ ...config.classes[0], rates: [{ ...rate, amount: 0 }] }],
+layer(testTracking)("Commercetools tax provisioning", (it) => {
+  it.effect(
+    "validates jurisdictions and reference mappings, including zero rates",
+    () =>
+      Effect.sync(() => {
+        expect(() => {
+          validateTaxConfig(setup, config);
+        }).not.toThrow();
+        expect(() =>
+          Schema.decodeUnknownSync(CommercetoolsTaxConfig)({
+            ...config,
+            classes: [
+              { ...config.classes[0], rates: [{ ...rate, amount: 0 }] },
+            ],
+          })
+        ).not.toThrow();
+        expect(() => {
+          validateTaxConfig(setup, {
+            ...config,
+            classes: [
+              {
+                ...config.classes[0],
+                rates: [rate, { ...rate, key: "another" }],
+              },
+            ],
+          });
+        }).toThrow("country/state");
+        expect(() => {
+          validateTaxConfig(setup, {
+            ...config,
+            shippingMethods: [
+              { shippingMethodKey: "shipping", taxClassKey: "unknown" },
+            ],
+          });
+        }).toThrow("Shipping Method");
       })
-    ).not.toThrow();
-    expect(() => {
-      validateTaxConfig(setup, {
-        ...config,
-        classes: [
-          { ...config.classes[0], rates: [rate, { ...rate, key: "another" }] },
-        ],
-      });
-    }).toThrow("country/state");
-    expect(() => {
-      validateTaxConfig(setup, {
-        ...config,
-        shippingMethods: [
-          { shippingMethodKey: "shipping", taxClassKey: "unknown" },
-        ],
-      });
-    }).toThrow("Shipping Method");
-  });
+  );
   it.effect(
     "creates native rates, assigns products and shipping, and changes fallback only explicitly",
     () =>
       Effect.gen(function* () {
         const { client, requests } = fixture([
           { results: [] },
-          { id: "tax-1" },
+          { id: "tax-1", version: 1 },
           { carts: { countryTaxRateFallbackEnabled: true }, version: 4 },
-          {},
+          { key: "fixtures", version: 5 },
           { id: "product-1", version: 2 },
-          {},
+          { id: "product-1", version: 3 },
           { id: "shipping-1", taxCategory: { id: "old-tax" }, version: 3 },
-          {},
+          { id: "shipping-1", version: 4 },
         ]);
         yield* applyTaxSetup(client, setup, config, products);
         const writes = requests.filter(({ method }) => method === "POST");
@@ -202,7 +212,7 @@ describe("Commercetools tax provisioning", () => {
               },
             ],
           },
-          {},
+          { id: "tax-1", version: 9 },
           { id: "product-1", taxCategory: { id: "tax-1" }, version: 2 },
         ]);
         const { countryTaxRateFallbackEnabled: _, ...withoutFallback } = config;

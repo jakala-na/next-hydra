@@ -15,10 +15,10 @@ const fail = (message: string) => new DestinationError({ message });
 /** Reconcile only the catalog's languages; the shop's primary language stays unchanged. */
 export const provisionCatalogLocales = Effect.fn(
   "ShopifyCatalog.provisionLocales"
-)(function* (
-  admin: CatalogAdmin,
+)(function* <R>(
+  admin: CatalogAdmin<R>,
   catalog: Catalog,
-  options: { readonly dryRun?: boolean } = {}
+  options: { readonly dryRun?: boolean; readonly sourceLocale?: string } = {}
 ) {
   const data = yield* admin.request(
     "catalogLocales",
@@ -58,7 +58,8 @@ export const provisionCatalogLocales = Effect.fn(
   }
   // Validate all mappings before enabling or publishing any language.
   const required = new Set([base]);
-  const translations: string[] = [];
+  const translations: { readonly source: string; readonly locale: string }[] =
+    [];
   for (const locale of catalogTranslationLocales(catalog)) {
     const native = yield* nativeLocale(locale);
     if (required.has(native)) {
@@ -67,13 +68,16 @@ export const provisionCatalogLocales = Effect.fn(
       );
     }
     required.add(native);
-    translations.push(native);
+    translations.push({ source: locale, locale: native });
   }
   const changes: {
     readonly locale: string;
     readonly action: "enable-and-publish" | "publish";
   }[] = [];
-  for (const locale of translations) {
+  for (const { locale, source } of translations) {
+    if (options.sourceLocale !== undefined && options.sourceLocale !== source) {
+      continue;
+    }
     let current = state.shopLocales.find((item) => item.locale === locale);
     if (current?.published) {
       continue;

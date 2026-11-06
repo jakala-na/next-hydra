@@ -15,6 +15,11 @@ import {
 } from "./product-model";
 import { decodeSellingCatalog, sellingCatalogJsonSchema } from "./selling";
 
+const readJson = async (file: string) =>
+  Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))(
+    await readFile(path.resolve(file), "utf-8")
+  );
+
 const printCatalogResult = (summary: string) =>
   process.stdout.write(
     `${renderReport(
@@ -63,14 +68,9 @@ if (values.help) {
   const model =
     values.model === undefined
       ? productModel
-      : decodeProductModel(
-          JSON.parse(await readFile(path.resolve(values.model), "utf-8"))
-        );
+      : decodeProductModel(await readJson(values.model));
   if (values.catalog !== undefined) {
-    decodeCatalog(
-      JSON.parse(await readFile(path.resolve(values.catalog), "utf-8")),
-      model
-    );
+    decodeCatalog(await readJson(values.catalog), model);
   }
   if (command === "validate-selling") {
     if (!values.selling || !values.catalog) {
@@ -78,13 +78,8 @@ if (values.help) {
         "validate-selling requires --selling and --catalog JSON files"
       );
     }
-    const catalog = decodeCatalog(
-      JSON.parse(await readFile(path.resolve(values.catalog), "utf-8")),
-      model
-    );
-    const input = Schema.decodeUnknownSync(Schema.Json)(
-      JSON.parse(await readFile(path.resolve(values.selling), "utf-8"))
-    );
+    const catalog = decodeCatalog(await readJson(values.catalog), model);
+    const input = await readJson(values.selling);
     const { sourceCatalog } = Schema.decodeUnknownSync(
       Schema.Struct({ sourceCatalog: Schema.String })
     )(input);

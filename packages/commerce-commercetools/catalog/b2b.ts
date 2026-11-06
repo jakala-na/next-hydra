@@ -1,18 +1,20 @@
 import { createHash } from "node:crypto";
 
+import type { ByProjectKeyRequestBuilder } from "@commercetools/platform-sdk";
+import { nonEmptyUpdateActions } from "@migrate-sdk/commercetools/destination";
 import type {
-  ByProjectKeyRequestBuilder,
-  ProductSelection,
-  Store as NativeStore,
+  ProductPriceDraftInput,
   ProductSelectionUpdateAction,
-  ProductUpdateAction,
-} from "@commercetools/platform-sdk";
+} from "@migrate-sdk/commercetools/destination";
 import type { CompanyCatalogPlan } from "@repo/commerce-core/catalog/company";
 import { Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
 import { assignBusinessUnitCustomerGroup } from "../company/purchasing";
+import type { CatalogSdk } from "./destination";
+import { recordCatalogChange } from "./journal";
 import { variantKey } from "./mapping";
+import { findProjectStore } from "./project-setup";
 
 export const CompanyCatalogBindings = Schema.Array(
   Schema.Struct({
@@ -37,7 +39,7 @@ export const validateCompanyCatalogBindings = (
     )
   ) {
     throw new Error(
-      "Set COMMERCE_B2B_BINDINGS_FILE with exactly one explicit native binding for every company catalog assignment before planning or importing"
+      "The company bindings file must declare exactly one native binding for every company catalog assignment"
     );
   }
   const groupsByKey = new Map<string, string>();
@@ -111,284 +113,166 @@ const resolveCustomerGroup = (
     if (response.body.results.length > 1) {
       return yield* fail("Ambiguous native Customer Group key");
     }
-    return (
-      response.body.results[0] ??
-      (yield* request(
-        async () =>
-          await api
-            .customerGroups()
-            .post({ body: { groupName, key } })
-            .execute()
-      )).body
+    const [existing] = response.body.results;
+    if (existing) {
+      return existing;
+    }
+    const { body } = yield* request(
+      async () =>
+        await api.customerGroups().post({ body: { groupName, key } }).execute()
     );
+    yield* recordCatalogChange("customer-group.create", body);
+    return body;
   });
 
-const usesCompanyCatalog = (
-  store: NativeStore,
-  distributionId: string,
-  supplyId: string
-) =>
-  store.distributionChannels.length === 1 &&
-  store.distributionChannels[0]?.id === distributionId &&
-  store.supplyChannels.length === 1 &&
-  store.supplyChannels[0]?.id === supplyId;
+export const makeCompanyCatalogDestination = (
+  client: Effect.Effect<CatalogSdk, DestinationError>,
+  sourceCatalog: string,
+  sellingKey: string
+) => ({
+  ensureCustomerGroup: (key: string, name: string) =>
+    client.pipe(
+      Effect.flatMap(({ apiRoot }) => resolveCustomerGroup(apiRoot, key, name))
+    ),
 
-/** Company pricing groups and assortments share a native Store without changing employee profiles. */
-export const makeCompanyCatalogDestination =
-  (
-    client: Effect.Effect<ByProjectKeyRequestBuilder, DestinationError>,
-    bindings: CompanyCatalogBindings,
-    sourceCatalog: string,
-    sellingKey: string
-  ) =>
-  (plan: CompanyCatalogPlan) =>
+  ensureSelection: (key: string, name: Readonly<Record<string, string>>) =>
     Effect.gen(function* () {
-      const matches = bindings.filter(
-        ({ assignmentKey }) => assignmentKey === plan.assignment.key
-      );
-      const [binding] = matches;
-      if (matches.length !== 1 || !binding) {
-        return yield* fail(
-          `Exactly one catalog binding is required for ${plan.assignment.key}`
-        );
-      }
-      const api = yield* client;
-      const selectionKey = `company-catalog-${sellingKey}-${plan.assortment.key}`;
-      const priceKey = (sku: string) =>
-        `company-pricing-${createHash("sha256")
-          .update(
-            JSON.stringify([
-              sellingKey,
-              plan.pricingGroup.key,
-              binding.distributionChannelKey,
-              plan.priceList.currency,
-              sku,
-            ])
-          )
-          .digest("hex")}`;
-      const channels = yield* Effect.forEach(
-        [
-          {
-            key: binding.distributionChannelKey,
-            role: "ProductDistribution" as const,
-          },
-          { key: binding.supplyChannelKey, role: "InventorySupply" as const },
-        ],
-        ({ key, role }) =>
-          Effect.gen(function* () {
-            const found = (yield* request(
-              async () =>
-                await api
-                  .channels()
-                  .get({ queryArgs: { limit: 2, where: whereKey(key) } })
-                  .execute()
-            )).body.results;
-            const [current] = found;
-            if (
-              found.length > 1 ||
-              (current && !current.roles.includes(role))
-            ) {
-              return yield* fail(
-                `Channel ${key} has ambiguous identity or incompatible roles`
-              );
-            }
-            return (
-              current ??
-              (yield* request(
-                async () =>
-                  await api
-                    .channels()
-                    .post({ body: { key, roles: [role] } })
-                    .execute()
-              )).body
-            );
-          })
-      );
-      const [distribution, supply] = channels;
-      if (!distribution || !supply) {
-        return yield* fail("Channel provisioning did not return both channels");
-      }
-      const customerGroup = yield* resolveCustomerGroup(
-        api,
-        binding.customerGroupKey,
-        plan.pricingGroup.key
-      );
-      const [initialSelection] = (yield* request(
+      const { apiRoot, write } = yield* client;
+      const { results } = (yield* request(
         async () =>
-          await api
+          await apiRoot
             .productSelections()
-            .get({ queryArgs: { limit: 2, where: whereKey(selectionKey) } })
+            .get({ queryArgs: { limit: 2, where: whereKey(key) } })
             .execute()
-      )).body.results;
-      let selection: ProductSelection =
-        initialSelection ??
-        (yield* request(
-          async () =>
-            await api
-              .productSelections()
-              .post({
-                body: {
-                  key: selectionKey,
-                  mode: "Individual",
-                  name: { [plan.store.locale]: selectionKey },
-                },
-              })
-              .execute()
-        )).body;
-      if (selection.mode !== "Individual") {
+      )).body;
+      const [existing] = results;
+      if (results.length > 1 || (existing && existing.mode !== "Individual")) {
         return yield* fail(
-          `Selection ${selectionKey} must use Individual mode`
+          `Selection ${key} must identify one Individual Product Selection`
         );
       }
-      const stores = (yield* request(
+      return (
+        existing ??
+        (yield* write.productSelections.create({
+          key,
+          mode: "Individual",
+          name,
+        }))
+      );
+    }),
+
+  setPrice: (
+    input: {
+      readonly productKey: string;
+      readonly sku: string;
+      readonly pricingGroupKey: string;
+      readonly distributionChannelKey: string;
+      readonly currencyCode: string;
+      readonly centAmount: number;
+    },
+    productId: string,
+    distributionId: string,
+    groupId: string
+  ) =>
+    Effect.gen(function* () {
+      const { apiRoot, write } = yield* client;
+      const product = (yield* request(
         async () =>
-          await api
-            .stores()
-            .get({
-              queryArgs: { limit: 2, where: whereKey(plan.store.storeKey) },
-            })
-            .execute()
-      )).body.results;
-      let [store] = stores;
-      if (stores.length > 1) {
-        return yield* fail("Ambiguous native Store");
-      }
+          await apiRoot.products().withId({ ID: productId }).get().execute()
+      )).body;
+      const { current, staged } = product.masterData;
+      const variant = [current.masterVariant, ...current.variants].find(
+        ({ sku }) => sku === input.sku
+      );
       if (
-        store &&
-        (store.distributionChannels.length !== 1 ||
-          store.distributionChannels[0]?.id !== distribution.id ||
-          store.supplyChannels.length !== 1 ||
-          store.supplyChannels[0]?.id !== supply.id)
+        product.key !== input.productKey ||
+        variant?.key !== variantKey(sourceCatalog, input.sku)
+      ) {
+        return yield* fail(`Unmapped or foreign variant ${input.sku}`);
+      }
+      const stagedVariant = [staged.masterVariant, ...staged.variants].find(
+        ({ id }) => id === variant.id
+      );
+      const key = `company-pricing-${createHash("sha256")
+        .update(
+          JSON.stringify([
+            sellingKey,
+            input.pricingGroupKey,
+            input.distributionChannelKey,
+            input.currencyCode,
+            input.sku,
+          ])
+        )
+        .digest("hex")}`;
+      const prices = [
+        ...(variant.prices ?? []),
+        ...(stagedVariant?.prices ?? []),
+      ];
+      if (
+        prices.some(
+          (price) =>
+            price.channel?.id === distributionId &&
+            price.customerGroup?.id === groupId &&
+            price.value.currencyCode === input.currencyCode &&
+            price.key !== key
+        )
       ) {
         return yield* fail(
-          `Store ${plan.store.storeKey} must use the declared distribution and supply channels`
+          `A separately managed price already exists for ${input.sku} in ${input.distributionChannelKey}`
         );
       }
-      const productIds: string[] = [];
-      for (const product of plan.products) {
-        const result = (yield* request(
-          async () =>
-            await api
-              .products()
-              .get({ queryArgs: { limit: 2, where: whereKey(product.key) } })
-              .execute()
-        )).body.results;
-        const [imported] = result;
-        if (result.length !== 1 || !imported) {
-          return yield* fail(
-            `Import source product ${product.key} before its company catalogs`
-          );
-        }
-        let current = imported;
-        productIds.push(current.id);
-        const nativeVariants = [
-          current.masterData.staged.masterVariant,
-          ...current.masterData.staged.variants,
-        ];
-        const actions: ProductUpdateAction[] = [];
-        for (const variant of product.variants) {
-          const native = nativeVariants.find(({ sku }) => sku === variant.sku);
-          const fixed = plan.priceList.prices.find(
-            ({ sku }) => sku === variant.sku
-          );
-          if (
-            !native ||
-            native.key !== variantKey(sourceCatalog, variant.sku) ||
-            !fixed
-          ) {
-            return yield* fail(`Unmapped or foreign variant ${variant.sku}`);
-          }
-          const inventory = (yield* request(
-            async () =>
-              await api
-                .inventory()
-                .get({
-                  queryArgs: {
-                    limit: 2,
-                    where: `sku=${JSON.stringify(variant.sku)} and supplyChannel(id=${JSON.stringify(supply.id)})`,
-                  },
-                })
-                .execute()
-          )).body.results;
-          if (inventory.length > 1) {
-            return yield* fail(`Ambiguous inventory entry for ${variant.sku}`);
-          }
-          if (!inventory.length) {
-            yield* request(
-              async () =>
-                await api
-                  .inventory()
-                  .post({
-                    body: {
-                      quantityOnStock: variant.quantity,
-                      sku: variant.sku,
-                      supplyChannel: { id: supply.id, typeId: "channel" },
-                    },
-                  })
-                  .execute()
-            );
-          }
-          const collision = (native.prices ?? []).find(
-            (price) =>
-              price.channel?.id === distribution.id &&
-              price.customerGroup?.id === customerGroup.id &&
-              price.value.currencyCode === plan.priceList.currency &&
-              price.key !== priceKey(variant.sku)
-          );
-          if (collision) {
-            return yield* fail(
-              `A separately managed price already exists for ${variant.sku} in ${distribution.key}`
-            );
-          }
-          actions.push({
-            action: "setPrices",
-            prices: [
-              ...(native.prices ?? []).filter(
-                ({ key }) => key !== priceKey(variant.sku)
-              ),
-              {
-                channel: { id: distribution.id, typeId: "channel" },
-                customerGroup: {
-                  id: customerGroup.id,
-                  typeId: "customer-group",
+      const price: ProductPriceDraftInput = {
+        channel: { id: distributionId, typeId: "channel" },
+        customerGroup: { id: groupId, typeId: "customer-group" },
+        key,
+        value: {
+          centAmount: input.centAmount,
+          currencyCode: input.currencyCode,
+        },
+      };
+      const owned = prices.find((existing) => existing.key === key);
+      const matchesPrice = (existing: (typeof prices)[number]) =>
+        existing.key === key &&
+        existing.value.centAmount === input.centAmount &&
+        existing.value.currencyCode === input.currencyCode &&
+        existing.channel?.id === distributionId &&
+        existing.customerGroup?.id === groupId;
+      if (
+        !variant.prices?.some(matchesPrice) ||
+        !stagedVariant?.prices?.some(matchesPrice)
+      ) {
+        yield* write.products.update({
+          actions: [
+            owned
+              ? {
+                  action: "changePrice",
+                  priceId: owned.id,
+                  price,
+                  staged: false,
+                }
+              : {
+                  action: "addPrice",
+                  variantId: variant.id,
+                  price,
+                  staged: false,
                 },
-                key: priceKey(variant.sku),
-                value: {
-                  centAmount: fixed.centAmount,
-                  currencyCode: plan.priceList.currency,
-                },
-              },
-            ],
-            variantId: native.id,
-          });
-        }
-        current = (yield* request(
-          async () =>
-            await api
-              .products()
-              .withId({ ID: current.id })
-              .post({ body: { actions, version: current.version } })
-              .execute()
-        )).body;
-        yield* request(
-          async () =>
-            await api
-              .products()
-              .withId({ ID: current.id })
-              .post({
-                body: {
-                  actions: [{ action: "publish" }],
-                  version: current.version,
-                },
-              })
-              .execute()
-        );
+          ],
+          selector: { kind: "id", id: productId },
+          version: product.version,
+        });
       }
+    }),
+
+  setSelectionProducts: (selectionId: string, productIds: readonly string[]) =>
+    Effect.gen(function* () {
+      const { apiRoot, write } = yield* client;
+      const resource = apiRoot.productSelections().withId({ ID: selectionId });
+      const selection = (yield* request(
+        async () => await resource.get().execute()
+      )).body;
       const existing = (yield* request(
         async () =>
-          await api
-            .productSelections()
-            .withId({ ID: selection.id })
+          await resource
             .products()
             .get({ queryArgs: { limit: 500, withTotal: true } })
             .execute()
@@ -401,7 +285,7 @@ export const makeCompanyCatalogDestination =
           "Company assortment exceeds the supported 500-product reconciliation read"
         );
       }
-      const selectionActions: ProductSelectionUpdateAction[] = [
+      const actions: ProductSelectionUpdateAction[] = [
         ...existing.results
           .filter(({ product }) => !productIds.includes(product.id))
           .map(
@@ -421,147 +305,103 @@ export const makeCompanyCatalogDestination =
             })
           ),
       ];
-      if (selectionActions.length) {
-        selection = (yield* request(
-          async () =>
-            await api
-              .productSelections()
-              .withId({ ID: selection.id })
-              .post({
-                body: { actions: selectionActions, version: selection.version },
-              })
-              .execute()
-        )).body;
+      if (actions.length > 0) {
+        yield* write.productSelections.update({
+          actions: nonEmptyUpdateActions(actions, selectionId),
+          selector: { kind: "id", id: selectionId },
+          version: selection.version,
+        });
       }
-      store ??= (yield* request(
-        async () =>
-          await api
-            .stores()
-            .post({
-              body: {
-                distributionChannels: [
-                  { id: distribution.id, typeId: "channel" },
-                ],
-                key: plan.store.storeKey,
-                languages: [plan.store.locale],
-                name: {
-                  [plan.store.locale]:
-                    plan.store.displayName ?? plan.store.storeKey,
-                },
-                productSelections: [
-                  {
-                    active: true,
-                    productSelection: {
-                      id: selection.id,
-                      typeId: "product-selection",
-                    },
-                  },
-                ],
-                supplyChannels: [{ id: supply.id, typeId: "channel" }],
-              },
-            })
-            .execute()
-      )).body;
-      if (!usesCompanyCatalog(store, distribution.id, supply.id)) {
+    }),
+
+  assignSelection: (storeKey: string, storeId: string, selectionId: string) =>
+    Effect.gen(function* () {
+      const { apiRoot, write } = yield* client;
+      const store = yield* findProjectStore(apiRoot, storeKey);
+      if (store?.id !== storeId) {
         return yield* fail(
-          `Store ${plan.store.storeKey} must use the declared distribution and supply channels`
+          `Tracked Store ${storeKey} is missing or has changed identity`
         );
       }
       const assigned = store.productSelections.find(
-        (entry) => entry.productSelection.id === selection.id
+        ({ productSelection }) => productSelection.id === selectionId
       );
       if (!assigned?.active) {
-        yield* request(
-          async () =>
-            await api
-              .stores()
-              .withId({ ID: store.id })
-              .post({
-                body: {
-                  actions: [
-                    {
-                      action: assigned
-                        ? "changeProductSelectionActive"
-                        : "addProductSelection",
-                      active: true,
-                      productSelection: {
-                        id: selection.id,
-                        typeId: "product-selection",
-                      },
-                    },
-                  ],
-                  version: store.version,
-                },
-              })
-              .execute()
+        yield* write.stores.update({
+          actions: [
+            {
+              action: assigned
+                ? "changeProductSelectionActive"
+                : "addProductSelection",
+              active: true,
+              productSelection: {
+                id: selectionId,
+                typeId: "product-selection",
+              },
+            },
+          ],
+          selector: { kind: "id", id: storeId },
+          version: store.version,
+        });
+      }
+    }),
+
+  ensureBusinessUnit: (
+    key: string,
+    stores: readonly { readonly id: string; readonly key: string }[]
+  ) =>
+    Effect.gen(function* () {
+      const { apiRoot, write } = yield* client;
+      const { results } = (yield* request(
+        async () =>
+          await apiRoot
+            .businessUnits()
+            .get({ queryArgs: { limit: 2, where: whereKey(key) } })
+            .execute()
+      )).body;
+      const [unit] = results;
+      if (results.length > 1 || (unit && unit.storeMode !== "Explicit")) {
+        return yield* fail(
+          `Company ${key} must identify one Business Unit with explicit Stores`
         );
       }
-      const units = (yield* request(
-        async () =>
-          await api
-            .businessUnits()
-            .get({
-              queryArgs: {
-                limit: 2,
-                where: whereKey(plan.assignment.businessUnitKey),
-              },
-            })
-            .execute()
-      )).body.results;
-      let [unit] = units;
-      if (units.length > 1) {
-        return yield* fail("Ambiguous Business Unit key");
+      if (!unit) {
+        return yield* write.businessUnits.create({
+          key,
+          name: key,
+          status: "Active",
+          stores: stores.map(({ id }) => ({ id, typeId: "store" })),
+          unitType: "Company",
+        });
       }
-      if (unit) {
-        const existingUnit = unit;
-        if (unit.storeMode !== "Explicit") {
-          return yield* fail(
-            "Company catalog import requires explicit Business Unit Stores"
-          );
-        }
-        if (
-          !(unit.stores ?? []).some(({ key }) => key === plan.store.storeKey)
-        ) {
-          yield* request(
-            async () =>
-              await api
-                .businessUnits()
-                .withId({ ID: existingUnit.id })
-                .post({
-                  body: {
-                    actions: [
-                      {
-                        action: "addStore",
-                        store: { id: store.id, typeId: "store" },
-                      },
-                    ],
-                    version: existingUnit.version,
-                  },
-                })
-                .execute()
-          );
-        }
-      } else {
-        unit = (yield* request(
-          async () =>
-            await api
-              .businessUnits()
-              .post({
-                body: {
-                  key: plan.assignment.businessUnitKey,
-                  name: plan.assignment.businessUnitKey,
-                  status: "Active",
-                  stores: [{ id: store.id, typeId: "store" }],
-                  unitType: "Company",
-                },
-              })
-              .execute()
-        )).body;
+      const actions = stores
+        .filter(
+          (store) =>
+            !(unit.stores ?? []).some(
+              ({ key: existingKey }) => existingKey === store.key
+            )
+        )
+        .map(({ id }) => ({
+          action: "addStore" as const,
+          store: { id, typeId: "store" as const },
+        }));
+      if (actions.length > 0) {
+        return yield* write.businessUnits.update({
+          actions: nonEmptyUpdateActions(actions, key),
+          selector: { kind: "id", id: unit.id },
+          version: unit.version,
+        });
       }
-      yield* assignBusinessUnitCustomerGroup(
-        api,
-        unit.id,
-        customerGroup.id
+      return unit;
+    }),
+
+  assignCustomerGroup: (unitId: string, groupId: string) =>
+    Effect.gen(function* () {
+      const { apiRoot } = yield* client;
+      const updated = yield* assignBusinessUnitCustomerGroup(
+        apiRoot,
+        unitId,
+        groupId
       ).pipe(
         Effect.mapError(() =>
           fail(
@@ -569,4 +409,11 @@ export const makeCompanyCatalogDestination =
           )
         )
       );
-    });
+      if (updated) {
+        yield* recordCatalogChange(
+          "business-unit.assign-customer-group",
+          updated
+        );
+      }
+    }),
+});

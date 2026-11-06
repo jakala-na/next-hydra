@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 
-import { describe, expect, it } from "@effect/vitest";
+import { expect, layer } from "@effect/vitest";
 import { Customer, CustomerInput } from "@repo/commerce-core/domain/customer";
 import { Effect, Schema } from "effect";
 
+import { testTracking } from "../catalog/tracking.test-fixture";
 import { makeCustomerDestination } from "./customers";
 
 const input = Schema.decodeSync(Schema.toCodecJson(CustomerInput))({
@@ -66,7 +67,7 @@ const fixture = (foreign = false) => {
   };
 };
 
-describe("Domain provisioning", () => {
+layer(testTracking)("Domain provisioning", (it) => {
   it.effect(
     "maps the common Customer input into Shopify and preserves concurrent tags",
     () =>

@@ -12,29 +12,33 @@ The new composition separates three JSON inputs:
 
 Provider `catalog/b2b-bindings.example.json` files bind assignment keys to explicit native resources. Keep provider IDs, native channels and credentials out of the shared JSON. A Business Unit key is a provisioning reference; it never establishes a shopper's membership or authority.
 
-| Store/market | Public assortment | Company attachment price |
-| --- | --- | --- |
-| Earthworks | Excavator models and replacement attachment | USD 150.00 |
-| Warehouse | Mobile lifts, pallet truck and replacement attachment | USD 165.00 |
+| Store | Locale and currency | Assortment | Business Units and pricing groups | Attachment price |
+| --- | --- | --- | --- | --- |
+| `earthworks-store` | `en-US`, USD | Excavators and attachments | Earthworks and Earthworks Service, Gold Dealers | $150.00 |
+| `earthworks-store` | `en-US`, USD | Excavators and attachments | Earthworks Parts, Standard Dealers | $165.00 |
+| `warehouse-store` | `en-US`, USD | Lifts, pallet trucks and attachments | Warehouse Supply, Standard Dealers | $165.00 |
+| `france-store` | `fr-FR`, EUR | Lifts, pallet trucks and attachments | Manutention France, Standard Dealers | €145.00 |
 
-The same attachment product/SKU is used in both assignments. Company assignments reference `pricingGroupKey`; each group references `priceListKeys` with at most one list per currency. Each Store explicitly selects `assortmentKey` in the selling profile. Companies select a pricing group and Store; all companies shopping in that Store see the same market products. Company assignments do not contain `assortmentKey`. Every variant in each assortment has a fixed price; missing prices fail validation instead of falling back to a public price. Product imports preserve other price scopes. The selling profile declares dedicated `earthworks-store` and `warehouse-store` contexts in USD with `en-US`; currency is not derived from the locale. The first is the explicit default in this profile. These Stores do not replace the application's existing Core configuration automatically.
+Every row prices the same attachment SKU, `ATTACH-STD`. In Earthworks, the manager can shop as Earthworks or Earthworks Parts to compare Customer Group pricing in the same Store. Standard Dealers uses the USD list in the two US Stores and its EUR list in France. The French Store shows the existing French product and category content.
+
+Each Store selects its assortment in the selling profile. Company assignments select the Store and pricing group, with a fixed price for every visible variant. Select these Store, locale and currency combinations in the application's Core Store configuration to shop the fixture. If you already have local binding files, add the Earthworks Parts and France entries from the examples and retain your existing native bindings.
 
 ## Run
 
-1. Configure the selected provider's normal catalog import credentials and source target in `catalog/.env`.
-2. Set `COMMERCE_B2B_ASSIGNMENTS_FILE` to the absolute path of this package’s `catalog/assignments.json` (or your own assignments). Copy the provider’s `b2b-bindings.example.json` and set `COMMERCE_B2B_BINDINGS_FILE` to its absolute path. Shopify requires real, existing Company IDs and expands their locations. Commercetools binds channel keys and creates missing native channels/Stores/Company Business Units.
+1. Configure the selected provider's destination and credentials in `catalog/.env`.
+2. Copy the provider's `b2b-bindings.example.json` to `b2b-bindings.json` beside `b2b.migrate.config.ts`. The starter config already points to the bundled product, selling and company assignment files. Shopify requires existing Company IDs and expands their locations. Commercetools uses the channel keys to provision Channels and Stores before provisioning Business Units.
 3. Review and run the selected provider's complete dependency graph:
 
 ```sh
-pnpm --filter @repo/commerce-commercetools catalog:b2b run --group b2b-companies --with-dependencies --plan
-pnpm --filter @repo/commerce-commercetools catalog:b2b run --group b2b-companies --with-dependencies
+pnpm --filter @repo/commerce-commercetools catalog:b2b run --all --plan
+pnpm --filter @repo/commerce-commercetools catalog:b2b run --all
 ```
 
 Substitute `@repo/commerce-shopify` for Shopify. Binding completeness is required even for planning, while API credentials are only resolved on execution. Planning checks the graph and local input, not remote access or resource compatibility. No import is executed by composition.
 
-Set `COMMERCE_SELLING_CATALOG_FILE` to provide a custom selling profile. `COMMERCE_B2B_ASSIGNMENTS_FILE` always selects the company assignments explicitly. The existing paired `COMMERCE_CATALOG_NAME`/`COMMERCE_CATALOG_FILE` variables select custom product content. References must match across the three inputs. Programmatic authoring uses `decodeSellingCatalog`, `sellingCatalogJsonSchema`, `CompanyCatalogAssignments`, `companyCatalogAssignmentsJsonSchema` and `companyCatalogPlans` through `@repo/commerce-core/catalog/selling` and `@repo/commerce-core/catalog/company`. Core owns these shared provider-facing schemas; B2B owns the sample company assignments and company workflows. Providers do not depend on the B2B workflow package.
+For project-owned data, use the [catalog migration factory](../../commerce-core/catalog/README.md#agent-authored-product-models-and-catalogs) in your `migrate.config.ts`. Pass `company: { assignmentsFile, sellingFile, bindingsFile }` with paths to those documents. The selling document's `sourceCatalog` must match a key in `catalogs`. Run the whole graph with `pnpm exec migrate run --all` from that package. Programmatic authoring uses `decodeSellingCatalog`, `sellingCatalogJsonSchema`, `CompanyCatalogAssignments`, `companyCatalogAssignmentsJsonSchema` and `companyCatalogPlans` through `@repo/commerce-core/catalog/selling` and `@repo/commerce-core/catalog/company`.
 
-Company jobs depend on successful product publication. Commercetools tracks each assignment separately and runs company jobs sequentially. Shopify reconciles all assignments together so that a company can move between shared pricing groups. Both include the selling source and binding revision in migration identity. Failed setup can be retried without recreating products. Inspect partial results before retrying an uncertain native mutation. Native writes across resources are not transactional. Initial source-product publication can reset source inventory when explicitly reprocessed; company provisioning initializes missing inventory entries and preserves existing quantities.
+Company jobs depend on the source catalog. Commercetools resolves Product IDs from successful selection-membership records before applying company assignments. Its standalone command tracks each assignment separately and runs the assignments sequentially. Shopify tracks Markets, Catalogs, Price Lists, fixed prices and location membership separately. Pricing Catalogs remain draft until the location moves and their prices are ready. Both include the selling source and binding revision in migration identity. Failed setup can be retried without recreating products. Inspect partial results before retrying an uncertain native mutation. Native writes across resources are not transactional. The source inventory migration reconciles source quantities when an item is processed. The commercetools market inventory migration initializes missing entries and preserves existing quantities independently of Store assortment and pricing.
 
 ## Shopping verification
 

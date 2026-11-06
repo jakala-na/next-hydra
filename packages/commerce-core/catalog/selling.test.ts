@@ -24,7 +24,7 @@ describe("selling catalog JSON", () => {
         ({ prices }) =>
           prices.find(({ sku }) => sku === "ATTACH-STD")?.centAmount
       )
-    ).toEqual([15_000, 16_500]);
+    ).toEqual([15_000, 16_500, 14_500]);
     expect(sellingCatalogJsonSchema().$schema).toBe(
       "https://json-schema.org/draft/2020-12/schema"
     );

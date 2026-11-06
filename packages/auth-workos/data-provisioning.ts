@@ -3,7 +3,11 @@ import {
   AuthDataProvisioningFailure,
   mergePermissionGrant,
 } from "@repo/auth-contract/data-provisioning";
-import type { AuthDataProvisionerValue } from "@repo/auth-contract/data-provisioning";
+import type {
+  AuthDataProvisionerValue,
+  RecordAuthProvisioningWrite,
+} from "@repo/auth-contract/data-provisioning";
+import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
 import type { PermissionGrant } from "@repo/auth-contract/permissions";
 import { IdentityRoleAssignments } from "@repo/auth-contract/role-assignments";
 import { ProvisionedAuthUser } from "@repo/auth-contract/user-input";
@@ -59,7 +63,8 @@ export const makeWorkosDataProvisioner = (
   >
 ): AuthDataProvisionerValue => ({
   setGrant: Effect.fn("WorkOS.provisionPermissionGrant")(function* (
-    grant: PermissionGrant
+    grant: PermissionGrant,
+    recordWrite?: RecordAuthProvisioningWrite
   ) {
     if (grant.scope.type === "organization") {
       return yield* fail();
@@ -91,6 +96,7 @@ export const makeWorkosDataProvisioner = (
           userId: user.id,
         })
     );
+    yield* recordWrite?.("grant.update", user.id) ?? Effect.void;
     if (
       saved.id !== user.id ||
       saved.metadata.application_permissions !== encoded
@@ -99,11 +105,26 @@ export const makeWorkosDataProvisioner = (
     }
     return grant;
   }),
-  setRoles: (assignment) =>
+  setRoles: (assignment, recordWrite) =>
     client.pipe(
       Effect.flatMap((users) =>
         IdentityRoleAssignments.pipe(
-          Effect.flatMap((roles) => roles.set(assignment)),
+          Effect.flatMap((roles) =>
+            roles.set(
+              assignment,
+              recordWrite?.("roles.update", assignment.authUserId).pipe(
+                Effect.mapError(
+                  (cause) =>
+                    new IdentityMembershipProjectionFailure({
+                      cause,
+                      message: cause.message,
+                      operation: "project",
+                      reason: "unavailable",
+                    })
+                )
+              )
+            )
+          ),
           Effect.provide(identityRoleAssignmentsLayerWith(users))
         )
       ),
@@ -111,7 +132,8 @@ export const makeWorkosDataProvisioner = (
     ),
   target,
   upsertUser: Effect.fn("WorkOS.provisionUser")(function* (
-    input: AuthUserInput
+    input: AuthUserInput,
+    recordWrite?: RecordAuthProvisioningWrite
   ) {
     if (input.key.length > 64) {
       return yield* new AuthDataProvisioningFailure({
@@ -155,6 +177,7 @@ export const makeWorkosDataProvisioner = (
               userId: prior.id,
             })
         );
+        yield* recordWrite?.("user.update", user.id) ?? Effect.void;
       }
     } else {
       user = yield* request(
@@ -167,6 +190,7 @@ export const makeWorkosDataProvisioner = (
             lastName: input.lastName,
           })
       );
+      yield* recordWrite?.("user.create", user.id) ?? Effect.void;
     }
     if (user.externalId !== input.key) {
       return yield* fail();

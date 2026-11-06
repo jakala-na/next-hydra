@@ -10,17 +10,25 @@ export class AuthDataProvisioningFailure extends Schema.TaggedError<AuthDataProv
   "AuthDataProvisioningFailure",
   { message: Schema.String }
 ) {}
+export type RecordAuthProvisioningWrite = (
+  operation: "user.create" | "user.update" | "grant.update" | "roles.update",
+  userId: string
+) => Effect.Effect<void, AuthDataProvisioningFailure>;
+
 /** Storefront administration only. No Organization creation or native Admin grants. */
 export interface AuthDataProvisionerValue {
   readonly target: string;
   readonly upsertUser: (
-    input: AuthUserInput
+    input: AuthUserInput,
+    recordWrite?: RecordAuthProvisioningWrite
   ) => Effect.Effect<ProvisionedAuthUser, AuthDataProvisioningFailure>;
   readonly setGrant: (
-    grant: PermissionGrant
+    grant: PermissionGrant,
+    recordWrite?: RecordAuthProvisioningWrite
   ) => Effect.Effect<PermissionGrant, AuthDataProvisioningFailure>;
   readonly setRoles: (
-    assignment: Parameters<IdentityRoleAssignmentsValue["set"]>[0]
+    assignment: Parameters<IdentityRoleAssignmentsValue["set"]>[0],
+    recordWrite?: RecordAuthProvisioningWrite
   ) => Effect.Effect<void, AuthDataProvisioningFailure>;
 }
 export class AuthDataProvisioner extends Context.Service<

@@ -1,24 +1,28 @@
 import { isDeepStrictEqual } from "node:util";
 
-import type {
-  ByProjectKeyRequestBuilder,
-  Product,
-  ProductUpdateAction,
-} from "@commercetools/platform-sdk";
+import type { ApiRoot, ProductVariant } from "@commercetools/platform-sdk";
+import { CommercetoolsSdk } from "@migrate-sdk/commercetools";
+import {
+  CommercetoolsDestination,
+  nonEmptyUpdateActions,
+} from "@migrate-sdk/commercetools/destination";
+import type { ProductUpdateAction } from "@migrate-sdk/commercetools/destination";
 import type {
   Catalog,
   CatalogCategory,
   CatalogName,
-  CatalogProduct,
+  CatalogProductContent,
+  CatalogProductReferences,
 } from "@repo/commerce-core/catalog";
 import {
-  loadCatalogSources,
+  catalogReaders,
   catalogByName,
 } from "@repo/commerce-core/catalog/files";
 import { productTypeDefinition } from "@repo/commerce-core/catalog/product-model";
 import { Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
+import { recordCatalogChange } from "./journal";
 import {
   discountKey,
   categoryDraft,
@@ -31,11 +35,20 @@ import {
 } from "./mapping";
 import { productTypes } from "./schema";
 
-export interface CatalogClient {
-  readonly apiRoot: ByProjectKeyRequestBuilder;
+export const makeCatalogSdk = (apiRoot: ApiRoot, projectKey: string) => {
+  const layer = CommercetoolsSdk.layerFromApiRoot({ apiRoot, projectKey });
+  return {
+    apiRoot: apiRoot.withProjectKey({ projectKey }),
+    write: CommercetoolsDestination.make().provide(layer),
+  };
+};
+
+export type CatalogSdk = ReturnType<typeof makeCatalogSdk>;
+
+export interface CatalogClient extends CatalogSdk {
   readonly storeKey: string;
   readonly distributionChannelId: string;
-  readonly supplyChannelId: string;
+  readonly supplyChannelId?: string;
 }
 const fail = (message: string) => new DestinationError({ message });
 // Convert native SDK failures into Migrate item failures at the transport boundary.
@@ -51,34 +64,39 @@ const request = <A>(operation: () => Promise<A>) =>
 const predicate = (key: string) => `key=${JSON.stringify(key)}`;
 export const makeCatalogDestination = (
   client: Effect.Effect<CatalogClient, DestinationError>,
-  catalogs: Readonly<Record<string, Catalog>> = loadCatalogSources()
+  catalogs?: Readonly<Record<string, Catalog>>,
+  readers = catalogReaders()
 ) => {
+  const readCatalog = catalogs
+    ? (name: CatalogName) => catalogByName(catalogs, name)
+    : (name: CatalogName) => catalogByName(readers, name)();
   const salePredicate = (name: CatalogName) =>
-    catalogByName(catalogs, name)
+    readCatalog(name)
       .products.flatMap(({ variants }) =>
         variants.map(({ sku }) => `sku = ${JSON.stringify(sku)}`)
       )
       .join(" or ");
 
+  const storeTarget = Effect.gen(function* () {
+    const { apiRoot, storeKey, distributionChannelId, write } = yield* client;
+    const store = (yield* request(
+      async () =>
+        await apiRoot.stores().withKey({ key: storeKey }).get().execute()
+    )).body;
+    const distribution = store.distributionChannels.find(
+      ({ id }) => id === distributionChannelId
+    );
+    if (distribution === undefined) {
+      return yield* fail(
+        "The catalog Store needs the configured price distribution channel"
+      );
+    }
+    return { apiRoot, distributionChannelId, write };
+  });
   const target = (name: CatalogName) =>
     Effect.gen(function* () {
-      const { apiRoot, storeKey, distributionChannelId, supplyChannelId } =
-        yield* client;
-      const store = (yield* request(
-        async () =>
-          await apiRoot.stores().withKey({ key: storeKey }).get().execute()
-      )).body;
-      const supply = store.supplyChannels.find(
-        ({ id }) => id === supplyChannelId
-      );
-      const distribution = store.distributionChannels.find(
-        ({ id }) => id === distributionChannelId
-      );
-      if (supply === undefined || distribution === undefined) {
-        return yield* fail(
-          "The catalog Store needs an inventory supply channel and a price distribution channel before importing"
-        );
-      }
+      const destination = yield* storeTarget;
+      const { apiRoot } = destination;
       const [discount] = (yield* request(
         async () =>
           await apiRoot
@@ -91,74 +109,50 @@ export const makeCatalogDestination = (
       if (discount === undefined) {
         return yield* fail("Catalog price discount has not been provisioned");
       }
-      return {
-        apiRoot,
-        discountId: discount.id,
-        distributionChannelId: distribution.id,
-        store,
-        supplyChannelId: supply.id,
-      };
+      return { ...destination, discountId: discount.id };
     });
-  const ensureDefinitions = (name: CatalogName) =>
+  const ensureProductType = (key: string) =>
     Effect.gen(function* () {
-      const { apiRoot, storeKey, distributionChannelId, supplyChannelId } =
-        yield* client;
-      const store = (yield* request(
+      const { apiRoot } = yield* client;
+      const draft = productTypes.find((type) => type.key === key);
+      if (draft === undefined) {
+        return yield* fail(`Unknown catalog Product Type: ${key}`);
+      }
+      const [current] = (yield* request(
         async () =>
-          await apiRoot.stores().withKey({ key: storeKey }).get().execute()
-      )).body;
-      if (
-        !store.supplyChannels.some(({ id }) => id === supplyChannelId) ||
-        !store.distributionChannels.some(
-          ({ id }) => id === distributionChannelId
-        )
-      ) {
-        return yield* fail(
-          "Configure supply and distribution channels on the target Store before importing"
-        );
-      }
-      const requiredTypes = new Set<string>(
-        catalogByName(catalogs, name).products.map(
-          ({ productType }) => productType
-        )
-      );
-      for (const draft of productTypes.filter(({ key }) =>
-        requiredTypes.has(key)
-      )) {
-        const [current] = (yield* request(
+          await apiRoot
+            .productTypes()
+            .get({ queryArgs: { limit: 1, where: predicate(key) } })
+            .execute()
+      )).body.results;
+      if (current === undefined) {
+        const { body } = yield* request(
           async () =>
-            await apiRoot
-              .productTypes()
-              .get({ queryArgs: { limit: 1, where: predicate(draft.key) } })
-              .execute()
-        )).body.results;
-        if (current === undefined) {
-          yield* request(
-            async () =>
-              await apiRoot.productTypes().post({ body: draft }).execute()
+            await apiRoot.productTypes().post({ body: draft }).execute()
+        );
+        yield* recordCatalogChange("product-type.create", body);
+        return body.id;
+      }
+      for (const attribute of draft.attributes) {
+        const existing = current.attributes?.find(
+          ({ name }) => name === attribute.name
+        );
+        if (
+          existing === undefined ||
+          !isDeepStrictEqual(existing.type, attribute.type) ||
+          existing.isRequired !== attribute.isRequired ||
+          existing.attributeConstraint !== attribute.attributeConstraint
+        ) {
+          return yield* fail(
+            `Product Type ${key}.${attribute.name} differs from the JSON product model; reconcile it with the commerce schema migration before importing`
           );
-          continue;
-        }
-        for (const attribute of draft.attributes) {
-          const existing = current.attributes?.find(
-            ({ name }) => name === attribute.name
-          );
-          if (
-            existing === undefined ||
-            !isDeepStrictEqual(existing.type, attribute.type) ||
-            existing.isRequired !== attribute.isRequired ||
-            existing.attributeConstraint !== attribute.attributeConstraint
-          ) {
-            return yield* fail(
-              `Product Type ${draft.key}.${attribute.name} differs from the JSON product model; reconcile it with the commerce schema migration before importing`
-            );
-          }
         }
       }
+      return current.id;
     });
   const ensureSelection = (name: CatalogName) =>
     Effect.gen(function* () {
-      const { apiRoot, storeKey } = yield* client;
+      const { apiRoot, storeKey, write } = yield* client;
       const key = selectionKey(name);
       let [selection] = (yield* request(
         async () =>
@@ -167,19 +161,11 @@ export const makeCatalogDestination = (
             .get({ queryArgs: { limit: 1, where: predicate(key) } })
             .execute()
       )).body.results;
-      selection ??= (yield* request(
-        async () =>
-          await apiRoot
-            .productSelections()
-            .post({
-              body: {
-                key,
-                mode: "Individual",
-                name: { "en-US": `Starter ${name} catalog` },
-              },
-            })
-            .execute()
-      )).body;
+      selection ??= yield* write.productSelections.create({
+        key,
+        mode: "Individual",
+        name: { "en-US": `Starter ${name} catalog` },
+      });
       if (selection.mode !== "Individual") {
         return yield* fail("Catalog selection must use Individual mode");
       }
@@ -195,7 +181,7 @@ export const makeCatalogDestination = (
       const [discount] = discounts;
       const expectedPredicate = salePredicate(name);
       if (discount === undefined) {
-        yield* request(
+        const { body } = yield* request(
           async () =>
             await apiRoot
               .productDiscounts()
@@ -211,13 +197,14 @@ export const makeCatalogDestination = (
               })
               .execute()
         );
+        yield* recordCatalogChange("product-discount.create", body);
       } else if (discount.value.type !== "external" || !discount.isActive) {
         return yield* fail(
           "The catalog external price discount has changed; reconcile it before importing"
         );
       }
       if (discount !== undefined && discount.predicate !== expectedPredicate) {
-        yield* request(
+        const { body } = yield* request(
           async () =>
             await apiRoot
               .productDiscounts()
@@ -232,6 +219,7 @@ export const makeCatalogDestination = (
               })
               .execute()
         );
+        yield* recordCatalogChange("product-discount.update", body);
       }
       const store = (yield* request(
         async () =>
@@ -245,28 +233,20 @@ export const makeCatalogDestination = (
           assignment === undefined
             ? "addProductSelection"
             : "changeProductSelectionActive";
-        yield* request(
-          async () =>
-            await apiRoot
-              .stores()
-              .withKey({ key: storeKey })
-              .post({
-                body: {
-                  actions: [
-                    {
-                      action,
-                      active: true,
-                      productSelection: {
-                        id: selection.id,
-                        typeId: "product-selection",
-                      },
-                    },
-                  ],
-                  version: store.version,
-                },
-              })
-              .execute()
-        );
+        yield* write.stores.update({
+          actions: [
+            {
+              action,
+              active: true,
+              productSelection: {
+                id: selection.id,
+                typeId: "product-selection",
+              },
+            },
+          ],
+          selector: { kind: "key", key: storeKey },
+          version: store.version,
+        });
       }
       return selection.id;
     });
@@ -276,7 +256,7 @@ export const makeCatalogDestination = (
       const draft = categoryDraft(
         name,
         category,
-        catalogByName(catalogs, name).defaultLocale
+        readCatalog(name).defaultLocale
       );
       const [existing] = (yield* request(
         async () =>
@@ -286,16 +266,18 @@ export const makeCatalogDestination = (
             .execute()
       )).body.results;
       if (existing === undefined) {
-        return (yield* request(
+        const { body } = yield* request(
           async () => await apiRoot.categories().post({ body: draft }).execute()
-        )).body.id;
+        );
+        yield* recordCatalogChange("category.create", body);
+        return body.id;
       }
       if (existing.externalId !== draft.externalId) {
         return yield* fail(
           `Category is not owned by this catalog: ${category.key}`
         );
       }
-      return (yield* request(
+      const { body } = yield* request(
         async () =>
           await apiRoot
             .categories()
@@ -311,12 +293,14 @@ export const makeCatalogDestination = (
               },
             })
             .execute()
-      )).body.id;
+      );
+      yield* recordCatalogChange("category.update", body);
+      return body.id;
     });
-  const upsertProduct = (name: CatalogName, product: CatalogProduct) =>
+  const upsertProduct = (name: CatalogName, product: CatalogProductContent) =>
     Effect.gen(function* () {
       const destination = yield* target(name);
-      const { apiRoot } = destination;
+      const { apiRoot, write } = destination;
       const [current] = (yield* request(
         async () =>
           await apiRoot
@@ -325,25 +309,32 @@ export const makeCatalogDestination = (
             .execute()
       )).body.results;
       if (current === undefined) {
-        return (yield* request(
-          async () =>
-            await apiRoot
-              .products()
-              .post({
-                body: productDraft(
-                  name,
-                  product,
-                  destination,
-                  catalogByName(catalogs, name).defaultLocale
-                ),
-              })
-              .execute()
-        )).body.id;
+        const created = yield* write.products.create(
+          productDraft(
+            name,
+            product,
+            destination,
+            readCatalog(name).defaultLocale
+          )
+        );
+        yield* write.products.update({
+          actions: [{ action: "publish" }],
+          selector: { kind: "id", id: created.id },
+          version: created.version,
+        });
+        return created.id;
       }
       const existing = [
         current.masterData.staged.masterVariant,
         ...current.masterData.staged.variants,
       ];
+      const staged = !current.masterData.published;
+      const live = staged
+        ? existing
+        : [
+            current.masterData.current.masterVariant,
+            ...current.masterData.current.variants,
+          ];
       if (
         existing.some(
           ({ sku, key }) =>
@@ -354,6 +345,20 @@ export const makeCatalogDestination = (
       ) {
         return yield* fail(
           `Product ${product.key} is not owned by this catalog or has unexpected variants`
+        );
+      }
+      if (
+        live.length !== existing.length ||
+        live.some(
+          ({ id, key, sku }) =>
+            !existing.some(
+              (variant) =>
+                variant.id === id && variant.key === key && variant.sku === sku
+            )
+        )
+      ) {
+        return yield* fail(
+          `Product ${product.key} has different current and staged variants; resolve the pending variant changes before importing`
         );
       }
       const type = (yield* request(
@@ -371,12 +376,12 @@ export const makeCatalogDestination = (
         name,
         product,
         destination,
-        catalogByName(catalogs, name).defaultLocale
+        readCatalog(name).defaultLocale
       );
       const actions: ProductUpdateAction[] = [
-        { action: "changeName", name: draft.name },
-        { action: "changeSlug", slug: draft.slug },
-        { action: "setDescription", description: draft.description },
+        { action: "changeName", name: draft.name, staged },
+        { action: "changeSlug", slug: draft.slug, staged },
+        { action: "setDescription", description: draft.description, staged },
       ];
       const commonAttributes = new Set(
         (type.attributes ?? [])
@@ -399,6 +404,7 @@ export const makeCatalogDestination = (
           actions.push({
             action: "setAttributeInAllVariants",
             name: attributeName,
+            staged,
             value: firstAttributes.find(({ name }) => name === attributeName)
               ?.value,
           });
@@ -416,32 +422,48 @@ export const makeCatalogDestination = (
             key: variantKey(name, variant.sku),
             prices: [variantPrice(variant, destination)],
             sku: variant.sku,
+            staged,
           });
         } else {
+          const liveVariant = live.find(({ id }) => id === found.id) ?? found;
+          const keepPrices = (native: ProductVariant) =>
+            (native.prices ?? []).filter(
+              (price) =>
+                !(
+                  price.channel?.id === destination.distributionChannelId &&
+                  price.value.currencyCode ===
+                    variant.price.regular.currencyCode &&
+                  price.customerGroup === undefined &&
+                  price.country === undefined &&
+                  price.validFrom === undefined &&
+                  price.validUntil === undefined
+                )
+            );
+          const livePrices = keepPrices(liveVariant);
+          const stagedPrices = keepPrices(found);
+          const price = variantPrice(variant, destination);
           actions.push({
             action: "setPrices",
-            prices: [
-              ...(found.prices ?? []).filter(
-                (price) =>
-                  !(
-                    price.channel?.id === destination.distributionChannelId &&
-                    price.value.currencyCode ===
-                      variant.price.regular.currencyCode &&
-                    price.customerGroup === undefined &&
-                    price.country === undefined &&
-                    price.validFrom === undefined &&
-                    price.validUntil === undefined
-                  )
-              ),
-              variantPrice(variant, destination),
-            ],
+            prices: [...livePrices, price],
+            staged,
             variantId: found.id,
           });
+          if (!isDeepStrictEqual(livePrices, stagedPrices)) {
+            actions.push({
+              action: "setPrices",
+              prices: [...stagedPrices, price],
+              staged: true,
+              variantId: found.id,
+            });
+          }
           // Native image updates are URL-based; rebuild the owned variant gallery to preserve source order and dimensions.
-          for (const image of found.images ?? []) {
+          const liveImages = new Set(liveVariant.images?.map(({ url }) => url));
+          const stagedImages = found.images?.map(({ url }) => url) ?? [];
+          for (const url of new Set([...liveImages, ...stagedImages])) {
             actions.push({
               action: "removeImage",
-              imageUrl: image.url,
+              imageUrl: url,
+              staged: staged || !liveImages.has(url),
               variantId: found.id,
             });
           }
@@ -449,6 +471,7 @@ export const makeCatalogDestination = (
             actions.push({
               action: "addExternalImage",
               image: nativeImage(image),
+              staged,
               variantId: found.id,
             });
           }
@@ -462,110 +485,106 @@ export const makeCatalogDestination = (
             ) {
               actions.push({
                 action: "setAttribute",
+                staged,
                 variantId: found.id,
                 ...attribute,
               });
             }
           }
-          for (const attribute of found.attributes ?? []) {
+          const existingAttributeNames = new Set(
+            [
+              ...(found.attributes ?? []),
+              ...(liveVariant.attributes ?? []),
+            ].map(({ name }) => name)
+          );
+          for (const attribute of existingAttributeNames) {
             if (
-              !referenceAttributes.has(attribute.name) &&
-              !commonAttributes.has(attribute.name) &&
-              !Object.hasOwn(variant.attributes, attribute.name)
+              !referenceAttributes.has(attribute) &&
+              !commonAttributes.has(attribute) &&
+              !Object.hasOwn(variant.attributes, attribute)
             ) {
               actions.push({
                 action: "setAttribute",
-                name: attribute.name,
+                name: attribute,
+                staged,
                 variantId: found.id,
               });
             }
           }
         }
       }
-      yield* request(
-        async () =>
-          await apiRoot
-            .products()
-            .withId({ ID: current.id })
-            .post({ body: { actions, version: current.version } })
-            .execute()
-      );
+      // A full publish would promote other migrations' fields and merchant edits.
+      if (staged) {
+        actions.push({ action: "publish" });
+      }
+      yield* write.products.update({
+        actions: nonEmptyUpdateActions(actions, product.key),
+        selector: { kind: "id", id: current.id },
+        version: current.version,
+      });
       return current.id;
     });
-  const completeProduct = (
-    name: CatalogName,
-    product: CatalogProduct,
-    id: string,
-    collection: string,
-    relatedIds: readonly string[],
-    categoryIds: readonly string[],
-    referenceIds: Readonly<Record<string, string>> = {}
-  ) =>
+  const addProductCategories = (id: string, categoryIds: readonly string[]) =>
     Effect.gen(function* () {
-      const { apiRoot, supplyChannelId } = yield* target(name);
-      let current: Product = (yield* request(
+      const { apiRoot, write } = yield* client;
+      const current = (yield* request(
         async () => await apiRoot.products().withId({ ID: id }).get().execute()
       )).body;
-      const { categories } = current.masterData.staged;
-      const categoryActions: ProductUpdateAction[] = [
-        ...categories
-          .filter(({ id }) => !categoryIds.includes(id))
-          .map(
-            ({ id }): ProductUpdateAction => ({
-              action: "removeFromCategory",
-              category: { id, typeId: "category" },
-            })
-          ),
-        ...categoryIds
-          .filter((id) => !categories.some((category) => category.id === id))
-          .map(
-            (id): ProductUpdateAction => ({
-              action: "addToCategory",
-              category: { id, typeId: "category" },
-            })
-          ),
-      ];
-      if (categoryActions.length > 0) {
-        current = (yield* request(
-          async () =>
-            await apiRoot
-              .products()
-              .withId({ ID: id })
-              .post({
-                body: { actions: categoryActions, version: current.version },
-              })
-              .execute()
-        )).body;
+      const { current: live, staged } = current.masterData;
+      const actions: ProductUpdateAction[] = [];
+      for (const categoryId of new Set(categoryIds)) {
+        const inLive = live.categories.some(({ id }) => id === categoryId);
+        const inStaged = staged.categories.some(({ id }) => id === categoryId);
+        if (inLive && inStaged) {
+          continue;
+        }
+        const orderHint = (inLive ? live : staged).categoryOrderHints?.[
+          categoryId
+        ];
+        const action = {
+          action: "addToCategory",
+          category: { id: categoryId, typeId: "category" },
+          staged: inLive,
+        } as const;
+        actions.push(
+          orderHint === undefined ? action : { ...action, orderHint }
+        );
       }
+      if (actions.length > 0) {
+        yield* write.products.update({
+          actions: nonEmptyUpdateActions(actions, id),
+          selector: { kind: "id", id },
+          version: current.version,
+        });
+      }
+    });
+  const assignProductReferences = (
+    product: CatalogProductReferences,
+    id: string,
+    relatedIds: readonly string[],
+    referenceIds: Readonly<Record<string, string>>
+  ) =>
+    Effect.gen(function* () {
+      const { apiRoot, write } = yield* client;
+      const current = (yield* request(
+        async () => await apiRoot.products().withId({ ID: id }).get().execute()
+      )).body;
+      const referenceActions: ProductUpdateAction[] = [];
       if (
         productTypeDefinition(product.productType).attributes.some(
           ({ key }) => key === "relatedProducts"
         )
       ) {
-        current = (yield* request(
-          async () =>
-            await apiRoot
-              .products()
-              .withId({ ID: id })
-              .post({
-                body: {
-                  actions: [
-                    {
-                      action: "setAttributeInAllVariants",
-                      name: "relatedProducts",
-                      value: relatedIds.map((relatedId) => ({
-                        id: relatedId,
-                        typeId: "product",
-                      })),
-                    },
-                  ],
-                  version: current.version,
-                },
-              })
-              .execute()
-        )).body;
+        referenceActions.push({
+          action: "setAttributeInAllVariants",
+          name: "relatedProducts",
+          staged: false,
+          value: relatedIds.map((relatedId) => ({
+            id: relatedId,
+            typeId: "product",
+          })),
+        });
       }
-      const referenceActions: ProductUpdateAction[] = [];
       for (const attribute of productTypeDefinition(
         product.productType
       ).attributes.filter(
@@ -574,8 +593,8 @@ export const makeCatalogDestination = (
       )) {
         for (const variant of product.variants) {
           const native = [
-            current.masterData.staged.masterVariant,
-            ...current.masterData.staged.variants,
+            current.masterData.current.masterVariant,
+            ...current.masterData.current.variants,
           ].find(({ sku }) => sku === variant.sku);
           if (native === undefined) {
             return yield* fail(`Imported variant is missing: ${variant.sku}`);
@@ -600,6 +619,7 @@ export const makeCatalogDestination = (
             referenceActions.push({
               action: "setAttributeInAllVariants",
               name: attribute.key,
+              staged: false,
               value,
             });
             break;
@@ -607,69 +627,66 @@ export const makeCatalogDestination = (
           referenceActions.push({
             action: "setAttribute",
             name: attribute.key,
+            staged: false,
             value,
             variantId: native.id,
           });
         }
       }
       if (referenceActions.length > 0) {
-        current = (yield* request(
-          async () =>
-            await apiRoot
-              .products()
-              .withId({ ID: id })
-              .post({
-                body: { actions: referenceActions, version: current.version },
-              })
-              .execute()
-        )).body;
+        yield* write.products.update({
+          actions: nonEmptyUpdateActions(referenceActions, product.key),
+          selector: { kind: "id", id },
+          version: current.version,
+        });
       }
-      for (const variant of product.variants) {
-        const entries = (yield* request(
-          async () =>
-            await apiRoot
-              .inventory()
-              .get({
-                queryArgs: {
-                  limit: 1,
-                  where: `sku=${JSON.stringify(variant.sku)} and supplyChannel(id=${JSON.stringify(supplyChannelId)})`,
-                },
-              })
-              .execute()
-        )).body.results;
-        const [inventory] = entries;
-        if (inventory === undefined) {
-          yield* request(
-            async () =>
-              await apiRoot
-                .inventory()
-                .post({
-                  body: {
-                    quantityOnStock: variant.quantity,
-                    sku: variant.sku,
-                    supplyChannel: { id: supplyChannelId, typeId: "channel" },
-                  },
-                })
-                .execute()
-          );
-        } else if (inventory.quantityOnStock !== variant.quantity) {
-          yield* request(
-            async () =>
-              await apiRoot
-                .inventory()
-                .withId({ ID: inventory.id })
-                .post({
-                  body: {
-                    actions: [
-                      { action: "changeQuantity", quantity: variant.quantity },
-                    ],
-                    version: inventory.version,
-                  },
-                })
-                .execute()
-          );
-        }
+    });
+  const upsertInventory = (sku: string, quantity: number) =>
+    Effect.gen(function* () {
+      const { apiRoot, storeKey, supplyChannelId, write } = yield* client;
+      const store = (yield* request(
+        async () =>
+          await apiRoot.stores().withKey({ key: storeKey }).get().execute()
+      )).body;
+      if (
+        !supplyChannelId ||
+        !store.supplyChannels.some(({ id }) => id === supplyChannelId)
+      ) {
+        return yield* fail(
+          "The catalog Store needs the configured inventory supply channel"
+        );
       }
+      const [inventory] = (yield* request(
+        async () =>
+          await apiRoot
+            .inventory()
+            .get({
+              queryArgs: {
+                limit: 1,
+                where: `sku=${JSON.stringify(sku)} and supplyChannel(id=${JSON.stringify(supplyChannelId)})`,
+              },
+            })
+            .execute()
+      )).body.results;
+      if (!inventory) {
+        return (yield* write.inventory.create({
+          quantityOnStock: quantity,
+          sku,
+          supplyChannel: { id: supplyChannelId, typeId: "channel" },
+        })).id;
+      }
+      if (inventory.quantityOnStock !== quantity) {
+        yield* write.inventory.update({
+          actions: [{ action: "changeQuantity", quantity }],
+          selector: { kind: "id", id: inventory.id },
+          version: inventory.version,
+        });
+      }
+      return inventory.id;
+    });
+  const assignSelectionProduct = (id: string, collection: string) =>
+    Effect.gen(function* () {
+      const { apiRoot, write } = yield* client;
       const assignments = (yield* request(
         async () =>
           await apiRoot
@@ -693,44 +710,23 @@ export const makeCatalogDestination = (
               .get()
               .execute()
         )).body;
-        yield* request(
-          async () =>
-            await apiRoot
-              .productSelections()
-              .withId({ ID: collection })
-              .post({
-                body: {
-                  actions: [
-                    {
-                      action: "addProduct",
-                      product: { id, typeId: "product" },
-                    },
-                  ],
-                  version: selection.version,
-                },
-              })
-              .execute()
-        );
+        yield* write.productSelections.update({
+          actions: [
+            { action: "addProduct", product: { id, typeId: "product" } },
+          ],
+          selector: { kind: "id", id: collection },
+          version: selection.version,
+        });
       }
-      yield* request(
-        async () =>
-          await apiRoot
-            .products()
-            .withId({ ID: id })
-            .post({
-              body: {
-                actions: [{ action: "publish" }],
-                version: current.version,
-              },
-            })
-            .execute()
-      );
     });
   return {
-    completeProduct,
-    ensureDefinitions,
+    addProductCategories,
+    assignProductReferences,
+    assignSelectionProduct,
+    ensureProductType,
     ensureSelection,
     upsertCategory,
+    upsertInventory,
     upsertProduct,
   };
 };

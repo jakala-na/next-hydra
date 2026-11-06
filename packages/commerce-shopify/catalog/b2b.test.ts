@@ -1,19 +1,31 @@
 // @vitest-environment node
-import { fileURLToPath } from "node:url";
-
 import { describe, expect, it } from "@effect/vitest";
+import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
 import {
   CompanyCatalogAssignments,
   companyCatalogPlans,
 } from "@repo/commerce-core/catalog/company";
 import { loadCompanyCatalogSetup } from "@repo/commerce-core/catalog/files";
-import { Effect, Schema } from "effect";
+import { Array as EffectArray, Effect, pipe, Schema } from "effect";
+import {
+  DestinationError,
+  MigrationDefinition,
+  MigrationDefinitionId,
+  MigrationDefinitionRegistry,
+  MigrationStore,
+  SourceIdentity,
+  Tracking,
+} from "migrate-sdk";
+import { InMemorySource } from "migrate-sdk/sources/in-memory";
+import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";
 
 import { CompanyCatalogBindings, makeCompanyCatalogDestination } from "./b2b";
+import { makeCompanyCatalogMigrations } from "./company-migrations";
 
 const sourceSetup = loadCompanyCatalogSetup({
-  COMMERCE_B2B_ASSIGNMENTS_FILE: fileURLToPath(
-    new URL("../../commerce-b2b/catalog/assignments.json", import.meta.url)
+  assignmentsFile: new URL(
+    "../../commerce-b2b/catalog/assignments.json",
+    import.meta.url
   ),
 });
 // This destination fixture exercises these two companies; the setup profile also includes a child Business Unit.
@@ -106,6 +118,8 @@ const fixture = (
   const operations: string[] = [];
   let lost = options.lostCatalogResponse ?? false;
   let newLocation = false;
+  let rejectedPrice: string | undefined;
+  const priceAttempts: string[] = [];
   if (options.foreignMarket) {
     markets.set("gid://shopify/Market/99", {
       catalogs: [
@@ -307,6 +321,13 @@ const fixture = (
       for (const entry of Schema.decodeUnknownSync(Schema.Array(FixedPrice))(
         variables.prices
       )) {
+        priceAttempts.push(entry.variantId);
+        if (entry.variantId === rejectedPrice) {
+          rejectedPrice = undefined;
+          return result("priceListFixedPricesAdd", {
+            userErrors: [{ message: "Rejected fixture price" }],
+          });
+        }
         entries.set(entry.variantId, entry);
       }
       prices.set(id, entries);
@@ -322,25 +343,93 @@ const fixture = (
     }
     throw new Error(`Unexpected Admin operation ${operation}`);
   };
+  const store = InMemoryMigrationStore.layer();
+  const publication = MigrationDefinition.make({
+    id: "b2b-publication",
+    group: "b2b",
+    source: InMemorySource.make({
+      identity: SourceIdentity.make({
+        id: "test-product",
+        schema: SourceIdentity.key("key", Schema.String),
+      }),
+      items: (setup.catalogs.b2b?.products ?? []).map(({ key }) => ({
+        identityKey: key,
+        item: key,
+        version: "v1",
+      })),
+      sourceSchema: Schema.String,
+    }),
+    process: (entry) => Tracking.setRecord({ id: `product-${entry.item}` }),
+    store,
+    tracking: Tracking.record({
+      id: "test-product",
+      schema: Schema.Struct({ id: Schema.String }),
+    }),
+  });
+  const destination = makeCompanyCatalogDestination(
+    Effect.succeed({
+      domain: "example.myshopify.com",
+      locationId: "gid://shopify/Location/1",
+      publicationId: "gid://shopify/Publication/1",
+      token: "secret",
+    }),
+    bindings,
+    "b2b",
+    setup.selling.key,
+    fetchApi
+  );
   return {
     addCompanyLocation: () => {
       newLocation = true;
     },
-    apply: makeCompanyCatalogDestination(
-      Effect.succeed({
-        domain: "example.myshopify.com",
-        locationId: "gid://shopify/Location/1",
-        publicationId: "gid://shopify/Publication/1",
-        token: "secret",
+    apply: (plans: typeof setup.plans) =>
+      Effect.gen(function* () {
+        const definitions = makeCompanyCatalogMigrations({
+          destination,
+          group: "b2b-companies",
+          readPlans: Effect.succeed(plans),
+          policies: bindings.pricingGroups,
+          products: publication,
+          resolveBinding: (key) => {
+            const binding = bindings.companies.find(
+              ({ businessUnitKey }) => key === businessUnitKey
+            );
+            return binding
+              ? Effect.succeed(binding)
+              : Effect.fail(
+                  new DestinationError({ message: "Missing fixture binding" })
+                );
+          },
+          locationInput: (key) => key,
+          sellingKey: setup.selling.key,
+          store,
+        });
+        const registry = MigrationDefinitionRegistry.make({
+          definitions: [publication, ...definitions],
+        });
+        yield* provisionMigrationGroup(registry, "b2b-companies").pipe(
+          Effect.mapError(
+            (error) =>
+              new DestinationError({
+                message: JSON.stringify(error.failures),
+              })
+          )
+        );
       }),
-      bindings,
-      "b2b",
-      setup.selling.key,
-      fetchApi
-    ),
     markets,
     operations,
     prices,
+    priceAttempts,
+    states: (id: string) =>
+      MigrationStore.pipe(
+        Effect.flatMap((state) =>
+          state.listItemStates(MigrationDefinitionId.make(id))
+        ),
+        Effect.provide(store)
+      ),
+    rejectPrice: (id: string) => {
+      rejectedPrice = id;
+    },
   };
 };
 const goldPlans = () =>
@@ -362,6 +451,31 @@ describe("Shopify company Market provisioning", () => {
       expect((yield* source.apply(goldPlans()).pipe(Effect.result))._tag).toBe(
         "Failure"
       );
+      const states = yield* source.states("b2b-company-markets");
+      expect(
+        states.find(
+          ({ sourceIdentity }) => sourceIdentity.key === "gold-dealers/USD"
+        )
+      ).toMatchObject({
+        status: "migrated",
+        journal: {
+          process: {
+            entries: [
+              {
+                descriptorId: "shopify-admin-mutation@v1",
+                value: {
+                  operation: "marketCreate",
+                  resourceIds: [
+                    "gid://shopify/CompanyLocation/1",
+                    "gid://shopify/CompanyLocation/2",
+                    "gid://shopify/Market/1",
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      });
       yield* source.apply(goldPlans());
       yield* source.apply(goldPlans());
       const gold = [...source.markets.values()].find(
@@ -406,7 +520,73 @@ describe("Shopify company Market provisioning", () => {
       })
   );
   it.effect(
-    "rejects duplicate SKU matches or direct Catalog overrides before any writes",
+    "keeps active Catalogs in place when a fixed-price-only edit fails",
+    () =>
+      Effect.gen(function* () {
+        const source = fixture();
+        yield* source.apply(setup.plans);
+        const plans = setup.plans.map((plan) => {
+          if (plan.assignment.pricingGroupKey !== "gold-dealers") {
+            return plan;
+          }
+          return {
+            ...plan,
+            priceList: {
+              ...plan.priceList,
+              prices: pipe(
+                plan.priceList.prices,
+                EffectArray.map((price) =>
+                  price.sku === "ATTACH-STD"
+                    ? { ...price, centAmount: price.centAmount + 100 }
+                    : price
+                )
+              ),
+            },
+          };
+        });
+        const before = source.priceAttempts.length;
+        source.rejectPrice("variant-ATTACH-STD");
+        yield* source.apply(plans).pipe(Effect.flip);
+        expect(
+          [...source.markets.values()].flatMap(({ catalogs }) =>
+            catalogs.map(({ status }) => status)
+          )
+        ).toEqual(["ACTIVE", "ACTIVE"]);
+        expect(source.priceAttempts.slice(before)).toEqual([
+          "variant-ATTACH-STD",
+        ]);
+        yield* source.apply(plans);
+      })
+  );
+
+  it.effect(
+    "keeps both pricing Catalogs draft during a failed move and retries one fixed price",
+    () =>
+      Effect.gen(function* () {
+        const source = fixture();
+        yield* source.apply(setup.plans);
+        source.rejectPrice("variant-ATTACH-STD");
+        yield* source.apply(goldPlans()).pipe(Effect.flip);
+        expect(
+          [...source.markets.values()].flatMap(({ catalogs }) =>
+            catalogs.map(({ status }) => status)
+          )
+        ).toEqual(["DRAFT", "DRAFT"]);
+        const before = source.priceAttempts.length;
+        yield* source.apply(goldPlans());
+        expect(source.priceAttempts.slice(before)).toEqual([
+          "variant-ATTACH-STD",
+        ]);
+        expect(
+          [...source.markets.values()].find(
+            ({ handle }) => handle === "gold-dealers"
+          )?.catalogs[0]?.status
+        ).toBe("ACTIVE");
+      })
+  );
+
+  it.effect(
+    "keeps Markets independent of duplicate SKUs and rejects foreign Catalogs before writing",
     () =>
       Effect.gen(function* () {
         const duplicate = fixture({ duplicateSku: true });
@@ -421,11 +601,8 @@ describe("Shopify company Market provisioning", () => {
         expect(
           (yield* foreign.apply(setup.plans).pipe(Effect.result))._tag
         ).toBe("Failure");
-        expect([
-          duplicate.operations,
-          direct.operations,
-          foreign.operations,
-        ]).toEqual([[], [], []]);
+        expect(duplicate.operations).toContain("CompanyMarketCreate");
+        expect([direct.operations, foreign.operations]).toEqual([[], []]);
       })
   );
 });

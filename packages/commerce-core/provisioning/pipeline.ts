@@ -1,10 +1,14 @@
 import { createHash } from "node:crypto";
+import nodePath from "node:path";
 
 import { AuthUserId } from "@repo/auth-contract/access-token";
-import { AuthDataProvisioner } from "@repo/auth-contract/data-provisioning";
+import {
+  AuthDataProvisioner,
+  AuthDataProvisioningFailure,
+} from "@repo/auth-contract/data-provisioning";
 import type {
   AuthDataProvisionerValue,
-  AuthDataProvisioningFailure,
+  RecordAuthProvisioningWrite,
 } from "@repo/auth-contract/data-provisioning";
 import { PermissionGrantInput } from "@repo/auth-contract/permission-grant-input";
 import { PermissionGrant } from "@repo/auth-contract/permissions";
@@ -21,6 +25,7 @@ import {
 import {
   makeJsonMigration,
   readJsonInputs,
+  readSourceFile,
 } from "@repo/cli-core/json-migrations";
 import type {
   ProvisioningReferences,
@@ -45,7 +50,12 @@ import {
 } from "effect";
 import type { Layer, ConfigProvider } from "effect";
 import { CliError, Command, Flag } from "effect/cli";
-import { DestinationError, MigrationDefinitionRegistry } from "migrate-sdk";
+import {
+  DestinationChangeDescriptor,
+  DestinationError,
+  MigrationDefinitionRegistry,
+  Tracking,
+} from "migrate-sdk";
 import type {
   AnySelfContainedMigrationDefinition,
   MigrationStore,
@@ -59,7 +69,8 @@ import {
   companyCatalogPlans,
 } from "../catalog/company";
 import { assertGeneratedModel } from "../catalog/files";
-import { CatalogName, decodeCatalog } from "../catalog/model";
+import { Catalog, CatalogName, validateCatalog } from "../catalog/model";
+import { productModel } from "../catalog/product-model";
 import { SellingCatalog, decodeSellingCatalog } from "../catalog/selling";
 import type { Customer } from "../domain/customer";
 import { CustomerInput, CommerceCustomerId } from "../domain/customer";
@@ -73,7 +84,6 @@ import {
   CompanyPricingGroupInput,
 } from "../domain/pricing";
 import { loadCustomerProvisioningInputs } from "./inputs";
-import type { CustomerProvisioningInputs } from "./inputs";
 
 export const ProfileFiles = Schema.Struct({
   assignmentsFile: Schema.optionalKey(Schema.NonEmptyString),
@@ -112,14 +122,12 @@ export const loadProvisioningCatalog = (directory: string) =>
       ProfileFiles,
       path.join(directory, "setup.json")
     );
-    const raw = yield* readProfileDocument(
-      Schema.Json,
-      path.resolve(directory, files.catalogFile)
-    );
+    const catalogFile = path.resolve(directory, files.catalogFile);
+    const raw = yield* readProfileDocument(Catalog, catalogFile);
     const catalog = yield* Effect.try({
       catch: () =>
         new DestinationError({ message: "Invalid profile catalog." }),
-      try: () => decodeCatalog(raw),
+      try: () => validateCatalog(raw, productModel),
     });
     const catalogs = { [files.catalogName]: catalog };
     const separate = [
@@ -202,7 +210,7 @@ export const loadProvisioningCatalog = (directory: string) =>
             try: () => companyCatalogPlans(assignments, selling, catalogs),
           })
         : [];
-    return { catalogs, files, plans, selling };
+    return { catalogFile, catalogs, files, plans, selling };
   });
 export type ProvisioningCatalog = Effect.Success<
   ReturnType<typeof loadProvisioningCatalog>
@@ -220,7 +228,7 @@ export interface CustomerProvisioningTargets {
   >;
   readonly linkIdentity: (
     input: CustomerIdentityLink
-  ) => Effect.Effect<CustomerIdentityLink, DestinationError>;
+  ) => Effect.Effect<CustomerIdentityLink, DestinationError, Tracking>;
   readonly catalogDefinitions: (
     catalog: ProvisioningCatalog,
     store: ProvisioningStore
@@ -233,12 +241,32 @@ const destinationFailure = (error: AuthDataProvisioningFailure) =>
   new DestinationError({
     message: error.message,
   });
+const AuthProvisioningChange = DestinationChangeDescriptor.make(
+  "auth-provisioning-write@v1",
+  Schema.Struct({ operation: Schema.String, userId: Schema.String })
+);
+export const authProvisioningJournal = Tracking.pipe(
+  Effect.map(
+    (tracking): RecordAuthProvisioningWrite =>
+      (operation, userId) =>
+        tracking
+          .recordChange(AuthProvisioningChange, { operation, userId })
+          .pipe(
+            Effect.asVoid,
+            Effect.mapError(
+              () =>
+                new AuthDataProvisioningFailure({
+                  message: `Cannot journal acknowledged auth write ${operation}`,
+                })
+            )
+          )
+  )
+);
 export const makeCustomerProfileMigrations = (
-  inputs: CustomerProvisioningInputs,
+  directory: string,
   targets: CustomerProvisioningTargets,
   auth: AuthDataProvisionerValue,
-  store: ProvisioningStore,
-  revision: string
+  store: ProvisioningStore
 ) =>
   Effect.gen(function* () {
     const users = yield* makeJsonMigration({
@@ -246,16 +274,26 @@ export const makeCustomerProfileMigrations = (
         entity: ProvisionedAuthUser,
         reference: (entity) => ({ id: entity.id, key: entity.key }),
         write: (input) =>
-          auth.upsertUser(input).pipe(Effect.mapError(destinationFailure)),
+          Effect.gen(function* () {
+            const journal = yield* authProvisioningJournal;
+            return yield* auth
+              .upsertUser(input, journal)
+              .pipe(Effect.mapError(destinationFailure));
+          }),
       },
       group: "provision",
       id: "auth-users",
       input: {
-        items: inputs.authUsers,
+        read: readSourceFile(
+          readJsonInputs(
+            AuthUserInput,
+            nodePath.resolve(directory, "auth-users.json")
+          )
+        ),
         key: (input) => input.key,
         schema: AuthUserInput,
       },
-      revision,
+      revision: "auth-user-v1",
       store,
     });
     const customers = yield* makeJsonMigration({
@@ -263,11 +301,16 @@ export const makeCustomerProfileMigrations = (
       group: "provision",
       id: "customers",
       input: {
-        items: inputs.customers,
+        read: readSourceFile(
+          readJsonInputs(
+            CustomerInput,
+            nodePath.resolve(directory, "customers.json")
+          )
+        ),
         key: (input) => input.key,
         schema: CustomerInput,
       },
-      revision,
+      revision: "customer-v1",
       store,
     });
     const identities = yield* makeJsonMigration({
@@ -294,11 +337,16 @@ export const makeCustomerProfileMigrations = (
       group: "provision",
       id: "customer-identity-links",
       input: {
-        items: inputs.identityLinks,
+        read: readSourceFile(
+          readJsonInputs(
+            CustomerIdentityLinkInput,
+            nodePath.resolve(directory, "customer-identity-links.json")
+          )
+        ),
         key: (input) => input.authUserKey,
         schema: CustomerIdentityLinkInput,
       },
-      revision,
+      revision: "customer-identity-link-v1",
       store,
     });
     return {
@@ -309,7 +357,7 @@ export const makeCustomerProfileMigrations = (
     };
   });
 export const makePermissionGrantMigration = (options: {
-  readonly items: readonly PermissionGrantInput[];
+  readonly file: string;
   readonly users: AnySelfContainedMigrationDefinition;
   readonly dependencies: readonly AnySelfContainedMigrationDefinition[];
   readonly auth: AuthDataProvisionerValue;
@@ -336,19 +384,23 @@ export const makePermissionGrantMigration = (options: {
         Effect.gen(function* () {
           const user = yield* references.get(options.users, input.authUserKey);
           const id = yield* options.resolveScope(input, references);
+          const journal = yield* authProvisioningJournal;
           return yield* options.auth
-            .setGrant({
-              authUserId: AuthUserId.make(user.id),
-              permissions: input.permissions,
-              scope: { id, type: input.scope.type },
-            })
+            .setGrant(
+              {
+                authUserId: AuthUserId.make(user.id),
+                permissions: input.permissions,
+                scope: { id, type: input.scope.type },
+              },
+              journal
+            )
             .pipe(Effect.mapError(destinationFailure));
         }),
     },
     group: "provision",
     id: "storefront-permission-grants",
     input: {
-      items: options.items,
+      read: readSourceFile(readJsonInputs(PermissionGrantInput, options.file)),
       key: (input) => input.key,
       schema: PermissionGrantInput,
     },
@@ -469,21 +521,37 @@ export const prepareCustomerProfile = (
       build: (store: ProvisioningStore) =>
         Effect.gen(function* () {
           const common = yield* makeCustomerProfileMigrations(
-            inputs,
+            options.directory,
             targets,
             options.auth,
-            store,
-            revision
+            store
           );
           const permissions = yield* makePermissionGrantMigration({
             auth: options.auth,
             dependencies: [common.identities],
-            items: grants,
+            file: path.join(
+              options.directory,
+              "storefront-permission-grants.json"
+            ),
             resolveScope: (input, references) =>
-              references
-                .get(common.customers, input.scope.key)
-                .pipe(Effect.map((resource) => resource.id)),
-            revision,
+              Effect.gen(function* () {
+                const customer = yield* references.get(
+                  common.customers,
+                  input.scope.key
+                );
+                const link = yield* references.get(
+                  common.identities,
+                  input.authUserKey
+                );
+                if (link.id !== customer.id) {
+                  return yield* new DestinationError({
+                    message:
+                      "Permission grant requires the migrated link to its declared Customer.",
+                  });
+                }
+                return customer.id;
+              }),
+            revision: "customer-permission-grant-v1",
             store,
             users: common.users,
           });

@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 
 import { Effect, FileSystem, Schema } from "effect";
-import type { Layer } from "effect";
+import type { Layer, Path } from "effect";
 import {
   DestinationError,
   MigrationDefinition,
   MigrationReferenceLookup,
+  SourceError,
   SourceIdentity,
   Tracking,
 } from "migrate-sdk";
@@ -14,7 +15,12 @@ import type {
   MigrationStore,
   MigrationStoreError,
 } from "migrate-sdk";
-import { InMemorySource } from "migrate-sdk/sources/in-memory";
+import {
+  DocumentFetchers,
+  DocumentParsers,
+  DocumentSource,
+} from "migrate-sdk/sources/document";
+import { FileMigrationStorePlatform } from "migrate-sdk/stores/file";
 
 export const ProvisionedResource = Schema.Struct({
   id: Schema.NonEmptyString,
@@ -31,6 +37,72 @@ const sourceIdentity = SourceIdentity.make({
   id: "domain-resource-key@v1",
   schema: SourceIdentity.key("key", Schema.NonEmptyString),
 });
+
+export interface DocumentRow<A> {
+  readonly key: string;
+  readonly item: A;
+  readonly inputs?: Schema.Json;
+}
+
+/** A fetch reads the authored input again for discovery and targeted lookup. */
+export const documentRows = <A>(
+  schema: Schema.Codec<A, A>,
+  read: Effect.Effect<readonly DocumentRow<A>[], unknown>,
+  identity = sourceIdentity
+) => {
+  const row = Schema.Struct({
+    key: Schema.NonEmptyString,
+    payload: schema,
+    inputs: Schema.optionalKey(Schema.Json),
+  });
+  const documentSchema = Schema.Struct({ rows: Schema.Array(row) });
+  const encodeDocument = Schema.encodeEffect(
+    Schema.fromJsonString(documentSchema)
+  );
+  const fetcher = DocumentFetchers.effect({
+    cursorSchema: Schema.Null,
+    read: () =>
+      read.pipe(
+        Effect.map((rows) => ({
+          rows: rows.map(({ item, ...fields }) => ({
+            ...fields,
+            payload: item,
+          })),
+        })),
+        Effect.flatMap((resource) =>
+          encodeDocument(resource).pipe(
+            Effect.map((text) => ({
+              resource,
+              // Restart discovery if rows shift between cursor windows.
+              fingerprint: createHash("sha256").update(text).digest("hex"),
+            }))
+          )
+        ),
+        Effect.mapError(
+          (cause) =>
+            new SourceError({
+              cause,
+              message: "Unable to read migration source document",
+            })
+        )
+      ),
+  });
+  return DocumentSource.make({
+    batchSize: 50,
+    countTotal: ({ countResource }) =>
+      fetcher.read(null).pipe(Effect.flatMap(countResource)),
+    fetcher,
+    parser: DocumentParsers.schema("migration-source-rows", documentSchema),
+    selector: { item: (document) => document.rows },
+    identity: {
+      id: identity.id,
+      schema: identity.schema,
+      key: ({ item }) => item.key,
+    },
+    lookup: { kind: "scan" },
+    version: { kind: "content-hash" },
+  });
+};
 
 /** JSON is the encoded representation of the domain input, including Redacted fields. */
 export const decodeJsonInputs = <A, I>(
@@ -51,6 +123,10 @@ export const readJsonInputs = <A, I>(
     Effect.flatMap((fs) => fs.readFileString(path)),
     Effect.flatMap((json) => decodeJsonInputs(schema, json))
   );
+
+export const readSourceFile = <A, E>(
+  read: Effect.Effect<A, E, FileSystem.FileSystem | Path.Path>
+) => read.pipe(Effect.provide(FileMigrationStorePlatform.node));
 
 export const jsonInputSchema = <A, I>(schema: Schema.Codec<A, I>) => {
   const document = Schema.toJsonSchemaDocument(
@@ -79,14 +155,37 @@ export interface JsonMigrationDestination<A, B, BI> {
   readonly write: (
     input: A,
     references: ProvisioningReferences
-  ) => Effect.Effect<B, DestinationError>;
+  ) => Effect.Effect<B, DestinationError, Tracking | MigrationReferenceLookup>;
 }
 
-export interface JsonMigrationInput<A, I> {
+export type JsonMigrationInput<A, I> = {
   readonly schema: Schema.Codec<A, I>;
-  readonly items: readonly A[];
   readonly key: (item: A) => string;
-}
+} & (
+  | {
+      readonly read: Effect.Effect<readonly A[], unknown>;
+      readonly items?: never;
+    }
+  | { readonly items: readonly A[]; readonly read?: never }
+);
+
+export const validateJsonMigrationKeys = <A>(
+  id: string,
+  items: readonly A[],
+  key: (item: A) => string
+) =>
+  Effect.gen(function* () {
+    const keys = new Set<string>();
+    for (const item of items) {
+      const value = key(item);
+      if (!value || keys.has(value)) {
+        return yield* new DestinationError({
+          message: `${id}: duplicate or empty source key`,
+        });
+      }
+      keys.add(value);
+    }
+  });
 
 /** Build only after every selected file and its references have been validated. */
 export const makeJsonMigration = <A, I, B, BI>(options: {
@@ -101,26 +200,11 @@ export const makeJsonMigration = <A, I, B, BI>(options: {
 }) =>
   Effect.gen(function* () {
     const codec = Schema.toCodecJson(options.input.schema);
-    const keys = new Set<string>();
-    const items = yield* Effect.forEach((item: A) =>
-      Effect.gen(function* () {
-        const key = options.input.key(item);
-        if (!key || keys.has(key)) {
-          return yield* new DestinationError({
-            message: `${options.id}: duplicate or empty source key`,
-          });
-        }
-        keys.add(key);
-        const encoded = yield* Schema.encodeEffect(codec)(item);
-        return {
-          identityKey: key,
-          item: encoded,
-          version: createHash("sha256")
-            .update(JSON.stringify([options.revision, encoded]))
-            .digest("hex"),
-        };
-      })
-    )(options.input.items);
+    yield* validateJsonMigrationKeys(
+      options.id,
+      options.input.items ?? [],
+      options.input.key
+    );
     return MigrationDefinition.make({
       dependencies: {
         required: (options.dependencies ?? []).map(
@@ -132,6 +216,17 @@ export const makeJsonMigration = <A, I, B, BI>(options: {
       id: options.id,
       process: (entry) =>
         Effect.gen(function* () {
+          const input = yield* Schema.decodeEffect(codec)(
+            entry.item.item.payload
+          ).pipe(
+            Effect.mapError(
+              (cause) =>
+                new DestinationError({
+                  cause,
+                  message: `${options.id}: invalid source item`,
+                })
+            )
+          );
           const lookup = yield* MigrationReferenceLookup;
           const references: ProvisioningReferences = {
             get: (definition, key) =>
@@ -162,10 +257,7 @@ export const makeJsonMigration = <A, I, B, BI>(options: {
                 )
               ),
           };
-          const entity = yield* options.destination.write(
-            entry.item,
-            references
-          );
+          const entity = yield* options.destination.write(input, references);
           const validated = yield* Schema.decodeUnknownEffect(
             Schema.toType(options.destination.entity)
           )(entity).pipe(
@@ -178,7 +270,7 @@ export const makeJsonMigration = <A, I, B, BI>(options: {
           );
           const reference = yield* Schema.decodeUnknownEffect(
             ProvisionedResource
-          )(options.destination.reference(validated, entry.item)).pipe(
+          )(options.destination.reference(validated, input)).pipe(
             Effect.mapError(
               () =>
                 new DestinationError({
@@ -186,19 +278,29 @@ export const makeJsonMigration = <A, I, B, BI>(options: {
                 })
             )
           );
-          if (reference.key !== options.input.key(entry.item)) {
+          if (reference.key !== options.input.key(input)) {
             return yield* new DestinationError({
               message: `${options.id}: destination changed the source key`,
             });
           }
           yield* Tracking.setRecord(reference);
         }),
-      source: InMemorySource.make({
-        batchSize: Math.max(1, items.length),
-        identity: sourceIdentity,
-        items,
-        sourceSchema: codec,
-      }),
+      source: documentRows(
+        Schema.toEncoded(codec),
+        (options.input.read ?? Effect.succeed(options.input.items ?? [])).pipe(
+          Effect.flatMap(
+            Effect.forEach((item: A) =>
+              Schema.encodeEffect(codec)(item).pipe(
+                Effect.map((encoded) => ({
+                  key: options.input.key(item),
+                  item: encoded,
+                  inputs: options.revision,
+                }))
+              )
+            )
+          )
+        )
+      ),
       store: options.store,
       tracking,
     });

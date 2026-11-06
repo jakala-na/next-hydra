@@ -4,6 +4,10 @@ import { AuthUserId } from "@repo/auth-contract/access-token";
 import type { AuthDataProvisionerValue } from "@repo/auth-contract/data-provisioning";
 import type { AuthUserInput } from "@repo/auth-contract/user-input";
 import { ProvisionedAuthUser } from "@repo/auth-contract/user-input";
+import {
+  makeJsonMigration,
+  ProvisionedResource,
+} from "@repo/cli-core/json-migrations";
 import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
 import { CommerceBusinessUnitId } from "@repo/commerce-core/domain/commerce-account";
 import {
@@ -23,6 +27,7 @@ import {
   DestinationError,
   MigrationDefinition,
   SourceIdentity,
+  Tracking,
 } from "migrate-sdk";
 import { InMemorySource } from "migrate-sdk/sources/in-memory";
 import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";
@@ -94,6 +99,7 @@ describe("Complete B2B provisioning group", () => {
         Effect.gen(function* () {
           const writes: string[] = [];
           const customers = new Set<string>();
+          const stores = new Set<string>();
           const units = new Set<string>();
           const memberships = new Map<string, readonly string[]>();
           const projected = new Set<string>();
@@ -136,15 +142,6 @@ describe("Complete B2B provisioning group", () => {
                 writes.push("membership");
                 return BusinessUnitMembership.make(input);
               }),
-            applyCompanyCatalogs: (catalog, locations) =>
-              Effect.sync(() => {
-                expect(writes).toContain("catalog");
-                expect(catalog.plans).toHaveLength(3);
-                expect(locations.get("earthworks-service")).toBe(
-                  "unit:earthworks-service"
-                );
-                writes.push("pricing");
-              }),
             catalogDefinitions: (_, store) => [
               MigrationDefinition.make({
                 group: "catalog",
@@ -154,8 +151,12 @@ describe("Complete B2B provisioning group", () => {
                     ? Effect.fail(
                         new DestinationError({ message: "catalog failed" })
                       )
-                    : Effect.sync(() => {
+                    : Effect.gen(function* () {
                         writes.push("catalog");
+                        yield* Tracking.setRecord({
+                          id: "catalog",
+                          key: "catalog",
+                        });
                       }),
                 source: InMemorySource.make({
                   identity: SourceIdentity.make({
@@ -168,8 +169,58 @@ describe("Complete B2B provisioning group", () => {
                   sourceSchema: Schema.String,
                 }),
                 store,
+                tracking: Tracking.record({
+                  id: "test-catalog-reference@v1",
+                  schema: ProvisionedResource,
+                }),
               }),
             ],
+            companyCatalogMigrations: (
+              catalog,
+              unitDefinitions,
+              definitions,
+              store
+            ) =>
+              Effect.gen(function* () {
+                expect(catalog.plans).toHaveLength(5);
+                const unit = unitDefinitions.get("earthworks-service");
+                const products = definitions.find(
+                  ({ id }) => id === "test-catalog"
+                );
+                if (!unit || !products) {
+                  return yield* new DestinationError({
+                    message: "Missing fixture prerequisites",
+                  });
+                }
+                const pricing = yield* makeJsonMigration({
+                  dependencies: [unit, products],
+                  destination: {
+                    entity: ProvisionedResource,
+                    reference: (entity) => entity,
+                    write: (input, references) =>
+                      Effect.gen(function* () {
+                        yield* references.get(products, "catalog");
+                        const location = yield* references.get(
+                          unit,
+                          "earthworks-service"
+                        );
+                        expect(location.id).toBe("unit:earthworks-service");
+                        writes.push("pricing");
+                        return input;
+                      }),
+                  },
+                  group: "provision",
+                  id: "test-company-prices",
+                  input: {
+                    items: [{ id: "price", key: "price" }],
+                    key: (input) => input.key,
+                    schema: ProvisionedResource,
+                  },
+                  revision: "v1",
+                  store,
+                });
+                return [pricing];
+              }),
             customers: {
               entity: Customer,
               reference: (entity) => ({
@@ -195,9 +246,44 @@ describe("Complete B2B provisioning group", () => {
                 writes.push("identity");
                 return input;
               }),
+            projectSetupMigrations: (catalog, store) =>
+              Effect.gen(function* () {
+                const storeMigration = yield* makeJsonMigration({
+                  destination: {
+                    entity: ProvisionedResource,
+                    reference: (resource) => resource,
+                    write: (resource) =>
+                      Effect.sync(() => {
+                        stores.add(resource.key);
+                        return resource;
+                      }),
+                  },
+                  group: "project-setup",
+                  id: "test-stores",
+                  input: {
+                    items: (catalog.selling?.stores ?? []).map(
+                      ({ storeKey }) => ({
+                        id: `store:${storeKey}`,
+                        key: storeKey,
+                      })
+                    ),
+                    key: (resource) => resource.key,
+                    schema: ProvisionedResource,
+                  },
+                  revision: "test-stores-v1",
+                  store,
+                });
+                return {
+                  definitions: [storeMigration],
+                  stores: storeMigration,
+                };
+              }),
             target: "commerce:test-project",
             upsertUnit: (input) =>
               Effect.sync(() => {
+                expect(
+                  input.storeKeys.every((key) => stores.has(key))
+                ).toBeTruthy();
                 if (input.parentId) {
                   expect(units.has(input.parentId)).toBeTruthy();
                 }
@@ -233,7 +319,7 @@ describe("Complete B2B provisioning group", () => {
             expect(result._tag).toBe("Success");
             expect(
               writes.filter((value) => value === "membership")
-            ).toHaveLength(4);
+            ).toHaveLength(6);
             expect(projected).toEqual(new Set(memberships.keys()));
             expect(writes).toContain("pricing");
             const count = writes.length;

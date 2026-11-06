@@ -1,4 +1,4 @@
-import type { CatalogProduct } from "@repo/commerce-core/catalog";
+import { CatalogProduct } from "@repo/commerce-core/catalog";
 import { Schema } from "effect";
 
 import type { OptionBindings } from "../product/options";
@@ -24,9 +24,23 @@ export const OptionResources = Schema.Struct({
   }),
 });
 
+const variantFields = CatalogProduct.fields.variants.value.fields;
+export const ShopifyProductTranslation = Schema.Struct({
+  key: CatalogProduct.fields.key,
+  productType: CatalogProduct.fields.productType,
+  options: CatalogProduct.fields.options,
+  translations: CatalogProduct.fields.translations,
+  variants: Schema.Array(
+    Schema.Struct({
+      sku: variantFields.sku,
+      optionValues: variantFields.optionValues,
+    })
+  ),
+});
+export type ShopifyProductTranslation = typeof ShopifyProductTranslation.Type;
 /** Source option positions and variant SKUs join native IDs without consulting display labels. */
 export const bindProductOptions = (
-  product: CatalogProduct,
+  product: Pick<ShopifyProductTranslation, "options" | "variants">,
   native: typeof OptionResources.Type
 ): OptionBindings => {
   if (native.variants.pageInfo.hasNextPage) {

@@ -1,12 +1,13 @@
 import { createApiBuilderFromCtpClient } from "@commercetools/platform-sdk";
 import { ClientBuilder } from "@commercetools/ts-client";
-import { describe, expect, it } from "@effect/vitest";
+import { expect, layer } from "@effect/vitest";
 import { Customer, CustomerInput } from "@repo/commerce-core/domain/customer";
 import { Effect, Schema } from "effect";
 
+import { testTracking } from "../catalog/tracking.test-fixture";
 import { makeCustomerDestination } from "./customers";
 
-describe("Domain provisioning", () => {
+layer(testTracking)("Domain provisioning", (it) => {
   it.effect(
     "uses native keys, ExternalAuth and optimistic updates for the common Customer input",
     () =>

@@ -11,8 +11,7 @@ import type { Effect as EffectType } from "effect";
 import { Command } from "effect/cli";
 import { DestinationError } from "migrate-sdk";
 
-import { CommercetoolsRestClient } from "../../client/rest-client";
-import { restClientLayerFrom } from "../../client/rest-client-live";
+import { createCommercetoolsApiRoot } from "../../client/rest-client-live";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- The provider CLI is the migration composition root.
 import { makeCustomerDestination } from "../../provisioning/customers";
 import { prepareB2CProfile } from "../../provisioning/profile";
@@ -33,12 +32,12 @@ export const createDataCommand = <E, R>(
         scope: Config.String("COMMERCETOOLS_SCOPE"),
       }).pipe(
         Effect.provideService(ConfigProvider.ConfigProvider, provider),
-        Effect.flatMap((configuration) =>
-          CommercetoolsRestClient.pipe(
-            Effect.provide(restClientLayerFrom({ ...configuration, ...target }))
-          )
+        Effect.map((configuration) =>
+          createCommercetoolsApiRoot(
+            { ...configuration, ...target },
+            { enableRetry: false }
+          ).withProjectKey({ projectKey: target.projectKey })
         ),
-        Effect.map((service) => service.apiRoot),
         Effect.mapError(
           () =>
             new DestinationError({

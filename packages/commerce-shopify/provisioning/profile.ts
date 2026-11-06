@@ -1,3 +1,4 @@
+import { loadCatalogFile } from "@repo/commerce-core/catalog/files";
 /* oxlint-disable anti-slop-effect/no-service-constructor-imports -- This CLI composition root assembles provider-owned Migrate destinations. */
 import { prepareCustomerProfile } from "@repo/commerce-core/provisioning/pipeline";
 import type {
@@ -5,11 +6,11 @@ import type {
   ProvisioningStore,
   ProfilePreparation,
 } from "@repo/commerce-core/provisioning/pipeline";
-import { Config, ConfigProvider, Effect, Schema } from "effect";
+import { Config, ConfigProvider, Effect, Option, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
 import { prepareAdminSettings } from "../admin/provisioning";
-import { makeCatalogAdmin } from "../catalog/admin";
+import { journalCatalogAdmin, makeCatalogAdmin } from "../catalog/admin";
 import {
   CatalogSettings,
   makeCatalogDestination,
@@ -26,12 +27,16 @@ const fail = () =>
   });
 export const prepareTargets = (config: ConfigProvider.ConfigProvider) =>
   Effect.gen(function* () {
-    const target = yield* Config.all({
+    const configured = yield* Config.all({
       appClientId: Config.String("SHOPIFY_ADMIN_CLIENT_ID"),
       domain: Config.String("SHOPIFY_STORE_DOMAIN"),
-      locationId: Config.String("SHOPIFY_CATALOG_LOCATION_ID"),
+      locationId: Config.option(Config.String("SHOPIFY_CATALOG_LOCATION_ID")),
       publicationId: Config.String("SHOPIFY_CATALOG_PUBLICATION_ID"),
     }).pipe(Effect.provideService(ConfigProvider.ConfigProvider, config));
+    const target = {
+      ...configured,
+      locationId: Option.getOrUndefined(configured.locationId),
+    };
     // Validate public target settings even for a credential-free plan.
     yield* Schema.decodeEffect(
       Schema.Struct({
@@ -44,21 +49,23 @@ export const prepareTargets = (config: ConfigProvider.ConfigProvider) =>
     const settings = adminSettings.pipe(
       Effect.map((credentials) => ({ ...target, ...credentials }))
     );
-    const admin = makeCatalogAdmin(settings);
+    const admin = journalCatalogAdmin(makeCatalogAdmin(settings));
     return {
       admin,
       catalogDefinitions: (
         catalog: ProvisioningCatalog,
         store: ProvisioningStore
-      ) =>
-        makeCatalogRegistry({
-          catalogs: catalog.catalogs,
-          destination: makeCatalogDestination({
-            catalogs: catalog.catalogs,
-            settings,
-          }),
+      ) => {
+        const readers = {
+          [catalog.files.catalogName]: () =>
+            loadCatalogFile(catalog.catalogFile),
+        };
+        return makeCatalogRegistry({
+          readers,
+          destination: makeCatalogDestination({ readers, settings }),
           store,
-        }).definitions(),
+        }).definitions();
+      },
       customers: makeCustomerDestination(settings),
       linkIdentity: makeIdentityLinkDestination(admin),
       settings,

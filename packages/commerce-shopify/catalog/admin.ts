@@ -1,11 +1,18 @@
 import { Effect, Schema } from "effect";
 import { HttpClient, HttpClientError, HttpClientRequest } from "effect/http";
-import { DestinationError } from "migrate-sdk";
+import {
+  DestinationChangeDescriptor,
+  DestinationError,
+  Tracking,
+} from "migrate-sdk";
 
 import { shopifyAdminHttpClientLayer } from "../admin/http-client";
 import type { CatalogSettings } from "./destination";
 
 const fail = (message: string) => new DestinationError({ message });
+export class ShopifyCompanyCreateRejectedError extends Error {
+  override readonly name = "ShopifyCompanyCreateRejectedError";
+}
 export const makeCatalogAdmin = (
   settingsSource: Effect.Effect<
     Pick<CatalogSettings, "domain" | "token">,
@@ -99,13 +106,78 @@ export const makeCatalogAdmin = (
       Effect.mapError(() => fail(`${operation}: invalid mutation errors`))
     );
     if (errors.length > 0) {
-      return yield* fail(
-        `${operation}: ${errors.map(({ message }) => message).join("; ")}`
-      );
+      const message = `${operation}: ${errors.map(({ message }) => message).join("; ")}`;
+      if (
+        (operation === "companyCreate" && payload.company === null) ||
+        (operation === "companyLocationCreate" &&
+          payload.companyLocation === null)
+      ) {
+        return yield* new DestinationError({
+          cause: new ShopifyCompanyCreateRejectedError(),
+          message,
+        });
+      }
+      return yield* fail(message);
     }
     return payload;
   });
   return { mutation, request };
 };
 
-export type CatalogAdmin = ReturnType<typeof makeCatalogAdmin>;
+export type CatalogAdmin<R = never> = Pick<
+  ReturnType<typeof makeCatalogAdmin>,
+  "request"
+> & {
+  readonly mutation: (
+    ...args: Parameters<ReturnType<typeof makeCatalogAdmin>["mutation"]>
+  ) => Effect.Effect<Record<string, Schema.Json>, DestinationError, R>;
+};
+
+const ShopifyMutation = DestinationChangeDescriptor.make(
+  "shopify-admin-mutation@v1",
+  Schema.Struct({
+    operation: Schema.String,
+    resourceIds: Schema.Array(Schema.String),
+  })
+);
+
+const resourceIds = (value: Schema.Json): readonly string[] =>
+  Array.from(
+    JSON.stringify(value).matchAll(
+      /"(?<id>gid:\/\/shopify\/[A-Za-z][A-Za-z0-9]*\/\d+)"/gu
+    ),
+    (match) => match.groups?.id
+  ).filter((id) => id !== undefined);
+
+export const recordShopifyChange = (
+  operation: string,
+  variables: Readonly<Record<string, Schema.Json>>,
+  payload: Schema.Json
+) =>
+  Tracking.recordChange(ShopifyMutation, {
+    operation,
+    resourceIds: [
+      ...new Set([...resourceIds(variables), ...resourceIds(payload)]),
+    ],
+  }).pipe(
+    Effect.mapError(
+      (cause) =>
+        new DestinationError({
+          cause,
+          message: `Cannot journal acknowledged Shopify mutation ${operation}`,
+        })
+    )
+  );
+
+export const journalCatalogAdmin = (
+  admin: CatalogAdmin
+): CatalogAdmin<Tracking> => ({
+  request: admin.request,
+  mutation: Effect.fn("ShopifyCatalog.journalMutation")(
+    function* (operation, query, variables) {
+      const payload = yield* admin.mutation(operation, query, variables);
+      yield* recordShopifyChange(operation, variables, payload);
+      return payload;
+    }
+  ),
+});

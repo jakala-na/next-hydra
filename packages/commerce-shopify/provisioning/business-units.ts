@@ -1,5 +1,5 @@
 /* oxlint-disable anti-slop/no-conditional-empty-object-spread -- Schema.optionalKey fields must be omitted when absent, rather than supplied as undefined. */
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import {
   BusinessUnit,
@@ -17,12 +17,14 @@ import {
 } from "@repo/versioned-store";
 import { Effect, Option, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
+import type { Tracking } from "migrate-sdk";
 
 import type { CatalogAdmin } from "../catalog/admin";
+import { ShopifyCompanyCreateRejectedError } from "../catalog/admin";
 import { RoleBinding, roleBindingKey } from "../company/role-binding";
-import { companyStorageLayerWith } from "../company/storage-core";
+import { provisioningStorage } from "./storage";
 
-type Admin = CatalogAdmin;
+type Admin = CatalogAdmin<Tracking>;
 const Resource = Schema.Struct({ id: Schema.NonEmptyString });
 const Location = Schema.Struct({
   company: Schema.Struct({
@@ -36,6 +38,7 @@ const Location = Schema.Struct({
 const locationFields =
   "id externalId company { id externalId defaultRole { id } }";
 const Creation = Schema.Struct({
+  attempt: Schema.optionalKey(Schema.String),
   key: Schema.NonEmptyString,
   nativeId: Schema.optionalKey(Schema.NonEmptyString),
   parentId: Schema.optionalKey(Schema.NonEmptyString),
@@ -235,10 +238,35 @@ export const makeBusinessUnitProvisioner = (admin: Admin) => {
           if (Option.isSome(previous)) {
             return yield* fail();
           }
-          yield* records.insert(creationKey, Creation, {
-            key: input.key,
-            ...(input.parentId ? { parentId: input.parentId } : {}),
-          });
+          const create = <A>(
+            write: Effect.Effect<A, DestinationError, Tracking>
+          ) =>
+            Effect.gen(function* () {
+              const attempt = randomUUID();
+              yield* records.insert(creationKey, Creation, {
+                attempt,
+                key: input.key,
+                ...(input.parentId ? { parentId: input.parentId } : {}),
+              });
+              return yield* write.pipe(
+                Effect.tapError((error) =>
+                  error.cause instanceof ShopifyCompanyCreateRejectedError
+                    ? Effect.gen(function* () {
+                        const reservation = yield* records.get(
+                          creationKey,
+                          Creation
+                        );
+                        if (
+                          Option.isSome(reservation) &&
+                          reservation.value.value.attempt === attempt
+                        ) {
+                          yield* records.remove(creationKey, reservation.value);
+                        }
+                      })
+                    : Effect.void
+                )
+              );
+            });
           const native = {
             externalId: input.key,
             name: input.label,
@@ -250,10 +278,12 @@ export const makeBusinessUnitProvisioner = (admin: Admin) => {
               : {}),
           };
           if (parent) {
-            const result = yield* admin.mutation(
-              "companyLocationCreate",
-              `mutation ProvisioningLocationCreate($companyId:ID!,$input:CompanyLocationInput!) { companyLocationCreate(companyId:$companyId,input:$input) { companyLocation { ${locationFields} } userErrors { message } } }`,
-              { companyId: parent.company.id, input: native }
+            const result = yield* create(
+              admin.mutation(
+                "companyLocationCreate",
+                `mutation ProvisioningLocationCreate($companyId:ID!,$input:CompanyLocationInput!) { companyLocationCreate(companyId:$companyId,input:$input) { companyLocation { ${locationFields} } userErrors { message } } }`,
+                { companyId: parent.company.id, input: native }
+              )
             );
             location = yield* decode(Location, result.companyLocation);
           } else {
@@ -287,15 +317,17 @@ export const makeBusinessUnitProvisioner = (admin: Admin) => {
               // Search indexing can lag a create. Do not manufacture a second location on an uncertain retry.
               return yield* fail();
             }
-            const created = yield* admin.mutation(
-              "companyCreate",
-              `mutation ProvisioningCompanyCreate($input:CompanyCreateInput!) { companyCreate(input:$input) { company { id locations(first:2) { nodes { ${locationFields} } pageInfo { hasNextPage } } } userErrors { message } } }`,
-              {
-                input: {
-                  company: { externalId: input.key, name: input.label },
-                  companyLocation: native,
-                },
-              }
+            const created = yield* create(
+              admin.mutation(
+                "companyCreate",
+                `mutation ProvisioningCompanyCreate($input:CompanyCreateInput!) { companyCreate(input:$input) { company { id locations(first:2) { nodes { ${locationFields} } pageInfo { hasNextPage } } } userErrors { message } } }`,
+                {
+                  input: {
+                    company: { externalId: input.key, name: input.label },
+                    companyLocation: native,
+                  },
+                }
+              )
             );
             const root = yield* decode(
               Schema.Struct({
@@ -373,11 +405,7 @@ export const makeBusinessUnitProvisioner = (admin: Admin) => {
             });
           }
         }).pipe(
-          Effect.provide(
-            companyStorageLayerWith("identities", (query, variables) =>
-              admin.request("store native company role", query, variables)
-            )
-          ),
+          Effect.provide(provisioningStorage("identities", admin)),
           Effect.mapError(fail)
         );
         return BusinessUnit.make({
@@ -385,11 +413,7 @@ export const makeBusinessUnitProvisioner = (admin: Admin) => {
           businessUnitId: CommerceBusinessUnitId.make(location.id),
         });
       },
-      Effect.provide(
-        companyStorageLayerWith("provisioning", (query, variables) =>
-          admin.request("store provisioning identity", query, variables)
-        )
-      ),
+      Effect.provide(provisioningStorage("provisioning", admin)),
       Effect.mapError(fail)
     ),
   };

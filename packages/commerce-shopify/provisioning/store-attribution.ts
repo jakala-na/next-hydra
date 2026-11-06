@@ -27,7 +27,7 @@ const decodeDefinition = Schema.decodeUnknownEffect(Definition);
 /** Shop setup, shared by project provisioning and both catalog import flavors. */
 export const provisionStoreAttribution = Effect.fn(
   "Shopify.provisionStoreAttribution"
-)(function* (admin: CatalogAdmin, options: { readonly dryRun: boolean }) {
+)(function* <R>(admin: CatalogAdmin<R>, options: { readonly dryRun: boolean }) {
   const data = yield* admin.request(
     "storeAttribution",
     `query StoreAttributionDefinition($identifier:MetafieldDefinitionIdentifierInput!) {

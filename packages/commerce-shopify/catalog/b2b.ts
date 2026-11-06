@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Plain Admin transport factory.
-import { makeCatalogAdmin } from "./admin";
+import { journalCatalogAdmin, makeCatalogAdmin } from "./admin";
 import type { CatalogSettings } from "./destination";
 import { shopifyMoney } from "./mapping";
 
@@ -35,6 +35,10 @@ export const CompanyCatalogBindings = Schema.Struct({
   ),
 });
 export type CompanyCatalogBindings = typeof CompanyCatalogBindings.Type;
+export type CompanyLocationBinding =
+  CompanyCatalogBindings["companies"][number];
+export type PricingGroupBinding =
+  CompanyCatalogBindings["pricingGroups"][number];
 type CompanyMarketActivation = {
   name: string;
   status: "ACTIVE";
@@ -175,12 +179,14 @@ export const validateCompanyCatalogBindings = (
 /** Company Markets carry prices only. Public product availability belongs to the regional Markets. */
 export const makeCompanyCatalogDestination = (
   settings: Effect.Effect<CatalogSettings, DestinationError>,
-  bindings: CompanyCatalogBindings,
+  bindings: Pick<CompanyCatalogBindings, "pricingGroups">,
   sourceCatalog: string,
   sellingKey: string,
   fetchApi: typeof fetch = globalThis.fetch
 ) => {
-  const { request, mutation } = makeCatalogAdmin(settings, fetchApi);
+  const { request, mutation } = journalCatalogAdmin(
+    makeCatalogAdmin(settings, fetchApi)
+  );
   const decode = <A extends Schema.Top>(
     schema: A,
     raw: Schema.Json | undefined
@@ -243,132 +249,123 @@ export const makeCompanyCatalogDestination = (
     );
 
   const readCompanyLocations = Effect.fn("ShopifyCompanyCatalog.readLocations")(
-    function* () {
-      const locations = new Map<string, readonly string[]>();
-      for (const binding of bindings.companies) {
-        const raw = yield* request(
-          "companyCatalogTarget",
-          `query CompanyCatalogTarget($id:ID!) { company(id:$id) { id locations(first:250) { nodes { id } pageInfo { hasNextPage } } } }`,
-          { id: binding.companyId }
-        );
-        const company = yield* decode(
-          Schema.Struct({
-            id: Schema.String,
-            locations: Connection(Resource),
-          }),
-          raw.company
-        );
-        if (
-          company.id !== binding.companyId ||
-          company.locations.pageInfo.hasNextPage
-        ) {
-          return yield* fail(
-            "Company identity mismatch or more than 250 company locations"
-          );
-        }
-        const selected = company.locations.nodes.filter(
-          (location) =>
-            !binding.companyLocationIds ||
-            binding.companyLocationIds.includes(location.id)
-        );
-        if (
-          !selected.length ||
-          (binding.companyLocationIds &&
-            (new Set(binding.companyLocationIds).size !==
-              binding.companyLocationIds.length ||
-              selected.length !== binding.companyLocationIds.length))
-        ) {
-          return yield* fail(
-            "Every selected company location must belong to its explicitly bound company"
-          );
-        }
-        // Keep nested connection reads below the Admin API's query-cost limit.
-        for (const location of selected) {
-          const rawLocation = yield* request(
-            "companyLocationCatalogs",
-            `query CompanyLocationCatalogs($id:ID!) { companyLocation(id:$id) { id catalogs(first:25) { nodes { id status } pageInfo { hasNextPage } } } }`,
-            { id: location.id }
-          );
-          const target = yield* decode(
-            Schema.Struct({
-              catalogs: Connection(
-                Schema.Struct({ id: Schema.String, status: Schema.String })
-              ),
-              id: Schema.String,
-            }),
-            rawLocation.companyLocation
-          );
-          if (
-            target.id !== location.id ||
-            target.catalogs.pageInfo.hasNextPage ||
-            target.catalogs.nodes.some((catalog) => catalog.status === "ACTIVE")
-          ) {
-            return yield* fail(
-              "Remove direct company-location Catalog assignments before using managed B2B Markets; they override Market pricing"
-            );
-          }
-        }
-        locations.set(
-          binding.businessUnitKey,
-          selected.map((location) => location.id)
-        );
-      }
-      return locations;
-    }
-  );
-  const readSourceProducts = Effect.fn("ShopifyCompanyCatalog.readProducts")(
-    function* (plans: readonly CompanyCatalogPlan[]) {
-      const nativeVariants = new Map<string, string>();
-      const products = new Map(
-        plans.flatMap((plan) =>
-          plan.products.map((product) => [product.key, product] as const)
-        )
+    function* (binding: CompanyLocationBinding) {
+      const raw = yield* request(
+        "companyCatalogTarget",
+        `query CompanyCatalogTarget($id:ID!) { company(id:$id) { id locations(first:250) { nodes { id } pageInfo { hasNextPage } } } }`,
+        { id: binding.companyId }
       );
-      for (const product of products.values()) {
-        const raw = yield* request(
-          "companyCatalogProduct",
-          `query CompanyCatalogProduct($handle:String!) { product:productByIdentifier(identifier:{handle:$handle}) { id tags variants(first:250) { nodes { id sku } pageInfo { hasNextPage } } } }`,
-          { handle: product.key }
+      const company = yield* decode(
+        Schema.Struct({
+          id: Schema.String,
+          locations: Connection(Resource),
+        }),
+        raw.company
+      );
+      if (
+        company.id !== binding.companyId ||
+        company.locations.pageInfo.hasNextPage
+      ) {
+        return yield* fail(
+          "Company identity mismatch or more than 250 company locations"
         );
-        const native = yield* decode(
+      }
+      const selected = company.locations.nodes.filter(
+        (location) =>
+          !binding.companyLocationIds ||
+          binding.companyLocationIds.includes(location.id)
+      );
+      if (
+        !selected.length ||
+        (binding.companyLocationIds &&
+          (new Set(binding.companyLocationIds).size !==
+            binding.companyLocationIds.length ||
+            selected.length !== binding.companyLocationIds.length))
+      ) {
+        return yield* fail(
+          "Every selected company location must belong to its explicitly bound company"
+        );
+      }
+      // Keep nested connection reads below the Admin API's query-cost limit.
+      for (const location of selected) {
+        const rawLocation = yield* request(
+          "companyLocationCatalogs",
+          `query CompanyLocationCatalogs($id:ID!) { companyLocation(id:$id) { id catalogs(first:25) { nodes { id status } pageInfo { hasNextPage } } } }`,
+          { id: location.id }
+        );
+        const target = yield* decode(
           Schema.Struct({
-            id: Schema.String,
-            tags: Schema.Array(Schema.String),
-            variants: Connection(
-              Schema.Struct({
-                id: Schema.String,
-                sku: Schema.NullOr(Schema.String),
-              })
+            catalogs: Connection(
+              Schema.Struct({ id: Schema.String, status: Schema.String })
             ),
+            id: Schema.String,
           }),
-          raw.product
+          rawLocation.companyLocation
         );
         if (
-          !native.tags.includes(`catalog-seed:${sourceCatalog}`) ||
-          native.variants.pageInfo.hasNextPage ||
-          native.variants.nodes.length !== product.variants.length
+          target.id !== location.id ||
+          target.catalogs.pageInfo.hasNextPage ||
+          target.catalogs.nodes.some((catalog) => catalog.status === "ACTIVE")
         ) {
           return yield* fail(
-            `Foreign or incomplete source product ${product.key}`
+            "Remove direct company-location Catalog assignments before using managed B2B Markets; they override Market pricing"
           );
-        }
-        for (const variant of product.variants) {
-          const matches = native.variants.nodes.filter(
-            ({ sku }) => sku === variant.sku
-          );
-          if (
-            matches.length !== 1 ||
-            !matches[0] ||
-            nativeVariants.has(variant.sku)
-          ) {
-            return yield* fail(`Ambiguous or missing SKU ${variant.sku}`);
-          }
-          nativeVariants.set(variant.sku, matches[0].id);
         }
       }
-      return { nativeVariants };
+      return selected.map((location) => location.id);
     }
   );
+  const readProductVariants = Effect.fn(
+    "ShopifyCompanyCatalog.readProductVariants"
+  )(function* (
+    product: {
+      readonly key: string;
+      readonly variants: readonly { readonly sku: string }[];
+    },
+    productId: string
+  ) {
+    const nativeVariants = new Map<string, string>();
+    const raw = yield* request(
+      "companyCatalogProduct",
+      `query CompanyCatalogProduct($handle:String!) { product:productByIdentifier(identifier:{handle:$handle}) { id tags variants(first:250) { nodes { id sku } pageInfo { hasNextPage } } } }`,
+      { handle: product.key }
+    );
+    const native = yield* decode(
+      Schema.Struct({
+        id: Schema.String,
+        tags: Schema.Array(Schema.String),
+        variants: Connection(
+          Schema.Struct({
+            id: Schema.String,
+            sku: Schema.NullOr(Schema.String),
+          })
+        ),
+      }),
+      raw.product
+    );
+    if (
+      native.id !== productId ||
+      !native.tags.includes(`catalog-seed:${sourceCatalog}`) ||
+      native.variants.pageInfo.hasNextPage ||
+      native.variants.nodes.length !== product.variants.length
+    ) {
+      return yield* fail(`Foreign or incomplete source product ${product.key}`);
+    }
+    for (const variant of product.variants) {
+      const matches = native.variants.nodes.filter(
+        ({ sku }) => sku === variant.sku
+      );
+      if (
+        matches.length !== 1 ||
+        !matches[0] ||
+        nativeVariants.has(variant.sku)
+      ) {
+        return yield* fail(`Ambiguous or missing SKU ${variant.sku}`);
+      }
+      nativeVariants.set(variant.sku, matches[0].id);
+    }
+    return Object.fromEntries(nativeVariants);
+  });
   const resolveMarketTargets = Effect.fn(
     "ShopifyCompanyCatalog.resolveTargets"
   )(function* (
@@ -419,7 +416,6 @@ export const makeCompanyCatalogDestination = (
       }
     }
     // Read and validate every existing target before mutating any Market or Catalog.
-    const targets = [];
     for (const desiredScope of desired) {
       const { binding, key, members } = desiredScope;
       const matches = existing.filter((market) =>
@@ -483,162 +479,258 @@ export const makeCompanyCatalogDestination = (
           "B2B Market reconciliation supports at most 250 explicitly selected company locations per policy"
         );
       }
-      targets.push({ ...desiredScope, companyLocationIds, current, title });
     }
-    return targets;
   });
-  return (plans: readonly CompanyCatalogPlan[]) =>
-    Effect.gen(function* () {
-      yield* Effect.try({
-        catch: (error) =>
-          fail(
-            error instanceof Error ? error.message : "Invalid company bindings"
-          ),
-        try: () => {
-          validateCompanyCatalogBindings(bindings, plans);
-        },
-      });
-      const locations = yield* readCompanyLocations();
-      const { nativeVariants } = yield* readSourceProducts(plans);
-      const targets = yield* resolveMarketTargets(plans, locations);
-      // Pause managed prices before membership moves. Shopify rejects empty SPECIFIED
-      // conditions, so pricing groups without assigned companies remain draft.
-      for (const target of targets) {
-        if (!target.current) {
-          continue;
+  const ensureMarket = Effect.fn("ShopifyCompanyCatalog.ensureMarket")(
+    function* (
+      binding: PricingGroupBinding,
+      companyLocationIds: readonly string[]
+    ) {
+      const existing = yield* markets;
+      const match = existing.find((market) =>
+        binding.marketId
+          ? market.id === binding.marketId
+          : market.handle === binding.marketHandle
+      );
+      if (match) {
+        return match.id;
+      }
+      if (binding.marketId) {
+        return yield* fail(
+          `Missing explicit Shopify Market ${binding.marketId}`
+        );
+      }
+      if (!companyLocationIds.length) {
+        return null;
+      }
+      const result = yield* mutation(
+        "marketCreate",
+        `mutation CompanyMarketCreate($input:MarketCreateInput!) { marketCreate(input:$input) { market { ${marketFields} } userErrors { message } } }`,
+        {
+          input: {
+            conditions: { companyLocationsCondition: { companyLocationIds } },
+            currencySettings: {
+              baseCurrency: binding.currency,
+              localCurrencies: false,
+            },
+            handle: binding.marketHandle,
+            name: binding.marketName,
+            status: "DRAFT",
+          },
         }
-        for (const catalog of target.current.catalogs.nodes) {
+      );
+      return (yield* decode(MarketResource, result.market)).id;
+    }
+  );
+  const titleFor = (binding: PricingGroupBinding) =>
+    `catalog-import/${sellingKey}/price/${binding.pricingGroupKey}/${binding.currency}`;
+  const managedCatalog = Effect.fn("ShopifyCompanyCatalog.managedCatalog")(
+    function* (
+      binding: PricingGroupBinding,
+      market: typeof MarketResource.Type
+    ) {
+      if (
+        market.handle !== binding.marketHandle ||
+        market.catalogs.pageInfo.hasNextPage ||
+        market.catalogs.nodes.length > 1
+      ) {
+        return yield* fail(
+          `Market ${binding.marketHandle} changed after preflight`
+        );
+      }
+      const [catalog] = market.catalogs.nodes;
+      if (
+        catalog &&
+        (catalog.title !== titleFor(binding) ||
+          catalog.publication ||
+          (catalog.priceList &&
+            catalog.priceList.currency !== binding.currency))
+      ) {
+        return yield* fail(
+          `Foreign or incompatible Catalog in Market ${binding.marketHandle}`
+        );
+      }
+      return catalog;
+    }
+  );
+  const readCatalog = (binding: PricingGroupBinding, marketId: string) =>
+    readMarket(marketId).pipe(
+      Effect.flatMap((market) => managedCatalog(binding, market))
+    );
+  const draftCatalog = Effect.fn("ShopifyCompanyCatalog.draftCatalog")(
+    function* (
+      binding: PricingGroupBinding,
+      marketId: string,
+      desiredLocations: readonly string[]
+    ) {
+      const market = yield* readMarket(marketId);
+      const catalog = yield* managedCatalog(binding, market);
+      const condition = market.conditions?.companyLocationsCondition;
+      if (!condition || condition.companyLocations.pageInfo.hasNextPage) {
+        return yield* fail(
+          `Cannot verify membership of Market ${binding.marketHandle}`
+        );
+      }
+      const currentLocations = condition.companyLocations.nodes;
+      const moving =
+        desiredLocations.length !== currentLocations.length ||
+        currentLocations.some(({ id }) => !desiredLocations.includes(id));
+      if (catalog) {
+        if (moving && catalog.status !== "DRAFT") {
           yield* catalogStatus(catalog.id, "DRAFT");
         }
-        if (!target.companyLocationIds.length) {
-          yield* updateMarket(target.current.id, { status: "DRAFT" });
+        return catalog.id;
+      }
+      if (desiredLocations.length === 0) {
+        return null;
+      }
+      const result = yield* mutation(
+        "catalogCreate",
+        `mutation CompanyCatalogCreate($input:CatalogCreateInput!) { catalogCreate(input:$input) { catalog { ${catalogFields} } userErrors { message } } }`,
+        {
+          input: {
+            context: { marketIds: [marketId] },
+            status: "DRAFT",
+            title: titleFor(binding),
+          },
+        }
+      );
+      return (yield* decode(CatalogResource, result.catalog)).id;
+    }
+  );
+  const ensurePriceList = Effect.fn("ShopifyCompanyCatalog.ensurePriceList")(
+    function* (
+      binding: PricingGroupBinding,
+      marketId: string,
+      catalogId: string
+    ) {
+      const catalog = yield* readCatalog(binding, marketId);
+      if (!catalog || catalog.id !== catalogId) {
+        return yield* fail(
+          `Tracked Shopify Catalog changed in ${binding.marketHandle}`
+        );
+      }
+      if (catalog.priceList) {
+        return catalog.priceList.id;
+      }
+      const result = yield* mutation(
+        "priceListCreate",
+        `mutation CompanyPriceListCreate($input:PriceListCreateInput!) { priceListCreate(input:$input) { priceList { id } userErrors { message } } }`,
+        {
+          input: {
+            catalogId,
+            currency: binding.currency,
+            name: titleFor(binding),
+            parent: { adjustment: { type: "PERCENTAGE_DECREASE", value: 0 } },
+          },
+        }
+      );
+      return (yield* decode(Resource, result.priceList)).id;
+    }
+  );
+  const setFixedPrice = (
+    priceListId: string,
+    variantId: string,
+    centAmount: number,
+    currencyCode: string
+  ) =>
+    mutation(
+      "priceListFixedPricesAdd",
+      `mutation CompanyFixedPrices($id:ID!,$prices:[PriceListPriceInput!]!) { priceListFixedPricesAdd(priceListId:$id,prices:$prices) { userErrors { message } } }`,
+      {
+        id: priceListId,
+        prices: [
+          {
+            price: {
+              amount: shopifyMoney({ centAmount, currencyCode }),
+              currencyCode,
+            },
+            variantId,
+          },
+        ],
+      }
+    ).pipe(Effect.asVoid);
+  const updateMembership = Effect.fn("ShopifyCompanyCatalog.updateMembership")(
+    function* (
+      binding: PricingGroupBinding,
+      marketId: string,
+      companyLocationIds: readonly string[]
+    ) {
+      const current = yield* readMarket(marketId);
+      const condition = current.conditions?.companyLocationsCondition;
+      if (
+        current.handle !== binding.marketHandle ||
+        current.conditions?.conditionTypes.length !== 1 ||
+        !condition ||
+        condition.applicationLevel === "ALL" ||
+        condition.companyLocations.pageInfo.hasNextPage ||
+        current.currencySettings?.baseCurrency.currencyCode !==
+          binding.currency ||
+        current.currencySettings.localCurrencies
+      ) {
+        return yield* fail(
+          `Market ${binding.marketHandle} changed after preflight`
+        );
+      }
+      if (companyLocationIds.length === 0) {
+        if (current.status !== "DRAFT") {
+          yield* updateMarket(marketId, { status: "DRAFT" });
+        }
+        return;
+      }
+      const oldIds = condition.companyLocations.nodes.map(({ id }) => id);
+      const add = companyLocationIds.filter((id) => !oldIds.includes(id));
+      const remove = oldIds.filter((id) => !companyLocationIds.includes(id));
+      const input: CompanyMarketActivation = {
+        name: binding.marketName,
+        status: "ACTIVE",
+      };
+      if (add.length || remove.length) {
+        input.conditions = {};
+        if (add.length) {
+          input.conditions.conditionsToAdd = {
+            companyLocationsCondition: { companyLocationIds: add },
+          };
+        }
+        if (remove.length) {
+          input.conditions.conditionsToDelete = {
+            companyLocationsCondition: { companyLocationIds: remove },
+          };
         }
       }
-      for (const target of targets) {
-        const { binding, title, companyLocationIds, members } = target;
-        if (!companyLocationIds.length) {
-          continue;
-        }
-        let { current } = target;
-        if (!current) {
-          const result = yield* mutation(
-            "marketCreate",
-            `mutation CompanyMarketCreate($input:MarketCreateInput!) { marketCreate(input:$input) { market { ${marketFields} } userErrors { message } } }`,
-            {
-              input: {
-                conditions: {
-                  companyLocationsCondition: { companyLocationIds },
-                },
-                currencySettings: {
-                  baseCurrency: binding.currency,
-                  localCurrencies: false,
-                },
-                handle: binding.marketHandle,
-                name: binding.marketName,
-                status: "DRAFT",
-              },
-            }
-          );
-          current = yield* decode(MarketResource, result.market);
-        }
-        let [catalog] = current.catalogs.nodes;
-        if (catalog) {
-          yield* catalogStatus(catalog.id, "DRAFT");
-        } else {
-          const result = yield* mutation(
-            "catalogCreate",
-            `mutation CompanyCatalogCreate($input:CatalogCreateInput!) { catalogCreate(input:$input) { catalog { ${catalogFields} } userErrors { message } } }`,
-            {
-              input: {
-                context: { marketIds: [current.id] },
-                status: "DRAFT",
-                title,
-              },
-            }
-          );
-          catalog = yield* decode(CatalogResource, result.catalog);
-        }
-        const [member] = members;
-        if (!member) {
-          return yield* fail("Missing company pricing group");
-        }
-        let priceListId = catalog.priceList?.id;
-        if (!priceListId) {
-          const result = yield* mutation(
-            "priceListCreate",
-            `mutation CompanyPriceListCreate($input:PriceListCreateInput!) { priceListCreate(input:$input) { priceList { id } userErrors { message } } }`,
-            {
-              input: {
-                catalogId: catalog.id,
-                currency: binding.currency,
-                name: title,
-                parent: {
-                  adjustment: { type: "PERCENTAGE_DECREASE", value: 0 },
-                },
-              },
-            }
-          );
-          priceListId = (yield* decode(Resource, result.priceList)).id;
-        }
-        const skus = new Set(
-          members.flatMap((plan) =>
-            plan.products.flatMap((product) =>
-              product.variants.map((variant) => variant.sku)
-            )
-          )
+      yield* updateMarket(marketId, input);
+    }
+  );
+  const activateCatalog = Effect.fn("ShopifyCompanyCatalog.activateCatalog")(
+    function* (
+      binding: PricingGroupBinding,
+      marketId: string,
+      catalogId: string
+    ) {
+      const catalog = yield* readCatalog(binding, marketId);
+      if (!catalog || catalog.id !== catalogId || !catalog.priceList) {
+        return yield* fail(
+          `Tracked Shopify Catalog or Price List changed in ${binding.marketHandle}`
         );
-        const prices = member.priceList.prices
-          .filter(({ sku }) => skus.has(sku))
-          .map((fixed) => ({
-            price: {
-              amount: shopifyMoney({
-                centAmount: fixed.centAmount,
-                currencyCode: binding.currency,
-              }),
-              currencyCode: binding.currency,
-            },
-            variantId: nativeVariants.get(fixed.sku) ?? "",
-          }));
-        if (
-          prices.length !== skus.size ||
-          prices.some((price) => !price.variantId)
-        ) {
-          return yield* fail(
-            "Every market SKU must have one explicit group price and native variant mapping"
-          );
-        }
-        for (let index = 0; index < prices.length; index += 250) {
-          yield* mutation(
-            "priceListFixedPricesAdd",
-            `mutation CompanyFixedPrices($id:ID!,$prices:[PriceListPriceInput!]!) { priceListFixedPricesAdd(priceListId:$id,prices:$prices) { userErrors { message } } }`,
-            { id: priceListId, prices: prices.slice(index, index + 250) }
-          );
-        }
-        const oldIds =
-          current.conditions?.companyLocationsCondition?.companyLocations.nodes.map(
-            ({ id }) => id
-          ) ?? [];
-        const add = companyLocationIds.filter((id) => !oldIds.includes(id));
-        const remove = oldIds.filter((id) => !companyLocationIds.includes(id));
-        const input: CompanyMarketActivation = {
-          name: binding.marketName,
-          status: "ACTIVE",
-        };
-        if (add.length || remove.length) {
-          input.conditions = {};
-          if (add.length) {
-            input.conditions.conditionsToAdd = {
-              companyLocationsCondition: { companyLocationIds: add },
-            };
-          }
-          if (remove.length) {
-            input.conditions.conditionsToDelete = {
-              companyLocationsCondition: { companyLocationIds: remove },
-            };
-          }
-        }
-        yield* updateMarket(current.id, input);
+      }
+      if (catalog.status !== "ACTIVE") {
         yield* catalogStatus(catalog.id, "ACTIVE");
       }
-    });
+    }
+  );
+  return {
+    activateCatalog,
+    draftCatalog,
+    ensureMarket,
+    ensurePriceList,
+    preflight: resolveMarketTargets,
+    readCompanyLocations,
+    readProductVariants,
+    setFixedPrice,
+    updateMembership,
+  };
 };
+
+export type CompanyCatalogDestination = ReturnType<
+  typeof makeCompanyCatalogDestination
+>;

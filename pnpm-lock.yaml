@@ -1730,9 +1730,12 @@ importers:
 
   packages/commerce-commercetools:
     dependencies:
+      '@commercetools/importapi-sdk':
+        specifier: ^7.1.1
+        version: 7.2.0
       '@commercetools/platform-sdk':
-        specifier: ^8.16.0
-        version: 8.18.0
+        specifier: ^8.27.0
+        version: 8.27.0
       '@commercetools/ts-client':
         specifier: ^4.2.1
         version: 4.7.0
@@ -1742,6 +1745,9 @@ importers:
       '@gql.tada/cli-utils':
         specifier: ^1.6.3
         version: 1.7.2(@0no-co/graphqlsp@1.12.16)(@typescript/typescript6@6.0.2)(graphql@16.12.0)
+      '@migrate-sdk/commercetools':
+        specifier: 0.17.1
+        version: 0.17.1(@commercetools/importapi-sdk@7.2.0)(@commercetools/platform-sdk@8.27.0)(effect@4.0.6)(migrate-sdk@0.17.1)
       '@repo/actions':
         specifier: workspace:*
         version: link:../actions
@@ -3995,13 +4001,25 @@ packages:
     peerDependencies:
       react: 19.2.8
 
-  '@commercetools/platform-sdk@8.18.0':
-    resolution: {integrity: sha512-x7jlaYWRsEhKRd0pXuTkLby91PNpHKJDDnJFZt8P+xPNEkzzoCaWxVx1VM89gr8hagPzTwXIjz4vUNb30sFpIQ==}
+  '@commercetools/importapi-sdk@7.2.0':
+    resolution: {integrity: sha512-jrZAKcJxyjLp+r6rc7Q6V9Y52d9Bc6ub4W55H90gJz/A4miPUKRZAcUtI6G+f9cWmATychvZj5MYVYK4dXH9qw==}
+    engines: {node: '>=22'}
+
+  '@commercetools/platform-sdk@8.27.0':
+    resolution: {integrity: sha512-yjFrBnUo+WKuAuKueRwv6xha6mUEORxPfC78ZjF+hlX2URtsH2w8i0UowHYnvrgYY+WBEEYEb6UK412zWqU/sw==}
+    engines: {node: '>=18'}
+
+  '@commercetools/ts-client@4.10.0':
+    resolution: {integrity: sha512-iFeibX+SBLgtkCUVEo83bO2LFZlSdeOqTGwpZ71dcQnfQ1IOVHAVLIG5Z60Qi+KLwWnH4Kp8vZZJU7EteNevRw==}
     engines: {node: '>=18'}
 
   '@commercetools/ts-client@4.7.0':
     resolution: {integrity: sha512-UfzV7hWJ1Vu127swOLa62VeRAiIGIXihcUrbOVGsdXtRPGQ/AjsCw1ySqp/cwL99FAGyf6+L7yRQY9snAHZ1DQ==}
     engines: {node: '>=18'}
+
+  '@commercetools/ts-client@5.2.0':
+    resolution: {integrity: sha512-zBz6ODR/FqqI0Vv1FxN+3FwfoffcbHIh+Sk/MtAp+1b/9dFosk1uwhBUTQu1yNsDspkBgP4RQKLj73s/lUlP9w==}
+    engines: {node: '>=22'}
 
   '@connectrpc/connect-node@1.6.1':
     resolution: {integrity: sha512-DxcD1wsF/aX9GegjAtl7VbpiZNjVJozy87VbaFoN6AF0Ln1Q757r5dgV59Gz0wmlk5f17txUsrEr1f2inlnnAg==}
@@ -5939,6 +5957,15 @@ packages:
     peerDependencies:
       '@types/react': '>=16'
       react: 19.2.8
+
+  '@migrate-sdk/commercetools@0.17.1':
+    resolution: {integrity: sha512-w0Saq+pTMVHk2Fe8Nq/0A4bc4AX497TELEE5ZTOHU496+Dca6q7nIX1lOwhdJ5ODP1xYHB1UInx/zP3UpVzbnA==}
+    engines: {node: '>=22.19.0'}
+    peerDependencies:
+      '@commercetools/importapi-sdk': ^7.1.1
+      '@commercetools/platform-sdk': ^8.27.0
+      effect: ^4.0.5
+      migrate-sdk: '>=0.1.0 <1.0.0'
 
   '@modelcontextprotocol/sdk@1.26.0':
     resolution: {integrity: sha512-Y5RmPncpiDtTXDbLKswIJzTqu2hyBKxTNsgKqKclDbhIgg1wgtf1fRuvxgTnRfcnxtvvgbIEcqUOzZrJ6iSReg==}
@@ -19163,11 +19190,23 @@ snapshots:
       '@emotion/is-prop-valid': 1.4.0
       react: 19.2.8
 
-  '@commercetools/platform-sdk@8.18.0':
+  '@commercetools/importapi-sdk@7.2.0':
     dependencies:
-      '@commercetools/ts-client': 4.7.0
+      '@commercetools/ts-client': 5.2.0
+
+  '@commercetools/platform-sdk@8.27.0':
+    dependencies:
+      '@commercetools/ts-client': 4.10.0
+
+  '@commercetools/ts-client@4.10.0':
+    dependencies:
+      buffer: 6.0.3
 
   '@commercetools/ts-client@4.7.0':
+    dependencies:
+      buffer: 6.0.3
+
+  '@commercetools/ts-client@5.2.0':
     dependencies:
       buffer: 6.0.3
 
@@ -21160,6 +21199,13 @@ snapshots:
       '@types/mdx': 2.0.13
       '@types/react': 19.2.10
       react: 19.2.8
+
+  '@migrate-sdk/commercetools@0.17.1(@commercetools/importapi-sdk@7.2.0)(@commercetools/platform-sdk@8.27.0)(effect@4.0.6)(migrate-sdk@0.17.1)':
+    dependencies:
+      '@commercetools/importapi-sdk': 7.2.0
+      '@commercetools/platform-sdk': 8.27.0
+      effect: 4.0.6
+      migrate-sdk: 0.17.1(@effect/platform-node@4.0.6)(effect@4.0.6)
 
   '@modelcontextprotocol/sdk@1.26.0(supports-color@10.2.2)(zod@3.25.76)':
     dependencies:

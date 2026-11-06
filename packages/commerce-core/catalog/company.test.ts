@@ -1,7 +1,5 @@
 // @vitest-environment node
 
-import { fileURLToPath } from "node:url";
-
 import { SellingCatalog } from "@repo/commerce-core/catalog/selling";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
@@ -10,8 +8,9 @@ import { CompanyCatalogAssignments, companyCatalogPlans } from "./company";
 import { loadCompanyCatalogSetup } from "./files";
 
 const setup = loadCompanyCatalogSetup({
-  COMMERCE_B2B_ASSIGNMENTS_FILE: fileURLToPath(
-    new URL("../../commerce-b2b/catalog/assignments.json", import.meta.url)
+  assignmentsFile: new URL(
+    "../../commerce-b2b/catalog/assignments.json",
+    import.meta.url
   ),
 });
 const assignments = Schema.decodeUnknownSync(CompanyCatalogAssignments)({
@@ -19,12 +18,6 @@ const assignments = Schema.decodeUnknownSync(CompanyCatalogAssignments)({
 });
 
 describe("company catalog assignments", () => {
-  it("requires an explicit assignments file before provisioning", () => {
-    expect(() => loadCompanyCatalogSetup()).toThrow(
-      "COMMERCE_B2B_ASSIGNMENTS_FILE"
-    );
-  });
-
   it("resolves companies and their child Business Units against shared product and selling sources", () => {
     expect(
       setup.plans.map(({ assignment, products }) => [
@@ -34,10 +27,34 @@ describe("company catalog assignments", () => {
     ).toEqual([
       ["earthworks", 2],
       ["earthworks-service", 2],
+      ["earthworks-parts", 2],
       ["warehouse", 3],
+      ["france", 3],
     ]);
-    const [earthworks, service, warehouse] = setup.plans;
-    expect(service?.priceList).toBe(earthworks?.priceList);
+    const [earthworks, service, parts, warehouse, france] = setup.plans;
+    expect({ parts, service }).toMatchObject({
+      parts: {
+        assortment: earthworks?.assortment,
+        priceList: warehouse?.priceList,
+        store: earthworks?.store,
+      },
+      service: { priceList: earthworks?.priceList },
+    });
+    expect(france).toMatchObject({
+      pricingGroup: warehouse?.pricingGroup,
+      store: {
+        currency: "EUR",
+        locale: "fr-FR",
+        storeKey: "france-store",
+      },
+    });
+    expect(
+      [earthworks, parts, france].map(
+        (plan) =>
+          plan?.priceList.prices.find(({ sku }) => sku === "ATTACH-STD")
+            ?.centAmount
+      )
+    ).toEqual([15_000, 16_500, 14_500]);
     expect(
       earthworks?.products.find(
         ({ key }) => key === "equipment-replacement-attachment"
@@ -52,16 +69,18 @@ describe("company catalog assignments", () => {
   it("shares company pricing across independently configured Store assortments", () => {
     const shared = companyCatalogPlans(
       Schema.decodeUnknownSync(CompanyCatalogAssignments)({
-        assignments: assignments.assignments.map((assignment) => ({
-          ...assignment,
-          pricingGroupKey: "gold-dealers",
-        })),
+        assignments: assignments.assignments
+          .filter(({ locale }) => locale === "en-US")
+          .map((assignment) => ({
+            ...assignment,
+            pricingGroupKey: "gold-dealers",
+          })),
       }),
       setup.selling,
       setup.catalogs
     );
-    expect(shared[0]?.priceList).toBe(shared[1]?.priceList);
-    expect(shared.map(({ products }) => products.length)).toEqual([2, 2, 3]);
+    expect(shared[0]?.priceList).toBe(shared[3]?.priceList);
+    expect(shared.map(({ products }) => products.length)).toEqual([2, 2, 2, 3]);
   });
 
   it("validates fixed prices against the public Store assortment", () => {

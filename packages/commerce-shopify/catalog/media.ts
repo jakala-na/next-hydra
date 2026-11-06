@@ -4,7 +4,10 @@ import path from "node:path";
 import type { CatalogImage, CatalogProduct } from "@repo/commerce-core/catalog";
 
 /** Stable provider-local filenames allow a retry to find an image before creating it again. */
-export const imageFilename = (product: CatalogProduct, image: CatalogImage) => {
+export const imageFilename = (
+  product: Pick<CatalogProduct, "key">,
+  image: CatalogImage
+) => {
   const extension = path.posix.extname(new URL(image.url).pathname);
   if (!/^\.[a-z0-9]+$/iu.test(extension)) {
     throw new Error(
@@ -17,7 +20,12 @@ export const imageFilename = (product: CatalogProduct, image: CatalogImage) => {
     .slice(0, 20);
   return `catalog-${product.key}-${hash}${extension.toLowerCase()}`;
 };
-export const productImages = (product: CatalogProduct) => [
+export const productImages = (product: {
+  readonly variants: readonly Pick<
+    CatalogProduct["variants"][number],
+    "images"
+  >[];
+}) => [
   ...new Map(
     product.variants
       .flatMap(({ images }) => images)

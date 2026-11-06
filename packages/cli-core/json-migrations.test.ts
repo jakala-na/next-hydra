@@ -1,12 +1,21 @@
+import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Redacted, Schema } from "effect";
-import { DestinationError, MigrationDefinitionRegistry } from "migrate-sdk";
+import { Effect, FileSystem, Redacted, Schema } from "effect";
+import {
+  DestinationError,
+  MigrationDefinitionRegistry,
+  MigrationExecution,
+  MigrationStore,
+} from "migrate-sdk";
+import { FileMigrationStore } from "migrate-sdk/stores/file";
 import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";
 
 import {
   decodeJsonInputs,
   jsonInputSchema,
   makeJsonMigration,
+  readJsonInputs,
+  readSourceFile,
 } from "./json-migrations";
 import { provisionMigrationGroup } from "./provision-migrations";
 
@@ -199,5 +208,77 @@ describe("Domain provisioning", () => {
       expect(result).toMatchObject({ _tag: "DestinationError" });
       expect(writes).toBe(0);
     })
+  );
+
+  it.effect("rereads changed files when resuming from a saved cursor", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const directory = yield* fs.makeTempDirectoryScoped();
+      const input = `${directory}/customers.json`;
+      const rows = Array.from({ length: 51 }, (_, index) => ({
+        key: `customer-${index}`,
+        email: "before@example.test",
+      }));
+      yield* fs.writeFileString(input, JSON.stringify(rows));
+      const writes: string[] = [];
+      const run = (limit?: number) =>
+        Effect.gen(function* () {
+          const store = FileMigrationStore.layer({
+            directory: `${directory}/state`,
+          });
+          const definition = yield* makeJsonMigration({
+            id: "customers",
+            group: "provision",
+            store,
+            revision: "v1",
+            input: {
+              schema: Input,
+              key: (item) => item.key,
+              read: readSourceFile(readJsonInputs(Input, input)),
+            },
+            destination: {
+              entity: Entity,
+              reference: ({ id, key }) => ({ id, key }),
+              write: (item) =>
+                Effect.sync(() => {
+                  writes.push(`${item.key}:${Redacted.value(item.email)}`);
+                  return { ...item, id: item.key };
+                }),
+            },
+          });
+          const registry = MigrationDefinitionRegistry.make({
+            definitions: [definition],
+          });
+          const started = yield* MigrationExecution.make({ registry }).run({
+            group: "provision",
+            limit,
+          });
+          if (started.kind !== "completed" && started.handle) {
+            yield* started.handle.wait;
+          }
+          return yield* MigrationStore.pipe(
+            Effect.flatMap((state) => state.getSourceCursor(definition.id)),
+            Effect.provide(store)
+          );
+        });
+      const cursor = yield* run(50);
+      expect(cursor).toBeTruthy();
+      expect(writes).toHaveLength(50);
+      const [first, ...rest] = rows;
+      yield* fs.writeFileString(
+        input,
+        JSON.stringify([
+          { key: "inserted", email: "new@example.test" },
+          { ...first, email: "after@example.test" },
+          ...rest,
+        ])
+      );
+      yield* run();
+      expect(writes.slice(50)).toEqual([
+        "inserted:new@example.test",
+        "customer-0:after@example.test",
+        "customer-50:before@example.test",
+      ]);
+    }).pipe(Effect.provide(NodeServices.layer))
   );
 });

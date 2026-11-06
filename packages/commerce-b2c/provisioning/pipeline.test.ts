@@ -10,7 +10,11 @@ import {
 import { prepareCustomerProfile } from "@repo/commerce-core/provisioning/pipeline";
 import type { CustomerProvisioningTargets } from "@repo/commerce-core/provisioning/pipeline";
 import { ConfigProvider, Effect, Redacted, Schema } from "effect";
-import { MigrationDefinition, SourceIdentity } from "migrate-sdk";
+import {
+  DestinationError,
+  MigrationDefinition,
+  SourceIdentity,
+} from "migrate-sdk";
 import { InMemorySource } from "migrate-sdk/sources/in-memory";
 import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";
 
@@ -18,10 +22,11 @@ import { customerPermissions } from "../permissions";
 
 describe("Complete B2C provisioning group", () => {
   it.effect(
-    "provisions a shopper, explicit source identity relation, catalog and Customer-scoped grants without company stages",
+    "provisions the Customer-scoped grant only after the shopper's identity link succeeds",
     () =>
       Effect.gen(function* () {
         const writes: string[] = [];
+        let identityConflicts = true;
         const targets: CustomerProvisioningTargets = {
           catalogDefinitions: (_, store) => [
             MigrationDefinition.make({
@@ -62,13 +67,18 @@ describe("Complete B2C provisioning group", () => {
               }),
           },
           linkIdentity: (input) =>
-            Effect.sync(() => {
+            Effect.suspend(() => {
+              if (identityConflicts) {
+                return new DestinationError({
+                  message: "Conflicting identity link",
+                });
+              }
               expect(input).toEqual({
                 authUserId: "native-auth",
                 customerId: "native-customer",
               });
               writes.push("identity");
-              return input;
+              return Effect.succeed(input);
             }),
           target: "commerce:test",
         };
@@ -113,13 +123,16 @@ describe("Complete B2C provisioning group", () => {
           group: "provision",
           withDependencies: true,
         });
-        expect(planned.includedDefinitionIds).toContain("catalog");
-        expect(
-          planned.includedDefinitionIds.some((id) =>
+        expect({
+          catalog: planned.includedDefinitionIds.some((id) => id === "catalog"),
+          businessUnit: planned.includedDefinitionIds.some((id) =>
             id.includes("business-unit")
-          )
-        ).toBeFalsy();
+          ),
+        }).toEqual({ businessUnit: false, catalog: true });
         expect(writes).toEqual([]);
+        yield* provisionMigrationGroup(registry, "provision").pipe(Effect.flip);
+        expect(writes).not.toContain("grant");
+        identityConflicts = false;
         yield* provisionMigrationGroup(registry, "provision");
         expect(writes).toEqual(
           expect.arrayContaining([

@@ -64,19 +64,25 @@ pnpm --filter @repo/commerce-core catalog generate --model /absolute/path/model.
 
 This command validates both inputs before writing, copies the supplied model into `commerce-core/catalog/product-model.json`, and regenerates `commerce-core/product/generated/attributes.ts`. New types or changed constraints require a storefront rebuild/deployment. The file loader checks a generated model fingerprint and refuses imports against stale generated types. Existing product data updates within the installed model do not require regeneration. No schema compiler or provider client is introduced into application routes.
 
-Choose the destination using the installed provider's normal credentials. Supply the custom source with two environment variables (absolute paths are recommended because package scripts run in their package directory):
+A custom catalog is a project-owned JSON dataset that follows the installed Product Model. It can contain your own products, categories, variants, images and prices. Declare the file and tracking directory in `migrate.config.ts` in a package that depends on your provider and `migrate-sdk`.
 
-```sh
-COMMERCE_CATALOG_NAME=coffee \
-COMMERCE_CATALOG_FILE=/absolute/path/catalog.json \
-pnpm --filter @repo/commerce-shopify catalog run --group coffee --with-dependencies --plan
+```ts
+import { defineCatalogMigrationConfig } from "@repo/commerce-shopify/catalog/migrate";
 
-COMMERCE_CATALOG_NAME=coffee \
-COMMERCE_CATALOG_FILE=/absolute/path/catalog.json \
-pnpm --filter @repo/commerce-shopify catalog run --group coffee --with-dependencies
+export default await defineCatalogMigrationConfig({
+  catalogs: { coffee: new URL("./data/coffee.json", import.meta.url) },
+  stateDirectory: new URL("./.migrate/", import.meta.url),
+});
 ```
 
-Substitute `@repo/commerce-commercetools` for the same model and data in Commercetools. The selected custom source replaces the two bundled source groups for that invocation. The catalog name is its persistent ownership identity: keep it unchanged on reruns. Both variables can instead be set in the provider's `catalog/.env`. Without them, the existing B2B/B2C commands keep their behavior.
+Use `@repo/commerce-commercetools/catalog/migrate` for commercetools. The key `coffee` identifies the source in Migrate and should stay stable across edits to the dataset. The provider scopes tracking within the configured directory by destination. Set destination credentials and connection settings in the environment, then run from the package containing the config.
+
+```sh
+pnpm exec migrate run --all --plan
+pnpm exec migrate run --all
+```
+
+If the config declares several catalogs, use `--group coffee` to select only that catalog. For Company Pricing Groups and assignments, see the [company import guide](../../commerce-b2b/catalog/README.md).
 
 Provider compatibility is checked as part of import preparation. Shopify's shared metafield keys must keep compatible native types across Product Types; use distinct keys for different meanings. Shopify supports at most three option dimensions, and the starter importer retains its documented variant/metafield bounds. Required fields and domain constraints are enforced by our validator/readers even where a provider cannot express them natively. Existing incompatible native definitions fail for an explicit schema migration; the importer does not automatically delete fields, change types or remove enum values. New model metadata does not automatically create new specification UI, filters or business policies.
 

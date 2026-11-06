@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import { describe, expect, it } from "@effect/vitest";
+import { expect, layer } from "@effect/vitest";
 import { CatalogProduct } from "@repo/commerce-core/catalog";
 import { loadCatalog } from "@repo/commerce-core/catalog/files";
 import { Effect, Fiber, Schema } from "effect";
@@ -9,8 +9,13 @@ import { vi } from "vitest";
 
 import { attributeDefinitions } from "../product/attributes";
 import { OptionBindings } from "../product/options";
-import { makeCatalogDestination } from "./destination";
+import {
+  catalogMetafieldDefinitions,
+  makeCatalogDestination,
+} from "./destination";
 import type { ProductResource } from "./destination";
+import { catalogTranslationLocales } from "./mapping";
+import { testTracking } from "./tracking.test-fixture";
 
 const settings = {
   domain: "example.myshopify.com",
@@ -94,6 +99,21 @@ const ProductInput = Schema.Struct({
     })
   ),
 });
+
+const ensureCatalogSetup = (
+  destination: ReturnType<typeof makeCatalogDestination>,
+  name: "b2b" | "b2c"
+) =>
+  Effect.gen(function* () {
+    yield* destination.preflight(name);
+    for (const locale of catalogTranslationLocales(loadCatalog(name))) {
+      yield* destination.ensureLocale(name, locale);
+    }
+    yield* destination.ensureStoreAttribution();
+    for (const definition of catalogMetafieldDefinitions) {
+      yield* destination.ensureDefinition(definition);
+    }
+  });
 
 const adminFixture = (
   initialLocales: readonly {
@@ -321,7 +341,9 @@ const adminFixture = (
         collectionUpdate: { collection: { id: input.id }, userErrors: [] },
       };
     } else if (query.includes("productByIdentifier")) {
-      data = { product: current };
+      data = query.includes("SeedInventoryProduct")
+        ? { location: { isActive: true }, product: current }
+        : { product: current };
     } else if (query.includes("productSet(")) {
       const input = Schema.decodeUnknownSync(ProductInput)(variables.input);
       inputs.push(input);
@@ -380,10 +402,6 @@ const adminFixture = (
         }
       }
       current = {
-        collections: current?.collections ?? {
-          nodes: [],
-          pageInfo: { hasNextPage: false },
-        },
         id: current?.id ?? "gid://shopify/Product/1",
         metafields: fields(input.metafields),
         tags: input.tags,
@@ -419,13 +437,19 @@ const adminFixture = (
         ...current,
         variants: {
           ...current.variants,
-          nodes: current.variants.nodes.map((variant) => ({
-            ...variant,
-            inventoryItem: {
-              ...variant.inventoryItem,
-              inventoryLevel: { quantities: [{ name: "available", quantity }] },
-            },
-          })),
+          nodes: current.variants.nodes.map((variant) =>
+            variant.inventoryItem === undefined
+              ? variant
+              : {
+                  ...variant,
+                  inventoryItem: {
+                    ...variant.inventoryItem,
+                    inventoryLevel: {
+                      quantities: [{ name: "available", quantity }],
+                    },
+                  },
+                }
+          ),
         },
       };
       data = { inventoryActivate: { userErrors: [] } };
@@ -450,22 +474,28 @@ const adminFixture = (
         throw new Error("Missing inventory update");
       }
       expect(update.changeFromQuantity).toBe(
-        current.variants.nodes[0]?.inventoryItem.inventoryLevel?.quantities[0]
+        current.variants.nodes[0]?.inventoryItem?.inventoryLevel?.quantities[0]
           ?.quantity
       );
       current = {
         ...current,
         variants: {
           ...current.variants,
-          nodes: current.variants.nodes.map((variant) => ({
-            ...variant,
-            inventoryItem: {
-              ...variant.inventoryItem,
-              inventoryLevel: {
-                quantities: [{ name: "available", quantity: update.quantity }],
-              },
-            },
-          })),
+          nodes: current.variants.nodes.map((variant) =>
+            variant.inventoryItem === undefined
+              ? variant
+              : {
+                  ...variant,
+                  inventoryItem: {
+                    ...variant.inventoryItem,
+                    inventoryLevel: {
+                      quantities: [
+                        { name: "available", quantity: update.quantity },
+                      ],
+                    },
+                  },
+                }
+          ),
         },
       };
       writes.push("inventorySetQuantities");
@@ -500,12 +530,55 @@ const adminFixture = (
     settings: Effect.succeed(settings),
   });
   return {
-    destination,
+    destination: {
+      ...destination,
+      ensureDefinitions: (name: "b2b" | "b2c") =>
+        ensureCatalogSetup(destination, name),
+      completeProduct: (
+        name: string,
+        product: typeof CatalogProduct.Type,
+        id: string,
+        collection: string,
+        relatedIds: readonly string[],
+        categoryIds: readonly string[],
+        referenceIds: Readonly<Record<string, string>> = {}
+      ) =>
+        Effect.gen(function* () {
+          yield* destination.addCategories(name, product.key, id, categoryIds);
+          yield* destination.assignReferences(
+            name,
+            product,
+            id,
+            relatedIds,
+            referenceIds
+          );
+          for (const { images, sku, quantity } of product.variants) {
+            yield* destination.assignGallery(
+              name,
+              product.key,
+              id,
+              sku,
+              images
+            );
+            yield* destination.upsertInventory(
+              name,
+              product.key,
+              id,
+              sku,
+              quantity
+            );
+          }
+          yield* destination.addCollectionProduct(collection, id);
+          yield* destination.translateProduct(name, product, id);
+          yield* destination.publish(id);
+        }),
+    },
     files,
     inputs,
     loseNextResponse: () => {
       loseResponse = true;
     },
+    members,
     metafieldWrites,
     omitOptionDigests: () => {
       missingOptionDigest = true;
@@ -539,7 +612,7 @@ const adminFixture = (
   };
 };
 
-describe("Shopify catalog destination", () => {
+layer(testTracking)("Shopify catalog destination", (it) => {
   it.effect(
     "reconciles a lost product response by handle and preserves existing variant IDs and merchant metafields",
     () =>
@@ -756,10 +829,13 @@ describe("Shopify catalog destination", () => {
           }
           throw new Error("Unexpected schema operation");
         };
-        yield* makeCatalogDestination({
-          fetchApi,
-          settings: Effect.succeed(settings),
-        }).ensureDefinitions("b2c");
+        yield* ensureCatalogSetup(
+          makeCatalogDestination({
+            fetchApi,
+            settings: Effect.succeed(settings),
+          }),
+          "b2c"
+        );
         expect(created).toContainEqual({
           access: { storefront: "PUBLIC_READ" },
           key: "optionBindings",
@@ -825,6 +901,27 @@ describe("Shopify catalog destination", () => {
           [],
           [categoryId]
         );
+        const additionalCategory = loadCatalog("b2c").categories.find(
+          ({ key }) => key !== category.key
+        );
+        if (additionalCategory === undefined) {
+          return yield* Effect.die("Missing additional category");
+        }
+        const additionalCategoryId = yield* fixture.destination.upsertCategory(
+          "b2c",
+          additionalCategory
+        );
+        yield* fixture.destination.addCategories("b2c", bottle.key, id, [
+          additionalCategoryId,
+        ]);
+        yield* fixture.destination.addCategories("b2c", bottle.key, id, [
+          additionalCategoryId,
+        ]);
+        expect([...fixture.members]).toEqual([
+          categoryId,
+          "gid://shopify/Collection/1",
+          additionalCategoryId,
+        ]);
         expect(
           fixture.inputs[0]?.files.map(({ originalSource }) => originalSource)
         ).toEqual(

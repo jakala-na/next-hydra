@@ -14,6 +14,8 @@ import { CommerceBusinessUnitId } from "@repo/commerce-core/domain/commerce-acco
 import { Effect } from "effect";
 import { DestinationError } from "migrate-sdk";
 
+import { recordCatalogChange } from "../catalog/journal";
+
 const fail = () =>
   new DestinationError({
     message:
@@ -92,6 +94,7 @@ export const makeBusinessUnitProvisioner = (
             })
             .execute()
       )).body;
+      yield* recordCatalogChange("business-unit.associate", saved);
       if (
         saved.id !== input.businessUnitId ||
         !rolesMatch(
@@ -119,13 +122,10 @@ export const makeBusinessUnitProvisioner = (
             })
             .execute()
       )).body.results;
-      if (stores.length > 1) {
-        return yield* fail();
-      }
-      if (stores.length === 0) {
-        yield* request(
-          async () => await api.stores().post({ body: { key } }).execute()
-        );
+      if (stores.length !== 1) {
+        return yield* new DestinationError({
+          message: `Expected one provisioned Store for ${key}. Check the Store migration before provisioning Business Units.`,
+        });
       }
     }
     const found = (yield* request(
@@ -229,6 +229,7 @@ export const makeBusinessUnitProvisioner = (
               .post({ body: { actions, version: current.version } })
               .execute()
         )).body;
+        yield* recordCatalogChange("business-unit.update", unit);
       }
     } else {
       const common = {
@@ -263,6 +264,7 @@ export const makeBusinessUnitProvisioner = (
             })
             .execute()
       )).body;
+      yield* recordCatalogChange("business-unit.create", unit);
     }
     if (unit.key !== input.key) {
       return yield* fail();

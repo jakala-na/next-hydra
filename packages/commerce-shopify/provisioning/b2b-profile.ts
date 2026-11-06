@@ -1,3 +1,7 @@
+import {
+  ProvisionedResource,
+  readSourceFile,
+} from "@repo/cli-core/json-migrations";
 /* oxlint-disable anti-slop-effect/no-service-constructor-imports -- This CLI composition root assembles provider-owned Migrate destinations. */
 import { prepareBusinessUnitProfile } from "@repo/commerce-b2b/provisioning/pipeline";
 import {
@@ -14,6 +18,8 @@ import {
   makeCompanyCatalogDestination,
   validateCompanyCatalogPolicies,
 } from "../catalog/b2b";
+import { makeCompanyCatalogMigrations } from "../catalog/company-migrations";
+import { trackedShopifyRecord } from "../catalog/migrations";
 import { makeBusinessUnitProvisioner } from "./business-units";
 import { prepareTargets } from "./profile";
 import { withTaxSetup } from "./tax";
@@ -36,7 +42,18 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
           ProvisioningCatalogBindings,
           options.bindingsFile
         );
-        const catalog = yield* loadProvisioningCatalog(options.directory);
+        const loadCatalog = loadProvisioningCatalog(options.directory);
+        const catalog = yield* loadCatalog;
+        const readCatalog = readSourceFile(loadCatalog).pipe(
+          Effect.mapError(
+            (cause) =>
+              new DestinationError({
+                cause,
+                message: "Unable to read company provisioning sources",
+              })
+          )
+        );
+        const readPlans = readCatalog.pipe(Effect.map(({ plans }) => plans));
         yield* Effect.try({
           catch: () =>
             new DestinationError({
@@ -54,41 +71,64 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
           {
             ...targets,
             ...units,
-            applyCompanyCatalogs: (setup, locations) =>
+            companyCatalogMigrations: (
+              setup,
+              definitions,
+              catalogDefinitions,
+              store
+            ) =>
               Effect.gen(function* () {
-                if (!setup.selling) {
+                const { selling } = setup;
+                const products = catalogDefinitions.find(
+                  ({ id }) => id === `${setup.files.catalogName}-products`
+                );
+                if (!selling || !products) {
                   return yield* new DestinationError({
-                    message: "Missing selling catalog.",
+                    message:
+                      "Missing Shopify selling catalog or Product definition.",
                   });
                 }
-                const companies = yield* Effect.forEach(
-                  [...locations],
-                  ([businessUnitKey, id]) =>
-                    units.readLocation(id).pipe(
-                      Effect.map((location) => ({
+                return makeCompanyCatalogMigrations({
+                  businessUnits: [...definitions.values()],
+                  destination: makeCompanyCatalogDestination(
+                    targets.settings,
+                    bindings,
+                    setup.files.catalogName,
+                    selling.key
+                  ),
+                  group: "provision",
+                  readPlans,
+                  policies: bindings.pricingGroups,
+                  products,
+                  resolveBinding: (businessUnitKey) =>
+                    Effect.gen(function* () {
+                      const definition = definitions.get(businessUnitKey);
+                      if (!definition) {
+                        return yield* new DestinationError({
+                          message: `Unknown Shopify Business Unit ${businessUnitKey}`,
+                        });
+                      }
+                      const record = yield* trackedShopifyRecord(
+                        definition,
+                        businessUnitKey
+                      );
+                      if (!Schema.is(ProvisionedResource)(record)) {
+                        return yield* new DestinationError({
+                          message: `Invalid tracked Shopify Business Unit ${businessUnitKey}`,
+                        });
+                      }
+                      const location = yield* units.readLocation(record.id);
+                      return {
                         businessUnitKey,
                         companyId: location.company.id,
-                        companyLocationIds: [id],
-                      }))
-                    )
-                );
-                const resolved = yield* Schema.decodeUnknownEffect(
-                  CompanyCatalogBindings
-                )({ ...bindings, companies });
-                yield* makeCompanyCatalogDestination(
-                  targets.settings,
-                  resolved,
-                  setup.files.catalogName,
-                  setup.selling.key
-                )(setup.plans);
-              }).pipe(
-                Effect.mapError(
-                  () =>
-                    new DestinationError({
-                      message: "Shopify company catalog assignment failed.",
-                    })
-                )
-              ),
+                        companyLocationIds: [record.id],
+                      } as const;
+                    }),
+                  locationInput: (key) => definitions.get(key)?.id ?? null,
+                  sellingKey: selling.key,
+                  store,
+                });
+              }),
           },
           sourceRevision(bindings)
         );

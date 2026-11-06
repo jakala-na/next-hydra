@@ -1,12 +1,17 @@
 import { createApiBuilderFromCtpClient } from "@commercetools/platform-sdk";
 import { ClientBuilder } from "@commercetools/ts-client";
-import { describe, expect, it } from "@effect/vitest";
+import { expect, layer } from "@effect/vitest";
+import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
 import { loadCatalog } from "@repo/commerce-core/catalog/files";
 import { Effect, Schema } from "effect";
+import { MigrationStore } from "migrate-sdk";
+import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";
 
-import { makeCatalogDestination } from "./destination";
-import { discountKey, productDraft, selectionKey } from "./mapping";
+import { makeCatalogDestination, makeCatalogSdk } from "./destination";
+import { discountKey, productDraft } from "./mapping";
+import { makeCatalogRegistry } from "./migrations";
 import { productTypes } from "./schema";
+import { testTracking } from "./tracking.test-fixture";
 
 const source = loadCatalog("b2c").products.find(
   ({ key }) => key === "outdoor-insulated-bottle"
@@ -20,7 +25,12 @@ const target = {
   distributionChannelId: "distribution-1",
 };
 
-const selection = () => ({ id: "selection-1", mode: "Individual", version: 1 });
+const selection = () => ({
+  id: "selection-1",
+  mode: "Individual",
+  productCount: 0,
+  version: 1,
+});
 const list = (results: readonly Schema.Json[]) => ({ results });
 const respond = (body: Schema.Json) => Response.json(body);
 
@@ -29,6 +39,7 @@ const fixture = (
     readonly channels?: boolean;
     readonly foreign?: boolean;
     readonly extraPrice?: boolean;
+    readonly failInventoryWrite?: boolean;
     readonly loseCreateResponse?: boolean;
   } = {}
 ) => {
@@ -45,31 +56,43 @@ const fixture = (
   let inventoryExists = false;
   let quantity = 0;
   let productVersion = 1;
+  let published = options.foreign ?? false;
   const draft = productDraft("b2c", bottle, target);
+  const currentCategories = new Map<string, string | undefined>();
+  const stagedCategories = new Map<string, string | undefined>();
+  const productData = (categories: typeof currentCategories) => ({
+    categories: Array.from(categories.keys(), (id) => ({
+      id,
+      typeId: "category",
+    })),
+    categoryOrderHints: Object.fromEntries(
+      [...categories].filter(([, hint]) => hint !== undefined)
+    ),
+    masterVariant: {
+      ...draft.masterVariant,
+      id: 1,
+      key: options.foreign ? "someone-else" : draft.masterVariant?.key,
+      prices: [
+        ...(draft.masterVariant?.prices ?? []),
+        ...(options.extraPrice
+          ? [
+              {
+                key: "company-price",
+                channel: { id: "company-channel", typeId: "channel" },
+                value: { centAmount: 999, currencyCode: "USD" },
+              },
+            ]
+          : []),
+      ],
+    },
+    variants: [],
+  });
   const nativeProduct = () => ({
     id: "product-1",
     masterData: {
-      staged: {
-        categories: [],
-        masterVariant: {
-          ...draft.masterVariant,
-          id: 1,
-          key: options.foreign ? "someone-else" : draft.masterVariant?.key,
-          prices: [
-            ...(draft.masterVariant?.prices ?? []),
-            ...(options.extraPrice
-              ? [
-                  {
-                    key: "company-price",
-                    channel: { id: "company-channel", typeId: "channel" },
-                    value: { centAmount: 999, currencyCode: "USD" },
-                  },
-                ]
-              : []),
-          ],
-        },
-        variants: [],
-      },
+      published,
+      current: productData(currentCategories),
+      staged: productData(stagedCategories),
     },
     productType: { id: "type-outdoor-product", typeId: "product-type" },
     version: productVersion,
@@ -77,6 +100,7 @@ const fixture = (
   const inventory = () => ({
     id: "inventory-1",
     quantityOnStock: quantity,
+    sku: bottle.variants[0].sku,
     version: 1,
   });
   // oxlint-disable-next-line complexity -- The native SDK fixture keeps its HTTP resource routes together.
@@ -119,6 +143,35 @@ const fixture = (
         return respond(Schema.decodeUnknownSync(Schema.Json)(nativeProduct()));
       }
       if (path === "/products/product-1") {
+        const { actions } = Schema.decodeUnknownSync(
+          Schema.Struct({
+            actions: Schema.Array(
+              Schema.Struct({
+                action: Schema.String,
+                category: Schema.optionalKey(
+                  Schema.Struct({ id: Schema.String })
+                ),
+                orderHint: Schema.optionalKey(Schema.String),
+                staged: Schema.optionalKey(Schema.Boolean),
+              })
+            ),
+          })
+        )(body);
+        for (const { action, category, orderHint, staged } of actions) {
+          if (action === "addToCategory" && category) {
+            stagedCategories.set(category.id, orderHint);
+            if (staged === false) {
+              currentCategories.set(category.id, orderHint);
+            }
+          }
+          if (action === "publish") {
+            published = true;
+            currentCategories.clear();
+            for (const [categoryId, hint] of stagedCategories) {
+              currentCategories.set(categoryId, hint);
+            }
+          }
+        }
         productVersion += 1;
         return respond(Schema.decodeUnknownSync(Schema.Json)(nativeProduct()));
       }
@@ -132,9 +185,15 @@ const fixture = (
       }
       if (path === "/product-discounts") {
         discountExists = true;
-        return respond({ id: "discount-1" });
+        return respond({ id: "discount-1", version: 1 });
       }
       if (path.startsWith("/inventory")) {
+        if (options.failInventoryWrite) {
+          return Response.json(
+            { message: "Inventory unavailable" },
+            { status: 503 }
+          );
+        }
         inventoryExists = true;
         const parsed = Schema.decodeUnknownSync(
           Schema.Struct({
@@ -149,7 +208,12 @@ const fixture = (
         return respond(inventory());
       }
       if (path === "/stores/key=default-store") {
-        return respond({ id: "store-1", version: 2 });
+        return respond({
+          id: "store-1",
+          key: "default-store",
+          productSelections: [{ active: true }],
+          version: 2,
+        });
       }
       throw new Error(`Unexpected native write ${path}`);
     }
@@ -243,66 +307,187 @@ const fixture = (
     .build();
   const destination = makeCatalogDestination(
     Effect.succeed({
-      apiRoot: createApiBuilderFromCtpClient(sdk).withProjectKey({
-        projectKey: "test",
-      }),
+      ...makeCatalogSdk(createApiBuilderFromCtpClient(sdk), "test"),
       storeKey: "default-store",
       distributionChannelId: "distribution-1",
       supplyChannelId: "supply-1",
     })
   );
-  return { destination, writes };
+  return { currentCategories, destination, stagedCategories, writes };
 };
 
-describe("Commercetools catalog destination through the native SDK", () => {
+layer(testTracking)("Commercetools catalog destination", (it) => {
   it.effect(
-    "creates catalog visibility, inventory and related references before publishing",
+    "journals the relationships and assigns Store selection membership when inventory fails",
+    () =>
+      Effect.gen(function* () {
+        const { destination, writes } = fixture({ failInventoryWrite: true });
+        const store = InMemoryMigrationStore.layer();
+        const registry = makeCatalogRegistry({
+          catalogs: {
+            b2c: {
+              ...loadCatalog("b2c"),
+              products: [{ ...bottle, relatedProductKeys: [] }],
+            },
+          },
+          destination,
+          store,
+        });
+        yield* provisionMigrationGroup(registry, "b2c").pipe(Effect.flip);
+        const readState = (id: string) =>
+          MigrationStore.pipe(
+            Effect.flatMap((state) => {
+              const definition = registry
+                .definitions()
+                .find((definition) => definition.id === id);
+              return definition
+                ? state.listItemStates(definition.id)
+                : Effect.die(`Missing migration ${id}`);
+            }),
+            Effect.provide(store)
+          );
+        const [categories] = yield* readState("b2c-category-products");
+        const [references] = yield* readState("b2c-product-references");
+        const [inventory] = yield* readState("b2c-inventory");
+        const [selection] = yield* readState("b2c-selection-products");
+        expect(categories).toMatchObject({
+          status: "migrated",
+          journal: {
+            process: {
+              entries: [
+                {
+                  descriptorId: "commercetools.product.updated",
+                  value: { resourceId: "product-1", resourceVersion: 3 },
+                },
+              ],
+            },
+          },
+        });
+        expect(references).toMatchObject({
+          status: "migrated",
+          journal: {
+            process: {
+              entries: [
+                {
+                  descriptorId: "commercetools.product.updated",
+                  value: { resourceId: "product-1", resourceVersion: 4 },
+                },
+              ],
+            },
+          },
+        });
+        expect(inventory?.status).toBe("failed");
+        expect(selection).toMatchObject({
+          status: "migrated",
+          trackingRecord: { id: "product-1" },
+        });
+        expect(
+          writes.some(({ path }) => path === "/product-selections/selection-1")
+        ).toBeTruthy();
+      })
+  );
+
+  it.effect(
+    "publishes with the Product write and applies relationships through their own destinations",
     () =>
       Effect.gen(function* () {
         const { destination, writes } = fixture();
-        yield* destination.ensureDefinitions("b2c");
+        yield* destination.ensureProductType(bottle.productType);
         const selection = yield* destination.ensureSelection("b2c");
         const id = yield* destination.upsertProduct("b2c", bottle);
-        yield* destination.completeProduct(
-          "b2c",
-          bottle,
-          id,
-          selection,
-          ["related-1"],
-          []
-        );
-        yield* destination.completeProduct(
-          "b2c",
-          bottle,
-          id,
-          selection,
-          ["related-1"],
-          []
-        );
         expect(
-          ["/products", "/inventory"].map(
-            (route) => writes.filter(({ path }) => path === route).length
-          )
-        ).toEqual([1, 1]);
+          writes.find(({ path }) => path === "/products")?.body
+        ).toMatchObject({
+          publish: false,
+        });
+        yield* destination.addProductCategories(id, ["category-1"]);
+        yield* destination.addProductCategories(id, ["category-2"]);
+        yield* destination.addProductCategories(id, ["category-2"]);
+        yield* destination.assignProductReferences(
+          bottle,
+          id,
+          ["related-1"],
+          {}
+        );
+        for (const variant of bottle.variants) {
+          yield* destination.upsertInventory(variant.sku, variant.quantity);
+          yield* destination.upsertInventory(variant.sku, variant.quantity);
+        }
+        yield* destination.assignSelectionProduct(id, selection);
+        yield* destination.assignSelectionProduct(id, selection);
+        expect(writes.filter(({ path }) => path === "/inventory")).toHaveLength(
+          bottle.variants.length
+        );
         expect(
           writes.filter(
             ({ path }) => path === "/product-selections/selection-1"
           )
         ).toHaveLength(1);
         expect(
-          writes.find(({ path }) => path === "/product-selections")?.body
-        ).toMatchObject({ key: selectionKey("b2c") });
-        const publish = writes.findIndex(({ body }) =>
-          JSON.stringify(body).includes('"action":"publish"')
-        );
-        expect(publish).toBeGreaterThan(
-          writes.findIndex(({ path }) => path === "/inventory")
-        );
-        expect(
-          writes.some(({ body }) =>
-            JSON.stringify(body).includes('"related-1"')
-          )
-        ).toBeTruthy();
+          writes
+            .filter(({ path }) => path === "/products/product-1")
+            .map(({ body }) => body)
+        ).toMatchObject([
+          { actions: [{ action: "publish" }], version: 1 },
+          {
+            actions: [
+              {
+                action: "addToCategory",
+                category: { id: "category-1" },
+                staged: false,
+              },
+            ],
+          },
+          {
+            actions: [
+              {
+                action: "addToCategory",
+                category: { id: "category-2" },
+                staged: false,
+              },
+            ],
+          },
+          {
+            actions: [
+              {
+                action: "setAttributeInAllVariants",
+                staged: false,
+                value: [{ id: "related-1" }],
+              },
+            ],
+          },
+        ]);
+      })
+  );
+  it.effect(
+    "adds missing category memberships in each projection and keeps order hints",
+    () =>
+      Effect.gen(function* () {
+        const { currentCategories, destination, stagedCategories } = fixture();
+        yield* destination.ensureSelection("b2c");
+        const id = yield* destination.upsertProduct("b2c", bottle);
+        currentCategories.set("current-only", "0.1");
+        stagedCategories.set("staged-only", "0.2");
+        currentCategories.set("merchant-category", "0.3");
+        yield* destination.addProductCategories(id, [
+          "current-only",
+          "staged-only",
+        ]);
+        expect(Object.fromEntries(currentCategories)).toEqual({
+          "current-only": "0.1",
+          "merchant-category": "0.3",
+          "staged-only": "0.2",
+        });
+        expect(Object.fromEntries(stagedCategories)).toEqual({
+          "current-only": "0.1",
+          "staged-only": "0.2",
+        });
+        yield* destination.upsertProduct("b2c", {
+          ...bottle,
+          title: "New title",
+        });
+        expect(currentCategories.get("merchant-category")).toBe("0.3");
+        expect(stagedCategories.has("merchant-category")).toBeFalsy();
       })
   );
   it.effect(
@@ -362,26 +547,25 @@ describe("Commercetools catalog destination through the native SDK", () => {
         const unconfigured = fixture({ channels: false });
         expect(
           (yield* Effect.result(
-            unconfigured.destination.ensureDefinitions("b2c")
+            unconfigured.destination.upsertInventory(bottle.variants[0].sku, 1)
           ))._tag
         ).toBe("Failure");
         expect(unconfigured.writes).toHaveLength(0);
       })
   );
+  it.effect(
+    "preserves separately managed company prices when product content is reimported",
+    () =>
+      Effect.gen(function* () {
+        const target = fixture({ extraPrice: true });
+        yield* target.destination.ensureSelection("b2c");
+        yield* target.destination.upsertProduct("b2c", bottle);
+        yield* target.destination.upsertProduct("b2c", bottle);
+        const updates = target.writes.filter(
+          ({ path }) => path === "/products/product-1"
+        );
+        expect(JSON.stringify(updates)).toContain("company-price");
+        expect(JSON.stringify(updates)).toContain("company-channel");
+      })
+  );
 });
-
-it.effect(
-  "preserves separately managed company prices when product content is reimported",
-  () =>
-    Effect.gen(function* () {
-      const target = fixture({ extraPrice: true });
-      yield* target.destination.ensureSelection("b2c");
-      yield* target.destination.upsertProduct("b2c", bottle);
-      yield* target.destination.upsertProduct("b2c", bottle);
-      const updates = target.writes.filter(
-        ({ path }) => path === "/products/product-1"
-      );
-      expect(JSON.stringify(updates)).toContain("company-price");
-      expect(JSON.stringify(updates)).toContain("company-channel");
-    })
-);

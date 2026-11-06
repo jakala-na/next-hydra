@@ -95,7 +95,8 @@ export class IdentityRoleUserNotFound extends Schema.TaggedError<IdentityRoleUse
 
 export interface IdentityRoleAssignmentsValue {
   readonly set: (
-    input: PermissionContext & { readonly roles: readonly string[] }
+    input: PermissionContext & { readonly roles: readonly string[] },
+    onWrite?: Effect.Effect<void, IdentityMembershipProjectionFailure>
   ) => Effect.Effect<void, IdentityMembershipProjectionFailure>;
   readonly replace: (input: {
     readonly authUserId: AuthUserId;
@@ -146,7 +147,8 @@ export const makeIdentityRoleAssignments = (users: {
     );
   const update = (
     authUserId: AuthUserId,
-    modify: (current: RoleAssignments) => RoleAssignments
+    modify: (current: RoleAssignments) => RoleAssignments,
+    onWrite?: Effect.Effect<void, IdentityMembershipProjectionFailure>
   ) =>
     Effect.gen(function* () {
       const user = yield* request(async () => await users.read(authUserId));
@@ -175,6 +177,7 @@ export const makeIdentityRoleAssignments = (users: {
         yield* request(async () => {
           await users.write(authUserId, next, current);
         });
+        yield* onWrite ?? Effect.void;
       }
     });
   return {
@@ -199,23 +202,30 @@ export const makeIdentityRoleAssignments = (users: {
         },
         version: 1,
       })),
-    set: ({ authUserId, scope, roles }) =>
-      update(authUserId, (current) => {
-        const entries = Object.entries(current.scopes[scope.type] ?? {}).filter(
-          ([id]) => id !== scope.id
-        );
-        const assignments = Object.fromEntries(
-          roles.length === 0
-            ? entries
-            : [
-                ...entries,
-                [scope.id, EffectArray.sort([...new Set(roles)], Order.String)],
-              ]
-        );
-        return {
-          scopes: { ...current.scopes, [scope.type]: assignments },
-          version: 1,
-        };
-      }).pipe(Effect.catchTag("IdentityRoleUserNotFound", Effect.die)),
+    set: ({ authUserId, scope, roles }, onWrite) =>
+      update(
+        authUserId,
+        (current) => {
+          const entries = Object.entries(
+            current.scopes[scope.type] ?? {}
+          ).filter(([id]) => id !== scope.id);
+          const assignments = Object.fromEntries(
+            roles.length === 0
+              ? entries
+              : [
+                  ...entries,
+                  [
+                    scope.id,
+                    EffectArray.sort([...new Set(roles)], Order.String),
+                  ],
+                ]
+          );
+          return {
+            scopes: { ...current.scopes, [scope.type]: assignments },
+            version: 1,
+          };
+        },
+        onWrite
+      ).pipe(Effect.catchTag("IdentityRoleUserNotFound", Effect.die)),
   };
 };

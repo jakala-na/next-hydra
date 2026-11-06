@@ -12,7 +12,7 @@ import { makeTaxDefinition } from "./tax";
 
 describe("Tax provisioning dependency seam", () => {
   it.effect(
-    "requires a successful published Product reference before native tax writes",
+    "assigns tax only to Products with successful migration records",
     () =>
       Effect.gen(function* () {
         const store = InMemoryMigrationStore.layer();
@@ -23,27 +23,35 @@ describe("Tax provisioning dependency seam", () => {
           revision: "v1",
           input: {
             schema: ProvisionedResource,
-            items: [{ id: "product", key: "product" }],
+            items: [
+              { id: "failed", key: "failed" },
+              { id: "ready", key: "ready" },
+            ],
             key: (item) => item.key,
           },
           destination: {
             entity: ProvisionedResource,
             reference: (item) => item,
-            write: () =>
-              Effect.fail(
-                new DestinationError({ message: "Publication failed" })
-              ),
+            write: (item) =>
+              item.key === "failed"
+                ? Effect.fail(
+                    new DestinationError({ message: "Product failed" })
+                  )
+                : Effect.succeed(item),
           },
         });
-        let writes = 0;
+        const writes: string[] = [];
         const tax = makeTaxDefinition({
           dependencies: [prerequisite],
-          products: [{ definition: prerequisite, key: "product" }],
+          products: [
+            { definition: prerequisite, key: "failed" },
+            { definition: prerequisite, key: "ready" },
+          ],
           store,
           revision: ["tax-v1"],
-          apply: () =>
+          apply: (products) =>
             Effect.sync(() => {
-              writes += 1;
+              writes.push(...products.values());
             }),
         });
         yield* provisionMigrationGroup(
@@ -52,7 +60,7 @@ describe("Tax provisioning dependency seam", () => {
           }),
           "provision"
         ).pipe(Effect.flip);
-        expect(writes).toBe(0);
+        expect(writes).toEqual(["ready"]);
       })
   );
 

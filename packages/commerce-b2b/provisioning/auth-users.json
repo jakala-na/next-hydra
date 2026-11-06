@@ -16,5 +16,11 @@
     "email": "warehouse@example.com",
     "firstName": "Casey",
     "lastName": "Reed"
+  },
+  {
+    "key": "france-buyer",
+    "email": "france-buyer@example.com",
+    "firstName": "Camille",
+    "lastName": "Laurent"
   }
 ]
