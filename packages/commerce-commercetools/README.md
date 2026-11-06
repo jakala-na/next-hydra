@@ -69,6 +69,28 @@ Synchronize the provider GraphQL schema and gql.tada declarations with:
 pnpm --filter @repo/commerce-commercetools generate
 ```
 
+## Clean up a sample project
+
+The commercetools recipe installs `commerce cleanup` for both B2B and B2C. Use a dedicated API Client for the project being cleaned. Put its standard `CTP_*` settings in an operator-owned environment file. The API Client needs read access for a dry run and manage access for deletion. `manage_project:<projectKey>` covers the sample data preset.
+
+Use `--dry-run` to list what each command would delete.
+
+```sh
+pnpm --filter cli cli --env-file "$PWD/.env.cleanup.local" \
+  commerce cleanup all --dry-run
+
+pnpm --filter cli cli --env-file "$PWD/.env.cleanup.local" \
+  commerce cleanup custom-objects --custom-object-container demo-data --dry-run
+```
+
+Omit `--dry-run` to confirm deletion interactively. The prompt shows the selected scope and project and defaults to No. Use `--yes` to authorize deletion from a script. When both flags are present, the dry run takes precedence.
+
+The `all` subcommand selects the sample data preset, which covers Order Edits, Orders, Carts, Shopping Lists, Payments, Quotes, Staged Quotes, Quote Requests, Business Units, Customers, discounts and codes, reviews, inventory, Standalone Prices, Product Selections, Products, Categories, Product Types, and Customer Groups. Use a subcommand such as `products` to select a single entity type. Stores, Channels, Shipping Methods, Zones, Tax Categories, and Custom Types each have their own subcommand. Pass `--custom-object-container` once per container on `custom-objects` or to include those containers in `all`.
+
+Use `--where` for one resource or container, and `--limit` to cap entries per target. A dry run prints counts and up to 20 identifiers per target. Cleanup unpublishes Products and removes their Product Selection memberships as needed. Deleting a Product Selection removes its assignments from Stores. Business Unit divisions and Categories are processed before their parents. A Category with remaining children is skipped with an error to prevent a cascade.
+
+A version conflict or other failed deletion stops the command after the current resource, with a nonzero exit and a summary. Earlier deletions can already have succeeded. Resolve the failure and run with `--dry-run` again before retrying deletion. If you previously imported the catalog into the same project, use the importer's `--update` option to reprocess its successful local migration records after deleting their remote products.
+
 ## Customer accounts
 
 The `customerProfilesLayer` capability creates externally authenticated Customers or updates the Customer already linked to the same authentication identity. Email alone cannot claim an existing Customer. New Customers registered for B2C purchasing are created without a Business Unit or an email-verification assertion.

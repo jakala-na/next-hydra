@@ -30,6 +30,9 @@ export const createCommerceCommand = <E, R>(
   return Command.make("commerce", {}, () => Effect.void).pipe(
     Command.withDescription("Commercetools administration commands"),
     Command.withSubcommands([
+      /*{% if enabled.projectCleanup %}*/
+      /*{% echo slots.projectCleanup | append: '(configProvider),' %}*/
+      /*{% endif %}*/
       createConnectCommand(configProvider),
       /*{% if enabled.companyIdentities %}*/
       /*{% echo slots.companyIdentities | append: '(configProvider),' %}*/

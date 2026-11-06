@@ -9,7 +9,8 @@
       "description": "Installs the Commercetools implementation package.",
       "registryDependencies": [
         "commerce-core",
-        "commerce-commercetools-catalog-events"
+        "commerce-commercetools-catalog-events",
+        "commerce-commercetools-project-cleanup"
       ],
       "docs": "Configure the Commercetools environment variables described by packages/commerce-commercetools before starting the applications.",
       "meta": {
@@ -128,7 +129,10 @@
             {
               "source": "packages/commerce-commercetools/registry/templates/cli/index.template.ts",
               "target": "packages/commerce-commercetools/cli/index.ts",
-              "slots": { "companyIdentities": "members" }
+              "slots": {
+                "companyIdentities": "members",
+                "projectCleanup": "members"
+              }
             }
           ]
         },
@@ -2921,6 +2925,51 @@
         {
           "path": "webhooks/README.md",
           "target": "~/packages/commerce-commercetools/webhooks/README.md",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-commercetools-project-cleanup",
+      "type": "registry:item",
+      "title": "Commercetools project cleanup CLI",
+      "description": "Preview and selectively delete commercetools project entries.",
+      "registryDependencies": ["workspace-cli"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/commercetools/project-cleanup",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/commerce-commercetools/cli/index.ts",
+              "slot": "projectCleanup",
+              "module": "./commands/cleanup",
+              "export": "createCleanupCommand"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "cli/commands/cleanup.ts",
+          "target": "~/packages/commerce-commercetools/cli/commands/cleanup.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/project-cleanup/cleanup.ts",
+          "target": "~/packages/commerce-commercetools/cli/project-cleanup/cleanup.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/project-cleanup/cleanup.test.ts",
+          "target": "~/packages/commerce-commercetools/cli/project-cleanup/cleanup.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/project-cleanup/resources.ts",
+          "target": "~/packages/commerce-commercetools/cli/project-cleanup/resources.ts",
           "type": "registry:file"
         }
       ]

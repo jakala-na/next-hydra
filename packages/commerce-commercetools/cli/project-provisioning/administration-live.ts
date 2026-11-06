@@ -48,33 +48,39 @@ export const runtimeClientCreationError = (
       });
 };
 
+export const createBootstrapProjectApi = (
+  config: BootstrapCommercetoolsConfig["Service"]
+) => {
+  const authMiddlewareOptions: AuthMiddlewareOptions = {
+    credentials: {
+      clientId: config.clientId,
+      clientSecret: Redacted.value(config.clientSecret),
+    },
+    host: config.authUrl,
+    httpClient: fetch,
+    projectKey: config.projectKey,
+    scopes: [...config.scopes],
+  };
+  const httpMiddlewareOptions: HttpMiddlewareOptions = {
+    enableRetry: false,
+    host: config.apiUrl,
+    httpClient: fetch,
+  };
+  const client = new ClientBuilder()
+    .withProjectKey(config.projectKey)
+    .withClientCredentialsFlow(authMiddlewareOptions)
+    .withHttpMiddleware(httpMiddlewareOptions)
+    .build();
+  return createApiBuilderFromCtpClient(client).withProjectKey({
+    projectKey: config.projectKey,
+  });
+};
+
 export const projectAdministrationLayer = Layer.effect(
   CommercetoolsProjectAdministration,
   Effect.gen(function* () {
     const config = yield* BootstrapCommercetoolsConfig;
-    const authMiddlewareOptions: AuthMiddlewareOptions = {
-      credentials: {
-        clientId: config.clientId,
-        clientSecret: Redacted.value(config.clientSecret),
-      },
-      host: config.authUrl,
-      httpClient: fetch,
-      projectKey: config.projectKey,
-      scopes: [...config.scopes],
-    };
-    const httpMiddlewareOptions: HttpMiddlewareOptions = {
-      enableRetry: false,
-      host: config.apiUrl,
-      httpClient: fetch,
-    };
-    const client = new ClientBuilder()
-      .withProjectKey(config.projectKey)
-      .withClientCredentialsFlow(authMiddlewareOptions)
-      .withHttpMiddleware(httpMiddlewareOptions)
-      .build();
-    const apiRoot = createApiBuilderFromCtpClient(client).withProjectKey({
-      projectKey: config.projectKey,
-    });
+    const apiRoot = createBootstrapProjectApi(config);
 
     const getProject = Effect.fn("ProjectAdministration.getProject")(() =>
       Effect.tryPromise({
