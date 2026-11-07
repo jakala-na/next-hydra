@@ -11,7 +11,6 @@ import {
   sourceFlags,
   sourceRequestFromOptions,
 } from "./selection-options.ts";
-import { promptProviders } from "./selection-prompts.ts";
 import {
   inspectRegistryItems,
   recipeChoiceGroups,
@@ -28,7 +27,7 @@ const byId = <T extends { readonly id: string }>(values: readonly T[]): T[] =>
   [...values].sort((left, right) => left.id.localeCompare(right.id));
 
 /** Discovery reads the same metadata and evaluates choices through composition. */
-export const describeChoices = Effect.fn("CLI.describeChoices")(function* (
+export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
   registry: RegistryCatalog,
   request?: SelectionRequest,
   details = false,
@@ -180,11 +179,11 @@ export const describeChoices = Effect.fn("CLI.describeChoices")(function* (
   };
 });
 
-export function renderChoices(
-  report: Effect.Success<ReturnType<typeof describeChoices>>,
+export function renderCatalog(
+  report: Effect.Success<ReturnType<typeof describeCatalog>>,
   details: boolean
 ) {
-  const lines = ["Workspace choices", "Provider slots:"];
+  const lines = ["Workspace catalog", "Provider slots:"];
   for (const slot of ["cms", "commerce", "auth", "search"]) {
     const providers = report.catalog.providers.filter(
       (provider) => provider.slot === slot
@@ -245,25 +244,24 @@ export function renderChoices(
       );
   }
   lines.push(
-    "Use --json for structured metadata; --details includes requirements, conflicts and dependency edges.",
-    "Pass provider/recipe/add-on flags to evaluate a candidate. Add --check to require a complete valid selection.",
+    "JSON is the default; use --no-json for this summary. --details includes requirements, conflicts and dependency edges.",
+    "Pass provider/recipe/add-on flags to inspect options in context. Validate creation with create-next-hydra <directory> --dry-run.",
     "Discovery does not write application files, install dependencies or provision services."
   );
   return lines.join("\n");
 }
 
-export const choicesCommand = (cwd: string) =>
+export const catalogCommand = (cwd: string) =>
   Command.make(
-    "choices",
+    "catalog",
     {
       ...selectionFlags(),
       ...sourceFlags(),
       details: Flag.Boolean("details").pipe(Flag.withDefault(false)),
-      json: Flag.Boolean("json").pipe(Flag.withDefault(false)),
-      check: Flag.Boolean("check").pipe(
-        Flag.withDefault(false),
+      json: Flag.Boolean("json").pipe(
+        Flag.withDefault(true),
         Flag.withDescription(
-          "Require a complete valid selection without materializing files."
+          "Print JSON by default; use --no-json for a terminal summary."
         )
       ),
     },
@@ -289,28 +287,14 @@ export const choicesCommand = (cwd: string) =>
                   })
                 : undefined;
               const selectedRegistry = acquired?.registry ?? registry;
-              if (options.check) {
-                if (!("preset" in request))
-                  yield* promptProviders(
-                    selectedRegistry,
-                    request.providers,
-                    options.without,
-                    false
-                  );
-                yield* selectRegistryItems(
-                  selectedRegistry,
-                  request,
-                  acquired?.references
-                );
-              }
-              const described = yield* describeChoices(
+              const described = yield* describeCatalog(
                 selectedRegistry,
                 hasContext ? request : undefined,
                 options.details,
                 acquired?.references
               );
               const report = {
-                format: "workspace-choices",
+                format: "workspace-catalog",
                 version: 1,
                 source:
                   source.kind === "repository"
@@ -321,13 +305,13 @@ export const choicesCommand = (cwd: string) =>
               yield* Console.log(
                 options.json
                   ? JSON.stringify(report)
-                  : renderChoices(described, options.details)
+                  : renderCatalog(described, options.details)
               );
             })
         );
       })
   ).pipe(
     Command.withDescription(
-      "Discover providers, recipes, add-ons and their actual compatibility graph without installation."
+      "Describe the source catalog and contextual compatibility as JSON, without creating a workspace."
     )
   );

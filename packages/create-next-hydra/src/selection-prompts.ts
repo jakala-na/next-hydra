@@ -26,7 +26,7 @@ export const parseRecipeFlags = Effect.fn("Selection.parseRecipeFlags")(
           code: "INVALID_RECIPE_SYNTAX",
           details: { requested: flag },
           recovery: [
-            "Use --recipe <group>=<choice>. Run choices --details to discover group and choice names.",
+            "Use --recipe <group>=<choice>. Run catalog --details to discover group and choice names.",
           ],
           message: `Invalid recipe selection ${flag}. Use --recipe <group>=<choice>.`,
         });
@@ -66,7 +66,7 @@ export const promptProviders = Effect.fn("Selection.promptProviders")(
           code: "PROVIDER_SLOT_UNANSWERED",
           details: { slot },
           recovery: [
-            `Choose --${slot} <provider>, or explicitly omit it with --without ${slot} when compatible. Run choices --details for supported options.`,
+            `Choose --${slot} <provider>, or explicitly omit it with --without ${slot} when compatible. Run catalog --details for supported options.`,
           ],
           message:
             "Select every provider slot or leave it empty with --without, or use --preset.",

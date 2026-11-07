@@ -648,17 +648,10 @@ export class Composition extends Context.Service<
                 packagePatterns: catalog.patterns,
                 packages: packageDirectories,
               },
-              instructions: [
-                ...(yield* registryInstructions(artifacts)),
-                ...(legacyRecipeSelection
-                  ? [
-                      {
-                        item: "Legacy recipe selection",
-                        text: `This selection keeps its existing assembly. To adopt explicit recipe choices, configure ${recipeGroups.map((group) => group.id).join(" and ")} in the workspace definition. Existing blended storefronts require a deliberate migration.`,
-                      },
-                    ]
-                  : []),
-              ],
+              instructions: yield* registryInstructions(
+                artifacts,
+                legacyRecipeSelection ? recipeGroups : undefined
+              ),
             };
           })
         ).pipe(

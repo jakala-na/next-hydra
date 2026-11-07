@@ -14,14 +14,17 @@ NodeRuntime.runMain(
         return Effect.void;
       return reportCliFailure(
         error,
-        process.argv.some((arg) =>
-          [
-            "--json",
-            "--json=true",
-            "--json-errors",
-            "--json-errors=true",
-          ].includes(arg)
-        )
+        (process.argv[2] === "catalog" &&
+          !process.argv.includes("--no-json") &&
+          !process.argv.includes("--json=false")) ||
+          process.argv.some((arg) =>
+            [
+              "--json",
+              "--json=true",
+              "--json-errors",
+              "--json-errors=true",
+            ].includes(arg)
+          )
       );
     })
   )

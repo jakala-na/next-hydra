@@ -2,43 +2,52 @@
 
 `create-next-hydra` composes applications from selected Providers and compatible Add-ons. There is one shared web application: CMS is required, Auth is optional, and Commerce requires Auth plus buying-context and checkout choices. Catalog and cart come with the selected Commerce assembly. It uses [ShadCN registry items](https://ui.shadcn.com/docs/registry/registry-item-json) to copy code and adds stack validation and package-specific manifest changes.
 
-## Discover before choosing
+## Discover the catalog and preview creation
 
 Use the CLI from the same package version and source revision you will use to create the workspace:
 
 ```bash
 pnpm dlx create-next-hydra@latest --help
-pnpm dlx create-next-hydra@latest choices --details
-pnpm dlx create-next-hydra@latest choices --details --json > choices.json
+pnpm dlx create-next-hydra@latest catalog > catalog.json
+pnpm dlx create-next-hydra@latest catalog --details > catalog-details.json
+pnpm dlx create-next-hydra@latest catalog --details --no-json
 ```
 
-`choices` reads the registry's own Provider, Preset, Add-on and Composition Recipe metadata. `--details` includes declared requirements, conflicts, conditional dependencies and graph edges. Provider-specific variants of a recipe group retain their declaring owners; they are not flattened into a universal compatibility matrix. Use `--repo-url` and `--ref` on discovery as well as creation when working from another repository or a local committed checkout. The JSON report includes the resolved source commit so subsequent commands can use that exact `--ref`.
+`catalog` prints JSON by default. It describes the registry's Providers, Presets, Add-ons and Composition Recipe groups without needing a destination or a complete selection. `--details` includes declared requirements, conflicts, conditional dependencies and graph edges; `--no-json` renders a terminal summary. Provider-specific recipe group variants retain their declaring owners rather than becoming a universal compatibility matrix.
 
-Supply the choices already known from the user's brief to evaluate the remaining recipe and Add-on options. This uses the same graph resolver as composition and interactive prompts:
+Use `--repo-url` and `--ref` on catalog discovery as well as creation when working from another repository or a local committed checkout. The JSON report includes the resolved source commit so subsequent commands can use that exact `--ref`.
+
+Supply a partial selection to inspect contextual recipe and Add-on availability through the composition resolver:
 
 ```bash
-pnpm dlx create-next-hydra@latest choices --json \
+pnpm dlx create-next-hydra@latest catalog \
   --cms drupal --commerce shopify --auth clerk --search algolia \
   --recipe commerce.purchasing=b2b
 ```
 
-The `context` section shows active recipe groups, their cardinality, available choices and reasons for unavailable choices. It also reports complete-selection validation separately, so an unanswered required choice remains visible. Availability describes the supplied context: missing required Providers can explain why a candidate cannot yet be selected. The catalog remains useful before a full selection exists.
+The `context` section shows active recipe groups, their cardinality, available choices and reasons for unavailable choices. Complete-selection validation is reported separately, so unanswered required choices remain visible. Availability describes the supplied context; the catalog is useful before a full selection exists.
 
-Add `--check` to require a complete, valid noninteractive selection without creating application files or installing dependencies:
+Preview an actual creation request by adding `--dry-run` to the normal command:
 
 ```bash
-pnpm dlx create-next-hydra@latest choices --check --json \
+pnpm dlx create-next-hydra@latest my-project --yes --dry-run --json \
   --cms drupal --commerce shopify --auth clerk --search algolia \
   --recipe commerce.purchasing=b2b \
   --recipe commerce.checkout=hosted \
   --recipe administration.host=admin
 ```
 
-For agents: read `--help`, discover the current source's choices, map the user's intent, and ask the user when several valid choices would materially change that intent. Choose a Provider or use `--without` for every optional slot in noninteractive creation. Fix invalid flags or incompatible selections from the actual diagnostic and rerun the read-only check. Do not silently change the requested CMS, commerce model or checkout behavior merely to make a command succeed.
+Dry run uses the same selection resolution and interactive questions as creation. `--yes` makes it noninteractive and requires all necessary choices. A successful preview reports the resolved selection, source revision, selected registry items, intended installation/Git actions and ordered setup groups before the project exists. `--json` gives a machine-readable preview; without it the CLI prints the selection and setup instructions. Invalid selections return the same diagnostics as creation. Remove `--dry-run --json` to create the project.
+
+Setup groups describe the instructions available in acquired registry metadata. Remote items can provide `meta.setup` or `docs` when fetched, without installing the project. Further add-on guidance may become available only after materialization or package installation; an empty preview group list does not prove no setup is required. Read later command output and fetched/installed package documentation. Saved setup replay reads a snapshot and does not discover new instructions from installed packages.
+
+Dry run may acquire source/registry metadata in temporary storage. It does not render application templates, write the destination, install project dependencies, initialize Git or provision external services. It validates selection compatibility and setup metadata, not filesystem readiness or application compilation. Commands in setup groups refer to files that creation will materialize. `--no-install` is different: it writes the actual project while skipping dependency installation.
+
+For agents: discover the current source's catalog, map the user's intent, and ask when several valid choices materially change that intent. Select a Provider or use `--without` for every optional slot in noninteractive creation. Use a creation dry run to validate the complete request and inspect setup instructions before copying files. Fix technical selections from actual diagnostics without silently changing the requested capabilities. Named-workspace `compose` and its file-freshness `--check` retain their existing responsibilities.
 
 ## Diagnostics and recovery
 
-Fresh creation accepts `--json-errors`; `choices --json` and `setup --json` also render failures as JSON on stderr. Failures return a nonzero exit status and contain `error.code`, `message`, `details` and `recovery`. Human diagnostics display the same stable code and explanation. Parser errors retain Effect CLI's native command help.
+Fresh creation accepts `--json-errors`; creation previews with `--json`, default JSON `catalog`, and `setup --json` also render failures as JSON on stderr. Failures return a nonzero exit status and contain `error.code`, `message`, `details` and `recovery`. Human diagnostics display the same stable code and explanation. Parser errors retain Effect CLI's native command help.
 
 Examples include `PROVIDER_SLOT_UNANSWERED`, `PROVIDER_REQUIRED`, `PROVIDER_SELECTED_AND_EXCLUDED`, `PRESET_PROVIDER_CONFLICT`, `UNKNOWN_PROVIDER`, `UNKNOWN_ADD_ON`, `INVALID_RECIPE_SYNTAX`, `UNKNOWN_RECIPE_GROUP`, `UNKNOWN_RECIPE_CHOICE`, `RECIPE_REQUIRED`, `RECIPE_CARDINALITY` and `INCOMPATIBLE_SELECTION`. Required/conflicting selection IDs, active groups, requested values and available values are included where applicable. Source-acquisition causes remain private; public phase/operation information guides recovery.
 
@@ -79,7 +88,7 @@ Use `--repo-url <repository>` to scaffold from another Git repository and `--ref
 
 After materialization, the CLI prints ordered setup instructions supplied by the selected registry items. It also writes the canonical resolved selection to `next-hydra.json` and saves a derived `setup-steps.json` guide before the initial Git commit. The guide records the source commit, CLI version, dependency status at creation and the ordered groups/steps, including optionality, details and exact command strings. It is a setup snapshot, not a live installation or provisioning ledger. Replay reports `SETUP_GUIDE_STALE` if its selection snapshot disagrees with canonical `next-hydra.json`; preserve the workspace and refresh guidance from the intended selection.
 
-Read the guide again without recreating the workspace:
+The `setup` command requires a materialized workspace, but no provisioned external services. To inspect instructions before materialization, use creation `--dry-run`; to replay the saved guide afterwards:
 
 ```bash
 pnpm dlx create-next-hydra@latest setup my-project

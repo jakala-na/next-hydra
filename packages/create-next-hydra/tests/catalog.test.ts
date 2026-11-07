@@ -6,7 +6,7 @@ import { Effect, FileSystem, Redacted } from "effect";
 import { CliError } from "effect/cli";
 import { loadRegistry } from "shadcn/registry";
 
-import { describeChoices, renderChoices } from "../src/choices-command.ts";
+import { describeCatalog, renderCatalog } from "../src/catalog-command.ts";
 import { cliDiagnostic } from "../src/cli-diagnostics.ts";
 import {
   DependencyInstallationFailed,
@@ -31,7 +31,7 @@ it.effect(
   "discovers all authored choices and dependency declarations without a selected stack",
   () =>
     Effect.gen(function* () {
-      const report = yield* describeChoices(yield* registry(), undefined, true);
+      const report = yield* describeCatalog(yield* registry(), undefined, true);
       expect(report.catalog.providers.map((provider) => provider.name)).toEqual(
         expect.arrayContaining([
           "cms-contentstack",
@@ -51,8 +51,8 @@ it.effect(
       expect(
         report.catalog.edges?.some((edge) => edge.kind === "requires")
       ).toBe(true);
-      expect(renderChoices(report, true)).toContain("--without <slot>");
-      expect(renderChoices(report, false)).toContain(
+      expect(renderCatalog(report, true)).toContain("--without <slot>");
+      expect(renderCatalog(report, false)).toContain(
         "--recipe commerce.purchasing=b2b"
       );
     }).pipe(Effect.provide(NodeServices.layer))
@@ -73,7 +73,7 @@ it.effect(
         addOns: [],
         recipes: { "commerce.purchasing": ["b2b"] },
       };
-      const report = yield* describeChoices(source, request, true);
+      const report = yield* describeCatalog(source, request, true);
       const checkout = report.context?.recipeGroups.find(
         (group) => group.id === "commerce.checkout"
       );

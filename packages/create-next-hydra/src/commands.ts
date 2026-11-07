@@ -2,7 +2,7 @@ import { Console, Effect, Match, Option, Path, Stdio, Stream } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 
 import { addCommand } from "./add-command.ts";
-import { choicesCommand } from "./choices-command.ts";
+import { catalogCommand } from "./catalog-command.ts";
 import { createCommand } from "./create-command.ts";
 import {
   InvalidComposition,
@@ -81,7 +81,7 @@ function synchronizationResult(
 export function command(cwd: string, version = "unknown") {
   return createCommand(cwd, version).pipe(
     Command.withSubcommands([
-      choicesCommand(cwd),
+      catalogCommand(cwd),
       setupCommand(cwd),
       addCommand(cwd),
       Command.make(

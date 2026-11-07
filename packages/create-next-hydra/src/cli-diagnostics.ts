@@ -9,7 +9,7 @@ export interface CliDiagnostic {
 
 const defaultRecovery = [
   "Run create-next-hydra --help to discover commands and flags.",
-  "Run create-next-hydra choices --details with the same --repo-url and --ref to inspect the source's choices.",
+  "Run create-next-hydra catalog --details with the same --repo-url and --ref to inspect the source's choices.",
   "Preserve existing files and reconcile the reported phase before retrying. Confirm the intended outcome before choosing a different valid composition.",
 ];
 

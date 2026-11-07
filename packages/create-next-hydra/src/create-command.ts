@@ -3,7 +3,7 @@ import { Argument, Command, Flag, Prompt } from "effect/cli";
 
 import { InvalidComposition } from "./errors.ts";
 import type { SelectionRequest } from "./model.ts";
-import { acquireRegistry } from "./registry.ts";
+import { acquireRegistry, registryInstructions } from "./registry.ts";
 import {
   selectionFlags,
   selectionRequestFromOptions,
@@ -15,8 +15,15 @@ import {
   promptProviders,
   promptRecipes,
 } from "./selection-prompts.ts";
-import { registryIndex, resolveSelection } from "./selection.ts";
-import { printSetupInstructions } from "./setup-instructions.ts";
+import {
+  registryIndex,
+  resolveSelection,
+  selectRegistryItems,
+} from "./selection.ts";
+import {
+  groupSetupInstructions,
+  printSetupInstructions,
+} from "./setup-instructions.ts";
 import { Workspaces } from "./workspaces.ts";
 
 export const createCommand = (cwd: string, version = "unknown") =>
@@ -37,6 +44,16 @@ export const createCommand = (cwd: string, version = "unknown") =>
           "Print failed-command diagnostics as JSON on stderr."
         )
       ),
+      dryRun: Flag.Boolean("dry-run").pipe(
+        Flag.withDefault(false),
+        Flag.withDescription(
+          "Resolve the creation selection and setup steps without writing the project, installing dependencies or initializing Git."
+        )
+      ),
+      json: Flag.Boolean("json").pipe(
+        Flag.withDefault(false),
+        Flag.withDescription("Print the dry-run report as JSON.")
+      ),
       commit: Flag.Boolean("commit").pipe(Flag.withDefault(true)),
       directory: Argument.String("project-directory").pipe(Argument.optional),
       skipGit: Flag.Boolean("skip-git").pipe(Flag.withDefault(false)),
@@ -48,6 +65,13 @@ export const createCommand = (cwd: string, version = "unknown") =>
     },
     (options) =>
       Effect.gen(function* () {
+        if (options.json && !options.dryRun) {
+          return yield* new InvalidComposition({
+            code: "JSON_OUTPUT_REQUIRES_DRY_RUN",
+            message:
+              "Creation --json requires --dry-run. Use --json-errors for structured errors during creation.",
+          });
+        }
         const path = yield* Path.Path;
         const stdio = yield* Stdio.Stdio;
         const interactive =
@@ -82,6 +106,11 @@ export const createCommand = (cwd: string, version = "unknown") =>
           sourceRequest,
           ({ source, registry: sourceRegistry }) =>
             Effect.gen(function* () {
+              // Keep stdout machine-readable while preserving native prompts and
+              // selection explanations on stderr for JSON previews.
+              const console = yield* Console.Console;
+              const selectionOutput = { ...console, log: console.error };
+              const selectionConsole = options.json ? selectionOutput : console;
               const request: SelectionRequest =
                 "preset" in explicit
                   ? explicit
@@ -92,6 +121,8 @@ export const createCommand = (cwd: string, version = "unknown") =>
                         explicit.providers,
                         options.without,
                         interactive
+                      ).pipe(
+                        Effect.provideService(Console.Console, selectionConsole)
                       ),
                     };
               const acquired = yield* acquireRegistry(source.root, {
@@ -120,6 +151,8 @@ export const createCommand = (cwd: string, version = "unknown") =>
                 };
                 yield* Console.log(
                   "Keeping the explicitly requested legacy recipe assembly. Use --recipe for new buying-context and checkout choices."
+                ).pipe(
+                  Effect.provideService(Console.Console, selectionConsole)
                 );
               }
               const selection =
@@ -130,12 +163,55 @@ export const createCommand = (cwd: string, version = "unknown") =>
                       resolved,
                       interactive,
                       acquired.references
+                    ).pipe(
+                      Effect.provideService(Console.Console, selectionConsole)
                     );
               yield* printSelection(
                 acquired.registry,
                 selection,
                 acquired.references
-              );
+              ).pipe(Effect.provideService(Console.Console, selectionConsole));
+              if (options.dryRun) {
+                const selected = yield* selectRegistryItems(
+                  acquired.registry,
+                  selection,
+                  acquired.references
+                );
+                const instructions = yield* registryInstructions(
+                  selected.selectedItems,
+                  selected.legacyRecipeSelection
+                    ? selected.recipeGroups
+                    : undefined
+                );
+                const report = {
+                  format: "workspace-creation-preview",
+                  version: 1,
+                  destination,
+                  selection,
+                  source:
+                    source.kind === "repository"
+                      ? { kind: source.kind, commit: source.commit }
+                      : { kind: source.kind },
+                  cliVersion: version,
+                  items: selected.selectedItems.map((item) => item.name),
+                  groups: groupSetupInstructions(instructions),
+                  actions: {
+                    install: options.install,
+                    git: options.skipGit
+                      ? "skip"
+                      : options.commit
+                        ? "commit"
+                        : "initialize",
+                  },
+                };
+                if (options.json)
+                  return yield* Console.log(JSON.stringify(report));
+                yield* Console.log(
+                  `Dry run for ${destination}. No project files, dependency installation or Git initialization performed.`
+                );
+                yield* printSetupInstructions(instructions);
+                return;
+              }
               const workspace = yield* (yield* Workspaces).fresh({
                 destination,
                 inspection: { acquired, sourceRegistry },

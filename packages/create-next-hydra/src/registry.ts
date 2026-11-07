@@ -17,7 +17,10 @@ import { SetupInstructions } from "./setup-instructions.ts";
 import { Shadcn } from "./shadcn.ts";
 import type { RegistryCatalog } from "./shadcn.ts";
 
-export const registryInstructions = (items: readonly RegistryItem[]) =>
+export const registryInstructions = (
+  items: readonly RegistryItem[],
+  legacyRecipeGroups?: readonly { readonly id: string }[]
+) =>
   Effect.gen(function* () {
     const instructions: RegistryInstruction[] = [];
     for (const item of items) {
@@ -36,6 +39,12 @@ export const registryInstructions = (items: readonly RegistryItem[]) =>
       } else if (item.docs?.trim()) {
         instructions.push({ item: item.name, text: item.docs });
       }
+    }
+    if (legacyRecipeGroups) {
+      instructions.push({
+        item: "Legacy recipe selection",
+        text: `This selection keeps its existing assembly. To adopt explicit recipe choices, configure ${legacyRecipeGroups.map((group) => group.id).join(" and ")} in the workspace definition. Existing blended storefronts require a deliberate migration.`,
+      });
     }
     return instructions;
   });
