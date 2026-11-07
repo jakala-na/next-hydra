@@ -50,6 +50,12 @@
           "order": 40,
           "steps": [
             {
+              "id": "search.application",
+              "title": "Create or reconcile the Algolia application and source",
+              "order": 5,
+              "detail": "Read packages/search-algolia/docs/application-setup.md. Establish an actual Algolia Application ID, Admin key and analytics/Ingestion region before search provision. Shopify also requires Algolia AI Search & Discovery installed and synchronized in the recorded shop; the CLI does not create that installation."
+            },
+            {
               "id": "search.access",
               "title": "Configure Algolia access",
               "order": 10,
@@ -59,7 +65,7 @@
               "id": "search.provision",
               "title": "Provision search",
               "order": 20,
-              "detail": "Pass each deployment locale explicitly; repeat --locale as needed. The result lists remaining CMS indexing and verification steps.",
+              "detail": "Pass each deployment locale and a stable site-specific index prefix. Complete the commerce source and CMS backfills, and verify actual searchable records. Index creation and credential publication alone do not complete search setup. The result lists remaining indexing and verification steps.",
               "commands": [
                 "pnpm --filter cli cli search provision \\\n  --locale <locale> --output search.env"
               ]
@@ -226,6 +232,11 @@
         {
           "path": "content-only.test.ts",
           "target": "~/packages/search-algolia/content-only.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "docs/application-setup.md",
+          "target": "~/packages/search-algolia/docs/application-setup.md",
           "type": "registry:file"
         },
         {
