@@ -313,21 +313,22 @@ const customObjects = (api: ByProjectKeyRequestBuilder, container: string) => {
   );
 };
 
-// Dependency order for the sample data preset. Configuration resources are opt-in.
-export const sampleCleanupResources = [
+// Follow the native cleanup sequence, including Carts before Orders.
+// Delete Shipping Methods before their Stores, Zones, and Tax Categories.
+export const cleanupResources = [
   "order-edits",
-  "orders",
   "carts",
+  "orders",
   "shopping-lists",
   "payments",
   "quotes",
   "staged-quotes",
   "quote-requests",
   "business-units",
+  "reviews",
   "customers",
   "discount-codes",
   "cart-discounts",
-  "reviews",
   "standalone-prices",
   "inventory-entries",
   "product-selections",
@@ -336,13 +337,9 @@ export const sampleCleanupResources = [
   "product-discounts",
   "product-types",
   "customer-groups",
-] as const;
-
-export const cleanupResources = [
-  ...sampleCleanupResources,
   "custom-objects",
-  "stores",
   "shipping-methods",
+  "stores",
   "zones",
   "tax-categories",
   "channels",

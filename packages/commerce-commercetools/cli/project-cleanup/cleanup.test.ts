@@ -219,34 +219,66 @@ describe("commercetools cleanup CLI", () => {
     ]);
   });
 
-  it("lists the sample preset and explicitly named Custom Object containers", async () => {
-    const result = await run([
-      "all",
-      "--dry-run",
-      "--custom-object-container",
-      "demo",
-    ]);
-    expect(result.error).toBeUndefined();
-    expect(result.requests).toEqual(
-      expect.arrayContaining([
-        "GET /orders",
-        "GET /quote-requests",
-        "GET /products",
-        "GET /product-types",
-        "GET /custom-objects/demo",
-      ])
-    );
-    expect(
-      result.requests.filter((entry) =>
-        [
-          "GET /custom-objects",
-          "GET /types",
+  it.each(["--dry-run", "--yes"])(
+    "targets project resources in dependency order with all %s",
+    async (flag) => {
+      const deletionOrder = [
+        "/orders/edits",
+        "/carts",
+        "/orders",
+        "/shopping-lists",
+        "/payments",
+        "/quotes",
+        "/staged-quotes",
+        "/quote-requests",
+        "/business-units",
+        "/reviews",
+        "/customers",
+        "/shipping-methods",
+        "/stores",
+        "/zones",
+        "/tax-categories",
+        "/channels",
+      ];
+      const result = await run(
+        ["all", flag, "--custom-object-container", "demo"],
+        (request, url) => {
+          if (request.method === "DELETE") {
+            return Response.json({});
+          }
+          const resource = url.pathname.replace("/cleanup-sandbox", "");
+          return list(
+            deletionOrder.includes(resource)
+              ? [{ id: "sample", key: "sample", version: 1 }]
+              : []
+          );
+        }
+      );
+      expect(result.error).toBeUndefined();
+      expect(result.requests).toEqual(
+        expect.arrayContaining([
+          "GET /orders",
+          "GET /quote-requests",
+          "GET /products",
+          "GET /product-types",
+          "GET /custom-objects/demo",
           "GET /stores",
+          "GET /shipping-methods",
+          "GET /zones",
+          "GET /tax-categories",
           "GET /channels",
-        ].includes(entry)
-      )
-    ).toEqual([]);
-  });
+          "GET /types",
+        ])
+      );
+      expect(
+        result.requests.filter((entry) => entry.startsWith("DELETE "))
+      ).toEqual(
+        flag === "--dry-run"
+          ? []
+          : deletionOrder.map((resource) => `DELETE ${resource}/sample`)
+      );
+    }
+  );
 
   it("requires a container for Custom Object cleanup", async () => {
     const result = await run(["custom-objects", "--yes"]);

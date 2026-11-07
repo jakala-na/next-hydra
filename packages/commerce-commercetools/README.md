@@ -71,7 +71,7 @@ pnpm --filter @repo/commerce-commercetools generate
 
 ## Clean up a sample project
 
-The commercetools recipe installs `commerce cleanup` for both B2B and B2C. Use a dedicated API Client for the project being cleaned. Put its standard `CTP_*` settings in an operator-owned environment file. The API Client needs read access for a dry run and manage access for deletion. `manage_project:<projectKey>` covers the sample data preset.
+The commercetools recipe installs `commerce cleanup` for both B2B and B2C. Use a dedicated API Client for the project being cleaned. Put its standard `CTP_*` settings in an operator-owned environment file. The API Client needs read access for a dry run and manage access for deletion. `manage_project:<projectKey>` covers the project resources targeted by the command.
 
 Use `--dry-run` to list what each command would delete.
 
@@ -85,7 +85,9 @@ pnpm --filter cli cli --env-file "$PWD/.env.cleanup.local" \
 
 Omit `--dry-run` to confirm deletion interactively. The prompt shows the selected scope and project and defaults to No. Use `--yes` to authorize deletion from a script. When both flags are present, the dry run takes precedence.
 
-The `all` subcommand selects the sample data preset, which covers Order Edits, Orders, Carts, Shopping Lists, Payments, Quotes, Staged Quotes, Quote Requests, Business Units, Customers, discounts and codes, reviews, inventory, Standalone Prices, Product Selections, Products, Categories, Product Types, and Customer Groups. Use a subcommand such as `products` to select a single entity type. Stores, Channels, Shipping Methods, Zones, Tax Categories, and Custom Types each have their own subcommand. Pass `--custom-object-container` once per container on `custom-objects` or to include those containers in `all`.
+The `all` subcommand selects every supported project resource type, including Stores, Channels, Shipping Methods, Zones, Tax Categories, and Custom Types. Use a subcommand such as `products` or `stores` to select one resource type. Custom Objects are listed by container. Pass `--custom-object-container` once per container to include those objects in `all` or to clean those containers on their own with `custom-objects`.
+
+Cleanup removes Carts before Orders and clears both before Business Units and Customers. It deletes Shipping Methods before their Stores, Zones, and Tax Categories, and Stores before their Channels. [Channel deletion order](https://docs.commercetools.com/api/project-configuration-apis-overview#delete-channels) · [Business Unit deletion](https://docs.commercetools.com/api/projects/business-units#delete-businessunit)
 
 Use `--where` for one resource or container, and `--limit` to cap entries per target. A dry run prints counts and up to 20 identifiers per target. Cleanup unpublishes Products and removes their Product Selection memberships as needed. Deleting a Product Selection removes its assignments from Stores. Business Unit divisions and Categories are processed before their parents. A Category with remaining children is skipped with an error to prevent a cascade.
 

@@ -3,11 +3,7 @@ import { ConfigProvider, Console, Effect, Layer, Option, Stdio } from "effect";
 import { CliError, Command, Flag, Prompt } from "effect/cli";
 
 import { cleanupProjectEntries } from "../project-cleanup/cleanup";
-import {
-  cleanupResources,
-  cleanupTargets,
-  sampleCleanupResources,
-} from "../project-cleanup/resources";
+import { cleanupResources, cleanupTargets } from "../project-cleanup/resources";
 import type { CleanupResource } from "../project-cleanup/resources";
 import { createBootstrapProjectApi } from "../project-provisioning/administration-live";
 import { BootstrapCommercetoolsConfig } from "../project-provisioning/bootstrap-config";
@@ -148,8 +144,13 @@ export const createCleanupCommand = <E, R>(
   const all = Command.make(
     "all",
     { containers: containerFlag.pipe(Flag.atLeast(0)) },
-    ({ containers }) => run("sample data", sampleCleanupResources, containers)
-  ).pipe(Command.withDescription("Clean the sample data preset"));
+    ({ containers }) =>
+      run("all supported project resources", cleanupResources, containers)
+  ).pipe(
+    Command.withDescription(
+      "Clean all supported project resources and any named Custom Object containers"
+    )
+  );
 
   const customObjects = Command.make(
     "custom-objects",
