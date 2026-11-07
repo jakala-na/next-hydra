@@ -19,8 +19,9 @@ import {
 } from "./project-provisioning/model";
 import { RuntimeProjectSetup } from "./project-provisioning/runtime-project-setup";
 
-async function run(failCreation = false) {
+async function run(failCreation = false, keepBootstrapClient = false) {
   const requested: string[] = [];
+  const deleted: string[] = [];
   const projectKey = ProjectKey.make("project-id");
   const region = CommercetoolsRegion.make("us-central1.gcp");
   const layer = Layer.mergeAll(
@@ -63,7 +64,10 @@ async function run(failCreation = false) {
                 })
               );
         }),
-      deleteApiClient: () => Effect.void,
+      deleteApiClient: (id) =>
+        Effect.sync(() => {
+          deleted.push(id);
+        }),
     }),
     RuntimeProjectSetup.layerFrom({
       setup: () =>
@@ -91,10 +95,17 @@ async function run(failCreation = false) {
         layer
       ),
       { version: "0.0.0" }
-    )(["provision", "--client-name", "app-client", "--yes"]).pipe(Effect.exit);
+    )([
+      "provision",
+      "--client-name",
+      "app-client",
+      "--yes",
+      ...(keepBootstrapClient ? ["--keep-bootstrap-client"] : []),
+    ]).pipe(Effect.exit);
     return {
       exit,
       requested,
+      deleted,
       stdout: (yield* TestConsole.logLines).join("\n"),
       stderr: (yield* TestConsole.errorLines).join("\n"),
     };
@@ -125,6 +136,18 @@ describe("Commerce provision command output", () => {
     }
     expect(output.stdout).not.toContain("\u001B[");
     expect(output.requested).toEqual(["app-client"]);
+    expect(output.deleted).toEqual(["bootstrap-client"]);
+  });
+
+  it("publishes a separate runtime client and keeps the bootstrap client on request", async () => {
+    const output = await run(false, true);
+    expect(output.exit).toMatchObject({ _tag: "Success" });
+    expect(output.requested).toEqual(["app-client"]);
+    expect(output.deleted).toEqual([]);
+    expect(output.stdout).toContain(
+      "Bootstrap API Client: retained for provisioning"
+    );
+    expect(output.stdout).not.toContain("Revoke the bootstrap API Client");
   });
 
   it("retains the failure boundary without reporting successful provisioning", async () => {

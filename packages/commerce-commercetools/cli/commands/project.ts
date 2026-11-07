@@ -82,19 +82,25 @@ export const createProjectCommand = <E, R>(
         Flag.withDescription("Name for the application runtime API Client"),
         Flag.optional
       ),
+      keepBootstrapClient: Flag.Boolean("keep-bootstrap-client").pipe(
+        Flag.withDescription(
+          "Keep the provisioning API Client active after publishing runtime credentials"
+        ),
+        Flag.withDefault(false)
+      ),
       ...runtimeEnvironmentDestinationFlags(),
     },
-    ({ clientName, ...destinationFlags }) => {
+    ({ clientName, keepBootstrapClient, ...destinationFlags }) => {
       const runtimeClientName = Option.getOrUndefined(clientName);
       const destination =
         runtimeEnvironmentDestinationFromFlags(destinationFlags);
-      const program =
-        runtimeClientName === undefined
-          ? provisionCommerceProject({ destination })
-          : provisionCommerceProject({
-              clientName: runtimeClientName,
-              destination,
-            });
+      const program = provisionCommerceProject({
+        ...(runtimeClientName === undefined
+          ? {}
+          : { clientName: runtimeClientName }),
+        destination,
+        keepBootstrapClient,
+      });
 
       return withCommandOutput(
         {
@@ -115,7 +121,7 @@ export const createProjectCommand = <E, R>(
     }
   ).pipe(
     Command.withDescription(
-      "Prepare a project and replace its bootstrap API Client"
+      "Prepare a project and publish its application runtime API Client"
     ),
     Command.provide(provisioningLayer)
   );
