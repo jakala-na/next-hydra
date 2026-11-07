@@ -17,6 +17,7 @@ import type { ComponentBaseProps } from "../../types";
 export const dynamicProductCollectionFragment = graphql(`
   fragment DynamicProductCollection on DynamicProductCollection {
     heading
+    limit
     description {
       json
     }
@@ -55,6 +56,7 @@ export function DynamicProductCollection(
           <Suspense fallback={<ProductCatalogSkeleton />}>
             <ProductCollectionGrid
               categoryId={categoryId.value}
+              limit={data.limit ?? 3}
               locale={locale}
             />
           </Suspense>

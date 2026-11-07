@@ -57,7 +57,9 @@
     "server-only": "catalog:",
     "zod": "^3.25.28",
     "@repo/commerce-core": "workspace:*",
-    "@repo/cli-core": "workspace:*"
+    "@repo/cli-core": "workspace:*",
+    "@repo/cms-core": "workspace:*",
+    "migrate-sdk": "0.17.1"
   },
   "devDependencies": {
     "@drupal-canvas/cli": "^0.25.2",

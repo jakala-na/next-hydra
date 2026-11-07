@@ -146,6 +146,16 @@
       ],
       "uid": "main_navigation",
       "unique": false
+    },
+    {
+      "uid": "source_key",
+      "display_name": "Source key",
+      "data_type": "text",
+      "mandatory": false,
+      "multiple": false,
+      "non_localizable": true,
+      "unique": true,
+      "field_metadata": {}
     }
   ],
   "title": "Navigation",

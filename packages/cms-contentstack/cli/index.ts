@@ -4,10 +4,19 @@ import {
   runtimeEnvironmentDestinationFlags,
   runtimeEnvironmentDestinationFromFlags,
 } from "@repo/cli-core/runtime-environment-cli";
+import {
+  contentAuthoringCommands,
+  contentSetupFlags,
+  setupContent,
+} from "@repo/cms-core/cli";
 import type { ConfigProvider, Layer, Effect as EffectType } from "effect";
 import { Console, Effect } from "effect";
 import { CliError, Command, Flag, Prompt } from "effect/cli";
 
+import {
+  contentstackContentModel,
+  prepareContentstackContent,
+} from "../content/destination";
 import { createContentstackProvisioningLayer } from "./layer";
 import type { ContentstackMigrationLedger } from "./migrations/ledger";
 import {
@@ -223,6 +232,40 @@ export const createCmsCommand = <E, R>(
 
   return Command.make("cms", {}, () => Effect.void).pipe(
     Command.withDescription("Contentstack CMS administration commands"),
-    Command.withSubcommands([migrateWithSubcommands, provision])
+    Command.withSubcommands([
+      migrateWithSubcommands,
+      provision,
+      Command.make("data").pipe(
+        Command.withSubcommands([
+          ...contentAuthoringCommands(contentstackContentModel),
+          Command.make(
+            "setup",
+            {
+              ...contentSetupFlags,
+              managementTokenAlias: Flag.String("management-token-alias").pipe(
+                Flag.withDefault("")
+              ),
+              branch: Flag.String("branch").pipe(Flag.withDefault("main")),
+              contentstackEnvironment: Flag.String(
+                "contentstack-environment"
+              ).pipe(Flag.withDefault("development")),
+            },
+            (options) =>
+              setupContent(
+                options,
+                contentstackContentModel(),
+                (directory, references) =>
+                  prepareContentstackContent({
+                    alias: options.managementTokenAlias,
+                    branch: options.branch,
+                    environment: options.contentstackEnvironment,
+                    directory,
+                    references,
+                  })
+              )
+          ),
+        ])
+      ),
+    ])
   );
 };

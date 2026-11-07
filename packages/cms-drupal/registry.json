@@ -8,7 +8,7 @@
       "title": "Next Hydra Drupal CMS provider",
       "description": "Installs the Drupal CMS provider package and its Drupal backend app.",
       "docs": "From apps/drupal, run ddev install to install Drupal and apply the base recipe, including the Commerce recipe when selected. Then configure the Drupal and Canvas environment variables described by packages/cms-drupal and apps/drupal.",
-      "registryDependencies": ["jakala-na/next-hydra/drupal"],
+      "registryDependencies": ["jakala-na/next-hydra/drupal", "cms-core"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/cms/drupal",
@@ -55,8 +55,14 @@
             }
           ],
           "conditionalDependencies": [
-            { "providers": ["commerce"], "items": ["cms-drupal-commerce"] },
-            { "providers": ["search"], "items": ["cms-drupal-search"] }
+            {
+              "providers": ["commerce"],
+              "items": ["cms-drupal-commerce"]
+            },
+            {
+              "providers": ["search"],
+              "items": ["cms-drupal-search"]
+            }
           ]
         },
         "composition": {
@@ -64,12 +70,16 @@
             {
               "source": "packages/cms-drupal/registry/templates/component-registry.template.ts",
               "target": "packages/cms-drupal/components/component-registry.ts",
-              "slots": { "blocks": "members" }
+              "slots": {
+                "blocks": "members"
+              }
             },
             {
               "source": "packages/cms-drupal/registry/templates/landing-page-query.template.ts",
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",
-              "slots": { "pageBlocks": "graphql" }
+              "slots": {
+                "pageBlocks": "graphql"
+              }
             }
           ],
           "slotBindings": [
@@ -105,7 +115,7 @@
         },
         "setup": {
           "group": "cms",
-          "title": "CMS · Drupal",
+          "title": "CMS \u00b7 Drupal",
           "order": 10,
           "steps": [
             {
@@ -120,6 +130,13 @@
               "title": "Connect the application",
               "order": 20,
               "detail": "Configure the Drupal and Canvas variables documented in packages/cms-drupal and apps/drupal."
+            },
+            {
+              "id": "cms.content",
+              "title": "Author and import site content",
+              "order": 40,
+              "detail": "For custom content, export cms data model/schema, write an editable content folder, validate it, then run cms data setup --plan and import. Read packages/cms-core/README.md; retain the same Migrate state on retries.",
+              "commands": ["pnpm --filter cli cli cms data --help"]
             }
           ]
         }
@@ -654,6 +671,26 @@
           "path": "vitest.config.ts",
           "target": "~/packages/cms-drupal/vitest.config.ts",
           "type": "registry:file"
+        },
+        {
+          "path": "content/destination.ts",
+          "target": "~/packages/cms-drupal/content/destination.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "content/write.php",
+          "target": "~/packages/cms-drupal/content/write.php",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.content.json",
+          "target": "~/packages/cms-drupal/tsconfig.content.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "content/cli.test.ts",
+          "target": "~/packages/cms-drupal/content/cli.test.ts",
+          "type": "registry:file"
         }
       ]
     },
@@ -668,7 +705,9 @@
         "nextHydra": {
           "id": "next-hydra/recipe/cms-drupal-commerce",
           "kind": "recipe",
-          "compatibility": { "requires": ["next-hydra/cms/drupal"] },
+          "compatibility": {
+            "requires": ["next-hydra/cms/drupal"]
+          },
           "packages": [
             {
               "cwd": "packages/cms-drupal",
@@ -742,7 +781,9 @@
               "specifier": "workspace:*"
             }
           ],
-          "compatibility": { "requires": ["next-hydra/cms/drupal"] }
+          "compatibility": {
+            "requires": ["next-hydra/cms/drupal"]
+          }
         }
       },
       "files": [

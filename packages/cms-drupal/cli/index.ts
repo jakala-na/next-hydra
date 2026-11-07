@@ -1,15 +1,23 @@
-/* oxlint-disable unicorn/throw-new-error -- Schema.TaggedError is the Effect error-class factory. */
-
 import {
   phase,
   renderReport,
   withCommandOutput,
 } from "@repo/cli-core/command-output";
+import {
+  contentAuthoringCommands,
+  contentSetupFlags,
+  setupContent,
+} from "@repo/cms-core/cli";
+/* oxlint-disable unicorn/throw-new-error -- Schema.TaggedError is the Effect error-class factory. */
 import type { ConfigProvider, Effect as EffectType } from "effect";
 import { Console, Effect, Path, Schema } from "effect";
 import { CliError, Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import {
+  drupalContentModel,
+  prepareDrupalContent,
+} from "../content/destination";
 import { drupalProvisioningReport } from "./output";
 
 class DrupalProvisioningError extends Schema.TaggedError<DrupalProvisioningError>()(
@@ -97,6 +105,37 @@ export const createCmsCommand = <E, R>(
 
   return Command.make("cms", {}, () => Effect.void).pipe(
     Command.withDescription("Drupal CMS administration commands"),
-    Command.withSubcommands([provision])
+    Command.withSubcommands([
+      provision,
+      Command.make("data").pipe(
+        Command.withSubcommands([
+          ...contentAuthoringCommands(drupalContentModel),
+          Command.make(
+            "setup",
+            {
+              ...contentSetupFlags,
+              appDirectory: Flag.String("app-directory").pipe(
+                Flag.withDefault("../drupal")
+              ),
+              transport: Flag.Literals("transport", ["ddev", "drush"]).pipe(
+                Flag.withDefault("ddev")
+              ),
+            },
+            (options) =>
+              setupContent(
+                options,
+                drupalContentModel(),
+                (directory, references) =>
+                  prepareDrupalContent({
+                    appDirectory: options.appDirectory,
+                    transport: options.transport,
+                    directory,
+                    references,
+                  })
+              )
+          ),
+        ])
+      ),
+    ])
   );
 };

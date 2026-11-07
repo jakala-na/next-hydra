@@ -1333,6 +1333,9 @@ importers:
       '@repo/cli-core':
         specifier: workspace:*
         version: link:../cli-core
+      '@repo/cms-core':
+        specifier: workspace:*
+        version: link:../cms-core
       '@repo/commerce-core':
         specifier: workspace:*
         version: link:../commerce-core
@@ -1369,6 +1372,9 @@ importers:
       lodash.memoize:
         specifier: ^4.1.2
         version: 4.1.2
+      migrate-sdk:
+        specifier: 0.17.1
+        version: 0.17.1(patch_hash=ae427ded81e81252672c2240fc4636a55c2da8fabfb240692211c3337093c4ff)(@effect/platform-node@4.0.6)(effect@4.0.6)
       react:
         specifier: 19.2.8
         version: 19.2.8
@@ -1413,6 +1419,37 @@ importers:
         specifier: 'catalog:'
         version: 5.0.1(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(jsdom@26.1.0)(msw@2.12.10)(vite@7.3.0)
 
+  packages/cms-core:
+    dependencies:
+      '@repo/cli-core':
+        specifier: workspace:*
+        version: link:../cli-core
+      effect:
+        specifier: 'catalog:'
+        version: 4.0.6
+      migrate-sdk:
+        specifier: 0.17.1
+        version: 0.17.1(patch_hash=ae427ded81e81252672c2240fc4636a55c2da8fabfb240692211c3337093c4ff)(@effect/platform-node@4.0.6)(effect@4.0.6)
+    devDependencies:
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.0.6(bufferutil@4.0.9)(effect@4.0.6)(redis@6.2.1)
+      '@repo/testing':
+        specifier: workspace:*
+        version: link:../testing
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.13.3
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.1(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(jsdom@26.1.0)(msw@2.12.10)(vite@7.3.0)
+
   packages/cms-drupal:
     dependencies:
       '@drupal-canvas/headless':
@@ -1427,6 +1464,9 @@ importers:
       '@repo/cli-core':
         specifier: workspace:*
         version: link:../cli-core
+      '@repo/cms-core':
+        specifier: workspace:*
+        version: link:../cms-core
       '@repo/commerce-core':
         specifier: workspace:*
         version: link:../commerce-core
@@ -1454,6 +1494,9 @@ importers:
       gql.tada:
         specifier: ^1.8.10
         version: 1.9.0(@typescript/typescript6@6.0.2)(graphql@16.12.0)
+      migrate-sdk:
+        specifier: 0.17.1
+        version: 0.17.1(patch_hash=ae427ded81e81252672c2240fc4636a55c2da8fabfb240692211c3337093c4ff)(@effect/platform-node@4.0.6)(effect@4.0.6)
       next:
         specifier: 'catalog:'
         version: 16.3.1(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.13.3)(babel-plugin-macros@3.1.0)(react-dom@19.2.8)(react@19.2.8)
@@ -28958,6 +29001,13 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  http-proxy-agent@7.0.2(supports-color@8.1.1):
+    dependencies:
+      agent-base: 7.1.3
+      debug: 4.4.3(supports-color@8.1.1)
+    transitivePeerDependencies:
+      - supports-color
+
   http-proxy@1.18.1(debug@4.4.3):
     dependencies:
       eventemitter3: 4.0.7
@@ -28982,6 +29032,13 @@ snapshots:
     dependencies:
       agent-base: 7.1.3
       debug: 4.4.3(supports-color@10.2.2)
+    transitivePeerDependencies:
+      - supports-color
+
+  https-proxy-agent@7.0.6(supports-color@8.1.1):
+    dependencies:
+      agent-base: 7.1.3
+      debug: 4.4.3(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
 
@@ -29581,6 +29638,33 @@ snapshots:
       - supports-color
       - utf-8-validate
     optional: true
+
+  jsdom@26.1.0(bufferutil@4.0.9)(supports-color@8.1.1):
+    dependencies:
+      cssstyle: 4.6.0
+      data-urls: 5.0.0
+      decimal.js: 10.6.0
+      html-encoding-sniffer: 4.0.0
+      http-proxy-agent: 7.0.2(supports-color@8.1.1)
+      https-proxy-agent: 7.0.6(supports-color@8.1.1)
+      is-potential-custom-element-name: 1.0.1
+      nwsapi: 2.2.24
+      parse5: 7.3.0
+      rrweb-cssom: 0.8.0
+      saxes: 6.0.0
+      symbol-tree: 3.2.4
+      tough-cookie: 5.1.2
+      w3c-xmlserializer: 5.0.0
+      webidl-conversions: 7.0.0
+      whatwg-encoding: 3.1.1
+      whatwg-mimetype: 4.0.0
+      whatwg-url: 14.2.0
+      ws: 8.22.0(bufferutil@4.0.9)
+      xml-name-validator: 5.0.0
+    transitivePeerDependencies:
+      - bufferutil
+      - supports-color
+      - utf-8-validate
 
   jsesc@3.1.0: {}
 
@@ -30644,6 +30728,31 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
     optional: true
+
+  msw@2.12.10(@types/node@24.13.3)(typescript@7.0.2):
+    dependencies:
+      '@inquirer/confirm': 5.1.21(@types/node@24.13.3)
+      '@mswjs/interceptors': 0.41.3
+      '@open-draft/deferred-promise': 2.2.0
+      '@types/statuses': 2.0.6
+      cookie: 1.1.1
+      graphql: 16.12.0
+      headers-polyfill: 4.0.3
+      is-node-process: 1.2.0
+      outvariant: 1.4.3
+      path-to-regexp: 6.3.0
+      picocolors: 1.1.1
+      rettime: 0.10.1
+      statuses: 2.0.2
+      strict-event-emitter: 0.5.1
+      tough-cookie: 6.0.0
+      type-fest: 5.4.4
+      until-async: 3.0.2
+      yargs: 17.7.2
+    optionalDependencies:
+      typescript: 7.0.2
+    transitivePeerDependencies:
+      - '@types/node'
 
   mustache@4.2.0: {}
 

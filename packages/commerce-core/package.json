@@ -164,7 +164,8 @@
     "./customer-account/loading": "./customer-account/loading.tsx",
     "./orders/navigation": "./orders/navigation.ts",
     "./customer-account/bindings": "./customer-account/bindings.ts",
-    "./customer-account/layout": "./customer-account/layout.tsx"
+    "./customer-account/layout": "./customer-account/layout.tsx",
+    "./provisioning/content-references": "./provisioning/content-references.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

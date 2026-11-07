@@ -586,7 +586,7 @@ type LandingPage {
   system: EntrySystemField
 }
 
-union LandingPageComponents = LandingPageComponentsHeroSection | LandingPageComponentsDynamicProductCollection
+union LandingPageComponents = LandingPageComponentsRichText | LandingPageComponentsHeroSection | LandingPageComponentsDynamicProductCollection
 
 type LandingPageComponentsHeroSection {
   hero_section: HeroSection
@@ -653,6 +653,7 @@ type LandingPageComponentsDynamicProductCollection {
 }
 
 type DynamicProductCollection {
+  limit: Int
   heading: String
   description: DynamicProductCollectionDescription
   product_category: JSON
@@ -1134,3 +1135,6 @@ enum SysTaxonomyTermOrderBy {
   depth_ASC
   depth_DESC
 }
+type LandingPageComponentsRichText { rich_text: RichText }
+type RichText { body: RichTextBody }
+type RichTextBody { json: JSON }

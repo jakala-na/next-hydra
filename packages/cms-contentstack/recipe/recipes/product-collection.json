@@ -44,6 +44,17 @@
           "reference_to": [],
           "uid": "product_category",
           "unique": false
+        },
+        {
+          "uid": "limit",
+          "data_type": "number",
+          "display_name": "Product limit",
+          "mandatory": false,
+          "multiple": false,
+          "non_localizable": false,
+          "field_metadata": {
+            "default_value": 3
+          }
         }
       ],
       "title": "Dynamic product collection",

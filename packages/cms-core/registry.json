@@ -1,0 +1,67 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "name": "cms-core",
+      "type": "registry:item",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/cms/core",
+          "kind": "package"
+        }
+      },
+      "files": [
+        {
+          "path": "cli.ts",
+          "target": "~/packages/cms-core/cli.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "default-content.ts",
+          "target": "~/packages/cms-core/default-content.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations.ts",
+          "target": "~/packages/cms-core/migrations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "model.ts",
+          "target": "~/packages/cms-core/model.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/packages/cms-core/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "profile.ts",
+          "target": "~/packages/cms-core/profile.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/packages/cms-core/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vitest.config.ts",
+          "target": "~/packages/cms-core/vitest.config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "profile.test.ts",
+          "target": "~/packages/cms-core/profile.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/cms-core/README.md",
+          "type": "registry:file"
+        }
+      ]
+    }
+  ]
+}

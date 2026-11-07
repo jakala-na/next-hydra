@@ -4,6 +4,7 @@ import {
   makeJsonSchemaCommand,
 } from "@repo/cli-core/json-migration-command";
 import { CustomerInput } from "@repo/commerce-core/domain/customer";
+import { makeContentReferencesCommand } from "@repo/commerce-core/provisioning/content-references";
 import { commerceInputModels } from "@repo/commerce-core/provisioning/input-models";
 import { makeSetupCommand } from "@repo/commerce-core/provisioning/pipeline";
 import { Config, ConfigProvider, Effect, Schema } from "effect";
@@ -11,6 +12,7 @@ import type { Effect as EffectType } from "effect";
 import { Command } from "effect/cli";
 
 import { prepareAdminSettings } from "../admin/provisioning";
+import { makeCatalogAdmin } from "../catalog/admin";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- The provider CLI is the migration composition root.
 import { makeCustomerDestination } from "../provisioning/customers";
 import { prepareB2CProfile } from "../provisioning/profile";
@@ -32,6 +34,31 @@ export const createDataCommand = <E, R>(
   });
   return Command.make("data", {}, () => Effect.void).pipe(
     Command.withSubcommands([
+      makeContentReferencesCommand((keys) =>
+        Effect.gen(function* () {
+          const provider = yield* configProvider;
+          const settings = yield* prepareAdminSettings(provider);
+          const request = makeCatalogAdmin(settings);
+          const rows = yield* Effect.forEach(keys, (key) =>
+            Effect.gen(function* () {
+              const raw = yield* request(
+                "content-category-reference",
+                "query ContentCategory($handle:String!){collectionByHandle(handle:$handle){id}}",
+                { handle: key }
+              );
+              const result = yield* Schema.decodeUnknownEffect(
+                Schema.Struct({
+                  collectionByHandle: Schema.Struct({
+                    id: Schema.NonEmptyString,
+                  }),
+                })
+              )(raw);
+              return [key, result.collectionByHandle.id] as const;
+            })
+          );
+          return Object.fromEntries(rows);
+        })
+      ),
       makeJsonSchemaCommand({ ...commerceInputModels, ...authInputModels }),
       makeSetupCommand(configProvider, prepareB2CProfile),
       makeJsonProvisionCommand({
