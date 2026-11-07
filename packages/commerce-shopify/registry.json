@@ -283,6 +283,11 @@
           "type": "registry:file"
         },
         {
+          "path": "catalog/delivery-profile-migration.ts",
+          "target": "~/packages/commerce-shopify/catalog/delivery-profile-migration.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "catalog/destination.test.ts",
           "target": "~/packages/commerce-shopify/catalog/destination.test.ts",
           "type": "registry:file"

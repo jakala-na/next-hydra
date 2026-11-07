@@ -30,17 +30,20 @@ import {
 } from "./b2b";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- CLI registry assembly.
 import { makeCompanyCatalogMigrations } from "./company-migrations";
+import type { DeliveryProfileInput } from "./delivery-profile-migration";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- This Migrate configuration is the import tool composition root.
 import { makeCatalogDestination, settingsFromEnvironment } from "./destination";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Registry assembly belongs in this Migrate configuration, not a storefront runtime.
 import { makeCatalogRegistry } from "./migrations";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- CLI registry assembly.
 import { makeShippingMigrations } from "./shipping-migrations";
-import type { ShippingBinding } from "./shipping-migrations";
 
 export const defineCatalogMigrationConfig = async (
   options: CatalogMigrationOptions & {
-    readonly shipping?: ShippingBinding & { readonly file: string | URL };
+    readonly shipping?: {
+      readonly file: string | URL;
+      readonly profile: DeliveryProfileInput;
+    };
   }
 ) => {
   const environmentFile = new URL(".env", import.meta.url);
@@ -83,7 +86,7 @@ export const defineCatalogMigrationConfig = async (
             );
             return yield* makeShippingMigrations({
               admin: makeCatalogAdmin(settings),
-              binding: shipping,
+              profile: shipping.profile,
               read,
               store: catalogMigrationStore,
             });

@@ -63,9 +63,28 @@ export default await defineCatalogMigrationConfig({
 
 The commercetools Zone migration creates one native Zone per source key. The Shipping Method migration creates one native method per service with a flat rate for each declared Zone. Each rate references the native Zone ID from that Zone's successful tracking record. Provision the Tax Category first and supply its native key as `taxCategoryKey`. Use the project-qualified `manage_zones` and `manage_shipping_methods` scopes. [Create Zone](https://docs.commercetools.com/api/projects/zones#create-zone) · [Create Shipping Method](https://docs.commercetools.com/api/projects/shippingMethods#create-shippingmethod)
 
-For Shopify, use `packages/commerce-shopify`, import the factory from `@repo/commerce-shopify/catalog/migrate`, and replace `taxCategoryKey` with `profileId` and `locationGroupId`. Bind an app-owned Delivery Profile with `coversAllItems: true` and one fulfillment location group. Start with an empty group for a fresh setup and reserve it for this migration. The same installed app can create the profile with `deliveryProfileCreate`, passing `coversAllItems` and `locationGroupsToCreate` with `locationsToAdd` for the existing fulfillment location. Select `profile { id profileLocationGroups { locationGroup { id } } }` for the binding. The app needs shipping write access and the destination must already be eligible in Shopify Markets. On legacy shops, an applicable merchant rate can take precedence when the profiles share a location. [Delivery profile creation](https://shopify.dev/docs/api/admin-graphql/latest/mutations/deliveryProfileCreate) · [Shopify shipping rollout](https://shopify.dev/docs/apps/build/orders-fulfillment/market-driven-shipping/upgrade-your-app)
+For Shopify, use `packages/commerce-shopify` and declare the Delivery Profile in the same config. Supply the existing fulfillment Location ID. The profile key identifies its source record and the name is a display value.
 
-Shopify's Zone migration owns the delivery zones. Its Shipping Method migration owns one native method per service and Zone, keyed by the pair of source keys. It targets the Zone ID in the Zone migration's tracking record. Shopify returns the parent Delivery Profile when a nested create succeeds. The migration verifies the bound scope against its tracking records and records the one new child ID from the mutation response. Keep previously applied rows in the source so this check can account for their IDs when you add rows. This setup supports ten Zones per group and twenty methods per Zone. [Delivery profile update](https://shopify.dev/docs/api/admin-graphql/latest/mutations/deliveryProfileUpdate)
+```ts
+import { defineCatalogMigrationConfig } from "@repo/commerce-shopify/catalog/migrate";
+
+export default await defineCatalogMigrationConfig({
+  catalogs: {},
+  stateDirectory: new URL(".migrate/", import.meta.url),
+  shipping: {
+    file: new URL("data/shipping.json", import.meta.url),
+    profile: {
+      key: "sandbox-shipping",
+      locationId: "gid://shopify/Location/123",
+      name: "Sandbox shipping",
+    },
+  },
+});
+```
+
+The `shopify-delivery-profiles` migration creates an app-owned Delivery Profile with `coversAllItems: true` and its initial location group in one native mutation. It journals the acknowledged create, verifies the returned fulfillment Location, and records the native profile and group IDs together. The installed app needs shipping write access and the destination countries must be eligible in Shopify Markets. On legacy shops, an applicable merchant rate can take precedence when the profiles share a location. [Delivery profile creation](https://shopify.dev/docs/api/admin-graphql/latest/mutations/deliveryProfileCreate) · [Shopify shipping rollout](https://shopify.dev/docs/apps/build/orders-fulfillment/market-driven-shipping/upgrade-your-app)
+
+Shopify's Zone migration depends on the Delivery Profile migration and uses its recorded IDs. Its Shipping Method migration owns one native method per service and Zone, keyed by the pair of source keys, and uses the Zone's tracking record. Shopify returns the parent Delivery Profile when a nested create succeeds. The migration verifies the scope against its tracking records and records the one new child ID from the mutation response. Keep previously applied rows in the source so this check can account for their IDs when you add rows. This setup supports ten Zones per group and twenty methods per Zone. [Delivery profile update](https://shopify.dev/docs/api/admin-graphql/latest/mutations/deliveryProfileUpdate)
 
 Run these commands from the package containing `migrate.config.ts`.
 
@@ -76,7 +95,9 @@ pnpm exec migrate run --group project-setup
 
 Each item journals its acknowledged write and saves the returned native ID in its Migrate SDK tracking record. Migrate SDK skips unchanged successful items. Names are display values. Keep source keys and the state directory stable when adding rows. The setup migrations are create-only and reject changes to already tracked items. Add update behavior to the migration that owns the item and target the ID in its tracking record.
 
-If Shopify confirms a rejection, such as a validation error or a throttle before execution, correct the cause and rerun. If the outcome is unconfirmed, the item fails without a successful tracking record and subsequent attempts stop before sending the same write. Inspect the bound profile and the item journal. A fresh setup uses an empty destination scope and fresh migration state together. Keep manual provider configuration for shipping rules outside the shared model.
+The Delivery Profile migration resolves credentials before reserving its create. The bundled SDK patch adds `Tracking.checkpoint`, which persists the item's journal without publishing a successful tracking record. The migration checkpoints its reservation before submitting the request and checkpoints acknowledged creation IDs before validating the result. If the process terminates before settlement, the saved reservation blocks another create.
+
+If Shopify confirms a rejection, such as a validation error or a throttle before execution, the migration clears its reservation and checkpoints that change so you can correct the cause and rerun. If the outcome is unconfirmed, the item fails without a successful tracking record and subsequent attempts stop before sending the same write. Inspect the bound profile and the item journal. A fresh setup uses an empty destination scope and fresh migration state together. Keep manual provider configuration for shipping rules outside the shared model.
 
 ## Schema and customer command
 

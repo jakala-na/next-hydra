@@ -19,6 +19,7 @@ const fixture = (
 ) => {
   const mutations: string[] = [];
   const admin: CatalogAdmin = {
+    authenticate: Effect.void,
     mutation: (_operation, _query, variables) => {
       mutations.push(
         Schema.decodeUnknownSync(Schema.String)(variables.topic ?? variables.id)

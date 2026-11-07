@@ -27,17 +27,13 @@ import {
   ShopifyRequestRejectedError,
 } from "./admin";
 import type { CatalogAdmin } from "./admin";
+import {
+  DeliveryProfileInput,
+  // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Provider-owned migration registry assembly.
+  makeDeliveryProfileMigration,
+} from "./delivery-profile-migration";
+import type { DeliveryProfileReference } from "./delivery-profile-migration";
 import { shopifyMoney } from "./mapping";
-
-const Binding = Schema.Struct({
-  locationGroupId: Schema.String.check(
-    Schema.isPattern(/^gid:\/\/shopify\/DeliveryLocationGroup\/\d+$/u)
-  ),
-  profileId: Schema.String.check(
-    Schema.isPattern(/^gid:\/\/shopify\/DeliveryProfile\/\d+$/u)
-  ),
-});
-export type ShippingBinding = typeof Binding.Type;
 
 const PageInfo = Schema.Struct({ hasNextPage: Schema.Boolean });
 const NativeId = Schema.Struct({ id: Schema.NonEmptyString });
@@ -46,7 +42,13 @@ const Profile = Schema.Struct({
   coversAllItems: Schema.Boolean,
   profileLocationGroups: Schema.Array(
     Schema.Struct({
-      locationGroup: NativeId,
+      locationGroup: Schema.Struct({
+        ...NativeId.fields,
+        locations: Schema.Struct({
+          nodes: Schema.Array(NativeId),
+          pageInfo: PageInfo,
+        }),
+      }),
       locationGroupZones: Schema.Struct({
         nodes: Schema.Array(
           Schema.Struct({
@@ -76,7 +78,13 @@ const profileFields = `
   id
   coversAllItems
   profileLocationGroups {
-    locationGroup { id }
+    locationGroup {
+      id
+      locations(first: 2) {
+        nodes { id }
+        pageInfo { hasNextPage }
+      }
+    }
     locationGroupZones(first: ${zoneLimit}) {
       pageInfo { hasNextPage }
       nodes {
@@ -125,7 +133,7 @@ type ShippingProcess = Effect.Effect<
 
 export const makeShippingMigrations = (options: {
   readonly admin: CatalogAdmin;
-  readonly binding: ShippingBinding;
+  readonly profile: DeliveryProfileInput;
   readonly read: Effect.Effect<
     ShippingSetup,
     DestinationError | Schema.SchemaError
@@ -134,10 +142,11 @@ export const makeShippingMigrations = (options: {
 }) =>
   Effect.gen(function* () {
     const { admin, read, store } = options;
-    const { profileId, locationGroupId } = yield* Schema.decodeEffect(Binding)(
-      options.binding
+    const profile = yield* Schema.decodeEffect(DeliveryProfileInput)(
+      options.profile
     );
-    const scopedKey = (key: string) => `${profileId}/${locationGroupId}/${key}`;
+    const profiles = makeDeliveryProfileMigration({ admin, profile, store });
+    const scopedKey = (key: string) => `${profile.key}/${key}`;
     const zoneItems = read.pipe(Effect.map(({ zones }) => zones));
     const rateItems = read.pipe(
       Effect.map(({ services }) =>
@@ -146,18 +155,24 @@ export const makeShippingMigrations = (options: {
         )
       )
     );
-    const profileZones = (data: Schema.Json | undefined) =>
+    const profileZones = (
+      data: Schema.Json | undefined,
+      reference: DeliveryProfileReference
+    ) =>
       Effect.gen(function* () {
-        const profile = yield* Schema.decodeUnknownEffect(Profile)(data);
-        const [group] = profile.profileLocationGroups;
+        const current = yield* Schema.decodeUnknownEffect(Profile)(data);
+        const [group] = current.profileLocationGroups;
         if (
-          profile.id !== profileId ||
-          !profile.coversAllItems ||
-          profile.profileLocationGroups.length !== 1 ||
-          group?.locationGroup.id !== locationGroupId
+          current.id !== reference.id ||
+          !current.coversAllItems ||
+          current.profileLocationGroups.length !== 1 ||
+          group?.locationGroup.id !== reference.locationGroupId ||
+          group.locationGroup.locations.pageInfo.hasNextPage ||
+          group.locationGroup.locations.nodes.length !== 1 ||
+          group.locationGroup.locations.nodes[0]?.id !== profile.locationId
         ) {
           return yield* fail(
-            "Bind an app-owned Shopify Delivery Profile covering all items with one fulfillment location group"
+            "The tracked Shopify Delivery Profile differs from its declared fulfillment configuration"
           );
         }
         if (group.locationGroupZones.pageInfo.hasNextPage) {
@@ -170,6 +185,7 @@ export const makeShippingMigrations = (options: {
 
     const createChild = ({
       key,
+      reference,
       trackedIds,
       version,
       childIds,
@@ -177,6 +193,7 @@ export const makeShippingMigrations = (options: {
       limit,
     }: {
       readonly key: string;
+      readonly reference: DeliveryProfileReference;
       readonly trackedIds: ReadonlySet<string>;
       readonly version: string;
       readonly childIds: (
@@ -191,11 +208,12 @@ export const makeShippingMigrations = (options: {
         const before = yield* admin.request(
           "Read shipping profile",
           readProfile,
-          { id: profileId }
+          { id: reference.id }
         );
-        const existing = yield* profileZones(before.deliveryProfile).pipe(
-          Effect.flatMap(childIds)
-        );
+        const existing = yield* profileZones(
+          before.deliveryProfile,
+          reference
+        ).pipe(Effect.flatMap(childIds));
         if (
           existing.length !== trackedIds.size ||
           existing.some((id) => !trackedIds.has(id))
@@ -210,9 +228,11 @@ export const makeShippingMigrations = (options: {
           );
         }
         const variables = {
-          id: profileId,
+          id: reference.id,
           profile: {
-            locationGroupsToUpdate: [{ ...groupInput, id: locationGroupId }],
+            locationGroupsToUpdate: [
+              { ...groupInput, id: reference.locationGroupId },
+            ],
           },
         };
         yield* Tracking.setExtension(unconfirmedWrite, true);
@@ -227,10 +247,10 @@ export const makeShippingMigrations = (options: {
             )
           );
         yield* recordShopifyChange("deliveryProfileUpdate", variables, {
-          profileId,
+          profileId: reference.id,
         });
 
-        const after = yield* profileZones(payload.profile).pipe(
+        const after = yield* profileZones(payload.profile, reference).pipe(
           Effect.flatMap(childIds)
         );
         const [id, ...extra] = after.filter(
@@ -251,12 +271,23 @@ export const makeShippingMigrations = (options: {
       });
 
     const zones = MigrationDefinition.make({
+      dependencies: { required: [profiles.id] },
       execution: { process: { concurrency: 1 } },
       group: "project-setup",
       id: "shopify-shipping-zones",
       process: ({ item, version }, { previousState }): ShippingProcess =>
         Effect.gen(function* () {
           const { key, countries } = item.item.payload;
+          const lookup = yield* MigrationReferenceLookup;
+          const reference = yield* lookup.lookup({
+            definition: profiles,
+            sourceIdentityKey: profile.key,
+          });
+          if (reference?.status !== "migrated") {
+            return yield* fail(
+              `Delivery Profile ${profile.key} has no successful tracking record`
+            );
+          }
           if (previousState?.trackingRecord) {
             if (previousState.trackingRecord.version === version) {
               return yield* Tracking.setRecord(previousState.trackingRecord);
@@ -281,7 +312,6 @@ export const makeShippingMigrations = (options: {
                 })
             )
           );
-          const lookup = yield* MigrationReferenceLookup;
           const records = yield* Effect.forEach((sibling: ShippingZone) =>
             lookup.lookup({
               definition: zones,
@@ -304,6 +334,7 @@ export const makeShippingMigrations = (options: {
             },
             key,
             limit: zoneLimit,
+            reference: reference.trackingRecord,
             trackedIds: new Set(
               records.flatMap((record) =>
                 record ? [record.trackingRecord.id] : []
@@ -317,7 +348,7 @@ export const makeShippingMigrations = (options: {
         zoneItems.pipe(
           Effect.map((items) =>
             items.map((item) => ({
-              inputs: ["shipping-zone-v1", profileId, locationGroupId],
+              inputs: "shipping-zone-v2",
               item,
               key: scopedKey(item.key),
             }))
@@ -329,7 +360,7 @@ export const makeShippingMigrations = (options: {
     });
 
     const rates = MigrationDefinition.make({
-      dependencies: { required: [zones.id] },
+      dependencies: { required: [profiles.id, zones.id] },
       execution: { process: { concurrency: 1 } },
       group: "project-setup",
       id: "shopify-shipping-methods",
@@ -338,6 +369,16 @@ export const makeShippingMigrations = (options: {
           const { payload } = item.item;
           const { name, zoneKey, price } = payload;
           const key = rateKey(payload);
+          const lookup = yield* MigrationReferenceLookup;
+          const reference = yield* lookup.lookup({
+            definition: profiles,
+            sourceIdentityKey: profile.key,
+          });
+          if (reference?.status !== "migrated") {
+            return yield* fail(
+              `Delivery Profile ${profile.key} has no successful tracking record`
+            );
+          }
           if (previousState?.trackingRecord) {
             if (previousState.trackingRecord.version === version) {
               return yield* Tracking.setRecord(previousState.trackingRecord);
@@ -353,7 +394,6 @@ export const makeShippingMigrations = (options: {
               `Shopify did not confirm the earlier Shipping Method write for ${key}. Inspect the item journal and the bound profile.`
             );
           }
-          const lookup = yield* MigrationReferenceLookup;
           const zone = yield* lookup.lookup({
             definition: zones,
             sourceIdentityKey: scopedKey(zoneKey),
@@ -415,6 +455,7 @@ export const makeShippingMigrations = (options: {
             },
             key,
             limit: methodLimit,
+            reference: reference.trackingRecord,
             trackedIds: new Set(
               records.flatMap((record) =>
                 record ? [record.trackingRecord.id] : []
@@ -428,7 +469,7 @@ export const makeShippingMigrations = (options: {
         rateItems.pipe(
           Effect.map((items) =>
             items.map((item) => ({
-              inputs: ["shipping-rate-v1", profileId, locationGroupId],
+              inputs: "shipping-rate-v2",
               item,
               key: scopedKey(rateKey(item)),
             }))
@@ -438,5 +479,5 @@ export const makeShippingMigrations = (options: {
       store,
       tracking,
     });
-    return [zones, rates] as const;
+    return [profiles, zones, rates] as const;
   });

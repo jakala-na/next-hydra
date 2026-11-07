@@ -36,6 +36,8 @@ For the equipment catalog, substitute `--group b2b`. The same commands work in a
 
 The shared `project-setup` group owns shop locales, metafield definitions, and Order attribution. Catalog groups include those prerequisites with `--with-dependencies`. Each catalog has separate migrations for Files, Products, category collections, and the grouping collection. Category membership, product references, translations, and grouping-collection membership have one item per owning Product. Inventory and variant galleries have one item per SKU. Product publication waits for its content, references, translations, galleries, and collection assignments. Inventory runs independently. Shopify's synchronous Product write includes native options and variants and attaches tracked Files.
 
+Declare `shipping.file` and `shipping.profile` in `migrate.config.ts` to add Delivery Profile, Zone, and Shipping Method migrations to `project-setup`. The Profile migration creates its initial fulfillment location group and records both native IDs. Zones and Methods consume those tracking records. See the [shipping config example](../../commerce-core/provisioning/README.md#shared-shipping-setup).
+
 Keep one migration state directory for the chosen setup entry point and shop. The standalone import scopes the store by shop domain. Publication and inventory location affect the versions of the items that write to those targets. Acknowledged mutations go into the issuing item's journal, including entries from attempts that later fail.
 
 The document source reads the schema-validated catalog during discovery and retry. For a fresh import, use an empty destination for the resources the migration creates and a fresh state directory.

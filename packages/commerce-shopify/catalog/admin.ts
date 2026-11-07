@@ -34,7 +34,15 @@ export const makeCatalogAdmin = (
     query: string,
     variables: Readonly<Record<string, Schema.Json>> = {}
   ) {
-    const settings = yield* settingsSource;
+    const settings = yield* settingsSource.pipe(
+      Effect.mapError(
+        (error) =>
+          new DestinationError({
+            cause: new ShopifyRequestRejectedError(),
+            message: error.message,
+          })
+      )
+    );
     const body = yield* Effect.gen(function* () {
       const http = HttpClient.filterStatusOk(yield* client);
       const httpRequest = yield* HttpClientRequest.bodyJson(
@@ -161,12 +169,12 @@ export const makeCatalogAdmin = (
     }
     return payload;
   });
-  return { mutation, request };
+  return { authenticate: Effect.asVoid(settingsSource), mutation, request };
 };
 
 export type CatalogAdmin<R = never> = Pick<
   ReturnType<typeof makeCatalogAdmin>,
-  "request"
+  "authenticate" | "request"
 > & {
   readonly mutation: (
     ...args: Parameters<ReturnType<typeof makeCatalogAdmin>["mutation"]>
@@ -212,7 +220,7 @@ export const recordShopifyChange = (
 export const journalCatalogAdmin = (
   admin: CatalogAdmin
 ): CatalogAdmin<Tracking> => ({
-  request: admin.request,
+  authenticate: admin.authenticate,
   mutation: Effect.fn("ShopifyCatalog.journalMutation")(
     function* (operation, query, variables) {
       const payload = yield* admin.mutation(operation, query, variables);
@@ -220,4 +228,5 @@ export const journalCatalogAdmin = (
       return payload;
     }
   ),
+  request: admin.request,
 });
