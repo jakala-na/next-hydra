@@ -242,6 +242,7 @@ export const makeBusinessUnitProvisioner = (
         name: input.label,
         shippingAddresses: input.shippingAddress ? [0] : [],
         status: "Active" as const,
+        storeMode: "Explicit" as const,
         stores: input.storeKeys.map((key) => ({
           key,
           typeId: "store" as const,
@@ -257,7 +258,6 @@ export const makeBusinessUnitProvisioner = (
                     ...common,
                     approvalRuleMode: "Explicit",
                     parentUnit: { key: parent.key, typeId: "business-unit" },
-                    storeMode: "Explicit",
                     unitType: "Division",
                   }
                 : { ...common, unitType: "Company" },

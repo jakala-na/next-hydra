@@ -325,6 +325,38 @@ describe("commercetools cleanup CLI", () => {
     ]);
   });
 
+  it("follows the server's Order ID cursor even when UUIDs are not lexically sorted", async () => {
+    const first = "ff000000-0000-4000-8000-000000000001";
+    const second = "01000000-0000-4000-8000-000000000002";
+    const predicates: (string | null)[] = [];
+    const result = await run(
+      ["orders", "--dry-run", "--batch-size", "1"],
+      (_request, url) => {
+        const cursor = url.searchParams.get("where");
+        predicates.push(cursor);
+        if (cursor === null) return list([{ id: first, version: 1 }]);
+        if (cursor === `id > "${first}"`)
+          return list([{ id: second, version: 1 }]);
+        return list([]);
+      }
+    );
+    expect(result.error).toBeUndefined();
+    expect(result.output).toContain("2 matched");
+    expect(predicates).toEqual([null, `id > "${first}"`, `id > "${second}"`]);
+  });
+
+  it("rejects a repeated cursor before deleting Orders", async () => {
+    const result = await run(["orders", "--yes", "--batch-size", "1"], () =>
+      list([{ id: "repeated-order", version: 1 }])
+    );
+    expect(result.error).toContain("orders returned an invalid cleanup page");
+    expect(result.requests).toEqual([
+      "POST /oauth/token",
+      "GET /orders",
+      "GET /orders",
+    ]);
+  });
+
   it("uses only named Custom Object containers and advances through multiple pages", async () => {
     const items = [
       { id: "a", key: "one", version: 1 },

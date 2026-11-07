@@ -117,6 +117,7 @@ layer(testTracking)(
           expect(writes[0]).toMatchObject({
             addresses: [{ streetName: "12 Main Street" }],
             associateMode: "Explicit",
+            storeMode: "Explicit",
             stores: [{ key: "trade" }],
             unitType: "Company",
           });

@@ -74,6 +74,7 @@ export const listCleanupEntries = <A extends Entry>(
 ) =>
   Effect.gen(function* () {
     const entries: A[] = [];
+    const seenCursors = new Set<string>();
     let cursor: string | undefined;
     while (entries.length < options.limit) {
       const limit = Math.min(options.batchSize, options.limit - entries.length);
@@ -90,13 +91,16 @@ export const listCleanupEntries = <A extends Entry>(
       if (last === undefined) {
         break;
       }
-      // A broken cursor must fail before any entry from this target is deleted.
+      // The service defines cursor ordering. UUID pages need not be sorted
+      // lexically in JavaScript. Still fail on a missing or repeated cursor.
       const nextCursor = last[cursorField];
-      const previousCursor = cursor ?? "";
-      const advances = page.every((entry, index) => {
+      const advances = page.every((entry) => {
         const value = entry[cursorField];
-        const previous = page[index - 1]?.[cursorField] ?? previousCursor;
-        return value !== undefined && value > previous;
+        if (!value || seenCursors.has(value)) {
+          return false;
+        }
+        seenCursors.add(value);
+        return true;
       });
       if (page.length > limit || nextCursor === undefined || !advances) {
         return yield* new ProjectCleanupError({
