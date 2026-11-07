@@ -1,5 +1,5 @@
-import { getDrupalAuthUri, keys } from "./keys";
-import type { DrupalKeys } from "./keys";
+import { getDrupalAuthUri, keys } from "./keys.ts";
+import type { DrupalKeys } from "./keys.ts";
 
 export type DrupalAccessMode = "previewer" | "viewer";
 
