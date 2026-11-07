@@ -16,6 +16,53 @@ import { makeIdentityLinkDestination } from "./identity-links";
 layer(testTracking)(
   "Commercetools setup destinations through the native SDK",
   (it) => {
+    it.effect("reports the provider's invalid draft detail", () =>
+      Effect.gen(function* () {
+        const fetcher: typeof fetch = async (request, init) => {
+          const native = new Request(request, init);
+          if (native.method === "GET") {
+            return Response.json({
+              results: native.url.includes("/stores") ? [{ key: "trade" }] : [],
+            });
+          }
+          return Response.json(
+            {
+              message: "Request body does not contain valid JSON.",
+              errors: [
+                {
+                  code: "InvalidJsonInput",
+                  message: "Request body does not contain valid JSON.",
+                  detailedErrorMessage:
+                    "field 'storeMode' needs to be present once stores are set",
+                },
+              ],
+            },
+            { status: 400 }
+          );
+        };
+        const sdk = new ClientBuilder()
+          .withHttpMiddleware({
+            enableRetry: false,
+            host: "https://example.test",
+            httpClient: fetcher,
+          })
+          .build();
+        const api = createApiBuilderFromCtpClient(sdk).withProjectKey({
+          projectKey: "fixtures",
+        });
+        const destination = makeBusinessUnitProvisioner(Effect.succeed(api));
+        const input = Schema.decodeSync(BusinessUnitInput)({
+          key: "unit",
+          label: "Warehouse",
+          storeKeys: ["trade"],
+        });
+        const error = yield* Effect.flip(destination.upsertUnit(input));
+        expect(error.message).toBe(
+          "Commercetools company setup failed (HTTP 400) — InvalidJsonInput: field 'storeMode' needs to be present once stores are set"
+        );
+      })
+    );
+
     it.effect(
       "uses provisioned Stores for Business Units, preserves membership on retry and links the resolved identity",
       () =>

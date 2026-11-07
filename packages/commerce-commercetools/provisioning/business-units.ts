@@ -15,12 +15,17 @@ import { Effect } from "effect";
 import { DestinationError } from "migrate-sdk";
 
 import { recordCatalogChange } from "../catalog/journal";
+import { decodeResourceError } from "../cli/project-provisioning/error-details";
 
-const fail = () =>
-  new DestinationError({
-    message:
-      "Commercetools company setup failed. Check source keys, hierarchy, Stores, native roles and identity conflicts.",
+const fail = (cause?: unknown) => {
+  const { status, detail } = decodeResourceError(cause);
+  const suffix = status === undefined ? "" : ` (HTTP ${status})`;
+  return new DestinationError({
+    message: detail
+      ? `Commercetools company setup failed${suffix} — ${detail}`
+      : `Commercetools company setup failed${suffix}. Check source keys, hierarchy, Stores, native roles and identity conflicts.`,
   });
+};
 const request = <A>(run: () => Promise<A>) =>
   Effect.tryPromise({ catch: fail, try: run });
 export const makeBusinessUnitProvisioner = (

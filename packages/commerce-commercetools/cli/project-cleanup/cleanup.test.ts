@@ -357,6 +357,28 @@ describe("commercetools cleanup CLI", () => {
     ]);
   });
 
+  it("reports the provider code and detail when deleting a sample resource fails", async () => {
+    const result = await run(["orders", "--yes"], (request) =>
+      request.method === "GET"
+        ? list([{ id: "sample-order", version: 1 }])
+        : Response.json(
+            {
+              message: "Could not delete Order",
+              errors: [
+                {
+                  code: "ReferenceExists",
+                  message: "The Order still has a reference.",
+                },
+              ],
+            },
+            { status: 400 }
+          )
+    );
+    expect(result.error).toContain(
+      "sample-order: Delete orders failed (HTTP 400) — ReferenceExists: The Order still has a reference."
+    );
+  });
+
   it("uses only named Custom Object containers and advances through multiple pages", async () => {
     const items = [
       { id: "a", key: "one", version: 1 },

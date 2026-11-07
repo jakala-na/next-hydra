@@ -1,6 +1,6 @@
 import { Console, Effect, Schema } from "effect";
 
-import { decodeErrorDetails } from "../project-provisioning/error-details";
+import { decodeResourceError } from "../project-provisioning/error-details";
 
 export class ProjectCleanupError extends Schema.TaggedError<ProjectCleanupError>()(
   "ProjectCleanupError",
@@ -13,11 +13,10 @@ export const requestCleanup = <A>(
 ) =>
   Effect.tryPromise({
     catch: (cause) => {
-      const details = decodeErrorDetails(cause);
-      const status = details?.statusCode ?? details?.status;
+      const { status, detail } = decodeResourceError(cause);
       const suffix = status === undefined ? "" : ` (HTTP ${status})`;
       return new ProjectCleanupError({
-        message: `${operation} failed${suffix}`,
+        message: `${operation} failed${suffix}${detail ? ` — ${detail}` : ""}`,
         status,
       });
     },
