@@ -15,6 +15,7 @@ import { applyEdits, modify } from "jsonc-parser";
 import { describe } from "vitest";
 
 import { command } from "../src/commands.ts";
+import { readSetupReceipt, writeSetupReceipt } from "../src/setup-receipt.ts";
 import { Workspaces } from "../src/workspaces.ts";
 import { memoryWorkspace } from "./fixtures/memory-workspace.ts";
 import { packageManager } from "./fixtures/package-manager.ts";
@@ -780,6 +781,54 @@ it.effect(
         yield* workspace.add({ overwrite: false, reference: "banner.json" });
         expect(yield* fs.readFileString("/project/apps/web/banner.ts")).toBe(
           "export const banner = 'Campaign';\n"
+        );
+      }).pipe(Effect.provide(layer));
+    })
+);
+
+it.effect(
+  "invalidates saved composition guidance before imperative addition while allowing reconciliation retries",
+  () =>
+    Effect.gen(function* () {
+      const layer = yield* memoryWorkspace("editorial");
+      yield* Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const workspace = yield* project;
+        yield* writeSetupReceipt(
+          "/project",
+          {
+            selection: { providers: {}, addOns: [], recipes: {} },
+            cliVersion: "1.0.0",
+            source: { kind: "working-tree" },
+          },
+          "pending",
+          []
+        );
+        const definition = yield* fs.readFileString("/project/next-hydra.json");
+        const inspection = yield* workspace.inspectAdd({
+          reference: "banner.json",
+        });
+        yield* workspace.add({
+          reference: "banner.json",
+          overwrite: false,
+          expected: inspection.precondition,
+        });
+        expect(
+          yield* fs.readFileString("/project/apps/web/banner.ts")
+        ).toContain("Campaign");
+        expect(
+          JSON.parse(yield* fs.readFileString("/project/setup-steps.json"))
+        ).toMatchObject({ stale: true });
+        expect(yield* fs.readFileString("/project/next-hydra.json")).toBe(
+          definition
+        );
+        expect(
+          yield* readSetupReceipt("/project").pipe(Effect.flip)
+        ).toMatchObject({ code: "SETUP_GUIDE_STALE" });
+        // The marker prevents misleading replay, not repair through the owning CLI.
+        yield* workspace.add({ reference: "banner.json", overwrite: false });
+        expect(yield* fs.readFileString("/project/next-hydra.json")).toBe(
+          definition
         );
       }).pipe(Effect.provide(layer));
     })

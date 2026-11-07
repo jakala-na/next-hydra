@@ -190,7 +190,7 @@ The command inspects the complete registry graph, checks known Provider requirem
 
 `add` accepts ordinary registry items and Next Hydra Add-ons. It does not switch Providers or apply Presets. In v1, an Add-on that declares separate binary assets or pnpm patches must be selected in a named workspace or during a new scaffold.
 
-After a successful addition, the CLI prints setup instructions from the installed item and its registry dependencies.
+After a successful addition, the CLI prints setup instructions from the installed item and its registry dependencies. An imperative addition may come from outside the original composition graph. Before native Add writes begin, existing `setup-steps.json` guidance is marked `stale: true`; replay reports `SETUP_GUIDE_STALE` instead of asserting that the old guide is current. This marker remains after a failed or retried Add until the workspace is reconciled. `next-hydra.json` remains the declared composition, not an inventory of arbitrary application customizations. Review the actual installed item and its instructions before treating the workspace as a verified composition.
 
 ## Author a Provider, Recipe or Add-on
 

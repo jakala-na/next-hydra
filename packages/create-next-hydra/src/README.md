@@ -123,7 +123,7 @@ Recovered ownership clears successful-install evidence and leaves the existing s
 
 ### Resume initialization
 
-Named initialization records each settings/env target as planned, started or completed. The started record precedes the write; the write and completed record finish together before interruption releases the lease. Only target paths and progress are recorded, never credential values, source paths or fingerprints. Fresh project creation remains receipt-free.
+Named initialization records each settings/env target as planned, started or completed. The started record precedes the write; the write and completed record finish together before interruption releases the lease. Only target paths and progress are recorded, never credential values, source paths or fingerprints. Fresh project creation has no named-workspace ownership/recovery receipt or lease. Its ordinary `next-hydra.json` definition and derived `setup-steps.json` guidance do not authorize filesystem recovery or replacement of existing files.
 
 - Planned means this invocation never started that file. Recovery leaves any existing workspace-owned file alone and replans missing files.
 - Completed means creation finished, not that the CLI owns its current contents. Subsequent edits and permissions remain untouched, and recovery does not read credential contents.

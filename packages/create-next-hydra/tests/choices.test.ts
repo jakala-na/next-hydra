@@ -8,7 +8,11 @@ import { loadRegistry } from "shadcn/registry";
 
 import { describeChoices, renderChoices } from "../src/choices-command.ts";
 import { cliDiagnostic } from "../src/cli-diagnostics.ts";
-import { SourceAcquisitionFailed } from "../src/errors.ts";
+import {
+  DependencyInstallationFailed,
+  MaterializationFailed,
+  SourceAcquisitionFailed,
+} from "../src/errors.ts";
 import { Selection } from "../src/model.ts";
 import {
   recipeReferences,
@@ -272,4 +276,37 @@ it("diagnoses parser failures and never exposes redacted source causes", () => {
   );
   expect(source.details).toEqual({ phase: "clone" });
   expect(JSON.stringify(source)).not.toContain(privateCause);
+});
+
+it("reports partial-write and dependency failures with file-preserving recovery", () => {
+  const partial = cliDiagnostic(
+    new MaterializationFailed({
+      completedFiles: ["package.json"],
+      failedFile: "apps/web/layout.tsx",
+      directory: "/example/project",
+      diagnostic: Redacted.make("private cause"),
+    })
+  );
+  expect(partial).toMatchObject({
+    code: "MATERIALIZATION_FAILED",
+    details: {
+      completedFiles: ["package.json"],
+      failedFile: "apps/web/layout.tsx",
+    },
+  });
+  expect(partial.recovery.some((step) => /preserve/i.test(step))).toBe(true);
+  const install = cliDiagnostic(
+    new DependencyInstallationFailed({
+      directory: "/example/project",
+      phase: "exit",
+    })
+  );
+  expect(install).toMatchObject({
+    code: "DEPENDENCY_INSTALLATION_FAILED",
+    details: { directory: "/example/project", phase: "exit" },
+  });
+  expect(
+    install.recovery.some((step) => step.includes("existing project"))
+  ).toBe(true);
+  expect(JSON.stringify(partial)).not.toContain("private cause");
 });

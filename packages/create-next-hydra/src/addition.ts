@@ -16,6 +16,7 @@ import { ManifestJson, registryDependencies } from "./packages.ts";
 import type { PackageRequirement } from "./packages.ts";
 import { acquireRegistry, registryInstructions } from "./registry.ts";
 import { providerAliases, registryIndex } from "./selection.ts";
+import { invalidateSetupReceipt } from "./setup-receipt.ts";
 import { Shadcn } from "./shadcn.ts";
 import { withRegistryInstallation } from "./staging.ts";
 import { WorkspaceDependencies } from "./workspace-dependencies.ts";
@@ -45,6 +46,12 @@ export class AdditionFailed extends Schema.TaggedError<AdditionFailed>()(
 ) {
   get message() {
     return `Addition failed during ${this.phase} installation in ${this.directory}. Project changes may remain; inspect them before retrying. No rollback was attempted.`;
+  }
+  get recovery() {
+    return [
+      "Preserve and inspect the reported project's current files and package manifests; the add operation may have applied changes.",
+      "Repair the failed registry/package phase in that project and retry the addition after reconciling its actual state. Fresh creation is not an addition-repair command.",
+    ];
   }
 }
 export interface AddRequest {
@@ -419,6 +426,8 @@ export const existingWorkspace = Effect.fn("Workspaces.existing")(function* (
       "package.json",
       "components.json",
       "apps/web/package.json",
+      "next-hydra.json",
+      "setup-steps.json",
       // These are the native adapter's possible environment targets. Bind their
       // presence and content to inspection without putting values in the report.
       ...(environment.length
@@ -525,6 +534,7 @@ export const existingWorkspace = Effect.fn("Workspaces.existing")(function* (
             return yield* new AdditionChanged();
           }
         }
+        yield* invalidateSetupReceipt(directory);
         yield* shadcn
           .install(installation, [...artifacts.values()], request.overwrite)
           .pipe(

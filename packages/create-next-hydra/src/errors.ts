@@ -91,7 +91,14 @@ export class MaterializationFailed extends Schema.TaggedError<MaterializationFai
     directory: Schema.String,
     failedFile: Schema.String,
   }
-) {}
+) {
+  get recovery() {
+    return [
+      "Preserve the destination and inspect the reported completed files and failed file.",
+      "Reconcile the partial materialization before retrying; fresh creation will not replace an occupied destination.",
+    ];
+  }
+}
 
 export class EnvironmentInitializationFailed extends Schema.TaggedError<EnvironmentInitializationFailed>()(
   "EnvironmentInitializationFailed",
@@ -104,6 +111,12 @@ export class EnvironmentInitializationFailed extends Schema.TaggedError<Environm
 ) {
   get message() {
     return `Environment initialization failed at ${this.failedFile}. Application files may already be present. Preserve and inspect this file before retrying; it may be incomplete.`;
+  }
+  get recovery() {
+    return [
+      "Preserve existing application and environment files. Inspect the reported initialization target without printing credential values.",
+      "Repair or resume the interrupted initialization after checking actual file state; do not rerun fresh creation over the application.",
+    ];
   }
 }
 
@@ -228,5 +241,11 @@ export class DependencyInstallationFailed extends Schema.TaggedError<DependencyI
 ) {
   get message() {
     return `Dependency installation failed (${this.phase}) in ${this.directory}. Application files remain applied; dependencies are not current.`;
+  }
+  get recovery() {
+    return [
+      "Keep the already composed application files and inspect the package-manager error for the reported phase.",
+      "Repair dependencies in the existing project with its package manager, then continue its setup steps. Do not rerun fresh creation over that project.",
+    ];
   }
 }

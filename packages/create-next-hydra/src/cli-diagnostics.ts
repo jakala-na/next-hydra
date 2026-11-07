@@ -10,7 +10,7 @@ export interface CliDiagnostic {
 const defaultRecovery = [
   "Run create-next-hydra --help to discover commands and flags.",
   "Run create-next-hydra choices --details with the same --repo-url and --ref to inspect the source's choices.",
-  "Correct the reported selection and retry. Ask the user when more than one valid choice would change their requested outcome.",
+  "Preserve existing files and reconcile the reported phase before retrying. Confirm the intended outcome before choosing a different valid composition.",
 ];
 
 const record = (value: unknown): Record<string, unknown> =>

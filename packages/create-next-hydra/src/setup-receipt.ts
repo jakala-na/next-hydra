@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
 import { Console, Effect, FileSystem, Path, Schema } from "effect";
@@ -27,6 +28,7 @@ export const SetupReceipt = Schema.Struct({
   cliVersion: Schema.String,
   dependencies: Schema.Literals(["pending", "current"]),
   groups: Schema.Array(SetupInstructions),
+  stale: Schema.optionalKey(Schema.Boolean),
 });
 export type SetupReceipt = typeof SetupReceipt.Type;
 export type SetupReceiptInput = Pick<
@@ -63,6 +65,37 @@ export const writeSetupReceipt = Effect.fn("CLI.writeSetupReceipt")(function* (
   return receipt;
 });
 
+/** Imperative Add can install references outside the original composition graph. */
+export const invalidateSetupReceipt = Effect.fn("CLI.invalidateSetupReceipt")(
+  function* (directory: string) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const target = path.join(directory, setupReceiptFilename);
+    if (!(yield* fs.exists(target))) return;
+    const receipt = yield* fs
+      .readFileString(target)
+      .pipe(
+        Effect.flatMap(
+          Schema.decodeEffect(
+            Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
+          )
+        )
+      );
+    if (receipt.format !== "workspace-setup" || receipt.stale === true) return;
+    const temporary = `${target}.${randomUUID()}.tmp`;
+    yield* fs
+      .writeFileString(
+        temporary,
+        JSON.stringify({ ...receipt, stale: true }) + "\n",
+        { flag: "wx" }
+      )
+      .pipe(
+        Effect.andThen(fs.rename(temporary, target)),
+        Effect.uninterruptible
+      );
+  }
+);
+
 export const readSetupReceipt = Effect.fn("CLI.readSetupReceipt")(function* (
   directory: string
 ) {
@@ -87,11 +120,12 @@ export const readSetupReceipt = Effect.fn("CLI.readSetupReceipt")(function* (
       ? {}
       : { recipes: definition.recipes }),
   };
-  if (!isDeepStrictEqual(selection, receipt.selection))
+  if (receipt.stale || !isDeepStrictEqual(selection, receipt.selection))
     return yield* new InvalidComposition({
       code: "SETUP_GUIDE_STALE",
-      message:
-        "The saved setup steps describe a different selection from next-hydra.json.",
+      message: receipt.stale
+        ? "An imperative add operation may have changed this workspace beyond its recorded composition; the saved setup steps require review."
+        : "The saved setup steps describe a different selection from next-hydra.json.",
       details: {
         definition: path.join(directory, "next-hydra.json"),
         guide: path.join(directory, setupReceiptFilename),

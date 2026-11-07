@@ -10,6 +10,12 @@ export class ApplicationGitFailed extends Schema.TaggedError<ApplicationGitFaile
   get message() {
     return `Git initialization failed in ${this.directory}. The composed application remains available for inspection.`;
   }
+  get recovery() {
+    return [
+      "Preserve the composed application and inspect Git identity, hooks and repository state in the reported directory.",
+      "Initialize or commit those existing files after resolving the Git problem; fresh creation is not required.",
+    ];
+  }
 }
 
 export const initializeApplicationGit = Effect.fn(
