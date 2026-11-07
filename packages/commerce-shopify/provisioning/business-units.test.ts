@@ -261,7 +261,7 @@ layer(testTracking)("Shopify setup destinations", (it) => {
           }).key,
           parentId: parent.businessUnitId,
         });
-        yield* target.destination.upsertUnit(input);
+        yield* target.destination.upsertUnit(input, parent.businessUnitId);
         const membership = Schema.decodeSync(BusinessUnitMembershipInput)({
           businessUnitId: child.businessUnitId,
           customerId: "gid://shopify/Customer/1",
@@ -327,10 +327,9 @@ layer(testTracking)("Shopify setup destinations", (it) => {
         ).toBeTruthy();
         expect(target.counts().companyCreates).toBe(1);
         target.search(true);
-        const recovered = yield* target.destination.upsertUnit(input);
-        expect(recovered.businessUnitId).toBe(
-          "gid://shopify/CompanyLocation/1"
-        );
+        expect(
+          yield* target.destination.upsertUnit(input).pipe(Effect.isFailure)
+        ).toBeTruthy();
         expect(target.counts().companyCreates).toBe(1);
       })
   );

@@ -25,6 +25,7 @@ const fixture = (catalogs?: CatalogSources) => {
         ).toBeTruthy();
         return undefined;
       }),
+    createImage: (key, image) => Effect.succeed(`file:${key}:${image.url}`),
     assignGallery: (_name, _key, _id, sku) => Effect.succeed(`variant-${sku}`),
     assignReferences: (_name, product, id, relatedIds) =>
       Effect.sync(() => {
@@ -61,9 +62,9 @@ const fixture = (catalogs?: CatalogSources) => {
         operations.push(`${name}:collection`);
         return `${name}-collection`;
       }),
-    ensureDefinition: () => Effect.succeed(undefined),
+    ensureDefinition: (definition) => Effect.succeed(definition.key),
     ensureLocale: () => Effect.succeed([]),
-    ensureStoreAttribution: () => Effect.succeed("unchanged" as const),
+    ensureStoreAttribution: () => Effect.succeed("attribution"),
     preflight: () =>
       Effect.sync(() => {
         operations.push("preflight");

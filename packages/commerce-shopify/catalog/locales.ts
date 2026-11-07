@@ -18,7 +18,11 @@ export const provisionCatalogLocales = Effect.fn(
 )(function* <R>(
   admin: CatalogAdmin<R>,
   catalog: Catalog,
-  options: { readonly dryRun?: boolean; readonly sourceLocale?: string } = {}
+  options: {
+    readonly dryRun?: boolean;
+    readonly sourceLocale?: string;
+    readonly canPublishExisting?: boolean;
+  } = {}
 ) {
   const data = yield* admin.request(
     "catalogLocales",
@@ -88,6 +92,11 @@ export const provisionCatalogLocales = Effect.fn(
     });
     if (options.dryRun) {
       continue;
+    }
+    if (current !== undefined && options.canPublishExisting !== true) {
+      return yield* fail(
+        `Shopify locale ${locale} was enabled outside this migration. Publish it explicitly before importing translations.`
+      );
     }
     if (current === undefined) {
       const enabled = yield* admin.mutation(

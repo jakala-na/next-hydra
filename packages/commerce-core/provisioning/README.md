@@ -42,6 +42,42 @@ Starter customer/identity files are owned by `commerce-b2c/provisioning/`. B2B o
 
 Admin provisioning uses a separate auth application, source set and execution namespace. The presence of a Permission Grant input schema never authorizes an application action. The setup grant destinations use storefront user metadata. They do not create auth Organizations or provision native Admin permissions.
 
+## Shared shipping setup
+
+`shipping.example.json` defines a small sandbox configuration for both commerce providers. A Shipping Zone groups whole destination countries. A Shipping Service offers one fixed price per served Zone. Prices use integer minor units. Countries appear in at most one Zone and service keys and names are unique. Province rules, delivery promises, conditional prices, carrier calculations, and pickup remain provider configuration.
+
+Copy the example to `data/shipping.json` in the package where you run migrations. Keep the input and state paths in that package's developer-owned `migrate.config.ts`. For a shipping-only commercetools run, use `packages/commerce-commercetools` and this configuration.
+
+```ts
+import { defineCatalogMigrationConfig } from "@repo/commerce-commercetools/catalog/migrate";
+
+export default await defineCatalogMigrationConfig({
+  catalogs: {},
+  stateDirectory: new URL(".migrate/", import.meta.url),
+  shipping: {
+    file: new URL("data/shipping.json", import.meta.url),
+    taxCategoryKey: "standard",
+  },
+});
+```
+
+The commercetools Zone migration creates one native Zone per source key. The Shipping Method migration creates one native method per service with a flat rate for each declared Zone. Each rate references the native Zone ID from that Zone's successful tracking record. Provision the Tax Category first and supply its native key as `taxCategoryKey`. Use the project-qualified `manage_zones` and `manage_shipping_methods` scopes. [Create Zone](https://docs.commercetools.com/api/projects/zones#create-zone) · [Create Shipping Method](https://docs.commercetools.com/api/projects/shippingMethods#create-shippingmethod)
+
+For Shopify, use `packages/commerce-shopify`, import the factory from `@repo/commerce-shopify/catalog/migrate`, and replace `taxCategoryKey` with `profileId` and `locationGroupId`. Bind an app-owned Delivery Profile with `coversAllItems: true` and one fulfillment location group. Start with an empty group for a fresh setup and reserve it for this migration. The same installed app can create the profile with `deliveryProfileCreate`, passing `coversAllItems` and `locationGroupsToCreate` with `locationsToAdd` for the existing fulfillment location. Select `profile { id profileLocationGroups { locationGroup { id } } }` for the binding. The app needs shipping write access and the destination must already be eligible in Shopify Markets. On legacy shops, an applicable merchant rate can take precedence when the profiles share a location. [Delivery profile creation](https://shopify.dev/docs/api/admin-graphql/latest/mutations/deliveryProfileCreate) · [Shopify shipping rollout](https://shopify.dev/docs/apps/build/orders-fulfillment/market-driven-shipping/upgrade-your-app)
+
+Shopify's Zone migration owns the delivery zones. Its Shipping Method migration owns one native method per service and Zone, keyed by the pair of source keys. It targets the Zone ID in the Zone migration's tracking record. Shopify returns the parent Delivery Profile when a nested create succeeds. The migration verifies the bound scope against its tracking records and records the one new child ID from the mutation response. Keep previously applied rows in the source so this check can account for their IDs when you add rows. This setup supports ten Zones per group and twenty methods per Zone. [Delivery profile update](https://shopify.dev/docs/api/admin-graphql/latest/mutations/deliveryProfileUpdate)
+
+Run these commands from the package containing `migrate.config.ts`.
+
+```sh
+pnpm exec migrate run --group project-setup --plan
+pnpm exec migrate run --group project-setup
+```
+
+Each item journals its acknowledged write and saves the returned native ID in its Migrate SDK tracking record. Migrate SDK skips unchanged successful items. Names are display values. Keep source keys and the state directory stable when adding rows. The setup migrations are create-only and reject changes to already tracked items. Add update behavior to the migration that owns the item and target the ID in its tracking record.
+
+If Shopify confirms a rejection, such as a validation error or a throttle before execution, correct the cause and rerun. If the outcome is unconfirmed, the item fails without a successful tracking record and subsequent attempts stop before sending the same write. Inspect the bound profile and the item journal. A fresh setup uses an empty destination scope and fresh migration state together. Keep manual provider configuration for shipping rules outside the shared model.
+
 ## Schema and customer command
 
 Both commerce providers expose the same customer provisioning command:
@@ -62,7 +98,7 @@ The SDK store is scoped by the provider, destination identity and migration defi
 
 When repopulating a wiped destination, pass a fresh `--state-directory` so the run starts with empty tracking state.
 
-The Shopify destination uses an exact source-key metafield plus a technical search tag, never an email/name lookup. It rejects mismatched ownership and preserves unrelated tags during updates. The commercetools destination uses its native key and versioned profile updates, retaining existing authentication settings. New profiles use `ExternalAuth` without passwords. Neither destination fabricates Shopify sessions or private identity associations; the existing verified registration/SSO flow establishes the identity link.
+The Shopify destination updates the Customer ID from its own tracking record. On creates it uses the technical source-key tag to detect collisions. It preserves unrelated tags during updates. The commercetools destination uses its native key and versioned profile updates, retaining existing authentication settings. New profiles use `ExternalAuth` without passwords. Neither destination fabricates Shopify sessions or private identity associations; the existing verified registration/SSO flow establishes the identity link.
 
 ## Migrate SDK composition
 
@@ -102,7 +138,7 @@ pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" commerce data setup
 pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" commerce data setup --directory "$PWD/packages/commerce-b2b/provisioning" --bindings "$PWD/packages/commerce-shopify/provisioning/catalog-bindings.example.json" --state-directory "$PWD/.migrate" --plan
 ```
 
-For commercetools B2B, use `packages/commerce-commercetools/provisioning/catalog-bindings.example.json`. Remove `--plan` to execute. The older `data provision --input` command remains a customer-only import. Run complete setup before using standalone company-catalog reconciliation commands; those older entry points do not model the Business Unit hierarchy. Paths passed to the CLI resolve from the CLI app's working directory, so root examples use absolute paths.
+For commercetools B2B, use `packages/commerce-commercetools/provisioning/catalog-bindings.example.json`. Remove `--plan` to execute. The older `data provision --input` command remains a customer-only import. Use complete setup to provision the Business Unit hierarchy and its catalog assignments together. Keep one setup entry point and state directory for any overlapping Shopify resources. Paths passed to the CLI resolve from the CLI app's working directory, so root examples use absolute paths.
 
 Each profile has a `setup.json` pointing to its catalog and, for B2B, the existing selling and assignment files. Paths inside that JSON resolve from the profile directory:
 
@@ -137,11 +173,11 @@ Start with an existing auth application and commerce project/store. The project 
 
 For Shopify, `read_customers`/`write_customers` scopes alone do not grant protected customer data access. If setup reports that the app is not approved to access the Customer object, configure the installed app's protected customer data access and select the fields used by the setup (name and email; address and phone for those account flows). Shopify documents this separately from OAuth scopes in its [protected customer data guide](https://shopify.dev/docs/apps/launch/protected-customer-data). Apps installed only on development stores need the data/field selections but do not need to submit for review. This access cannot be enabled through the import command.
 
-The starter catalogs include French translations. Shopify setup enables and publishes required catalog translation languages automatically using `write_locales`, before creating metafield definitions or importing translations. It reuses native languages, preserves the primary language and unrelated languages, and resumes publication safely on rerun. The domain `fr-FR` translation maps to Shopify's native `fr` locale. The store's primary language must already match the catalog default; setup does not change it. `--plan` makes no locale requests or changes. Preserve `.migrate` after a failed run and rerun the same command after correcting access or configuration; completed unchanged records are reused.
+The starter catalogs include French translations. Shopify setup enables and publishes required catalog translation languages automatically using `write_locales`, before creating metafield definitions or importing translations. It preserves the primary language and unrelated languages and resumes publication safely on rerun. The domain `fr-FR` translation maps to Shopify's native `fr` locale. The store's primary language must already match the catalog default. `--plan` makes no locale requests or changes. Preserve `.migrate` after a failed run and rerun the same command after correcting access or configuration. Migrate SDK skips unchanged successful items.
 
 - **Clerk:** configure `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`. Users are found only by their unique external key. Creation reserves unverified email addresses and supplies no password; enable a supported passwordless sign-in method. B2B uses the `app_roles` claim. B2C explicit grants use the `app_permissions` claim.
 - **WorkOS:** configure `WORKOS_CLIENT_ID` and `WORKOS_API_KEY`. Users are found by external ID and their email remains unverified at creation. External keys must fit WorkOS's 64-character limit. B2B uses the `app_roles` claim. B2C explicit grants use the `app_permissions` claim. WorkOS permits at most 600 ASCII characters per metadata value; oversized metadata documents fail explicitly rather than being truncated. See [WorkOS metadata limits](https://workos.com/docs/authkit/metadata).
-- **Shopify:** configure the domain, catalog location/publication IDs, `SHOPIFY_ADMIN_CLIENT_ID` and `SHOPIFY_ADMIN_CLIENT_SECRET`. The command exchanges the client credentials for an Admin token on demand and caches it until before expiry. Do not put the client secret in `SHOPIFY_ADMIN_ACCESS_TOKEN`; that variable is only for an already issued Admin token, supplied without a client secret. Use the same app as runtime: identity links, creation reservations and native role selections use private app-owned Shop storage. Root Business Units create a company and purchasing location; descendants become additional locations in that company. Shopify does not acquire a native Business Unit hierarchy. Shopify memberships use the company's native default role. For linked site users, setup writes the application role keys from the membership row to `application_roles` for that Shopify location. Uncertain creates are reserved before writing and cannot silently create duplicates on retry.
+- **Shopify:** configure the domain, catalog location/publication IDs, `SHOPIFY_ADMIN_CLIENT_ID` and `SHOPIFY_ADMIN_CLIENT_SECRET`. The command exchanges the client credentials for an Admin token on demand and caches it until before expiry. Do not put the client secret in `SHOPIFY_ADMIN_ACCESS_TOKEN`; that variable is only for an already issued Admin token, supplied without a client secret. Use the same app as runtime: identity links, creation reservations and native role selections use private app-owned Shop storage. Root Business Units create a company and purchasing location; descendants become additional locations in that company. Shopify does not acquire a native Business Unit hierarchy. Shopify memberships use the company's native default role. For linked site users, setup writes the application role keys from the membership row to `application_roles` for that Shopify location. A native reservation blocks a second attempt when Business Unit creation is unconfirmed. The Business Unit tracking record supplies the native Location ID for updates.
 - **commercetools:** configure the project/region, client credentials, scope and catalog Store/channel IDs. Provision the catalog Store/channels with the project command first. Create native Associate Roles whose keys match the membership input (for the sample, `admin` and `buyer`). Configure their native permissions in the project. Setup applies those keys to the Associate and projects them to `application_roles` for the linked site user. Company and Division creation uses explicit Stores and Associates without inherited membership. Creation inputs use one complete street line as `streetName`, with no separate street-number field.
 
 New auth profiles are not silently adopted by email, and existing email/key conflicts fail. Explicit source relations authorize these administrative identity links; they are not shopper sign-in proofs or session tokens. The shopper must still authenticate through the configured provider.

@@ -234,6 +234,7 @@ patchedDependencies:
   '@drupal-canvas/headless-next': 5f6fc06e88f48897792e5d25463d3873c9eaa2d928efd43332d7d6a49f1be4f6
   '@drupal-canvas/workbench@0.12.0': 69b9665149c043154e676a953644c10b2cd26e613f94e27477d6f12960651a0c
   '@zanreal/nemo@3.0.1': cd7667f0bd3656cfcac13b4f10edceea343a620ab8f7d81f45fd2664a9414a4d
+  migrate-sdk@0.17.1: 464b8a2d5196a505b6a586688e05c833c9421c0920cb3a4683e16cb7fb936f57
 
 importers:
 
@@ -1276,7 +1277,7 @@ importers:
     dependencies:
       migrate-sdk:
         specifier: 0.17.1
-        version: 0.17.1(@effect/platform-node@4.0.6)(effect@4.0.6)
+        version: 0.17.1(patch_hash=464b8a2d5196a505b6a586688e05c833c9421c0920cb3a4683e16cb7fb936f57)(@effect/platform-node@4.0.6)(effect@4.0.6)
       ora:
         specifier: ^8.2.0
         version: 8.2.0
@@ -1537,7 +1538,7 @@ importers:
         version: link:../i18n
       migrate-sdk:
         specifier: 0.17.1
-        version: 0.17.1(@effect/platform-node@4.0.6)(effect@4.0.6)
+        version: 0.17.1(patch_hash=464b8a2d5196a505b6a586688e05c833c9421c0920cb3a4683e16cb7fb936f57)(@effect/platform-node@4.0.6)(effect@4.0.6)
       react:
         specifier: 19.2.8
         version: 19.2.8
@@ -1644,7 +1645,7 @@ importers:
         version: 4.0.6
       migrate-sdk:
         specifier: 0.17.1
-        version: 0.17.1(@effect/platform-node@4.0.6)(effect@4.0.6)
+        version: 0.17.1(patch_hash=464b8a2d5196a505b6a586688e05c833c9421c0920cb3a4683e16cb7fb936f57)(@effect/platform-node@4.0.6)(effect@4.0.6)
       next:
         specifier: 'catalog:'
         version: 16.3.1(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.13.3)(babel-plugin-macros@3.1.0)(react-dom@19.2.8)(react@19.2.8)
@@ -1801,7 +1802,7 @@ importers:
         version: 1.9.0(@typescript/typescript6@6.0.2)(graphql@16.12.0)
       migrate-sdk:
         specifier: 0.17.1
-        version: 0.17.1(@effect/platform-node@4.0.6)(effect@4.0.6)
+        version: 0.17.1(patch_hash=464b8a2d5196a505b6a586688e05c833c9421c0920cb3a4683e16cb7fb936f57)(@effect/platform-node@4.0.6)(effect@4.0.6)
       ora:
         specifier: ^8.2.0
         version: 8.2.0
@@ -1886,7 +1887,7 @@ importers:
         version: link:../payments
       migrate-sdk:
         specifier: 0.17.1
-        version: 0.17.1(@effect/platform-node@4.0.6)(effect@4.0.6)
+        version: 0.17.1(patch_hash=464b8a2d5196a505b6a586688e05c833c9421c0920cb3a4683e16cb7fb936f57)(@effect/platform-node@4.0.6)(effect@4.0.6)
       react:
         specifier: 19.2.8
         version: 19.2.8
@@ -1989,7 +1990,7 @@ importers:
         version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       migrate-sdk:
         specifier: 0.17.1
-        version: 0.17.1(@effect/platform-node@4.0.6)(effect@4.0.6)
+        version: 0.17.1(patch_hash=464b8a2d5196a505b6a586688e05c833c9421c0920cb3a4683e16cb7fb936f57)(@effect/platform-node@4.0.6)(effect@4.0.6)
       react:
         specifier: 19.2.8
         version: 19.2.8
@@ -21205,7 +21206,7 @@ snapshots:
       '@commercetools/importapi-sdk': 7.2.0
       '@commercetools/platform-sdk': 8.27.0
       effect: 4.0.6
-      migrate-sdk: 0.17.1(@effect/platform-node@4.0.6)(effect@4.0.6)
+      migrate-sdk: 0.17.1(patch_hash=464b8a2d5196a505b6a586688e05c833c9421c0920cb3a4683e16cb7fb936f57)(@effect/platform-node@4.0.6)(effect@4.0.6)
 
   '@modelcontextprotocol/sdk@1.26.0(supports-color@10.2.2)(zod@3.25.76)':
     dependencies:
@@ -30504,7 +30505,7 @@ snapshots:
       braces: 3.0.3
       picomatch: 2.3.1
 
-  migrate-sdk@0.17.1(@effect/platform-node@4.0.6)(effect@4.0.6):
+  migrate-sdk@0.17.1(patch_hash=464b8a2d5196a505b6a586688e05c833c9421c0920cb3a4683e16cb7fb936f57)(@effect/platform-node@4.0.6)(effect@4.0.6):
     dependencies:
       '@effect/platform-node': 4.0.6(bufferutil@4.0.9)(effect@4.0.6)(redis@6.2.1)
       effect: 4.0.6

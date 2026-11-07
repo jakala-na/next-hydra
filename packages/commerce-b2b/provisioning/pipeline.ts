@@ -56,7 +56,8 @@ export interface BusinessUnitProvisioningTargets extends CustomerProvisioningTar
     DestinationError
   >;
   readonly upsertUnit: (
-    input: BusinessUnitInput
+    input: BusinessUnitInput,
+    trackedId?: string
   ) => Effect.Effect<BusinessUnit, DestinationError, Tracking>;
   readonly addMembership: (
     input: BusinessUnitMembershipInput,
@@ -188,7 +189,7 @@ export const prepareBusinessUnitProfile = (
                   id: entity.businessUnitId,
                   key: entity.key,
                 }),
-                write: (input, references) =>
+                write: (input, references, previous) =>
                   Effect.gen(function* () {
                     if (input.parentKey !== parentKey) {
                       return yield* new DestinationError({
@@ -209,18 +210,21 @@ export const prepareBusinessUnitProfile = (
                             (yield* references.get(parent, input.parentKey)).id
                           )
                         : undefined;
-                    return yield* targets.upsertUnit({
-                      key: input.key,
-                      label: input.label,
-                      storeKeys: input.storeKeys,
-                      ...(input.billingAddress
-                        ? { billingAddress: input.billingAddress }
-                        : {}),
-                      ...(input.shippingAddress
-                        ? { shippingAddress: input.shippingAddress }
-                        : {}),
-                      ...(parentId ? { parentId } : {}),
-                    });
+                    return yield* targets.upsertUnit(
+                      {
+                        key: input.key,
+                        label: input.label,
+                        storeKeys: input.storeKeys,
+                        ...(input.billingAddress
+                          ? { billingAddress: input.billingAddress }
+                          : {}),
+                        ...(input.shippingAddress
+                          ? { shippingAddress: input.shippingAddress }
+                          : {}),
+                        ...(parentId ? { parentId } : {}),
+                      },
+                      previous?.id
+                    );
                   }),
               },
               group: "provision",

@@ -6,7 +6,7 @@ import { shopifyCustomerAccountsReport, shopifyMarketsReport } from "./output";
 
 describe("Shopify setup reports", () => {
   it("keeps the Market plan separate from follow-up actions", () => {
-    expect(shopifyMarketsReport([], true, "create")).toMatchObject({
+    expect(shopifyMarketsReport([], true)).toMatchObject({
       outcome: "plan",
       tasks: [],
     });
@@ -24,15 +24,11 @@ describe("Shopify setup reports", () => {
           name: "Region",
         },
       ],
-      false,
-      "unchanged"
+      false
     );
     expect(report).toMatchObject({
       outcome: "action-required",
-      sections: [
-        { facts: [{ value: "region · GB · GBP" }] },
-        { facts: [{ label: "Store attribution · unchanged" }] },
-      ],
+      sections: [{ facts: [{ value: "region · GB · GBP" }] }],
     });
     expect(report.tasks.map((task) => task.id)).toEqual([
       "shopify.catalog",

@@ -1,5 +1,3 @@
-import path from "node:path";
-
 import { expect, layer } from "@effect/vitest";
 import { CatalogProduct } from "@repo/commerce-core/catalog";
 import { loadCatalog } from "@repo/commerce-core/catalog/files";
@@ -15,6 +13,7 @@ import {
 } from "./destination";
 import type { ProductResource } from "./destination";
 import { catalogTranslationLocales } from "./mapping";
+import { productImages } from "./media";
 import { testTracking } from "./tracking.test-fixture";
 
 const settings = {
@@ -28,6 +27,7 @@ const storeAttributionDefinition = {
     adminFilterable: { enabled: true },
     cartToOrderCopyable: { enabled: true },
   },
+  id: "gid://shopify/MetafieldDefinition/1",
   key: "store_key",
   namespace: "commerce",
   ownerType: "ORDER",
@@ -102,16 +102,24 @@ const ProductInput = Schema.Struct({
 
 const ensureCatalogSetup = (
   destination: ReturnType<typeof makeCatalogDestination>,
-  name: "b2b" | "b2c"
+  name: "b2b" | "b2c",
+  ids = new Map<string, string>()
 ) =>
   Effect.gen(function* () {
     yield* destination.preflight(name);
     for (const locale of catalogTranslationLocales(loadCatalog(name))) {
-      yield* destination.ensureLocale(name, locale);
+      yield* destination.ensureLocale(name, locale, false);
     }
-    yield* destination.ensureStoreAttribution();
+    ids.set(
+      "store_key",
+      yield* destination.ensureStoreAttribution(ids.get("store_key"))
+    );
     for (const definition of catalogMetafieldDefinitions) {
-      yield* destination.ensureDefinition(definition);
+      const key = `${definition.ownerType}/${definition.namespace}/${definition.key}`;
+      ids.set(
+        key,
+        yield* destination.ensureDefinition(definition, ids.get(key))
+      );
     }
   });
 
@@ -153,6 +161,17 @@ const adminFixture = (
   const metafieldWrites: Schema.Json[] = [];
   let missingOptionDigest = false;
   let rejectOptionTranslation = false;
+  const definitions = new Map<
+    string,
+    {
+      readonly id: string;
+      readonly key: string;
+      readonly namespace: string;
+      readonly ownerType: string;
+      readonly type: { readonly name: string };
+      readonly access: { readonly storefront: string };
+    }
+  >();
   let pendingImages = false;
   const writes: string[] = [];
   const inputs: (typeof ProductInput.Type)[] = [];
@@ -241,7 +260,15 @@ const adminFixture = (
           : null,
       };
     } else if (query.includes("metafieldDefinitions(")) {
-      return { metafieldDefinitions: { nodes: [] } };
+      return {
+        metafieldDefinitions: {
+          nodes: [...definitions.values()].filter(
+            (definition) =>
+              definition.ownerType === variables.owner &&
+              definition.namespace === variables.namespace
+          ),
+        },
+      };
     } else if (query.includes("metafieldDefinitionCreate(")) {
       writes.push("metafieldDefinitionCreate");
       if (query.includes("CreateStoreAttribution")) {
@@ -253,7 +280,30 @@ const adminFixture = (
           },
         };
       }
-      return { metafieldDefinitionCreate: { userErrors: [] } };
+      const input = Schema.decodeUnknownSync(
+        Schema.Struct({
+          key: Schema.String,
+          namespace: Schema.String,
+          ownerType: Schema.String,
+          type: Schema.String,
+        })
+      )(variables.definition);
+      const definition = {
+        ...input,
+        access: { storefront: "PUBLIC_READ" },
+        id: `gid://shopify/MetafieldDefinition/${definitions.size + 2}`,
+        type: { name: input.type },
+      };
+      definitions.set(
+        `${input.ownerType}/${input.namespace}/${input.key}`,
+        definition
+      );
+      return {
+        metafieldDefinitionCreate: {
+          createdDefinition: definition,
+          userErrors: [],
+        },
+      };
     }
     return undefined;
   };
@@ -281,25 +331,31 @@ const adminFixture = (
         shop: { currencyCode: "USD" },
         shopLocales: [...shopLocales],
       };
-    } else if (query.includes("CatalogImageFile")) {
-      const search = Schema.decodeUnknownSync(Schema.String)(variables.query);
-      const filename = Schema.decodeUnknownSync(
-        Schema.fromJsonString(Schema.String)
-      )(search.slice("filename:".length));
-      const file = files.get(filename);
+    } else if (query.includes("CatalogImageCreate")) {
+      const [file] = Schema.decodeUnknownSync(
+        Schema.Tuple([
+          Schema.Struct({
+            filename: Schema.String,
+            originalSource: Schema.String,
+          }),
+        ])
+      )(variables.files);
+      const native = {
+        __typename: "MediaImage",
+        id: `gid://shopify/MediaImage/${files.size + 1}`,
+        fileStatus: "READY",
+      };
+      files.set(file.filename, native);
+      data = { fileCreate: { files: [native], userErrors: [] } };
+    } else if (query.includes("CatalogImageStatus")) {
+      const file = [...files.values()].find(({ id }) => id === variables.id);
       data = {
-        files: {
-          nodes:
-            file === undefined
-              ? []
-              : [
-                  {
-                    ...file,
-                    fileStatus: pendingImages ? "PROCESSING" : file.fileStatus,
-                  },
-                ],
-          pageInfo: { hasNextPage: false },
-        },
+        node: file
+          ? {
+              ...file,
+              fileStatus: pendingImages ? "PROCESSING" : file.fileStatus,
+            }
+          : null,
       };
     } else if (query.includes("collectionByHandle")) {
       const handle = Schema.decodeUnknownSync(Schema.String)(variables.handle);
@@ -372,35 +428,6 @@ const adminFixture = (
         sku: variant.sku,
       }));
       writes.push("productSet");
-      for (const file of input.files) {
-        if (
-          file.filename !== undefined &&
-          file.originalSource !== undefined &&
-          path.posix.extname(file.filename) !==
-            path.posix.extname(new URL(file.originalSource).pathname)
-        ) {
-          return Response.json({
-            data: {
-              productSet: {
-                product: null,
-                userErrors: [
-                  {
-                    message:
-                      "Provided filename extension must match original source.",
-                  },
-                ],
-              },
-            },
-          });
-        }
-        if (file.filename !== undefined) {
-          files.set(file.filename, {
-            __typename: "MediaImage",
-            fileStatus: "READY",
-            id: `gid://shopify/MediaImage/${files.size + 1}`,
-          });
-        }
-      }
       current = {
         id: current?.id ?? "gid://shopify/Product/1",
         metafields: fields(input.metafields),
@@ -529,11 +556,32 @@ const adminFixture = (
     fetchApi,
     settings: Effect.succeed(settings),
   });
+  const fileIds = new Map<string, string>();
+  const schemaIds = new Map<string, string>();
+  let productId: string | undefined;
   return {
     destination: {
       ...destination,
+      upsertProduct: (name: string, product: typeof CatalogProduct.Type) =>
+        Effect.gen(function* () {
+          for (const image of productImages(product)) {
+            if (!fileIds.has(image.url)) {
+              fileIds.set(
+                image.url,
+                yield* destination.createImage(product.key, image)
+              );
+            }
+          }
+          productId = yield* destination.upsertProduct(
+            name,
+            product,
+            fileIds,
+            productId
+          );
+          return productId;
+        }),
       ensureDefinitions: (name: "b2b" | "b2c") =>
-        ensureCatalogSetup(destination, name),
+        ensureCatalogSetup(destination, name, schemaIds),
       completeProduct: (
         name: string,
         product: typeof CatalogProduct.Type,
@@ -558,7 +606,10 @@ const adminFixture = (
               product.key,
               id,
               sku,
-              images
+              images.flatMap(({ url }) => {
+                const fileId = fileIds.get(url);
+                return fileId ? [fileId] : [];
+              })
             );
             yield* destination.upsertInventory(
               name,
@@ -614,15 +665,11 @@ const adminFixture = (
 
 layer(testTracking)("Shopify catalog destination", (it) => {
   it.effect(
-    "reconciles a lost product response by handle and preserves existing variant IDs and merchant metafields",
+    "updates the tracked product and preserves existing variant IDs and merchant metafields",
     () =>
       Effect.gen(function* () {
         const fixture = adminFixture();
-        fixture.loseNextResponse();
-        const failed = yield* fixture.destination
-          .upsertProduct("b2c", bottle)
-          .pipe(Effect.result);
-        expect(failed._tag).toBe("Failure");
+        yield* fixture.destination.upsertProduct("b2c", bottle);
         const current = fixture.product();
         if (current === null) {
           return yield* Effect.die("Product was not persisted");
@@ -651,6 +698,17 @@ layer(testTracking)("Shopify catalog destination", (it) => {
           value: "Keep this",
         });
       })
+  );
+  it.effect("rejects an untracked Product after an uncertain create", () =>
+    Effect.gen(function* () {
+      const fixture = adminFixture();
+      fixture.loseNextResponse();
+      yield* fixture.destination.upsertProduct("b2c", bottle).pipe(Effect.flip);
+      yield* fixture.destination.upsertProduct("b2c", bottle).pipe(Effect.flip);
+      expect(
+        fixture.writes.filter((operation) => operation === "productSet")
+      ).toHaveLength(1);
+    })
   );
   it.effect("does not overwrite unowned products", () =>
     Effect.gen(function* () {
@@ -794,7 +852,10 @@ layer(testTracking)("Shopify catalog destination", (it) => {
             return Response.json({
               data: {
                 metafieldDefinitions: {
-                  nodes: attributeDefinitions
+                  nodes: (variables.namespace === "commerce"
+                    ? attributeDefinitions
+                    : []
+                  )
                     .filter(
                       (definition) =>
                         variables.owner === "PRODUCT" ||
@@ -818,7 +879,14 @@ layer(testTracking)("Shopify catalog destination", (it) => {
           if (query.includes("metafieldDefinitionCreate(")) {
             created.push(variables.definition ?? null);
             return Response.json({
-              data: { metafieldDefinitionCreate: { userErrors: [] } },
+              data: {
+                metafieldDefinitionCreate: {
+                  createdDefinition: {
+                    id: `gid://shopify/MetafieldDefinition/${created.length + 1}`,
+                  },
+                  userErrors: [],
+                },
+              },
             });
           }
           if (query.includes("metafieldDefinitionUpdate(")) {
@@ -829,12 +897,29 @@ layer(testTracking)("Shopify catalog destination", (it) => {
           }
           throw new Error("Unexpected schema operation");
         };
+        const ids = new Map<string, string>([
+          ["store_key", storeAttributionDefinition.id],
+        ]);
+        for (const definition of catalogMetafieldDefinitions) {
+          if (
+            definition.namespace === "commerce" &&
+            attributeDefinitions.some(({ key }) => key === definition.key) &&
+            (definition.ownerType === "PRODUCT" ||
+              definition.key !== "productType")
+          ) {
+            ids.set(
+              `${definition.ownerType}/${definition.namespace}/${definition.key}`,
+              definition.key
+            );
+          }
+        }
         yield* ensureCatalogSetup(
           makeCatalogDestination({
             fetchApi,
             settings: Effect.succeed(settings),
           }),
-          "b2c"
+          "b2c",
+          ids
         );
         expect(created).toContainEqual({
           access: { storefront: "PUBLIC_READ" },
@@ -922,10 +1007,8 @@ layer(testTracking)("Shopify catalog destination", (it) => {
           "gid://shopify/Collection/1",
           additionalCategoryId,
         ]);
-        expect(
-          fixture.inputs[0]?.files.map(({ originalSource }) => originalSource)
-        ).toEqual(
-          bottle.variants.flatMap(({ images }) => images.map(({ url }) => url))
+        expect(fixture.inputs[0]?.files.map(({ id }) => id)).toEqual(
+          [...fixture.files.values()].map(({ id }) => id)
         );
         expect(
           fixture.inputs[1]?.files.every(({ id }) => id !== undefined)
@@ -1111,23 +1194,16 @@ layer(testTracking)("Shopify catalog destination", (it) => {
     () =>
       Effect.gen(function* () {
         const fixture = adminFixture();
-        const id = yield* fixture.destination.upsertProduct("b2c", bottle);
         fixture.setImagesPending(true);
         const fiber = yield* fixture.destination
-          .completeProduct(
-            "b2c",
-            bottle,
-            id,
-            "gid://shopify/Collection/1",
-            [],
-            []
-          )
+          .upsertProduct("b2c", bottle)
           .pipe(Effect.forkChild);
         yield* TestClock.adjust("12 seconds");
         const result = yield* Effect.result(Fiber.join(fiber));
         expect(result._tag).toBe("Failure");
         expect(fixture.writes).not.toContain("publishablePublish");
         fixture.setImagesPending(false);
+        const id = yield* fixture.destination.upsertProduct("b2c", bottle);
         yield* fixture.destination.completeProduct(
           "b2c",
           bottle,
@@ -1173,7 +1249,7 @@ layer(testTracking)("Shopify catalog destination", (it) => {
           settings: Effect.succeed(settings),
         });
         const outcome = yield* destination
-          .upsertProduct("b2c", bottle)
+          .upsertProduct("b2c", bottle, new Map())
           .pipe(Effect.result);
         expect(outcome._tag).toBe("Failure");
         expect(JSON.stringify(outcome)).not.toContain("admin-secret");

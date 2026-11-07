@@ -154,7 +154,8 @@ export interface JsonMigrationDestination<A, B, BI> {
   readonly reference: (entity: B, input: A) => ProvisionedResource;
   readonly write: (
     input: A,
-    references: ProvisioningReferences
+    references: ProvisioningReferences,
+    previous?: ProvisionedResource
   ) => Effect.Effect<B, DestinationError, Tracking | MigrationReferenceLookup>;
 }
 
@@ -214,7 +215,7 @@ export const makeJsonMigration = <A, I, B, BI>(options: {
       execution: { process: { concurrency: 1 } },
       group: options.group,
       id: options.id,
-      process: (entry) =>
+      process: (entry, { previousState }) =>
         Effect.gen(function* () {
           const input = yield* Schema.decodeEffect(codec)(
             entry.item.item.payload
@@ -257,7 +258,11 @@ export const makeJsonMigration = <A, I, B, BI>(options: {
                 )
               ),
           };
-          const entity = yield* options.destination.write(input, references);
+          const entity = yield* options.destination.write(
+            input,
+            references,
+            previousState?.trackingRecord
+          );
           const validated = yield* Schema.decodeUnknownEffect(
             Schema.toType(options.destination.entity)
           )(entity).pipe(

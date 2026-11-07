@@ -386,6 +386,11 @@
           "type": "registry:file"
         },
         {
+          "path": "catalog/shipping-migrations.ts",
+          "target": "~/packages/commerce-commercetools/catalog/shipping-migrations.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "catalog/tracking.test-fixture.ts",
           "target": "~/packages/commerce-commercetools/catalog/tracking.test-fixture.ts",
           "type": "registry:file"

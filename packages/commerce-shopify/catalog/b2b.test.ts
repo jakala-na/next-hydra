@@ -445,53 +445,84 @@ const goldPlans = () =>
   );
 
 describe("Shopify company Market provisioning", () => {
-  it.effect("shares group prices and recovers an uncertain create", () =>
+  it.effect(
+    "shares group prices through tracked Market, Catalog and Price List IDs",
+    () =>
+      Effect.gen(function* () {
+        const source = fixture();
+        yield* source.apply(goldPlans());
+        const states = yield* source.states("b2b-company-markets");
+        expect(
+          states.find(
+            ({ sourceIdentity }) => sourceIdentity.key === "gold-dealers/USD"
+          )
+        ).toMatchObject({
+          status: "migrated",
+          journal: {
+            process: {
+              entries: [
+                {
+                  descriptorId: "shopify-admin-mutation@v1",
+                  value: {
+                    operation: "marketCreate",
+                    resourceIds: [
+                      "gid://shopify/CompanyLocation/1",
+                      "gid://shopify/CompanyLocation/2",
+                      "gid://shopify/Market/1",
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        });
+        yield* source.apply(goldPlans());
+        yield* source.apply(goldPlans());
+        const gold = [...source.markets.values()].find(
+          ({ handle }) => handle === "gold-dealers"
+        );
+        expect(gold?.locations).toEqual([
+          "gid://shopify/CompanyLocation/1",
+          "gid://shopify/CompanyLocation/2",
+        ]);
+        expect({
+          markets: source.markets.size,
+          priceLists: source.prices.size,
+        }).toEqual({ markets: 1, priceLists: 1 });
+        expect(
+          [...source.prices.values()][0]?.get("variant-ATTACH-STD")?.price
+            .amount
+        ).toBe("150.00");
+      })
+  );
+  it.effect(
+    "preserves the locations on an untracked Market with the declared handle",
+    () =>
+      Effect.gen(function* () {
+        const source = fixture();
+        const market = {
+          catalogs: [],
+          currency: "USD",
+          handle: "gold-dealers",
+          id: "gid://shopify/Market/99",
+          locations: ["gid://shopify/CompanyLocation/99"],
+          status: "ACTIVE",
+        };
+        source.markets.set(market.id, market);
+        yield* source.apply(goldPlans()).pipe(Effect.flip);
+        expect(source.markets.get(market.id)?.locations).toEqual(
+          market.locations
+        );
+        expect(source.operations).toEqual([]);
+        expect(source.prices.size).toBe(0);
+      })
+  );
+  it.effect("does not adopt a Catalog after an uncertain create", () =>
     Effect.gen(function* () {
       const source = fixture({ lostCatalogResponse: true });
-      expect((yield* source.apply(goldPlans()).pipe(Effect.result))._tag).toBe(
-        "Failure"
-      );
-      const states = yield* source.states("b2b-company-markets");
-      expect(
-        states.find(
-          ({ sourceIdentity }) => sourceIdentity.key === "gold-dealers/USD"
-        )
-      ).toMatchObject({
-        status: "migrated",
-        journal: {
-          process: {
-            entries: [
-              {
-                descriptorId: "shopify-admin-mutation@v1",
-                value: {
-                  operation: "marketCreate",
-                  resourceIds: [
-                    "gid://shopify/CompanyLocation/1",
-                    "gid://shopify/CompanyLocation/2",
-                    "gid://shopify/Market/1",
-                  ],
-                },
-              },
-            ],
-          },
-        },
-      });
-      yield* source.apply(goldPlans());
-      yield* source.apply(goldPlans());
-      const gold = [...source.markets.values()].find(
-        ({ handle }) => handle === "gold-dealers"
-      );
-      expect(gold?.locations).toEqual([
-        "gid://shopify/CompanyLocation/1",
-        "gid://shopify/CompanyLocation/2",
-      ]);
-      expect({
-        markets: source.markets.size,
-        priceLists: source.prices.size,
-      }).toEqual({ markets: 1, priceLists: 1 });
-      expect(
-        [...source.prices.values()][0]?.get("variant-ATTACH-STD")?.price.amount
-      ).toBe("150.00");
+      yield* source.apply(goldPlans()).pipe(Effect.flip);
+      yield* source.apply(goldPlans()).pipe(Effect.flip);
+      expect(source.prices.size).toBe(0);
     })
   );
   it.effect(

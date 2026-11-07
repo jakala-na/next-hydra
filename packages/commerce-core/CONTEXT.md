@@ -244,6 +244,12 @@ Application-owned Order Lifecycle processing is installed only through the optio
 
 **Shipping Options**: The Checkout Step where the buyer chooses how the order should be delivered. _Avoid_: Delivery options
 
+**Shipping Zone**. A named group of destination countries eligible for the same shipping rates.
+
+**Shipping Service**. A configured way to deliver an order, such as standard delivery, with an offered rate for each served Shipping Zone.
+
+**Flat Shipping Rate**. A fixed amount in one currency for a Shipping Service to a Shipping Zone.
+
 **Delivery Plan**: A checkout-time proposal that allocates a Current Cart into one or more Delivery Groups using explicit Delivery Targets. It does not itself select Shipping Options or describe how an Order is physically fulfilled. _Avoid_: Shipment Plan, Order Deliveries
 
 **Delivery Plan Reference**: The opaque identity of one Delivery Plan calculated for the Current Cart. It lets Checkout select and revalidate a complete proposal without accepting caller-supplied routing or promises. _Avoid_: Fulfillment Route ID, Shipment Plan ID

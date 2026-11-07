@@ -128,7 +128,9 @@ describe("Shopify catalog language provisioning", () => {
           catalog
         ).pipe(Effect.flip);
         expect(error.message).toContain("Publication rejected");
-        yield* provisionCatalogLocales(target.admin, catalog);
+        yield* provisionCatalogLocales(target.admin, catalog, {
+          canPublishExisting: true,
+        });
         expect(target.writes).toEqual([
           "enable:fr",
           "publish:fr",

@@ -11,6 +11,7 @@ import {
   loadCompanyCatalogSetup,
 } from "@repo/commerce-core/catalog/files";
 import type { CatalogMigrationOptions } from "@repo/commerce-core/catalog/files";
+import { readShippingSetup } from "@repo/commerce-core/provisioning/shipping";
 import { Effect, Schema } from "effect";
 import { DestinationError, MigrationDefinitionRegistry } from "migrate-sdk";
 import { defineMigrationCliConfig } from "migrate-sdk/cli";
@@ -31,13 +32,10 @@ import { makeMarketInventoryMigration } from "./market-inventory";
 import { catalogProductsId, makeCatalogRegistry } from "./migrations";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- The CLI config assembles the migration registry.
 import { makeProjectSetupMigrations } from "./project-setup";
+// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- CLI registry assembly.
+import { makeShippingMigrations } from "./shipping-migrations";
 
-const Environment = Schema.Struct({
-  COMMERCETOOLS_CATALOG_DISTRIBUTION_CHANNEL_ID: Schema.NonEmptyString,
-  COMMERCETOOLS_CATALOG_SUPPLY_CHANNEL_ID: Schema.optionalKey(
-    Schema.NonEmptyString
-  ),
-  COMMERCETOOLS_CATALOG_STORE_KEY: Schema.NonEmptyString,
+const ProjectEnvironment = Schema.Struct({
   COMMERCETOOLS_CLIENT_ID: Schema.NonEmptyString,
   COMMERCETOOLS_CLIENT_SECRET: Schema.NonEmptyString,
   COMMERCETOOLS_PROJECT_KEY: Schema.NonEmptyString,
@@ -46,18 +44,25 @@ const Environment = Schema.Struct({
   ),
   COMMERCETOOLS_SCOPE: Schema.NonEmptyString,
 });
+const CatalogEnvironment = Schema.Struct({
+  COMMERCETOOLS_CATALOG_DISTRIBUTION_CHANNEL_ID: Schema.NonEmptyString,
+  COMMERCETOOLS_CATALOG_SUPPLY_CHANNEL_ID: Schema.optionalKey(
+    Schema.NonEmptyString
+  ),
+  COMMERCETOOLS_CATALOG_STORE_KEY: Schema.NonEmptyString,
+});
 // Caching the lazy credential boundary lets plan/list operate without credentials.
-const makeCatalogClient = (
+const makeProjectClient = (
   environment: NonNullable<CatalogMigrationOptions["environment"]>
 ) =>
   Effect.runSync(
     Effect.cached(
-      Schema.decodeUnknownEffect(Environment)(environment).pipe(
+      Schema.decodeUnknownEffect(ProjectEnvironment)(environment).pipe(
         Effect.mapError(
           () =>
             new DestinationError({
               message:
-                "Configure Commercetools catalog credentials and Store key in catalog/.env",
+                "Configure commercetools project credentials in catalog/.env",
             })
         ),
         Effect.map((environment) => {
@@ -79,30 +84,50 @@ const makeCatalogClient = (
               httpClient: fetch,
             })
             .build();
-          return {
-            ...makeCatalogSdk(
-              createApiBuilderFromCtpClient(connection),
-              environment.COMMERCETOOLS_PROJECT_KEY
-            ),
-            storeKey: environment.COMMERCETOOLS_CATALOG_STORE_KEY,
-            distributionChannelId:
-              environment.COMMERCETOOLS_CATALOG_DISTRIBUTION_CHANNEL_ID,
-            supplyChannelId:
-              environment.COMMERCETOOLS_CATALOG_SUPPLY_CHANNEL_ID,
-          };
+          return makeCatalogSdk(
+            createApiBuilderFromCtpClient(connection),
+            environment.COMMERCETOOLS_PROJECT_KEY
+          );
         })
       )
     )
   );
 export const defineCatalogMigrationConfig = (
-  options: CatalogMigrationOptions
+  options: CatalogMigrationOptions & {
+    readonly shipping?: {
+      readonly file: string | URL;
+      readonly taxCategoryKey: string;
+    };
+  }
 ) => {
   const environmentFile = new URL(".env", import.meta.url);
   if (!options.environment && existsSync(environmentFile)) {
     loadEnvFile(fileURLToPath(environmentFile));
   }
   const environment = options.environment ?? process.env;
-  const catalogClient = makeCatalogClient(environment);
+  const projectClient = makeProjectClient(environment);
+  const catalogClient = Effect.gen(function* () {
+    const client = yield* projectClient;
+    const target = yield* Schema.decodeUnknownEffect(CatalogEnvironment)(
+      environment
+    ).pipe(
+      Effect.mapError(
+        (cause) =>
+          new DestinationError({
+            cause,
+            message:
+              "Configure the commercetools catalog Store key and channel IDs",
+          })
+      )
+    );
+    return {
+      ...client,
+      storeKey: target.COMMERCETOOLS_CATALOG_STORE_KEY,
+      distributionChannelId:
+        target.COMMERCETOOLS_CATALOG_DISTRIBUTION_CHANNEL_ID,
+      supplyChannelId: target.COMMERCETOOLS_CATALOG_SUPPLY_CHANNEL_ID,
+    };
+  });
   const target = createHash("sha256")
     .update(
       JSON.stringify([
@@ -128,9 +153,33 @@ export const defineCatalogMigrationConfig = (
     destination: makeCatalogDestination(catalogClient, undefined, readers),
     store: catalogMigrationStore,
   });
+  const { shipping } = options;
+  const shippingDefinitions =
+    shipping === undefined
+      ? []
+      : Effect.runSync(
+          Effect.gen(function* () {
+            const read = readShippingSetup(shipping.file);
+            yield* read;
+            const taxCategoryKey = yield* Schema.decodeUnknownEffect(
+              Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{2,256}$/u))
+            )(shipping.taxCategoryKey);
+            return makeShippingMigrations({
+              client: projectClient.pipe(Effect.map(({ apiRoot }) => apiRoot)),
+              taxCategoryKey,
+              read,
+              store: catalogMigrationStore,
+            });
+          })
+        );
+  const baseDefinitions = [...registry.definitions(), ...shippingDefinitions];
   const { company } = options;
   if (!company) {
-    return defineMigrationCliConfig({ registry });
+    return defineMigrationCliConfig({
+      registry: MigrationDefinitionRegistry.make({
+        definitions: baseDefinitions,
+      }),
+    });
   }
 
   const readSetup = Effect.try({
@@ -157,7 +206,6 @@ export const defineCatalogMigrationConfig = (
     })
   );
   const group = "b2b-companies";
-  const baseDefinitions = registry.definitions();
   const sourceProducts = baseDefinitions.find(
     ({ id }) => id === catalogProductsId(setup.selling.sourceCatalog)
   );

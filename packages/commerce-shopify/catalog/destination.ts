@@ -5,7 +5,6 @@ import type {
   CatalogCategory,
   CatalogImage,
   CatalogName,
-  CatalogProduct,
   CatalogProductContent,
   CatalogProductReferences,
 } from "@repo/commerce-core/catalog";
@@ -228,19 +227,19 @@ export const makeCatalogDestination = (options: {
   );
   const { request, mutation } = admin;
   const readProduct = Effect.fn("ShopifyCatalog.readProduct")(function* (
-    handle: string,
+    identifier: { readonly handle: string } | { readonly id: string },
     locationId?: string
   ) {
     const data = yield* locationId === undefined
       ? request(
           "readProduct",
-          `query SeedProduct($handle:String!) { product:productByIdentifier(identifier:{handle:$handle}) { ${resourceFields("")} } }`,
-          { handle }
+          `query SeedProduct($identifier:ProductIdentifierInput!) { product:productByIdentifier(identifier:$identifier) { ${resourceFields("")} } }`,
+          { identifier }
         )
       : request(
           "readInventoryProduct",
-          `query SeedInventoryProduct($handle:String!,$locationId:ID!) { location(id:$locationId) { isActive } product:productByIdentifier(identifier:{handle:$handle}) { ${resourceFields('inventoryItem { id inventoryLevel(locationId:$locationId) { quantities(names:["available"]) { name quantity } } }')} } }`,
-          { handle, locationId }
+          `query SeedInventoryProduct($identifier:ProductIdentifierInput!,$locationId:ID!) { location(id:$locationId) { isActive } product:productByIdentifier(identifier:$identifier) { ${resourceFields('inventoryItem { id inventoryLevel(locationId:$locationId) { quantities(names:["available"]) { name quantity } } }')} } }`,
+          { identifier, locationId }
         );
     if (
       locationId !== undefined &&
@@ -266,7 +265,7 @@ export const makeCatalogDestination = (options: {
         ))
     ) {
       return yield* fail(
-        `Catalog product exceeds the importer's supported resource size: ${handle}`
+        `Catalog product exceeds the importer's supported resource size: ${"id" in identifier ? identifier.id : identifier.handle}`
       );
     }
     return product;
@@ -324,12 +323,17 @@ export const makeCatalogDestination = (options: {
     });
     return target.publication.id;
   });
-  const ensureLocale = (name: CatalogName, sourceLocale: string) =>
+  const ensureLocale = (
+    name: CatalogName,
+    sourceLocale: string,
+    canPublishExisting: boolean
+  ) =>
     provisionCatalogLocales(admin, readCatalog(name), {
+      canPublishExisting,
       sourceLocale,
     });
   const ensureDefinition = Effect.fn("ShopifyCatalog.ensureDefinition")(
-    function* (definition: CatalogMetafieldDefinition) {
+    function* (definition: CatalogMetafieldDefinition, trackedId?: string) {
       const { namespace, ownerType, key } = definition;
       const data = yield* request(
         "definitions",
@@ -353,10 +357,15 @@ export const makeCatalogDestination = (options: {
         Effect.mapError(() => fail("Invalid metafield definitions response"))
       );
       const existing = definitions.nodes.find((item) => item.key === key);
+      if (existing?.id !== trackedId) {
+        return yield* fail(
+          `Metafield definition ${ownerType}/${namespace}/${key} differs from its tracking record`
+        );
+      }
       if (existing === undefined) {
-        yield* mutation(
+        const result = yield* mutation(
           "metafieldDefinitionCreate",
-          `mutation SeedDefinition($definition:MetafieldDefinitionInput!) { metafieldDefinitionCreate(definition:$definition) { userErrors { message } } }`,
+          `mutation SeedDefinition($definition:MetafieldDefinitionInput!) { metafieldDefinitionCreate(definition:$definition) { createdDefinition { id } userErrors { message } } }`,
           {
             definition: {
               ...definition,
@@ -364,7 +373,14 @@ export const makeCatalogDestination = (options: {
             },
           }
         );
-        return;
+        const resource = yield* Schema.decodeUnknownEffect(
+          Schema.Struct({ id: Schema.NonEmptyString })
+        )(result.createdDefinition).pipe(
+          Effect.mapError(() =>
+            fail("Shopify did not return the metafield definition ID")
+          )
+        );
+        return resource.id;
       }
       if (existing.type.name !== definition.type) {
         return yield* fail(
@@ -385,10 +401,11 @@ export const makeCatalogDestination = (options: {
           }
         );
       }
+      return existing.id;
     }
   );
   const ensureCollection = Effect.fn("ShopifyCatalog.ensureCollection")(
-    function* (name: CatalogName) {
+    function* (name: CatalogName, trackedId?: string) {
       const handle = collectionHandle(name);
       const data = yield* request(
         "collection",
@@ -405,6 +422,11 @@ export const makeCatalogDestination = (options: {
       )(data.collectionByHandle).pipe(
         Effect.mapError(() => fail("Invalid catalog collection response"))
       );
+      if ((existing?.id ?? undefined) !== trackedId) {
+        return yield* fail(
+          `Shopify Collection ${handle} differs from its tracking record`
+        );
+      }
       if (existing !== null) {
         if (existing.metafield?.value !== name) {
           return yield* fail(
@@ -587,7 +609,11 @@ export const makeCatalogDestination = (options: {
         }
       }
     });
-  const upsertCategory = (name: CatalogName, category: CatalogCategory) =>
+  const upsertCategory = (
+    name: CatalogName,
+    category: CatalogCategory,
+    trackedId?: string
+  ) =>
     Effect.gen(function* () {
       const response = yield* request(
         "category",
@@ -605,6 +631,11 @@ export const makeCatalogDestination = (options: {
       )(response.collectionByHandle).pipe(
         Effect.mapError(() => fail("Invalid category collection response"))
       );
+      if ((current?.id ?? undefined) !== trackedId) {
+        return yield* fail(
+          `Shopify Category ${category.key} differs from its tracking record`
+        );
+      }
       if (
         current !== null &&
         (current.owner?.value !== name ||
@@ -656,77 +687,92 @@ export const makeCatalogDestination = (options: {
       );
       return collection.id;
     });
-  const readImage = (
-    product: Pick<CatalogProduct, "key">,
+  const createImage = Effect.fn("ShopifyCatalog.createImage")(function* (
+    productKey: string,
     image: CatalogImage
-  ) =>
-    Effect.gen(function* () {
-      const filename = yield* Effect.try({
-        catch: () =>
-          fail(
-            "Shopify catalog images require a source URL with an explicit filename extension, for example /image.png."
-          ),
-        try: () => imageFilename(product, image),
-      });
-      const response = yield* request(
-        "imageFile",
-        `query CatalogImageFile($query:String!) { files(first:2,query:$query) { nodes { __typename id fileStatus } pageInfo { hasNextPage } } }`,
-        { query: `filename:${JSON.stringify(filename)}` }
-      );
-      const files = yield* Schema.decodeUnknownEffect(
+  ) {
+    const filename = yield* Effect.try({
+      catch: () =>
+        fail(
+          "Shopify catalog images require a source URL with an explicit filename extension"
+        ),
+      try: () => imageFilename({ key: productKey }, image),
+    });
+    const result = yield* mutation(
+      "fileCreate",
+      `mutation CatalogImageCreate($files:[FileCreateInput!]!) { fileCreate(files:$files) { files { __typename id } userErrors { message } } }`,
+      {
+        files: [
+          {
+            alt: image.altText ?? "",
+            contentType: "IMAGE",
+            duplicateResolutionMode: "RAISE_ERROR",
+            filename,
+            originalSource: image.url,
+          },
+        ],
+      }
+    );
+    const [file] = yield* Schema.decodeUnknownEffect(
+      Schema.Tuple([
         Schema.Struct({
-          nodes: Schema.Array(
-            Schema.Struct({
-              __typename: Schema.String,
-              fileStatus: Schema.String,
-              id: Schema.String,
-            })
-          ),
-          pageInfo: Schema.Struct({ hasNextPage: Schema.Boolean }),
-        })
-      )(response.files).pipe(
-        Effect.mapError(() => fail("Invalid image file response"))
+          __typename: Schema.Literal("MediaImage"),
+          id: Schema.NonEmptyString,
+        }),
+      ])
+    )(result.files).pipe(
+      Effect.mapError(() => fail("Shopify did not return the created image ID"))
+    );
+    return file.id;
+  });
+
+  const readyImageId = Effect.fn("ShopifyCatalog.readyImageId")(function* (
+    id: string
+  ) {
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const result = yield* request(
+        "Read tracked image",
+        `query CatalogImageStatus($id:ID!) { node(id:$id) { ... on MediaImage { id fileStatus } } }`,
+        { id }
       );
-      if (files.pageInfo.hasNextPage || files.nodes.length > 1) {
-        return yield* fail(`Ambiguous catalog image filename: ${filename}`);
-      }
-      const [file] = files.nodes;
-      if (
-        file !== undefined &&
-        (file.__typename !== "MediaImage" || file.fileStatus === "FAILED")
-      ) {
-        return yield* fail(`Catalog image needs reconciliation: ${filename}`);
-      }
-      return file;
-    });
-  const readyImageId = (
-    product: Pick<CatalogProduct, "key">,
-    image: CatalogImage
-  ) =>
-    Effect.gen(function* () {
-      for (let attempt = 0; attempt < 6; attempt += 1) {
-        const file = yield* readImage(product, image);
-        if (file?.fileStatus === "READY") {
-          return file.id;
-        }
-        if (attempt < 5) {
-          yield* Effect.sleep("2 seconds");
-        }
-      }
-      return yield* fail(
-        `Image is not ready yet: ${imageFilename(product, image)}; retry the gallery after Shopify finishes processing`
+      const file = yield* Schema.decodeUnknownEffect(
+        Schema.NullOr(
+          Schema.Struct({ id: Schema.String, fileStatus: Schema.String })
+        )
+      )(result.node).pipe(
+        Effect.mapError(() => fail(`Invalid Shopify image response for ${id}`))
       );
-    });
+      if (file?.id === id && file.fileStatus === "READY") {
+        return id;
+      }
+      if (file?.fileStatus === "FAILED") {
+        return yield* fail(`Shopify failed to process tracked image ${id}`);
+      }
+      if (attempt < 5) {
+        yield* Effect.sleep("2 seconds");
+      }
+    }
+    return yield* fail(`Shopify image ${id} is not ready yet`);
+  });
   const upsertProduct = Effect.fn("ShopifyCatalog.upsertProduct")(function* (
     name: CatalogName,
-    product: Omit<CatalogProductContent, "translations">
+    product: Omit<CatalogProductContent, "translations">,
+    imageIds: ReadonlyMap<string, string>,
+    trackedId?: string
   ) {
     if (product.variants.length > 20) {
       return yield* fail(
         "This starter import supports at most 20 variants per product; split or extend the paginated importer before importing this product"
       );
     }
-    const existing = yield* readProduct(product.key);
+    const existing = yield* readProduct(
+      trackedId === undefined ? { handle: product.key } : { id: trackedId }
+    );
+    if ((existing?.id ?? undefined) !== trackedId) {
+      return yield* fail(
+        `Shopify Product ${product.key} differs from its tracking record`
+      );
+    }
     if (existing !== null) {
       yield* assertOwned(existing, name);
       if (
@@ -751,29 +797,17 @@ export const makeCatalogDestination = (options: {
     ];
     const fileInputs = new Map<
       string,
-      | { readonly id: string; readonly alt: string }
-      | {
-          readonly filename: string;
-          readonly originalSource: string;
-          readonly alt: string;
-          readonly contentType: "IMAGE";
-          readonly duplicateResolutionMode: "RAISE_ERROR";
-        }
+      { readonly id: string; readonly alt: string }
     >();
     for (const image of productImages(product)) {
-      const existingFile = yield* readImage(product, image);
-      fileInputs.set(
-        image.url,
-        existingFile === undefined
-          ? {
-              alt: image.altText ?? "",
-              contentType: "IMAGE",
-              duplicateResolutionMode: "RAISE_ERROR",
-              filename: imageFilename(product, image),
-              originalSource: image.url,
-            }
-          : { alt: image.altText ?? "", id: existingFile.id }
-      );
+      const id = imageIds.get(image.url);
+      if (!id) {
+        return yield* fail(`No tracked Shopify File for ${image.url}`);
+      }
+      fileInputs.set(image.url, {
+        alt: image.altText ?? "",
+        id: yield* readyImageId(id),
+      });
     }
     const input = {
       descriptionHtml: htmlText(product.description),
@@ -828,14 +862,23 @@ export const makeCatalogDestination = (options: {
     };
     const result = yield* mutation(
       "productSet",
-      `mutation SeedProduct($identifier:ProductSetIdentifiers!,$input:ProductSetInput!) { productSet(identifier:$identifier,input:$input,synchronous:true) { product { id } userErrors { message } } }`,
-      { identifier: { handle: product.key }, input }
+      `mutation SeedProduct($identifier:ProductSetIdentifiers,$input:ProductSetInput!) { productSet(identifier:$identifier,input:$input,synchronous:true) { product { id } userErrors { message } } }`,
+      {
+        ...(trackedId === undefined ? {} : { identifier: { id: trackedId } }),
+        input,
+      }
     );
-    return (yield* Schema.decodeUnknownEffect(
-      Schema.Struct({ id: Schema.String })
+    const written = yield* Schema.decodeUnknownEffect(
+      Schema.Struct({ id: Schema.NonEmptyString })
     )(result.product).pipe(
       Effect.mapError(() => fail("Product import did not return an ID"))
-    )).id;
+    );
+    if (trackedId !== undefined && written.id !== trackedId) {
+      return yield* fail(
+        "Shopify returned a different Product ID after update"
+      );
+    }
+    return written.id;
   });
   const trackedProduct = Effect.fn("ShopifyCatalog.trackedProduct")(function* (
     name: CatalogName,
@@ -843,7 +886,7 @@ export const makeCatalogDestination = (options: {
     id: string,
     locationId?: string
   ) {
-    const current = yield* readProduct(key, locationId);
+    const current = yield* readProduct({ id }, locationId);
     if (current === null || current.id !== id) {
       return yield* fail(
         `Tracked catalog Product is missing or has changed identity: ${key}`
@@ -988,7 +1031,7 @@ export const makeCatalogDestination = (options: {
     productKey: string,
     productId: string,
     sku: string,
-    images: readonly CatalogImage[]
+    imageIds: readonly string[]
   ) {
     const current = yield* trackedProduct(name, productKey, productId);
     const target = current.variants.nodes.find(
@@ -997,11 +1040,6 @@ export const makeCatalogDestination = (options: {
     if (!target) {
       return yield* fail(`Imported variant is missing: ${sku}`);
     }
-    const imageIds = yield* Effect.forEach(
-      images,
-      (image) => readyImageId({ key: productKey }, image),
-      { concurrency: 1 }
-    );
     yield* mutation(
       "metafieldsSet",
       `mutation CatalogVariantImages($metafields:[MetafieldsSetInput!]!) { metafieldsSet(metafields:$metafields) { userErrors { message } } }`,
@@ -1113,12 +1151,13 @@ export const makeCatalogDestination = (options: {
     addCollectionProduct,
     addCategories,
     assignGallery,
+    createImage,
     assignReferences,
     ensureCollection,
     ensureDefinition,
     ensureLocale,
-    ensureStoreAttribution: () =>
-      provisionStoreAttribution(admin, { dryRun: false }),
+    ensureStoreAttribution: (trackedId?: string) =>
+      provisionStoreAttribution(admin, trackedId),
     preflight,
     publish,
     translateCategory: (id: string, category: CatalogCategory) =>

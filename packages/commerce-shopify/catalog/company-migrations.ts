@@ -357,17 +357,21 @@ export const makeCompanyCatalogMigrations = (options: {
     source: source(Schema.String, ({ scopeItems }) => scopeItems),
     store,
     tracking: versionedTracking("markets", Resource),
-    process: Effect.fn("ShopifyCompanyCatalog.market")(function* ({
-      item: {
-        item: { payload: key },
+    process: Effect.fn("ShopifyCompanyCatalog.market")(function* (
+      {
+        item: {
+          item: { payload: key },
+        },
       },
-    }) {
+      { previousState }
+    ) {
       const { topology, scopes, locationRevision } = yield* read;
       yield* tracked(preflight, options.sellingKey, topology);
       const { binding, plans } = yield* scope(key, scopes);
       const id = yield* destination.ensureMarket(
         binding,
-        yield* scopeIds(plans, locationRevision)
+        yield* scopeIds(plans, locationRevision),
+        previousState?.trackingRecord?.record.id
       );
       yield* saveRecord({ id }, topology);
     }),
@@ -380,11 +384,14 @@ export const makeCompanyCatalogMigrations = (options: {
     source: source(Schema.String, ({ scopeItems }) => scopeItems),
     store,
     tracking: versionedTracking("catalogs", Resource),
-    process: Effect.fn("ShopifyCompanyCatalog.catalog")(function* ({
-      item: {
-        item: { payload: key },
+    process: Effect.fn("ShopifyCompanyCatalog.catalog")(function* (
+      {
+        item: {
+          item: { payload: key },
+        },
       },
-    }) {
+      { previousState }
+    ) {
       const { topology, scopes, locationRevision } = yield* read;
       const {
         record: { id: market },
@@ -394,7 +401,8 @@ export const makeCompanyCatalogMigrations = (options: {
         ? yield* destination.draftCatalog(
             binding,
             market,
-            yield* scopeIds(plans, locationRevision)
+            yield* scopeIds(plans, locationRevision),
+            previousState?.trackingRecord?.record.id
           )
         : null;
       yield* saveRecord({ id }, topology);
@@ -408,11 +416,14 @@ export const makeCompanyCatalogMigrations = (options: {
     source: source(Schema.String, ({ scopeItems }) => scopeItems),
     store,
     tracking: versionedTracking("price-lists", Resource),
-    process: Effect.fn("ShopifyCompanyCatalog.priceList")(function* ({
-      item: {
-        item: { payload: key },
+    process: Effect.fn("ShopifyCompanyCatalog.priceList")(function* (
+      {
+        item: {
+          item: { payload: key },
+        },
       },
-    }) {
+      { previousState }
+    ) {
       const { topology, scopes } = yield* read;
       const {
         record: { id: market },
@@ -422,12 +433,22 @@ export const makeCompanyCatalogMigrations = (options: {
       } = yield* tracked(catalogs, key, topology);
       const { binding, plans } = yield* scope(key, scopes);
       if (!plans.length) {
-        return yield* saveRecord({ id: null }, topology);
+        return yield* saveRecord(
+          {
+            id: previousState?.trackingRecord?.record.id ?? null,
+          },
+          topology
+        );
       }
       if (!market || !catalog) {
         return yield* fail(`Missing Shopify Market or Catalog for ${key}`);
       }
-      const id = yield* destination.ensurePriceList(binding, market, catalog);
+      const id = yield* destination.ensurePriceList(
+        binding,
+        market,
+        catalog,
+        previousState?.trackingRecord?.record.id
+      );
       yield* saveRecord({ id }, topology);
     }),
   });
@@ -514,7 +535,7 @@ export const makeCompanyCatalogMigrations = (options: {
   });
   const activation = MigrationDefinition.make({
     id: "b2b-company-catalog-activation",
-    dependencies: { required: [catalogs.id, memberships.id] },
+    dependencies: { required: [catalogs.id, memberships.id, priceLists.id] },
     execution: { process: { concurrency: 1 } },
     group,
     source: source(Schema.String, ({ scopeItems }) => scopeItems),
@@ -538,7 +559,13 @@ export const makeCompanyCatalogMigrations = (options: {
         record: { id: market },
       } = yield* tracked(memberships, key, topology);
       if (id && market && plans.length) {
-        yield* destination.activateCatalog(binding, market, id);
+        const {
+          record: { id: priceListId },
+        } = yield* tracked(priceLists, key, topology);
+        if (!priceListId) {
+          return yield* fail(`Missing Shopify Price List for ${key}`);
+        }
+        yield* destination.activateCatalog(binding, market, id, priceListId);
       }
       yield* saveRecord({ id }, topology);
     }),

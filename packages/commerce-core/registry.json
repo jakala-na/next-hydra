@@ -1050,6 +1050,16 @@
           "type": "registry:file"
         },
         {
+          "path": "provisioning/shipping.example.json",
+          "target": "~/packages/commerce-core/provisioning/shipping.example.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/shipping.ts",
+          "target": "~/packages/commerce-core/provisioning/shipping.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "provisioning/tax.test.ts",
           "target": "~/packages/commerce-core/provisioning/tax.test.ts",
           "type": "registry:file"

@@ -10,6 +10,18 @@
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/shopify",
+          "assets": [
+            {
+              "source": "patches/migrate-sdk@0.17.1.patch",
+              "target": "patches/migrate-sdk@0.17.1.patch"
+            }
+          ],
+          "pnpmPatches": [
+            {
+              "dependency": "migrate-sdk@0.17.1",
+              "path": "patches/migrate-sdk@0.17.1.patch"
+            }
+          ],
           "kind": "provider",
           "slot": "commerce",
           "binding": {
@@ -338,6 +350,16 @@
         {
           "path": "catalog/README.md",
           "target": "~/packages/commerce-shopify/catalog/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/shipping-migrations.test.ts",
+          "target": "~/packages/commerce-shopify/catalog/shipping-migrations.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/shipping-migrations.ts",
+          "target": "~/packages/commerce-shopify/catalog/shipping-migrations.ts",
           "type": "registry:file"
         },
         {

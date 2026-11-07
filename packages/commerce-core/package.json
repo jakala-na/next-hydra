@@ -101,6 +101,7 @@
     "./http/cart-api": "./http/cart-api.ts",
     "./http/product-api": "./http/product-api.ts",
     "./provisioning/pipeline": "./provisioning/pipeline.ts",
+    "./provisioning/shipping": "./provisioning/shipping.ts",
     "./runtime/current-cart-cookie": "./runtime/current-cart-cookie.ts",
     "./lib/orders/cursor": "./lib/orders/cursor.ts",
     "./orders/pages": "./orders/pages.tsx",

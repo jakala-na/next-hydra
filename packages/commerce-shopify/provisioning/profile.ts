@@ -62,6 +62,8 @@ export const prepareTargets = (config: ConfigProvider.ConfigProvider) =>
         };
         return makeCatalogRegistry({
           readers,
+          locationId: target.locationId,
+          publicationId: target.publicationId,
           destination: makeCatalogDestination({ readers, settings }),
           store,
         }).definitions();
@@ -69,7 +71,7 @@ export const prepareTargets = (config: ConfigProvider.ConfigProvider) =>
       customers: makeCustomerDestination(settings),
       linkIdentity: makeIdentityLinkDestination(admin),
       settings,
-      target: `shopify:${target.domain}/${target.appClientId}/${target.locationId}/${target.publicationId}`,
+      target: `shopify:${target.domain}/${target.appClientId}`,
     };
   }).pipe(Effect.mapError(fail));
 export const prepareB2CProfile = (options: ProfilePreparation) =>

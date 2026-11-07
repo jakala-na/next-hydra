@@ -1,5 +1,9 @@
 import { createHash } from "node:crypto";
 
+import type {
+  ProvisionedResource,
+  ProvisioningReferences,
+} from "@repo/cli-core/json-migrations";
 import type { CustomerInput } from "@repo/commerce-core/domain/customer";
 import { Customer } from "@repo/commerce-core/domain/customer";
 import { Effect, Redacted, Schema } from "effect";
@@ -40,29 +44,42 @@ export const makeCustomerDestination = (
 ) => {
   const admin = journalCatalogAdmin(makeCatalogAdmin(settings, fetchApi));
   const write = Effect.fn("Shopify.provisionCustomer")(function* (
-    input: CustomerInput
+    input: CustomerInput,
+    _references?: ProvisioningReferences,
+    previous?: ProvisionedResource
   ) {
     const tag = `provision-customer-${createHash("sha256").update(input.key).digest("hex")}`;
-    const found = yield* admin.request(
-      "ProvisionCustomers",
-      `query ProvisionCustomers($query:String!) { customers(first:2,query:$query) { nodes { ${fields} } pageInfo { hasNextPage } } }`,
-      { query: `tag:${tag}` }
-    );
-    const connection = yield* Schema.decodeUnknownEffect(
-      Schema.Struct({
-        nodes: Schema.Array(NativeCustomer),
-        pageInfo: Schema.Struct({ hasNextPage: Schema.Boolean }),
-      })
-    )(found.customers).pipe(Effect.mapError(fail));
-    const [existing] = connection.nodes;
-    if (
-      connection.pageInfo.hasNextPage ||
-      connection.nodes.length > 1 ||
-      (existing &&
-        (existing.metafield?.value !== input.key ||
-          !existing.tags.includes(tag)))
-    ) {
-      return yield* fail();
+    if (previous) {
+      const found = yield* admin.request(
+        "Read tracked Customer",
+        `query ProvisionCustomerById($id:ID!) { customer(id:$id) { ${fields} } }`,
+        { id: previous.id }
+      );
+      const existing = yield* Schema.decodeUnknownEffect(NativeCustomer)(
+        found.customer
+      ).pipe(Effect.mapError(fail));
+      if (
+        existing.id !== previous.id ||
+        existing.metafield?.value !== input.key ||
+        !existing.tags.includes(tag)
+      ) {
+        return yield* fail();
+      }
+    } else {
+      const found = yield* admin.request(
+        "Check Shopify Customer key",
+        `query ProvisionCustomers($query:String!) { customers(first:2,query:$query) { nodes { id } pageInfo { hasNextPage } } }`,
+        { query: `tag:${tag}` }
+      );
+      const connection = yield* Schema.decodeUnknownEffect(
+        Schema.Struct({
+          nodes: Schema.Array(Schema.Struct({ id: Schema.String })),
+          pageInfo: Schema.Struct({ hasNextPage: Schema.Boolean }),
+        })
+      )(found.customers).pipe(Effect.mapError(fail));
+      if (connection.pageInfo.hasNextPage || connection.nodes.length > 0) {
+        return yield* fail();
+      }
     }
     const data: NativeProvisioningCustomerInput = {
       email: Redacted.value(input.email),
@@ -73,12 +90,12 @@ export const makeCustomerDestination = (
     if (input.lastName !== undefined) {
       data.lastName = Redacted.value(input.lastName);
     }
-    const operation = existing ? "customerUpdate" : "customerCreate";
-    const payload = existing
+    const operation = previous ? "customerUpdate" : "customerCreate";
+    const payload = previous
       ? yield* admin.mutation(
           operation,
           `mutation ProvisionCustomer($input:CustomerInput!) { customerUpdate(input:$input) { customer { ${fields} } userErrors { message } } }`,
-          { input: { ...data, id: existing.id } }
+          { input: { ...data, id: previous.id } }
         )
       : yield* admin.mutation(
           operation,
@@ -104,7 +121,7 @@ export const makeCustomerDestination = (
     if (
       customer.metafield?.value !== input.key ||
       !customer.tags.includes(tag) ||
-      (existing && customer.id !== existing.id)
+      (previous !== undefined && customer.id !== previous.id)
     ) {
       return yield* fail();
     }

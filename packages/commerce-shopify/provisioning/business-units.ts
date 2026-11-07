@@ -20,7 +20,10 @@ import { DestinationError } from "migrate-sdk";
 import type { Tracking } from "migrate-sdk";
 
 import type { CatalogAdmin } from "../catalog/admin";
-import { ShopifyCompanyCreateRejectedError } from "../catalog/admin";
+import {
+  ShopifyCompanyCreateRejectedError,
+  ShopifyRequestRejectedError,
+} from "../catalog/admin";
 import { RoleBinding, roleBindingKey } from "../company/role-binding";
 import { provisioningStorage } from "./storage";
 
@@ -40,7 +43,6 @@ const locationFields =
 const Creation = Schema.Struct({
   attempt: Schema.optionalKey(Schema.String),
   key: Schema.NonEmptyString,
-  nativeId: Schema.optionalKey(Schema.NonEmptyString),
   parentId: Schema.optionalKey(Schema.NonEmptyString),
 });
 const fail = () =>
@@ -167,46 +169,21 @@ export const makeBusinessUnitProvisioner = (admin: Admin) => {
     }),
     readLocation,
     upsertUnit: Effect.fn("Shopify.provisionBusinessUnit")(
-      function* (input: BusinessUnitInput) {
+      function* (input: BusinessUnitInput, trackedId?: string) {
         const records = yield* VersionedKeyValueStore;
         const creationKey = VersionedStoreKey.make(
           `business-unit.${createHash("sha256").update(input.key).digest("hex")}`
         );
-        const previous = yield* records.get(creationKey, Creation);
-        if (
-          Option.isSome(previous) &&
-          (previous.value.value.key !== input.key ||
-            previous.value.value.parentId !== input.parentId)
-        ) {
-          return yield* fail();
-        }
         const parent = input.parentId
           ? yield* readLocation(input.parentId)
           : undefined;
-        const response = yield* admin.request(
-          "find provisioned location",
-          `query ProvisioningLocations($query:String!) { companyLocations(first:2,query:$query) { nodes { ${locationFields} } pageInfo { hasNextPage } } }`,
-          { query: `external_id:${JSON.stringify(input.key)}` }
-        );
-        const found = yield* decode(
-          Schema.Struct({
-            nodes: Schema.Array(Location),
-            pageInfo: Schema.Struct({ hasNextPage: Schema.Boolean }),
-          }),
-          response.companyLocations
-        );
-        let location =
-          Option.isSome(previous) && previous.value.value.nativeId
-            ? yield* readLocation(previous.value.value.nativeId)
-            : found.nodes[0];
+        let location = trackedId ? yield* readLocation(trackedId) : undefined;
         if (
-          found.pageInfo.hasNextPage ||
-          found.nodes.length > 1 ||
-          (location &&
-            (location.externalId !== input.key ||
-              (parent
-                ? location.company.id !== parent.company.id
-                : location.company.externalId !== input.key)))
+          location &&
+          (location.externalId !== input.key ||
+            (parent
+              ? location.company.id !== parent.company.id
+              : location.company.externalId !== input.key))
         ) {
           return yield* fail();
         }
@@ -233,9 +210,23 @@ export const makeBusinessUnitProvisioner = (admin: Admin) => {
             }
           }
         } else {
-          // Reserve before the native create. An uncertain response may be recovered by key,
-          // but must never cause a second create while Shopify search indexing catches up.
-          if (Option.isSome(previous)) {
+          // The reservation only blocks another create. SDK tracking owns the ID.
+          if (Option.isSome(yield* records.get(creationKey, Creation))) {
+            return yield* fail();
+          }
+          const response = yield* admin.request(
+            "Check Shopify location key",
+            `query ProvisioningLocations($query:String!) { companyLocations(first:2,query:$query) { nodes { id } pageInfo { hasNextPage } } }`,
+            { query: `external_id:${JSON.stringify(input.key)}` }
+          );
+          const found = yield* decode(
+            Schema.Struct({
+              nodes: Schema.Array(Resource),
+              pageInfo: Schema.Struct({ hasNextPage: Schema.Boolean }),
+            }),
+            response.companyLocations
+          );
+          if (found.pageInfo.hasNextPage || found.nodes.length > 0) {
             return yield* fail();
           }
           const create = <A>(
@@ -250,7 +241,8 @@ export const makeBusinessUnitProvisioner = (admin: Admin) => {
               });
               return yield* write.pipe(
                 Effect.tapError((error) =>
-                  error.cause instanceof ShopifyCompanyCreateRejectedError
+                  error.cause instanceof ShopifyCompanyCreateRejectedError ||
+                  error.cause instanceof ShopifyRequestRejectedError
                     ? Effect.gen(function* () {
                         const reservation = yield* records.get(
                           creationKey,
@@ -356,30 +348,6 @@ export const makeBusinessUnitProvisioner = (admin: Admin) => {
             : location.company.externalId !== input.key)
         ) {
           return yield* fail();
-        }
-        const reservation = yield* records.get(creationKey, Creation);
-        const confirmed = {
-          key: input.key,
-          nativeId: location.id,
-          ...(input.parentId ? { parentId: input.parentId } : {}),
-        };
-        if (Option.isSome(reservation)) {
-          if (
-            reservation.value.value.nativeId &&
-            reservation.value.value.nativeId !== location.id
-          ) {
-            return yield* fail();
-          }
-          if (!reservation.value.value.nativeId) {
-            yield* records.update(
-              creationKey,
-              Creation,
-              reservation.value,
-              confirmed
-            );
-          }
-        } else {
-          yield* records.insert(creationKey, Creation, confirmed);
         }
         if (!location.company.defaultRole) {
           return yield* fail();

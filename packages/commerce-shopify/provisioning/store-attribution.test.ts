@@ -9,6 +9,7 @@ const nativeDefinition = (enabled = true, type = "single_line_text_field") => ({
     adminFilterable: { enabled },
     cartToOrderCopyable: { enabled },
   },
+  id: "gid://shopify/MetafieldDefinition/1",
   key: "store_key",
   namespace: "commerce",
   ownerType: "ORDER",
@@ -74,16 +75,13 @@ const fixture = (
 
 describe("Store attribution provisioning", () => {
   it.effect(
-    "creates a copyable and filterable Order definition and reuses it on the next run",
+    "creates a copyable and filterable Order definition and verifies its tracked ID",
     () =>
       Effect.gen(function* () {
         const target = fixture();
-        expect(
-          yield* provisionStoreAttribution(target.admin, { dryRun: false })
-        ).toBe("create");
-        expect(
-          yield* provisionStoreAttribution(target.admin, { dryRun: false })
-        ).toBe("unchanged");
+        const id = yield* provisionStoreAttribution(target.admin);
+        expect(id).toBe(nativeDefinition().id);
+        expect(yield* provisionStoreAttribution(target.admin, id)).toBe(id);
         expect(target.writes).toHaveLength(1);
         expect(target.writes[0]).toMatchObject({
           capabilities: {
@@ -98,14 +96,16 @@ describe("Store attribution provisioning", () => {
       })
   );
 
-  it.effect("plans changes without applying them", () =>
-    Effect.gen(function* () {
-      const target = fixture();
-      expect(
-        yield* provisionStoreAttribution(target.admin, { dryRun: true })
-      ).toBe("create");
-      expect(target.writes).toHaveLength(0);
-    })
+  it.effect(
+    "rejects an existing Order definition without a tracking record",
+    () =>
+      Effect.gen(function* () {
+        const target = fixture(nativeDefinition());
+        expect(
+          yield* provisionStoreAttribution(target.admin).pipe(Effect.isFailure)
+        ).toBeTruthy();
+        expect(target.writes).toHaveLength(0);
+      })
   );
 
   it.effect(
@@ -114,8 +114,8 @@ describe("Store attribution provisioning", () => {
       Effect.gen(function* () {
         const target = fixture(nativeDefinition(false));
         expect(
-          yield* provisionStoreAttribution(target.admin, { dryRun: false })
-        ).toBe("update");
+          yield* provisionStoreAttribution(target.admin, nativeDefinition().id)
+        ).toBe(nativeDefinition().id);
         expect(target.writes).toEqual([
           {
             capabilities: {
@@ -133,29 +133,28 @@ describe("Store attribution provisioning", () => {
   it.effect("rejects an incompatible existing definition before writing", () =>
     Effect.gen(function* () {
       const target = fixture(nativeDefinition(true, "json"));
-      const failure = yield* provisionStoreAttribution(target.admin, {
-        dryRun: false,
-      }).pipe(Effect.flip);
+      const failure = yield* provisionStoreAttribution(
+        target.admin,
+        nativeDefinition().id
+      ).pipe(Effect.flip);
       expect(failure.message).toContain("incompatible");
       expect(target.writes).toHaveLength(0);
     })
   );
 
-  it.effect(
-    "never replays an uncertain write and reconciles on an explicit retry",
-    () =>
-      Effect.gen(function* () {
-        const target = fixture();
-        target.dropNextWrite();
-        const failure = yield* provisionStoreAttribution(target.admin, {
-          dryRun: false,
-        }).pipe(Effect.flip);
-        expect(failure.message).not.toContain("private-admin-token");
-        expect(target.writes).toHaveLength(1);
-        expect(
-          yield* provisionStoreAttribution(target.admin, { dryRun: false })
-        ).toBe("unchanged");
-        expect(target.writes).toHaveLength(1);
-      })
+  it.effect("never claims an Order definition after an uncertain write", () =>
+    Effect.gen(function* () {
+      const target = fixture();
+      target.dropNextWrite();
+      const failure = yield* provisionStoreAttribution(target.admin).pipe(
+        Effect.flip
+      );
+      expect(failure.message).not.toContain("private-admin-token");
+      expect(target.writes).toHaveLength(1);
+      expect(
+        yield* provisionStoreAttribution(target.admin).pipe(Effect.isFailure)
+      ).toBeTruthy();
+      expect(target.writes).toHaveLength(1);
+    })
   );
 });

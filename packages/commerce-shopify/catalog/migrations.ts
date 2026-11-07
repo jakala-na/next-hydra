@@ -40,6 +40,7 @@ import {
   catalogMetafieldDefinitions,
 } from "./destination";
 import { catalogTranslationLocales } from "./mapping";
+import { productImages } from "./media";
 import { ShopifyProductTranslation } from "./options";
 
 const identity = SourceIdentity.make({
@@ -97,6 +98,12 @@ const Gallery = Schema.Struct({
   sku: Schema.NonEmptyString,
   images: Schema.Array(CatalogImage),
 });
+const FileItem = Schema.Struct({
+  productKey: Schema.String,
+  image: CatalogImage,
+});
+const fileKey = (productKey: string, image: CatalogImage) =>
+  JSON.stringify([productKey, image.url]);
 const InventoryItem = Schema.Struct({
   productKey: Schema.NonEmptyString,
   sku: Schema.NonEmptyString,
@@ -111,6 +118,8 @@ export const makeCatalogRegistry = (options: {
   readonly destination: CatalogDestination;
   readonly catalogs?: Readonly<Record<string, Catalog>>;
   readonly readers?: CatalogReaders;
+  readonly publicationId?: string | undefined;
+  readonly locationId?: string | undefined;
 }) => {
   const { destination, store } = options;
   const readers =
@@ -123,6 +132,124 @@ export const makeCatalogRegistry = (options: {
           ])
         )
       : catalogReaders());
+  const localeRows = Effect.try({
+    catch: (cause) =>
+      new DestinationError({
+        cause,
+        message: "Unable to read catalog locales",
+      }),
+    try: () => {
+      const rows = new Map<string, DocumentRow<string>>();
+      for (const name of Object.keys(readers)) {
+        const catalog = catalogByName(readers, name)();
+        for (const { key } of localeItems(catalog)) {
+          if (!rows.has(key)) {
+            rows.set(key, { key, item: key, inputs: catalog.defaultLocale });
+          }
+        }
+      }
+      return [...rows.values()];
+    },
+  });
+  const locales = MigrationDefinition.make({
+    group: "project-setup",
+    id: "shopify-locales",
+    execution: { process: { concurrency: 1 } },
+    source: documentRows(Schema.String, localeRows, identity),
+    store,
+    tracking: IdTracking,
+    process: Effect.fn("ShopifyCatalog.locale")(function* (
+      entry,
+      { previousState }
+    ) {
+      const locale = entry.item.item.payload;
+      const name = yield* Effect.try({
+        catch: (cause) =>
+          new DestinationError({
+            cause,
+            message: "Unable to resolve catalog locale",
+          }),
+        try: () =>
+          Object.keys(readers).find((candidate) =>
+            catalogTranslationLocales(
+              catalogByName(readers, candidate)()
+            ).includes(locale)
+          ),
+      });
+      if (name === undefined) {
+        return yield* new DestinationError({
+          message: `No catalog declares locale ${locale}`,
+        });
+      }
+      const journal = previousState?.journal;
+      const attempts = journal
+        ? [...(journal.processAttempts ?? []), journal.process]
+        : [];
+      const enableAcknowledged = attempts.some(({ entries }) =>
+        entries.some(
+          (entry) =>
+            entry.kind === "change" &&
+            entry.descriptorId === "shopify-admin-mutation@v1" &&
+            Schema.is(
+              Schema.Struct({ operation: Schema.Literal("shopLocaleEnable") })
+            )(entry.value)
+        )
+      );
+      yield* destination.ensureLocale(
+        name,
+        locale,
+        previousState?.trackingRecord !== undefined || enableAcknowledged
+      );
+      yield* Tracking.setRecord({ id: locale });
+    }),
+  });
+  const attributionKey = "ORDER/commerce/store_key";
+  const attribution = MigrationDefinition.make({
+    group: "project-setup",
+    id: "shopify-order-attribution",
+    source: documentRows(
+      Schema.String,
+      Effect.succeed([{ item: attributionKey, key: attributionKey }]),
+      identity
+    ),
+    store,
+    tracking: IdTracking,
+    process: Effect.fn("ShopifyCatalog.storeAttribution")(function* (
+      _entry,
+      { previousState }
+    ) {
+      const id = yield* destination.ensureStoreAttribution(
+        previousState?.trackingRecord?.id
+      );
+      yield* Tracking.setRecord({ id });
+    }),
+  });
+  const definitionItems = catalogMetafieldDefinitions.map((item) => ({
+    item,
+    key: `${item.ownerType}/${item.namespace}/${item.key}`,
+  }));
+  const definitions = MigrationDefinition.make({
+    execution: { process: { concurrency: 1 } },
+    group: "project-setup",
+    id: "shopify-metafield-definitions",
+    source: documentRows(
+      CatalogMetafieldDefinition,
+      Effect.succeed(definitionItems),
+      identity
+    ),
+    store,
+    tracking: IdTracking,
+    process: Effect.fn("ShopifyCatalog.metafieldDefinition")(function* (
+      entry,
+      { previousState }
+    ) {
+      const id = yield* destination.ensureDefinition(
+        entry.item.item.payload,
+        previousState?.trackingRecord?.id
+      );
+      yield* Tracking.setRecord({ id });
+    }),
+  });
   const makeCatalog = (name: CatalogName) => {
     const read = Effect.try({
       try: catalogByName(readers, name),
@@ -153,6 +280,7 @@ export const makeCatalogRegistry = (options: {
           key: name,
           item: name,
           inputs: [
+            options.publicationId ?? null,
             catalog.defaultLocale,
             catalogTranslationLocales(catalog),
             catalog.products.map(({ key, options, variants }) => ({
@@ -169,63 +297,9 @@ export const makeCatalogRegistry = (options: {
       store,
       tracking: IdTracking,
     });
-    const locales = MigrationDefinition.make({
-      dependencies: { required: [preflight.id] },
-      execution: { process: { concurrency: 1 } },
-      group: name,
-      id: `${name}-locales`,
-      process: Effect.fn("ShopifyCatalog.locale")(function* (entry) {
-        yield* trackedShopifyRecord(preflight, name);
-        yield* destination.ensureLocale(name, entry.item.item.payload);
-        yield* Tracking.setRecord({ id: entry.item.item.payload });
-      }),
-      source: source(Schema.String, (catalog) =>
-        localeItems(catalog).map((row) => ({
-          ...row,
-          inputs: catalog.defaultLocale,
-        }))
-      ),
-      store,
-      tracking: IdTracking,
-    });
-    const attribution = MigrationDefinition.make({
-      dependencies: { required: [preflight.id] },
-      group: name,
-      id: `${name}-store-attribution`,
-      process: Effect.fn("ShopifyCatalog.storeAttribution")(function* (entry) {
-        yield* trackedShopifyRecord(preflight, name);
-        yield* destination.ensureStoreAttribution();
-        yield* Tracking.setRecord({ id: entry.item.item.payload });
-      }),
-      source: source(Schema.String, () => [
-        { item: "ORDER/commerce/store_key", key: name },
-      ]),
-      store,
-      tracking: IdTracking,
-    });
-    const definitionItems = catalogMetafieldDefinitions.map((item) => ({
-      item,
-      key: `${item.ownerType}/${item.namespace}/${item.key}`,
-    }));
-    const definitions = MigrationDefinition.make({
-      dependencies: { required: [preflight.id] },
-      execution: { process: { concurrency: 1 } },
-      group: name,
-      id: `${name}-metafield-definitions`,
-      process: Effect.fn("ShopifyCatalog.metafieldDefinition")(
-        function* (entry) {
-          yield* trackedShopifyRecord(preflight, name);
-          yield* destination.ensureDefinition(entry.item.item.payload);
-          const { ownerType, namespace, key } = entry.item.item.payload;
-          yield* Tracking.setRecord({ id: `${ownerType}/${namespace}/${key}` });
-        }
-      ),
-      source: source(CatalogMetafieldDefinition, () => definitionItems),
-      store,
-      tracking: IdTracking,
-    });
     const schemaReady = Effect.fn("ShopifyCatalog.schemaReady")(function* () {
-      yield* trackedShopifyRecord(attribution, name);
+      yield* trackedShopifyRecord(preflight, name);
+      yield* trackedShopifyRecord(attribution, attributionKey);
       yield* Effect.forEach(
         definitionItems,
         ({ key }) => trackedShopifyRecord(definitions, key),
@@ -242,12 +316,20 @@ export const makeCatalogRegistry = (options: {
       )
     );
     const collection = MigrationDefinition.make({
-      dependencies: { required: [definitions.id, attribution.id] },
+      dependencies: {
+        required: [preflight.id, definitions.id, attribution.id],
+      },
       group: name,
       id: `${name}-collection`,
-      process: Effect.fn("ShopifyCatalog.collection")(function* () {
+      process: Effect.fn("ShopifyCatalog.collection")(function* (
+        _entry,
+        { previousState }
+      ) {
         yield* schemaReady();
-        const id = yield* destination.ensureCollection(name);
+        const id = yield* destination.ensureCollection(
+          name,
+          previousState?.trackingRecord?.id
+        );
         yield* Tracking.setRecord({ id });
       }),
       source: source(Schema.String, () => [{ item: name, key: name }]),
@@ -255,15 +337,21 @@ export const makeCatalogRegistry = (options: {
       tracking: IdTracking,
     });
     const categories = MigrationDefinition.make({
-      dependencies: { required: [definitions.id, attribution.id] },
+      dependencies: {
+        required: [preflight.id, definitions.id, attribution.id],
+      },
       execution: { process: { concurrency: 1 } },
       group: name,
       id: `${name}-categories`,
-      process: Effect.fn("ShopifyCatalog.category")(function* (entry) {
+      process: Effect.fn("ShopifyCatalog.category")(function* (
+        entry,
+        { previousState }
+      ) {
         yield* schemaReady();
         const id = yield* destination.upsertCategory(
           name,
-          entry.item.item.payload
+          entry.item.item.payload,
+          previousState?.trackingRecord?.id
         );
         yield* Tracking.setRecord({ id });
       }),
@@ -321,7 +409,13 @@ export const makeCatalogRegistry = (options: {
           yield* Tracking.setRecord({ id });
         }
       ),
-      source: categorySource,
+      source: source(CatalogCategory, ({ categories }) =>
+        categories.map((item) => ({
+          key: item.key,
+          item,
+          inputs: options.publicationId ?? null,
+        }))
+      ),
       store,
       tracking: IdTracking,
     });
@@ -339,7 +433,9 @@ export const makeCatalogRegistry = (options: {
           yield* Tracking.setRecord({ id });
         }
       ),
-      source: source(Schema.String, () => [{ item: name, key: name }]),
+      source: source(Schema.String, () => [
+        { item: name, key: name, inputs: options.publicationId ?? null },
+      ]),
       store,
       tracking: IdTracking,
     });
@@ -357,18 +453,61 @@ export const makeCatalogRegistry = (options: {
         };
       })
     );
+    const files = MigrationDefinition.make({
+      dependencies: { required: [preflight.id] },
+      group: name,
+      id: `${name}-files`,
+      source: source(FileItem, ({ products }) =>
+        products.flatMap((product) =>
+          productImages(product).map((image) => ({
+            item: { productKey: product.key, image },
+            key: fileKey(product.key, image),
+          }))
+        )
+      ),
+      store,
+      tracking: IdTracking,
+      process: Effect.fn("ShopifyCatalog.file")(function* (
+        entry,
+        { previousState }
+      ) {
+        const { productKey, image } = entry.item.item.payload;
+        const id =
+          previousState?.trackingRecord?.id ??
+          (yield* destination.createImage(productKey, image));
+        yield* Tracking.setRecord({ id });
+      }),
+    });
     const importedProducts = MigrationDefinition.make({
-      dependencies: { required: [definitions.id, attribution.id] },
+      dependencies: {
+        required: [preflight.id, definitions.id, attribution.id, files.id],
+      },
       execution: { process: { concurrency: 1 } },
       group: name,
       id: `${name}-products`,
-      process: Effect.fn("ShopifyCatalog.importProduct")(function* ({
-        item: {
-          item: { payload: item },
+      process: Effect.fn("ShopifyCatalog.importProduct")(function* (
+        {
+          item: {
+            item: { payload: item },
+          },
         },
-      }) {
+        { previousState }
+      ) {
         yield* schemaReady();
-        const id = yield* destination.upsertProduct(name, item);
+        const images = new Map<string, string>();
+        for (const image of productImages(item)) {
+          const { id } = yield* trackedShopifyRecord(
+            files,
+            fileKey(item.key, image)
+          );
+          images.set(image.url, id);
+        }
+        const id = yield* destination.upsertProduct(
+          name,
+          item,
+          images,
+          previousState?.trackingRecord?.id
+        );
         yield* Tracking.setRecord({ id });
       }),
       source: productContent,
@@ -456,7 +595,7 @@ export const makeCatalogRegistry = (options: {
       tracking: IdTracking,
     });
     const galleries = MigrationDefinition.make({
-      dependencies: { required: [importedProducts.id] },
+      dependencies: { required: [importedProducts.id, files.id] },
       execution: { process: { concurrency: 1 } },
       group: name,
       id: `${name}-variant-galleries`,
@@ -466,12 +605,20 @@ export const makeCatalogRegistry = (options: {
           importedProducts,
           productKey
         );
+        const imageIds: string[] = [];
+        for (const image of images) {
+          const { id } = yield* trackedShopifyRecord(
+            files,
+            fileKey(productKey, image)
+          );
+          imageIds.push(id);
+        }
         const variantId = yield* destination.assignGallery(
           name,
           productKey,
           id,
           sku,
-          images
+          imageIds
         );
         yield* Tracking.setRecord({ id: variantId });
       }),
@@ -553,6 +700,7 @@ export const makeCatalogRegistry = (options: {
           variants.map(({ sku, quantity }) => ({
             key: sku,
             item: { productKey: key, quantity, sku },
+            inputs: options.locationId ?? null,
           }))
         )
       ),
@@ -626,6 +774,7 @@ export const makeCatalogRegistry = (options: {
         products.map(({ key, variants }) => ({
           key,
           item: { key, skus: variants.map(({ sku }) => sku) },
+          inputs: options.publicationId ?? null,
         }))
       ),
       store,
@@ -634,14 +783,12 @@ export const makeCatalogRegistry = (options: {
 
     return [
       preflight,
-      locales,
-      attribution,
-      definitions,
       collection,
       categories,
       categoryTranslations,
       categoryPublication,
       collectionPublication,
+      files,
       importedProducts,
       categoryProducts,
       references,
@@ -653,6 +800,14 @@ export const makeCatalogRegistry = (options: {
     ] as const;
   };
   return MigrationDefinitionRegistry.make({
-    definitions: Object.keys(readers).flatMap(makeCatalog),
+    definitions:
+      Object.keys(readers).length === 0
+        ? []
+        : [
+            locales,
+            attribution,
+            definitions,
+            ...Object.keys(readers).flatMap(makeCatalog),
+          ],
   });
 };

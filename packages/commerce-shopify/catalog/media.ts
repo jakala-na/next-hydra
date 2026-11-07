@@ -3,7 +3,7 @@ import path from "node:path";
 
 import type { CatalogImage, CatalogProduct } from "@repo/commerce-core/catalog";
 
-/** Stable provider-local filenames allow a retry to find an image before creating it again. */
+/** Stable provider-local filenames let Shopify reject duplicate creates. */
 export const imageFilename = (
   product: Pick<CatalogProduct, "key">,
   image: CatalogImage

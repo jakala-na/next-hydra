@@ -8,8 +8,7 @@ import type { MarketProvisioningChange } from "./markets";
 
 export const shopifyMarketsReport = (
   changes: readonly MarketProvisioningChange[],
-  dryRun: boolean,
-  attribution: "create" | "update" | "unchanged"
+  dryRun: boolean
 ): CommandReport => ({
   outcome: dryRun ? "plan" : "action-required",
   sections: [
@@ -20,19 +19,10 @@ export const shopifyMarketsReport = (
       })),
       title: "Markets",
     },
-    {
-      facts: [
-        {
-          label: `Store attribution · ${attribution}`,
-          value: "commerce.store_key · cart-to-order copying · Admin filtering",
-        },
-      ],
-      title: "Orders",
-    },
   ],
   summary: dryRun
     ? "Shopify project plan prepared. No changes applied."
-    : "Shopify Markets and Store attribution configured.",
+    : "Shopify Markets configured.",
   tasks: dryRun
     ? []
     : [

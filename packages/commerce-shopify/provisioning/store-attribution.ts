@@ -9,12 +9,13 @@ const Definition = Schema.Struct({
     adminFilterable: Schema.Struct({ enabled: Schema.Boolean }),
     cartToOrderCopyable: Schema.Struct({ enabled: Schema.Boolean }),
   }),
+  id: Schema.NonEmptyString,
   key: Schema.String,
   namespace: Schema.String,
   ownerType: Schema.String,
   type: Schema.Struct({ name: Schema.String }),
 });
-const definitionFields = `namespace key ownerType type { name }
+const definitionFields = `id namespace key ownerType type { name }
   capabilities { adminFilterable { enabled } cartToOrderCopyable { enabled } }`;
 const identifier = {
   key: storeAttributionMetafield.key,
@@ -24,10 +25,10 @@ const identifier = {
 const fail = (message: string) => new DestinationError({ message });
 const decodeDefinition = Schema.decodeUnknownEffect(Definition);
 
-/** Shop setup, shared by project provisioning and both catalog import flavors. */
+/** Owns the shop-wide Order attribution definition. */
 export const provisionStoreAttribution = Effect.fn(
   "Shopify.provisionStoreAttribution"
-)(function* <R>(admin: CatalogAdmin<R>, options: { readonly dryRun: boolean }) {
+)(function* <R>(admin: CatalogAdmin<R>, trackedId?: string) {
   const data = yield* admin.request(
     "storeAttribution",
     `query StoreAttributionDefinition($identifier:MetafieldDefinitionIdentifierInput!) {
@@ -40,6 +41,11 @@ export const provisionStoreAttribution = Effect.fn(
   ).pipe(
     Effect.mapError(() => fail("Invalid Store attribution definition response"))
   );
+  if ((current?.id ?? undefined) !== trackedId) {
+    return yield* fail(
+      "The commerce.store_key Order definition differs from its tracking record"
+    );
+  }
   if (
     current !== null &&
     (current.namespace !== identifier.namespace ||
@@ -55,12 +61,9 @@ export const provisionStoreAttribution = Effect.fn(
     current?.capabilities.adminFilterable.enabled &&
     current.capabilities.cartToOrderCopyable.enabled;
   if (ready) {
-    return "unchanged";
+    return current.id;
   }
   const action = current === null ? "create" : "update";
-  if (options.dryRun) {
-    return action;
-  }
   const capabilities = {
     adminFilterable: { enabled: true },
     cartToOrderCopyable: { enabled: true },
@@ -104,6 +107,7 @@ export const provisionStoreAttribution = Effect.fn(
     )
   );
   if (
+    (trackedId !== undefined && updated.id !== trackedId) ||
     updated.namespace !== identifier.namespace ||
     updated.key !== identifier.key ||
     updated.ownerType !== identifier.ownerType ||
@@ -115,5 +119,5 @@ export const provisionStoreAttribution = Effect.fn(
       "Shopify did not enable Store attribution copying and filtering. Read the provision plan before retrying."
     );
   }
-  return action;
+  return updated.id;
 });

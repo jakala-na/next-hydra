@@ -417,7 +417,7 @@ export const makeCompanyCatalogDestination = (
     }
     // Read and validate every existing target before mutating any Market or Catalog.
     for (const desiredScope of desired) {
-      const { binding, key, members } = desiredScope;
+      const { binding, members } = desiredScope;
       const matches = existing.filter((market) =>
         binding.marketId
           ? market.id === binding.marketId
@@ -428,7 +428,6 @@ export const makeCompanyCatalogDestination = (
       }
       const [match] = matches;
       const current = match ? yield* readMarket(match.id) : undefined;
-      const title = `catalog-import/${sellingKey}/price/${key}/${binding.currency}`;
       if (current) {
         if (
           current.handle !== binding.marketHandle ||
@@ -445,11 +444,6 @@ export const makeCompanyCatalogDestination = (
         ) {
           return yield* fail(
             `Market ${binding.marketHandle} must use explicit company-location conditions and the declared fixed currency`
-          );
-        }
-        if (current.catalogs.nodes.some((catalog) => catalog.title !== title)) {
-          return yield* fail(
-            `Market ${binding.marketHandle} contains a separately managed Catalog`
           );
         }
         if (current.catalogs.nodes.length > 1) {
@@ -484,24 +478,31 @@ export const makeCompanyCatalogDestination = (
   const ensureMarket = Effect.fn("ShopifyCompanyCatalog.ensureMarket")(
     function* (
       binding: PricingGroupBinding,
-      companyLocationIds: readonly string[]
+      companyLocationIds: readonly string[],
+      trackedId: string | null | undefined
     ) {
-      const existing = yield* markets;
-      const match = existing.find((market) =>
-        binding.marketId
-          ? market.id === binding.marketId
-          : market.handle === binding.marketHandle
-      );
-      if (match) {
-        return match.id;
-      }
-      if (binding.marketId) {
+      if (trackedId && binding.marketId && trackedId !== binding.marketId) {
         return yield* fail(
-          `Missing explicit Shopify Market ${binding.marketId}`
+          "The Market binding differs from its tracking record"
         );
+      }
+      const id = trackedId ?? binding.marketId;
+      if (id) {
+        const market = yield* readMarket(id);
+        if (market.handle !== binding.marketHandle) {
+          return yield* fail(`Unexpected handle for Shopify Market ${id}`);
+        }
+        return id;
       }
       if (!companyLocationIds.length) {
         return null;
+      }
+      if (
+        (yield* markets).some(({ handle }) => handle === binding.marketHandle)
+      ) {
+        return yield* fail(
+          `Market ${binding.marketHandle} already exists without a tracking record`
+        );
       }
       const result = yield* mutation(
         "marketCreate",
@@ -541,8 +542,7 @@ export const makeCompanyCatalogDestination = (
       const [catalog] = market.catalogs.nodes;
       if (
         catalog &&
-        (catalog.title !== titleFor(binding) ||
-          catalog.publication ||
+        (catalog.publication ||
           (catalog.priceList &&
             catalog.priceList.currency !== binding.currency))
       ) {
@@ -561,10 +561,16 @@ export const makeCompanyCatalogDestination = (
     function* (
       binding: PricingGroupBinding,
       marketId: string,
-      desiredLocations: readonly string[]
+      desiredLocations: readonly string[],
+      trackedId: string | null | undefined
     ) {
       const market = yield* readMarket(marketId);
       const catalog = yield* managedCatalog(binding, market);
+      if ((catalog?.id ?? null) !== (trackedId ?? null)) {
+        return yield* fail(
+          `Catalog in Market ${binding.marketHandle} differs from its tracking record`
+        );
+      }
       const condition = market.conditions?.companyLocationsCondition;
       if (!condition || condition.companyLocations.pageInfo.hasNextPage) {
         return yield* fail(
@@ -602,12 +608,18 @@ export const makeCompanyCatalogDestination = (
     function* (
       binding: PricingGroupBinding,
       marketId: string,
-      catalogId: string
+      catalogId: string,
+      trackedId: string | null | undefined
     ) {
       const catalog = yield* readCatalog(binding, marketId);
       if (!catalog || catalog.id !== catalogId) {
         return yield* fail(
           `Tracked Shopify Catalog changed in ${binding.marketHandle}`
+        );
+      }
+      if ((catalog.priceList?.id ?? null) !== (trackedId ?? null)) {
+        return yield* fail(
+          `Price List in Market ${binding.marketHandle} differs from its tracking record`
         );
       }
       if (catalog.priceList) {
@@ -705,10 +717,15 @@ export const makeCompanyCatalogDestination = (
     function* (
       binding: PricingGroupBinding,
       marketId: string,
-      catalogId: string
+      catalogId: string,
+      priceListId: string
     ) {
       const catalog = yield* readCatalog(binding, marketId);
-      if (!catalog || catalog.id !== catalogId || !catalog.priceList) {
+      if (
+        !catalog ||
+        catalog.id !== catalogId ||
+        catalog.priceList?.id !== priceListId
+      ) {
         return yield* fail(
           `Tracked Shopify Catalog or Price List changed in ${binding.marketHandle}`
         );

@@ -35,6 +35,9 @@ const fixture = (foreign = false) => {
         })
       )
     )(await new Request(request, init).text());
+    if (parsed.query.startsWith("query ProvisionCustomerById")) {
+      return Response.json({ data: { customer: exists ? customer() : null } });
+    }
     if (parsed.query.startsWith("query")) {
       return Response.json({
         data: {
@@ -75,7 +78,11 @@ layer(testTracking)("Domain provisioning", (it) => {
         const { destination, writes } = fixture();
         const first = yield* destination.write(input);
         yield* Schema.decodeUnknownEffect(Schema.toType(Customer))(first);
-        const second = yield* destination.write(input);
+        const second = yield* destination.write(
+          input,
+          undefined,
+          destination.reference(first)
+        );
         expect(first).toMatchObject({
           customerId: "gid://shopify/Customer/42",
           key: input.key,

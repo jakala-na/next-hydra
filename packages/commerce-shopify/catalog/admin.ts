@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Data, Effect, Schema } from "effect";
 import { HttpClient, HttpClientError, HttpClientRequest } from "effect/http";
 import {
   DestinationChangeDescriptor,
@@ -13,6 +13,12 @@ const fail = (message: string) => new DestinationError({ message });
 export class ShopifyCompanyCreateRejectedError extends Error {
   override readonly name = "ShopifyCompanyCreateRejectedError";
 }
+export class ShopifyRequestRejectedError extends Data.TaggedError(
+  "ShopifyRequestRejectedError"
+) {}
+export class ShopifyDeliveryProfileRejectedError extends Data.TaggedError(
+  "ShopifyDeliveryProfileRejectedError"
+) {}
 export const makeCatalogAdmin = (
   settingsSource: Effect.Effect<
     Pick<CatalogSettings, "domain" | "token">,
@@ -56,9 +62,14 @@ export const makeCatalogAdmin = (
           detail =
             "Admin access denied. Check the app installation and granted API scopes.";
         }
-        return fail(
-          `${operation}: Shopify${status === undefined ? "" : ` HTTP ${status}`}: ${detail}`
-        );
+        const message = `${operation}: Shopify${status === undefined ? "" : ` HTTP ${status}`}: ${detail}`;
+        if (status === 401 || status === 403 || status === 429) {
+          return new DestinationError({
+            cause: new ShopifyRequestRejectedError(),
+            message,
+          });
+        }
+        return fail(message);
       })
     );
     const envelope = yield* Schema.decodeUnknownEffect(
@@ -68,24 +79,47 @@ export const makeCatalogAdmin = (
             Schema.NullOr(Schema.Record(Schema.String, Schema.Json))
           ),
           errors: Schema.optionalKey(
-            Schema.Array(Schema.Struct({ message: Schema.String }))
+            Schema.Array(
+              Schema.Struct({
+                extensions: Schema.optionalKey(
+                  Schema.Struct({ code: Schema.optionalKey(Schema.String) })
+                ),
+                message: Schema.String,
+                path: Schema.optionalKey(Schema.Array(Schema.Json)),
+              })
+            )
           ),
         })
       )
     )(body).pipe(
       Effect.mapError(() => fail(`${operation}: invalid Admin response`))
     );
+    const errors = envelope.errors ?? [];
     if (
-      (envelope.errors?.length ?? 0) > 0 ||
+      errors.length > 0 ||
       envelope.data === null ||
       envelope.data === undefined
     ) {
-      const messages = envelope.errors
-        ?.map(({ message }) => message.split(settings.token).join("[REDACTED]"))
+      const messages = errors
+        .map(({ message }) => message.split(settings.token).join("[REDACTED]"))
         .join("; ");
-      return yield* fail(
-        `${operation}: Shopify rejected the GraphQL request${messages ? `: ${messages}` : ""}`
-      );
+      const message = `${operation}: Shopify rejected the GraphQL request${messages ? `: ${messages}` : ""}`;
+      if (
+        (envelope.data === undefined || envelope.data === null) &&
+        errors.length > 0 &&
+        errors.every(
+          ({ extensions, path }) =>
+            path === undefined &&
+            (extensions?.code === "THROTTLED" ||
+              extensions?.code === "ACCESS_DENIED")
+        )
+      ) {
+        return yield* new DestinationError({
+          cause: new ShopifyRequestRejectedError(),
+          message,
+        });
+      }
+      return yield* fail(message);
     }
     return envelope.data;
   });
@@ -114,6 +148,12 @@ export const makeCatalogAdmin = (
       ) {
         return yield* new DestinationError({
           cause: new ShopifyCompanyCreateRejectedError(),
+          message,
+        });
+      }
+      if (operation === "deliveryProfileUpdate" && payload.profile === null) {
+        return yield* new DestinationError({
+          cause: new ShopifyDeliveryProfileRejectedError(),
           message,
         });
       }

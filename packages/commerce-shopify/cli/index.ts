@@ -6,12 +6,7 @@ import {
 import { ConfigProvider, Console, Effect, Layer, Option } from "effect";
 import type { Effect as EffectType } from "effect";
 import { CliError, Command, Flag } from "effect/cli";
-import { DestinationError } from "migrate-sdk";
 
-import { prepareAdminSettings } from "../admin/provisioning";
-// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- The provider CLI composes its provisioning client.
-import { makeCatalogAdmin } from "../catalog/admin";
-import { provisionStoreAttribution } from "../provisioning/store-attribution";
 import { createCustomerAccountsCommand } from "./customer-accounts";
 import { createDataCommand } from "./data";
 import { ShopifyMarkets } from "./markets";
@@ -31,9 +26,7 @@ export const createCommerceCommand = <E, R>(
     "provision",
     {
       dryRun: Flag.Boolean("dry-run").pipe(
-        Flag.withDescription(
-          "Read current Markets and Store attribution settings without applying changes"
-        ),
+        Flag.withDescription("Read current Markets without applying changes"),
         Flag.withDefault(false)
       ),
       stores: Flag.String("stores").pipe(
@@ -57,24 +50,6 @@ export const createCommerceCommand = <E, R>(
             const requested = stores.pipe(
               Option.map((value) => value.split(",").map((key) => key.trim()))
             );
-            const config = yield* configProvider.pipe(
-              Effect.mapError(
-                () =>
-                  new DestinationError({
-                    message: "Unable to load Shopify project configuration.",
-                  })
-              )
-            );
-            const settings = yield* prepareAdminSettings(config);
-            const attribution = yield* phase(
-              {
-                group: "Orders",
-                title: dryRun
-                  ? "Read the Store attribution plan"
-                  : "Configure Store attribution",
-              },
-              provisionStoreAttribution(makeCatalogAdmin(settings), { dryRun })
-            );
             const changes = yield* phase(
               {
                 group: "Markets",
@@ -88,10 +63,7 @@ export const createCommerceCommand = <E, R>(
               })
             );
             yield* Console.log(
-              renderReport(
-                shopifyMarketsReport(changes, dryRun, attribution),
-                style
-              )
+              renderReport(shopifyMarketsReport(changes, dryRun), style)
             );
           }).pipe(
             Effect.mapError(

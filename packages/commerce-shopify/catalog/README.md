@@ -11,7 +11,7 @@ Both datasets include a discounted price and a sold-out variant. They exercise n
 
 ## Configure an import target
 
-Copy `.env.example` to `.env` in this directory. Configuration is loaded from this package-local file; existing shell environment values take precedence. The importer is pinned to Admin API `2026-10` and these fixtures use USD. It checks that every base product price matches the shop currency and verifies the publication and locale configuration before creating definitions. Only inventory items require an active location. Custom source catalogs can use the shop's configured base currency; money is encoded at that currency's native minor-unit precision. The shop primary locale must match the catalog default locale. Catalog preflight enables and publishes the translation languages required by the selected catalog, including French for both starter catalogs. It resolves native ISO codes from Shopify, reuses languages already enabled, and preserves the primary language and unrelated languages. Unsupported languages and conflicting regional mappings fail before language writes. A rerun resumes an enabled-but-unpublished language after a partial failure.
+Copy `.env.example` to `.env` in this directory. Configuration is loaded from this package-local file; existing shell environment values take precedence. The importer is pinned to Admin API `2026-10` and these fixtures use USD. It checks that every base product price matches the shop currency and verifies the publication and locale configuration before creating definitions. Only inventory items require an active location. Custom source catalogs can use the shop's configured base currency; money is encoded at that currency's native minor-unit precision. The shop primary locale must match the catalog default locale. The shared `shopify-locales` migration enables and publishes declared translation languages, including French for both starter catalogs. It validates the native locale mapping and preserves the primary language and unrelated languages. Publish an externally enabled language in Shopify before importing its translations.
 
 Markets and currency settings can be configured before importing through the provider's `commerce project provision` command; see the [provider setup guide](../README.md#setup). That command reads the Stores declared in Commerce Core and the explicit Store-to-Market bindings in `../store.ts`. It needs additional `read_markets`/`write_markets` Admin scopes; it does not infer Markets from locales or catalog prices. It does not change the shop's base currency or run this import.
 
@@ -26,36 +26,36 @@ Before testing the imported catalog, follow the provider's [Headless Storefront 
 ## Run from the workspace root
 
 ```sh
-pnpm --filter @repo/commerce-shopify catalog run --group b2c --plan
-pnpm --filter @repo/commerce-shopify catalog run --group b2c
+pnpm --filter @repo/commerce-shopify catalog run --group b2c --with-dependencies --plan
+pnpm --filter @repo/commerce-shopify catalog run --group b2c --with-dependencies
 pnpm --filter @repo/commerce-shopify catalog status --group b2c
 pnpm --filter @repo/commerce-shopify catalog messages --group b2c
 ```
 
 For the equipment catalog, substitute `--group b2b`. The same commands work in a composed customer workspace. Review all item errors after execution. A plan displays dependency order; it does not execute the mapping or validate remote permissions.
 
-Each group validates the shop target, then tracks locales and metafield definitions individually. Products, category collections, and the grouping collection have separate migrations. Category membership, product references, translations, and grouping-collection membership have one item per owning Product. Inventory and variant galleries have one item per SKU. Product publication waits for the Product, references, translations, galleries and collection assignments. Inventory seeding runs independently. Collection publication has its own migration. Shopify's synchronous Product write includes its native options, variants and file attachments.
+The shared `project-setup` group owns shop locales, metafield definitions, and Order attribution. Catalog groups include those prerequisites with `--with-dependencies`. Each catalog has separate migrations for Files, Products, category collections, and the grouping collection. Category membership, product references, translations, and grouping-collection membership have one item per owning Product. Inventory and variant galleries have one item per SKU. Product publication waits for its content, references, translations, galleries, and collection assignments. Inventory runs independently. Shopify's synchronous Product write includes native options and variants and attaches tracked Files.
 
-The destination journals acknowledged Admin mutations in the item that issued them. Tracking records store native resource IDs or stable source identifiers. Keep the `.migrate` directory for the same import target. Its path includes a hash of the shop, publication and location.
+Keep one migration state directory for the chosen setup entry point and shop. The standalone import scopes the store by shop domain. Publication and inventory location affect the versions of the items that write to those targets. Acknowledged mutations go into the issuing item's journal, including entries from attempts that later fail.
 
-The document source reads the schema-validated catalog during discovery and retry. Start with fresh local tracking state when repopulating a wiped shop.
+The document source reads the schema-validated catalog during discovery and retry. For a fresh import, use an empty destination for the resources the migration creates and a fresh state directory.
 
 ## Reruns and recovery
 
 Normal runs skip unchanged successful items and retry eligible failures. Run the same group again after a transient failure, or select failed items explicitly:
 
 ```sh
-pnpm --filter @repo/commerce-shopify catalog run --group b2c --failed
+pnpm --filter @repo/commerce-shopify catalog run --group b2c --with-dependencies --failed
 ```
 
-Edit `commerce-core/catalog/b2b.json` or `commerce-core/catalog/b2c.json` to change the source data. See the [domain catalog format](../../commerce-core/catalog/README.md) for validation and generated tool inputs. Product handles and SKUs are stable identities. The importer reconciles products by handle, reuses variant IDs by SKU, preserves other metafields and tags, and checks its ownership marker before updating an existing product or collection. Unexpected variants require reconciliation before another import; the importer does not silently delete them. An interrupted collection assignment or stock write can be retried after reading current state. Inventory writes use Shopify's required idempotency directive and compare-and-swap when updating existing stock.
+Edit `commerce-core/catalog/b2b.json` or `commerce-core/catalog/b2c.json` to change the source data. See the [domain catalog format](../../commerce-core/catalog/README.md). Product handles and SKUs are stable source keys. The Product migration updates its tracked native ID and keeps the native variant IDs for existing SKUs. It preserves other metafields and tags. Existing untracked Products and Collections fail ownership validation. An interrupted collection assignment or stock write can be retried against the tracked IDs. Stock updates use Shopify's idempotency directive and compare-and-swap.
 
 The inventory item reconciles the fixture quantity for its SKU. A title, price or image edit leaves the inventory item unchanged. The first run after splitting the migration, an explicit inventory update, or a retry of a failed inventory item can reapply fixture stock quantities.
 
-If a resource was deleted outside the importer, recreate/reconcile it and explicitly reprocess the selected group:
+Use an explicit update to rerun the mapping for tracked resources. Resolve a missing tracked resource or an unconfirmed create before rerunning.
 
 ```sh
-pnpm --filter @repo/commerce-shopify catalog run --group b2c --update
+pnpm --filter @repo/commerce-shopify catalog run --group b2c --with-dependencies --update
 ```
 
 The definitions do not implement automatic rollback or orphan deletion. Removing a fixture does not delete an existing Shopify product. Keep the saved state when diagnosing failures. Migrate SDK's `--limit` applies independently to each definition; use a complete prerequisite run before running a dependent stage that needs all related products.
@@ -76,7 +76,7 @@ References: [Migrate SDK CLI](https://migrate-sdk.dev/docs/operate/cli), [Shopif
 
 ## Images, categories and translations
 
-Variant image arrays map to product files and a native primary variant image. Stable filenames derived from product key and source URL allow retries to reuse file IDs; new files use `RAISE_ERROR` on a filename collision. The variant-gallery migration checks for ready images six times at two-second intervals. If processing still has not completed, it fails that item for a later retry and does not publish it. Failed or ambiguous file matches require reconciliation.
+The File migration creates one Shopify File per product key and source image URL and records the returned ID. A filename collision fails the create. The Product migration checks readiness by tracked File ID up to six times at two-second intervals. Products attach those IDs as their files and select the first image as each variant's primary image. Gallery items consume the same File records in source order. Publication waits for those items to finish.
 
 Image source URLs must have an explicit filename extension that Shopify can match to the uploaded filename. For example, use `https://placehold.co/1200x1200.png?text=Product`, not the extensionless `/1200x1200/png` endpoint. The importer preserves the source extension and rejects extensionless sources instead of assuming PNG.
 
@@ -117,7 +117,7 @@ Each company references one Company Pricing Group. Setup creates a company-locat
 
 The Admin token needs product import access, `read_companies`, `read_markets`, `write_markets` and publication management. The shop must have native Companies, the new B2B Markets functionality, and the assumed Plus capabilities. The importer does not activate plan features, configure shipping/payment gateways, or create company contacts.
 
-Exact handles identify Market bindings; optional `marketId` pins an existing native resource. Catalog technical titles are deterministic import identities, scoped to the selling profile, policy kind, key and currency. Product native IDs resolve through source handles and ownership tags, and variant native IDs through exact unique SKUs. Source product display labels are never used to recover IDs.
+An explicit `marketId` binds an existing Market. Otherwise the Market migration creates the declared Market and fails if its handle is already taken. Catalog and Price List ownership each comes from that resource's own tracking record. A matching Catalog title or an attached Price List without that record stops the run. Fixed prices use tracked Price List and Product variant IDs.
 
 Before writing, setup checks company/location ownership, existing Market conditions and currency, and separately managed Catalogs. A fixed-price item checks the tracked variants of its own Product. Direct active company-location Catalogs are rejected because they outrank Market prices. The importer reconciles location additions and removals, including newly created locations when binding the whole Company. Configured pricing groups without assigned companies are made draft; omitted bindings do not trigger resource cleanup.
 

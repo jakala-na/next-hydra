@@ -9,7 +9,8 @@ import {
   loadCompanyCatalogSetup,
 } from "@repo/commerce-core/catalog/files";
 import type { CatalogMigrationOptions } from "@repo/commerce-core/catalog/files";
-import { Effect, Schema } from "effect";
+import { readShippingSetup } from "@repo/commerce-core/provisioning/shipping";
+import { ConfigProvider, Effect, Schema } from "effect";
 import {
   DestinationError,
   MigrationDefinitionRegistry,
@@ -18,6 +19,9 @@ import {
 import { defineMigrationCliConfig } from "migrate-sdk/cli";
 import { FileMigrationStore } from "migrate-sdk/stores/file";
 
+import { prepareAdminSettings } from "../admin/provisioning";
+// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- CLI registry assembly.
+import { makeCatalogAdmin } from "./admin";
 import {
   CompanyCatalogBindings,
   // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Provider-owned migration composition root.
@@ -30,9 +34,14 @@ import { makeCompanyCatalogMigrations } from "./company-migrations";
 import { makeCatalogDestination, settingsFromEnvironment } from "./destination";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Registry assembly belongs in this Migrate configuration, not a storefront runtime.
 import { makeCatalogRegistry } from "./migrations";
+// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- CLI registry assembly.
+import { makeShippingMigrations } from "./shipping-migrations";
+import type { ShippingBinding } from "./shipping-migrations";
 
 export const defineCatalogMigrationConfig = async (
-  options: CatalogMigrationOptions
+  options: CatalogMigrationOptions & {
+    readonly shipping?: ShippingBinding & { readonly file: string | URL };
+  }
 ) => {
   const environmentFile = new URL(".env", import.meta.url);
   if (!options.environment && existsSync(environmentFile)) {
@@ -43,13 +52,7 @@ export const defineCatalogMigrationConfig = async (
     settingsFromEnvironment(environment)
   );
   const target = createHash("sha256")
-    .update(
-      JSON.stringify([
-        environment.SHOPIFY_STORE_DOMAIN,
-        environment.SHOPIFY_CATALOG_PUBLICATION_ID,
-        environment.SHOPIFY_CATALOG_LOCATION_ID,
-      ])
-    )
+    .update(JSON.stringify(environment.SHOPIFY_STORE_DOMAIN ?? ""))
     .digest("hex");
   const catalogMigrationStore = FileMigrationStore.layer({
     directory: path.join(
@@ -62,12 +65,38 @@ export const defineCatalogMigrationConfig = async (
   const readers = catalogReaders(options.catalogs);
   const registry = makeCatalogRegistry({
     readers,
+    publicationId: environment.SHOPIFY_CATALOG_PUBLICATION_ID,
+    locationId: environment.SHOPIFY_CATALOG_LOCATION_ID,
     destination: makeCatalogDestination({ readers, settings: catalogSettings }),
     store: catalogMigrationStore,
   });
+  const { shipping } = options;
+  const shippingDefinitions =
+    shipping === undefined
+      ? []
+      : await Effect.runPromise(
+          Effect.gen(function* () {
+            const read = readShippingSetup(shipping.file);
+            yield* read;
+            const settings = yield* prepareAdminSettings(
+              ConfigProvider.fromUnknown(environment)
+            );
+            return yield* makeShippingMigrations({
+              admin: makeCatalogAdmin(settings),
+              binding: shipping,
+              read,
+              store: catalogMigrationStore,
+            });
+          })
+        );
+  const baseDefinitions = [...registry.definitions(), ...shippingDefinitions];
   const { company } = options;
   if (!company) {
-    return defineMigrationCliConfig({ registry });
+    return defineMigrationCliConfig({
+      registry: MigrationDefinitionRegistry.make({
+        definitions: baseDefinitions,
+      }),
+    });
   }
 
   const readSetup = Effect.try({
@@ -84,7 +113,6 @@ export const defineCatalogMigrationConfig = async (
   )(readFileSync(company.bindingsFile, "utf-8"), { onExcessProperty: "error" });
   validateCompanyCatalogBindings(bindings, setup.plans);
   const companyGroup = toMigrationDefinitionGroupId("b2b-companies");
-  const baseDefinitions = registry.definitions();
   const products = baseDefinitions.find(
     ({ id }) => id === `${setup.selling.sourceCatalog}-products`
   );
