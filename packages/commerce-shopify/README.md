@@ -6,6 +6,8 @@ Select `shopify` for the existing commerce provider slot. The package-owned `com
 
 ## Setup
 
+For the complete dependency order, private credential handoffs, identity setup and redirect-theme commands, see [storefront provisioning](docs/provisioning.md).
+
 Install the Headless channel, publish products and collections to that storefront, and configure its private Storefront API token in the web application's environment. See `.env.example`. Enable `unauthenticated_read_product_listings` and `unauthenticated_read_product_inventory` for the queried catalog fields, and `unauthenticated_read_customers` for the cart buyer-identity query (see [Storefront Customer scopes](https://shopify.dev/docs/api/storefront/latest/objects/Customer)). Product inventory permission is needed for the detail page's `quantityAvailable` field. The catalog import's `SHOPIFY_CATALOG_PUBLICATION_ID` must identify this Headless storefront's publication; publishing only to Online Store does not make the catalog available through the Headless token. The API version is pinned to `2026-10` and can be configured explicitly.
 
 In Shopify Admin, open **Headless**, select the storefront that issued the private token, enable those **Storefront API permissions**, and save. The Admin app's `read_inventory` scope does not grant Storefront inventory access. Provisioning publishes the catalog to the explicit publication ID; it does not configure the Headless token's permissions or automatically select a publication by name.

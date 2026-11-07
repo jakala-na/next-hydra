@@ -123,6 +123,12 @@
           "order": 30,
           "steps": [
             {
+              "id": "shopify.dependencies",
+              "title": "Plan storefront and identity dependencies",
+              "order": 5,
+              "detail": "Read packages/commerce-shopify/docs/provisioning.md. Establish the actual shop, frontend HTTPS origin and selected Clerk/WorkOS environment. Create the OIDC application before connecting it in Shopify; preserve resource IDs and private credential receipts across retries."
+            },
+            {
               "id": "shopify.access",
               "title": "Configure Shopify access",
               "order": 10,
@@ -145,6 +151,15 @@
               "detail": "Choose the B2C or B2B JSON provisioning directory. Publish imported products to the configured Headless publication. Add Online Store publication when the selected search connector requires it.",
               "commands": [
                 "pnpm --filter cli cli commerce data setup --directory <provisioning-directory> --state-directory .migrate"
+              ]
+            },
+            {
+              "id": "shopify.redirect-theme",
+              "title": "Prepare and publish the redirect theme",
+              "order": 38,
+              "detail": "Use commerce redirect-theme prepare with the pinned theme source and frontend origin, then Shopify CLI to push/publish the recorded theme ID. Verify redirect paths and customer-account behavior.",
+              "commands": [
+                "pnpm --filter cli cli commerce redirect-theme prepare --help"
               ]
             },
             {
@@ -433,6 +448,16 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/redirect-theme.test.ts",
+          "target": "~/packages/commerce-shopify/cli/redirect-theme.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/redirect-theme.ts",
+          "target": "~/packages/commerce-shopify/cli/redirect-theme.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli/search-categories.ts",
           "target": "~/packages/commerce-shopify/cli/search-categories.ts",
           "type": "registry:file"
@@ -710,6 +735,11 @@
         {
           "path": "customer-accounts.env.example",
           "target": "~/packages/commerce-shopify/customer-accounts.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "docs/provisioning.md",
+          "target": "~/packages/commerce-shopify/docs/provisioning.md",
           "type": "registry:file"
         },
         {

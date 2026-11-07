@@ -11,6 +11,7 @@ import { createCustomerAccountsCommand } from "./customer-accounts";
 import { createDataCommand } from "./data";
 import { ShopifyMarkets } from "./markets";
 import { shopifyMarketsReport } from "./output";
+import { createRedirectThemeCommand } from "./redirect-theme";
 import { createWebhooksCommand } from "./webhooks";
 
 export {
@@ -87,6 +88,7 @@ export const createCommerceCommand = <E, R>(
     Command.withDescription("Shopify administration commands"),
     Command.withSubcommands([
       createDataCommand(configProvider),
+      createRedirectThemeCommand(),
       createCustomerAccountsCommand(configProvider),
       createWebhooksCommand(configProvider),
       Command.make("project", {}, () => Effect.void).pipe(
