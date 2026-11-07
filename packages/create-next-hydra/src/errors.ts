@@ -37,7 +37,12 @@ export class IncompatibleSelection extends Schema.TaggedError<IncompatibleSelect
 
 export class InvalidComposition extends Schema.TaggedError<InvalidComposition>()(
   "InvalidComposition",
-  { message: Schema.String }
+  {
+    message: Schema.String,
+    code: Schema.optionalKey(Schema.String),
+    details: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+    recovery: Schema.optionalKey(Schema.Array(Schema.String)),
+  }
 ) {}
 
 export class SourceChanged extends Schema.TaggedError<SourceChanged>()(

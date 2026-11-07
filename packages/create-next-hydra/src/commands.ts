@@ -2,6 +2,7 @@ import { Console, Effect, Match, Option, Path, Stdio, Stream } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 
 import { addCommand } from "./add-command.ts";
+import { choicesCommand } from "./choices-command.ts";
 import { createCommand } from "./create-command.ts";
 import {
   InvalidComposition,
@@ -10,6 +11,7 @@ import {
 } from "./errors.ts";
 import type { FileExplanation, MaterializationReport } from "./model.ts";
 import { printSetupInstructions } from "./setup-instructions.ts";
+import { setupCommand } from "./setup-receipt.ts";
 import { findSourceRoot } from "./source-root.ts";
 import { Workspaces } from "./workspaces.ts";
 import type { NamedSyncOptions, NamedWorkspaceRef } from "./workspaces.ts";
@@ -76,9 +78,11 @@ function synchronizationResult(
     .join("\n");
 }
 
-export function command(cwd: string) {
-  return createCommand(cwd).pipe(
+export function command(cwd: string, version = "unknown") {
+  return createCommand(cwd, version).pipe(
     Command.withSubcommands([
+      choicesCommand(cwd),
+      setupCommand(cwd),
       addCommand(cwd),
       Command.make(
         "compose",
@@ -352,8 +356,8 @@ export const runCommand = (
     }
     return arg;
   });
-  return Command.runWith(command(sourceRoot), { version })([
-    ...normalized,
-    ...targets,
-  ]);
+  return Command.runWith(command(sourceRoot, version), {
+    version,
+    renderErrors: false,
+  })([...normalized, ...targets]);
 };

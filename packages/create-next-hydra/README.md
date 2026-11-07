@@ -2,6 +2,48 @@
 
 `create-next-hydra` composes applications from selected Providers and compatible Add-ons. There is one shared web application: CMS is required, Auth is optional, and Commerce requires Auth plus buying-context and checkout choices. Catalog and cart come with the selected Commerce assembly. It uses [ShadCN registry items](https://ui.shadcn.com/docs/registry/registry-item-json) to copy code and adds stack validation and package-specific manifest changes.
 
+## Discover before choosing
+
+Use the CLI from the same package version and source revision you will use to create the workspace:
+
+```bash
+pnpm dlx create-next-hydra@latest --help
+pnpm dlx create-next-hydra@latest choices --details
+pnpm dlx create-next-hydra@latest choices --details --json > choices.json
+```
+
+`choices` reads the registry's own Provider, Preset, Add-on and Composition Recipe metadata. `--details` includes declared requirements, conflicts, conditional dependencies and graph edges. Provider-specific variants of a recipe group retain their declaring owners; they are not flattened into a universal compatibility matrix. Use `--repo-url` and `--ref` on discovery as well as creation when working from another repository or a local committed checkout. The JSON report includes the resolved source commit so subsequent commands can use that exact `--ref`.
+
+Supply the choices already known from the user's brief to evaluate the remaining recipe and Add-on options. This uses the same graph resolver as composition and interactive prompts:
+
+```bash
+pnpm dlx create-next-hydra@latest choices --json \
+  --cms drupal --commerce shopify --auth clerk --search algolia \
+  --recipe commerce.purchasing=b2b
+```
+
+The `context` section shows active recipe groups, their cardinality, available choices and reasons for unavailable choices. It also reports complete-selection validation separately, so an unanswered required choice remains visible. Availability describes the supplied context: missing required Providers can explain why a candidate cannot yet be selected. The catalog remains useful before a full selection exists.
+
+Add `--check` to require a complete, valid noninteractive selection without creating application files or installing dependencies:
+
+```bash
+pnpm dlx create-next-hydra@latest choices --check --json \
+  --cms drupal --commerce shopify --auth clerk --search algolia \
+  --recipe commerce.purchasing=b2b \
+  --recipe commerce.checkout=hosted \
+  --recipe administration.host=admin
+```
+
+For agents: read `--help`, discover the current source's choices, map the user's intent, and ask the user when several valid choices would materially change that intent. Choose a Provider or use `--without` for every optional slot in noninteractive creation. Fix invalid flags or incompatible selections from the actual diagnostic and rerun the read-only check. Do not silently change the requested CMS, commerce model or checkout behavior merely to make a command succeed.
+
+## Diagnostics and recovery
+
+Fresh creation accepts `--json-errors`; `choices --json` and `setup --json` also render failures as JSON on stderr. Failures return a nonzero exit status and contain `error.code`, `message`, `details` and `recovery`. Human diagnostics display the same stable code and explanation. Parser errors retain Effect CLI's native command help.
+
+Examples include `PROVIDER_SLOT_UNANSWERED`, `PROVIDER_REQUIRED`, `PROVIDER_SELECTED_AND_EXCLUDED`, `PRESET_PROVIDER_CONFLICT`, `UNKNOWN_PROVIDER`, `UNKNOWN_ADD_ON`, `INVALID_RECIPE_SYNTAX`, `UNKNOWN_RECIPE_GROUP`, `UNKNOWN_RECIPE_CHOICE`, `RECIPE_REQUIRED`, `RECIPE_CARDINALITY` and `INCOMPATIBLE_SELECTION`. Required/conflicting selection IDs, active groups, requested values and available values are included where applicable. Source-acquisition causes remain private; public phase/operation information guides recovery.
+
+Selection validation occurs before publication. A later installation or write failure can leave application files in place: inspect the reported phase and destination before retrying. In particular, fix dependency installation in the existing workspace instead of rerunning fresh creation over it.
+
 ## Create a project
 
 Interactive scaffolding asks for every required Provider:
@@ -35,7 +77,18 @@ Interactive prompts ask any additional required recipe questions introduced by s
 
 Use `--repo-url <repository>` to scaffold from another Git repository and `--ref <revision>` to select a revision. Local repository paths, including `--repo-url .`, resolve from the directory where you invoke the command. Scaffolding reads the committed revision, not uncommitted source edits.
 
-After installation, the CLI prints setup instructions supplied by the selected registry items. Follow those instructions before starting the application; composition does not run external provisioning commands for you.
+After materialization, the CLI prints ordered setup instructions supplied by the selected registry items. It also writes the canonical resolved selection to `next-hydra.json` and saves a derived `setup-steps.json` guide before the initial Git commit. The guide records the source commit, CLI version, dependency status at creation and the ordered groups/steps, including optionality, details and exact command strings. It is a setup snapshot, not a live installation or provisioning ledger. Replay reports `SETUP_GUIDE_STALE` if its selection snapshot disagrees with canonical `next-hydra.json`; preserve the workspace and refresh guidance from the intended selection.
+
+Read the guide again without recreating the workspace:
+
+```bash
+pnpm dlx create-next-hydra@latest setup my-project
+pnpm dlx create-next-hydra@latest setup my-project --json
+```
+
+Use `--no-install` to compose and validate actual files without installing project dependencies. The saved guide then records dependencies as `pending`; run `pnpm install` in the created workspace before its application/provisioning commands. The default still installs dependencies.
+
+For humans and agents, the discovery catalog answers what can be composed; the resulting setup steps explain what that particular composition needs next. Read every required group, resolve its placeholders from the actual project/region/origin, and follow its package-owned commands and documentation. Optional steps remain explicitly optional. Preserve the guide and record progress separately. Composition and setup replay do not execute external provisioning commands.
 
 The project destination must be missing or empty. Named workspaces support safe initialization and updates instead. New applications retain the registry's existing `vercel.json` defaults and app-local skip-CI scripts. Maintainer composition commands and cache-location settings are not added to these files.
 

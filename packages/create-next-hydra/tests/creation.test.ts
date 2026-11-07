@@ -58,7 +58,7 @@ it.live(
           return yield* Effect.die("Cannot commit authored source");
         }
       }
-      yield* Command.runWith(command(source), { version: "0.3.0" })([
+      yield* Command.runWith(command(source, "0.3.0"), { version: "0.3.0" })([
         destination,
         "--yes",
         "--repo-url",
@@ -78,7 +78,21 @@ it.live(
       expect({
         definition: yield* fs.exists(`${destination}/next-hydra.json`),
         git: yield* fs.exists(`${destination}/.git`),
-      }).toEqual({ definition: false, git: false });
+      }).toEqual({ definition: true, git: false });
+      const definition = JSON.parse(
+        yield* fs.readFileString(`${destination}/next-hydra.json`)
+      );
+      const setup = JSON.parse(
+        yield* fs.readFileString(`${destination}/setup-steps.json`)
+      );
+      expect(setup).toMatchObject({
+        format: "workspace-setup",
+        version: 1,
+        cliVersion: "0.3.0",
+        dependencies: "current",
+        selection: definition,
+      });
+      expect(setup.groups.length).toBeGreaterThan(0);
       const output = (yield* TestConsole.logLines).join("\n");
       for (const fragment of [
         "┌─ branding",

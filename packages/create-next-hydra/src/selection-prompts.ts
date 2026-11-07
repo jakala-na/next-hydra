@@ -23,6 +23,11 @@ export const parseRecipeFlags = Effect.fn("Selection.parseRecipeFlags")(
       const value = flag.slice(separator + 1).trim();
       if (separator < 1 || !group || !value) {
         return yield* new InvalidComposition({
+          code: "INVALID_RECIPE_SYNTAX",
+          details: { requested: flag },
+          recovery: [
+            "Use --recipe <group>=<choice>. Run choices --details to discover group and choice names.",
+          ],
           message: `Invalid recipe selection ${flag}. Use --recipe <group>=<choice>.`,
         });
       }
@@ -58,6 +63,11 @@ export const promptProviders = Effect.fn("Selection.promptProviders")(
       }
       if (!interactive) {
         return yield* new InvalidComposition({
+          code: "PROVIDER_SLOT_UNANSWERED",
+          details: { slot },
+          recovery: [
+            `Choose --${slot} <provider>, or explicitly omit it with --without ${slot} when compatible. Run choices --details for supported options.`,
+          ],
           message:
             "Select every provider slot or leave it empty with --without, or use --preset.",
         });
@@ -131,6 +141,14 @@ const askRecipeGroup = Effect.fn("Selection.askRecipeGroup")(function* (
   );
   if (available.length < group.min) {
     return yield* new InvalidComposition({
+      code: "INCOMPATIBLE_RECIPE_GROUP",
+      details: {
+        group: group.id,
+        choices: group.choices.map((choice) => ({
+          value: choice.value,
+          reason: choice.disabledReason,
+        })),
+      },
       message: `${group.title}: no compatible selection is available. ${group.choices.map((choice) => `${choice.title}: ${choice.disabledReason ?? "available"}`).join("; ")}`,
     });
   }
@@ -157,6 +175,16 @@ const askRecipeGroup = Effect.fn("Selection.askRecipeGroup")(function* (
       return [];
     }
     return yield* new InvalidComposition({
+      code: "RECIPE_REQUIRED",
+      details: {
+        group: group.id,
+        min: group.min,
+        max: group.max,
+        available: available.map((choice) => choice.value),
+      },
+      recovery: [
+        `Select --recipe ${group.id}=<choice> from the compatible choices. Ask the user if the available choices change the requested outcome.`,
+      ],
       message: `${group.title}: use --recipe ${group.id}=<choice>. Available: ${available.map((choice) => choice.value).join(", ")}.`,
     });
   }

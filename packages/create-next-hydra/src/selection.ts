@@ -147,6 +147,11 @@ const validateProviderRequirements = Effect.fn(
       (requirement === "forbidden" && present)
     ) {
       return yield* new InvalidComposition({
+        code:
+          requirement === "required"
+            ? "PROVIDER_REQUIRED"
+            : "PROVIDER_FORBIDDEN",
+        details: { selection: metadata.id, slot, requirement },
         message: `${metadata.id} ${requirement === "required" ? "requires" : "forbids"} ${slot === "auth" ? "an" : "a"} ${slot} provider`,
       });
     }
@@ -459,6 +464,13 @@ export const resolveSelection = Effect.fn("Composition.resolveSelection")(
     );
     if (metadata?.kind !== "preset" || !metadata.selections) {
       return yield* new InvalidComposition({
+        code: "UNKNOWN_PRESET",
+        details: {
+          requested: decoded.preset,
+          available: [...index.metadataByName.values()]
+            .filter((item) => item.kind === "preset")
+            .map((item) => item.id),
+        },
         message: `${decoded.preset} is not a preset`,
       });
     }
@@ -630,6 +642,8 @@ export const recipeReferences = Effect.fn("Composition.recipeReferences")(
     for (const id of Object.keys(selection.recipes)) {
       if (!groups.some((group) => group.id === id)) {
         return yield* new InvalidComposition({
+          code: "UNKNOWN_RECIPE_GROUP",
+          details: { group: id, available: groups.map((group) => group.id) },
           message: `Unknown recipe group: ${id}`,
         });
       }
@@ -643,6 +657,14 @@ export const recipeReferences = Effect.fn("Composition.recipeReferences")(
         new Set(values).size !== values.length
       ) {
         return yield* new InvalidComposition({
+          code: "RECIPE_CARDINALITY",
+          details: {
+            group: group.id,
+            min: group.min,
+            max: group.max,
+            requested: values,
+            available: group.choices.map((choice) => choice.value),
+          },
           message: `${group.title}: select ${group.min === group.max ? `exactly ${group.min}` : `${group.min} to ${group.max}`} recipe(s) for ${group.id}. Available: ${group.choices.map((choice) => choice.value).join(", ")}`,
         });
       }
@@ -652,6 +674,12 @@ export const recipeReferences = Effect.fn("Composition.recipeReferences")(
         );
         if (!choice) {
           return yield* new InvalidComposition({
+            code: "UNKNOWN_RECIPE_CHOICE",
+            details: {
+              group: group.id,
+              requested: value,
+              available: group.choices.map((candidate) => candidate.value),
+            },
             message: `Unknown recipe choice ${group.id}=${value}. Available: ${group.choices.map((candidate) => candidate.value).join(", ")}`,
           });
         }
@@ -716,6 +744,14 @@ const expandRegistryItems = Effect.fn("Composition.selectRegistryItems")(
         !metadata.binding
       ) {
         return yield* new InvalidComposition({
+          code: "UNKNOWN_PROVIDER",
+          details: {
+            slot,
+            requested: reference,
+            available: [...metadataByName.values()]
+              .filter((item) => item.kind === "provider" && item.slot === slot)
+              .map((item) => item.id),
+          },
           message: `${reference} is not a ${slot} provider`,
         });
       }
@@ -724,6 +760,13 @@ const expandRegistryItems = Effect.fn("Composition.selectRegistryItems")(
       const metadata = metadataByName.get(references.get(reference) ?? "");
       if (metadata?.kind !== "add-on") {
         return yield* new InvalidComposition({
+          code: "UNKNOWN_ADD_ON",
+          details: {
+            requested: reference,
+            available: [...metadataByName.values()]
+              .filter((item) => item.kind === "add-on")
+              .map((item) => item.id),
+          },
           message: `${reference} is not an add-on`,
         });
       }

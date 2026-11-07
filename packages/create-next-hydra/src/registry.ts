@@ -7,6 +7,7 @@ import { InvalidComposition } from "./errors.ts";
 import type { RegistryInstruction, SelectionRequest } from "./model.ts";
 import {
   registryIndex,
+  inspectRegistryItems,
   selectedRecipeGroups,
   recipeReferences,
   resolveSelection,
@@ -162,6 +163,27 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
   const selectedProviderIds = new Set<string>();
   const selectedRecipeIds = new Set<string>();
   if (selection) {
+    // Bare local names cannot resolve through a remote registry. Diagnose typos
+    // with the same selection validator before asking ShadCN to acquire them.
+    const known = yield* registryIndex(registry, references);
+    for (const [slot, reference] of Object.entries(selection.providers)) {
+      if (!known.references.has(reference) && !/[/:]/u.test(reference)) {
+        yield* inspectRegistryItems(
+          registry,
+          { providers: { [slot]: reference }, addOns: [], recipes: {} },
+          references
+        );
+      }
+    }
+    for (const reference of selection.addOns) {
+      if (!known.references.has(reference) && !/[/:]/u.test(reference)) {
+        yield* inspectRegistryItems(
+          registry,
+          { providers: {}, addOns: [reference], recipes: {} },
+          references
+        );
+      }
+    }
     for (const reference of Object.values(selection.providers)) {
       const { index, name } = yield* acquire(reference);
       selectedProviderIds.add(index.metadataByName.get(name)?.id ?? reference);

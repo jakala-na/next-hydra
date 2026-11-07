@@ -58,6 +58,7 @@ import type {
   SourceInputs,
 } from "./model.ts";
 import type { RegistryInspection } from "./registry.ts";
+import { writeSetupReceipt, type SetupReceiptInput } from "./setup-receipt.ts";
 import { Shadcn } from "./shadcn.ts";
 import type { RegistryCatalog } from "./shadcn.ts";
 import { SourceChanges, SourceWatchFailure } from "./source-changes.ts";
@@ -83,6 +84,7 @@ import type { WorkspaceStateError } from "./workspace-state.ts";
 type PreparationError = CompositionError | SourceError;
 
 export interface FreshRequest {
+  readonly setup?: SetupReceiptInput;
   readonly inspection?: RegistryInspection;
   readonly source: SourceRequest;
   readonly destination: string;
@@ -285,6 +287,17 @@ export class Workspaces extends Context.Service<
                   files,
                   options
                 );
+                if (request.setup) {
+                  yield* writeSetupReceipt(
+                    destination,
+                    request.setup,
+                    dependencyResult.dependencies,
+                    prepared.instructions
+                  ).pipe(
+                    Effect.provideService(FileSystem.FileSystem, fs),
+                    Effect.provideService(Path.Path, path)
+                  );
+                }
                 const git =
                   options.git && options.git !== "skip"
                     ? yield* initializeApplicationGit(
