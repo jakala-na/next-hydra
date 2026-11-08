@@ -1,6 +1,12 @@
 import { execFile } from "node:child_process";
-import { readFileSync, existsSync } from "node:fs";
-import { resolve } from "node:path";
+import {
+  readFileSync,
+  existsSync,
+  mkdtempSync,
+  writeFileSync,
+  rmSync,
+} from "node:fs";
+import { resolve, join, basename } from "node:path";
 
 import { ContentResource, installedContentModel } from "@repo/cms-core";
 import type { ContentDestination } from "@repo/cms-core/migrations";
@@ -28,57 +34,67 @@ async function drush(
     new URL("write.php", import.meta.url),
     "utf-8"
   ).replace(/^<\?php\s*/u, "");
-  return await new Promise<typeof ContentResource.Type>(
-    (resolveResult, reject) => {
-      const child = execFile(
-        transport,
-        [
-          ...(transport === "ddev" ? ["exec", "--raw", "drush"] : []),
-          "php:eval",
-          code,
-        ],
-        {
-          cwd: resolve(appDirectory),
-          maxBuffer: 2 * 1024 * 1024,
-          timeout: 120_000,
-        },
-        (cause, stdout, stderr) => {
-          if (cause) {
-            reject(
-              new Error(
-                `Drupal content command failed: ${stderr.trim().slice(-4000)}`
-              )
-            );
-            return;
-          }
-          try {
-            const output = stdout
-              .trim()
-              .split("\n")
-              .reverse()
-              .find((line) => line.startsWith('{"cmsContent":'));
-            if (!output) {
-              throw new Error("Drupal returned no content result.");
+  // DDEV's noninteractive exec does not reliably forward stdin to Drush.
+  // The app directory is shared with its container; keep content out of argv.
+  const temporary = mkdtempSync(join(resolve(appDirectory), ".cms-import-"));
+  const script = join(temporary, "write.php");
+  try {
+    const input = Buffer.from(JSON.stringify(payload)).toString("base64");
+    writeFileSync(
+      script,
+      "<?php\n" +
+        code.replace("stream_get_contents(STDIN)", `base64_decode('${input}')`),
+      { mode: 0o600 }
+    );
+    return await new Promise<typeof ContentResource.Type>(
+      (resolveResult, reject) => {
+        const child = execFile(
+          transport,
+          [
+            ...(transport === "ddev" ? ["exec", "--raw", "drush"] : []),
+            "php:script",
+            transport === "ddev" ? `${basename(temporary)}/write.php` : script,
+          ],
+          {
+            cwd: resolve(appDirectory),
+            maxBuffer: 2 * 1024 * 1024,
+            timeout: 120_000,
+          },
+          (cause, stdout, stderr) => {
+            if (cause) {
+              reject(
+                new Error(
+                  `Drupal content command failed: ${stderr.trim().slice(-4000)}`
+                )
+              );
+              return;
             }
-            resolveResult(
-              Schema.decodeUnknownSync(
-                Schema.Struct({ cmsContent: ContentResource })
-              )(JSON.parse(output)).cmsContent
-            );
-          } catch (error) {
-            reject(
-              new Error("Invalid Drupal content result.", { cause: error })
-            );
+            try {
+              const output = stdout
+                .trim()
+                .split("\n")
+                .reverse()
+                .find((line) => line.startsWith('{"cmsContent":'));
+              if (!output)
+                throw new Error("Drupal returned no content result.");
+              resolveResult(
+                Schema.decodeUnknownSync(
+                  Schema.Struct({ cmsContent: ContentResource })
+                )(JSON.parse(output)).cmsContent
+              );
+            } catch (error) {
+              reject(
+                new Error("Invalid Drupal content result.", { cause: error })
+              );
+            }
           }
-        }
-      );
-      if (!child.stdin) {
-        reject(new Error("Drupal command has no stdin pipe."));
-        return;
+        );
+        child.stdin?.end();
       }
-      child.stdin.on("error", reject).end(JSON.stringify(payload));
-    }
-  );
+    );
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
 }
 export const prepareDrupalContent = (options: {
   appDirectory: string;
