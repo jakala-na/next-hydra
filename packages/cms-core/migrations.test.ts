@@ -12,18 +12,19 @@ describe("CMS Migrate execution", () => {
     const profile = defaultContent(installedContentModel(false));
     const store = InMemoryMigrationStore.layer();
     const publications: string[] = [];
-    const run = (environment: string) =>
-      Effect.gen(function* () {
+    const run = async (environment: string) => {
+      await Effect.gen(function* () {
         const registry = yield* makeContentRegistry(
           profile,
           {
-            target: "test-stack:main",
             publicationTarget: environment,
+            target: "test-stack:main",
             write: (task) =>
               Effect.sync(() => {
-                if (task.phase === "publication")
-                  publications.push(environment + ":" + task.sourceKey);
-                return { key: task.key, id: task.sourceKey };
+                if (task.phase === "publication") {
+                  publications.push(`${environment}:${task.sourceKey}`);
+                }
+                return { id: task.sourceKey, key: task.key };
               }),
           },
           store,
@@ -31,6 +32,7 @@ describe("CMS Migrate execution", () => {
         );
         yield* provisionMigrationGroup(registry, "cms-content");
       }).pipe(Effect.runPromise);
+    };
     await run("development");
     expect([...publications].sort()).toEqual([
       "development:home",
@@ -60,22 +62,22 @@ it("pages resolve assets and the existing category migration's tracking in the s
   let categoryWrites = 0;
   const categorySchema = Schema.Struct({ key: Schema.String });
   const categories = MigrationDefinition.make({
-    id: "wholesale-categories",
     group: "wholesale",
+    id: "wholesale-categories",
+    process: () =>
+      Effect.gen(function* () {
+        categoryWrites++;
+        yield* Tracking.setRecord({ id: "category-from-original-store" });
+      }),
     source: documentRows(
       categorySchema,
-      Effect.succeed([{ key: "drinks", item: { key: "drinks" } }])
+      Effect.succeed([{ item: { key: "drinks" }, key: "drinks" }])
     ),
     store: categoryStore,
     tracking: Tracking.record({
       id: "native-category@v1",
       schema: Schema.Struct({ id: Schema.String }),
     }),
-    process: () =>
-      Effect.gen(function* () {
-        categoryWrites++;
-        yield* Tracking.setRecord({ id: "category-from-original-store" });
-      }),
   });
   await Effect.runPromise(
     Effect.scoped(
@@ -85,8 +87,9 @@ it("pages resolve assets and the existing category migration's tracking in the s
             definitions: [categories],
           }),
         }).run({ group: "wholesale", withDependencies: true });
-        if (started.kind !== "completed" && started.handle)
+        if (started.kind !== "completed" && started.handle) {
           yield* started.handle.wait;
+        }
       })
     )
   );
@@ -96,9 +99,9 @@ it("pages resolve assets and the existing category migration's tracking in the s
     ...base,
     assets: [
       {
+        alt: { "en-US": "A beverage case" },
         key: "hero-image",
         source: "image.png",
-        alt: { "en-US": "A beverage case" },
       },
     ],
     entries: base.entries.map((entry) =>
@@ -107,17 +110,17 @@ it("pages resolve assets and the existing category migration's tracking in the s
             ...entry,
             blocks: [
               {
-                key: "hero",
-                type: "hero" as const,
-                title: "Beverages",
                 imageKey: "hero-image",
+                key: "hero",
+                title: "Beverages",
+                type: "hero" as const,
               },
               {
-                key: "drinks",
-                type: "product-collection" as const,
-                title: "Drinks",
                 categoryKey: "drinks",
+                key: "drinks",
                 limit: 3 as const,
+                title: "Drinks",
+                type: "product-collection" as const,
               },
             ],
           }
@@ -133,24 +136,25 @@ it("pages resolve assets and the existing category migration's tracking in the s
           target: "cms-site",
           write: (task, _profile, _previous, dependencies) =>
             Effect.sync(() => {
-              if (task.phase === "content" && task.sourceKey === "home")
+              if (task.phase === "content" && task.sourceKey === "home") {
                 resolved = dependencies;
+              }
               return {
-                key: task.key,
                 id:
                   task.phase === "assets"
                     ? "asset-from-sdk-store"
                     : task.sourceKey,
+                key: task.key,
               };
             }),
         },
         cmsStore,
         { "hero-image": "image-version" },
         {
-          target: "commerce-target",
-          store: categoryStore,
-          definitions: [categories],
           categories,
+          definitions: [categories],
+          store: categoryStore,
+          target: "commerce-target",
         }
       );
       yield* provisionMigrationGroup(registry, "cms-content");
@@ -167,8 +171,8 @@ it("refreshes rendered links when a referenced entry route changes", async () =>
   const { linkPath } = await import("./profile");
   const store = InMemoryMigrationStore.layer();
   const menus: string[] = [];
-  const run = (profile: ReturnType<typeof defaultContent>) =>
-    Effect.runPromise(
+  const run = async (profile: ReturnType<typeof defaultContent>) => {
+    await Effect.runPromise(
       Effect.gen(function* () {
         const registry = yield* makeContentRegistry(
           profile,
@@ -184,7 +188,7 @@ it("refreshes rendered links when a referenced entry route changes", async () =>
                     linkPath(current, menu.items[1]!.link, task.locale!)
                   );
                 }
-                return { key: task.key, id: task.sourceKey };
+                return { id: task.sourceKey, key: task.key };
               }),
           },
           store,
@@ -193,6 +197,7 @@ it("refreshes rendered links when a referenced entry route changes", async () =>
         yield* provisionMigrationGroup(registry, "cms-content");
       })
     );
+  };
   const profile = defaultContent(installedContentModel(false));
   await run(profile);
   const changed = {

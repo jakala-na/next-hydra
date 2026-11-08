@@ -1,7 +1,7 @@
 import { Context } from "effect";
 import type { ConfigProvider, Effect, FileSystem, Path, Layer } from "effect";
-import type { AnySelfContainedMigrationDefinition } from "migrate-sdk";
 import type {
+  AnySelfContainedMigrationDefinition,
   MigrationStore,
   MigrationStoreError,
   DestinationError,

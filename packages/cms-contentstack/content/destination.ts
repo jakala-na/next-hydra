@@ -9,10 +9,7 @@ import type {
   ContentLink,
   ContentDependencies,
 } from "@repo/cms-core";
-import type {
-  ContentDestination,
-  ContentTask,
-} from "@repo/cms-core/migrations";
+import type { ContentDestination } from "@repo/cms-core/migrations";
 import { assetPath, linkPath } from "@repo/cms-core/profile";
 import { Effect, Redacted, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
@@ -37,20 +34,20 @@ export function contentstackBlocks(
   profile: ContentProfile,
   dependencies: ContentDependencies
 ) {
-  const assets = dependencies.assets;
+  const { assets } = dependencies;
   const link = (value: ContentLink) => ({
-    label: value.label,
     external_url: linkPath(profile, value, entry.locale),
+    label: value.label,
   });
   return entry.blocks.map((block) => {
     switch (block.type) {
-      case "hero":
+      case "hero": {
         return {
           hero_section: {
-            title: block.title,
-            tagline: block.tagline ?? "",
-            description: richTextContentstack(block.body ?? []),
             cta: (block.links ?? []).map(link),
+            description: richTextContentstack(block.body ?? []),
+            tagline: block.tagline ?? "",
+            title: block.title,
             ...(block.imageKey
               ? {
                   image: assets[block.imageKey],
@@ -61,19 +58,22 @@ export function contentstackBlocks(
               : {}),
           },
         };
-      case "rich-text":
+      }
+      case "rich-text": {
         return { rich_text: { body: richTextContentstack(block.body) } };
-      case "product-collection":
+      }
+      case "product-collection": {
         return {
           dynamic_product_collection: {
-            heading: block.title,
             description: richTextContentstack(block.body ?? []),
+            heading: block.title,
             limit: block.limit,
             product_category: {
               data: [{ id: dependencies.categories[block.categoryKey] }],
             },
           },
         };
+      }
     }
   });
 }
@@ -90,11 +90,10 @@ export const prepareContentstackContent = (options: {
     const rawHost = String(
       getContentstackEndpoint(endpoints.region, "contentManagement", true)
     );
-    const base =
-      (rawHost.startsWith("http") ? rawHost : "https://" + rawHost).replace(
-        /\/$/u,
-        ""
-      ) + "/v3";
+    const base = `${(rawHost.startsWith("http")
+      ? rawHost
+      : `https://${rawHost}`
+    ).replace(/\/$/u, "")}/v3`;
     const request = async (
       method: string,
       path: string,
@@ -103,44 +102,42 @@ export const prepareContentstackContent = (options: {
     ): Promise<Native> => {
       const multipart = data instanceof FormData;
       const response = await fetch(base + path, {
-        method,
-        headers: {
-          api_key: stack.apiKey,
-          authorization: Redacted.value(stack.managementToken),
-          branch: options.branch,
-          ...(multipart ? {} : { "content-type": "application/json" }),
-        },
         body:
           data === undefined
             ? undefined
             : multipart
               ? data
               : JSON.stringify(data),
-        signal: AbortSignal.timeout(60_000),
+        headers: {
+          api_key: stack.apiKey,
+          authorization: Redacted.value(stack.managementToken),
+          branch: options.branch,
+          ...(multipart ? {} : { "content-type": "application/json" }),
+        },
+        method,
         redirect: "error",
+        signal: AbortSignal.timeout(60_000),
       });
-      if (allowMissing && response.status === 404) return {};
+      if (allowMissing && response.status === 404) {
+        return {};
+      }
       const result = object(await response.json());
-      if (!response.ok)
+      if (!response.ok) {
         throw new Error(
-          "Contentstack HTTP " +
-            response.status +
-            ": " +
-            String(result.error_message ?? "content operation failed")
+          `Contentstack HTTP ${response.status}: ${String(
+            result.error_message ?? "content operation failed"
+          )}`
         );
+      }
       return result;
     };
     const locale = (value: string) => value.toLowerCase();
     const list = async (type: string, query: Native, language: string) => {
       const result = await request(
         "GET",
-        "/content_types/" +
-          type +
-          "/entries?locale=" +
-          locale(language) +
-          "&query=" +
-          encodeURIComponent(JSON.stringify(query)) +
-          "&limit=2"
+        `/content_types/${type}/entries?locale=${locale(
+          language
+        )}&query=${encodeURIComponent(JSON.stringify(query))}&limit=2`
       );
       return Schema.decodeUnknownSync(
         Schema.Array(Schema.Record(Schema.String, Schema.Unknown))
@@ -153,13 +150,18 @@ export const prepareContentstackContent = (options: {
       path?: string
     ) => {
       const found = await list(type, { source_key: key }, language);
-      if (found.length > 1)
-        throw new Error("Ambiguous Contentstack source key: " + key);
-      if (found[0]) return found[0];
-      if (path !== undefined)
+      if (found.length > 1) {
+        throw new Error(`Ambiguous Contentstack source key: ${key}`);
+      }
+      if (found[0]) {
+        return found[0];
+      }
+      if (path !== undefined) {
         return (await list(type, { url: path }, language))[0];
-      if (type === "navigation" || type === "announcement")
+      }
+      if (type === "navigation" || type === "announcement") {
         return (await list(type, {}, language))[0];
+      }
       return undefined;
     };
     const upsert = async (
@@ -172,17 +174,14 @@ export const prepareContentstackContent = (options: {
       const result = existing
         ? await request(
             "PUT",
-            "/content_types/" +
-              type +
-              "/entries/" +
-              uid(existing) +
-              "?locale=" +
-              locale(language),
+            `/content_types/${type}/entries/${uid(existing)}?locale=${locale(
+              language
+            )}`,
             { entry: { ...body, source_key: key } }
           )
         : await request(
             "POST",
-            "/content_types/" + type + "/entries?locale=" + locale(language),
+            `/content_types/${type}/entries?locale=${locale(language)}`,
             { entry: { ...body, source_key: key } }
           );
       return object(result.entry);
@@ -194,13 +193,13 @@ export const prepareContentstackContent = (options: {
           row.key === entry.key && row.locale === profile.model.defaultLocale
       )!;
       return {
-        type,
         entry: await find(
           type,
-          profile.model.key + ":" + entry.key,
+          `${profile.model.key}:${entry.key}`,
           profile.model.defaultLocale,
           base.path
         ),
+        type,
       };
     };
     const publish = async (
@@ -209,15 +208,11 @@ export const prepareContentstackContent = (options: {
       language: string,
       published: boolean
     ) =>
-      request(
+      await request(
         "POST",
-        "/content_types/" +
-          type +
-          "/entries/" +
-          id +
-          (published ? "/publish" : "/unpublish") +
-          "?locale=" +
-          locale(language),
+        `/content_types/${type}/entries/${id}${
+          published ? "/publish" : "/unpublish"
+        }?locale=${locale(language)}`,
         {
           entry: {
             environments: [options.environment],
@@ -227,8 +222,8 @@ export const prepareContentstackContent = (options: {
         }
       );
     const destination: ContentDestination = {
-      target: "contentstack:" + stack.apiKey + ":" + options.branch,
       publicationTarget: options.environment,
+      target: `contentstack:${stack.apiKey}:${options.branch}`,
       write: (
         task,
         profile,
@@ -236,8 +231,15 @@ export const prepareContentstackContent = (options: {
         dependencies = { assets: {}, categories: {} }
       ) =>
         Effect.tryPromise({
+          catch: (cause) =>
+            new DestinationError({
+              message:
+                cause instanceof Error
+                  ? cause.message
+                  : "Contentstack content operation failed.",
+            }),
           try: async () => {
-            const key = profile.model.key + ":" + task.sourceKey;
+            const key = `${profile.model.key}:${task.sourceKey}`;
             if (task.phase === "model") {
               for (const type of [
                 "landing_page",
@@ -248,10 +250,10 @@ export const prepareContentstackContent = (options: {
                 const native = JSON.parse(
                   readFileSync(
                     new URL(
-                      "../recipe/content_types/" + type + ".json",
+                      `../recipe/content_types/${type}.json`,
                       import.meta.url
                     ),
-                    "utf8"
+                    "utf-8"
                   )
                 );
                 if (
@@ -269,7 +271,7 @@ export const prepareContentstackContent = (options: {
                         "../recipe/recipes/product-collection.json",
                         import.meta.url
                       ),
-                      "utf8"
+                      "utf-8"
                     )
                   );
                   native.schema
@@ -278,7 +280,7 @@ export const prepareContentstackContent = (options: {
                 }
                 const current = await request(
                   "GET",
-                  "/content_types/" + type,
+                  `/content_types/${type}`,
                   undefined,
                   true
                 );
@@ -291,8 +293,9 @@ export const prepareContentstackContent = (options: {
                     const old = fields.find(
                       (candidate) => candidate.uid === field.uid
                     );
-                    if (!old) fields.push(field);
-                    else if (field.uid === "components") {
+                    if (!old) {
+                      fields.push(field);
+                    } else if (field.uid === "components") {
                       const blocks = [
                         ...Schema.decodeUnknownSync(
                           Schema.Array(
@@ -304,8 +307,9 @@ export const prepareContentstackContent = (options: {
                         const index = blocks.findIndex(
                           (candidate) => candidate.uid === block.uid
                         );
-                        if (index < 0) blocks.push(block);
-                        else {
+                        if (index === -1) {
+                          blocks.push(block);
+                        } else {
                           const oldBlock = blocks[index]!;
                           const oldFields = [
                             ...Schema.decodeUnknownSync(
@@ -314,26 +318,29 @@ export const prepareContentstackContent = (options: {
                               )
                             )(oldBlock.schema),
                           ];
-                          for (const field of block.schema)
+                          for (const field of block.schema) {
                             if (
                               !oldFields.some(
                                 (candidate) => candidate.uid === field.uid
                               )
-                            )
+                            ) {
                               oldFields.push(field);
+                            }
+                          }
                           blocks[index] = { ...oldBlock, schema: oldFields };
                         }
                       }
                       old.blocks = blocks;
                     }
                   }
-                  await request("PUT", "/content_types/" + type, {
+                  await request("PUT", `/content_types/${type}`, {
                     content_type: { ...existing, schema: fields },
                   });
-                } else
+                } else {
                   await request("POST", "/content_types", {
                     content_type: native,
                   });
+                }
               }
               const languages = await request("GET", "/locales");
               const codes = new Set(
@@ -341,41 +348,45 @@ export const prepareContentstackContent = (options: {
                   Schema.Array(Schema.Struct({ code: Schema.String }))
                 )(languages.locales).map((item) => item.code)
               );
-              for (const code of profile.model.locales.map(locale))
-                if (!codes.has(code))
+              for (const code of profile.model.locales.map(locale)) {
+                if (!codes.has(code)) {
                   await request("POST", "/locales", {
                     locale: {
                       code,
-                      name: code,
                       fallback_locale: locale(profile.model.defaultLocale),
+                      name: code,
                     },
                   });
-              return { key: task.key, id: stack.apiKey };
+                }
+              }
+              return { id: stack.apiKey, key: task.key };
             }
             if (task.phase === "assets") {
               const asset = profile.assets.find(
                 (item) => item.key === task.sourceKey
               )!;
-              const title = profile.model.key + ":" + asset.key;
+              const title = `${profile.model.key}:${asset.key}`;
               const found = await request(
                 "GET",
-                "/assets?query=" +
-                  encodeURIComponent(JSON.stringify({ title })) +
-                  "&limit=2"
+                `/assets?query=${encodeURIComponent(
+                  JSON.stringify({ title })
+                )}&limit=2`
               );
               const existing = Schema.decodeUnknownSync(
                 Schema.Array(Schema.Record(Schema.String, Schema.Unknown))
               )(found.assets);
-              if (existing.length > 1)
-                throw new Error("Ambiguous Contentstack asset: " + title);
+              if (existing.length > 1) {
+                throw new Error(`Ambiguous Contentstack asset: ${title}`);
+              }
               const source = assetPath(options.directory, asset.source);
               const bytes = /^https?:\/\//u.test(source)
                 ? await (async () => {
                     const response = await fetch(source, {
                       signal: AbortSignal.timeout(60_000),
                     });
-                    if (!response.ok)
-                      throw new Error("Asset download HTTP " + response.status);
+                    if (!response.ok) {
+                      throw new Error(`Asset download HTTP ${response.status}`);
+                    }
                     return new Uint8Array(await response.arrayBuffer());
                   })()
                 : new Uint8Array(readFileSync(source));
@@ -388,17 +399,17 @@ export const prepareContentstackContent = (options: {
               form.set("asset[title]", title);
               const result = await request(
                 existing[0] ? "PUT" : "POST",
-                "/assets" + (existing[0] ? "/" + uid(existing[0]) : ""),
+                `/assets${existing[0] ? `/${uid(existing[0])}` : ""}`,
                 form
               );
               const id = uid(result.asset);
-              await request("POST", "/assets/" + id + "/publish", {
+              await request("POST", `/assets/${id}/publish`, {
                 asset: {
                   environments: [options.environment],
                   locales: profile.model.locales.map(locale),
                 },
               });
-              return { key: task.key, id };
+              return { id, key: task.key };
             }
             if (task.phase === "navigation" || task.phase === "announcements") {
               const type =
@@ -419,8 +430,8 @@ export const prepareContentstackContent = (options: {
                   (item) => item.locale === task.locale
                 )!;
                 const link = (value: ContentLink) => ({
-                  label: value.label,
                   external_url: linkPath(profile, value, task.locale!),
+                  label: value.label,
                 });
                 body.main_navigation = {
                   items: menu.items.map((item) => ({
@@ -434,9 +445,9 @@ export const prepareContentstackContent = (options: {
                 )!;
                 Object.assign(body, {
                   enabled: item.enabled,
-                  message: item.message,
                   link_label: item.link.label,
                   link_url: linkPath(profile, item.link, item.locale),
+                  message: item.message,
                 });
               }
               const result = await upsert(
@@ -447,7 +458,7 @@ export const prepareContentstackContent = (options: {
                 existing
               );
               await publish(type, uid(result), task.locale!, true);
-              return { key: task.key, id: uid(result) };
+              return { id: uid(result), key: task.key };
             }
             const entry = profile.entries.find(
               (item) =>
@@ -455,55 +466,56 @@ export const prepareContentstackContent = (options: {
             )!;
             const found = await getEntry(entry, profile);
             if (task.phase === "publication") {
-              if (!found.entry)
-                throw new Error("Missing imported entry: " + entry.key);
+              if (!found.entry) {
+                throw new Error(`Missing imported entry: ${entry.key}`);
+              }
               // A fresh draft has never been published and requires no unpublish call.
-              if (entry.published)
+              if (entry.published) {
                 await publish(found.type, uid(found.entry), entry.locale, true);
-              else {
+              } else {
                 const current = object(
                   (
                     await request(
                       "GET",
-                      "/content_types/" +
-                        found.type +
-                        "/entries/" +
-                        uid(found.entry) +
-                        "?locale=" +
-                        locale(entry.locale) +
-                        "&include_publish_details=true"
+                      `/content_types/${found.type}/entries/${uid(
+                        found.entry
+                      )}?locale=${locale(
+                        entry.locale
+                      )}&include_publish_details=true`
                     )
                   ).entry
                 );
                 if (
                   Array.isArray(current.publish_details) &&
                   current.publish_details.length
-                )
+                ) {
                   await publish(
                     found.type,
                     uid(found.entry),
                     entry.locale,
                     false
                   );
+                }
               }
-              return { key: task.key, id: uid(found.entry) };
+              return { id: uid(found.entry), key: task.key };
             }
             let body: Native = { title: entry.title, url: entry.path };
-            if (entry.type === "article")
+            if (entry.type === "article") {
               body = {
                 ...body,
-                summary: entry.summary,
                 body: richTextContentstack(entry.body),
+                summary: entry.summary,
               };
-            else
+            } else {
               body = {
                 ...body,
+                components: [],
                 display_title: "",
                 hide_display_title: true,
-                components: [],
               };
+            }
             if (task.phase === "content") {
-              const assets = dependencies.assets;
+              const { assets } = dependencies;
               if (entry.type === "page") {
                 body.components = contentstackBlocks(
                   entry,
@@ -533,8 +545,9 @@ export const prepareContentstackContent = (options: {
                           (item) => item.key === entry.blocks[index]?.key
                         );
                         const remoteBlock = remote[masterIndex];
-                        if (!remoteBlock || typeof remoteBlock !== "object")
+                        if (!remoteBlock || typeof remoteBlock !== "object") {
                           return block;
+                        }
                         const value = object(object(remoteBlock)[name]);
                         return value._metadata
                           ? {
@@ -562,15 +575,8 @@ export const prepareContentstackContent = (options: {
               body,
               found.entry
             );
-            return { key: task.key, id: uid(result) };
+            return { id: uid(result), key: task.key };
           },
-          catch: (cause) =>
-            new DestinationError({
-              message:
-                cause instanceof Error
-                  ? cause.message
-                  : "Contentstack content operation failed.",
-            }),
         }),
     };
     return destination;

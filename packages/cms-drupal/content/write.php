@@ -9,7 +9,7 @@ $input = json_decode(stream_get_contents(STDIN), TRUE, 512, JSON_THROW_ON_ERROR)
 $task = $input['task'];
 $manager = \Drupal::entityTypeManager();
 if ($task['phase'] === 'identity') {
-  echo json_encode(['cmsContent' => ['id' => \Drupal::config('system.site')->get('uuid')]]) . PHP_EOL;
+  echo json_encode(['cmsContent' => ['key' => 'site', 'id' => \Drupal::config('system.site')->get('uuid')]]) . PHP_EOL;
   return;
 }
 $profile = $input['profile'];

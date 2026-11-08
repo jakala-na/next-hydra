@@ -8,25 +8,27 @@ describe("Contentstack portable blocks", () => {
   it("maps links to native entry references, rich text and commerce IDs", () => {
     const profile = defaultContent(installedContentModel(true));
     const page = profile.entries.find((entry) => entry.type === "page")!;
-    if (page.type !== "page") throw new Error("Expected page");
+    if (page.type !== "page") {
+      throw new Error("Expected page");
+    }
     const blocks = contentstackBlocks(
       {
         ...page,
         blocks: [
           ...page.blocks,
           {
+            body: [
+              { children: [{ text: "Wholesale supplies" }], type: "paragraph" },
+            ],
             key: "copy",
             type: "rich-text",
-            body: [
-              { type: "paragraph", children: [{ text: "Wholesale supplies" }] },
-            ],
           },
           {
-            key: "drinks",
-            type: "product-collection",
-            title: "Drinks",
             categoryKey: "drinks",
+            key: "drinks",
             limit: 3,
+            title: "Drinks",
+            type: "product-collection",
           },
         ],
       },
@@ -44,10 +46,10 @@ describe("Contentstack portable blocks", () => {
       {
         rich_text: {
           body: {
-            type: "doc",
             children: [
-              { type: "p", children: [{ text: "Wholesale supplies" }] },
+              { children: [{ text: "Wholesale supplies" }], type: "p" },
             ],
+            type: "doc",
           },
         },
       },

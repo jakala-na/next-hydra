@@ -12,10 +12,13 @@ import { createCmsCommand } from "../cli/index";
 describe("Contentstack content CLI", () => {
   it("initializes, validates, plans offline and rejects broken sources", async () => {
     const directory = mkdtempSync(join(tmpdir(), "cms-contentstack-cli-"));
-    const run = (args: string[]) =>
-      Command.runWith(createCmsCommand(Effect.die("No credentials needed")), {
-        version: "test",
-      })(["data", ...args]).pipe(
+    const run = async (args: string[]) =>
+      await Command.runWith(
+        createCmsCommand(Effect.die("No credentials needed")),
+        {
+          version: "test",
+        }
+      )(["data", ...args]).pipe(
         Effect.provide(NodeServices.layer),
         Effect.exit,
         Effect.runPromise
@@ -23,15 +26,15 @@ describe("Contentstack content CLI", () => {
     try {
       expect(
         Exit.isSuccess(await run(["init", "--directory", directory]))
-      ).toBe(true);
+      ).toBeTruthy();
       expect(
         Exit.isSuccess(await run(["validate", "--directory", directory]))
-      ).toBe(true);
+      ).toBeTruthy();
       expect(
         Exit.isSuccess(await run(["setup", "--directory", directory, "--plan"]))
-      ).toBe(true);
+      ).toBeTruthy();
       const navigation = JSON.parse(
-        readFileSync(join(directory, "navigation.json"), "utf8")
+        readFileSync(join(directory, "navigation.json"), "utf-8")
       );
       navigation[0].items[0].link.entryKey = "absent";
       writeFileSync(
@@ -40,9 +43,9 @@ describe("Contentstack content CLI", () => {
       );
       expect(
         Exit.isFailure(await run(["setup", "--directory", directory, "--plan"]))
-      ).toBe(true);
+      ).toBeTruthy();
     } finally {
-      rmSync(directory, { recursive: true, force: true });
+      rmSync(directory, { force: true, recursive: true });
     }
   });
 });

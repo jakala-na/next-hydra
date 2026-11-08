@@ -3,9 +3,8 @@ import { mkdirSync, existsSync, writeFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
-import { Console, Effect, Option } from "effect";
+import { Console, Effect, Option, Schema } from "effect";
 import type { ConfigProvider, Effect as EffectType } from "effect";
-import { Schema } from "effect";
 import { Command, Flag, CliError } from "effect/cli";
 import { FileMigrationStore } from "migrate-sdk/stores/file";
 
@@ -13,15 +12,14 @@ import { CmsCommerceMigrations } from "./commerce";
 import { defaultContent } from "./default-content";
 import { contentMigrationNames, makeContentRegistry } from "./migrations";
 import type { ContentDestination } from "./migrations";
-import {
-  ContentModel,
-  ContentProfile,
-  profileSchema,
-  jsonSchema,
-} from "./model";
+import { ContentModel, profileSchema, jsonSchema } from "./model";
 import type { ContentModel as Model } from "./model";
-import { contentCategoryKeys, validateContentCategories } from "./profile";
-import { loadContentProfile, assetPath } from "./profile";
+import {
+  contentCategoryKeys,
+  validateContentCategories,
+  loadContentProfile,
+  assetPath,
+} from "./profile";
 
 const error = (cause: unknown) =>
   new CliError.UserError({
@@ -33,15 +31,18 @@ const error = (cause: unknown) =>
           ? String(cause.message)
           : "CMS content command failed.",
   });
-const attempt = <A>(fn: () => A) => Effect.try({ try: fn, catch: error });
+const attempt = <A>(fn: () => A) => Effect.try({ catch: error, try: fn });
 const outputFlag = Flag.String("output").pipe(Flag.optional);
 const directoryFlag = Flag.String("directory");
 const modelFlag = Flag.String("model").pipe(Flag.optional);
 const print = (value: unknown, output: Option.Option<string>) =>
   attempt(() => {
-    const json = JSON.stringify(value, null, 2) + "\n";
-    if (Option.isSome(output)) writeFileSync(output.value, json);
-    else process.stdout.write(json);
+    const json = `${JSON.stringify(value, null, 2)}\n`;
+    if (Option.isSome(output)) {
+      writeFileSync(output.value, json);
+    } else {
+      process.stdout.write(json);
+    }
   });
 export function contentAuthoringCommands(installed: () => Model) {
   return [
@@ -50,13 +51,13 @@ export function contentAuthoringCommands(installed: () => Model) {
     ).pipe(Command.withDescription("Export the installed CMS authoring model")),
     Command.make(
       "schema",
-      { output: outputFlag, model: modelFlag },
+      { model: modelFlag, output: outputFlag },
       ({ output, model }) =>
         Effect.gen(function* () {
           const selected = yield* attempt(() =>
             Option.isSome(model)
               ? Schema.decodeUnknownSync(ContentModel)(
-                  JSON.parse(readFileSync(model.value, "utf8"))
+                  JSON.parse(readFileSync(model.value, "utf-8"))
                 )
               : installed()
           );
@@ -76,37 +77,39 @@ export function contentAuthoringCommands(installed: () => Model) {
         attempt(() => {
           const selected = Option.isSome(model)
             ? Schema.decodeUnknownSync(ContentModel)(
-                JSON.parse(readFileSync(model.value, "utf8"))
+                JSON.parse(readFileSync(model.value, "utf-8"))
               )
             : installed();
           const profile = defaultContent(selected);
           const files = {
-            "content-model.json": profile.model,
+            "announcements.json": profile.announcements,
             "assets.json": profile.assets,
+            "content-model.json": profile.model,
             "entries.json": profile.entries,
             "navigation.json": profile.navigation,
-            "announcements.json": profile.announcements,
           };
-          for (const file of Object.keys(files))
-            if (existsSync(resolve(directory, file)))
+          for (const file of Object.keys(files)) {
+            if (existsSync(resolve(directory, file))) {
               throw new Error(
-                "File already exists: " + resolve(directory, file)
+                `File already exists: ${resolve(directory, file)}`
               );
+            }
+          }
           mkdirSync(directory, { recursive: true });
-          for (const [file, value] of Object.entries(files))
+          for (const [file, value] of Object.entries(files)) {
             writeFileSync(
               resolve(directory, file),
-              JSON.stringify(value, null, 2) + "\n",
+              `${JSON.stringify(value, null, 2)}\n`,
               { flag: "wx" }
             );
+          }
           return profile;
         }).pipe(
           Effect.flatMap((profile) =>
             Console.log(
-              "Initialized editable CMS content: " +
-                profile.entries.length +
-                " entries in " +
-                directory
+              `Initialized editable CMS content: ${
+                profile.entries.length
+              } entries in ${directory}`
             )
           )
         )
@@ -119,11 +122,9 @@ export function contentAuthoringCommands(installed: () => Model) {
       attempt(() => loadContentProfile(directory, installed())).pipe(
         Effect.flatMap((profile) =>
           Console.log(
-            "Valid CMS profile: " +
-              profile.entries.length +
-              " entries, " +
-              profile.assets.length +
-              " assets."
+            `Valid CMS profile: ${profile.entries.length} entries, ${
+              profile.assets.length
+            } assets.`
           )
         )
       )
@@ -135,14 +136,10 @@ export function contentAuthoringCommands(installed: () => Model) {
   ];
 }
 export const contentSetupFlags = {
-  directory: directoryFlag,
-  stateDirectory: Flag.String("state-directory").pipe(
-    Flag.withDefault(".migrate")
-  ),
-  plan: Flag.Boolean("plan").pipe(
-    Flag.withDefault(false),
+  bindingsFile: Flag.String("bindings").pipe(
+    Flag.optional,
     Flag.withDescription(
-      "Traverse and validate the source; print migrations without contacting the CMS"
+      "Commerce binding file when it is not bindings.json in the commerce source directory"
     )
   ),
   commerceDirectory: Flag.String("commerce-directory").pipe(
@@ -151,11 +148,15 @@ export const contentSetupFlags = {
       "Commerce source profile whose category migrations pages depend on"
     )
   ),
-  bindingsFile: Flag.String("bindings").pipe(
-    Flag.optional,
+  directory: directoryFlag,
+  plan: Flag.Boolean("plan").pipe(
+    Flag.withDefault(false),
     Flag.withDescription(
-      "Commerce binding file when it is not bindings.json in the commerce source directory"
+      "Traverse and validate the source; print migrations without contacting the CMS"
     )
+  ),
+  stateDirectory: Flag.String("state-directory").pipe(
+    Flag.withDefault(".migrate")
   ),
 };
 export const setupContent = <E, R, E2, R2>(
@@ -183,37 +184,39 @@ export const setupContent = <E, R, E2, R2>(
       | { categoryMigrationId: string; categoryKeys: readonly string[] }
       | undefined;
     if (keys.length) {
-      if (!commerceDirectory)
+      if (!commerceDirectory) {
         return yield* error(
           new Error(
             "Product collections need --commerce-directory pointing to the commerce source profile."
           )
         );
-      if (!service)
+      }
+      if (!service) {
         return yield* error(
           new Error(
             "The selected commerce provider has not installed its CMS migration contribution."
           )
         );
+      }
       source = yield* service.source(commerceDirectory);
-      yield* attempt(() =>
-        validateContentCategories(profile, source!.categoryKeys)
-      );
+      yield* attempt(() => {
+        validateContentCategories(profile, source!.categoryKeys);
+      });
     }
     if (options.plan) {
       yield* Console.log(
         JSON.stringify(
           {
-            status: "plan",
-            entries: profile.entries.length,
             assets: profile.assets.length,
+            categories: keys,
+            entries: profile.entries.length,
             migrations: [
               ...(source ? [source.categoryMigrationId] : []),
               ...contentMigrationNames.map(
-                (name) => profile.model.key + "-cms-" + name
+                (name) => `${profile.model.key}-cms-${name}`
               ),
             ],
-            categories: keys,
+            status: "plan",
           },
           null,
           2
@@ -260,15 +263,15 @@ export const setupContent = <E, R, E2, R2>(
     yield* Console.log(
       JSON.stringify(
         {
-          status: "ready",
-          runId: summary.runId,
-          target: destination.target,
-          publicationTarget: destination.publicationTarget,
           entries: profile.entries.length,
           migrations: summary.definitions.map((item) => ({
             id: item.definitionId,
             status: item.status,
           })),
+          publicationTarget: destination.publicationTarget,
+          runId: summary.runId,
+          status: "ready",
+          target: destination.target,
         },
         null,
         2

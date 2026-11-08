@@ -6,7 +6,7 @@ export const ContentKey = Schema.String.check(
 const text = Schema.NonEmptyString;
 const path = Schema.String.check(Schema.isPattern(/^\/(?!\/)[^?#]*$/u));
 export const ContentLink = Schema.Union([
-  Schema.Struct({ label: text, entryKey: ContentKey }),
+  Schema.Struct({ entryKey: ContentKey, label: text }),
   Schema.Struct({
     label: text,
     url: Schema.String.check(
@@ -17,113 +17,113 @@ export const ContentLink = Schema.Union([
 export type ContentLink = typeof ContentLink.Type;
 export const RichText = Schema.Array(
   Schema.Struct({
-    type: Schema.Literals(["paragraph", "heading"]),
-    level: Schema.optionalKey(Schema.Literals([2, 3, 4])),
     children: Schema.NonEmptyArray(
       Schema.Struct({
-        text: Schema.String,
         marks: Schema.optionalKey(
           Schema.Array(Schema.Literals(["bold", "italic"]))
         ),
+        text: Schema.String,
       })
     ),
+    level: Schema.optionalKey(Schema.Literals([2, 3, 4])),
+    type: Schema.Literals(["paragraph", "heading"]),
   })
 );
 export type RichText = typeof RichText.Type;
 export const ContentAsset = Schema.Struct({
+  alt: Schema.Record(Schema.String, Schema.String),
   key: ContentKey,
   source: text,
-  alt: Schema.Record(Schema.String, Schema.String),
 });
 export type ContentAsset = typeof ContentAsset.Type;
 export const ContentBlock = Schema.Union([
   Schema.Struct({
-    key: ContentKey,
-    type: Schema.Literal("hero"),
-    title: text,
-    tagline: Schema.optionalKey(Schema.String),
     body: Schema.optionalKey(RichText),
     imageKey: Schema.optionalKey(ContentKey),
+    key: ContentKey,
     links: Schema.optionalKey(
       Schema.Array(ContentLink).check(Schema.isMaxLength(2))
     ),
+    tagline: Schema.optionalKey(Schema.String),
+    title: text,
+    type: Schema.Literal("hero"),
   }),
   Schema.Struct({
+    body: RichText,
     key: ContentKey,
     type: Schema.Literal("rich-text"),
-    body: RichText,
   }),
   Schema.Struct({
-    key: ContentKey,
-    type: Schema.Literal("product-collection"),
-    title: text,
     body: Schema.optionalKey(RichText),
     categoryKey: ContentKey,
+    key: ContentKey,
     limit: Schema.Literals([3, 6, 9]),
+    title: text,
+    type: Schema.Literal("product-collection"),
   }),
 ]);
 export type ContentBlock = typeof ContentBlock.Type;
 const entryFields = {
   key: ContentKey,
   locale: text,
-  title: text,
   path,
   published: Schema.Boolean,
+  title: text,
 };
 export const ContentEntry = Schema.Union([
   Schema.Struct({
     ...entryFields,
-    type: Schema.Literal("page"),
     blocks: Schema.Array(ContentBlock),
+    type: Schema.Literal("page"),
   }),
   Schema.Struct({
     ...entryFields,
-    type: Schema.Literal("article"),
-    summary: text,
     body: RichText,
     imageKey: Schema.optionalKey(ContentKey),
+    summary: text,
+    type: Schema.Literal("article"),
   }),
 ]);
 export type ContentEntry = typeof ContentEntry.Type;
 
 const navigationItem = Schema.Struct({
-  link: ContentLink,
   children: Schema.optionalKey(Schema.Array(ContentLink)),
+  link: ContentLink,
 });
 export const ContentNavigation = Schema.Struct({
+  items: Schema.Array(navigationItem),
   key: Schema.Literal("main"),
   locale: text,
-  items: Schema.Array(navigationItem),
 });
 export type ContentNavigation = typeof ContentNavigation.Type;
 export const ContentAnnouncement = Schema.Struct({
+  enabled: Schema.Boolean,
   key: ContentKey,
+  link: ContentLink,
   locale: text,
   message: text,
-  link: ContentLink,
-  enabled: Schema.Boolean,
 });
 export type ContentAnnouncement = typeof ContentAnnouncement.Type;
 export const ContentModel = Schema.Struct({
-  schemaVersion: Schema.Literal(1),
-  key: ContentKey,
-  defaultLocale: text,
-  locales: Schema.NonEmptyArray(text),
-  entryTypes: Schema.NonEmptyArray(Schema.Literals(["page", "article"])),
   blockTypes: Schema.Array(
     Schema.Literals(["hero", "rich-text", "product-collection"])
   ),
+  defaultLocale: text,
+  entryTypes: Schema.NonEmptyArray(Schema.Literals(["page", "article"])),
+  key: ContentKey,
+  locales: Schema.NonEmptyArray(text),
+  schemaVersion: Schema.Literal(1),
 });
 export type ContentModel = typeof ContentModel.Type;
 export const ContentProfile = Schema.Struct({
-  model: ContentModel,
+  announcements: Schema.Array(ContentAnnouncement),
   assets: Schema.Array(ContentAsset),
   entries: Schema.Array(ContentEntry),
+  model: ContentModel,
   navigation: Schema.Array(ContentNavigation),
-  announcements: Schema.Array(ContentAnnouncement),
 });
 export type ContentProfile = typeof ContentProfile.Type;
-export const ContentResource = Schema.Struct({ key: text, id: text });
+export const ContentResource = Schema.Struct({ id: text, key: text });
 export type ContentResource = typeof ContentResource.Type;
 export const ContentPage = ContentEntry.members[0];
 export type ContentPage = typeof ContentPage.Type;
@@ -135,21 +135,21 @@ export interface ContentDependencies {
 }
 
 export const installedContentModel = (commerce: boolean): ContentModel => ({
-  schemaVersion: 1,
-  key: "site",
-  defaultLocale: "en-US",
-  locales: ["en-US"],
-  entryTypes: ["page", "article"],
   blockTypes: commerce
     ? ["hero", "rich-text", "product-collection"]
     : ["hero", "rich-text"],
+  defaultLocale: "en-US",
+  entryTypes: ["page", "article"],
+  key: "site",
+  locales: ["en-US"],
+  schemaVersion: 1,
 });
 export const contentSchemas = {
-  model: ContentModel,
+  announcements: Schema.Array(ContentAnnouncement),
   assets: Schema.Array(ContentAsset),
   entries: Schema.Array(ContentEntry),
+  model: ContentModel,
   navigation: Schema.Array(ContentNavigation),
-  announcements: Schema.Array(ContentAnnouncement),
 };
 export function jsonSchema(schema: Schema.Top) {
   const doc = Schema.toJsonSchemaDocument(
@@ -157,8 +157,8 @@ export function jsonSchema(schema: Schema.Top) {
     { onExcessProperty: "error" }
   );
   return {
-    $schema: "https://json-schema.org/draft/2020-12/schema",
     $defs: doc.definitions,
+    $schema: "https://json-schema.org/draft/2020-12/schema",
     ...doc.schema,
   };
 }
@@ -173,34 +173,35 @@ export function escapeHtml(value: string): string {
 export function richTextHtml(body: RichText): string {
   return body
     .map((block) => {
-      const tag = block.type === "heading" ? "h" + (block.level ?? 2) : "p";
+      const tag = block.type === "heading" ? `h${block.level ?? 2}` : "p";
       const content = block.children
         .map((span) => {
           let value = escapeHtml(span.text);
-          for (const mark of span.marks ?? [])
+          for (const mark of span.marks ?? []) {
             value =
               mark === "bold"
-                ? "<strong>" + value + "</strong>"
-                : "<em>" + value + "</em>";
+                ? `<strong>${value}</strong>`
+                : `<em>${value}</em>`;
+          }
           return value;
         })
         .join("");
-      return "<" + tag + ">" + content + "</" + tag + ">";
+      return `<${tag}>${content}</${tag}>`;
     })
     .join("");
 }
 export function richTextContentstack(body: RichText) {
   return {
-    type: "doc",
     children: body.map((block) => ({
-      type: block.type === "heading" ? "h" + (block.level ?? 2) : "p",
       children: block.children.map((span) => ({
-        type: "text",
         text: span.text,
+        type: "text",
         ...(span.marks?.includes("bold") ? { bold: true } : {}),
         ...(span.marks?.includes("italic") ? { italic: true } : {}),
       })),
+      type: block.type === "heading" ? `h${block.level ?? 2}` : "p",
     })),
+    type: "doc",
   };
 }
 
@@ -213,8 +214,8 @@ export function profileSchema(model: ContentModel) {
   const entries = [
     Schema.Struct({
       ...ContentEntry.members[0].fields,
-      locale: Schema.Literals(model.locales),
       blocks: Schema.Array(Schema.Union(blocks)),
+      locale: Schema.Literals(model.locales),
     }),
     Schema.Struct({
       ...ContentEntry.members[1].fields,

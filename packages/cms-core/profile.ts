@@ -7,11 +7,12 @@ import { ContentProfile } from "./model";
 import type { ContentModel, ContentLink } from "./model";
 
 export function entryIdentity(key: string, locale: string) {
-  return key + "/" + locale;
+  return `${key}/${locale}`;
 }
 function unique(values: readonly string[], label: string) {
-  if (values.length !== new Set(values).size)
-    throw new Error(label + " must be unique.");
+  if (values.length !== new Set(values).size) {
+    throw new Error(`${label} must be unique.`);
+  }
 }
 export function validateContentProfile(
   input: unknown,
@@ -22,15 +23,17 @@ export function validateContentProfile(
   });
   const { model, assets, entries, navigation, announcements } = profile;
   unique(model.locales, "Locales");
-  if (!model.locales.includes(model.defaultLocale))
+  if (!model.locales.includes(model.defaultLocale)) {
     throw new Error("The default locale must be declared.");
+  }
   if (
     model.entryTypes.some((type) => !installed.entryTypes.includes(type)) ||
     model.blockTypes.some((type) => !installed.blockTypes.includes(type))
-  )
+  ) {
     throw new Error(
       "The content model uses a type or block absent from the installed CMS."
     );
+  }
   unique(
     assets.map((asset) => asset.key),
     "Asset keys"
@@ -56,84 +59,95 @@ export function validateContentProfile(
     entries.map((entry) => [entryIdentity(entry.key, entry.locale), entry])
   );
   for (const item of [...entries, ...navigation, ...announcements]) {
-    if (!model.locales.includes(item.locale))
-      throw new Error("Undeclared content locale: " + item.locale);
+    if (!model.locales.includes(item.locale)) {
+      throw new Error(`Undeclared content locale: ${item.locale}`);
+    }
   }
   const asset = (key: string | undefined, locale: string) => {
     if (
       key &&
       (!assetKeys.has(key) ||
         !Object.hasOwn(assets.find((asset) => asset.key === key)!.alt, locale))
-    )
-      throw new Error(
-        "Missing asset or localized alt text: " + key + "/" + locale
-      );
+    ) {
+      throw new Error(`Missing asset or localized alt text: ${key}/${locale}`);
+    }
   };
   const link = (value: ContentLink, locale: string, published: boolean) => {
     if ("entryKey" in value) {
       const target = byIdentity.get(entryIdentity(value.entryKey, locale));
-      if (!target)
+      if (!target) {
+        throw new Error(`Unknown entry reference: ${value.entryKey}/${locale}`);
+      }
+      if (published && !target.published) {
         throw new Error(
-          "Unknown entry reference: " + value.entryKey + "/" + locale
+          `Published content links to an unpublished entry: ${value.entryKey}`
         );
-      if (published && !target.published)
-        throw new Error(
-          "Published content links to an unpublished entry: " + value.entryKey
-        );
+      }
     }
   };
   for (const entry of entries) {
     const base = byIdentity.get(entryIdentity(entry.key, model.defaultLocale));
-    if (!base || base.type !== entry.type)
+    if (!base || base.type !== entry.type) {
       throw new Error(
-        "Every translation needs a default-locale entry of the same type: " +
+        `Every translation needs a default-locale entry of the same type: ${
           entry.key
+        }`
       );
-    if (!model.entryTypes.includes(entry.type))
-      throw new Error("Undeclared entry type: " + entry.type);
-    if (entry.type === "article") asset(entry.imageKey, entry.locale);
-    else {
+    }
+    if (!model.entryTypes.includes(entry.type)) {
+      throw new Error(`Undeclared entry type: ${entry.type}`);
+    }
+    if (entry.type === "article") {
+      asset(entry.imageKey, entry.locale);
+    } else {
       unique(
         entry.blocks.map((block) => block.key),
-        "Block keys for " + entry.key
+        `Block keys for ${entry.key}`
       );
       for (const block of entry.blocks) {
-        if (!model.blockTypes.includes(block.type))
-          throw new Error("Undeclared block type: " + block.type);
+        if (!model.blockTypes.includes(block.type)) {
+          throw new Error(`Undeclared block type: ${block.type}`);
+        }
         if (block.type === "hero") {
           asset(block.imageKey, entry.locale);
-          for (const target of block.links ?? [])
+          for (const target of block.links ?? []) {
             link(target, entry.locale, entry.published);
+          }
         }
       }
     }
   }
-  for (const menu of navigation)
+  for (const menu of navigation) {
     for (const item of menu.items) {
       link(item.link, menu.locale, true);
-      for (const child of item.children ?? []) link(child, menu.locale, true);
+      for (const child of item.children ?? []) {
+        link(child, menu.locale, true);
+      }
     }
-  for (const announcement of announcements)
+  }
+  for (const announcement of announcements) {
     link(announcement.link, announcement.locale, announcement.enabled);
+  }
   return profile;
 }
 export function loadContentProfile(directory: string, installed: ContentModel) {
   const read = (file: string) =>
-    JSON.parse(readFileSync(resolve(directory, file), "utf8"));
+    JSON.parse(readFileSync(resolve(directory, file), "utf-8"));
   const profile = validateContentProfile(
     {
-      model: read("content-model.json"),
-      entries: read("entries.json"),
-      assets: read("assets.json"),
-      navigation: read("navigation.json"),
       announcements: read("announcements.json"),
+      assets: read("assets.json"),
+      entries: read("entries.json"),
+      model: read("content-model.json"),
+      navigation: read("navigation.json"),
     },
     installed
   );
   for (const asset of profile.assets) {
     const file = assetPath(directory, asset.source);
-    if (!/^https?:\/\//u.test(file) && !existsSync(file))
-      throw new Error("Missing content asset file: " + file);
+    if (!/^https?:\/\//u.test(file) && !existsSync(file)) {
+      throw new Error(`Missing content asset file: ${file}`);
+    }
   }
   return profile;
 }
@@ -155,8 +169,11 @@ export function validateContentCategories(
   categoryKeys: readonly string[]
 ) {
   const keys = new Set(categoryKeys);
-  for (const key of contentCategoryKeys(profile))
-    if (!keys.has(key)) throw new Error("Unknown category source key: " + key);
+  for (const key of contentCategoryKeys(profile)) {
+    if (!keys.has(key)) {
+      throw new Error(`Unknown category source key: ${key}`);
+    }
+  }
 }
 export function linkPath(
   profile: ContentProfile,

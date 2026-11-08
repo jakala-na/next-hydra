@@ -11,20 +11,22 @@ import { validateContentProfile, validateContentCategories } from "./profile";
 
 describe("Portable CMS content", () => {
   const model = installedContentModel(false);
+
   it("validates the portable editorial seed in multiple locales", () => {
     const profile = defaultContent({ ...model, locales: ["en-US", "de-DE"] });
     expect(validateContentProfile(profile, model).entries).toHaveLength(4);
     expect(jsonSchema(ContentProfile).$schema).toContain("2020-12");
   });
+
   it("rejects dangling links, duplicate routes and absent translations", () => {
     const profile = defaultContent(model);
     const missing = {
       ...profile,
       navigation: [
         {
+          items: [{ link: { entryKey: "absent", label: "Missing" } }],
           key: "main",
           locale: "en-US",
-          items: [{ link: { label: "Missing", entryKey: "absent" } }],
         },
       ],
     };
@@ -46,6 +48,7 @@ describe("Portable CMS content", () => {
     };
     expect(() => validateContentProfile(translated, model)).toThrow();
   });
+
   it("rejects a block the workspace cannot render", () => {
     const commercial = installedContentModel(true);
     const source = defaultContent(commercial);
@@ -57,11 +60,11 @@ describe("Portable CMS content", () => {
               ...entry,
               blocks: [
                 {
-                  key: "drinks",
-                  type: "product-collection" as const,
-                  title: "Drinks",
                   categoryKey: "drinks",
+                  key: "drinks",
                   limit: 3 as const,
+                  title: "Drinks",
+                  type: "product-collection" as const,
                 },
               ],
             }
@@ -69,22 +72,25 @@ describe("Portable CMS content", () => {
       ),
     };
     expect(() => validateContentProfile(profile, model)).toThrow("absent");
-    expect(() => validateContentCategories(profile, [])).toThrow(
-      "Unknown category source key"
-    );
-    expect(() => validateContentCategories(profile, ["drinks"])).not.toThrow();
+    expect(() => {
+      validateContentCategories(profile, []);
+    }).toThrow("Unknown category source key");
+    expect(() => {
+      validateContentCategories(profile, ["drinks"]);
+    }).not.toThrow();
   });
+
   it("escapes authored text while retaining semantic rich-text formatting", () => {
     expect(
       richTextHtml([
         {
-          type: "heading",
+          children: [{ marks: ["bold"], text: "Food & drink" }],
           level: 2,
-          children: [{ text: "Food & drink", marks: ["bold"] }],
+          type: "heading",
         },
         {
-          type: "paragraph",
           children: [{ text: '<script>alert("x")</script>' }],
+          type: "paragraph",
         },
       ])
     ).toBe(
