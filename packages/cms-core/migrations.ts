@@ -51,7 +51,6 @@ export interface ContentDestination {
     dependencies?: ContentDependencies
   ) => Effect.Effect<ContentResource, DestinationError>;
 }
-const emptyDependencies: ContentDependencies = { assets: {}, categories: {} };
 const hash = (value: unknown) =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const nativeId = (
@@ -107,6 +106,18 @@ export const makeContentRegistry = (
 ) =>
   Effect.gen(function* () {
     const revision = "cms-content-v2:" + hash(profile.model);
+    // Native links contain routes and localized image alt text, not just source keys.
+    const contentRevision =
+      revision +
+      ":" +
+      hash({
+        routes: profile.entries.map(({ key, locale, path }) => ({
+          key,
+          locale,
+          path,
+        })),
+        images: profile.assets.map(({ key, alt }) => ({ key, alt })),
+      });
     const prefix =
       profile.model.key + "-cms-" + hash(destination.target).slice(0, 10) + "-";
     const projectStore = commerce?.store ?? store;
@@ -187,7 +198,7 @@ export const makeContentRegistry = (
       id: prefix + "articles",
       group: "cms-content",
       store: projectStore,
-      revision,
+      revision: contentRevision,
       dependencies: [models, assets],
       input: {
         schema: ContentArticle,
@@ -223,7 +234,7 @@ export const makeContentRegistry = (
       id: prefix + "pages",
       group: "cms-content",
       store: projectStore,
-      revision,
+      revision: contentRevision,
       dependencies: [
         models,
         assets,
@@ -283,7 +294,7 @@ export const makeContentRegistry = (
       id: prefix + "navigation",
       group: "cms-content",
       store: projectStore,
-      revision: revision + ":" + (destination.publicationTarget ?? ""),
+      revision: contentRevision + ":" + (destination.publicationTarget ?? ""),
       dependencies: [articles, pages],
       input: {
         schema: ContentNavigation,
@@ -310,7 +321,7 @@ export const makeContentRegistry = (
       id: prefix + "announcements",
       group: "cms-content",
       store: projectStore,
-      revision: revision + ":" + (destination.publicationTarget ?? ""),
+      revision: contentRevision + ":" + (destination.publicationTarget ?? ""),
       dependencies: [articles, pages],
       input: {
         schema: ContentAnnouncement,
@@ -353,7 +364,7 @@ export const makeContentRegistry = (
         id: prefix + kind + "-publications",
         group: "cms-content",
         store: projectStore,
-        revision,
+        revision: contentRevision,
         dependencies: [definition, navigation, announcements],
         input: {
           schema: Publication,

@@ -162,3 +162,49 @@ it("pages resolve assets and the existing category migration's tracking in the s
     categories: { drinks: "category-from-original-store" },
   });
 });
+
+it("refreshes rendered links when a referenced entry route changes", async () => {
+  const { linkPath } = await import("./profile");
+  const store = InMemoryMigrationStore.layer();
+  const menus: string[] = [];
+  const run = (profile: ReturnType<typeof defaultContent>) =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const registry = yield* makeContentRegistry(
+          profile,
+          {
+            target: "site-with-links",
+            write: (task, current) =>
+              Effect.sync(() => {
+                if (task.phase === "navigation") {
+                  const menu = current.navigation.find(
+                    (row) => row.locale === task.locale
+                  )!;
+                  menus.push(
+                    linkPath(current, menu.items[1]!.link, task.locale!)
+                  );
+                }
+                return { key: task.key, id: task.sourceKey };
+              }),
+          },
+          store,
+          {}
+        );
+        yield* provisionMigrationGroup(registry, "cms-content");
+      })
+    );
+  const profile = defaultContent(installedContentModel(false));
+  await run(profile);
+  const changed = {
+    ...profile,
+    entries: profile.entries.map((entry) =>
+      entry.type === "article" ? { ...entry, path: "/new-guide" } : entry
+    ),
+  };
+  await run(changed);
+  await run(changed);
+  expect(menus).toEqual([
+    "/resources/preventive-maintenance-checklist",
+    "/new-guide",
+  ]);
+});
