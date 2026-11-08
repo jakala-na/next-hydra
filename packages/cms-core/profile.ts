@@ -1,9 +1,9 @@
 import { readFileSync, existsSync } from "node:fs";
-import { resolve, dirname } from "node:path";
+import { resolve } from "node:path";
 
 import { Schema } from "effect";
 
-import { ContentProfile, CommerceReferences } from "./model";
+import { ContentProfile } from "./model";
 import type { ContentModel, ContentLink } from "./model";
 
 export function entryIdentity(key: string, locale: string) {
@@ -137,31 +137,26 @@ export function loadContentProfile(directory: string, installed: ContentModel) {
   }
   return profile;
 }
-export function loadCommerceReferences(file?: string) {
-  return file
-    ? Schema.decodeUnknownSync(CommerceReferences)(
-        JSON.parse(readFileSync(file, "utf8")),
-        { onExcessProperty: "error" }
+export function contentCategoryKeys(profile: ContentProfile) {
+  return [
+    ...new Set(
+      profile.entries.flatMap((entry) =>
+        entry.type === "page"
+          ? entry.blocks.flatMap((block) =>
+              block.type === "product-collection" ? [block.categoryKey] : []
+            )
+          : []
       )
-    : { categories: {} };
+    ),
+  ];
 }
-export function validateCommerceReferences(
+export function validateContentCategories(
   profile: ContentProfile,
-  references: CommerceReferences
+  categoryKeys: readonly string[]
 ) {
-  for (const entry of profile.entries)
-    if (entry.type === "page")
-      for (const block of entry.blocks) {
-        if (
-          block.type === "product-collection" &&
-          !references.categories[block.categoryKey]
-        )
-          throw new Error(
-            "No migrated commerce category ID for source key: " +
-              block.categoryKey +
-              ". Supply --commerce-references."
-          );
-      }
+  const keys = new Set(categoryKeys);
+  for (const key of contentCategoryKeys(profile))
+    if (!keys.has(key)) throw new Error("Unknown category source key: " + key);
 }
 export function linkPath(
   profile: ContentProfile,

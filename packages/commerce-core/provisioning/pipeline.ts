@@ -568,6 +568,60 @@ export const prepareCustomerProfile = (
       target: targets.target,
     };
   });
+/** Compose the same definitions and file store when another domain depends on commerce. */
+export const prepareDataRegistry = (
+  config: ConfigProvider.ConfigProvider,
+  prepare: (
+    options: ProfilePreparation
+  ) => Effect.Effect<
+    PreparedProvisioningProfile,
+    DestinationError,
+    FileSystem.FileSystem | Path.Path
+  >,
+  options: {
+    directory: string;
+    stateDirectory: string;
+    bindingsFile?: string;
+    taxesFile?: string;
+    taxConfigFile?: string;
+  }
+) =>
+  Effect.gen(function* () {
+    const provider = yield* Effect.serviceOption(AuthDataProvisioner);
+    if (Option.isNone(provider)) {
+      return yield* new DestinationError({
+        message: "Install the selected auth provider's provisioning recipe.",
+      });
+    }
+    const auth = yield* provider.value.prepare(config);
+    const selected = yield* Effect.serviceOption(CommerceProvisioningProfile);
+    const profile = yield* (
+      Option.isSome(selected) ? selected.value.prepare : prepare
+    )({
+      auth,
+      bindingsFile: options.bindingsFile,
+      taxesFile: options.taxesFile,
+      taxConfigFile: options.taxConfigFile,
+      config,
+      directory: options.directory,
+    });
+    const path = yield* Path.Path;
+    const namespace = sourceRevision([
+      "profile-v1",
+      profile.target,
+      auth.target,
+    ]);
+    const store = FileMigrationStore.layer({
+      directory: path.resolve(options.stateDirectory, namespace),
+    });
+    const registry = yield* profile.build(store);
+
+    return {
+      registry,
+      store,
+      target: JSON.stringify([profile.target, auth.target]),
+    };
+  });
 /** The command owns execution; selected recipes supply profile preparation. */
 export const makeSetupCommand = <E, R>(
   source: Effect.Effect<ConfigProvider.ConfigProvider, E, R>,
@@ -609,38 +663,13 @@ export const makeSetupCommand = <E, R>(
         (style) =>
           Effect.gen(function* () {
             const config = yield* source;
-            const provider = yield* Effect.serviceOption(AuthDataProvisioner);
-            if (Option.isNone(provider)) {
-              return yield* new DestinationError({
-                message:
-                  "Install the selected auth provider's provisioning recipe.",
-              });
-            }
-            const auth = yield* provider.value.prepare(config);
-            const selected = yield* Effect.serviceOption(
-              CommerceProvisioningProfile
-            );
-            const profile = yield* (
-              Option.isSome(selected) ? selected.value.prepare : prepare
-            )({
-              auth,
+            const { registry } = yield* prepareDataRegistry(config, prepare, {
+              directory,
+              stateDirectory,
               bindingsFile: Option.getOrUndefined(bindingsFile),
               taxesFile: Option.getOrUndefined(taxesFile),
               taxConfigFile: Option.getOrUndefined(taxConfigFile),
-              config,
-              directory,
             });
-            const path = yield* Path.Path;
-            const namespace = sourceRevision([
-              "profile-v1",
-              profile.target,
-              auth.target,
-            ]);
-            const registry = yield* profile.build(
-              FileMigrationStore.layer({
-                directory: path.resolve(stateDirectory, namespace),
-              })
-            );
             if (plan) {
               const planned = yield* registry.planRun({
                 group: "provision",

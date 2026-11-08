@@ -4,13 +4,14 @@ import { resolve } from "node:path";
 
 import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
 import { Console, Effect, Option } from "effect";
-import type { Effect as EffectType } from "effect";
+import type { ConfigProvider, Effect as EffectType } from "effect";
 import { Schema } from "effect";
 import { Command, Flag, CliError } from "effect/cli";
 import { FileMigrationStore } from "migrate-sdk/stores/file";
 
+import { CmsCommerceMigrations } from "./commerce";
 import { defaultContent } from "./default-content";
-import { makeContentRegistry } from "./migrations";
+import { contentMigrationNames, makeContentRegistry } from "./migrations";
 import type { ContentDestination } from "./migrations";
 import {
   ContentModel,
@@ -19,12 +20,8 @@ import {
   jsonSchema,
 } from "./model";
 import type { ContentModel as Model } from "./model";
-import {
-  loadContentProfile,
-  loadCommerceReferences,
-  validateCommerceReferences,
-  assetPath,
-} from "./profile";
+import { contentCategoryKeys, validateContentCategories } from "./profile";
+import { loadContentProfile, assetPath } from "./profile";
 
 const error = (cause: unknown) =>
   new CliError.UserError({
@@ -145,36 +142,64 @@ export const contentSetupFlags = {
   plan: Flag.Boolean("plan").pipe(
     Flag.withDefault(false),
     Flag.withDescription(
-      "Traverse and validate the source; print stages without contacting the CMS"
+      "Traverse and validate the source; print migrations without contacting the CMS"
     )
   ),
-  commerceReferences: Flag.String("commerce-references").pipe(
+  commerceDirectory: Flag.String("commerce-directory").pipe(
     Flag.optional,
     Flag.withDescription(
-      "JSON mapping source category keys to migrated commerce IDs"
+      "Commerce source profile whose category migrations pages depend on"
+    )
+  ),
+  bindingsFile: Flag.String("bindings").pipe(
+    Flag.optional,
+    Flag.withDescription(
+      "Commerce binding file when it is not bindings.json in the commerce source directory"
     )
   ),
 };
-export const setupContent = <E, R>(
+export const setupContent = <E, R, E2, R2>(
   options: {
     directory: string;
     stateDirectory: string;
     plan: boolean;
-    commerceReferences: Option.Option<string>;
+    commerceDirectory: Option.Option<string>;
+    bindingsFile: Option.Option<string>;
   },
   installed: Model,
-  prepare: (
-    directory: string,
-    references: ReturnType<typeof loadCommerceReferences>
-  ) => EffectType.Effect<ContentDestination, E, R>
+  prepare: (directory: string) => EffectType.Effect<ContentDestination, E, R>,
+  configProvider: EffectType.Effect<ConfigProvider.ConfigProvider, E2, R2>
 ) =>
   Effect.gen(function* () {
     const profile = yield* attempt(() =>
       loadContentProfile(options.directory, installed)
     );
-    const references = yield* attempt(() =>
-      loadCommerceReferences(Option.getOrUndefined(options.commerceReferences))
+    const keys = contentCategoryKeys(profile);
+    const service = Option.getOrUndefined(
+      yield* Effect.serviceOption(CmsCommerceMigrations)
     );
+    const commerceDirectory = Option.getOrUndefined(options.commerceDirectory);
+    let source:
+      | { categoryMigrationId: string; categoryKeys: readonly string[] }
+      | undefined;
+    if (keys.length) {
+      if (!commerceDirectory)
+        return yield* error(
+          new Error(
+            "Product collections need --commerce-directory pointing to the commerce source profile."
+          )
+        );
+      if (!service)
+        return yield* error(
+          new Error(
+            "The selected commerce provider has not installed its CMS migration contribution."
+          )
+        );
+      source = yield* service.source(commerceDirectory);
+      yield* attempt(() =>
+        validateContentCategories(profile, source!.categoryKeys)
+      );
+    }
     if (options.plan) {
       yield* Console.log(
         JSON.stringify(
@@ -182,28 +207,13 @@ export const setupContent = <E, R>(
             status: "plan",
             entries: profile.entries.length,
             assets: profile.assets.length,
-            stages: [
-              "model",
-              "assets",
-              "entries",
-              "content",
-              "navigation",
-              "announcements",
-              "publication",
-            ],
-            commerceCategoryKeys: [
-              ...new Set(
-                profile.entries.flatMap((entry) =>
-                  entry.type === "page"
-                    ? entry.blocks.flatMap((block) =>
-                        block.type === "product-collection"
-                          ? [block.categoryKey]
-                          : []
-                      )
-                    : []
-                )
+            migrations: [
+              ...(source ? [source.categoryMigrationId] : []),
+              ...contentMigrationNames.map(
+                (name) => profile.model.key + "-cms-" + name
               ),
             ],
+            categories: keys,
           },
           null,
           2
@@ -211,18 +221,31 @@ export const setupContent = <E, R>(
       );
       return;
     }
-    yield* attempt(() => validateCommerceReferences(profile, references));
-    const destination = yield* prepare(resolve(options.directory), references);
+    const commerce =
+      source && service && commerceDirectory
+        ? yield* service.prepare(
+            yield* configProvider,
+            commerceDirectory,
+            options.stateDirectory,
+            Option.getOrUndefined(options.bindingsFile)
+          )
+        : undefined;
+    const destination = yield* prepare(resolve(options.directory));
     const namespace = createHash("sha256")
-      .update(destination.target)
+      .update(JSON.stringify([destination.target, commerce?.target]))
       .digest("hex");
-    const assetRevision = yield* attempt(() =>
-      profile.assets.map((asset) => {
-        const source = assetPath(options.directory, asset.source);
-        return /^https?:\/\//u.test(source)
-          ? source
-          : createHash("sha256").update(readFileSync(source)).digest("hex");
-      })
+    const assetVersions = yield* attempt(() =>
+      Object.fromEntries(
+        profile.assets.map((asset) => {
+          const source = assetPath(options.directory, asset.source);
+          return [
+            asset.key,
+            /^https?:\/\//u.test(source)
+              ? source
+              : createHash("sha256").update(readFileSync(source)).digest("hex"),
+          ];
+        })
+      )
     );
     const registry = yield* makeContentRegistry(
       profile,
@@ -230,8 +253,8 @@ export const setupContent = <E, R>(
       FileMigrationStore.layer({
         directory: resolve(options.stateDirectory, namespace),
       }),
-      references,
-      assetRevision
+      assetVersions,
+      commerce
     );
     const summary = yield* provisionMigrationGroup(registry, "cms-content");
     yield* Console.log(
@@ -240,8 +263,9 @@ export const setupContent = <E, R>(
           status: "ready",
           runId: summary.runId,
           target: destination.target,
+          publicationTarget: destination.publicationTarget,
           entries: profile.entries.length,
-          stages: summary.definitions.map((item) => ({
+          migrations: summary.definitions.map((item) => ({
             id: item.definitionId,
             status: item.status,
           })),

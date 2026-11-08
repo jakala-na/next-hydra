@@ -59,7 +59,8 @@
     "./product/public-catalog": "./product/public-catalog.ts",
     "./product/events": "./product/events.ts",
     "./shopping-lists": "./shopping-lists/index.ts",
-    "./additional-services": "./additional-services.ts"
+    "./additional-services": "./additional-services.ts",
+    "./provisioning/cms-data": "./provisioning/cms-data.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",
@@ -85,7 +86,8 @@
     "@repo/commerce-b2c": "workspace:*",
     "@repo/errors": "workspace:*",
     "@repo/commerce-b2b": "workspace:*",
-    "workflow": "5.4.0"
+    "workflow": "5.4.0",
+    "@repo/cms-core": "workspace:*"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

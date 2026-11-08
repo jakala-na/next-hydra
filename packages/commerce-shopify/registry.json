@@ -102,6 +102,13 @@
               "module": "@repo/commerce-provider/product/search-params",
               "export": "withShopifyProductSearchParams",
               "order": 10
+            },
+            {
+              "target": "apps/cli/src/program.ts",
+              "slot": "provisioningLayers",
+              "module": "@repo/commerce-provider/provisioning/cms-data",
+              "export": "cmsCommerceMigrationsLayer",
+              "order": 40
             }
           ],
           "templates": [
@@ -880,6 +887,11 @@
         {
           "path": "provisioning/catalog-bindings.example.json",
           "target": "~/packages/commerce-shopify/provisioning/catalog-bindings.example.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/cms-data.ts",
+          "target": "~/packages/commerce-shopify/provisioning/cms-data.ts",
           "type": "registry:file"
         },
         {

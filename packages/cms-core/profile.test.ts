@@ -7,7 +7,7 @@ import {
   ContentProfile,
   richTextHtml,
 } from "./model";
-import { validateContentProfile, validateCommerceReferences } from "./profile";
+import { validateContentProfile, validateContentCategories } from "./profile";
 
 describe("Portable CMS content", () => {
   const model = installedContentModel(false);
@@ -69,14 +69,10 @@ describe("Portable CMS content", () => {
       ),
     };
     expect(() => validateContentProfile(profile, model)).toThrow("absent");
-    expect(() =>
-      validateCommerceReferences(profile, { categories: {} })
-    ).toThrow("No migrated commerce category");
-    expect(() =>
-      validateCommerceReferences(profile, {
-        categories: { drinks: "native-category" },
-      })
-    ).not.toThrow();
+    expect(() => validateContentCategories(profile, [])).toThrow(
+      "Unknown category source key"
+    );
+    expect(() => validateContentCategories(profile, ["drinks"])).not.toThrow();
   });
   it("escapes authored text while retaining semantic rich-text formatting", () => {
     expect(

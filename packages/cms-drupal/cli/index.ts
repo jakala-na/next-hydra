@@ -64,7 +64,7 @@ const provisionDrupal = Effect.fn("DrupalProvisioning.provision")(function* (
 });
 
 export const createCmsCommand = <E, R>(
-  _configProvider: EffectType.Effect<ConfigProvider.ConfigProvider, E, R>
+  configProvider: EffectType.Effect<ConfigProvider.ConfigProvider, E, R>
 ) => {
   const provision = Command.make(
     "provision",
@@ -125,13 +125,13 @@ export const createCmsCommand = <E, R>(
               setupContent(
                 options,
                 drupalContentModel(),
-                (directory, references) =>
+                (directory) =>
                   prepareDrupalContent({
                     appDirectory: options.appDirectory,
                     transport: options.transport,
                     directory,
-                    references,
-                  })
+                  }),
+                configProvider
               )
           ),
         ])

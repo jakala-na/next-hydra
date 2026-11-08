@@ -17,13 +17,15 @@ The initial portable model supports page and article entries, hero/rich-text blo
 
 Each logical entry has a stable key and one record per locale. Every translation needs its default-locale record. Routes are relative application paths; locale prefixes belong to routing, not the path field. Links use either an entryKey or a URL. Rich text uses paragraph/heading blocks with text spans and bold/italic marks. Heading level is 2, 3 or 4. A hero has at most two links, matching the current Drupal hero. Images use asset keys; assets supply a file path relative to the profile folder or an HTTP(S) URL and alt text for each used locale. Local asset byte changes participate in the import revision; change a remote source URL to explicitly import changed remote bytes.
 
-Validation traverses all files and checks types, unique keys/routes, translations, assets and content links. Planning does the same traversal, lists stages and reports commerce category keys without reading or writing destination resources. CMS planning does not claim that external commerce IDs already exist.
+Validation traverses all files and checks types, unique keys/routes, translations, assets and content links. Planning does the same traversal, lists migrations and reports commerce category keys without reading or writing destination resources. CMS planning does not claim that external commerce IDs already exist.
 
-For commerce blocks, export actual category identifiers after catalog import:
+Content is imported through named Migrate definitions: content types, assets, articles, pages, navigation and announcements, with publication records for each entry kind/environment. Source records are those actual entity schemas. Pages depend on assets/articles and, for product collections, the selected commerce provider's existing category migration. Native identities are resolved by MigrationReferenceLookup from the declared definitions.
 
-    pnpm --filter cli cli commerce data references --catalog ./catalog/catalog.json --output commerce-references.json
+For commerce blocks, keep categoryKey in the CMS source and supply the original commerce source profile and Migrate state root:
 
-Pass the resulting categories mapping to CMS setup with --commerce-references commerce-references.json. Source content uses categoryKey; the provider writes the actual Commerce category ID.
+    pnpm --filter cli cli cms data setup --directory ./content --commerce-directory ./catalog --state-directory /path/to/project-migrate-state
+
+The command composes the selected provider's existing category definition and its dependencies with the CMS definitions. The composed run uses the original commerce project store and source identities. CMS definition IDs include the CMS destination identity, so multiple sites or stacks remain separate within that store. Reuse the same state root used by commerce data setup. Supply --bindings when its commerce binding file is not bindings.json inside the commerce profile. Configure the same private commerce/auth environment used by that import. Source planning validates category keys from the actual commerce profile without credentials or destination calls. There is no separate native-ID export or mapping file.
 
 For Drupal, first complete normal cms provision, then run:
 

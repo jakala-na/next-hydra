@@ -97,7 +97,6 @@ switch ($task['phase']) {
     $reference['id'] = 'media:' . $media->id();
     break;
 
-  case 'entries':
   case 'content':
   case 'publication':
     $type = $entry['type'] === 'article' ? 'node' : 'canvas_page';
@@ -129,7 +128,7 @@ switch ($task['phase']) {
         $translation->set('field_summary', $entry['summary']);
         $translation->set('body', ['value' => $rich_text($entry['body']), 'format' => 'basic_html']);
         if (isset($entry['imageKey'])) {
-          $media = $load('media', $uuid('asset', $entry['imageKey']));
+          $media = $manager->getStorage('media')->load(explode(':', $input['dependencies']['assets'][$entry['imageKey']])[1]);
           $translation->set('field_image', ['target_id' => $media->id()]);
         }
       }
@@ -155,7 +154,7 @@ switch ($task['phase']) {
               $props[$prefix . 'Url'] = ['uri' => $uri($link_path($link, $entry['locale'])), 'options' => []];
             }
             if (isset($block['imageKey'])) {
-              $media = $load('media', $uuid('asset', $block['imageKey']));
+              $media = $manager->getStorage('media')->load(explode(':', $input['dependencies']['assets'][$block['imageKey']])[1]);
               $props['image'] = ['target_id' => $media->id()];
             }
             $hero = $component($block['key'], 'hero', $props);
@@ -169,7 +168,7 @@ switch ($task['phase']) {
           }
           else {
             $components[] = $component($block['key'], 'product-collection', [
-              'title' => $block['title'], 'categoryId' => $input['references']['categories'][$block['categoryKey']],
+              'title' => $block['title'], 'categoryId' => $input['dependencies']['categories'][$block['categoryKey']],
               'limit' => $block['limit'], 'description' => strip_tags($rich_text($block['body'] ?? [])),
             ]);
           }

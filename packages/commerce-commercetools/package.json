@@ -63,7 +63,8 @@
     "./merchant-center/registration-permissions": "./merchant-center/registration-permissions.ts",
     "./graphql": "./graphql.ts",
     "./merchant-center/impersonation": "./merchant-center/impersonation.ts",
-    "./merchant-center/impersonation-permissions": "./merchant-center/impersonation-permissions.ts"
+    "./merchant-center/impersonation-permissions": "./merchant-center/impersonation-permissions.ts",
+    "./provisioning/cms-data": "./provisioning/cms-data.ts"
   },
   "dependencies": {
     "@commercetools/importapi-sdk": "^7.1.1",
@@ -96,7 +97,8 @@
     "@effect/platform-node": "catalog:",
     "@repo/auth-contract": "workspace:*",
     "@repo/commerce-b2b": "workspace:*",
-    "workflow": "5.4.0"
+    "workflow": "5.4.0",
+    "@repo/cms-core": "workspace:*"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

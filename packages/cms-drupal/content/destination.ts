@@ -3,7 +3,6 @@ import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { ContentResource, installedContentModel } from "@repo/cms-core";
-import type { CommerceReferences } from "@repo/cms-core";
 import type {
   ContentDestination,
   ContentTask,
@@ -72,7 +71,6 @@ export const prepareDrupalContent = (options: {
   appDirectory: string;
   transport: "ddev" | "drush";
   directory: string;
-  references: CommerceReferences;
 }) =>
   Effect.gen(function* () {
     const request = (payload: unknown) =>
@@ -97,7 +95,12 @@ export const prepareDrupalContent = (options: {
     );
     const destination: ContentDestination = {
       target: "drupal:" + site.id,
-      write: (task, profile, previous) =>
+      write: (
+        task,
+        profile,
+        previous,
+        dependencies = { assets: {}, categories: {} }
+      ) =>
         Effect.gen(function* () {
           let upload: string | undefined;
           if (task.phase === "assets") {
@@ -120,7 +123,7 @@ export const prepareDrupalContent = (options: {
             task,
             profile,
             previous,
-            references: options.references,
+            dependencies,
             upload,
             langcodes: drupalLangcodeByLocale,
           });

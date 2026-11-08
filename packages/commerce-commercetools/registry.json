@@ -113,6 +113,13 @@
               "module": "@repo/commerce-provider/cli",
               "export": "createCommerceCommand",
               "order": 20
+            },
+            {
+              "target": "apps/cli/src/program.ts",
+              "slot": "provisioningLayers",
+              "module": "@repo/commerce-provider/provisioning/cms-data",
+              "export": "cmsCommerceMigrationsLayer",
+              "order": 40
             }
           ],
           "templates": [
@@ -1043,6 +1050,11 @@
         {
           "path": "provisioning/catalog-bindings.example.json",
           "target": "~/packages/commerce-commercetools/provisioning/catalog-bindings.example.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/cms-data.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/cms-data.ts",
           "type": "registry:file"
         },
         {

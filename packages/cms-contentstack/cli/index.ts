@@ -254,14 +254,14 @@ export const createCmsCommand = <E, R>(
               setupContent(
                 options,
                 contentstackContentModel(),
-                (directory, references) =>
+                (directory) =>
                   prepareContentstackContent({
                     alias: options.managementTokenAlias,
                     branch: options.branch,
                     environment: options.contentstackEnvironment,
                     directory,
-                    references,
-                  })
+                  }),
+                configProvider
               )
           ),
         ])

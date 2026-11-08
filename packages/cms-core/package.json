@@ -8,7 +8,8 @@
     "./profile": "./profile.ts",
     "./default-content": "./default-content.ts",
     "./cli": "./cli.ts",
-    "./migrations": "./migrations.ts"
+    "./migrations": "./migrations.ts",
+    "./commerce": "./commerce.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",

@@ -125,10 +125,14 @@ export const ContentProfile = Schema.Struct({
 export type ContentProfile = typeof ContentProfile.Type;
 export const ContentResource = Schema.Struct({ key: text, id: text });
 export type ContentResource = typeof ContentResource.Type;
-export const CommerceReferences = Schema.Struct({
-  categories: Schema.Record(ContentKey, text),
-});
-export type CommerceReferences = typeof CommerceReferences.Type;
+export const ContentPage = ContentEntry.members[0];
+export type ContentPage = typeof ContentPage.Type;
+export const ContentArticle = ContentEntry.members[1];
+export type ContentArticle = typeof ContentArticle.Type;
+export interface ContentDependencies {
+  readonly assets: Readonly<Record<string, string>>;
+  readonly categories: Readonly<Record<string, string>>;
+}
 
 export const installedContentModel = (commerce: boolean): ContentModel => ({
   schemaVersion: 1,

@@ -43,10 +43,7 @@
               "providers": ["commerce"],
               "items": ["cms-contentstack-commerce"]
             },
-            {
-              "providers": ["search"],
-              "items": ["cms-contentstack-search"]
-            }
+            { "providers": ["search"], "items": ["cms-contentstack-search"] }
           ]
         },
         "composition": {
@@ -54,16 +51,12 @@
             {
               "source": "packages/cms-contentstack/registry/templates/component-registry.template.ts",
               "target": "packages/cms-contentstack/components/component-registry.ts",
-              "slots": {
-                "blocks": "members"
-              }
+              "slots": { "blocks": "members" }
             },
             {
               "source": "packages/cms-contentstack/registry/templates/landing-page-query.template.ts",
               "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
-              "slots": {
-                "pageBlocks": "graphql"
-              }
+              "slots": { "pageBlocks": "graphql" }
             }
           ],
           "slotBindings": [
@@ -99,7 +92,7 @@
         },
         "setup": {
           "group": "cms",
-          "title": "CMS \u00b7 Contentstack",
+          "title": "CMS · Contentstack",
           "order": 10,
           "steps": [
             {
@@ -274,6 +267,11 @@
           "type": "registry:file"
         },
         {
+          "path": "components/blocks/rich-text.tsx",
+          "target": "~/packages/cms-contentstack/components/blocks/rich-text.tsx",
+          "type": "registry:file"
+        },
+        {
           "path": "components/blocks/tabs.tsx",
           "target": "~/packages/cms-contentstack/components/blocks/tabs.tsx",
           "type": "registry:file"
@@ -304,6 +302,11 @@
           "type": "registry:file"
         },
         {
+          "path": "components/pages/article.tsx",
+          "target": "~/packages/cms-contentstack/components/pages/article.tsx",
+          "type": "registry:file"
+        },
+        {
           "path": "components/pages/landing-page.tsx",
           "target": "~/packages/cms-contentstack/components/pages/landing-page.tsx",
           "type": "registry:file"
@@ -311,6 +314,21 @@
         {
           "path": "constants.ts",
           "target": "~/packages/cms-contentstack/constants.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "content/cli.test.ts",
+          "target": "~/packages/cms-contentstack/content/cli.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "content/destination.ts",
+          "target": "~/packages/cms-contentstack/content/destination.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "content/mapping.test.ts",
+          "target": "~/packages/cms-contentstack/content/mapping.test.ts",
           "type": "registry:file"
         },
         {
@@ -409,6 +427,11 @@
           "type": "registry:file"
         },
         {
+          "path": "recipe/content_types/article.json",
+          "target": "~/packages/cms-contentstack/recipe/content_types/article.json",
+          "type": "registry:file"
+        },
+        {
           "path": "recipe/content_types/landing_page.json",
           "target": "~/packages/cms-contentstack/recipe/content_types/landing_page.json",
           "type": "registry:file"
@@ -504,6 +527,11 @@
           "type": "registry:file"
         },
         {
+          "path": "tsconfig.content.json",
+          "target": "~/packages/cms-contentstack/tsconfig.content.json",
+          "type": "registry:file"
+        },
+        {
           "path": "tsconfig.json",
           "target": "~/packages/cms-contentstack/tsconfig.json",
           "type": "registry:file"
@@ -522,41 +550,6 @@
           "path": "vitest.config.ts",
           "target": "~/packages/cms-contentstack/vitest.config.ts",
           "type": "registry:file"
-        },
-        {
-          "path": "content/destination.ts",
-          "target": "~/packages/cms-contentstack/content/destination.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "recipe/content_types/article.json",
-          "target": "~/packages/cms-contentstack/recipe/content_types/article.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/blocks/rich-text.tsx",
-          "target": "~/packages/cms-contentstack/components/blocks/rich-text.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/pages/article.tsx",
-          "target": "~/packages/cms-contentstack/components/pages/article.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "tsconfig.content.json",
-          "target": "~/packages/cms-contentstack/tsconfig.content.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "content/mapping.test.ts",
-          "target": "~/packages/cms-contentstack/content/mapping.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "content/cli.test.ts",
-          "target": "~/packages/cms-contentstack/content/cli.test.ts",
-          "type": "registry:file"
         }
       ],
       "registryDependencies": ["cms-core"]
@@ -571,9 +564,7 @@
         "nextHydra": {
           "id": "next-hydra/recipe/cms-contentstack-commerce",
           "kind": "recipe",
-          "compatibility": {
-            "requires": ["next-hydra/cms/contentstack"]
-          },
+          "compatibility": { "requires": ["next-hydra/cms/contentstack"] },
           "packages": [
             {
               "cwd": "packages/cms-contentstack",
@@ -646,9 +637,7 @@
               "specifier": "workspace:*"
             }
           ],
-          "compatibility": {
-            "requires": ["next-hydra/cms/contentstack"]
-          },
+          "compatibility": { "requires": ["next-hydra/cms/contentstack"] },
           "conditionalDependencies": [
             {
               "providers": ["commerce"],
@@ -671,15 +660,20 @@
               "module": "./recipe/search/landing-page.ts",
               "export": "landingPageSearchType",
               "order": 0
+            },
+            {
+              "target": "packages/cms-contentstack/search-content-types.ts",
+              "slot": "types",
+              "module": "./recipe/search/article",
+              "export": "articleSearchType",
+              "order": 10
             }
           ],
           "templates": [
             {
               "source": "packages/cms-contentstack/registry/templates/search-content-types.template.ts",
               "target": "packages/cms-contentstack/search-content-types.ts",
-              "slots": {
-                "types": "members"
-              }
+              "slots": { "types": "members" }
             },
             {
               "source": "packages/cms-contentstack/registry/templates/search.template.ts",
@@ -695,7 +689,7 @@
         },
         "setup": {
           "group": "search",
-          "title": "Search \u00b7 Algolia",
+          "title": "Search · Algolia",
           "order": 40,
           "steps": [
             {
@@ -756,6 +750,11 @@
         {
           "path": "recipe/search/README.md",
           "target": "~/packages/cms-contentstack/recipe/search/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/search/article.ts",
+          "target": "~/packages/cms-contentstack/recipe/search/article.ts",
           "type": "registry:file"
         }
       ]

@@ -31,9 +31,7 @@ describe("Contentstack portable blocks", () => {
         ],
       },
       profile,
-      {},
-      { categories: { drinks: "native-category" } },
-      { "maintenance-guide": { uid: "native-article", type: "article" } }
+      { assets: {}, categories: { drinks: "native-category" } }
     );
     expect(blocks).toMatchObject([
       {

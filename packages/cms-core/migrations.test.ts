@@ -1,0 +1,164 @@
+import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
+import { Effect } from "effect";
+import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";
+import { describe, expect, it } from "vitest";
+
+import { defaultContent } from "./default-content";
+import { makeContentRegistry } from "./migrations";
+import { installedContentModel } from "./model";
+
+describe("CMS Migrate execution", () => {
+  it("resumes unchanged content and publishes independently to another environment", async () => {
+    const profile = defaultContent(installedContentModel(false));
+    const store = InMemoryMigrationStore.layer();
+    const publications: string[] = [];
+    const run = (environment: string) =>
+      Effect.gen(function* () {
+        const registry = yield* makeContentRegistry(
+          profile,
+          {
+            target: "test-stack:main",
+            publicationTarget: environment,
+            write: (task) =>
+              Effect.sync(() => {
+                if (task.phase === "publication")
+                  publications.push(environment + ":" + task.sourceKey);
+                return { key: task.key, id: task.sourceKey };
+              }),
+          },
+          store,
+          {}
+        );
+        yield* provisionMigrationGroup(registry, "cms-content");
+      }).pipe(Effect.runPromise);
+    await run("development");
+    expect([...publications].sort()).toEqual([
+      "development:home",
+      "development:maintenance-guide",
+    ]);
+    await run("development");
+    expect(publications).toHaveLength(2);
+    await run("production");
+    expect(publications.slice(2).sort()).toEqual([
+      "production:home",
+      "production:maintenance-guide",
+    ]);
+  });
+});
+
+it("pages resolve assets and the existing category migration's tracking in the shared project store", async () => {
+  const { Schema } = await import("effect");
+  const {
+    MigrationDefinition,
+    MigrationDefinitionRegistry,
+    MigrationExecution,
+    Tracking,
+  } = await import("migrate-sdk");
+  const { documentRows } = await import("@repo/cli-core/json-migrations");
+  const categoryStore = InMemoryMigrationStore.layer();
+  const cmsStore = InMemoryMigrationStore.layer();
+  let categoryWrites = 0;
+  const categorySchema = Schema.Struct({ key: Schema.String });
+  const categories = MigrationDefinition.make({
+    id: "wholesale-categories",
+    group: "wholesale",
+    source: documentRows(
+      categorySchema,
+      Effect.succeed([{ key: "drinks", item: { key: "drinks" } }])
+    ),
+    store: categoryStore,
+    tracking: Tracking.record({
+      id: "native-category@v1",
+      schema: Schema.Struct({ id: Schema.String }),
+    }),
+    process: () =>
+      Effect.gen(function* () {
+        categoryWrites++;
+        yield* Tracking.setRecord({ id: "category-from-original-store" });
+      }),
+  });
+  await Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const started = yield* MigrationExecution.make({
+          registry: MigrationDefinitionRegistry.make({
+            definitions: [categories],
+          }),
+        }).run({ group: "wholesale", withDependencies: true });
+        if (started.kind !== "completed" && started.handle)
+          yield* started.handle.wait;
+      })
+    )
+  );
+
+  const base = defaultContent(installedContentModel(true));
+  const profile = {
+    ...base,
+    assets: [
+      {
+        key: "hero-image",
+        source: "image.png",
+        alt: { "en-US": "A beverage case" },
+      },
+    ],
+    entries: base.entries.map((entry) =>
+      entry.type === "page"
+        ? {
+            ...entry,
+            blocks: [
+              {
+                key: "hero",
+                type: "hero" as const,
+                title: "Beverages",
+                imageKey: "hero-image",
+              },
+              {
+                key: "drinks",
+                type: "product-collection" as const,
+                title: "Drinks",
+                categoryKey: "drinks",
+                limit: 3 as const,
+              },
+            ],
+          }
+        : entry
+    ),
+  };
+  let resolved: unknown;
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const registry = yield* makeContentRegistry(
+        profile,
+        {
+          target: "cms-site",
+          write: (task, _profile, _previous, dependencies) =>
+            Effect.sync(() => {
+              if (task.phase === "content" && task.sourceKey === "home")
+                resolved = dependencies;
+              return {
+                key: task.key,
+                id:
+                  task.phase === "assets"
+                    ? "asset-from-sdk-store"
+                    : task.sourceKey,
+              };
+            }),
+        },
+        cmsStore,
+        { "hero-image": "image-version" },
+        {
+          target: "commerce-target",
+          store: categoryStore,
+          definitions: [categories],
+          categories,
+        }
+      );
+      yield* provisionMigrationGroup(registry, "cms-content");
+    })
+  );
+  expect(categoryWrites).toBe(1);
+  expect(resolved).toEqual({
+    assets: { "hero-image": "asset-from-sdk-store" },
+    categories: { drinks: "category-from-original-store" },
+  });
+});

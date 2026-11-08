@@ -1801,6 +1801,9 @@ importers:
       '@repo/cli-core':
         specifier: workspace:*
         version: link:../cli-core
+      '@repo/cms-core':
+        specifier: workspace:*
+        version: link:../cms-core
       '@repo/commerce-b2b':
         specifier: workspace:*
         version: link:../commerce-b2b
@@ -2004,6 +2007,9 @@ importers:
       '@repo/cli-core':
         specifier: workspace:*
         version: link:../cli-core
+      '@repo/cms-core':
+        specifier: workspace:*
+        version: link:../cms-core
       '@repo/commerce-b2b':
         specifier: workspace:*
         version: link:../commerce-b2b

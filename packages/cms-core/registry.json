@@ -5,10 +5,7 @@
       "name": "cms-core",
       "type": "registry:item",
       "meta": {
-        "nextHydra": {
-          "id": "next-hydra/cms/core",
-          "kind": "package"
-        }
+        "nextHydra": { "id": "next-hydra/cms/core", "kind": "package" }
       },
       "files": [
         {
@@ -17,8 +14,18 @@
           "type": "registry:file"
         },
         {
+          "path": "commerce.ts",
+          "target": "~/packages/cms-core/commerce.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "default-content.ts",
           "target": "~/packages/cms-core/default-content.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations.test.ts",
+          "target": "~/packages/cms-core/migrations.test.ts",
           "type": "registry:file"
         },
         {
@@ -37,8 +44,18 @@
           "type": "registry:file"
         },
         {
+          "path": "profile.test.ts",
+          "target": "~/packages/cms-core/profile.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "profile.ts",
           "target": "~/packages/cms-core/profile.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/cms-core/README.md",
           "type": "registry:file"
         },
         {
@@ -49,16 +66,6 @@
         {
           "path": "vitest.config.ts",
           "target": "~/packages/cms-core/vitest.config.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "profile.test.ts",
-          "target": "~/packages/cms-core/profile.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "README.md",
-          "target": "~/packages/cms-core/README.md",
           "type": "registry:file"
         }
       ]

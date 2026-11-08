@@ -7,7 +7,7 @@ import type {
   ContentProfile,
   ContentEntry,
   ContentLink,
-  CommerceReferences,
+  ContentDependencies,
 } from "@repo/cms-core";
 import type {
   ContentDestination,
@@ -35,25 +35,13 @@ export const contentstackContentModel = () =>
 export function contentstackBlocks(
   entry: Extract<ContentEntry, { type: "page" }>,
   profile: ContentProfile,
-  assets: Readonly<Record<string, string>>,
-  references: CommerceReferences,
-  entries: Readonly<Record<string, { uid: string; type: string }>>
+  dependencies: ContentDependencies
 ) {
-  const link = (value: ContentLink) =>
-    "entryKey" in value && entries[value.entryKey]!.type === "landing_page"
-      ? {
-          label: value.label,
-          internal_content: [
-            {
-              uid: entries[value.entryKey]!.uid,
-              _content_type_uid: entries[value.entryKey]!.type,
-            },
-          ],
-        }
-      : {
-          label: value.label,
-          external_url: linkPath(profile, value, entry.locale),
-        };
+  const assets = dependencies.assets;
+  const link = (value: ContentLink) => ({
+    label: value.label,
+    external_url: linkPath(profile, value, entry.locale),
+  });
   return entry.blocks.map((block) => {
     switch (block.type) {
       case "hero":
@@ -82,7 +70,7 @@ export function contentstackBlocks(
             description: richTextContentstack(block.body ?? []),
             limit: block.limit,
             product_category: {
-              data: [{ id: references.categories[block.categoryKey] }],
+              data: [{ id: dependencies.categories[block.categoryKey] }],
             },
           },
         };
@@ -94,7 +82,6 @@ export const prepareContentstackContent = (options: {
   branch: string;
   environment: string;
   directory: string;
-  references: CommerceReferences;
 }) =>
   Effect.gen(function* () {
     const cli = yield* ContentstackCli;
@@ -241,7 +228,13 @@ export const prepareContentstackContent = (options: {
       );
     const destination: ContentDestination = {
       target: "contentstack:" + stack.apiKey + ":" + options.branch,
-      write: (task, profile) =>
+      publicationTarget: options.environment,
+      write: (
+        task,
+        profile,
+        _previous,
+        dependencies = { assets: {}, categories: {} }
+      ) =>
         Effect.tryPromise({
           try: async () => {
             const key = profile.model.key + ":" + task.sourceKey;
@@ -510,46 +503,51 @@ export const prepareContentstackContent = (options: {
                 components: [],
               };
             if (task.phase === "content") {
-              const assets: Record<string, string> = {};
-              for (const asset of profile.assets) {
-                const found = await request(
-                  "GET",
-                  "/assets?query=" +
-                    encodeURIComponent(
-                      JSON.stringify({
-                        title: profile.model.key + ":" + asset.key,
-                      })
-                    ) +
-                    "&limit=2"
-                );
-                const rows = Schema.decodeUnknownSync(
-                  Schema.Array(Schema.Record(Schema.String, Schema.Unknown))
-                )(found.assets);
-                if (rows.length !== 1)
-                  throw new Error("Missing or ambiguous asset: " + asset.key);
-                assets[asset.key] = uid(rows[0]);
-              }
+              const assets = dependencies.assets;
               if (entry.type === "page") {
-                const entries: Record<string, { uid: string; type: string }> =
-                  {};
-                for (const other of profile.entries.filter(
-                  (item) => item.locale === profile.model.defaultLocale
-                )) {
-                  const found = await getEntry(other, profile);
-                  if (!found.entry)
-                    throw new Error("Missing imported entry: " + other.key);
-                  entries[other.key] = {
-                    uid: uid(found.entry),
-                    type: found.type,
-                  };
-                }
                 body.components = contentstackBlocks(
                   entry,
                   profile,
-                  assets,
-                  options.references,
-                  entries
+                  dependencies
                 );
+                if (
+                  entry.locale !== profile.model.defaultLocale &&
+                  found.entry
+                ) {
+                  const master = profile.entries.find(
+                    (item) =>
+                      item.key === entry.key &&
+                      item.locale === profile.model.defaultLocale
+                  );
+                  const remote = found.entry.components;
+                  if (
+                    master?.type === "page" &&
+                    Array.isArray(remote) &&
+                    Array.isArray(body.components)
+                  ) {
+                    body.components = body.components.map(
+                      (raw: unknown, index: number) => {
+                        const block = object(raw),
+                          name = Object.keys(block)[0]!;
+                        const masterIndex = master.blocks.findIndex(
+                          (item) => item.key === entry.blocks[index]?.key
+                        );
+                        const remoteBlock = remote[masterIndex];
+                        if (!remoteBlock || typeof remoteBlock !== "object")
+                          return block;
+                        const value = object(object(remoteBlock)[name]);
+                        return value._metadata
+                          ? {
+                              [name]: {
+                                ...object(block[name]),
+                                _metadata: value._metadata,
+                              },
+                            }
+                          : block;
+                      }
+                    );
+                  }
+                }
               } else if (entry.imageKey) {
                 body.image = assets[entry.imageKey];
                 body.image_alt = profile.assets.find(
@@ -557,13 +555,6 @@ export const prepareContentstackContent = (options: {
                 )!.alt[entry.locale];
               }
             }
-            // Base entries already exist after the shell phase; PUT also creates localizations.
-            if (
-              task.phase === "entries" &&
-              found.entry &&
-              entry.locale === profile.model.defaultLocale
-            )
-              return { key: task.key, id: uid(found.entry) };
             const result = await upsert(
               found.type,
               key,
