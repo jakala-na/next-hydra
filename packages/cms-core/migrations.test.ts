@@ -213,3 +213,66 @@ it("refreshes rendered links when a referenced entry route changes", async () =>
     "/new-guide",
   ]);
 });
+
+it("reuses tracked native identities when retrying a failed first translation", async () => {
+  const { DestinationError } = await import("migrate-sdk");
+  const profile = defaultContent({
+    ...installedContentModel(false),
+    locales: ["en-US", "de-DE"],
+  });
+  const store = InMemoryMigrationStore.layer();
+  const baseWrites: string[] = [];
+  const translatedBindings: string[] = [];
+  const publicationBindings: string[] = [];
+  let failTranslation = true;
+  const run = async () =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const registry = yield* makeContentRegistry(
+          profile,
+          {
+            target: "adopted-native-site",
+            write: (task, _profile, _previous, dependencies) =>
+              Effect.gen(function* () {
+                const id = "native:" + task.sourceKey;
+                if (task.phase === "content") {
+                  if (task.locale === "de-DE") {
+                    if (dependencies?.entry !== id)
+                      return yield* new DestinationError({
+                        message: "Translation lost its adopted base identity",
+                      });
+                    translatedBindings.push(dependencies.entry);
+                    if (failTranslation)
+                      return yield* new DestinationError({
+                        message: "Temporary native write failure",
+                      });
+                  } else baseWrites.push(task.sourceKey);
+                }
+                if (task.phase === "publication") {
+                  if (dependencies?.entry !== id)
+                    return yield* new DestinationError({
+                      message: "Publication lost its content identity",
+                    });
+                  publicationBindings.push(dependencies.entry);
+                }
+                return { id, key: task.key };
+              }),
+          },
+          store,
+          {}
+        );
+        yield* provisionMigrationGroup(registry, "cms-content");
+      })
+    );
+  await expect(run()).rejects.toThrow();
+  failTranslation = false;
+  await run();
+  expect(baseWrites.sort()).toEqual(["home", "maintenance-guide"]);
+  expect(translatedBindings).toContain("native:maintenance-guide");
+  expect(publicationBindings.sort()).toEqual([
+    "native:home",
+    "native:home",
+    "native:maintenance-guide",
+    "native:maintenance-guide",
+  ]);
+});

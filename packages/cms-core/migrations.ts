@@ -105,16 +105,8 @@ export const makeContentRegistry = (
   commerce?: CommerceContentMigrations
 ) =>
   Effect.gen(function* () {
-    const revision = `cms-content-v2:${hash(profile.model)}`;
-    // Native links contain routes and localized image alt text, not just source keys.
-    const contentRevision = `${revision}:${hash({
-      images: profile.assets.map(({ key, alt }) => ({ alt, key })),
-      routes: profile.entries.map(({ key, locale, path }) => ({
-        key,
-        locale,
-        path,
-      })),
-    })}`;
+    // Corrections reapply the profile through the same tracked native identities.
+    const revision = `cms-content-v4:${hash(profile)}`;
     const prefix = `${profile.model.key}-cms-${hash(destination.target).slice(0, 10)}-`;
     const projectStore = commerce?.store ?? store;
     const operation = (
@@ -190,99 +182,118 @@ export const makeContentRegistry = (
         Number(b.locale === profile.model.defaultLocale) -
         Number(a.locale === profile.model.defaultLocale)
     );
-    const articles = yield* makeJsonMigration({
-      dependencies: [models, assets],
-      destination: {
-        entity: ContentResource,
-        reference: (resource) => resource,
-        write: (article, _lookup, previous) =>
-          Effect.gen(function* () {
-            const imageIds = yield* resolveAssets(
-              article.imageKey ? [article.imageKey] : []
-            );
-            return yield* destination.write(
-              operation(
-                "content",
-                entryIdentity(article.key, article.locale),
-                article.key,
-                article.locale
-              ),
-              profile,
-              previous,
-              { assets: imageIds, categories: {} }
-            );
-          }),
-      },
-      group: "cms-content",
-      id: `${prefix}articles`,
-      input: {
-        items: orderedEntries.filter(
-          (entry): entry is typeof ContentArticle.Type =>
-            entry.type === "article"
-        ),
-        key: (entry) => entryIdentity(entry.key, entry.locale),
-        schema: ContentArticle,
-      },
-      revision: contentRevision,
-      store: projectStore,
-    });
-    const pages = yield* makeJsonMigration({
-      dependencies: [
-        models,
-        assets,
-        articles,
-        ...(commerce ? [commerce.categories] : []),
-      ],
-      destination: {
-        entity: ContentResource,
-        reference: (resource) => resource,
-        write: (page, _lookup, previous) =>
-          Effect.gen(function* () {
-            const imageIds = yield* resolveAssets(
-              page.blocks.flatMap((block) =>
-                block.type === "hero" && block.imageKey ? [block.imageKey] : []
-              )
-            );
-            const categoryIds: Record<string, string> = {};
-            for (const block of page.blocks) {
-              if (block.type === "product-collection") {
-                if (!commerce) {
-                  return yield* new DestinationError({
-                    message:
-                      "Supply the commerce source directory for category migration dependencies.",
-                  });
+    const articles: AnySelfContainedMigrationDefinition =
+      yield* makeJsonMigration({
+        dependencies: [models, assets],
+        destination: {
+          entity: ContentResource,
+          reference: (resource) => resource,
+          write: (article, _lookup, previous) =>
+            Effect.gen(function* () {
+              const imageIds = yield* resolveAssets(
+                article.imageKey ? [article.imageKey] : []
+              );
+              const entryId =
+                article.locale === profile.model.defaultLocale
+                  ? undefined
+                  : yield* nativeId(
+                      articles,
+                      entryIdentity(article.key, profile.model.defaultLocale)
+                    );
+              return yield* destination.write(
+                operation(
+                  "content",
+                  entryIdentity(article.key, article.locale),
+                  article.key,
+                  article.locale
+                ),
+                profile,
+                previous,
+                { assets: imageIds, categories: {}, entry: entryId }
+              );
+            }),
+        },
+        group: "cms-content",
+        id: `${prefix}articles`,
+        input: {
+          items: orderedEntries.filter(
+            (entry): entry is typeof ContentArticle.Type =>
+              entry.type === "article"
+          ),
+          key: (entry) => entryIdentity(entry.key, entry.locale),
+          schema: ContentArticle,
+        },
+        revision,
+        store: projectStore,
+      });
+    const pages: AnySelfContainedMigrationDefinition = yield* makeJsonMigration(
+      {
+        dependencies: [
+          models,
+          assets,
+          articles,
+          ...(commerce ? [commerce.categories] : []),
+        ],
+        destination: {
+          entity: ContentResource,
+          reference: (resource) => resource,
+          write: (page, _lookup, previous) =>
+            Effect.gen(function* () {
+              const imageIds = yield* resolveAssets(
+                page.blocks.flatMap((block) =>
+                  block.type === "hero" && block.imageKey
+                    ? [block.imageKey]
+                    : []
+                )
+              );
+              const categoryIds: Record<string, string> = {};
+              for (const block of page.blocks) {
+                if (block.type === "product-collection") {
+                  if (!commerce) {
+                    return yield* new DestinationError({
+                      message:
+                        "Supply the commerce source directory for category migration dependencies.",
+                    });
+                  }
+                  categoryIds[block.categoryKey] = yield* nativeId(
+                    commerce.categories,
+                    block.categoryKey
+                  );
                 }
-                categoryIds[block.categoryKey] = yield* nativeId(
-                  commerce.categories,
-                  block.categoryKey
-                );
               }
-            }
-            return yield* destination.write(
-              operation(
-                "content",
-                entryIdentity(page.key, page.locale),
-                page.key,
-                page.locale
-              ),
-              profile,
-              previous,
-              { assets: imageIds, categories: categoryIds }
-            );
-          }),
-      },
-      group: "cms-content",
-      id: `${prefix}pages`,
-      input: {
-        items: orderedEntries.filter(
-          (entry): entry is typeof ContentPage.Type => entry.type === "page"
-        ),
-        key: (entry) => entryIdentity(entry.key, entry.locale),
-        schema: ContentPage,
-      },
-      revision: contentRevision,
-      store: projectStore,
-    });
+              const entryId =
+                page.locale === profile.model.defaultLocale
+                  ? undefined
+                  : yield* nativeId(
+                      pages,
+                      entryIdentity(page.key, profile.model.defaultLocale)
+                    );
+              return yield* destination.write(
+                operation(
+                  "content",
+                  entryIdentity(page.key, page.locale),
+                  page.key,
+                  page.locale
+                ),
+                profile,
+                previous,
+                { assets: imageIds, categories: categoryIds, entry: entryId }
+              );
+            }),
+        },
+        group: "cms-content",
+        id: `${prefix}pages`,
+        input: {
+          items: orderedEntries.filter(
+            (entry): entry is typeof ContentPage.Type => entry.type === "page"
+          ),
+          key: (entry) => entryIdentity(entry.key, entry.locale),
+          schema: ContentPage,
+        },
+        revision,
+        store: projectStore,
+      }
+    );
     const menus = [...profile.navigation].sort(
       (a, b) =>
         Number(b.locale === profile.model.defaultLocale) -
@@ -312,7 +323,7 @@ export const makeContentRegistry = (
         key: (menu) => entryIdentity(menu.key, menu.locale),
         schema: ContentNavigation,
       },
-      revision: `${contentRevision}:${destination.publicationTarget ?? ""}`,
+      revision: `${revision}:${destination.publicationTarget ?? ""}`,
       store: projectStore,
     });
     const announcements = yield* makeJsonMigration({
@@ -343,11 +354,10 @@ export const makeContentRegistry = (
         key: (item) => entryIdentity(item.key, item.locale),
         schema: ContentAnnouncement,
       },
-      revision: `${contentRevision}:${destination.publicationTarget ?? ""}`,
+      revision: `${revision}:${destination.publicationTarget ?? ""}`,
       store: projectStore,
     });
     const Publication = Schema.Struct({
-      contentVersion: Schema.String,
       key: Schema.NonEmptyString,
       locale: Schema.String,
       published: Schema.Boolean,
@@ -364,11 +374,18 @@ export const makeContentRegistry = (
           entity: ContentResource,
           reference: (resource) => resource,
           write: (item, _lookup, previous) =>
-            destination.write(
-              operation("publication", item.key, item.sourceKey, item.locale),
-              profile,
-              previous
-            ),
+            Effect.gen(function* () {
+              const entry = yield* nativeId(
+                definition,
+                entryIdentity(item.sourceKey, item.locale)
+              );
+              return yield* destination.write(
+                operation("publication", item.key, item.sourceKey, item.locale),
+                profile,
+                previous,
+                { assets: {}, categories: {}, entry }
+              );
+            }),
         },
         group: "cms-content",
         id: `${prefix + kind}-publications`,
@@ -376,7 +393,6 @@ export const makeContentRegistry = (
           items: orderedEntries
             .filter((entry) => entry.type === kind)
             .map((entry) => ({
-              contentVersion: hash(entry),
               key: `${entryIdentity(entry.key, entry.locale)}@${
                 destination.publicationTarget ?? "site"
               }`,
@@ -387,7 +403,7 @@ export const makeContentRegistry = (
           key: (item) => item.key,
           schema: Publication,
         },
-        revision: contentRevision,
+        revision,
         store: projectStore,
       });
       publications.push(publication);

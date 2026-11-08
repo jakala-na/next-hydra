@@ -1,0 +1,13 @@
+system.menu.*.third_party.cms_navigation:
+  type: mapping
+  label: Imported locale navigation
+  mapping:
+    default_language:
+      type: string
+      label: Default language
+    locales:
+      type: sequence
+      label: Menus by language
+      sequence:
+        type: string
+        label: Menu identifier

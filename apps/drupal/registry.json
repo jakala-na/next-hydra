@@ -38,6 +38,26 @@
           "type": "registry:file"
         },
         {
+          "path": "docroot/modules/custom/cms_navigation/cms_navigation.info.yml",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_navigation/cms_navigation.info.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_navigation/cms_navigation.module",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_navigation/cms_navigation.module",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_navigation/config/schema/cms_navigation.schema.yml",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_navigation/config/schema/cms_navigation.schema.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_navigation/src/GraphQL/LocalizedMenuLinks.php",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_navigation/src/GraphQL/LocalizedMenuLinks.php",
+          "type": "registry:file"
+        },
+        {
           "path": "docroot/sites/default/settings.php",
           "target": "~/apps/drupal/docroot/sites/default/settings.php",
           "type": "registry:file"

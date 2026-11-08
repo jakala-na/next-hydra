@@ -61,3 +61,31 @@ describe("Contentstack portable blocks", () => {
     ]);
   });
 });
+
+describe("Localized modular-block contract", () => {
+  it("preserves the master UID and non-localizable inheritance on repeated updates", async () => {
+    const { localizedBlockMetadata } = await import("./localized-blocks");
+    const fromMaster = { uid: "master-product-block" };
+    expect(
+      localizedBlockMetadata(fromMaster, {
+        key: "drinks",
+        type: "product-collection",
+        categoryKey: "drinks",
+        title: "Drinks",
+        limit: 3,
+      })
+    ).toEqual({
+      uid: "master-product-block",
+      non_localizable_content: true,
+    });
+    expect(
+      localizedBlockMetadata(fromMaster, {
+        key: "hero",
+        type: "hero",
+        title: "Welcome",
+      })
+    ).toEqual({
+      uid: "master-product-block",
+    });
+  });
+});

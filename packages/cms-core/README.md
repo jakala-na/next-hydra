@@ -31,7 +31,7 @@ For Drupal, first complete normal cms provision, then run:
 
     pnpm --filter cli cli cms data setup --directory ./content --state-directory ./.migrate --app-directory ../drupal
 
-The app directory is relative to the CLI process (normally apps/cli). The default transport is ddev. On a bootstrapped Drupal host, --transport drush uses its local Drush executable instead. Provisioning runs through Drupal's entity APIs in that host context; frontend viewer credentials are not used to write content. Canvas components and native article/navigation setup must already be installed by the selected recipes. Entry publication is a separate stage. The main navigation input replaces that site's declared main menu.
+The app directory is relative to the CLI process (normally apps/cli). The default transport is ddev. On a bootstrapped Drupal host, --transport drush uses its local Drush executable instead. Provisioning runs through Drupal's entity APIs in that host context; frontend viewer credentials are not used to write content. Canvas components and native article/navigation setup must already be installed by the selected recipes. Entry publication is a separate stage. Imported main navigation is stored in separate native menus per locale. The CMS navigation module keeps the existing GraphQL main-menu query and falls back to native starter menus for languages without imported navigation. Each locale can have its own links, order and empty menu.
 
 For Contentstack, first complete normal cms provision and configure its alias:
 

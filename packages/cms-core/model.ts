@@ -132,6 +132,8 @@ export type ContentArticle = typeof ContentArticle.Type;
 export interface ContentDependencies {
   readonly assets: Readonly<Record<string, string>>;
   readonly categories: Readonly<Record<string, string>>;
+  /** Native entry identity resolved from the owning article/page definition. */
+  readonly entry?: string;
 }
 
 export const installedContentModel = (commerce: boolean): ContentModel => ({
@@ -190,21 +192,6 @@ export function richTextHtml(body: RichText): string {
     })
     .join("");
 }
-export function richTextContentstack(body: RichText) {
-  return {
-    children: body.map((block) => ({
-      children: block.children.map((span) => ({
-        text: span.text,
-        type: "text",
-        ...(span.marks?.includes("bold") ? { bold: true } : {}),
-        ...(span.marks?.includes("italic") ? { italic: true } : {}),
-      })),
-      type: block.type === "heading" ? `h${block.level ?? 2}` : "p",
-    })),
-    type: "doc",
-  };
-}
-
 /** Specialize generation to the selected model; decoding also checks relationships. */
 export function profileSchema(model: ContentModel) {
   const blockNames = ["hero", "rich-text", "product-collection"] as const;

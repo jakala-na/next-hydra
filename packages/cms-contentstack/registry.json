@@ -327,8 +327,18 @@
           "type": "registry:file"
         },
         {
+          "path": "content/localized-blocks.ts",
+          "target": "~/packages/cms-contentstack/content/localized-blocks.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "content/mapping.test.ts",
           "target": "~/packages/cms-contentstack/content/mapping.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "content/rich-text.ts",
+          "target": "~/packages/cms-contentstack/content/rich-text.ts",
           "type": "registry:file"
         },
         {

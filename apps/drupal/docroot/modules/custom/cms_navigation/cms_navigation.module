@@ -1,0 +1,15 @@
+<?php
+
+/**
+ * @file
+ * Selects native locale menus through the existing GraphQL menu producer.
+ */
+
+/**
+ * Implements hook_graphql_data_producer_alter().
+ */
+function cms_navigation_graphql_data_producer_alter(array &$definitions): void {
+  if (isset($definitions['menu_links'])) {
+    $definitions['menu_links']['class'] = \Drupal\cms_navigation\GraphQL\LocalizedMenuLinks::class;
+  }
+}

@@ -66,6 +66,9 @@ $uri = static fn(string $path): string => str_starts_with($path, '/') ? 'interna
 $reference = ['key' => $task['key'], 'id' => $task['sourceKey']];
 switch ($task['phase']) {
   case 'model':
+    if (!\Drupal::moduleHandler()->moduleExists('cms_navigation')) {
+      \Drupal::service('module_installer')->install(['cms_navigation']);
+    }
     foreach ($model['locales'] as $locale) {
       $code = $language($locale);
       if (!\Drupal\language\Entity\ConfigurableLanguage::load($code)) {
@@ -100,18 +103,27 @@ switch ($task['phase']) {
   case 'content':
   case 'publication':
     $type = $entry['type'] === 'article' ? 'node' : 'canvas_page';
-    $entity = $load($type, $uuid($type, $entry['key']));
-    // Adopt recipe content by its route, keeping the existing native identity.
+    $entity = NULL;
+    $tracked = $input['dependencies']['entry'] ?? $input['previous']['id'] ?? NULL;
+    if ($tracked) {
+      [$tracked_type, $tracked_id] = explode(':', $tracked, 2);
+      if ($tracked_type !== $type) {
+        throw new \RuntimeException('Tracked content identity has a different entity type.');
+      }
+      $entity = $manager->getStorage($type)->load($tracked_id);
+      if (!$entity) {
+        throw new \RuntimeException('Tracked content entity no longer exists: ' . $tracked);
+      }
+    }
+    $entity ??= $load($type, $uuid($type, $entry['key']));
+    // Adopt by the default-locale route once; SDK tracking binds every translation.
     if (!$entity) {
-      $alias = $entry['path'] === '/' ? \Drupal::config('system.site')->get('page.front') : $entry['path'];
+      $base = current(array_filter($profile['entries'], static fn(array $row): bool => $row['key'] === $entry['key'] && $row['locale'] === $model['defaultLocale']));
+      $alias = $base['path'] === '/' ? \Drupal::config('system.site')->get('page.front') : $base['path'];
       $path = \Drupal::service('path_alias.manager')->getPathByAlias($alias, $language($model['defaultLocale']));
       if (preg_match($type === 'node' ? '#^/node/(\d+)$#' : '#^/page/(\d+)$#', $path, $match)) {
         $entity = $manager->getStorage($type)->load($match[1]);
       }
-    }
-    if (!$entity && isset($input['previous']['id'])) {
-      $parts = explode(':', $input['previous']['id']);
-      $entity = $manager->getStorage($type)->load(end($parts));
     }
     $entity ??= $manager->getStorage($type)->create([
       'uuid' => $uuid($type, $entry['key']), 'type' => $entry['type'] === 'article' ? 'article' : NULL,
@@ -130,6 +142,9 @@ switch ($task['phase']) {
         if (isset($entry['imageKey'])) {
           $media = $manager->getStorage('media')->load(explode(':', $input['dependencies']['assets'][$entry['imageKey']])[1]);
           $translation->set('field_image', ['target_id' => $media->id()]);
+        }
+        else {
+          $translation->set('field_image', []);
         }
       }
       else {
@@ -189,16 +204,20 @@ switch ($task['phase']) {
 
   case 'navigation':
     $menu = current(array_filter($profile['navigation'], static fn(array $menu): bool => $menu['locale'] === $task['locale']));
+    $code = $language($menu['locale']);
+    $menu_name = 'cms_main_' . str_replace('-', '_', $code);
+    $native_menu = $manager->getStorage('menu')->load($menu_name) ?? $manager->getStorage('menu')->create([
+      'id' => $menu_name, 'label' => 'Main navigation (' . $code . ')', 'langcode' => $code,
+    ]);
+    $native_menu->save();
     $ids = [];
-    $save_link = static function (array $link, string $key, int $weight, string $parent = '') use ($manager, $uuid, $load, $language, $model, $menu, $link_path, $uri, &$ids) {
-      $id = $uuid('menu', $key);
+    $save_link = static function (array $link, string $key, int $weight, string $parent = '') use ($manager, $uuid, $load, $menu, $code, $menu_name, $link_path, $uri, &$ids) {
+      $id = $uuid('menu-' . $menu['locale'], $key);
       $entity = $load('menu_link_content', $id) ?? $manager->getStorage('menu_link_content')->create([
-        'uuid' => $id, 'menu_name' => 'main', 'langcode' => $language($model['defaultLocale']),
+        'uuid' => $id, 'menu_name' => $menu_name, 'langcode' => $code,
       ]);
-      $code = $language($menu['locale']);
-      $translation = $entity->hasTranslation($code) ? $entity->getTranslation($code) : $entity->addTranslation($code);
-      $translation->set('title', $link['label']);
-      $translation->set('link', ['uri' => $uri($link_path($link, $menu['locale']))]);
+      $entity->set('title', $link['label']);
+      $entity->set('link', ['uri' => $uri($link_path($link, $menu['locale']))]);
       $entity->set('weight', $weight)->set('parent', $parent)->set('enabled', TRUE);
       $entity->save();
       $ids[] = $entity->id();
@@ -210,12 +229,15 @@ switch ($task['phase']) {
         $save_link($child, 'main-' . $index . '-' . $child_index, $child_index, $parent);
       }
     }
-    if ($menu['locale'] === $model['defaultLocale']) {
-      $storage = $manager->getStorage('menu_link_content');
-      $old = array_filter($storage->loadByProperties(['menu_name' => 'main']), static fn($entity): bool => !in_array($entity->id(), $ids, FALSE));
-      $storage->delete($old);
-    }
-    $reference['id'] = 'main';
+    $storage = $manager->getStorage('menu_link_content');
+    $old = array_filter($storage->loadByProperties(['menu_name' => $menu_name]), static fn($entity): bool => !in_array($entity->id(), $ids, FALSE));
+    $storage->delete($old);
+    $main = $manager->getStorage('menu')->load('main');
+    $locales = $main->getThirdPartySetting('cms_navigation', 'locales', []);
+    $locales[$code] = $menu_name;
+    $main->setThirdPartySetting('cms_navigation', 'locales', $locales)
+      ->setThirdPartySetting('cms_navigation', 'default_language', $language($model['defaultLocale']))->save();
+    $reference['id'] = $menu_name;
     break;
 
   case 'announcements':

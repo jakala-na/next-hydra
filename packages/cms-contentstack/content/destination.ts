@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { basename } from "node:path";
 
 import { getContentstackEndpoint } from "@contentstack/utils";
-import { installedContentModel, richTextContentstack } from "@repo/cms-core";
+import { installedContentModel } from "@repo/cms-core";
 import type {
   ContentProfile,
   ContentEntry,
@@ -16,6 +16,8 @@ import { DestinationError } from "migrate-sdk";
 
 import { ContentstackCli } from "../cli/provisioning/contentstack-cli";
 import { contentstackCliLayer } from "../cli/provisioning/contentstack-cli-live";
+import { localizedBlockMetadata } from "./localized-blocks";
+import { richTextContentstack } from "./rich-text";
 
 type Native = Record<string, unknown>;
 const object = (input: unknown) =>
@@ -553,7 +555,10 @@ export const prepareContentstackContent = (options: {
                           ? {
                               [name]: {
                                 ...object(block[name]),
-                                _metadata: value._metadata,
+                                _metadata: localizedBlockMetadata(
+                                  value._metadata,
+                                  entry.blocks[index]
+                                ),
                               },
                             }
                           : block;
