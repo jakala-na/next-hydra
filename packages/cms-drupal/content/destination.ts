@@ -64,7 +64,7 @@ async function drush(
             if (cause) {
               reject(
                 new Error(
-                  `Drupal content command failed: ${stderr.trim().slice(-4000)}`
+                  `Drupal content command failed: ${stderr.trim().slice(0, 4000)}`
                 )
               );
               return;
