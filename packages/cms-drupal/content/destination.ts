@@ -55,7 +55,7 @@ async function drush(
             const output = stdout
               .trim()
               .split("\n")
-              .toReversed()
+              .reverse()
               .find((line) => line.startsWith('{"cmsContent":'));
             if (!output) {
               throw new Error("Drupal returned no content result.");
