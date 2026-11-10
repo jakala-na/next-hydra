@@ -106,6 +106,8 @@ export const createCmsCommand = <E, R>(
       productionUrl,
       stackMasterLocale,
       store,
+      vercelProject,
+      vercelTeam,
       yes,
     }) => {
       const provisioningOptions = {
@@ -114,6 +116,8 @@ export const createCmsCommand = <E, R>(
           output,
           overwrite,
           store,
+          vercelProject,
+          vercelTeam,
           yes,
         }),
         environment: contentstackEnvironment,

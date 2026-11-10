@@ -26,6 +26,8 @@ Copy `apps/cli/.env.example` to `apps/cli/.env` and provide the environment requ
 pnpm --filter cli cli --env-file /absolute/path/to/project.env commerce migrate plan
 ```
 
+With `--store vercel`, the default destination comes from each app's local Vercel link. To supply destinations explicitly, use `--vercel-team team_...` and repeat `--vercel-project app=prj_...` for each app required by the command. For Services, map each member to the same project ID. The publisher combines the provider's declared keys into one batch per project. A local Vercel login is used for direct CLI publication.
+
 Common commands:
 
 ```bash

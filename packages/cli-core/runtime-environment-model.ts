@@ -19,7 +19,9 @@ export const RuntimeEnvironmentPublicationMode = Schema.Literals([
 export type RuntimeEnvironmentPublicationMode =
   typeof RuntimeEnvironmentPublicationMode.Type;
 
-export const RuntimeApplication = Schema.Literals(["web", "api"]);
+export const RuntimeApplication = Schema.String.check(
+  Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u)
+);
 export type RuntimeApplication = typeof RuntimeApplication.Type;
 
 export const VercelEnvironmentSelector = Schema.NonEmptyString;
@@ -134,6 +136,8 @@ export interface VercelRuntimeEnvironmentDestination {
   readonly environments: readonly VercelEnvironmentSelector[];
   readonly publicationMode: RuntimeEnvironmentPublicationMode;
   readonly workspaceRoot?: string;
+  readonly teamId?: string;
+  readonly projectAssignments?: readonly string[];
   readonly yes: boolean;
 }
 
@@ -171,7 +175,7 @@ export type RequestedVercelEnvironment =
     };
 
 export interface PreparedVercelRuntimeEnvironmentProject {
-  readonly application: RuntimeApplication;
+  readonly applications: readonly [RuntimeApplication, ...RuntimeApplication[]];
   readonly cwd: string;
   readonly environments: readonly ResolvedVercelEnvironment[];
   readonly manifest: readonly RuntimeEnvironmentVariable[];
