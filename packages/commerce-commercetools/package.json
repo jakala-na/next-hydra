@@ -75,6 +75,7 @@
     "@repo/cli-core": "workspace:*",
     "@repo/errors": "workspace:*",
     "@repo/i18n": "workspace:*",
+    "@repo/next-config": "workspace:*",
     "@repo/observability": "workspace:*",
     "@repo/payments": "workspace:*",
     "@repo/company-registration": "workspace:*",

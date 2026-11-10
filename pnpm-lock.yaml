@@ -1822,6 +1822,9 @@ importers:
       '@repo/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@repo/next-config':
+        specifier: workspace:*
+        version: link:../next-config
       '@repo/observability':
         specifier: workspace:*
         version: link:../observability
@@ -2119,6 +2122,9 @@ importers:
       '@repo/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@repo/next-config':
+        specifier: workspace:*
+        version: link:../next-config
       '@repo/versioned-store':
         specifier: workspace:*
         version: link:../versioned-store

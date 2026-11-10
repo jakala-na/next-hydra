@@ -2,9 +2,9 @@ import { StoreKey } from "@repo/commerce-core/store";
 import { RegistrationId } from "@repo/company-registration";
 import { CreateRegistrationRequest } from "@repo/company-registration/http/registration-api";
 import { RegistrationApiErrorFailure } from "@repo/company-registration/public-errors";
-import { Effect, Schema } from "effect";
+import { ConfigProvider, Effect, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   makeRegistrationRestClient,
@@ -12,6 +12,10 @@ import {
 } from "./registration-rest-client";
 
 const API_BASE_URL = "http://registration.test";
+
+vi.mock("@/env", () => ({
+  env: { NEXT_PUBLIC_API_URL: "https://public-api.test" },
+}));
 
 const request = new CreateRegistrationRequest({
   address: {
@@ -29,23 +33,26 @@ const request = new CreateRegistrationRequest({
   vatId: "US123",
 });
 
-const createRegistration = Effect.gen(function* createRegistrationEffect() {
-  const client = yield* makeRegistrationRestClient(undefined, API_BASE_URL);
+const createRegistration = (baseUrl?: string) =>
+  Effect.gen(function* createRegistrationEffect() {
+    const client = yield* makeRegistrationRestClient(undefined, baseUrl);
 
-  return yield* client.registrations.create({
-    headers: { "x-context-locale": "en-US" },
-    payload: request,
+    return yield* client.registrations.create({
+      headers: { "x-context-locale": "en-US" },
+      payload: request,
+    });
   });
-});
 
 const runCreate = async (fetch: typeof globalThis.fetch) =>
   await Effect.runPromise(
-    createRegistration.pipe(Effect.provideService(FetchHttpClient.Fetch, fetch))
+    createRegistration(API_BASE_URL).pipe(
+      Effect.provideService(FetchHttpClient.Fetch, fetch)
+    )
   );
 
 const runCreateError = async (fetch: typeof globalThis.fetch) =>
   await Effect.runPromise(
-    createRegistration.pipe(
+    createRegistration(API_BASE_URL).pipe(
       Effect.flip,
       Effect.provideService(FetchHttpClient.Fetch, fetch)
     )
@@ -60,6 +67,56 @@ const failedFetch: typeof globalThis.fetch = async () =>
   await Promise.reject(new TypeError("fetch failed"));
 
 describe("registration REST client", () => {
+  it.each([
+    {
+      baseUrl: API_BASE_URL,
+      expectedOrigin: API_BASE_URL,
+      internalUrl: "http://internal-api.test/",
+    },
+    {
+      baseUrl: undefined,
+      expectedOrigin: "http://internal-api.test",
+      internalUrl: "http://internal-api.test/",
+    },
+    {
+      baseUrl: undefined,
+      expectedOrigin: "https://public-api.test",
+      internalUrl: undefined,
+    },
+  ])(
+    "routes to $expectedOrigin",
+    async ({ baseUrl, expectedOrigin, internalUrl }) => {
+      const fetch = vi.fn(
+        fetchResponse(
+          Response.json(
+            {
+              registrationId: RegistrationId.make("registration-1"),
+              status: "awaiting_approval",
+              storeKey: StoreKey.make("default-store"),
+            },
+            { status: 201 }
+          )
+        )
+      );
+
+      await Effect.runPromise(
+        createRegistration(baseUrl).pipe(
+          Effect.provideService(
+            ConfigProvider.ConfigProvider,
+            ConfigProvider.fromUnknown(
+              internalUrl === undefined ? {} : { API_INTERNAL_URL: internalUrl }
+            )
+          ),
+          Effect.provideService(FetchHttpClient.Fetch, fetch)
+        )
+      );
+
+      expect(String(fetch.mock.calls[0]?.[0])).toBe(
+        `${expectedOrigin}/registrations`
+      );
+    }
+  );
+
   it("classifies a success response that violates its schema", async () => {
     const fetch = fetchResponse(
       Response.json(

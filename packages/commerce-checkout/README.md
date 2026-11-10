@@ -42,7 +42,7 @@ The B2C recipe uses `CheckoutPayments.cardOnlyLayer` through the Stripe adapter,
 
 Company checkout fixtures and their B2B development dependency are owned by the `commerce-checkout-company` recipe. B2B and complete assemblies select it; standalone B2C checkout keeps the generic card fixtures without pulling in the company package. The canonical source manifest retains the dependency for authoring these optional fixtures; composition removes it unless that recipe is selected.
 
-Standalone checkout does not require `NEXT_PUBLIC_API_URL`. Company self-registration adds the separate approval API and its required URL through the registration recipe. The optional cart and checkout HTTP routes inside the web app do not require that separate API origin.
+Company self-registration adds a separate approval API. The storefront calls it through `API_INTERNAL_URL` when a Vercel service binding is present, or through `NEXT_PUBLIC_API_URL` when it is separately deployed. Standalone checkout and the optional storefront HTTP routes work on the storefront origin.
 
 Select the `commerce-commercetools-checkout` Add-on for the alternative B2C Complete Checkout assembly. The default remains application-managed checkout. See [the provider guide](../commerce-commercetools/checkout/README.md) for configuration and limits.
 

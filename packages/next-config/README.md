@@ -4,7 +4,7 @@
 
 The web baseline owns one `/api/revalidate` route for all cache invalidation, including CMS callbacks and commerce backend events. It is bound to Next.js cache operations through `@repo/next-config/revalidation`. Callers translate their own events into cache tags and paths; the endpoint has no CMS or commerce knowledge.
 
-Set `REVALIDATION_SECRET` in web to at least 32 random characters. Use the same value in trusted callers. For an API-to-web handoff, set `REVALIDATION_ENDPOINT=https://web.example.com/api/revalidate` and `REVALIDATION_SECRET` in API.
+Set `REVALIDATION_SECRET` in web to at least 32 random characters. Use the same value in trusted callers. For the commercetools catalog handoff, bind API to web as `WEB_INTERNAL_URL` on Vercel Services or set `REVALIDATION_ENDPOINT=https://web.example.com/api/revalidate` in API for separate deployments.
 
 Send authenticated JSON:
 

@@ -1623,7 +1623,7 @@
               "id": "commercetools.registration",
               "title": "Configure company registration and approval",
               "order": 50,
-              "detail": "Configure the installed API and selected administration host, reviewer permissions, email delivery and the customer webhook. Standalone Admin uses isolated staff identity credentials; Merchant Center uses verified merchant sessions. B2B purchasing includes this workflow and requires NEXT_PUBLIC_API_URL."
+              "detail": "Configure reviewer permissions, email delivery and the customer webhook. Set the browser-facing NEXT_PUBLIC_WEB_URL and the staff review link on API. Web and standalone Admin use API_INTERNAL_URL if their Vercel service declares a binding to API, or NEXT_PUBLIC_API_URL for separate deployments. Standalone Admin uses isolated staff identity credentials. For Merchant Center, set the same public HTTPS API origin in NEXT_PUBLIC_API_URL on ct-admin and API and route the installed Merchant Center features to API."
             }
           ]
         }
@@ -3057,7 +3057,7 @@
               "id": "commerce.catalog-events",
               "title": "Connect catalog changes to the web cache",
               "order": 30,
-              "detail": "Catalog events are included in the API webhook recipe. Set REVALIDATION_ENDPOINT in API to the full web /api/revalidate URL, and the same REVALIDATION_SECRET in API and web. Deliver the composed native event subscription to API /webhooks/commercetools using a trusted signed relay. The optional Connect recipe deploys that sender; the receiver does not depend on Connect hosting. See packages/commerce-commercetools/webhooks/README.md."
+              "detail": "Set the same REVALIDATION_SECRET in API and web. On Vercel Services, bind API to web as WEB_INTERNAL_URL. Otherwise set REVALIDATION_ENDPOINT in API to the full web /api/revalidate URL. Deliver the native event subscription to API /webhooks/commercetools using a trusted signed relay. The optional Connect recipe can deploy that sender. See packages/commerce-commercetools/webhooks/README.md."
             }
           ]
         }

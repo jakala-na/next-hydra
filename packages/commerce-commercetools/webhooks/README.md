@@ -23,11 +23,11 @@ The API forwards the derived cache tags through Effect HttpClient. Web authentic
 
 Set `COMMERCETOOLS_PROJECT_KEY` to the expected project and configure a strong `COMMERCETOOLS_WEBHOOK_SECRET` shared with the trusted sender. For Connect, supply the same signing secret in the CLI input file and API environment (`apps/api/.env.local` during local development). Existing matching values need no change. Connect creates and injects the proxy's subscription credentials; there is no generated proxy credentials file to copy.
 
-The API app cannot invalidate another Next.js application's caches directly. Configure this handoff explicitly:
+For Vercel Services, declare a service binding from API to web and name it `WEB_INTERNAL_URL`. API sends the request to `/api/revalidate` using that binding. For Portless or separate deployments, set the full fallback URL in `REVALIDATION_ENDPOINT`. Configure the same secret on both apps:
 
 ```dotenv
 # API app
-REVALIDATION_ENDPOINT=https://web.example.com/api/revalidate
+REVALIDATION_ENDPOINT=https://web.example.com/api/revalidate # fallback without a binding
 REVALIDATION_SECRET=<strong-shared-cache-secret>
 
 # Web app: same cache secret; no Connect signing secret required

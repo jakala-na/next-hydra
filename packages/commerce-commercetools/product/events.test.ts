@@ -61,6 +61,24 @@ describe("catalog event handoff", () => {
       })
   );
 
+  it.effect(
+    "uses the web binding without a configured revalidation endpoint",
+    () =>
+      Effect.gen(function* () {
+        const fetchApi = vi
+          .fn<typeof fetch>()
+          .mockResolvedValue(new Response(null, { status: 200 }));
+        yield* handoff(fetchApi, {
+          WEB_INTERNAL_URL: "http://web.internal/",
+          REVALIDATION_SECRET: configuration.REVALIDATION_SECRET,
+        });
+        expect(fetchApi).toHaveBeenCalledOnce();
+        expect(String(fetchApi.mock.calls[0]?.[0])).toBe(
+          "http://web.internal/api/revalidate"
+        );
+      })
+  );
+
   for (const status of [401, 503]) {
     it.effect(
       `preserves downstream HTTP ${status} as a retryable delivery diagnostic`,
@@ -104,7 +122,14 @@ describe("catalog event handoff", () => {
           .mockRejectedValue(
             new Error("request with Bearer cache-secret failed")
           );
-        const error = yield* handoff(fetchApi).pipe(Effect.flip);
+        const error = yield* handoff(fetchApi, {
+          ...configuration,
+          WEB_INTERNAL_URL: "http://web.internal/",
+        }).pipe(Effect.flip);
+        expect(fetchApi).toHaveBeenCalledOnce();
+        expect(String(fetchApi.mock.calls[0]?.[0])).toBe(
+          "http://web.internal/api/revalidate"
+        );
         expect(error).toMatchObject({
           operation: "catalog.revalidation.send",
           reason: "transport",

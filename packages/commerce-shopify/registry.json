@@ -1313,7 +1313,7 @@
               "id": "shopify.company-registration",
               "title": "Configure company registration and approval",
               "order": 50,
-              "detail": "Configure the installed API/Admin origins, separate reviewer identities, email delivery, registration role IDs and the signed customer webhook. These approval applications are included with B2B purchasing."
+              "detail": "Set the browser-facing NEXT_PUBLIC_WEB_URL and staff review link on API. Web and standalone Admin use API_INTERNAL_URL if their Vercel service declares a binding to API, or NEXT_PUBLIC_API_URL for separate deployments. Configure separate reviewer identities, email delivery, registration role IDs and the signed customer webhook on API."
             }
           ]
         }

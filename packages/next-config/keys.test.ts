@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { apiKeys, keys } from "./keys";
+import { apiKeys, keys, relatedPreviewOrigin } from "./keys";
 
 describe("application environment requirements", () => {
   afterEach(() => {
@@ -16,10 +16,11 @@ describe("application environment requirements", () => {
     expect(keys().NEXT_PUBLIC_WEB_URL).toBe("https://store.example");
   });
 
-  it("requires the separate API URL when its consumer is installed", () => {
+  it("accepts binding-only registration and validates an explicitly configured fallback", () => {
     vi.stubEnv("NEXT_PUBLIC_API_URL", undefined);
+    expect(apiKeys().NEXT_PUBLIC_API_URL).toBeUndefined();
+
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => apiKeys()).toThrow("Invalid environment variables");
 
     vi.stubEnv("NEXT_PUBLIC_API_URL", "invalid");
     expect(() => apiKeys()).toThrow("Invalid environment variables");
@@ -27,4 +28,38 @@ describe("application environment requirements", () => {
     vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.example");
     expect(apiKeys().NEXT_PUBLIC_API_URL).toBe("https://api.example");
   });
+});
+
+it("resolves a selected Git preview and fails closed when only a production alias is available", () => {
+  const preview = {
+    VERCEL_ENV: "preview",
+    RELATED_API_PROJECT_ID: "prj_api",
+    VERCEL_RELATED_PROJECTS: JSON.stringify([
+      {
+        project: { id: "prj_api" },
+        preview: { branch: "api-preview.vercel.app" },
+        production: { alias: "api.example.com" },
+      },
+    ]),
+  };
+  expect(relatedPreviewOrigin("RELATED_API_PROJECT_ID", preview)).toBe(
+    "https://api-preview.vercel.app"
+  );
+  expect(
+    relatedPreviewOrigin("RELATED_API_PROJECT_ID", {
+      ...preview,
+      VERCEL_ENV: "production",
+    })
+  ).toBeUndefined();
+  expect(() =>
+    relatedPreviewOrigin("RELATED_API_PROJECT_ID", {
+      ...preview,
+      VERCEL_RELATED_PROJECTS: JSON.stringify([
+        {
+          project: { id: "prj_api" },
+          production: { alias: "api.example.com" },
+        },
+      ]),
+    })
+  ).toThrow("No matching Vercel preview host");
 });

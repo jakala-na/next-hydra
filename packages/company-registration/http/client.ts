@@ -1,3 +1,4 @@
+import { relatedPreviewOrigin } from "@repo/next-config/keys";
 import { Config, Context, Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
@@ -10,21 +11,43 @@ import {
 
 const TRAILING_SLASH_PATTERN = /\/$/u;
 
-const resolveApiBaseUrl = (baseUrl?: string) => {
+export const resolveRegistrationApiBaseUrl = (
+  baseUrl?: string,
+  publicUrl: Effect.Effect<
+    string | undefined,
+    Config.ConfigError
+  > = Config.String("NEXT_PUBLIC_API_URL").pipe(Config.withDefault(""))
+) => {
   if (baseUrl !== undefined) {
     return Effect.succeed(baseUrl.replace(TRAILING_SLASH_PATTERN, ""));
   }
 
-  return Config.String("NEXT_PUBLIC_API_URL").pipe(
-    Effect.map((value) => {
-      const url = new URL(value);
-      if (!["https:", "http:"].includes(url.protocol)) {
-        throw new Error("Registration API URL must use HTTP or HTTPS");
-      }
-      return value.replace(TRAILING_SLASH_PATTERN, "");
-    }),
-    Effect.orDie
-  );
+  return Effect.gen(function* () {
+    const internalUrl = yield* Config.String("API_INTERNAL_URL").pipe(
+      Config.withDefault("")
+    );
+    const value =
+      internalUrl.trim() ||
+      relatedPreviewOrigin("RELATED_API_PROJECT_ID") ||
+      (yield* Config.String("REGISTRATION_API_URL").pipe(
+        Config.withDefault("")
+      )).trim() ||
+      (yield* publicUrl)?.trim();
+    if (!value) {
+      return yield* Effect.die(
+        new Error(
+          "Configure API_INTERNAL_URL or REGISTRATION_API_URL for registration. NEXT_PUBLIC_API_URL is also supported for existing workspaces."
+        )
+      );
+    }
+    const url = URL.parse(value);
+    if (!url || !["https:", "http:"].includes(url.protocol)) {
+      return yield* Effect.die(
+        new Error("Registration API URL must use HTTP or HTTPS")
+      );
+    }
+    return value.replace(TRAILING_SLASH_PATTERN, "");
+  }).pipe(Effect.orDie);
 };
 
 export const makeRegistrationRestClient = Effect.fn(
@@ -34,7 +57,7 @@ export const makeRegistrationRestClient = Effect.fn(
   baseUrl?: string,
   fetcher: typeof fetch = fetch
 ) {
-  const resolvedBaseUrl = yield* resolveApiBaseUrl(baseUrl);
+  const resolvedBaseUrl = yield* resolveRegistrationApiBaseUrl(baseUrl);
 
   return yield* HttpApiClient.make(RegistrationHttpApi, {
     baseUrl: resolvedBaseUrl,

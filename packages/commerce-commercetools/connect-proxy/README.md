@@ -24,7 +24,7 @@ Choose one webhook signing secret and configure the same value in both places:
 
 API also needs `COMMERCETOOLS_PROJECT_KEY` for this project. If these values already match, there is nothing to copy or change. Restart or redeploy API only when its environment changes.
 
-For catalog events, configure API's `REVALIDATION_ENDPOINT` to the Web application's `/api/revalidate` URL, and give both applications the same `REVALIDATION_SECRET`. See [cache invalidation setup](../webhooks/README.md#runtime-configuration).
+For catalog events, give API and web the same `REVALIDATION_SECRET`. Bind API to web as `WEB_INTERNAL_URL` on Vercel Services or set API's `REVALIDATION_ENDPOINT` to the full web `/api/revalidate` URL for separate deployments. See [cache invalidation setup](../webhooks/README.md#runtime-configuration).
 
 ## Deploy with the application CLI
 
