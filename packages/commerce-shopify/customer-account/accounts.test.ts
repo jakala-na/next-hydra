@@ -40,6 +40,11 @@ import { safeReturnTo, ShopifyCustomerAccounts } from "./accounts";
 import { authenticatedCartStorageLayer } from "./cart";
 import { b2cPurchasingContextLayer } from "./commerce-context";
 
+vi.mock(
+  "@repo/site-config/localization",
+  () => import("@repo/site-config/test-localization")
+);
+
 const origin = "https://store.example";
 const environment = {
   SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID: "public-client",

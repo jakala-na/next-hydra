@@ -15,7 +15,7 @@ import { Effect, Redacted, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
 import { ContentstackCli } from "../cli/provisioning/contentstack-cli";
-import { contentstackCliLayer } from "../cli/provisioning/contentstack-cli-live";
+import { requireSupportedContentstackCliVersion } from "../cli/provisioning/require-cli-version";
 import { localizedBlockMetadata } from "./localized-blocks";
 import { richTextContentstack } from "./rich-text";
 
@@ -87,6 +87,7 @@ export const prepareContentstackContent = (options: {
 }) =>
   Effect.gen(function* () {
     const cli = yield* ContentstackCli;
+    yield* requireSupportedContentstackCliVersion();
     const stack = yield* cli.resolveStack(options.alias);
     const endpoints = yield* cli.runtimeEndpoints();
     const rawHost = String(
@@ -242,127 +243,6 @@ export const prepareContentstackContent = (options: {
             }),
           try: async () => {
             const key = `${profile.model.key}:${task.sourceKey}`;
-            if (task.phase === "model") {
-              for (const type of [
-                "landing_page",
-                "navigation",
-                "announcement",
-                "article",
-              ]) {
-                const native = JSON.parse(
-                  readFileSync(
-                    new URL(
-                      `../recipe/content_types/${type}.json`,
-                      import.meta.url
-                    ),
-                    "utf-8"
-                  )
-                );
-                if (
-                  type === "landing_page" &&
-                  existsSync(
-                    new URL(
-                      "../recipe/recipes/product-collection.json",
-                      import.meta.url
-                    )
-                  )
-                ) {
-                  const recipe = JSON.parse(
-                    readFileSync(
-                      new URL(
-                        "../recipe/recipes/product-collection.json",
-                        import.meta.url
-                      ),
-                      "utf-8"
-                    )
-                  );
-                  native.schema
-                    .find((field: Native) => field.uid === "components")
-                    .blocks.push(recipe.contentType.block);
-                }
-                const current = await request(
-                  "GET",
-                  `/content_types/${type}`,
-                  undefined,
-                  true
-                );
-                if (current.content_type) {
-                  const existing = object(current.content_type);
-                  const fields: Native[] = Schema.decodeUnknownSync(
-                    Schema.Array(Schema.Record(Schema.String, Schema.Unknown))
-                  )(existing.schema).map((field) => ({ ...field }));
-                  for (const field of native.schema) {
-                    const old = fields.find(
-                      (candidate) => candidate.uid === field.uid
-                    );
-                    if (!old) {
-                      fields.push(field);
-                    } else if (field.uid === "components") {
-                      const blocks = [
-                        ...Schema.decodeUnknownSync(
-                          Schema.Array(
-                            Schema.Record(Schema.String, Schema.Unknown)
-                          )
-                        )(old.blocks),
-                      ];
-                      for (const block of field.blocks) {
-                        const index = blocks.findIndex(
-                          (candidate) => candidate.uid === block.uid
-                        );
-                        if (index === -1) {
-                          blocks.push(block);
-                        } else {
-                          const oldBlock = blocks[index]!;
-                          const oldFields = [
-                            ...Schema.decodeUnknownSync(
-                              Schema.Array(
-                                Schema.Record(Schema.String, Schema.Unknown)
-                              )
-                            )(oldBlock.schema),
-                          ];
-                          for (const field of block.schema) {
-                            if (
-                              !oldFields.some(
-                                (candidate) => candidate.uid === field.uid
-                              )
-                            ) {
-                              oldFields.push(field);
-                            }
-                          }
-                          blocks[index] = { ...oldBlock, schema: oldFields };
-                        }
-                      }
-                      old.blocks = blocks;
-                    }
-                  }
-                  await request("PUT", `/content_types/${type}`, {
-                    content_type: { ...existing, schema: fields },
-                  });
-                } else {
-                  await request("POST", "/content_types", {
-                    content_type: native,
-                  });
-                }
-              }
-              const languages = await request("GET", "/locales");
-              const codes = new Set(
-                Schema.decodeUnknownSync(
-                  Schema.Array(Schema.Struct({ code: Schema.String }))
-                )(languages.locales).map((item) => item.code)
-              );
-              for (const code of profile.model.locales.map(locale)) {
-                if (!codes.has(code)) {
-                  await request("POST", "/locales", {
-                    locale: {
-                      code,
-                      fallback_locale: locale(profile.model.defaultLocale),
-                      name: code,
-                    },
-                  });
-                }
-              }
-              return { id: stack.apiKey, key: task.key };
-            }
             if (task.phase === "assets") {
               const asset = profile.assets.find(
                 (item) => item.key === task.sourceKey
@@ -435,12 +315,21 @@ export const prepareContentstackContent = (options: {
                   external_url: linkPath(profile, value, task.locale!),
                   label: value.label,
                 });
-                body.main_navigation = {
-                  items: menu.items.map((item) => ({
+                const links = (items: typeof menu.items) =>
+                  items.map((item) => ({
                     ...link(item.link),
                     children: (item.children ?? []).map(link),
-                  })),
-                };
+                  }));
+                body.main_navigation = { items: links(menu.items) };
+                if (menu.brandName !== undefined) {
+                  body.brand_name = menu.brandName;
+                }
+                if (menu.footerDescription !== undefined) {
+                  body.footer_description = menu.footerDescription;
+                }
+                if (menu.footerItems !== undefined) {
+                  body.footer_links = links(menu.footerItems);
+                }
               } else {
                 const item = profile.announcements.find(
                   (item) => item.locale === task.locale
@@ -585,4 +474,4 @@ export const prepareContentstackContent = (options: {
         }),
     };
     return destination;
-  }).pipe(Effect.provide(contentstackCliLayer));
+  });

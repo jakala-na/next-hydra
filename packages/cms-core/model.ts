@@ -1,3 +1,4 @@
+import { localization } from "@repo/site-config";
 import { Schema } from "effect";
 
 export const ContentKey = Schema.String.check(
@@ -91,6 +92,9 @@ const navigationItem = Schema.Struct({
   link: ContentLink,
 });
 export const ContentNavigation = Schema.Struct({
+  brandName: Schema.optionalKey(text),
+  footerDescription: Schema.optionalKey(Schema.String),
+  footerItems: Schema.optionalKey(Schema.Array(navigationItem)),
   items: Schema.Array(navigationItem),
   key: Schema.Literal("main"),
   locale: text,
@@ -140,10 +144,10 @@ export const installedContentModel = (commerce: boolean): ContentModel => ({
   blockTypes: commerce
     ? ["hero", "rich-text", "product-collection"]
     : ["hero", "rich-text"],
-  defaultLocale: "en-US",
+  defaultLocale: localization.defaultLocale,
   entryTypes: ["page", "article"],
   key: "site",
-  locales: ["en-US"],
+  locales: localization.locales,
   schemaVersion: 1,
 });
 export const contentSchemas = {

@@ -1,6 +1,9 @@
 import { Console, Effect, FileSystem, Path, Schema } from "effect";
 
-import { prepareApplicationTypes } from "./application-typecheck.ts";
+import {
+  prepareApplicationTypes,
+  prepareWorkspaceGraphqlTypes,
+} from "./application-typecheck.ts";
 import { InvalidComposition } from "./errors.ts";
 import { isCompositionTemplate } from "./file-policy.ts";
 import { WorkspaceDefinition } from "./model.ts";
@@ -268,15 +271,13 @@ export const lintCompositions = Effect.fn("CompositionLint.run")(function* (
     }
     errors += yield* Effect.scoped(
       Effect.gen(function* () {
+        const referenceDirectory = path.join(
+          sourceRoot,
+          "workspaces",
+          reference.name
+        );
         const definition = yield* fs
-          .readFileString(
-            path.join(
-              sourceRoot,
-              "workspaces",
-              reference.name,
-              "next-hydra.json"
-            )
-          )
+          .readFileString(path.join(referenceDirectory, "next-hydra.json"))
           .pipe(
             Effect.flatMap(
               Schema.decodeEffect(Schema.fromJsonString(WorkspaceDefinition))
@@ -295,6 +296,9 @@ export const lintCompositions = Effect.fn("CompositionLint.run")(function* (
           selection: {
             addOns: definition.addOns,
             providers: definition.providers,
+            ...(definition.recipes === undefined
+              ? {}
+              : { recipes: definition.recipes }),
           },
           source: { kind: "working-tree", root: sourceRoot },
         });
@@ -305,6 +309,14 @@ export const lintCompositions = Effect.fn("CompositionLint.run")(function* (
           "run",
           "lint:prepare",
         ]);
+        const graphql = yield* prepareWorkspaceGraphqlTypes(
+          destination,
+          referenceDirectory
+        );
+        for (const [file, declaration] of graphql.declarations) {
+          yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+          yield* fs.writeFileString(file, declaration);
+        }
         yield* prepareApplicationTypes(destination);
         const encodeString = Schema.encodeEffect(
           Schema.fromJsonString(Schema.String)
@@ -332,11 +344,17 @@ export const lintCompositions = Effect.fn("CompositionLint.run")(function* (
           }
         }
         yield* Console.log(`Lint composition: ${reference.name}`);
+        if (graphql.pending.length > 0) {
+          yield* Console.log(
+            `PENDING: ${reference.name}: Provider GraphQL declarations are missing. Running syntax lint.`
+          );
+        }
         return yield* lintWorkspaceFiles(
           destination,
           executable,
           files,
-          result.origins
+          result.origins,
+          graphql.pending.length > 0 ? "syntax" : "typed"
         );
       })
     );

@@ -9,7 +9,11 @@ import { installedContentModel } from "./model";
 
 describe("CMS Migrate execution", () => {
   it("resumes unchanged content and publishes independently to another environment", async () => {
-    const profile = defaultContent(installedContentModel(false));
+    const profile = defaultContent({
+      ...installedContentModel(false),
+      defaultLocale: "en-US",
+      locales: ["en-US"],
+    });
     const store = InMemoryMigrationStore.layer();
     const publications: string[] = [];
     const run = async (environment: string) => {
@@ -94,7 +98,11 @@ it("pages resolve assets and the existing category migration's tracking in the s
     )
   );
 
-  const base = defaultContent(installedContentModel(true));
+  const base = defaultContent({
+    ...installedContentModel(true),
+    defaultLocale: "en-US",
+    locales: ["en-US"],
+  });
   const profile = {
     ...base,
     assets: [
@@ -198,7 +206,11 @@ it("refreshes rendered links when a referenced entry route changes", async () =>
       })
     );
   };
-  const profile = defaultContent(installedContentModel(false));
+  const profile = defaultContent({
+    ...installedContentModel(false),
+    defaultLocale: "en-US",
+    locales: ["en-US"],
+  });
   await run(profile);
   const changed = {
     ...profile,

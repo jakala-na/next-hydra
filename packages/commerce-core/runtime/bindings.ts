@@ -1,11 +1,12 @@
-import "server-only";
 import { ActionClient, ActionMiddleware } from "@repo/actions";
+import "server-only";
 import type { EmptyActionContext } from "@repo/actions";
 import type { NextServer } from "@repo/actions/next-server";
 import type { CommerceContextRequest } from "@repo/commerce-core/domain/commerce-request-context";
 import type { AddressBook } from "@repo/commerce-core/services/address-book";
 import type { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import type { StoreKey } from "@repo/commerce-core/store";
+import { defaultLocale } from "@repo/i18n/config";
 import type { Locale } from "@repo/i18n/types";
 import { Effect, Layer, ManagedRuntime } from "effect";
 
@@ -51,7 +52,7 @@ export const unconfiguredNextCommerceBinding = <
   const actionContext = ActionMiddleware.context<
     EmptyActionContext,
     { readonly locale: Locale }
-  >(() => Effect.succeed({ locale: "en-US" }));
+  >(() => Effect.succeed({ locale: defaultLocale }));
   const requestLayer = (): Layer.Layer<
     RequestServices,
     CommerceRequestProvisionError,

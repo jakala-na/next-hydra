@@ -24,6 +24,7 @@ import type {
 import { isEnvironmentFile, eligiblePackageFile } from "./file-policy.ts";
 import { collectFiles, relativeFile, writeFile } from "./files.ts";
 import { scopeApplicationHosts } from "./hosting.ts";
+import { initialLocalization, localizationPath } from "./localization.ts";
 import type {
   FileOrigin,
   PreparedWorkspace,
@@ -49,6 +50,7 @@ import type { WorkspaceSource } from "./workspace-sources.ts";
 export interface PreparationRequest {
   readonly inspection?: RegistryInspection;
   readonly demoArchitecture?: boolean;
+  readonly initializeLocalization?: boolean;
   readonly source: WorkspaceSource;
   readonly selection: SelectionRequest;
   readonly name: string;
@@ -115,6 +117,7 @@ export class Composition extends Context.Service<
           references,
           requirements,
           selectedItems,
+          hasCommerce,
           legacyRecipeSelection,
           recipeGroups,
         } = yield* selectRegistryItems(
@@ -402,9 +405,14 @@ export class Composition extends Context.Service<
               }
             }
             for (const target of baseline) {
+              const file = yield* retained(target);
               yield* writeFile(staging.application, {
                 target,
-                ...(yield* retained(target)),
+                ...file,
+                content:
+                  request.initializeLocalization && target === localizationPath
+                    ? new TextEncoder().encode(initialLocalization(hasCommerce))
+                    : file.content,
               });
             }
             for (const [target, content] of rootFiles) {

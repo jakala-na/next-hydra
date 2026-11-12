@@ -28,6 +28,7 @@
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cms-contentstack/tsconfig.json"
   },
   "dependencies": {
+    "@repo/site-config": "workspace:*",
     "@contentstack/cli": "2.0.0",
     "@contentstack/delivery-sdk": "^4.7.1",
     "@contentstack/json-rte-serializer": "^3.0.4",

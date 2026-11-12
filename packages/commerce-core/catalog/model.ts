@@ -1,4 +1,4 @@
-import { locales } from "@repo/i18n/config";
+import { localeTagPattern, localization } from "@repo/site-config";
 import { Array as EffectArray, pipe, Schema } from "effect";
 
 import { Money } from "../domain/money";
@@ -22,8 +22,8 @@ import {
 import type { ProductModel, ProductTypeDefinition } from "./product-model";
 
 const CatalogKey = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/u));
-const LocaleKey = Schema.String.check(
-  Schema.isPattern(new RegExp(`^(?:${locales.join("|")})$`, "u"))
+export const CatalogLocale = Schema.String.check(
+  Schema.isPattern(localeTagPattern)
 );
 export const CatalogTranslation = Schema.Struct({
   description: Schema.String,
@@ -33,7 +33,7 @@ export const CatalogCategory = Schema.Struct({
   description: Schema.String,
   key: CatalogKey,
   title: Schema.NonEmptyString,
-  translations: Schema.Record(LocaleKey, CatalogTranslation),
+  translations: Schema.Record(CatalogLocale, CatalogTranslation),
 });
 export type CatalogCategory = typeof CatalogCategory.Type;
 export const CatalogImage = Schema.Struct({
@@ -57,7 +57,7 @@ const makeProductSchema = <
     productType: type,
     relatedProductKeys: Schema.Array(CatalogKey),
     title: Schema.NonEmptyString,
-    translations: Schema.Record(LocaleKey, CatalogTranslation),
+    translations: Schema.Record(CatalogLocale, CatalogTranslation),
     variants: Schema.NonEmptyArray(
       Schema.Struct({
         attributes,
@@ -112,7 +112,7 @@ export const CatalogProductReferences = Schema.Struct({
 export type CatalogProductReferences = typeof CatalogProductReferences.Type;
 export const Catalog = Schema.Struct({
   categories: Schema.Array(CatalogCategory),
-  defaultLocale: Schema.Literals(locales),
+  defaultLocale: CatalogLocale,
   products: Schema.NonEmptyArray(CatalogProduct),
 });
 export type Catalog = typeof Catalog.Type;
@@ -467,6 +467,7 @@ export const decodeCatalog = (
 export const catalogJsonSchema = (model: ProductModel = productModel) => {
   const schema = Schema.Struct({
     ...Catalog.fields,
+    defaultLocale: Schema.Literals(localization.locales),
     products: Schema.NonEmptyArray(
       Schema.Union(
         model.productTypes.map((type) =>

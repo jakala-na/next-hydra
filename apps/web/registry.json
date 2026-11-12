@@ -6,6 +6,19 @@
       "name": "app-web",
       "type": "registry:item",
       "meta": {
+        "setup": {
+          "group": "localization",
+          "title": "Site localization",
+          "order": 1,
+          "steps": [
+            {
+              "id": "site.localization",
+              "title": "Review site languages and Stores",
+              "order": 1,
+              "detail": "Edit packages/site-config/localization.ts if the site needs different languages, countries or currencies. Use the same Store key for each language of a shared Store. Apply provider setup before importing localized content."
+            }
+          ]
+        },
         "nextHydra": {
           "id": "next-hydra/app/web",
           "kind": "package",

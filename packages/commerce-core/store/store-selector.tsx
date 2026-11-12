@@ -1,7 +1,8 @@
 "use client";
 
 import { RegionSelector } from "@repo/design-system/components/layout/region-selector";
-import { useLocale } from "@repo/i18n";
+import { hasLocale, useLocale } from "@repo/i18n";
+import { locales } from "@repo/i18n/config";
 import { getPathname, usePathname } from "@repo/i18n/navigation";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -31,7 +32,7 @@ export const StoreSelector = ({
       selectedId={locale}
       onSelect={(id) => {
         const selected = stores.find((store) => store.locale === id);
-        if (selected) {
+        if (selected && hasLocale(locales, selected.locale)) {
           router.push(
             getPathname({ href: pathname, locale: selected.locale }) as Route
           );

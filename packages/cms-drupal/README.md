@@ -8,13 +8,16 @@ Supports Canvas, page and content templates, multilingual content and navigation
 
 Run these commands from an installed workspace with the Drupal provider selected. For development in this repository, first follow [Named workspaces](../../workspaces/README.md).
 
-1. Provision Drupal using DDEV:
+1. Provision Drupal using DDEV. pnpm runs the command in `apps/cli`, so the relative output path below writes `apps/cli/.env.drupal.local`:
 
    ```bash
-   pnpm --filter cli cli cms provision --app-directory ../drupal
+   pnpm --filter cli cli cms provision --app-directory ../drupal \
+     --output .env.drupal.local
    ```
 
-2. Copy the settings from [`.env.example`](.env.example) into the web application's `.env.local`. Set `DRUPAL_BASE_URL` and the viewer and previewer OAuth credentials printed by the installer. Add its `REVALIDATION_SECRET` to the web environment too.
+2. Provisioning generates GraphQL files after applying the selected recipes, then writes a new `0600` dotenv file with the Drupal URL, viewer and previewer credentials, and revalidation secret. Load it into the web application's environment using [`.env.example`](.env.example) as a guide. The output file must not already exist.
+
+   To publish the same keys to the linked web project instead, use `--store vercel` with repeatable `--environment` flags, as for the other providers. A DDEV site URL resolves only on this machine, so Vercel publication requires `--base-url` with a public HTTPS origin that routes to this Drupal site, such as a tunnel. The command checks it before installing. Existing keys are refused unless you pass `--overwrite`. `REVALIDATION_SECRET` is shared with other providers' revalidation; overwriting it requires updating them too. Then set `DRUPAL_FRONTEND_URL` in Drupal to the deployed storefront origin.
 
 3. Start the frontend with system certificates enabled for local DDEV HTTPS:
 
@@ -22,7 +25,7 @@ Run these commands from an installed workspace with the Drupal provider selected
    NODE_OPTIONS=--use-system-ca pnpm --filter web dev
    ```
 
-For schema generation, also put the provider settings in this package's `.env`. Keep credentials out of version control.
+Refresh the schema after changing the installed model with `pnpm --filter cli cli cms generate --env-file /path/to/runtime.env`. For hosted Drupal, pass the hosted runtime ENV file instead. You can also run the package's `generate` command with its own environment settings. Generate before building and include the resulting schema and types in the workspace source used by CI. Keep credentials out of version control.
 
 For Acquia, set `DRUPAL_FRONTEND_URL` in Drupal's runtime environment and optionally `DRUPAL_REVALIDATE_URL` for an internal callback address. In the frontend deployment, set `DRUPAL_BASE_URL` to Drupal's public URL and `NEXT_PUBLIC_WEB_URL` to the frontend's public URL. See [Acquia setup](../../apps/drupal/README.md#deploy-to-acquia).
 

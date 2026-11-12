@@ -10,10 +10,7 @@ import {
   catalogProductContent,
 } from "@repo/commerce-core/catalog";
 import type { Catalog, CatalogName } from "@repo/commerce-core/catalog";
-import {
-  catalogReaders,
-  catalogByName,
-} from "@repo/commerce-core/catalog/files";
+import { catalogByName } from "@repo/commerce-core/catalog/files";
 import type { CatalogReaders } from "@repo/commerce-core/catalog/files";
 import { productTypeDefinition } from "@repo/commerce-core/catalog/product-model";
 import { Effect, Schema } from "effect";
@@ -39,7 +36,7 @@ import {
   CatalogMetafieldDefinition,
   catalogMetafieldDefinitions,
 } from "./destination";
-import { catalogTranslationLocales } from "./mapping";
+import { shopifyCatalogReaders, catalogTranslationLocales } from "./mapping";
 import { productImages } from "./media";
 import { ShopifyProductTranslation } from "./options";
 
@@ -131,7 +128,7 @@ export const makeCatalogRegistry = (options: {
             () => catalog,
           ])
         )
-      : catalogReaders());
+      : shopifyCatalogReaders());
   const localeRows = Effect.try({
     catch: (cause) =>
       new DestinationError({

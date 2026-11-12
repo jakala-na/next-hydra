@@ -1,6 +1,6 @@
 import { expect, layer } from "@effect/vitest";
 import { CatalogProduct } from "@repo/commerce-core/catalog";
-import { loadCatalog } from "@repo/commerce-core/catalog/files";
+import { catalogByName } from "@repo/commerce-core/catalog/files";
 import { Effect, Fiber, Schema } from "effect";
 import { TestClock } from "effect/testing";
 import { vi } from "vitest";
@@ -12,9 +12,14 @@ import {
   makeCatalogDestination,
 } from "./destination";
 import type { ProductResource } from "./destination";
-import { catalogTranslationLocales } from "./mapping";
+import { shopifyCatalogReaders, catalogTranslationLocales } from "./mapping";
 import { productImages } from "./media";
 import { testTracking } from "./tracking.test-fixture";
+
+vi.mock(
+  "@repo/site-config/localization",
+  () => import("@repo/site-config/test-localization")
+);
 
 const settings = {
   domain: "example.myshopify.com",
@@ -37,6 +42,9 @@ const fields = (nodes: ProductResource["metafields"]["nodes"] = []) => ({
   nodes,
   pageInfo: { hasNextPage: false },
 });
+const loadCatalog = (name: string) =>
+  catalogByName(shopifyCatalogReaders(), name)();
+
 const product = loadCatalog("b2c").products.find(
   (item) => item.key === "outdoor-insulated-bottle"
 );

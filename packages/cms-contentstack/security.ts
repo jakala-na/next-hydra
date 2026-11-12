@@ -1,7 +1,7 @@
 import { getContentstackEndpoint } from "@contentstack/utils";
 import { z } from "zod";
 
-const editorUrl = z
+export const contentstackEditorOrigin = z
   .string()
   .url()
   .transform((value) => new URL(value).origin)
@@ -12,4 +12,4 @@ const editorUrl = z
     )
   );
 
-export const cmsFrameAncestors: readonly string[] = [editorUrl];
+export const cmsFrameAncestors: readonly string[] = [contentstackEditorOrigin];

@@ -5,10 +5,12 @@ export class ApplicationTaskFailed extends Schema.TaggedError<ApplicationTaskFai
   {
     code: Schema.Int,
     directory: Schema.String,
+    output: Schema.optionalKey(Schema.String),
   }
 ) {
   get message() {
-    return `Application task failed in ${this.directory} (exit ${this.code}).`;
+    const failure = `Application task failed in ${this.directory} (exit ${this.code}).`;
+    return this.output ? `${failure}\n${this.output}` : failure;
   }
   get [Runtime.errorExitCode]() {
     return this.code;

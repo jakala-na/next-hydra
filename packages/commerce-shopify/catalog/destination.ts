@@ -8,10 +8,7 @@ import type {
   CatalogProductContent,
   CatalogProductReferences,
 } from "@repo/commerce-core/catalog";
-import {
-  catalogReaders,
-  catalogByName,
-} from "@repo/commerce-core/catalog/files";
+import { catalogByName } from "@repo/commerce-core/catalog/files";
 import type { CatalogReaders } from "@repo/commerce-core/catalog/files";
 import { productTypeDefinition } from "@repo/commerce-core/catalog/product-model";
 import { ConfigProvider, Effect, Schema } from "effect";
@@ -26,6 +23,7 @@ import { provisionStoreAttribution } from "../provisioning/store-attribution";
 import { journalCatalogAdmin, makeCatalogAdmin } from "./admin";
 import { provisionCatalogLocales } from "./locales";
 import {
+  shopifyCatalogReaders,
   htmlText,
   catalogTranslationLocales,
   productOptionTranslations,
@@ -220,7 +218,7 @@ export const makeCatalogDestination = (options: {
   const readCatalog = options.catalogs
     ? (name: CatalogName) => catalogByName(options.catalogs ?? {}, name)
     : (name: CatalogName) =>
-        catalogByName(options.readers ?? catalogReaders(), name)();
+        catalogByName(options.readers ?? shopifyCatalogReaders(), name)();
   const fetchApi = options.fetchApi ?? globalThis.fetch;
   const admin = journalCatalogAdmin(
     makeCatalogAdmin(options.settings, fetchApi)

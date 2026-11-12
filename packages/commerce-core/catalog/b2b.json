@@ -9,6 +9,14 @@
         "fr-FR": {
           "title": "Terrassement",
           "description": "Équipement de terrassement et de préparation des chantiers."
+        },
+        "en-CA": {
+          "description": "Equipment for earthmoving and site preparation.",
+          "title": "Earthmoving"
+        },
+        "fr-CA": {
+          "title": "Terrassement",
+          "description": "Équipement de terrassement et de préparation des chantiers."
         }
       }
     },
@@ -20,6 +28,14 @@
         "fr-FR": {
           "title": "Levage et manutention",
           "description": "Équipement de levage et de manutention pour entrepôts."
+        },
+        "en-CA": {
+          "description": "Lifting and warehouse handling equipment.",
+          "title": "Lifting and handling"
+        },
+        "fr-CA": {
+          "title": "Levage et manutention",
+          "description": "Équipement de levage et de manutention pour entrepôts."
         }
       }
     },
@@ -29,6 +45,14 @@
       "description": "Replacement attachments and accessories.",
       "translations": {
         "fr-FR": {
+          "title": "Accessoires",
+          "description": "Accessoires et pièces de remplacement."
+        },
+        "en-CA": {
+          "description": "Replacement attachments and accessories.",
+          "title": "Attachments"
+        },
+        "fr-CA": {
           "title": "Accessoires",
           "description": "Accessoires et pièces de remplacement."
         }
@@ -123,6 +147,14 @@
       "categoryKeys": ["equipment-earthmoving"],
       "translations": {
         "fr-FR": {
+          "title": "Mini-pelle",
+          "description": "Une pelle compacte pour les travaux de terrassement dans les espaces réduits."
+        },
+        "en-CA": {
+          "description": "Tracked equipment for compact construction sites. Select the model before adding it to your cart.",
+          "title": "Compact excavator"
+        },
+        "fr-CA": {
           "title": "Mini-pelle",
           "description": "Une pelle compacte pour les travaux de terrassement dans les espaces réduits."
         }
@@ -227,6 +259,14 @@
         "fr-FR": {
           "title": "Grue mobile",
           "description": "Un équipement de levage mobile pour les chantiers et les entrepôts."
+        },
+        "en-CA": {
+          "description": "Wheeled lifting equipment available in two colors. The blue variant is temporarily out of stock.",
+          "title": "Mobile lift"
+        },
+        "fr-CA": {
+          "title": "Grue mobile",
+          "description": "Un équipement de levage mobile pour les chantiers et les entrepôts."
         }
       }
     },
@@ -284,6 +324,14 @@
         "fr-FR": {
           "title": "Transpalette",
           "description": "Un transpalette robuste pour déplacer les palettes dans un entrepôt."
+        },
+        "en-CA": {
+          "description": "A compact pallet truck for warehouse and loading operations.",
+          "title": "Pallet truck"
+        },
+        "fr-CA": {
+          "title": "Transpalette",
+          "description": "Un transpalette robuste pour déplacer les palettes dans un entrepôt."
         }
       }
     },
@@ -319,6 +367,14 @@
       "categoryKeys": ["equipment-attachments"],
       "translations": {
         "fr-FR": {
+          "title": "Accessoire de remplacement",
+          "description": "Un accessoire de remplacement pour votre équipement de chantier."
+        },
+        "en-CA": {
+          "description": "A replacement attachment compatible with the compact excavator.",
+          "title": "Replacement attachment"
+        },
+        "fr-CA": {
           "title": "Accessoire de remplacement",
           "description": "Un accessoire de remplacement pour votre équipement de chantier."
         }

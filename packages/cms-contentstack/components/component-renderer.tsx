@@ -68,11 +68,19 @@ function flattenFields(
   fields: ModularFields,
   livePreviewHelper?: LivePreviewHelper
 ) {
-  return Object.entries(fields).flatMap(([field, data]) =>
-    data
-      ? [{ data, livePreviewHelper: livePreviewHelper?.getNestedHelper(field) }]
-      : []
-  );
+  return Object.entries(fields).flatMap(([name, data]) => {
+    if (!data || !Object.hasOwn(componentMap, name)) return [];
+    const component = componentMap[name as ComponentKey];
+    // The GraphQL aliases match the keys in the composed component registry.
+    return [
+      {
+        data: { ...data, __typename: name } as Block,
+        livePreviewHelper: livePreviewHelper?.getNestedHelper(
+          component.contentField
+        ),
+      },
+    ];
+  });
 }
 
 function flattenModularBlock(

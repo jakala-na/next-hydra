@@ -32,3 +32,14 @@ default:
     - value: "menu_link_content:d53f6b84-47d8-4f88-b01b-fb40e8f46f9e"
   revision_translation_affected:
     - value: true
+translations:
+  en-ca:
+    title:
+      - value: A practical preventive maintenance checklist
+    description:
+      - value: Build a maintenance routine that prevents downtime.
+  fr-ca:
+    title:
+      - value: Une liste de vérification pratique pour l’entretien préventif
+    description:
+      - value: Établissez une routine d’entretien qui prévient les arrêts.

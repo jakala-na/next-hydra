@@ -47,7 +47,7 @@ const relatedProjectsSchema = z.array(
 /** Resolve only configured Git preview links. Production keeps its explicit origin. */
 export function relatedPreviewOrigin(
   projectIdKey: "RELATED_API_PROJECT_ID" | "RELATED_WEB_PROJECT_ID",
-  environment: NodeJS.ProcessEnv = process.env
+  environment: Readonly<Record<string, string | undefined>> = process.env
 ): string | undefined {
   const id = environment[projectIdKey];
   if (environment.VERCEL_ENV !== "preview" || !id) return undefined;

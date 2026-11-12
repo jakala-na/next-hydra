@@ -1,5 +1,6 @@
 "use client";
 import { Bolt } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 
 export type NavItem = {
@@ -29,6 +30,8 @@ export type AccountProps = {
 };
 
 export type SiteHeaderProps = {
+  brandName?: string;
+  homeHref: Route;
   MainNavigation: React.ReactNode;
   RegionSelectorSlot: React.ReactNode;
   Search?: React.ReactNode;
@@ -39,6 +42,8 @@ export type SiteHeaderProps = {
 };
 
 export function SiteHeader({
+  brandName,
+  homeHref,
   RegionSelectorSlot,
   Search,
   BusinessUnitSwitcher,
@@ -65,11 +70,14 @@ export function SiteHeader({
       <div className="container flex h-16 items-center justify-between gap-4 py-2">
         <div className="flex h-full items-center gap-6">
           <Link
-            href={{ pathname: "/" }}
+            aria-label={brandName ? undefined : "Home"}
+            href={homeHref}
             className="flex items-center space-x-2"
           >
-            <Bolt className="h-8 w-8" />
-            <span className="font-bold text-xl">TitanMach</span>
+            <Bolt aria-hidden="true" className="h-8 w-8 shrink-0" />
+            {brandName && (
+              <span className="font-bold text-xl">{brandName}</span>
+            )}
           </Link>
           {MainNavigation}
         </div>

@@ -1,6 +1,6 @@
 # Shared CMS content
 
-The authoring files are provider-neutral. Contentstack and Drupal own their native schema, asset, entry, navigation and publication writes. Import uses Migrate SDK with file-backed, destination-scoped tracking. CLI authoring and planning need no CMS credentials.
+The authoring files are provider-neutral. Provider provisioning owns native types, fields, blocks and locales. Run it before importing content with Migrate SDK and its file-backed, destination-scoped tracking. CLI authoring and planning need no CMS credentials.
 
 From an installed workspace, discover the selected provider's command options:
 
@@ -17,9 +17,11 @@ The initial portable model supports page and article entries, hero/rich-text blo
 
 Each logical entry has a stable key and one record per locale. Every translation needs its default-locale record. Routes are relative application paths; locale prefixes belong to routing, not the path field. Links use either an entryKey or a URL. Rich text uses paragraph/heading blocks with text spans and bold/italic marks. Heading level is 2, 3 or 4. A hero has at most two links, matching the current Drupal hero. Images use asset keys; assets supply a file path relative to the profile folder or an HTTP(S) URL and alt text for each used locale. Local asset byte changes participate in the import revision; change a remote source URL to explicitly import changed remote bytes.
 
+Each `navigation.json` record has key `main` and a locale. `items` supplies the header menu. Use `brandName` for the name shown in the header and footer, `footerDescription` for optional footer copy, and `footerItems` for footer links. Both menus support one level of child links. An empty `footerItems` array clears that menu. Use an empty `footerDescription` to clear the copy. Omitting the new fields keeps existing content.
+
 Validation traverses all files and checks types, unique keys/routes, translations, assets and content links. Planning does the same traversal, lists migrations and reports commerce category keys without reading or writing destination resources. CMS planning does not claim that external commerce IDs already exist.
 
-Content is imported through named Migrate definitions: content types, assets, articles, pages, navigation and announcements, with publication records for each entry kind/environment. Source records are those actual entity schemas. Pages depend on assets/articles and, for product collections, the selected commerce provider's existing category migration. Native identities are resolved by MigrationReferenceLookup from the declared definitions.
+Content is imported through named Migrate definitions for assets, articles, pages, navigation and announcements, with publication records for each entry kind and environment. The profile uses the types, blocks and locales already available on the target CMS. Pages depend on assets, articles and, for product collections, the selected commerce provider's existing category migration. MigrationReferenceLookup resolves native identities from the declared definitions.
 
 For commerce blocks, keep categoryKey in the CMS source and supply the original commerce source profile and Migrate state root:
 
@@ -31,12 +33,12 @@ For Drupal, first complete normal cms provision, then run:
 
     pnpm --filter cli cli cms data setup --directory ./content --state-directory ./.migrate --app-directory ../drupal
 
-The app directory is relative to the CLI process (normally apps/cli). The default transport is ddev. On a bootstrapped Drupal host, --transport drush uses its local Drush executable instead. Provisioning runs through Drupal's entity APIs in that host context; frontend viewer credentials are not used to write content. Canvas components and native article/navigation setup must already be installed by the selected recipes. Entry publication is a separate stage. Imported main navigation is stored in separate native menus per locale. The CMS navigation module keeps the existing GraphQL main-menu query and falls back to native starter menus for languages without imported navigation. Each locale can have its own links, order and empty menu.
+The app directory is relative to the CLI process (normally apps/cli). The default transport is ddev. On a bootstrapped Drupal host, --transport drush uses its local Drush executable instead. The selected recipes must supply the Canvas components, article fields, languages and `cms_navigation` module. For an older site, enable `cms_navigation` through Drush during site setup. Entry publication is a separate stage. Imported header and footer links use separate native menus per locale. The CMS navigation module resolves both GraphQL menus and falls back to starter menus for languages without imported navigation. The brand and footer copy use the native site name and slogan. Each locale can have its own links, order and empty menu.
 
 For Contentstack, first complete normal cms provision and configure its alias:
 
     pnpm --filter cli cli cms data setup --directory ./content --state-directory ./.migrate --management-token-alias my-stack --branch main --contentstack-environment development
 
-The model stage adds portable native fields and the article/rich-text definitions while preserving other installed fields. Assets/entries use the Management Token alias. Publication targets only the named environment. Entry identity is scoped to the stack and branch; it is shared across publish environments. Existing starter entries are adopted by route (and the singleton main navigation), then receive source keys. Runtime delivery/preview tokens remain separate.
+The stack needs the selected content types and blocks, including the recipe's source key fields, and the profile's locales before import. Assets and entries use the Management Token alias. Publication targets the named environment. Entry identity is scoped to the stack and branch and shared across publish environments. The importer adopts starter entries by route and the existing navigation by its singleton identity, then assigns source keys. Run `cms migrate` before importing branded navigation into a stack created before the brand and footer fields were added. Delivery and preview use their own runtime tokens.
 
 Keep the same profile key, target and state directory when updating or retrying. The importer upserts declared entries. Omitted pages/articles are retained; removing source records is not an implicit deletion request. Ordinary CLI/API errors describe failures, and the Migrate state records completed work. Verify published routes, translated navigation and draft preview in the actual frontend after import. A plan alone proves only local source validity.

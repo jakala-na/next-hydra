@@ -47,6 +47,17 @@ export function Navigation({ navigationItems }: NavigationProps) {
                   <NavigationMenuTrigger>{item.title}</NavigationMenuTrigger>
                   <NavigationMenuContent>
                     <div className="w-[400px] p-2">
+                      {item.href && (
+                        <NavigationMenuLink asChild>
+                          <Link
+                            // SAFETY: CMS navigation points to catch-all application routes or external URLs.
+                            href={item.href as Route}
+                            className="block rounded-md p-3 font-semibold text-sm hover:bg-neutral-100"
+                          >
+                            {item.title}
+                          </Link>
+                        </NavigationMenuLink>
+                      )}
                       {item.children?.map((child, childIndex) => (
                         <NavigationMenuLink asChild key={childIndex}>
                           <Link

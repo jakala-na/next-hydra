@@ -1,23 +1,21 @@
-import { graphql, readFragment } from "../../graphql";
-import type { FragmentOf } from "../../graphql";
+import type { ResultOf } from "../../graphql";
 import { renderRichText } from "../../lib/utils/rich-text-utils";
 import type { ComponentBaseProps } from "../../types";
+import { RichTextBlock } from "./rich-text-fragment";
 
-export const RichTextFragment = graphql(
-  "fragment RichTextContent on RichText { body { json } }"
-);
-export function RichText(
-  props: { data: FragmentOf<typeof RichTextFragment> } & ComponentBaseProps
-) {
-  const data = readFragment(RichTextFragment, props.data);
+type RichTextData = NonNullable<
+  Extract<ResultOf<typeof RichTextBlock>, { RichText: unknown }>["RichText"]
+>;
+export function RichText(props: { data: RichTextData } & ComponentBaseProps) {
+  const { data } = props;
   return (
-    <div {...props.livePreviewHelper?.getUIProps({ body: "body" })}>
-      {renderRichText(data.body?.json)}
+    <div
+      className="container py-4 md:py-6"
+      {...props.livePreviewHelper?.getUIProps({ body: "body" })}
+    >
+      <div className="prose">{renderRichText(data.body?.json)}</div>
     </div>
   );
 }
-RichText.fragment = RichTextFragment;
-export const RichTextBlock = graphql(
-  "fragment RichTextBlock on LandingPageComponents @_unmask { ... on LandingPageComponentsRichText { rich_text { __typename ...RichTextContent } } }",
-  [RichTextFragment]
-);
+RichText.fragment = RichTextBlock;
+RichText.contentField = "rich_text";

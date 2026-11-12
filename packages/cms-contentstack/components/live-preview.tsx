@@ -5,10 +5,17 @@ import { useEffect } from "react";
 
 import { keys } from "../keys";
 
-export function LivePreview({ isEnabled }: { isEnabled: boolean }) {
+export function LivePreview({
+  editorHost = "app.contentstack.com",
+  isEnabled,
+}: {
+  editorHost?: string;
+  isEnabled: boolean;
+}) {
   useEffect(() => {
     if (isEnabled) {
       ContentstackLivePreview.init({
+        clientUrlParams: { host: editorHost, protocol: "https" },
         editButton: {
           enable: true,
           exclude: ["outsideLivePreviewPortal"],
@@ -22,7 +29,7 @@ export function LivePreview({ isEnabled }: { isEnabled: boolean }) {
         },
       });
     }
-  }, [isEnabled]);
+  }, [editorHost, isEnabled]);
 
   return null;
 }

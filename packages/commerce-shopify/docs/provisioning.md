@@ -6,7 +6,7 @@ Composition installs code and instructions. Provision the external services sepa
 
 1. Materialize the selected commerce and Clerk/WorkOS assembly. Establish its public HTTPS frontend origin before configuring redirects and callbacks.
 2. Create or reconcile the intended development store in the selected Shopify organization. The customer identity-provider recipe requires Plus. Shopify CLI can create dev stores with service-account authentication; it cannot install apps with that service-account token. Use the existing human dashboard login for installation and Shopify-owned settings.
-3. Install the selected Admin app on the actual store. Same-organization client credentials or a separately managed Admin token authenticate API operations. Retain the app installation: its identity owns private records and Migrate state. Storefront and Customer Account credentials are separate.
+3. [Configure and install the selected Admin app](#admin-app-permissions) on the actual store. Same-organization client credentials or a separately managed Admin token authenticate API operations. Retain the app installation: its identity owns private records and Migrate state. Storefront and Customer Account credentials are separate.
 4. Establish the storefront's Clerk/WorkOS application and environment. Create its confidential, first-party OIDC application and save its secret privately. Follow the selected auth package's Shopify customer-account guide.
 5. Install/open Headless, reconcile the storefront, enable the documented Storefront permissions and capture its private token. Discover its actual publication ID and the inventory location for import.
 6. Create/reconcile the Headless public Customer Account client with PKCE and refresh tokens. Register the exact frontend origin, `/account/authorize` callback and `/account/logout/complete` Logout URI.
@@ -14,6 +14,15 @@ Composition installs code and instructions. Provision the external services sepa
 8. Generate runtime configuration with `commerce customer-accounts`, configure the redirect theme, provision Markets, import the selected catalog, configure auth/catalog webhooks, and continue search/CMS and other selected services.
 
 The Customer Account client's frontend callback and the identity provider's Shopify-owned callback are different URLs. The OIDC client secret belongs in Shopify's identity-provider settings, not the storefront runtime.
+
+## Admin app permissions
+
+Keep the app's existing scopes and add Markets access. The Markets dry run needs `read_markets`. Applying the plan needs `write_markets`, which also grants read access. See [catalog setup](../catalog/README.md) for import permissions.
+
+- **Dev Dashboard.** Create a new version of the app, update its Admin API scopes, and release it.
+- **Shopify CLI app.** Update `[access_scopes].scopes` in `shopify.app.toml` and run `shopify app deploy` from the app directory.
+
+Install the app on the intended store, or open its existing installation and approve the updated permissions there. Rerun the Markets dry run below with that store's private Admin credentials. See [Shopify's access scope guide](https://shopify.dev/docs/apps/build/authentication-authorization/manage-access-scopes).
 
 ## Existing deterministic commands
 

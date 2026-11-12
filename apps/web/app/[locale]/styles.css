@@ -1,4 +1,5 @@
 @import "@repo/design-system/styles/globals.css";
+@source "../../../../packages/cms-contentstack/components/**/*.{ts,tsx}";
 @source "../../../../packages/commerce-core/**/*.{ts,tsx}";
 @source "../../../../packages/commerce-b2b/**/*.{ts,tsx}";
 @source "../../../../packages/commerce-b2c/**/*.{ts,tsx}";

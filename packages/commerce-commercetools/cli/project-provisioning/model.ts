@@ -65,7 +65,7 @@ export class ProjectAdministrationError extends Schema.TaggedError<ProjectAdmini
     operation: Schema.Literals([
       "createRuntimeClient",
       "deleteApiClient",
-      "enableProductSearch",
+      "configureProject",
       "getProject",
     ]),
   }

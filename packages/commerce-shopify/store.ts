@@ -5,6 +5,7 @@ import {
   validateStoreConfiguration,
 } from "@repo/commerce-core/store";
 import type { Store, StoreConfiguration } from "@repo/commerce-core/store";
+import { localization } from "@repo/site-config";
 import type { I18nConfig } from "@shopify/hydrogen";
 
 export interface ShopifyMarketConfiguration {
@@ -28,89 +29,70 @@ export interface ShopifyConfiguration {
   readonly stores: readonly ShopifyStoreMapping[];
 }
 
-/** Native Market handles must match the Markets this storefront owns in Shopify. */
+// Preserve the handles of the starter Shopify Markets on existing workspaces.
+const starterMarkets: readonly ShopifyMarketConfiguration[] = [
+  {
+    countries: ["US"],
+    currency: "USD",
+    handle: "united-states",
+    key: "north-america",
+    name: "United States",
+  },
+  {
+    countries: ["GB"],
+    currency: "GBP",
+    handle: "united-kingdom",
+    key: "united-kingdom",
+    name: "United Kingdom",
+  },
+  {
+    countries: ["DE", "ES", "FR", "IT", "NL", "PT"],
+    currency: "EUR",
+    handle: "europe",
+    key: "europe",
+    name: "Europe",
+  },
+];
+
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+const markets = new Map<string, ShopifyMarketConfiguration>();
+const stores = localization.storefronts.map((store): ShopifyStoreMapping => {
+  const country = store.country as I18nConfig["country"];
+  const tag = new Intl.Locale(store.locale);
+  const language = (
+    tag.baseName === "pt-PT" ? "PT_PT" : tag.language.toUpperCase()
+  ) as I18nConfig["language"];
+  const starter = starterMarkets.find(
+    (market) =>
+      market.currency === store.currency && market.countries.includes(country)
+  );
+  const marketKey = starter?.key ?? country.toLowerCase();
+  const current = markets.get(marketKey);
+  const name = starter?.name ?? regionNames.of(country) ?? country;
+  markets.set(marketKey, {
+    countries: [...new Set([...(current?.countries ?? []), country])],
+    currency: current?.currency ?? store.currency,
+    handle:
+      starter?.handle ??
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/gu, "-")
+        .replace(/^-|-$/gu, ""),
+    key: marketKey,
+    name,
+  });
+  return {
+    country,
+    language,
+    locale: CommerceLocale.make(store.locale),
+    marketKey,
+    storeKey: StoreKey.make(store.storeKey),
+  };
+});
+
 export const shopifyConfiguration: ShopifyConfiguration = {
-  markets: [
-    {
-      countries: ["US"],
-      currency: "USD",
-      handle: "united-states",
-      key: "north-america",
-      name: "United States",
-    },
-    {
-      countries: ["GB"],
-      currency: "GBP",
-      handle: "united-kingdom",
-      key: "united-kingdom",
-      name: "United Kingdom",
-    },
-    {
-      countries: ["DE", "ES", "FR", "IT", "NL", "PT"],
-      currency: "EUR",
-      handle: "europe",
-      key: "europe",
-      name: "Europe",
-    },
-  ],
-  stores: [
-    {
-      country: "US",
-      language: "EN",
-      locale: CommerceLocale.make("en-US"),
-      marketKey: "north-america",
-      storeKey: StoreKey.make("default-store"),
-    },
-    {
-      country: "GB",
-      language: "EN",
-      locale: CommerceLocale.make("en-GB"),
-      marketKey: "united-kingdom",
-      storeKey: StoreKey.make("de-fr-uk"),
-    },
-    {
-      country: "ES",
-      language: "ES",
-      locale: CommerceLocale.make("es-ES"),
-      marketKey: "europe",
-      storeKey: StoreKey.make("default-store"),
-    },
-    {
-      country: "FR",
-      language: "FR",
-      locale: CommerceLocale.make("fr-FR"),
-      marketKey: "europe",
-      storeKey: StoreKey.make("de-fr-uk"),
-    },
-    {
-      country: "DE",
-      language: "DE",
-      locale: CommerceLocale.make("de-DE"),
-      marketKey: "europe",
-      storeKey: StoreKey.make("de-fr-uk"),
-    },
-    {
-      country: "IT",
-      language: "IT",
-      locale: CommerceLocale.make("it-IT"),
-      marketKey: "europe",
-      storeKey: StoreKey.make("default-store"),
-    },
-    {
-      country: "PT",
-      language: "PT_PT",
-      locale: CommerceLocale.make("pt-PT"),
-      marketKey: "europe",
-      storeKey: StoreKey.make("default-store"),
-    },
-    {
-      country: "NL",
-      language: "NL",
-      locale: CommerceLocale.make("nl-NL"),
-      marketKey: "europe",
-      storeKey: StoreKey.make("default-store"),
-    },
-  ],
+  markets: [...markets.values()],
+  stores,
 };
 
 export const validateShopifyConfiguration = (

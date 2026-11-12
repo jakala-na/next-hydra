@@ -4,10 +4,7 @@ import path from "node:path";
 import { loadEnvFile } from "node:process";
 import { fileURLToPath } from "node:url";
 
-import {
-  catalogReaders,
-  loadCompanyCatalogSetup,
-} from "@repo/commerce-core/catalog/files";
+import { loadCompanyCatalogSetup } from "@repo/commerce-core/catalog/files";
 import type { CatalogMigrationOptions } from "@repo/commerce-core/catalog/files";
 import { readShippingSetup } from "@repo/commerce-core/provisioning/shipping";
 import { ConfigProvider, Effect, Schema } from "effect";
@@ -33,6 +30,7 @@ import { makeCompanyCatalogMigrations } from "./company-migrations";
 import type { DeliveryProfileInput } from "./delivery-profile-migration";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- This Migrate configuration is the import tool composition root.
 import { makeCatalogDestination, settingsFromEnvironment } from "./destination";
+import { shopifyCatalogReaders } from "./mapping";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Registry assembly belongs in this Migrate configuration, not a storefront runtime.
 import { makeCatalogRegistry } from "./migrations";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- CLI registry assembly.
@@ -65,7 +63,7 @@ export const defineCatalogMigrationConfig = async (
       target
     ),
   });
-  const readers = catalogReaders(options.catalogs);
+  const readers = shopifyCatalogReaders(options.catalogs);
   const registry = makeCatalogRegistry({
     readers,
     publicationId: environment.SHOPIFY_CATALOG_PUBLICATION_ID,

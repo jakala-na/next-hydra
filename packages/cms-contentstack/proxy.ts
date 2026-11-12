@@ -19,8 +19,8 @@ export const cmsProxy = (request: NextRequest): NextResponse | undefined => {
   // If we have a live_preview search param, pass it as a header to the request
   // This is used in server components in layout.tsx where searchParams is not available.
   if (livePreview) {
-    const response = NextResponse.next();
-    response.headers.set("x-live-preview", livePreview);
-    return response;
+    const headers = new Headers(request.headers);
+    headers.set("x-live-preview", livePreview);
+    return NextResponse.next({ request: { headers } });
   }
 };

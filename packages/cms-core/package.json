@@ -16,6 +16,7 @@
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cms-core/tsconfig.json"
   },
   "dependencies": {
+    "@repo/site-config": "workspace:*",
     "@repo/cli-core": "workspace:*",
     "effect": "catalog:",
     "migrate-sdk": "0.17.1"

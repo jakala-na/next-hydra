@@ -1,5 +1,6 @@
 import type { ContentSearchProjection } from "@repo/search/content-search-projection";
 import type { SearchAudience } from "@repo/search/contract";
+import { localization } from "@repo/site-config";
 import { Effect, Schema } from "effect";
 
 import { algoliaSearchAnalyticsTags } from "./analytics-tags";
@@ -237,7 +238,8 @@ export const createAlgoliaIndexGraph = Effect.fn("AlgoliaIndexGraph.create")(
     }
 
     const defaultEnglishStore = configuration.find(
-      ({ isDefault, locale }) => isDefault && locale === "en-US"
+      ({ isDefault, locale }) =>
+        isDefault && locale === localization.defaultLocale
     );
 
     const requestedLocales = new Set<string>();
@@ -287,7 +289,7 @@ export const createAlgoliaIndexGraph = Effect.fn("AlgoliaIndexGraph.create")(
         return yield* invalidInput(
           "unsupported-locale",
           locale,
-          `Locale ${locale} has no configured commerce Store and no default English Store is available`
+          `Locale ${locale} has no configured commerce Store and no default Store for the workspace locale is available`
         );
       }
       selectedStorefronts.push(

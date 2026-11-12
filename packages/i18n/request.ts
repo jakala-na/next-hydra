@@ -2,6 +2,7 @@ import { hasLocale } from "next-intl";
 import type { Formats } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
 
+import { messageLocale } from "./config";
 import { routing } from "./routing";
 
 export const formats = {
@@ -38,6 +39,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
   return {
     formats,
     locale,
-    messages: (await import(`./messages/${locale}.json`)).default,
+    messages: (await import(`./messages/${messageLocale(locale)}.json`))
+      .default,
   };
 });

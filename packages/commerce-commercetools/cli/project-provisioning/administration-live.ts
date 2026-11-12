@@ -1,9 +1,11 @@
 import { createApiBuilderFromCtpClient } from "@commercetools/platform-sdk";
+import type { ProjectUpdateAction } from "@commercetools/platform-sdk";
 import { ClientBuilder } from "@commercetools/ts-client";
 import type {
   AuthMiddlewareOptions,
   HttpMiddlewareOptions,
 } from "@commercetools/ts-client";
+import { localization } from "@repo/site-config";
 import { Effect, Layer, Redacted } from "effect";
 
 import { CommercetoolsProjectAdministration } from "./administration";
@@ -130,28 +132,46 @@ export const projectAdministrationLayer = Layer.effect(
         const project = yield* getProject();
         const status = project.searchIndexing?.productsSearch?.status;
 
+        const actions: ProjectUpdateAction[] = [];
+        const languages = [
+          ...new Set([...project.languages, ...localization.locales]),
+        ];
+        const countries = [
+          ...new Set([
+            ...project.countries,
+            ...localization.storefronts.map(({ country }) => country),
+          ]),
+        ];
+        const currencies = [
+          ...new Set([
+            ...project.currencies,
+            ...localization.storefronts.map(({ currency }) => currency),
+          ]),
+        ];
+        if (languages.length > project.languages.length)
+          actions.push({ action: "changeLanguages", languages });
+        if (countries.length > project.countries.length)
+          actions.push({ action: "changeCountries", countries });
+        if (currencies.length > project.currencies.length)
+          actions.push({ action: "changeCurrencies", currencies });
         if (status !== "Activated" && status !== "Indexing") {
+          actions.push({
+            action: "changeProductSearchIndexingEnabled",
+            enabled: true,
+            mode: "ProductsSearch",
+          });
+        }
+        if (actions.length > 0) {
           yield* Effect.tryPromise({
             catch: (cause) =>
               administrationError(
-                "enableProductSearch",
-                "Could not enable Product Search",
+                "configureProject",
+                "Could not apply Project locale settings and enable Product Search",
                 cause
               ),
             try: async () => {
               await apiRoot
-                .post({
-                  body: {
-                    actions: [
-                      {
-                        action: "changeProductSearchIndexingEnabled",
-                        enabled: true,
-                        mode: "ProductsSearch",
-                      },
-                    ],
-                    version: project.version,
-                  },
-                })
+                .post({ body: { actions, version: project.version } })
                 .execute();
             },
           });

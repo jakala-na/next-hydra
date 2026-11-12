@@ -29,7 +29,6 @@ import {
 } from "@repo/commerce-core/lib/orders/filters";
 import { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import type { OrderDetailPrincipal } from "@repo/commerce-core/services/order-queries";
-import type { Locale } from "@repo/i18n/types";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
 
 import { CommercetoolsRestClient } from "../client/rest-client";
@@ -160,7 +159,7 @@ const EnumOption = Schema.Struct({ key: Schema.String, label: Schema.String });
 const OptionValue = Schema.Union([Schema.String, Schema.Finite, EnumOption]);
 
 /** Values belong to the Order snapshot; the Product Model only identifies selection dimensions. */
-const recordedVariantOptions = (line: LineItem, locale: Locale) => {
+const recordedVariantOptions = (line: LineItem, locale: string) => {
   const definition = productModel.productTypes.find(
     ({ key }) => key === line.productType.obj?.key
   );
@@ -202,7 +201,7 @@ const recordedVariantOptions = (line: LineItem, locale: Locale) => {
 const detailData = (
   order: Order,
   principal: OrderDetailPrincipal,
-  locale: Locale
+  locale: string
 ) => ({
   ...summaryData(order, principal, locale),
   amounts: orderAmounts(order),

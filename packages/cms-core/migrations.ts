@@ -18,7 +18,6 @@ import type {
 import type { CommerceContentMigrations } from "./commerce";
 import {
   ContentResource,
-  ContentModel,
   ContentAsset,
   ContentArticle,
   ContentPage,
@@ -32,7 +31,6 @@ import { entryIdentity } from "./profile";
 export interface ContentTask {
   readonly key: string;
   readonly phase:
-    | "model"
     | "assets"
     | "content"
     | "navigation"
@@ -86,7 +84,6 @@ const nativeId = (
     )).id;
   });
 export const contentMigrationNames = [
-  "content-types",
   "assets",
   "articles",
   "pages",
@@ -120,33 +117,11 @@ export const makeContentRegistry = (
       sourceKey,
       ...(locale ? { locale } : {}),
     });
-    const models = yield* makeJsonMigration({
-      destination: {
-        entity: ContentResource,
-        reference: (resource) => resource,
-        write: (model, _lookup, previous) =>
-          destination.write(
-            operation("model", model.key, model.key),
-            profile,
-            previous
-          ),
-      },
-      group: "cms-content",
-      id: `${prefix}content-types`,
-      input: {
-        items: [profile.model],
-        key: (model) => model.key,
-        schema: ContentModel,
-      },
-      revision,
-      store: projectStore,
-    });
     const AssetSource = Schema.Struct({
       ...ContentAsset.fields,
       sourceVersion: Schema.String,
     });
     const assets = yield* makeJsonMigration({
-      dependencies: [models],
       destination: {
         entity: ContentResource,
         reference: (resource) => resource,
@@ -184,7 +159,7 @@ export const makeContentRegistry = (
     );
     const articles: AnySelfContainedMigrationDefinition =
       yield* makeJsonMigration({
-        dependencies: [models, assets],
+        dependencies: [assets],
         destination: {
           entity: ContentResource,
           reference: (resource) => resource,
@@ -229,7 +204,6 @@ export const makeContentRegistry = (
     const pages: AnySelfContainedMigrationDefinition = yield* makeJsonMigration(
       {
         dependencies: [
-          models,
           assets,
           articles,
           ...(commerce ? [commerce.categories] : []),
@@ -411,7 +385,6 @@ export const makeContentRegistry = (
     return MigrationDefinitionRegistry.make({
       definitions: [
         ...(commerce?.definitions ?? []),
-        models,
         assets,
         articles,
         pages,

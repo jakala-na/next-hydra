@@ -3,6 +3,7 @@ import { mkdirSync, existsSync, writeFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
+import { failureMessage } from "@repo/cli-core/user-error";
 import { Console, Effect, Option, Schema } from "effect";
 import type { ConfigProvider, Effect as EffectType } from "effect";
 import { Command, Flag, CliError } from "effect/cli";
@@ -25,11 +26,10 @@ const error = (cause: unknown) =>
   new CliError.UserError({
     cause: undefined,
     userMessage:
-      cause instanceof Error
-        ? cause.message
-        : typeof cause === "object" && cause && "message" in cause
-          ? String(cause.message)
-          : "CMS content command failed.",
+      failureMessage(cause) ??
+      (typeof cause === "object" && cause && "message" in cause
+        ? String(cause.message)
+        : "CMS content command failed."),
   });
 const attempt = <A>(fn: () => A) => Effect.try({ catch: error, try: fn });
 const outputFlag = Flag.String("output").pipe(Flag.optional);

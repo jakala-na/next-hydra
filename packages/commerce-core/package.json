@@ -174,6 +174,7 @@
     "catalog": "node --import tsx catalog/cli.ts"
   },
   "dependencies": {
+    "@repo/site-config": "workspace:*",
     "@repo/cli-core": "workspace:*",
     "@repo/auth-contract": "workspace:*",
     "@repo/actions": "workspace:*",

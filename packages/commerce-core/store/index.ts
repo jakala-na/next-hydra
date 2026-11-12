@@ -1,11 +1,11 @@
-import { locales } from "@repo/i18n/config";
+import { localeTagPattern, localization } from "@repo/site-config";
 import { Schema } from "effect";
 
 import { CurrencyCode } from "../domain/money";
 
-export const CommerceLocale = Schema.Literals(locales).pipe(
-  Schema.brand("CommerceLocale")
-);
+export const CommerceLocale = Schema.String.check(
+  Schema.isPattern(localeTagPattern)
+).pipe(Schema.brand("CommerceLocale"));
 export type CommerceLocale = typeof CommerceLocale.Type;
 
 /** Stable selling-context identity, independent of locale, currency and pricing group. */
@@ -24,6 +24,7 @@ export interface ConfiguredStore {
   readonly locale: CommerceLocale;
   readonly currency: CurrencyCode;
   readonly isDefault: boolean;
+  readonly country?: string | undefined;
   readonly displayCode?: string | undefined;
   readonly displayName?: string | undefined;
 }
@@ -35,83 +36,23 @@ export const storeConfiguration: StoreConfiguration = Schema.decodeSync(
   Schema.Array(
     Schema.Struct({
       ...Store.fields,
+      country: Schema.optional(Schema.NonEmptyString),
       displayCode: Schema.optional(Schema.NonEmptyString),
       displayName: Schema.optional(Schema.NonEmptyString),
       isDefault: Schema.Boolean,
     })
   )
-)([
-  {
-    currency: "USD",
-    displayCode: "US",
-    displayName: "United States (English)",
-    isDefault: true,
-    locale: "en-US",
-    storeKey: "default-store",
-  },
-  {
-    currency: "GBP",
-    displayCode: "GB",
-    displayName: "United Kingdom (English)",
-    isDefault: true,
-    locale: "en-GB",
-    storeKey: "de-fr-uk",
-  },
-  {
-    currency: "EUR",
-    displayCode: "ES",
-    displayName: "Spain (Spanish)",
-    isDefault: true,
-    locale: "es-ES",
-    storeKey: "default-store",
-  },
-  {
-    currency: "EUR",
-    displayCode: "FR",
-    displayName: "France (French)",
-    isDefault: true,
-    locale: "fr-FR",
-    storeKey: "de-fr-uk",
-  },
-  {
-    currency: "EUR",
-    displayCode: "DE",
-    displayName: "Germany (German)",
-    isDefault: true,
-    locale: "de-DE",
-    storeKey: "de-fr-uk",
-  },
-  {
-    currency: "EUR",
-    displayCode: "IT",
-    displayName: "Italy (Italian)",
-    isDefault: true,
-    locale: "it-IT",
-    storeKey: "default-store",
-  },
-  {
-    currency: "EUR",
-    displayCode: "PT",
-    displayName: "Portugal (Portuguese)",
-    isDefault: true,
-    locale: "pt-PT",
-    storeKey: "default-store",
-  },
-  {
-    currency: "EUR",
-    displayCode: "NL",
-    displayName: "Netherlands (Dutch)",
-    isDefault: true,
-    locale: "nl-NL",
-    storeKey: "default-store",
-  },
-]);
+)(localization.storefronts);
 
 export const validateStoreConfiguration = (
-  configuration: StoreConfiguration
+  configuration: readonly {
+    storeKey: string;
+    locale: string;
+    isDefault: boolean;
+  }[]
 ): void => {
   const selections = new Set<string>();
-  const defaults = new Map<CommerceLocale, number>();
+  const defaults = new Map<string, number>();
   for (const store of configuration) {
     const selection = `${store.storeKey}/${store.locale}`;
     if (selections.has(selection)) {

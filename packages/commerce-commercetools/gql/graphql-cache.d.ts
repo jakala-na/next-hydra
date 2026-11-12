@@ -1,7 +1,7 @@
 /* eslint-disable */
 /* prettier-ignore */
 import type { TadaDocumentNode, $tada } from 'gql.tada';
-import type { Locale } from "@repo/i18n/types";
+type Locale = string;
 
 declare module 'gql.tada' {
  interface setupCache {

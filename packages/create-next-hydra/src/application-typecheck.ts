@@ -1,8 +1,90 @@
+import { randomUUID } from "node:crypto";
+
 import { Effect, FileSystem, Path } from "effect";
 import ts from "typescript";
 
 import { InvalidComposition } from "./errors.ts";
+import { workspaceGraphqlPackages } from "./initialization.ts";
 import { executeLintCommand } from "./workspace-command.ts";
+
+interface WorkspaceGraphqlTypes {
+  readonly declarations: ReadonlyMap<string, string>;
+  readonly pending: readonly string[];
+}
+
+/** Generate offline declarations from the named workspace's provider exports. */
+export const prepareWorkspaceGraphqlTypes = Effect.fn(
+  "Composition.prepareWorkspaceGraphqlTypes"
+)(function* (destination: string, reference = destination) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const declarations = new Map<string, string>();
+  const pending: string[] = [];
+  for (const provider of workspaceGraphqlPackages) {
+    const directory = path.join(destination, "packages", provider);
+    const schema = path.join(
+      reference,
+      "packages",
+      provider,
+      "gql/schema.graphql"
+    );
+    const adapter = path.join(directory, "graphql.ts");
+    const output = path.join(directory, "gql/graphql-env.d.ts");
+    if (!(yield* fs.exists(adapter))) {
+      continue;
+    }
+    if (!(yield* fs.exists(schema))) {
+      if (!(yield* fs.exists(output))) {
+        pending.push(adapter);
+      }
+      continue;
+    }
+    const declaration = yield* Effect.scoped(
+      Effect.gen(function* () {
+        const temporary = yield* fs.makeTempDirectoryScoped();
+        const schemaCopy = path.join(temporary, "schema.graphql");
+        const generated = path.join(temporary, "graphql-env.d.ts");
+        yield* fs.copyFile(schema, schemaCopy);
+        // gql.tada only checks files under the directory containing its config.
+        const config = path.join(
+          directory,
+          `tsconfig.graphql-${randomUUID()}.json`
+        );
+        yield* Effect.acquireRelease(
+          fs.writeFileString(
+            config,
+            JSON.stringify({
+              extends: "./tsconfig.json",
+              compilerOptions: {
+                plugins: [{ name: "gql.tada/ts-plugin", schema: schemaCopy }],
+              },
+            }),
+            { flag: "wx" }
+          ),
+          () => fs.remove(config, { force: true }).pipe(Effect.orDie)
+        );
+        const gql = path.join(directory, "node_modules/.bin/gql.tada");
+        yield* executeLintCommand(
+          directory,
+          gql,
+          ["check", "--tsconfig", config],
+          [0],
+          true
+        );
+        yield* executeLintCommand(directory, gql, [
+          "generate-output",
+          "--tsconfig",
+          config,
+          "--output",
+          generated,
+        ]);
+        return yield* fs.readFileString(generated);
+      })
+    );
+    declarations.set(output, declaration);
+  }
+  return { declarations, pending } satisfies WorkspaceGraphqlTypes;
+});
 
 /** Generate local provider and route declarations without contacting provider services. */
 export const prepareApplicationTypes = Effect.fn(
@@ -87,9 +169,13 @@ export const prepareApplicationTypes = Effect.fn(
 
 export const typecheckApplication = Effect.fn(
   "Composition.typecheckApplication"
-)(function* (configFile: string, expectedFiles: readonly string[] = []) {
+)(function* (
+  configFile: string,
+  expectedFiles: readonly string[] = [],
+  graphql?: WorkspaceGraphqlTypes
+) {
   const path = yield* Path.Path;
-  const { diagnostics, inspected: checkedFiles } = yield* Effect.try({
+  const { diagnostics, inspected, status } = yield* Effect.try({
     catch: (error) => new InvalidComposition({ message: String(error) }),
     try: () => {
       const config = ts.readConfigFile(configFile, (file) =>
@@ -111,25 +197,39 @@ export const typecheckApplication = Effect.fn(
       const generatedRoutes = path.join(project, ".next/types/routes.d.ts");
       const hasGeneratedRoutes = host.fileExists(generatedRoutes);
       const devTypes = path.join(project, ".next/dev/types") + path.sep;
-      if (hasGeneratedRoutes) {
-        const environment = path.join(project, "next-env.d.ts");
-        const readFile = host.readFile.bind(host);
-        // next dev points the environment file at its own cache. Use fresh
-        // declarations only in the compiler view; keep authored files intact.
-        host.readFile = (file) => {
-          const content = readFile(file);
-          return path.resolve(file) === environment
-            ? content?.replaceAll("./.next/dev/types/", "./.next/types/")
-            : content;
-        };
-      }
+      const environment = path.join(project, "next-env.d.ts");
+      const readFile = host.readFile.bind(host);
+      const fileExists = host.fileExists.bind(host);
+      const directoryExists = host.directoryExists?.bind(host);
+      const generatedDirectories = new Set(
+        [...(graphql?.declarations.keys() ?? [])].map(path.dirname)
+      );
+      const staleCache = (file: string) =>
+        path.basename(file) === "graphql-cache.d.ts" &&
+        generatedDirectories.has(path.dirname(path.resolve(file)));
+      host.directoryExists = (directory) =>
+        generatedDirectories.has(path.resolve(directory)) ||
+        Boolean(directoryExists?.(directory));
+      host.fileExists = (file) =>
+        !staleCache(file) &&
+        (Boolean(graphql?.declarations.has(path.resolve(file))) ||
+          fileExists(file));
+      // Use the reference schema's declarations instead of local query caches.
+      host.readFile = (file) => {
+        const absolute = path.resolve(file);
+        const content = graphql?.declarations.get(absolute) ?? readFile(file);
+        return hasGeneratedRoutes && absolute === environment
+          ? content?.replaceAll("./.next/dev/types/", "./.next/types/")
+          : content;
+      };
       const program = ts.createProgram({
         host,
         options: parsed.options,
         projectReferences: parsed.projectReferences,
         rootNames: parsed.fileNames.filter(
           (file) =>
-            !hasGeneratedRoutes || !path.resolve(file).startsWith(devTypes)
+            !staleCache(file) &&
+            (!hasGeneratedRoutes || !path.resolve(file).startsWith(devTypes))
         ),
       });
       const inspected = new Set(
@@ -142,7 +242,18 @@ export const typecheckApplication = Effect.fn(
           );
         }
       }
-      errors.push(...ts.getPreEmitDiagnostics(program));
+      const pending = graphql?.pending.some((adapter) =>
+        inspected.has(adapter)
+      );
+      errors.push(
+        ...(pending
+          ? [
+              ...program.getOptionsDiagnostics(),
+              ...program.getGlobalDiagnostics(),
+              ...program.getSyntacticDiagnostics(),
+            ]
+          : ts.getPreEmitDiagnostics(program))
+      );
       return {
         diagnostics: ts.formatDiagnostics(errors, {
           getCanonicalFileName: (file) => file,
@@ -150,6 +261,7 @@ export const typecheckApplication = Effect.fn(
           getNewLine: () => "\n",
         }),
         inspected,
+        status: pending ? ("pending" as const) : ("checked" as const),
       };
     },
   });
@@ -158,17 +270,24 @@ export const typecheckApplication = Effect.fn(
       message: `${configFile}\n${diagnostics}`,
     });
   }
-  return checkedFiles;
+  return { inspected, status };
 });
 
 /** Require every rendered template to be checked by at least one application. */
 export const typecheckApplications = Effect.fn(
   "Composition.typecheckApplications"
-)(function* (configFiles: readonly string[], expectedFiles: readonly string[]) {
+)(function* (
+  configFiles: readonly string[],
+  expectedFiles: readonly string[],
+  graphql?: WorkspaceGraphqlTypes
+) {
   const path = yield* Path.Path;
   const inspected = new Set<string>();
+  const statuses = new Map<string, "checked" | "pending">();
   for (const configFile of configFiles) {
-    for (const file of yield* typecheckApplication(configFile)) {
+    const result = yield* typecheckApplication(configFile, [], graphql);
+    statuses.set(configFile, result.status);
+    for (const file of result.inspected) {
       inspected.add(file);
     }
   }
@@ -179,4 +298,5 @@ export const typecheckApplications = Effect.fn(
       });
     }
   }
+  return statuses;
 });

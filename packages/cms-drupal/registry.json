@@ -112,14 +112,23 @@
               "id": "cms.install",
               "title": "Install Drupal",
               "order": 10,
-              "detail": "Run from apps/drupal. This applies the base recipe and the selected Commerce integration.",
+              "detail": "Run from apps/drupal. The installer applies the selected Drupal recipes and prints the path to a private runtime ENV file. Return to the workspace root after installation.",
               "commands": ["ddev install"]
+            },
+            {
+              "id": "cms.graphql",
+              "title": "Generate GraphQL files before building",
+              "order": 20,
+              "detail": "From the workspace root, pass the runtime ENV path printed by ddev install. This reads the schema from your installed Drupal site. The workspace CLI provision command runs generation automatically.",
+              "commands": [
+                "pnpm --filter cli cli cms generate --env-file <absolute-path-to-runtime.env>"
+              ]
             },
             {
               "id": "cms.configure",
               "title": "Connect the application",
-              "order": 20,
-              "detail": "Configure the Drupal and Canvas variables documented in packages/cms-drupal and apps/drupal."
+              "order": 30,
+              "detail": "Load the Drupal settings from the runtime ENV file into the web application's environment. See packages/cms-drupal/README.md and apps/drupal/README.md."
             },
             {
               "id": "cms.content",
@@ -293,6 +302,11 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/runtime-environment.ts",
+          "target": "~/packages/cms-drupal/cli/runtime-environment.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "client.ts",
           "target": "~/packages/cms-drupal/client.ts",
           "type": "registry:file"
@@ -408,21 +422,6 @@
           "type": "registry:file"
         },
         {
-          "path": "gql/graphql-cache.d.ts",
-          "target": "~/packages/cms-drupal/gql/graphql-cache.d.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "gql/graphql-env.d.ts",
-          "target": "~/packages/cms-drupal/gql/graphql-env.d.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "gql/schema.graphql",
-          "target": "~/packages/cms-drupal/gql/schema.graphql",
-          "type": "registry:file"
-        },
-        {
           "path": "graphql.ts",
           "target": "~/packages/cms-drupal/graphql.ts",
           "type": "registry:file"
@@ -485,6 +484,11 @@
         {
           "path": "lib/latest-articles.ts",
           "target": "~/packages/cms-drupal/lib/latest-articles.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/locale-map.ts",
+          "target": "~/packages/cms-drupal/lib/locale-map.ts",
           "type": "registry:file"
         },
         {

@@ -67,6 +67,7 @@
     "./provisioning/cms-data": "./provisioning/cms-data.ts"
   },
   "dependencies": {
+    "@repo/site-config": "workspace:*",
     "@commercetools/importapi-sdk": "^7.1.1",
     "@commercetools/platform-sdk": "^8.27.0",
     "@commercetools/ts-client": "^4.2.1",

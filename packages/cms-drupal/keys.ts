@@ -62,14 +62,18 @@ export function keys() {
 
 export type DrupalKeys = ReturnType<typeof keys>;
 
-export function getDrupalAuthUri(config: DrupalKeys): string {
+export function getDrupalAuthUri(
+  config: Pick<DrupalKeys, "DRUPAL_AUTH_URI" | "DRUPAL_BASE_URL">
+): string {
   return (
     config.DRUPAL_AUTH_URI ??
     new URL("/oauth/token", config.DRUPAL_BASE_URL).toString()
   );
 }
 
-export function getDrupalGraphqlUri(config: DrupalKeys): string {
+export function getDrupalGraphqlUri(
+  config: Pick<DrupalKeys, "DRUPAL_GRAPHQL_URI" | "DRUPAL_BASE_URL">
+): string {
   return (
     config.DRUPAL_GRAPHQL_URI ??
     new URL("/graphql", config.DRUPAL_BASE_URL).toString()

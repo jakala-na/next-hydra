@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { SiteAnnouncement } from "./components/announcement";
 import { LivePreview } from "./components/live-preview";
+import { contentstackEditorOrigin } from "./security";
 
 export {
   CmsGlobalRegion,
@@ -14,7 +15,12 @@ export { getNavigation } from "./lib/navigation";
 export async function CmsLayoutIntegration() {
   const { isEnabled } = await draftMode();
 
-  return <LivePreview isEnabled={isEnabled} />;
+  return (
+    <LivePreview
+      editorHost={new URL(contentstackEditorOrigin).hostname}
+      isEnabled={isEnabled}
+    />
+  );
 }
 
 export function CmsPageLayout({

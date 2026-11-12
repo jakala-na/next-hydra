@@ -1,5 +1,5 @@
 import { checkoutMessageCatalogs } from "@repo/i18n/checkout-messages";
-import { locales } from "@repo/i18n/config";
+import { defaultLocale, locales } from "@repo/i18n/config";
 import { Option, Schema } from "effect";
 
 export type CheckoutApiErrorCode =
@@ -27,7 +27,7 @@ export const checkoutApiErrorMessage = (
 ) => {
   const decodedLocale = Option.getOrElse(
     Schema.decodeUnknownOption(Schema.Literals(locales))(locale),
-    () => "en-US" as const
+    () => defaultLocale
   );
   const messages = checkoutMessageCatalogs[decodedLocale].errors;
 

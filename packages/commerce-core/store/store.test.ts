@@ -4,6 +4,7 @@ import { CurrencyCode } from "../domain/money";
 import {
   CommerceLocale,
   resolveStore,
+  storeConfiguration,
   StoreKey,
   validateStoreConfiguration,
 } from "./index";
@@ -33,13 +34,11 @@ const selectableStores = [
 
 describe(resolveStore, () => {
   it("resolves the locale's configured default Store", () => {
-    const store = resolveStore({ locale: CommerceLocale.make("en-GB") });
-
-    expect(store).toEqual({
-      currency: "GBP",
-      locale: "en-GB",
-      storeKey: "de-fr-uk",
-    });
+    for (const { locale, currency, storeKey } of storeConfiguration.filter(
+      ({ isDefault }) => isDefault
+    )) {
+      expect(resolveStore({ locale })).toEqual({ currency, locale, storeKey });
+    }
   });
 
   it("resolves an explicitly selected eligible Store", () => {

@@ -292,5 +292,10 @@ repos/
 # relevant tracked `.scratch/<effort>/research/` directory instead.
 /.scratch/research/
 
+# GraphQL output generated from a configured provider
+/packages/cms-contentstack/gql/
+/packages/cms-drupal/gql/
+/packages/commerce-shopify/gql/
+
 # Local compiler caches
 apps/api/.swc/

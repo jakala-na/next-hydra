@@ -51,8 +51,38 @@ default:
           field_heading:
             - value: "Latest equipment guides"
           field_description:
-            - value: "Field-ready guidance from the Next Hydra editorial team."
+            - value: "Practical guidance for working with heavy equipment."
           field_articles:
             - entity: d128b08b-22c0-4603-8d90-4595df7e6853
             - entity: b883487a-71fa-424a-9881-1b6ac99cd98d
             - entity: 823f1c6c-ed43-4d95-8632-fb983ee89030
+        translations:
+          en-ca:
+            field_heading:
+              - value: Latest equipment guides
+            field_description:
+              - value: Practical guidance for working with heavy equipment.
+          fr-ca:
+            field_heading:
+              - value: Guides récents sur l’équipement
+            field_description:
+              - value: Des conseils pratiques pour travailler avec de l’équipement lourd.
+translations:
+  en-ca:
+    title:
+      - value: Resources
+    path:
+      - alias: /resources
+        langcode: en-ca
+        pathauto: 0
+    field_display_title:
+      - value: Equipment resources
+  fr-ca:
+    title:
+      - value: Ressources
+    path:
+      - alias: /resources
+        langcode: fr-ca
+        pathauto: 0
+    field_display_title:
+      - value: Ressources sur l’équipement

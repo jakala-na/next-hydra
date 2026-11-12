@@ -79,7 +79,6 @@ import type {
   ChangeCartDiscountCodeFailure,
 } from "@repo/commerce-core/services/carts";
 import { StoreKey } from "@repo/commerce-core/store";
-import type { Locale } from "@repo/i18n/types";
 import {
   cardPreparationReferenceFor,
   PaymentCheckoutReference,
@@ -407,7 +406,7 @@ const projectCartLineItemSummaryAttribute = Effect.fn(
   productType: CartProductTypeKey | undefined,
   attributesRaw: readonly ProductAttributeRaw[],
   definitions: readonly CartProductAttributeDefinition[],
-  locale: Locale
+  locale: string
 ) {
   if (productType === undefined) {
     return undefined;
@@ -771,7 +770,7 @@ const selectedDeliveryPlanFrom = (
 
 const toCommercetoolsCart = (
   fragment: FragmentOf<typeof CartFragment>,
-  locale: Locale
+  locale: string
 ): Effect.Effect<CommercetoolsCart, Schema.SchemaError> =>
   Effect.gen(function* () {
     const parsedData = readFragment(CartFragment, fragment);
@@ -1088,7 +1087,7 @@ const toCommercetoolsCart = (
 
 const decodeCommercetoolsCart = (
   fragment: FragmentOf<typeof CartFragment>,
-  locale: Locale,
+  locale: string,
   operation: CartOperation
 ) =>
   toCommercetoolsCart(fragment, locale).pipe(
@@ -1398,7 +1397,7 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
 
       const readCart = Effect.fn("Carts.readCart")(function* (
         cartId: CartId,
-        locale: Locale,
+        locale: string,
         operation: CartOperation
       ) {
         const result = yield* readRequest(operation, () =>

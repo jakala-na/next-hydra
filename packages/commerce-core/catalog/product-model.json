@@ -7,7 +7,9 @@
       "description": "Products without specific attributes",
       "key": "generic-product",
       "labels": {
-        "en-US": "Generic Product"
+        "en-US": "Generic Product",
+        "en-CA": "Generic Product",
+        "fr-CA": "Produit générique"
       },
       "searchFacets": [],
       "variantOptions": []
@@ -26,7 +28,9 @@
             "de-DE": "Kapazität",
             "fr-FR": "Capacité",
             "nl-NL": "Capaciteit",
-            "en-GB": "Capacity"
+            "en-GB": "Capacity",
+            "en-CA": "Capacity",
+            "fr-CA": "Capacité"
           },
           "required": false,
           "type": "number"
@@ -43,7 +47,9 @@
             "de-DE": "ISO 45001 zertifiziert",
             "fr-FR": "Certifié ISO 45001",
             "nl-NL": "ISO 45001 gecertificeerd",
-            "en-GB": "ISO 45001 certified"
+            "en-GB": "ISO 45001 certified",
+            "en-CA": "ISO 45001 certified",
+            "fr-CA": "Certifié ISO 45001"
           },
           "required": false,
           "type": "boolean",
@@ -61,7 +67,9 @@
             "de-DE": "Verwandte Produkte",
             "fr-FR": "Produits associés",
             "nl-NL": "Gerelateerde producten",
-            "en-GB": "Related products"
+            "en-GB": "Related products",
+            "en-CA": "Related products",
+            "fr-CA": "Produits associés"
           },
           "list": true,
           "required": false,
@@ -80,7 +88,9 @@
             "de-DE": "Mobilität",
             "fr-FR": "Mobilité",
             "nl-NL": "Mobiliteit",
-            "en-GB": "Mobility"
+            "en-GB": "Mobility",
+            "en-CA": "Mobility",
+            "fr-CA": "Mobilité"
           },
           "required": false,
           "type": "enum",
@@ -88,25 +98,33 @@
             {
               "key": "tracked",
               "labels": {
-                "en-US": "Tracked"
+                "en-US": "Tracked",
+                "en-CA": "Tracked",
+                "fr-CA": "Sur chenilles"
               }
             },
             {
               "key": "wheeled",
               "labels": {
-                "en-US": "Wheeled"
+                "en-US": "Wheeled",
+                "en-CA": "Wheeled",
+                "fr-CA": "Sur roues"
               }
             },
             {
               "key": "fixed",
               "labels": {
-                "en-US": "Fixed"
+                "en-US": "Fixed",
+                "en-CA": "Fixed",
+                "fr-CA": "Fixe"
               }
             },
             {
               "key": "marine",
               "labels": {
-                "en-US": "Marine"
+                "en-US": "Marine",
+                "en-CA": "Marine",
+                "fr-CA": "Maritime"
               }
             }
           ],
@@ -124,7 +142,9 @@
             "de-DE": "Modell",
             "fr-FR": "Modèle",
             "nl-NL": "Model",
-            "en-GB": "Model"
+            "en-GB": "Model",
+            "en-CA": "Model",
+            "fr-CA": "Modèle"
           },
           "required": true,
           "type": "number",
@@ -135,7 +155,9 @@
       "description": "Equipment used in heavy earthmoving and construction activities",
       "key": "heavy-earthmoving-and-construction-equipment",
       "labels": {
-        "en-US": "Heavy Earthmoving and Construction Equipment"
+        "en-US": "Heavy Earthmoving and Construction Equipment",
+        "en-CA": "Heavy Earthmoving and Construction Equipment",
+        "fr-CA": "Équipement lourd de terrassement et de construction"
       },
       "searchFacets": ["capacity", "mobility"],
       "variantOptions": ["model"]
@@ -154,7 +176,9 @@
             "de-DE": "Kapazität",
             "fr-FR": "Capacité",
             "nl-NL": "Capaciteit",
-            "en-GB": "Capacity"
+            "en-GB": "Capacity",
+            "en-CA": "Capacity",
+            "fr-CA": "Capacité"
           },
           "required": false,
           "type": "number",
@@ -172,7 +196,9 @@
             "de-DE": "ISO 45001 zertifiziert",
             "fr-FR": "Certifié ISO 45001",
             "nl-NL": "ISO 45001 gecertificeerd",
-            "en-GB": "ISO 45001 certified"
+            "en-GB": "ISO 45001 certified",
+            "en-CA": "ISO 45001 certified",
+            "fr-CA": "Certifié ISO 45001"
           },
           "required": false,
           "type": "boolean",
@@ -190,7 +216,9 @@
             "de-DE": "Verwandte Produkte",
             "fr-FR": "Produits associés",
             "nl-NL": "Gerelateerde producten",
-            "en-GB": "Related products"
+            "en-GB": "Related products",
+            "en-CA": "Related products",
+            "fr-CA": "Produits associés"
           },
           "list": true,
           "required": false,
@@ -209,7 +237,9 @@
             "de-DE": "Mobilität",
             "fr-FR": "Mobilité",
             "nl-NL": "Mobiliteit",
-            "en-GB": "Mobility"
+            "en-GB": "Mobility",
+            "en-CA": "Mobility",
+            "fr-CA": "Mobilité"
           },
           "required": false,
           "type": "enum",
@@ -217,25 +247,33 @@
             {
               "key": "tracked",
               "labels": {
-                "en-US": "Tracked"
+                "en-US": "Tracked",
+                "en-CA": "Tracked",
+                "fr-CA": "Sur chenilles"
               }
             },
             {
               "key": "wheeled",
               "labels": {
-                "en-US": "Wheeled"
+                "en-US": "Wheeled",
+                "en-CA": "Wheeled",
+                "fr-CA": "Sur roues"
               }
             },
             {
               "key": "fixed",
               "labels": {
-                "en-US": "Fixed"
+                "en-US": "Fixed",
+                "en-CA": "Fixed",
+                "fr-CA": "Fixe"
               }
             },
             {
               "key": "marine",
               "labels": {
-                "en-US": "Marine"
+                "en-US": "Marine",
+                "en-CA": "Marine",
+                "fr-CA": "Maritime"
               }
             }
           ],
@@ -253,7 +291,9 @@
             "de-DE": "Farbe",
             "fr-FR": "Couleur",
             "nl-NL": "Kleur",
-            "en-GB": "Color"
+            "en-GB": "Color",
+            "en-CA": "Color",
+            "fr-CA": "Couleur"
           },
           "required": true,
           "type": "enum",
@@ -270,7 +310,9 @@
                 "de-DE": "Rot",
                 "fr-FR": "Rouge",
                 "nl-NL": "Rood",
-                "en-GB": "Red"
+                "en-GB": "Red",
+                "en-CA": "Red",
+                "fr-CA": "Rouge"
               },
               "swatch": {
                 "color": "#BD3D36"
@@ -288,7 +330,9 @@
                 "de-DE": "Blau",
                 "fr-FR": "Bleu",
                 "nl-NL": "Blauw",
-                "en-GB": "Blue"
+                "en-GB": "Blue",
+                "en-CA": "Blue",
+                "fr-CA": "Bleu"
               },
               "swatch": {
                 "color": "#315D84"
@@ -306,7 +350,9 @@
                 "de-DE": "Grün",
                 "fr-FR": "Vert",
                 "nl-NL": "Groen",
-                "en-GB": "Green"
+                "en-GB": "Green",
+                "en-CA": "Green",
+                "fr-CA": "Vert"
               },
               "swatch": {
                 "color": "#45654B"
@@ -320,7 +366,9 @@
       "description": "Equipment designed for heavy lifting and specialized tasks",
       "key": "heavy-lifting-and-specialized-equipment",
       "labels": {
-        "en-US": "Heavy Lifting and Specialized Equipment"
+        "en-US": "Heavy Lifting and Specialized Equipment",
+        "en-CA": "Heavy Lifting and Specialized Equipment",
+        "fr-CA": "Équipement spécialisé et de levage lourd"
       },
       "searchFacets": ["capacity", "mobility", "color"],
       "variantOptions": ["color"]
@@ -330,7 +378,9 @@
         {
           "key": "material",
           "labels": {
-            "en-US": "Material"
+            "en-US": "Material",
+            "en-CA": "Material",
+            "fr-CA": "Matériau"
           },
           "required": true,
           "type": "text"
@@ -338,7 +388,9 @@
         {
           "key": "weightGrams",
           "labels": {
-            "en-US": "Weight (g)"
+            "en-US": "Weight (g)",
+            "en-CA": "Weight (g)",
+            "fr-CA": "Poids (g)"
           },
           "required": true,
           "type": "number"
@@ -346,7 +398,9 @@
         {
           "key": "volumeMl",
           "labels": {
-            "en-US": "Volume (ml)"
+            "en-US": "Volume (ml)",
+            "en-CA": "Volume (ml)",
+            "fr-CA": "Volume (ml)"
           },
           "required": false,
           "type": "number"
@@ -354,7 +408,9 @@
         {
           "key": "care",
           "labels": {
-            "en-US": "Care instructions"
+            "en-US": "Care instructions",
+            "en-CA": "Care instructions",
+            "fr-CA": "Consignes d’entretien"
           },
           "required": false,
           "type": "text"
@@ -362,7 +418,9 @@
         {
           "key": "insulated",
           "labels": {
-            "en-US": "Insulated"
+            "en-US": "Insulated",
+            "en-CA": "Insulated",
+            "fr-CA": "Isolé"
           },
           "required": false,
           "type": "boolean"
@@ -370,7 +428,9 @@
         {
           "key": "relatedProducts",
           "labels": {
-            "en-US": "Related products"
+            "en-US": "Related products",
+            "en-CA": "Related products",
+            "fr-CA": "Produits connexes"
           },
           "list": true,
           "required": false,
@@ -380,7 +440,9 @@
           "key": "size",
           "labels": {
             "en-US": "Size",
-            "fr-FR": "Taille"
+            "fr-FR": "Taille",
+            "en-CA": "Size",
+            "fr-CA": "Taille"
           },
           "required": false,
           "type": "enum",
@@ -388,19 +450,25 @@
             {
               "key": "S",
               "labels": {
-                "en-US": "S"
+                "en-US": "S",
+                "en-CA": "S",
+                "fr-CA": "S"
               }
             },
             {
               "key": "M",
               "labels": {
-                "en-US": "M"
+                "en-US": "M",
+                "en-CA": "M",
+                "fr-CA": "M"
               }
             },
             {
               "key": "L",
               "labels": {
-                "en-US": "L"
+                "en-US": "L",
+                "en-CA": "L",
+                "fr-CA": "L"
               }
             }
           ]
@@ -409,7 +477,9 @@
           "key": "color",
           "labels": {
             "en-US": "Color",
-            "fr-FR": "Couleur"
+            "fr-FR": "Couleur",
+            "en-CA": "Color",
+            "fr-CA": "Couleur"
           },
           "required": false,
           "type": "enum",
@@ -418,7 +488,9 @@
               "key": "RED",
               "labels": {
                 "en-US": "Red",
-                "fr-FR": "Rouge"
+                "fr-FR": "Rouge",
+                "en-CA": "Red",
+                "fr-CA": "Rouge"
               },
               "swatch": {
                 "color": "#BD3D36"
@@ -428,7 +500,9 @@
               "key": "BLUE",
               "labels": {
                 "en-US": "Blue",
-                "fr-FR": "Bleu"
+                "fr-FR": "Bleu",
+                "en-CA": "Blue",
+                "fr-CA": "Bleu"
               },
               "swatch": {
                 "color": "#315D84"
@@ -438,7 +512,9 @@
               "key": "GREEN",
               "labels": {
                 "en-US": "Green",
-                "fr-FR": "Vert"
+                "fr-FR": "Vert",
+                "en-CA": "Green",
+                "fr-CA": "Vert"
               },
               "swatch": {
                 "color": "#45654B"
@@ -448,7 +524,9 @@
               "key": "BLACK",
               "labels": {
                 "en-US": "Black",
-                "fr-FR": "Noir"
+                "fr-FR": "Noir",
+                "en-CA": "Black",
+                "fr-CA": "Noir"
               },
               "swatch": {
                 "color": "#202124"
@@ -461,7 +539,9 @@
       "description": "Apparel and equipment with typed material, weight, volume and care attributes. Variant selections are modeled as Product Options.",
       "key": "outdoor-product",
       "labels": {
-        "en-US": "Outdoor product"
+        "en-US": "Outdoor product",
+        "en-CA": "Outdoor product",
+        "fr-CA": "Produit de plein air"
       },
       "searchFacets": ["color", "material", "size"],
       "variantOptions": ["size", "color"]

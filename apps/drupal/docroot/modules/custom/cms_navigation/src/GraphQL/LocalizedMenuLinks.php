@@ -35,7 +35,7 @@ final class LocalizedMenuLinks extends MenuLinks {
    */
   public function resolve(MenuInterface $menu, FieldContext $context) {
     $context->addCacheableDependency($menu);
-    if ($menu->id() === 'main') {
+    if (in_array($menu->id(), ['main', 'footer'], TRUE)) {
       $language = $context->getContextLanguage() ?: $menu->getThirdPartySetting('cms_navigation', 'default_language');
       $locales = $menu->getThirdPartySetting('cms_navigation', 'locales', []);
       if (isset($locales[$language])) {

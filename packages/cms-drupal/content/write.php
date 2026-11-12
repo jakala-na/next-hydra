@@ -9,6 +9,9 @@ $input = json_decode(stream_get_contents(STDIN), TRUE, 512, JSON_THROW_ON_ERROR)
 $task = $input['task'];
 $manager = \Drupal::entityTypeManager();
 if ($task['phase'] === 'identity') {
+  if (!\Drupal::moduleHandler()->moduleExists('cms_navigation')) {
+    throw new \RuntimeException('The Drupal baseline requires cms_navigation. Enable it with Drush before importing content.');
+  }
   echo json_encode(['cmsContent' => ['key' => 'site', 'id' => \Drupal::config('system.site')->get('uuid')]]) . PHP_EOL;
   return;
 }
@@ -62,22 +65,9 @@ $link_path = static function (array $link, string $locale) use ($profile): strin
   }
   throw new \RuntimeException('Unknown content link.');
 };
-$uri = static fn(string $path): string => str_starts_with($path, '/') ? 'internal:' . $path : $path;
+$uri = static fn(string $path): string => (str_starts_with($path, '/') || str_starts_with($path, '#')) ? 'internal:' . $path : $path;
 $reference = ['key' => $task['key'], 'id' => $task['sourceKey']];
 switch ($task['phase']) {
-  case 'model':
-    if (!\Drupal::moduleHandler()->moduleExists('cms_navigation')) {
-      \Drupal::service('module_installer')->install(['cms_navigation']);
-    }
-    foreach ($model['locales'] as $locale) {
-      $code = $language($locale);
-      if (!\Drupal\language\Entity\ConfigurableLanguage::load($code)) {
-        \Drupal\language\Entity\ConfigurableLanguage::createFromLangcode($code)->save();
-      }
-    }
-    $reference['id'] = \Drupal::config('system.site')->get('uuid');
-    break;
-
   case 'assets':
     $asset = current(array_filter($profile['assets'], static fn(array $asset): bool => $asset['key'] === $task['sourceKey']));
     $bytes = isset($input['upload']) ? base64_decode($input['upload'], TRUE) : (string) \Drupal::httpClient()->get($asset['source'])->getBody();
@@ -205,39 +195,57 @@ switch ($task['phase']) {
   case 'navigation':
     $menu = current(array_filter($profile['navigation'], static fn(array $menu): bool => $menu['locale'] === $task['locale']));
     $code = $language($menu['locale']);
-    $menu_name = 'cms_main_' . str_replace('-', '_', $code);
-    $native_menu = $manager->getStorage('menu')->load($menu_name) ?? $manager->getStorage('menu')->create([
-      'id' => $menu_name, 'label' => 'Main navigation (' . $code . ')', 'langcode' => $code,
-    ]);
-    $native_menu->save();
-    $ids = [];
-    $save_link = static function (array $link, string $key, int $weight, string $parent = '') use ($manager, $uuid, $load, $menu, $code, $menu_name, $link_path, $uri, &$ids) {
-      $id = $uuid('menu-' . $menu['locale'], $key);
-      $entity = $load('menu_link_content', $id) ?? $manager->getStorage('menu_link_content')->create([
-        'uuid' => $id, 'menu_name' => $menu_name, 'langcode' => $code,
+    $write_menu = static function (string $location, array $items) use ($manager, $uuid, $load, $menu, $code, $link_path, $uri, $language, $model): string {
+      $menu_name = 'cms_' . $location . '_' . str_replace('-', '_', $code);
+      $native_menu = $manager->getStorage('menu')->load($menu_name) ?? $manager->getStorage('menu')->create([
+        'id' => $menu_name, 'label' => ucfirst($location) . ' navigation (' . $code . ')', 'langcode' => $code,
       ]);
-      $entity->set('title', $link['label']);
-      $entity->set('link', ['uri' => $uri($link_path($link, $menu['locale']))]);
-      $entity->set('weight', $weight)->set('parent', $parent)->set('enabled', TRUE);
-      $entity->save();
-      $ids[] = $entity->id();
-      return 'menu_link_content:' . $id;
-    };
-    foreach ($menu['items'] as $index => $item) {
-      $parent = $save_link($item['link'], 'main-' . $index, $index);
-      foreach ($item['children'] ?? [] as $child_index => $child) {
-        $save_link($child, 'main-' . $index . '-' . $child_index, $child_index, $parent);
+      $native_menu->save();
+      $ids = [];
+      $save_link = static function (array $link, string $key, int $weight, string $parent = '') use ($manager, $uuid, $load, $menu, $code, $menu_name, $link_path, $uri, &$ids) {
+        $id = $uuid('menu-' . $menu['locale'], $key);
+        $entity = $load('menu_link_content', $id) ?? $manager->getStorage('menu_link_content')->create([
+          'uuid' => $id, 'menu_name' => $menu_name, 'langcode' => $code,
+        ]);
+        $entity->set('title', $link['label']);
+        $entity->set('link', ['uri' => $uri($link_path($link, $menu['locale']))]);
+        $entity->set('weight', $weight)->set('parent', $parent)->set('enabled', TRUE);
+        $entity->save();
+        $ids[] = $entity->id();
+        return 'menu_link_content:' . $id;
+      };
+      foreach ($items as $index => $item) {
+        $parent = $save_link($item['link'], $location . '-' . $index, $index);
+        foreach ($item['children'] ?? [] as $child_index => $child) {
+          $save_link($child, $location . '-' . $index . '-' . $child_index, $child_index, $parent);
+        }
       }
+      $storage = $manager->getStorage('menu_link_content');
+      $old = array_filter($storage->loadByProperties(['menu_name' => $menu_name]), static fn($entity): bool => !in_array($entity->id(), $ids, FALSE));
+      $storage->delete($old);
+      $base_menu = $manager->getStorage('menu')->load($location);
+      $locales = $base_menu->getThirdPartySetting('cms_navigation', 'locales', []);
+      $locales[$code] = $menu_name;
+      $base_menu->setThirdPartySetting('cms_navigation', 'locales', $locales)
+        ->setThirdPartySetting('cms_navigation', 'default_language', $language($model['defaultLocale']))->save();
+      return $menu_name;
+    };
+    $reference['id'] = $write_menu('main', $menu['items']);
+    if (isset($menu['footerItems'])) {
+      $write_menu('footer', $menu['footerItems']);
     }
-    $storage = $manager->getStorage('menu_link_content');
-    $old = array_filter($storage->loadByProperties(['menu_name' => $menu_name]), static fn($entity): bool => !in_array($entity->id(), $ids, FALSE));
-    $storage->delete($old);
-    $main = $manager->getStorage('menu')->load('main');
-    $locales = $main->getThirdPartySetting('cms_navigation', 'locales', []);
-    $locales[$code] = $menu_name;
-    $main->setThirdPartySetting('cms_navigation', 'locales', $locales)
-      ->setThirdPartySetting('cms_navigation', 'default_language', $language($model['defaultLocale']))->save();
-    $reference['id'] = $menu_name;
+    $site_values = array_intersect_key($menu, array_flip(['brandName', 'footerDescription']));
+    if ($site_values) {
+      $site = $menu['locale'] === $model['defaultLocale']
+        ? \Drupal::configFactory()->getEditable('system.site')
+        : \Drupal::languageManager()->getLanguageConfigOverride($code, 'system.site');
+      foreach (['brandName' => 'name', 'footerDescription' => 'slogan'] as $field => $setting) {
+        if (isset($site_values[$field])) {
+          $site->set($setting, $site_values[$field]);
+        }
+      }
+      $site->save();
+    }
     break;
 
   case 'announcements':

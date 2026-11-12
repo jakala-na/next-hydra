@@ -8,31 +8,26 @@ import type { Locale } from "@repo/i18n";
 import { Option } from "effect";
 import { Suspense } from "react";
 
-import { graphql, readFragment } from "../../graphql";
-import type { FragmentOf } from "../../graphql";
+import type { ResultOf } from "../../graphql";
 import { decodeCommerceCategoryId } from "../../lib/commerce-category";
 import { renderRichText } from "../../lib/utils/rich-text-utils";
 import type { ComponentBaseProps } from "../../types";
+import { ProductCollectionBlock } from "./product-collection-fragment";
 
-export const dynamicProductCollectionFragment = graphql(`
-  fragment DynamicProductCollection on DynamicProductCollection {
-    heading
-    limit
-    description {
-      json
-    }
-    product_category
-  }
-`);
+type ProductCollectionData = NonNullable<
+  Extract<
+    ResultOf<typeof ProductCollectionBlock>,
+    { DynamicProductCollection: unknown }
+  >["DynamicProductCollection"]
+>;
 
 export function DynamicProductCollection(
   props: {
-    data: FragmentOf<typeof dynamicProductCollectionFragment>;
+    data: ProductCollectionData;
     locale: Locale;
   } & ComponentBaseProps
 ) {
-  const { data: fragment, locale } = props;
-  const data = readFragment(dynamicProductCollectionFragment, fragment);
+  const { data, locale } = props;
   const { description, heading, product_category: productCategory } = data;
   const title = heading ?? "";
   const descriptionJson = description?.json;
@@ -66,18 +61,5 @@ export function DynamicProductCollection(
   );
 }
 
-DynamicProductCollection.fragment = dynamicProductCollectionFragment;
-
-export const ProductCollectionBlock = graphql(
-  `
-    fragment ProductCollectionBlock on LandingPageComponents @_unmask {
-      ... on LandingPageComponentsDynamicProductCollection {
-        dynamic_product_collection {
-          __typename
-          ...DynamicProductCollection
-        }
-      }
-    }
-  `,
-  [dynamicProductCollectionFragment]
-);
+DynamicProductCollection.fragment = ProductCollectionBlock;
+DynamicProductCollection.contentField = "dynamic_product_collection";

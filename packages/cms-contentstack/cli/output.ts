@@ -23,12 +23,18 @@ export const cmsSteps = {
     title: "Apply pending content migrations",
     interactive: true,
   },
+  previewUrls: { group: "CMS", title: "Configure storefront preview URLs" },
   credentials: {
     group: "CMS",
     title: "Collect runtime credentials",
     interactive: true,
   },
   publication: { group: "CMS", title: "Publish runtime credentials" },
+  verify: {
+    group: "CMS",
+    title:
+      "Generate Contentstack GraphQL files and verify the published homepage",
+  },
 } as const;
 
 export function cmsProvisioningReport(
@@ -42,11 +48,16 @@ export function cmsProvisioningReport(
   if (receipt.livePreviewConfigurationRequired) {
     tasks.push({
       id: "cms.contentstack.live-preview",
-      title: "Configure Live Preview",
-      where: `Contentstack > stack ${receipt.apiKey} > Live Preview settings`,
-      detail: `Set the stack-level local preview URL to ${options.localUrl} and the production preview URL to ${options.productionUrl}.`,
+      title: "Configure Live Preview and Visual Editor",
+      where: `Contentstack > stack ${receipt.apiKey} > Visual Experience`,
+      detail: receipt.previewUrlsConfigured
+        ? `The locale base URLs on ${options.environment} point to ${options.productionUrl}. Enable Live Preview and select this environment in Visual Experience.`
+        : `Set the locale base URLs on ${options.environment}, the environment used by the app. Use ${options.productionUrl ?? "the hosted storefront origin"} for hosted preview or ${options.localUrl} for local preview. Enable Live Preview and select this environment in Visual Experience.`,
+      ...(receipt.previewUrlsConfigured
+        ? {}
+        : { commands: ["pnpm --filter cli cli cms preview --help"] }),
       verify:
-        "Preview opens the intended application and displays draft changes.",
+        "Open a page in Live Preview and Visual Editor and verify unpublished changes appear in the intended storefront.",
     });
   }
   tasks.push(

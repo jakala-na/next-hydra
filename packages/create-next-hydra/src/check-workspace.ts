@@ -3,6 +3,7 @@ import { Console, Effect, FileSystem, Path } from "effect";
 
 import {
   prepareApplicationTypes,
+  prepareWorkspaceGraphqlTypes,
   typecheckApplications,
 } from "./application-typecheck.ts";
 import { InvalidComposition } from "./errors.ts";
@@ -27,6 +28,7 @@ const program = Effect.gen(function* () {
     });
   }
   const destination = path.join(sourceRoot, "workspaces", name);
+  const graphql = yield* prepareWorkspaceGraphqlTypes(destination);
   yield* prepareApplicationTypes(destination);
   const after = yield* workspace.check;
   if (!after.ready) {
@@ -50,14 +52,20 @@ const program = Effect.gen(function* () {
   const directories = yield* Effect.filter([...candidates], (directory) =>
     fs.exists(path.join(destination, directory, "tsconfig.json"))
   );
-  yield* typecheckApplications(
+  const results = yield* typecheckApplications(
     directories.map((directory) =>
       path.join(destination, directory, "tsconfig.json")
     ),
-    templates.map((file) => path.join(destination, file.target))
+    templates.map((file) => path.join(destination, file.target)),
+    graphql
   );
-  for (const directory of directories) {
-    yield* Console.log(`PASS: ${name}: ${directory} full typecheck`);
+  for (const [config, status] of results) {
+    const directory = path.relative(destination, path.dirname(config));
+    yield* Console.log(
+      status === "pending"
+        ? `PENDING: ${name}: ${directory} needs provider GraphQL declarations. Generate the schema in the provider package's gql directory.`
+        : `PASS: ${name}: ${directory} full typecheck`
+    );
   }
 });
-NodeRuntime.runMain(program.pipe(Effect.provide(runtime)));
+NodeRuntime.runMain(program.pipe(Effect.scoped, Effect.provide(runtime)));

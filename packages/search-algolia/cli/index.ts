@@ -11,6 +11,7 @@ import {
 } from "@repo/cli-core/runtime-environment-cli";
 import type { ContentIndexingOperation } from "@repo/search/content-indexing";
 import type { ContentSearchProjection } from "@repo/search/content-search-projection";
+import { localization } from "@repo/site-config";
 import type { ConfigProvider, Layer, Effect as EffectType } from "effect";
 import { Cause, Console, Effect, Option } from "effect";
 import { Command, Flag } from "effect/cli";
@@ -116,9 +117,9 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
       ),
       locales: Flag.String("locale").pipe(
         Flag.withDescription(
-          "Locale to provision; repeat for every deployment locale"
+          "Limit provisioning to specific locales; defaults to the workspace locales"
         ),
-        Flag.atLeast(1)
+        Flag.atLeast(0)
       ),
       ...runtimeEnvironmentDestinationFlags(),
     },
@@ -126,9 +127,11 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
       dryRun,
       indexPrefix,
       installContentSearchApp,
-      locales,
+      locales: requestedLocales,
       ...destinationFlags
     }) => {
+      const locales =
+        requestedLocales.length > 0 ? requestedLocales : localization.locales;
       const requestedIndexPrefix = Option.getOrUndefined(indexPrefix);
       return withCommandOutput(
         {

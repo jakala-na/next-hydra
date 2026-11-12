@@ -21,6 +21,9 @@ interface ContentstackRuntimeCredentialInputValue {
     ContentstackRuntimeCredentials,
     ContentstackCredentialInputError
   >;
+  readonly verify: (
+    credentials: ContentstackRuntimeCredentials
+  ) => Effect.Effect<void, ContentstackCredentialInputError>;
 }
 
 export class ContentstackRuntimeCredentialInput extends Context.Service<

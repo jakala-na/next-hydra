@@ -1,5 +1,5 @@
-import "server-only";
 import type { OrderId } from "@repo/commerce-core/domain/order-identity";
+import "server-only";
 import {
   OrderLifecycleFailure,
   OrderLifecycleState,
@@ -7,6 +7,7 @@ import {
 } from "@repo/commerce-core/domain/order-lifecycle";
 import { OrderProcessing } from "@repo/commerce-core/services/order-processing";
 import { CommerceLocale, storeConfiguration } from "@repo/commerce-core/store";
+import { defaultLocale } from "@repo/i18n/config";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
 
 import { ShopifyCompanyAdmin } from "../company/admin";
@@ -180,7 +181,7 @@ export const orderProcessingLayerWith = (
         })),
         locale: Option.getOrElse(
           Schema.decodeUnknownOption(CommerceLocale)(order.customerLocale),
-          () => store?.locale ?? CommerceLocale.make("en-US")
+          () => store?.locale ?? CommerceLocale.make(defaultLocale)
         ),
         number: order.name,
         purchasingMode:

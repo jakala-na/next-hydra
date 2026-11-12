@@ -16,6 +16,7 @@ import {
   storeConfiguration,
 } from "@repo/commerce-core/store";
 import { Effect, Layer, Option, Schema } from "effect";
+import { vi } from "vitest";
 
 import { toMetafields } from "../catalog/mapping";
 import { mapMoney } from "../client/schema";
@@ -29,6 +30,11 @@ import { storefrontFixture } from "../testing/storefront";
 import type { ShopifyRequest } from "../testing/storefront";
 import { productDiscoveryLayer } from "./index";
 import { mapProductDetail } from "./mapping";
+
+vi.mock(
+  "@repo/site-config/localization",
+  () => import("@repo/site-config/test-localization")
+);
 
 const store = resolveStore(
   { locale: CommerceLocale.make("en-US") },

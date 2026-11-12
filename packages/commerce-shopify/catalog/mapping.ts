@@ -1,10 +1,22 @@
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import type { Catalog, CatalogProduct } from "@repo/commerce-core/catalog";
+import {
+  bundledCatalogFiles,
+  catalogReaders,
+} from "@repo/commerce-core/catalog/files";
+import type {
+  CatalogFiles,
+  CatalogReaders,
+} from "@repo/commerce-core/catalog/files";
 import type { ProductModel } from "@repo/commerce-core/catalog/product-model";
 import {
   productModel,
   productTypeDefinition,
 } from "@repo/commerce-core/catalog/product-model";
 import type { Money } from "@repo/commerce-core/domain/money";
+import { locales } from "@repo/i18n/config";
 import { Schema } from "effect";
 
 import { attributeField } from "../product/model";
@@ -96,6 +108,59 @@ export const variantOptions = (
         }
         return { name: value.label, optionName: option.label };
       });
+
+const bundledPaths = new Set(
+  Object.values(bundledCatalogFiles).map(fileURLToPath)
+);
+
+export const shopifyCatalogReaders = (
+  files: CatalogFiles = bundledCatalogFiles
+): CatalogReaders =>
+  Object.fromEntries(
+    Object.entries(catalogReaders(files)).map(([name, read]) => [
+      name,
+      () => {
+        const catalog = read();
+        const file = files[name];
+        const bundled =
+          file !== undefined &&
+          bundledPaths.has(
+            typeof file === "string" ? resolve(file) : fileURLToPath(file)
+          );
+
+        // The shop's primary English copy already serves Canadian English.
+        // Select the workspace's French variant when both seed copies exist.
+        const preferCanadianFrench = locales.some(
+          (locale: string) => locale === "fr-CA"
+        );
+        const translations = <
+          T extends Catalog["categories"][number] | CatalogProduct,
+        >(
+          record: T
+        ): T => {
+          const entries = { ...record.translations };
+          const canadianEnglish = entries["en-CA"];
+          if (
+            catalog.defaultLocale === "en-US" &&
+            canadianEnglish?.title === record.title &&
+            canadianEnglish.description === record.description
+          ) {
+            delete entries["en-CA"];
+          }
+          if (bundled && entries["fr-CA"] && entries["fr-FR"]) {
+            delete entries[preferCanadianFrench ? "fr-FR" : "fr-CA"];
+          }
+          return { ...record, translations: entries };
+        };
+        const [first, ...rest] = catalog.products;
+        return {
+          ...catalog,
+          categories: catalog.categories.map(translations),
+          products: [translations(first), ...rest.map(translations)],
+        };
+      },
+    ])
+  );
 
 export const catalogTranslationLocales = (catalog: Catalog) =>
   [

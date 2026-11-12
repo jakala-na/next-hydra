@@ -70,7 +70,7 @@
             {
               "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
               "slot": "pageBlocks",
-              "module": "../blocks/hero-section",
+              "module": "../blocks/hero-section-fragment",
               "export": "HeroSectionBlock",
               "order": 0
             },
@@ -84,7 +84,7 @@
             {
               "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
               "slot": "pageBlocks",
-              "module": "../blocks/rich-text",
+              "module": "../blocks/rich-text-fragment",
               "export": "RichTextBlock",
               "order": 5
             }
@@ -105,9 +105,19 @@
               "id": "cms.provision",
               "title": "Provision the content model",
               "order": 20,
-              "detail": "The command asks for the production URL and missing runtime tokens. Follow its Live Preview instructions afterward.",
+              "detail": "This imports the model, applies migrations, and generates GraphQL files from your stack. Pass the storefront origin with --production-url to set the runtime environment’s locale URLs. Use cms preview if the URL becomes available later or changes. Enable Live Preview and verify Visual Editor after deployment.",
               "commands": [
-                "pnpm --filter cli cli cms provision \\\n  --management-token-alias <alias> --output cms.env"
+                "pnpm --filter cli cli cms provision \\\n  --management-token-alias <alias> --output <absolute-path-to-cms.env>"
+              ]
+            },
+            {
+              "id": "cms.graphql",
+              "title": "Generate GraphQL files after manual setup or model changes",
+              "order": 30,
+              "optional": true,
+              "detail": "Run before building if you set up the stack manually or changed its model after provisioning. Pass an existing runtime ENV file with the stack and Delivery Token settings. The workspace CLI provision command already generates these files.",
+              "commands": [
+                "pnpm --filter cli cli cms generate --env-file <absolute-path-to-cms.env>"
               ]
             },
             {
@@ -212,6 +222,16 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/provisioning/preview.test.ts",
+          "target": "~/packages/cms-contentstack/cli/provisioning/preview.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/provisioning/preview.ts",
+          "target": "~/packages/cms-contentstack/cli/provisioning/preview.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli/provisioning/provision.test.ts",
           "target": "~/packages/cms-contentstack/cli/provisioning/provision.test.ts",
           "type": "registry:file"
@@ -262,18 +282,23 @@
           "type": "registry:file"
         },
         {
+          "path": "components/blocks/hero-section-fragment.ts",
+          "target": "~/packages/cms-contentstack/components/blocks/hero-section-fragment.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "components/blocks/hero-section.tsx",
           "target": "~/packages/cms-contentstack/components/blocks/hero-section.tsx",
           "type": "registry:file"
         },
         {
-          "path": "components/blocks/rich-text.tsx",
-          "target": "~/packages/cms-contentstack/components/blocks/rich-text.tsx",
+          "path": "components/blocks/rich-text-fragment.ts",
+          "target": "~/packages/cms-contentstack/components/blocks/rich-text-fragment.ts",
           "type": "registry:file"
         },
         {
-          "path": "components/blocks/tabs.tsx",
-          "target": "~/packages/cms-contentstack/components/blocks/tabs.tsx",
+          "path": "components/blocks/rich-text.tsx",
+          "target": "~/packages/cms-contentstack/components/blocks/rich-text.tsx",
           "type": "registry:file"
         },
         {
@@ -342,21 +367,6 @@
           "type": "registry:file"
         },
         {
-          "path": "gql/graphql-cache.d.ts",
-          "target": "~/packages/cms-contentstack/gql/graphql-cache.d.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "gql/graphql-env.d.ts",
-          "target": "~/packages/cms-contentstack/gql/graphql-env.d.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "gql/schema.graphql",
-          "target": "~/packages/cms-contentstack/gql/schema.graphql",
-          "type": "registry:file"
-        },
-        {
           "path": "graphql.ts",
           "target": "~/packages/cms-contentstack/graphql.ts",
           "type": "registry:file"
@@ -402,6 +412,11 @@
           "type": "registry:file"
         },
         {
+          "path": "migrations/2026-11-11-120000-add-navigation-brand-and-footer.js",
+          "target": "~/packages/cms-contentstack/migrations/2026-11-11-120000-add-navigation-brand-and-footer.js",
+          "type": "registry:file"
+        },
+        {
           "path": "migrations/package.json",
           "target": "~/packages/cms-contentstack/migrations/package.json",
           "type": "registry:file"
@@ -419,6 +434,11 @@
         {
           "path": "package.json",
           "target": "~/packages/cms-contentstack/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "proxy.test.ts",
+          "target": "~/packages/cms-contentstack/proxy.test.ts",
           "type": "registry:file"
         },
         {
@@ -457,6 +477,16 @@
           "type": "registry:file"
         },
         {
+          "path": "recipe/entries/announcement/en-ca/1-entries.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/announcement/en-ca/1-entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/announcement/en-ca/index.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/announcement/en-ca/index.json",
+          "type": "registry:file"
+        },
+        {
           "path": "recipe/entries/announcement/en-us/1-entries.json",
           "target": "~/packages/cms-contentstack/recipe/entries/announcement/en-us/1-entries.json",
           "type": "registry:file"
@@ -464,6 +494,26 @@
         {
           "path": "recipe/entries/announcement/en-us/index.json",
           "target": "~/packages/cms-contentstack/recipe/entries/announcement/en-us/index.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/announcement/fr-ca/1-entries.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/announcement/fr-ca/1-entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/announcement/fr-ca/index.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/announcement/fr-ca/index.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/landing_page/en-ca/1-entries.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/landing_page/en-ca/1-entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/landing_page/en-ca/index.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/landing_page/en-ca/index.json",
           "type": "registry:file"
         },
         {
@@ -477,6 +527,26 @@
           "type": "registry:file"
         },
         {
+          "path": "recipe/entries/landing_page/fr-ca/1-entries.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/landing_page/fr-ca/1-entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/landing_page/fr-ca/index.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/landing_page/fr-ca/index.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/navigation/en-ca/1-entries.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/navigation/en-ca/1-entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/navigation/en-ca/index.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/navigation/en-ca/index.json",
+          "type": "registry:file"
+        },
+        {
           "path": "recipe/entries/navigation/en-us/1-entries.json",
           "target": "~/packages/cms-contentstack/recipe/entries/navigation/en-us/1-entries.json",
           "type": "registry:file"
@@ -484,6 +554,16 @@
         {
           "path": "recipe/entries/navigation/en-us/index.json",
           "target": "~/packages/cms-contentstack/recipe/entries/navigation/en-us/index.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/navigation/fr-ca/1-entries.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/navigation/fr-ca/1-entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/navigation/fr-ca/index.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/navigation/fr-ca/index.json",
           "type": "registry:file"
         },
         {
@@ -596,7 +676,7 @@
             {
               "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
               "slot": "pageBlocks",
-              "module": "../blocks/dynamic-product-collection",
+              "module": "../blocks/product-collection-fragment",
               "export": "ProductCollectionBlock",
               "order": 10
             }
@@ -607,6 +687,11 @@
         {
           "path": "cli/provisioning/block-recipes.test.ts",
           "target": "~/packages/cms-contentstack/cli/provisioning/block-recipes.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/product-collection-fragment.ts",
+          "target": "~/packages/cms-contentstack/components/blocks/product-collection-fragment.ts",
           "type": "registry:file"
         },
         {

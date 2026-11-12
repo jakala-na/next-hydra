@@ -14,7 +14,8 @@
     "./command-output": "./command-output.ts",
     "./output-model": "./output-model.ts",
     "./runtime-environment-output": "./runtime-environment-output.ts",
-    "./provisioning-output": "./provisioning-output.ts"
+    "./provisioning-output": "./provisioning-output.ts",
+    "./user-error": "./user-error.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

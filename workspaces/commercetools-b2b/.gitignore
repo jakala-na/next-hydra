@@ -9,3 +9,13 @@
 !/next-hydra.json
 !/apps/*/.gitignore
 !/apps/*/vercel.json
+!/packages/
+/packages/*
+!/packages/cms-contentstack/
+/packages/cms-contentstack/*
+!/packages/cms-contentstack/gql/
+/packages/cms-contentstack/gql/*
+!/packages/cms-contentstack/gql/schema.graphql
+!/packages/site-config/
+/packages/site-config/*
+!/packages/site-config/localization.ts

@@ -18,13 +18,19 @@ type RegistrationFormMessages = MessageShape<
   (typeof enUS)["web"]["registration"]["form"]
 >;
 
-export const registrationFormMessageCatalogs = {
+const catalogs = {
   "de-DE": deDE.web.registration.form,
+  "en-CA": enUS.web.registration.form,
   "en-GB": enGB.web.registration.form,
   "en-US": enUS.web.registration.form,
   "es-ES": esES.web.registration.form,
+  "fr-CA": frFR.web.registration.form,
   "fr-FR": frFR.web.registration.form,
   "it-IT": itIT.web.registration.form,
   "nl-NL": nlNL.web.registration.form,
   "pt-PT": ptPT.web.registration.form,
-} as const satisfies Record<Locale, RegistrationFormMessages>;
+} as const;
+
+export const registrationFormMessageCatalogs: Readonly<
+  Record<Locale, RegistrationFormMessages>
+> = catalogs;

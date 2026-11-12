@@ -4,6 +4,7 @@ import {
   definePublicError,
   makeInputInvalid,
 } from "@repo/errors";
+import { defaultLocale } from "@repo/i18n/config";
 import { registrationFormMessageCatalogs } from "@repo/i18n/registration-messages";
 import type { Locale } from "@repo/i18n/types";
 import { Schema } from "effect";
@@ -17,7 +18,7 @@ const isLocale = (locale: string): locale is Locale =>
   Object.hasOwn(registrationFormMessageCatalogs, locale);
 
 const registrationMessages = (locale: string) =>
-  registrationFormMessageCatalogs[isLocale(locale) ? locale : "en-US"];
+  registrationFormMessageCatalogs[isLocale(locale) ? locale : defaultLocale];
 
 const absurd = (error: never): never => {
   throw new Error(`Unexpected registration failure: ${String(error)}`);
@@ -331,7 +332,7 @@ export type RegistrationInvitationRevocationPublicError =
   typeof RegistrationInvitationRevocationPublicError.Type;
 
 export const registrationUnavailable = (
-  locale = "en-US",
+  locale: string = defaultLocale,
   retryAfterSeconds?: number
 ) =>
   RegistrationApiErrorFailure.make({
@@ -339,7 +340,9 @@ export const registrationUnavailable = (
     ...(retryAfterSeconds === undefined ? {} : { retryAfterSeconds }),
   });
 
-export const registrationSubmissionOutcomeUnknown = (locale = "en-US") =>
+export const registrationSubmissionOutcomeUnknown = (
+  locale: string = defaultLocale
+) =>
   RegistrationSubmissionOutcomeUnknownFailure.make({
     message: registrationMessages(locale).errors.submissionOutcomeUnknown,
   });

@@ -12,6 +12,7 @@ import {
 } from "@repo/commerce-core/domain/order-lifecycle";
 import { OrderProcessing } from "@repo/commerce-core/services/order-processing";
 import { CommerceLocale, storeConfiguration } from "@repo/commerce-core/store";
+import { defaultLocale } from "@repo/i18n/config";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
 
 import { payableTotal } from "../cart/price";
@@ -40,10 +41,10 @@ export const orderNotice = (order: Order) => {
   );
   const locale = Option.getOrElse(
     Schema.decodeUnknownOption(CommerceLocale)(order.locale),
-    () => store?.locale ?? CommerceLocale.make("en-US")
+    () => store?.locale ?? CommerceLocale.make(defaultLocale)
   );
   const name = (value: Record<string, string>) =>
-    value[locale] ?? value["en-US"] ?? Object.values(value)[0];
+    value[locale] ?? value[defaultLocale] ?? Object.values(value)[0];
   return Schema.decodeUnknownSync(OrderNotice)({
     fulfillments: [
       ...(order.shippingInfo?.deliveries ?? []),

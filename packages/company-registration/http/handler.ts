@@ -302,7 +302,7 @@ const makeRegistrationHttpHandlers = () =>
               return registrationDecisionOutcomeUnknown(error.registrationId);
             }
             if (error._tag === "CommerceAccountUnavailable") {
-              return registrationUnavailable("en-US");
+              return registrationUnavailable();
             }
 
             return toRegistrationTransitionApiError(error);
@@ -467,7 +467,7 @@ const makeRegistrationHttpHandlers = () =>
                 Effect.map((policies) =>
                   toRegistrationDetailResponse(registration, policies)
                 ),
-                Effect.mapError(() => registrationUnavailable("en-US"))
+                Effect.mapError(() => registrationUnavailable())
               )
             )
           )

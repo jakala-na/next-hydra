@@ -1,9 +1,17 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { describe, expect, it } from "@effect/vitest";
-import { loadCatalog } from "@repo/commerce-core/catalog/files";
+import { catalogByName } from "@repo/commerce-core/catalog/files";
 import { Effect, Schema } from "effect";
 
 import { makeCatalogAdmin } from "./admin";
 import { provisionCatalogLocales } from "./locales";
+import { shopifyCatalogReaders } from "./mapping";
+
+const loadCatalog = (name: string) =>
+  catalogByName(shopifyCatalogReaders(), name)();
 
 const catalog = loadCatalog("b2c");
 const Request = Schema.fromJsonString(
@@ -118,6 +126,46 @@ describe("Shopify catalog language provisioning", () => {
     })
   );
   it.effect(
+    "imports a custom Canadian French catalog with shared English copy",
+    () =>
+      Effect.gen(function* () {
+        const directory = mkdtempSync(join(tmpdir(), "shopify-catalog-"));
+        try {
+          const file = join(directory, "catalog.json");
+          const localized = <
+            T extends
+              | (typeof catalog.categories)[number]
+              | (typeof catalog.products)[number],
+          >(
+            record: T
+          ) => ({
+            ...record,
+            translations: {
+              "en-CA": { title: record.title, description: record.description },
+              "fr-CA": { title: "Titre", description: "Description" },
+            },
+          });
+          const custom = {
+            ...catalog,
+            categories: catalog.categories.map(localized),
+            products: catalog.products.map(localized),
+          };
+          writeFileSync(file, JSON.stringify(custom));
+          const read = catalogByName(
+            shopifyCatalogReaders({ custom: file }),
+            "custom"
+          );
+          const target = fixture();
+          expect(yield* provisionCatalogLocales(target.admin, read())).toEqual([
+            { action: "enable-and-publish", locale: "fr" },
+          ]);
+          expect(target.writes).toEqual(["enable:fr", "publish:fr"]);
+        } finally {
+          rmSync(directory, { recursive: true, force: true });
+        }
+      })
+  );
+  it.effect(
     "resumes publication after a partial failure without enabling the locale again",
     () =>
       Effect.gen(function* () {
@@ -144,7 +192,9 @@ describe("Shopify catalog language provisioning", () => {
       const error = yield* provisionCatalogLocales(target.admin, catalog).pipe(
         Effect.flip
       );
-      expect(error.message).toContain("does not support catalog locale fr-FR");
+      expect(error.message).toMatch(
+        /does not support catalog locale fr-(CA|FR)/u
+      );
       expect(target.writes).toEqual([]);
     })
   );

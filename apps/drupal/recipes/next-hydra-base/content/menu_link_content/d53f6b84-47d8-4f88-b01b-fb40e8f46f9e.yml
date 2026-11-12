@@ -29,3 +29,14 @@ default:
     - value: true
   revision_translation_affected:
     - value: true
+translations:
+  en-ca:
+    title:
+      - value: Resources
+    description:
+      - value: Equipment selection, operation, and maintenance guidance.
+  fr-ca:
+    title:
+      - value: Ressources
+    description:
+      - value: Conseils sur le choix, l’utilisation et l’entretien de l’équipement.

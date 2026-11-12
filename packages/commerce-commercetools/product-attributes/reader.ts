@@ -1,5 +1,4 @@
 import { ProductAttributesSchemaByProductType } from "@repo/commerce-core/product";
-import type { Locale } from "@repo/i18n/types";
 import { Effect, Option, Schema } from "effect";
 
 import { localizedTextForLocale } from "./localization";
@@ -117,7 +116,7 @@ const decodeJsonArray = Schema.decodeUnknownOption(JsonArray);
 
 export const normalizeProductAttributeValue = (
   value: Schema.Json,
-  locale: Locale
+  locale: string
 ): Schema.Json => {
   const array = decodeJsonArray(value);
   if (Option.isSome(array)) {
@@ -159,7 +158,7 @@ export const normalizeProductAttributeValue = (
 const decodeAttributes = <ProductType extends ProductTypeKey>(
   productType: ProductType,
   attributesRaw: readonly ProductAttributeRaw[],
-  locale: Locale
+  locale: string
 ) =>
   Schema.decodeUnknownEffect(RawProductAttributes)(attributesRaw).pipe(
     Effect.map((attributes) =>
@@ -180,7 +179,7 @@ const decodeAttributes = <ProductType extends ProductTypeKey>(
 const makeReader = <ProductType extends ProductTypeKey>(
   productType: ProductType,
   attributesRaw: readonly ProductAttributeRaw[],
-  locale: Locale
+  locale: string
 ): ProductAttributesReader<ProductType> => {
   const read = decodeAttributes(productType, attributesRaw, locale);
   const get = <AttributeName extends ProductAttributeName<ProductType>>(
@@ -246,7 +245,7 @@ export const productAttributesReader = {
   fromGraphql: <ProductType extends ProductTypeKey>(
     productType: ProductType,
     attributesRaw: readonly ProductAttributeRaw[],
-    options: { readonly locale: Locale }
+    options: { readonly locale: string }
   ): ProductAttributesReader<ProductType> =>
     makeReader(productType, attributesRaw, options.locale),
 };

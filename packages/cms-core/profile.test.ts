@@ -10,7 +10,11 @@ import {
 import { validateContentProfile, validateContentCategories } from "./profile";
 
 describe("Portable CMS content", () => {
-  const model = installedContentModel(false);
+  const model = {
+    ...installedContentModel(false),
+    defaultLocale: "en-US",
+    locales: ["en-US", "de-DE"] as const,
+  };
 
   it("validates the portable editorial seed in multiple locales", () => {
     const profile = defaultContent({ ...model, locales: ["en-US", "de-DE"] });
@@ -49,8 +53,36 @@ describe("Portable CMS content", () => {
     expect(() => validateContentProfile(translated, model)).toThrow();
   });
 
+  it("validates footer links and keeps the authored brand and copy", () => {
+    const profile = defaultContent(model);
+    const navigation = profile.navigation.map((menu) => ({
+      ...menu,
+      brandName: "North Coast",
+      footerDescription: "Supplies for independent kitchens",
+    }));
+    const authored = validateContentProfile({ ...profile, navigation }, model);
+    expect(authored.navigation).toEqual(navigation);
+
+    const missing = navigation.map((menu) => ({
+      ...menu,
+      footerItems: [
+        {
+          children: [{ entryKey: "missing", label: "Contact" }],
+          link: { entryKey: "home", label: "Home" },
+        },
+      ],
+    }));
+    expect(() =>
+      validateContentProfile({ ...profile, navigation: missing }, model)
+    ).toThrow("Unknown entry reference");
+  });
+
   it("rejects a block the workspace cannot render", () => {
-    const commercial = installedContentModel(true);
+    const commercial = {
+      ...installedContentModel(true),
+      defaultLocale: model.defaultLocale,
+      locales: model.locales,
+    };
     const source = defaultContent(commercial);
     const profile = {
       ...source,

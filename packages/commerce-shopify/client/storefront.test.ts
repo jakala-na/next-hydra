@@ -20,6 +20,11 @@ import { keys } from "../keys";
 import { guestCommerceContextLayer } from "../testing/commerce-context";
 import { ShopifyStorefrontClient } from "./storefront";
 
+vi.mock(
+  "@repo/site-config/localization",
+  () => import("@repo/site-config/test-localization")
+);
+
 const query =
   gql(`query Example($country: CountryCode!, $language: LanguageCode!)
   @inContext(country: $country, language: $language) { shop { name } }`);

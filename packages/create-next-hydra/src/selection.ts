@@ -864,6 +864,7 @@ const expandRegistryItems = Effect.fn("Composition.selectRegistryItems")(
     return {
       ...bindings,
       ...assets,
+      hasCommerce: selection.providers.commerce !== undefined,
       legacyRecipeSelection:
         selection.recipes === undefined && groups.length > 0,
       recipeGroups: groups,

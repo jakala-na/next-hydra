@@ -26,6 +26,14 @@ export function validateContentProfile(
   if (!model.locales.includes(model.defaultLocale)) {
     throw new Error("The default locale must be declared.");
   }
+  const unsupported = model.locales.filter(
+    (locale) => !installed.locales.includes(locale)
+  );
+  if (unsupported.length > 0) {
+    throw new Error(
+      `Content locales are outside the workspace configuration: ${unsupported.join(", ")}.`
+    );
+  }
   if (
     model.entryTypes.some((type) => !installed.entryTypes.includes(type)) ||
     model.blockTypes.some((type) => !installed.blockTypes.includes(type))
@@ -118,7 +126,7 @@ export function validateContentProfile(
     }
   }
   for (const menu of navigation) {
-    for (const item of menu.items) {
+    for (const item of [...menu.items, ...(menu.footerItems ?? [])]) {
       link(item.link, menu.locale, true);
       for (const child of item.children ?? []) {
         link(child, menu.locale, true);

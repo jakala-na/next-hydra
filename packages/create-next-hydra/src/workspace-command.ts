@@ -8,7 +8,8 @@ export const executeLintCommand = Effect.fn("CompositionLint.execute")(
     cwd: string,
     executable: string,
     args: readonly string[],
-    accepted: readonly number[] = [0]
+    accepted: readonly number[] = [0],
+    reportOutput = false
   ) {
     const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
     return yield* Effect.scoped(
@@ -33,7 +34,11 @@ export const executeLintCommand = Effect.fn("CompositionLint.execute")(
           { concurrency: "unbounded" }
         );
         if (!accepted.includes(code)) {
-          return yield* new ApplicationTaskFailed({ code, directory: cwd });
+          return yield* new ApplicationTaskFailed({
+            code,
+            directory: cwd,
+            ...(reportOutput ? { output: output.trim() } : {}),
+          });
         }
         return output;
       })

@@ -31,6 +31,7 @@ import { CurrentCart } from "@repo/commerce-core/services/current-cart";
 import { CommerceLocale, Store, StoreKey } from "@repo/commerce-core/store";
 import type { Client } from "@urql/core";
 import { Cause, Effect, Exit, Layer, Option, Schema } from "effect";
+import { vi } from "vitest";
 
 import { CommercetoolsGraphQLClient } from "../client/graphql-client";
 import { CommercetoolsRestClient } from "../client/rest-client";
@@ -40,6 +41,11 @@ import {
 } from "../delivery-planning/references";
 import { variantReference } from "../product/variant-reference";
 import { cartsLayer, checkoutCartsLayer } from "./carts";
+
+vi.mock(
+  "@repo/site-config/localization",
+  () => import("@repo/site-config/test-localization")
+);
 
 type ScriptedResponse = {
   readonly data?: unknown;

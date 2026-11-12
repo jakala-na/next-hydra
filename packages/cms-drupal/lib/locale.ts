@@ -1,39 +1,32 @@
-import type { Locale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 
-const DEFAULT_DRUPAL_LANGCODE = "en";
+import { drupalLangcode } from "./locale-map";
+
 const LEADING_SLASHES = /^\/+/u;
 
-export const drupalLangcodeByLocale = {
-  "de-DE": "de",
-  "en-GB": "en-gb",
-  "en-US": DEFAULT_DRUPAL_LANGCODE,
-  "es-ES": "es",
-  "fr-FR": "fr",
-  "it-IT": "it",
-  "nl-NL": "nl",
-  "pt-PT": "pt-pt",
-} as const satisfies Record<Locale, string>;
+export const drupalLangcodeByLocale = Object.fromEntries(
+  routing.locales.map((locale) => [locale, drupalLangcode(locale)])
+);
 
-export type DrupalLangcode =
-  (typeof drupalLangcodeByLocale)[keyof typeof drupalLangcodeByLocale];
-
-const drupalLangcodes = new Set<string>(Object.values(drupalLangcodeByLocale));
+export type DrupalLangcode = string;
 
 export function isDrupalLangcode(
   value: string | null | undefined
 ): value is DrupalLangcode {
-  return value !== null && value !== undefined && drupalLangcodes.has(value);
+  return (
+    value !== null &&
+    value !== undefined &&
+    Object.values(drupalLangcodeByLocale).includes(value)
+  );
 }
 
-export function toDrupalLangcode(locale: Locale): DrupalLangcode {
-  return drupalLangcodeByLocale[locale];
-}
+export const toDrupalLangcode = (locale: string): DrupalLangcode =>
+  drupalLangcode(locale);
 
-export function toDrupalPath(path: string, locale: Locale): string {
+export function toDrupalPath(path: string, locale: string): string {
   const normalizedPath =
     path === "/" ? path : `/${path.replace(LEADING_SLASHES, "")}`;
-  if (toDrupalLangcode(locale) === DEFAULT_DRUPAL_LANGCODE) {
+  if (locale === routing.defaultLocale) {
     return normalizedPath;
   }
 
@@ -50,7 +43,10 @@ export function toCanvasPreviewPath(path: string, language?: string): string {
   }
   const url = new URL(path, "https://preview.invalid");
   const segments = url.pathname.split("/");
-  if (segments[1] && Object.hasOwn(drupalLangcodeByLocale, segments[1])) {
+  if (
+    segments[1] &&
+    routing.locales.some((candidate) => candidate === segments[1])
+  ) {
     segments.splice(1, 1);
   }
   return `${toDrupalPath(segments.join("/") || "/", locale)}${url.search}${url.hash}`;

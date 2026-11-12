@@ -6,7 +6,9 @@
     {
       "name": "material",
       "label": {
-        "en-US": "Material"
+        "en-US": "Material",
+        "en-CA": "Material",
+        "fr-CA": "Matériau"
       },
       "type": {
         "name": "text"
@@ -19,7 +21,9 @@
     {
       "name": "weightGrams",
       "label": {
-        "en-US": "Weight (g)"
+        "en-US": "Weight (g)",
+        "en-CA": "Weight (g)",
+        "fr-CA": "Poids (g)"
       },
       "type": {
         "name": "number"
@@ -32,7 +36,9 @@
     {
       "name": "volumeMl",
       "label": {
-        "en-US": "Volume (ml)"
+        "en-US": "Volume (ml)",
+        "en-CA": "Volume (ml)",
+        "fr-CA": "Volume (ml)"
       },
       "type": {
         "name": "number"
@@ -45,7 +51,9 @@
     {
       "name": "care",
       "label": {
-        "en-US": "Care instructions"
+        "en-US": "Care instructions",
+        "en-CA": "Care instructions",
+        "fr-CA": "Consignes d’entretien"
       },
       "type": {
         "name": "text"
@@ -58,7 +66,9 @@
     {
       "name": "insulated",
       "label": {
-        "en-US": "Insulated"
+        "en-US": "Insulated",
+        "en-CA": "Insulated",
+        "fr-CA": "Isolé"
       },
       "type": {
         "name": "boolean"
@@ -71,7 +81,9 @@
     {
       "name": "relatedProducts",
       "label": {
-        "en-US": "Related products"
+        "en-US": "Related products",
+        "en-CA": "Related products",
+        "fr-CA": "Produits connexes"
       },
       "type": {
         "name": "set",
@@ -88,7 +100,9 @@
     {
       "name": "size",
       "label": {
-        "en-US": "Size"
+        "en-US": "Size",
+        "en-CA": "Size",
+        "fr-CA": "Taille"
       },
       "type": {
         "name": "enum",
@@ -115,26 +129,48 @@
     {
       "name": "color",
       "label": {
-        "en-US": "Color"
+        "en-US": "Color",
+        "en-CA": "Color",
+        "fr-CA": "Couleur"
       },
       "type": {
-        "name": "enum",
+        "name": "lenum",
         "values": [
           {
             "key": "RED",
-            "label": "Red"
+            "label": {
+              "en-US": "Red",
+              "fr-FR": "Rouge",
+              "en-CA": "Red",
+              "fr-CA": "Rouge"
+            }
           },
           {
             "key": "BLUE",
-            "label": "Blue"
+            "label": {
+              "en-US": "Blue",
+              "fr-FR": "Bleu",
+              "en-CA": "Blue",
+              "fr-CA": "Bleu"
+            }
           },
           {
             "key": "GREEN",
-            "label": "Green"
+            "label": {
+              "en-US": "Green",
+              "fr-FR": "Vert",
+              "en-CA": "Green",
+              "fr-CA": "Vert"
+            }
           },
           {
             "key": "BLACK",
-            "label": "Black"
+            "label": {
+              "en-US": "Black",
+              "fr-FR": "Noir",
+              "en-CA": "Black",
+              "fr-CA": "Noir"
+            }
           }
         ]
       },

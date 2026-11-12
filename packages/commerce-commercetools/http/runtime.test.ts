@@ -43,9 +43,15 @@ import { CurrentCart } from "@repo/commerce-core/services/current-cart";
 import { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import { Effect, Layer, Option, Schema } from "effect";
 import { describe, expect, it } from "vitest";
+import { vi } from "vitest";
 
 import { accountContextLayerWith } from "./account-context";
 import { makeCommerceHttpHandler } from "./runtime";
+
+vi.mock(
+  "@repo/site-config/localization",
+  () => import("@repo/site-config/test-localization")
+);
 
 const profileUnavailable = () =>
   new CommerceRequestContextNotFound({
@@ -711,11 +717,13 @@ describe("commercetools commerce HTTP API", () => {
         statusOf(f.send("/cart/items", "POST", { ...item, quantity: 0 }))
       ).resolves.toBe(400);
       await expect(statusOf(f.send("/products?limit=1000"))).resolves.toBe(400);
-      await expect(
-        statusOf(
-          f.send("/cart", "GET", undefined, { "x-context-locale": "invalid" })
-        )
-      ).resolves.toBe(400);
+      for (const locale of ["invalid", "fr-CH"]) {
+        await expect(
+          statusOf(
+            f.send("/cart", "GET", undefined, { "x-context-locale": locale })
+          )
+        ).resolves.toBe(400);
+      }
       expect(f.cookie()).toBeUndefined();
     } finally {
       await f.transport.dispose();

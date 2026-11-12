@@ -84,6 +84,28 @@
         "heading": "Featured equipment",
         "product_category": null
       }
+    },
+    "localizedBlocks": {
+      "fr-ca": {
+        "dynamic_product_collection": {
+          "description": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "text": "Associez ce bloc à une catégorie du catalogue pour présenter une sélection d’équipement.",
+                    "type": "text"
+                  }
+                ],
+                "type": "p"
+              }
+            ],
+            "type": "doc"
+          },
+          "heading": "Équipement en vedette",
+          "product_category": null
+        }
+      }
     }
   }
 }

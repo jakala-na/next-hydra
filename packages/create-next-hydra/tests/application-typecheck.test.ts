@@ -4,11 +4,75 @@ import { Effect, FileSystem, Path, Schema } from "effect";
 
 import {
   prepareApplicationTypes,
+  prepareWorkspaceGraphqlTypes,
   typecheckApplication,
   typecheckApplications,
 } from "../src/application-typecheck.ts";
 
 describe("Application type generation", () => {
+  it.live("checks provider exports at their individual workspace paths", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped();
+      const reference = path.join(root, "reference");
+      const config = path.join(root, "tsconfig.json");
+      const queries: string[] = [];
+      for (const [name, field] of [
+        ["cms-contentstack", "title"],
+        ["commerce-shopify", "storeName"],
+      ] as const) {
+        const provider = path.join(root, "packages", name);
+        const query = path.join(provider, "graphql.ts");
+        const schema = path.join(
+          reference,
+          "packages",
+          name,
+          "gql/schema.graphql"
+        );
+        const generator = path.join(provider, "node_modules/.bin/gql.tada");
+        yield* fs.makeDirectory(path.dirname(schema), { recursive: true });
+        yield* fs.makeDirectory(path.dirname(generator), { recursive: true });
+        const sdl = `type Query { ${field}: String }\n`;
+        yield* fs.writeFileString(schema, sdl);
+        yield* fs.writeFileString(
+          query,
+          `import type { Schema } from "./gql/graphql-env.d.ts"; export const value: Schema["${field}"] = "text";`
+        );
+        yield* fs.writeFileString(
+          generator,
+          `#!${process.execPath}
+const fs = require("node:fs");
+const path = require("node:path");
+const [, , command, , config, , output] = process.argv;
+const { schema: schemaPath } = JSON.parse(fs.readFileSync(config, "utf8")).compilerOptions.plugins[0];
+const schema = fs.readFileSync(schemaPath, "utf8");
+const marker = path.join(path.dirname(schemaPath), "checked");
+if (schema !== ${JSON.stringify(sdl)} || fs.realpathSync(path.dirname(config)) !== process.cwd()) process.exit(1);
+if (command === "check") {
+  fs.writeFileSync(marker, "");
+} else if (command === "generate-output" && fs.existsSync(marker)) {
+  fs.writeFileSync(output, "export type Schema = { ${field}: string };");
+} else {
+  process.exit(1);
+}
+`
+        );
+        yield* fs.chmod(generator, 0o755);
+        queries.push(query);
+      }
+      yield* fs.writeFileString(config, JSON.stringify({ files: queries }));
+      const graphql = yield* prepareWorkspaceGraphqlTypes(root, reference);
+      expect(
+        (yield* typecheckApplication(config, queries, graphql)).status
+      ).toBe("checked");
+      expect(graphql.declarations.size).toBe(2);
+      for (const file of graphql.declarations.keys()) {
+        expect(yield* fs.exists(file)).toBe(false);
+      }
+    }).pipe(Effect.provide(NodeServices.layer))
+  );
+
   for (const application of ["web", "api", "admin"]) {
     for (const { exitCode, existingEnvironment } of [
       { existingEnvironment: false, exitCode: 0 },
@@ -97,6 +161,40 @@ process.exit(${exitCode});
 });
 
 describe("Application typechecking", () => {
+  it.effect("defers only projects that import a CMS with pending types", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped();
+      const adapter = path.join(root, "packages/cms-drupal/graphql.ts");
+      const web = path.join(root, "web.json");
+      const cli = path.join(root, "cli.json");
+      const cliEntry = path.join(root, "cli.ts");
+      yield* fs.makeDirectory(path.dirname(adapter), { recursive: true });
+      yield* fs.writeFileString(
+        adapter,
+        'export type { introspection } from "./gql/graphql-env.d.ts";'
+      );
+      yield* fs.writeFileString(web, JSON.stringify({ files: [adapter] }));
+      yield* fs.writeFileString(cli, JSON.stringify({ files: [cliEntry] }));
+      yield* fs.writeFileString(cliEntry, "export const ready = true;");
+      const cms = yield* prepareWorkspaceGraphqlTypes(root);
+      expect(yield* typecheckApplications([web, cli], [adapter], cms)).toEqual(
+        new Map([
+          [web, "pending"],
+          [cli, "checked"],
+        ])
+      );
+      yield* fs.writeFileString(cliEntry, "export const ready: number = true;");
+      const error = yield* typecheckApplications(
+        [web, cli],
+        [adapter],
+        cms
+      ).pipe(Effect.flip);
+      expect(error.message).toContain("TS2322");
+    }).pipe(Effect.provide(NodeServices.layer))
+  );
+
   it.effect(
     "covers CLI-owned package templates and rejects uninspected files or semantic errors",
     () =>

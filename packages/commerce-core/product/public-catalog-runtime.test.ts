@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
 import { CommerceContext } from "../services/commerce-context";
-import { CommerceLocale, resolveStore } from "../store";
+import { CommerceLocale, Store, StoreKey } from "../store";
 import { ProductDiscovery } from "./product-discovery";
 import { makePublicCatalogRuntime } from "./public-catalog-runtime";
 
@@ -13,7 +13,11 @@ describe("Public catalog runtime", () => {
       const context = yield* Effect.promise(
         async () =>
           await runtime.run(
-            resolveStore({ locale: CommerceLocale.make("fr-FR") }),
+            new Store({
+              currency: "EUR",
+              locale: CommerceLocale.make("fr-FR"),
+              storeKey: StoreKey.make("test-france"),
+            }),
             Effect.gen(function* () {
               return yield* CommerceContext;
             })

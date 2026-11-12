@@ -46,6 +46,7 @@ import {
   validatePreservedFiles,
   workspaceSetting,
 } from "./initialization.ts";
+import { localizationPath } from "./localization.ts";
 import { WorkspaceDefinition } from "./model.ts";
 import type {
   ExplanationReport,
@@ -230,6 +231,7 @@ export class Workspaces extends Context.Service<
                 const prepared = yield* sources.use(request.source, (source) =>
                   composition.prepare({
                     inspection: request.inspection,
+                    initializeLocalization: true,
                     name: request.name,
                     selection: request.selection,
                     source,
@@ -372,7 +374,7 @@ export class Workspaces extends Context.Service<
             definition,
             demoArchitecture: parsed.demo?.architecture,
             port: parsed.development?.port,
-            preserve: parsed.preserve,
+            preserve: [...new Set([...parsed.preserve, localizationPath])],
             selection,
           };
         });
@@ -403,6 +405,7 @@ export class Workspaces extends Context.Service<
                     (source) =>
                       composition.prepare({
                         demoArchitecture,
+                        initializeLocalization: true,
                         name,
                         port,
                         selection,
@@ -531,6 +534,7 @@ export class Workspaces extends Context.Service<
               (source) =>
                 composition.prepare({
                   demoArchitecture,
+                  initializeLocalization: true,
                   name,
                   port,
                   selection,
@@ -603,6 +607,7 @@ export class Workspaces extends Context.Service<
                     (source) =>
                       composition.prepare({
                         demoArchitecture,
+                        initializeLocalization: true,
                         name,
                         port,
                         selection,

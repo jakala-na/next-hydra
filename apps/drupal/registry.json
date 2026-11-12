@@ -538,6 +538,11 @@
           "type": "registry:file"
         },
         {
+          "path": "recipes/next-hydra-base/content/menu_link_content/0df55482-4209-487f-bd0f-860e1347534d.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/content/menu_link_content/0df55482-4209-487f-bd0f-860e1347534d.yml",
+          "type": "registry:file"
+        },
+        {
           "path": "recipes/next-hydra-base/content/menu_link_content/3307f099-20e7-4fde-91d2-f726f79c2852.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/content/menu_link_content/3307f099-20e7-4fde-91d2-f726f79c2852.yml",
           "type": "registry:file"
@@ -635,6 +640,16 @@
         {
           "path": "scripts/initialize_acquia_secrets.php",
           "target": "~/apps/drupal/scripts/initialize_acquia_secrets.php",
+          "type": "registry:file"
+        },
+        {
+          "path": "scripts/locales.php",
+          "target": "~/apps/drupal/scripts/locales.php",
+          "type": "registry:file"
+        },
+        {
+          "path": "scripts/render-locales.mjs",
+          "target": "~/apps/drupal/scripts/render-locales.mjs",
           "type": "registry:file"
         },
         {

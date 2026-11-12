@@ -69,6 +69,7 @@
     "catalog:b2b": "migrate --config catalog/b2b.migrate.config.ts"
   },
   "dependencies": {
+    "@repo/site-config": "workspace:*",
     "@repo/cli-core": "workspace:*",
     "@repo/actions": "workspace:*",
     "@repo/commerce-core": "workspace:*",

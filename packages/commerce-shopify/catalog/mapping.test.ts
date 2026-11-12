@@ -1,11 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
-import { loadCatalog } from "@repo/commerce-core/catalog/files";
+import { catalogByName } from "@repo/commerce-core/catalog/files";
 
 import {
+  shopifyCatalogReaders,
   shopifyMoney,
   catalogTranslationLocales,
   productOptionTranslations,
 } from "./mapping";
+
+const loadCatalog = (name: string) =>
+  catalogByName(shopifyCatalogReaders(), name)();
 
 describe("Shopify option translation mapping", () => {
   it("uses only this catalog's languages and the enum values present on the product", () => {
@@ -16,24 +20,26 @@ describe("Shopify option translation mapping", () => {
     if (product === undefined) {
       throw new Error("Missing fixture");
     }
-    expect(catalogTranslationLocales(catalog)).toEqual(["fr-FR"]);
+    const [french] = catalogTranslationLocales(catalog);
+    expect(french).toMatch(/^fr-(CA|FR)$/u);
+    expect(catalogTranslationLocales(catalog)).toEqual([french]);
     expect(
       productOptionTranslations(product, catalogTranslationLocales(catalog))
     ).toEqual([
       {
         key: "color",
         name: "Color",
-        translations: { "fr-FR": { name: "Couleur" } },
+        translations: { [french!]: { name: "Couleur" } },
         values: [
           {
             key: "RED",
             name: "Red",
-            translations: { "fr-FR": { name: "Rouge" } },
+            translations: { [french!]: { name: "Rouge" } },
           },
           {
             key: "BLUE",
             name: "Blue",
-            translations: { "fr-FR": { name: "Bleu" } },
+            translations: { [french!]: { name: "Bleu" } },
           },
         ],
       },

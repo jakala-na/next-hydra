@@ -37,7 +37,7 @@ const nativeType = (
     }
     case "enum": {
       const localized = attribute.values?.some(
-        ({ labels }) => Object.keys(labels).length > 1
+        ({ labels }) => new Set(Object.values(labels)).size > 1
       );
       scalar = localized
         ? {

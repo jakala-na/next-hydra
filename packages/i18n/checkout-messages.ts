@@ -18,16 +18,22 @@ type MessageShape<Value> = Value extends string
 
 type CheckoutMessages = MessageShape<(typeof enUS)["web"]["checkout"]>;
 
-export const checkoutMessageCatalogs = {
+const catalogs = {
   "de-DE": deDE.web.checkout,
+  "en-CA": enUS.web.checkout,
   "en-GB": enGB.web.checkout,
   "en-US": enUS.web.checkout,
   "es-ES": esES.web.checkout,
+  "fr-CA": frFR.web.checkout,
   "fr-FR": frFR.web.checkout,
   "it-IT": itIT.web.checkout,
   "nl-NL": nlNL.web.checkout,
   "pt-PT": ptPT.web.checkout,
-} as const satisfies Record<Locale, CheckoutMessages>;
+} as const;
+
+export const checkoutMessageCatalogs: Readonly<
+  Record<Locale, CheckoutMessages>
+> = catalogs;
 
 export const createCheckoutTranslator = (locale: Locale) =>
   createTranslator({

@@ -4,6 +4,9 @@ entity_config:
       enabled: true
       query_load_enabled: false
   menu:
+    footer:
+      enabled: true
+      menu_route_enabled: true
     main:
       enabled: true
       menu_route_enabled: true
@@ -73,7 +76,7 @@ settings:
   simple_queries: true
   simple_unions: true
   site_front: false
-  site_name: false
-  site_slogan: false
+  site_name: true
+  site_slogan: true
   inflector_langcode: en
   inflector_singularize: true

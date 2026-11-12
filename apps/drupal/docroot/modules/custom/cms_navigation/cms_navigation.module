@@ -5,6 +5,11 @@
  * Selects native locale menus through the existing GraphQL menu producer.
  */
 
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\system\MenuInterface;
+
 /**
  * Implements hook_graphql_data_producer_alter().
  */
@@ -12,4 +17,15 @@ function cms_navigation_graphql_data_producer_alter(array &$definitions): void {
   if (isset($definitions['menu_links'])) {
     $definitions['menu_links']['class'] = \Drupal\cms_navigation\GraphQL\LocalizedMenuLinks::class;
   }
+}
+
+
+/**
+ * Implements hook_ENTITY_TYPE_access() for the storefront's public menus.
+ */
+function cms_navigation_menu_access(MenuInterface $menu, string $operation, AccountInterface $account): AccessResultInterface {
+  if ($operation !== 'view' || !in_array($menu->id(), ['main', 'footer'], TRUE)) {
+    return AccessResult::neutral();
+  }
+  return AccessResult::allowedIfHasPermission($account, 'execute graphql_compose_server arbitrary graphql requests');
 }

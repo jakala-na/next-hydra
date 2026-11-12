@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { NodeServices } from "@effect/platform-node";
-import { Effect, Exit } from "effect";
+import { Cause, Effect, Exit } from "effect";
 import { Command } from "effect/cli";
 import { describe, expect, it } from "vitest";
 
@@ -33,6 +33,13 @@ describe("Contentstack content CLI", () => {
       expect(
         Exit.isSuccess(await run(["setup", "--directory", directory, "--plan"]))
       ).toBeTruthy();
+      const unaddressed = await run(["setup", "--directory", directory]);
+      const failure = Exit.isFailure(unaddressed)
+        ? Cause.squash(unaddressed.cause)
+        : undefined;
+      expect(failure instanceof Error ? failure.message : "").toContain(
+        "--management-token-alias"
+      );
       const navigation = JSON.parse(
         readFileSync(join(directory, "navigation.json"), "utf-8")
       );

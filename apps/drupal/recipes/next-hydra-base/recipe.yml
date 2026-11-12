@@ -14,6 +14,7 @@ install:
   - canvas_oauth
   - canvas_translate
   - ckeditor5
+  - cms_navigation
   - config_translation
   - content_translation
   - field_ui
@@ -178,6 +179,26 @@ config:
         direction: ltr
         weight: 7
         locked: false
+    language.entity.en-ca:
+      createIfNotExists:
+        langcode: en
+        status: true
+        dependencies: {}
+        id: en-ca
+        label: "English (Canada)"
+        direction: ltr
+        weight: 8
+        locked: false
+    language.entity.fr-ca:
+      createIfNotExists:
+        langcode: en
+        status: true
+        dependencies: {}
+        id: fr-ca
+        label: "French (Canada)"
+        direction: ltr
+        weight: 9
+        locked: false
     language.negotiation:
       simpleConfigUpdate:
         url.prefixes:
@@ -189,6 +210,8 @@ config:
           it: it-IT
           pt-pt: pt-PT
           nl: nl-NL
+          en-ca: en-CA
+          fr-ca: fr-CA
         url.domains:
           en: ""
           en-gb: ""
@@ -198,6 +221,8 @@ config:
           it: ""
           pt-pt: ""
           nl: ""
+          en-ca: ""
+          fr-ca: ""
     locale.settings:
       simpleConfigUpdate:
         translation.import_enabled: true
@@ -320,6 +345,7 @@ config:
     system.site:
       simpleConfigUpdate:
         default_langcode: en
+        name: TitanMach
         page.front: /homepage
     node.settings:
       simpleConfigUpdate:

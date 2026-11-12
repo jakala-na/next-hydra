@@ -20,9 +20,9 @@ cd apps/drupal
 ddev install
 ```
 
-The command installs Composer dependencies, installs Drupal, applies the selected recipes, creates the OAuth consumers, configures revalidation, rebuilds permissions, and prints a one-time login link. The local administrator login is `admin` / `admin`. It applies `recipes/next-hydra-editorial` for a CMS-only project, or `recipes/next-hydra-commerce` when Commerce is installed. Both include the shared base recipe and import their own homepage content.
+The command installs Composer dependencies, installs Drupal, applies the selected recipes, creates the OAuth consumers, configures revalidation, rebuilds permissions, and reports the path to a private runtime ENV file with mode 0600. Run `ddev drush uli` for a one-time login link. The local administrator login is `admin` / `admin`. It applies `recipes/next-hydra-editorial` for a CMS-only project, or `recipes/next-hydra-commerce` when Commerce is installed. Both include the shared base recipe and import their own homepage content.
 
-Copy the generated credentials into `apps/web/.env.local`:
+Load the generated runtime ENV file into the web environment:
 
 ```dotenv
 DRUPAL_BASE_URL="https://drupal-hydra.ddev.site:8443"
@@ -32,6 +32,8 @@ DRUPAL_VIEWER_CLIENT_ID="..."
 DRUPAL_VIEWER_CLIENT_SECRET="..."
 REVALIDATION_SECRET="..."
 ```
+
+If you ran `ddev install` directly, generate the GraphQL files before the first web build with `pnpm --filter cli cli cms generate --env-file /path/to/runtime.env`. The workspace CLI's `cms provision` command runs this step automatically and publishes the credentials through `--output` or `--store vercel`.
 
 After replacing an existing database, stop the frontend, update these credentials, and remove its generated `apps/web/.next` directory before restarting. This discards development fetch caches and content from the previous installation.
 

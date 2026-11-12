@@ -1351,6 +1351,9 @@ importers:
       '@repo/search':
         specifier: workspace:*
         version: link:../search
+      '@repo/site-config':
+        specifier: workspace:*
+        version: link:../site-config
       '@t3-oss/env-nextjs':
         specifier: 'catalog:'
         version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
@@ -1424,6 +1427,9 @@ importers:
       '@repo/cli-core':
         specifier: workspace:*
         version: link:../cli-core
+      '@repo/site-config':
+        specifier: workspace:*
+        version: link:../site-config
       effect:
         specifier: 'catalog:'
         version: 4.0.6
@@ -1461,6 +1467,9 @@ importers:
       '@drupal-canvas/headless-react':
         specifier: ^0.4.3
         version: 0.4.3(react@19.2.8)
+      '@gql.tada/cli-utils':
+        specifier: ^1.6.3
+        version: 1.7.2(@0no-co/graphqlsp@1.12.16)(@typescript/typescript6@6.0.2)(graphql@16.12.0)
       '@repo/cli-core':
         specifier: workspace:*
         version: link:../cli-core
@@ -1488,6 +1497,9 @@ importers:
       '@urql/core':
         specifier: ^5.1.2
         version: 5.2.0(graphql@16.12.0)
+      dotenv:
+        specifier: ^17.0.0
+        version: 17.4.2
       effect:
         specifier: 'catalog:'
         version: 4.0.6
@@ -1522,9 +1534,6 @@ importers:
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.0.6(bufferutil@4.0.9)(effect@4.0.6)(redis@6.2.1)
-      '@gql.tada/cli-utils':
-        specifier: ^1.6.3
-        version: 1.7.2(@0no-co/graphqlsp@1.12.16)(@typescript/typescript6@6.0.2)(graphql@16.12.0)
       '@repo/e2e-testing':
         specifier: workspace:*
         version: link:../e2e-testing
@@ -1543,9 +1552,6 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.2.3(@types/react@19.2.10)
-      dotenv:
-        specifier: ^17.0.0
-        version: 17.4.2
       playwright-bdd:
         specifier: 'catalog:'
         version: 9.2.0(@playwright/test@1.62.1)
@@ -1831,6 +1837,9 @@ importers:
       '@repo/payments':
         specifier: workspace:*
         version: link:../payments
+      '@repo/site-config':
+        specifier: workspace:*
+        version: link:../site-config
       '@repo/versioned-store':
         specifier: workspace:*
         version: link:../versioned-store
@@ -1934,6 +1943,9 @@ importers:
       '@repo/payments':
         specifier: workspace:*
         version: link:../payments
+      '@repo/site-config':
+        specifier: workspace:*
+        version: link:../site-config
       migrate-sdk:
         specifier: 0.17.1
         version: 0.17.1(patch_hash=ae427ded81e81252672c2240fc4636a55c2da8fabfb240692211c3337093c4ff)(@effect/platform-node@4.0.6)(effect@4.0.6)
@@ -2031,6 +2043,9 @@ importers:
       '@repo/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@repo/site-config':
+        specifier: workspace:*
+        version: link:../site-config
       '@repo/versioned-store':
         specifier: workspace:*
         version: link:../versioned-store
@@ -2650,6 +2665,9 @@ importers:
 
   packages/i18n:
     dependencies:
+      '@repo/site-config':
+        specifier: workspace:*
+        version: link:../site-config
       next-intl:
         specifier: ^4.13.5
         version: 4.13.5(@swc/helpers@0.5.23)(@typescript/typescript6@6.0.2)(next@16.3.1)(react@19.2.8)
@@ -2960,6 +2978,9 @@ importers:
       '@repo/search':
         specifier: workspace:*
         version: link:../search
+      '@repo/site-config':
+        specifier: workspace:*
+        version: link:../site-config
       '@t3-oss/env-nextjs':
         specifier: 'catalog:'
         version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
@@ -3059,6 +3080,8 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
+
+  packages/site-config: {}
 
   packages/testing:
     devDependencies:

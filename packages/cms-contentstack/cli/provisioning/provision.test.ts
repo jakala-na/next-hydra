@@ -4,7 +4,9 @@ import {
   LocalRuntimeEnvironmentPublicationReceipt,
   RuntimeEnvironmentPublisher,
 } from "@repo/cli-core/runtime-environment";
+import { localization } from "@repo/site-config";
 import { Effect, Layer, Redacted, Schema } from "effect";
+import { afterEach, beforeEach, vi } from "vitest";
 
 import { ContentstackMigrationLedger } from "../migrations/ledger";
 import { ContentstackCli } from "./contentstack-cli";
@@ -101,6 +103,10 @@ const layersFor = (events: string[], version = CONTENTSTACK_CLI_VERSION) =>
         }),
     }),
     ContentstackRuntimeCredentialInput.layerFrom({
+      verify: () =>
+        Effect.sync(() => {
+          events.push("generate-and-verify-delivery");
+        }),
       acquire: (_apiKey, environment, runtimeEndpoints) =>
         Effect.sync(() => {
           events.push(`credentials:${environment}`);
@@ -144,6 +150,24 @@ const layersFor = (events: string[], version = CONTENTSTACK_CLI_VERSION) =>
   );
 
 describe(provisionContentstack, () => {
+  beforeEach(() => {
+    const urls = localization.locales.map((locale) => ({
+      locale: locale.toLowerCase(),
+      url:
+        locale === localization.defaultLocale
+          ? options.productionUrl
+          : `${options.productionUrl}/${locale}`,
+    }));
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn<typeof globalThis.fetch>()
+        .mockImplementation(async () =>
+          Response.json({ environment: { name: options.environment, urls } })
+        )
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
   it.effect("imports and commits credentials in order", () => {
     const events: string[] = [];
 
@@ -155,26 +179,72 @@ describe(provisionContentstack, () => {
       expect(events).toStrictEqual([
         "preflight",
         "version",
-        "region",
         "resolve:next-hydra-bootstrap",
+        "region",
         "recipe:https://web.next-hydra.localhost:https://store.example.com",
         "import:/tmp/recipe",
         expect.stringMatching(/migrate:.*seo-fields\.js$/u),
         "record:2026-08-23-120000-add-landing-page-seo-fields",
+        expect.stringMatching(
+          /migrate:.*add-navigation-brand-and-footer\.js$/u
+        ),
+        "record:2026-11-11-120000-add-navigation-brand-and-footer",
         "credentials:development",
+        "generate-and-verify-delivery",
         "save:/tmp/contentstack.env",
       ]);
+      expect(fetch).toHaveBeenCalledWith(
+        new URL("https://eu-api.contentstack.com/v3/environments/development"),
+        expect.objectContaining({
+          method: "GET",
+          headers: expect.objectContaining({
+            authorization: "management-token",
+          }),
+        })
+      );
       expect(receipt).toMatchObject({
+        previewUrlsConfigured: true,
         apiKey,
         credentials: credentialReceipt,
         environments: ["development", "production"],
         imported: true,
         livePreviewConfigurationRequired: true,
-        migrationsApplied: 1,
+        migrationsApplied: 2,
         region: "EU",
       });
     });
   });
+
+  it.effect(
+    "resumes from the existing model and regenerates the live schema before publication",
+    () => {
+      const events: string[] = [];
+      return Effect.gen(function* () {
+        const receipt = yield* provisionContentstack({
+          ...options,
+          skipBaseline: true,
+        }).pipe(Effect.provide(layersFor(events)));
+        expect(receipt.imported).toBe(false);
+        expect(events).not.toContain("import:/tmp/recipe");
+        expect(events.slice(-3)).toEqual([
+          "credentials:development",
+          "generate-and-verify-delivery",
+          "save:/tmp/contentstack.env",
+        ]);
+      });
+    }
+  );
+
+  it.effect("defers preview URLs when the storefront origin is unknown", () =>
+    Effect.gen(function* () {
+      const receipt = yield* provisionContentstack({
+        ...options,
+        productionUrl: undefined,
+      }).pipe(Effect.provide(layersFor([])));
+      expect(receipt.previewUrlsConfigured).toBe(false);
+      expect(fetch).not.toHaveBeenCalled();
+    })
+  );
 
   it.effect("stops before alias resolution when the CLI version drifts", () => {
     const events: string[] = [];

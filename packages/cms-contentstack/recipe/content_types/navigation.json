@@ -107,7 +107,7 @@
                   },
                   "mandatory": false,
                   "multiple": false,
-                  "non_localizable": true,
+                  "non_localizable": false,
                   "uid": "icon",
                   "unique": false
                 },
@@ -145,6 +145,90 @@
         }
       ],
       "uid": "main_navigation",
+      "unique": false
+    },
+    {
+      "data_type": "text",
+      "display_name": "Brand name",
+      "field_metadata": {},
+      "mandatory": false,
+      "multiple": false,
+      "non_localizable": false,
+      "uid": "brand_name",
+      "unique": false
+    },
+    {
+      "data_type": "text",
+      "display_name": "Footer description",
+      "field_metadata": {},
+      "mandatory": false,
+      "multiple": false,
+      "non_localizable": false,
+      "uid": "footer_description",
+      "unique": false
+    },
+    {
+      "data_type": "group",
+      "display_name": "Footer links",
+      "field_metadata": {},
+      "mandatory": false,
+      "multiple": true,
+      "non_localizable": false,
+      "schema": [
+        {
+          "data_type": "text",
+          "display_name": "Label",
+          "field_metadata": {},
+          "mandatory": true,
+          "multiple": false,
+          "non_localizable": false,
+          "uid": "label",
+          "unique": false
+        },
+        {
+          "data_type": "text",
+          "display_name": "URL",
+          "field_metadata": {},
+          "mandatory": false,
+          "multiple": false,
+          "non_localizable": false,
+          "uid": "external_url",
+          "unique": false
+        },
+        {
+          "data_type": "group",
+          "display_name": "Children",
+          "field_metadata": {},
+          "mandatory": false,
+          "multiple": true,
+          "non_localizable": false,
+          "schema": [
+            {
+              "data_type": "text",
+              "display_name": "Label",
+              "field_metadata": {},
+              "mandatory": true,
+              "multiple": false,
+              "non_localizable": false,
+              "uid": "label",
+              "unique": false
+            },
+            {
+              "data_type": "text",
+              "display_name": "URL",
+              "field_metadata": {},
+              "mandatory": false,
+              "multiple": false,
+              "non_localizable": false,
+              "uid": "external_url",
+              "unique": false
+            }
+          ],
+          "uid": "children",
+          "unique": false
+        }
+      ],
+      "uid": "footer_links",
       "unique": false
     },
     {

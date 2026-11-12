@@ -149,6 +149,17 @@ pnpm --dir workspaces/commercetools-b2b --filter cli cli --help
 
 Compose materializes and installs the selected application; it does not run application tasks or remote provisioning. Run `dev`, `build`, `typecheck` and browser tests inside that application's own dependency graph, just as in a scaffolded project. For a single app, use `pnpm exec turbo run build --filter=<app>` from the composed root. Build/type checks still require valid credentials and provider schemas; composition does not regenerate remote schemas or fix domain-code failures.
 
+Generate CMS GraphQL files from the composed workspace's configured site before running a build or typecheck. CMS provisioning already generates them. After manual setup or a model change, run:
+
+```sh
+pnpm --dir workspaces/cms-contentstack --filter cli cli \
+  --env-file /absolute/path/to/cms-runtime.env cms generate
+```
+
+Consumer projects can commit the files generated from their own site. In a named reference workspace, commit each workspace-owned `schema.graphql` directly in the provider package's `gql/` directory. Contentstack and Drupal generate the SDL at `packages/cms-contentstack/gql/schema.graphql` and `packages/cms-drupal/gql/schema.graphql`, respectively. The Shopify package uses the same ownership rule for workspace exports. The commercetools registry supplies its shared schema and generated types.
+
+Run provisioning and generation again when a recipe changes the installed model. Workspace-generated declarations and query caches stay local.
+
 Run provider administration or specialized app tasks explicitly from a named workspace. Do not run app-local scripts against the root authoring directories.
 
 Development, deployment and scaffolded workspaces use the same Turbo task configuration. Explicit source inputs include physical files below ignored workspace folders; caches and build outputs are excluded. Refresh after canonical source edits, or keep `compose <name> --watch` running, before invoking application tasks. Environment-variable names come from selected environment examples; keep these or explicit task declarations current as build inputs evolve.
@@ -162,6 +173,8 @@ node packages/create-next-hydra/dist/lint-workspaces.js packages/cms-contentstac
 ```
 
 Composition-dependent sources are checked in disposable physical copies produced by the same materializer, with each selection's own installed dependency graph. Existing development workspaces are never refreshed by lint. Verification does not copy credentials, run development servers, or provision remote systems. Dependency installation may need package-registry access.
+
+Offline checks validate GraphQL operations against each workspace-owned schema, then generate temporary declarations for TypeScript. Keep the export at the provider package's normal `gql/schema.graphql` path. Without an export, `workspace:check` can use declarations already generated in the workspace. When both are absent, it reports projects that import the provider's GraphQL module as pending and typechecks independent projects. Composition lint uses its syntax pass while the snapshot awaits the provider schema.
 
 Each snapshot loads the repository's actual lint configuration, preserving app/package-relative overrides and custom rules. It checks rendered templates as well as the requested source files. Shared configuration still excludes vendor/codegen files; after that source filtering, missing file coverage is an error. Compiler diagnostics are enabled alongside lint, so unresolved imports cannot masquerade as successful checks. Diagnostics identify the canonical implementation or the template and its rendered target; line numbers for templates refer to their rendered output.
 
@@ -182,7 +195,7 @@ Commerce also owns installation of the design system's Commerce components and c
 
 Before initialization a named directory may contain its `next-hydra.json`, root and `apps/<app>/.gitignore` files, optional `README.md`, regular `apps/<app>/vercel.json` settings, restored caches and unrelated local files. Settings are not registry-owned: named composition omits customer ignore and Vercel defaults, preserves independently authored settings, and refuses deployment settings for unselected apps. App-local ignore rules remain preserved even when their app is no longer selected. Compose leaves unowned files alone and refuses to overwrite them at intended output paths. Preserve local work before manually deleting a workspace: Git ignore rules and composition snapshots are not backups of unregistered files.
 
-New workspace files are visible as untracked files by default; there is no parent ignore policy hiding workspace folders. Add `workspaces/<name>/next-hydra.json`, then run `compose <name>`. Compose creates a workspace-local `.gitignore` only if it is missing. The default exposes the definition, root/app `.gitignore` files, README and app deployment settings while ignoring materialized application source, manifests and local state. Repository-wide secret, dependency and cache exclusions still apply. Commit the definition and the settings you want to maintain.
+New workspace files are visible as untracked files by default; there is no parent ignore policy hiding workspace folders. Add `workspaces/<name>/next-hydra.json`, then run `compose <name>`. Compose creates a workspace-local `.gitignore` only if it is missing. The default exposes the definition, CMS schema, root/app `.gitignore` files, README and app deployment settings while ignoring materialized application source, manifests and local state. Repository-wide secret, dependency and cache exclusions still apply. Commit the definition and the settings you want to maintain.
 
 Each workspace owns that ignore policy. Edit it before or after initialization, or provide an empty file to decline the default. Compose preserves it, including local edits; `--check` reports a missing root file without creating it. App-local `.gitignore` files are preserved settings, not unregistered code, including files written by tools to ignore caches such as `.swc`. `--diff` excludes these settings and `--explain` identifies their workspace ownership. Existing root ignore rules are never rewritten automatically; add `!/apps/*/.gitignore` to their app allowlist if you want to commit app-local settings. New source files inside ignored application directories remain local unless you reconcile them into canonical source. Their presence does not fail `--check`; Git visibility is not an ownership or backup mechanism.
 

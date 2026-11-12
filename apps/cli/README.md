@@ -62,8 +62,8 @@ pnpm --filter cli cli auth provision \
 pnpm --filter cli cli cms provision --help
 
 # Preview and apply Contentstack migrations when that provider is selected.
-pnpm --filter cli cli cms migrate plan --management-token-alias next-hydra-bootstrap
-pnpm --filter cli cli cms migrate --management-token-alias next-hydra-bootstrap
+pnpm --filter cli cli cms migrate plan --management-token-alias my-stack
+pnpm --filter cli cli cms migrate --management-token-alias my-stack
 
 # Provision a manually-created project using a one-time bootstrap API Client.
 # The output path must not exist.

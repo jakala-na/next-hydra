@@ -15,7 +15,9 @@
         "de-DE": "Kapazität",
         "fr-FR": "Capacité",
         "nl-NL": "Capaciteit",
-        "en-GB": "Capacity"
+        "en-GB": "Capacity",
+        "en-CA": "Capacity",
+        "fr-CA": "Capacité"
       },
       "isRequired": false,
       "type": {
@@ -39,7 +41,9 @@
         "de-DE": "ISO 45001 zertifiziert",
         "fr-FR": "Certifié ISO 45001",
         "nl-NL": "ISO 45001 gecertificeerd",
-        "en-GB": "ISO 45001 certified"
+        "en-GB": "ISO 45001 certified",
+        "en-CA": "ISO 45001 certified",
+        "fr-CA": "Certifié ISO 45001"
       },
       "isRequired": false,
       "type": {
@@ -63,7 +67,9 @@
         "de-DE": "Verwandte Produkte",
         "fr-FR": "Produits associés",
         "nl-NL": "Gerelateerde producten",
-        "en-GB": "Related products"
+        "en-GB": "Related products",
+        "en-CA": "Related products",
+        "fr-CA": "Produits associés"
       },
       "isRequired": false,
       "type": {
@@ -91,27 +97,45 @@
         "de-DE": "Mobilität",
         "fr-FR": "Mobilité",
         "nl-NL": "Mobiliteit",
-        "en-GB": "Mobility"
+        "en-GB": "Mobility",
+        "en-CA": "Mobility",
+        "fr-CA": "Mobilité"
       },
       "isRequired": false,
       "type": {
-        "name": "enum",
+        "name": "lenum",
         "values": [
           {
             "key": "tracked",
-            "label": "Tracked"
+            "label": {
+              "en-US": "Tracked",
+              "en-CA": "Tracked",
+              "fr-CA": "Sur chenilles"
+            }
           },
           {
             "key": "wheeled",
-            "label": "Wheeled"
+            "label": {
+              "en-US": "Wheeled",
+              "en-CA": "Wheeled",
+              "fr-CA": "Sur roues"
+            }
           },
           {
             "key": "fixed",
-            "label": "Fixed"
+            "label": {
+              "en-US": "Fixed",
+              "en-CA": "Fixed",
+              "fr-CA": "Fixe"
+            }
           },
           {
             "key": "marine",
-            "label": "Marine"
+            "label": {
+              "en-US": "Marine",
+              "en-CA": "Marine",
+              "fr-CA": "Maritime"
+            }
           }
         ]
       },
@@ -133,7 +157,9 @@
         "de-DE": "Farbe",
         "fr-FR": "Couleur",
         "nl-NL": "Kleur",
-        "en-GB": "Color"
+        "en-GB": "Color",
+        "en-CA": "Color",
+        "fr-CA": "Couleur"
       },
       "isRequired": true,
       "type": {
@@ -151,7 +177,9 @@
               "de-DE": "Rot",
               "fr-FR": "Rouge",
               "nl-NL": "Rood",
-              "en-GB": "Red"
+              "en-GB": "Red",
+              "en-CA": "Red",
+              "fr-CA": "Rouge"
             }
           },
           {
@@ -166,7 +194,9 @@
               "de-DE": "Blau",
               "fr-FR": "Bleu",
               "nl-NL": "Blauw",
-              "en-GB": "Blue"
+              "en-GB": "Blue",
+              "en-CA": "Blue",
+              "fr-CA": "Bleu"
             }
           },
           {
@@ -181,7 +211,9 @@
               "de-DE": "Grün",
               "fr-FR": "Vert",
               "nl-NL": "Groen",
-              "en-GB": "Green"
+              "en-GB": "Green",
+              "en-CA": "Green",
+              "fr-CA": "Vert"
             }
           }
         ]
