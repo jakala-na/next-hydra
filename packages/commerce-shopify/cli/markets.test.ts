@@ -17,6 +17,13 @@ vi.mock(
   () => import("@repo/site-config/test-localization")
 );
 
+const domesticMarket = shopifyConfiguration.markets.find(
+  ({ key }) => key === "north-america"
+);
+if (domesticMarket === undefined) {
+  throw new Error("The test configuration must define a US Market");
+}
+
 const market = (
   handle: string,
   countries: readonly string[],
@@ -345,7 +352,7 @@ describe("Shopify Market provisioning", () => {
     () =>
       Effect.gen(function* () {
         const target = fixture([
-          market("united-states", ["US"], "USD"),
+          market(domesticMarket.handle, ["US"], "USD"),
           market("united-kingdom", ["GB"], "USD", "DRAFT"),
         ]);
         const first = yield* provision(target, false);
@@ -425,7 +432,7 @@ describe("Shopify Market provisioning", () => {
     () =>
       Effect.gen(function* () {
         const target = fixture([
-          market("united-states", ["US"], "USD"),
+          market(domesticMarket.handle, ["US"], "USD"),
           market("other", ["US"], "CAD"),
         ]);
         const error = yield* provision(target, false, ["default-store"]).pipe(
