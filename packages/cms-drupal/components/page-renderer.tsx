@@ -7,12 +7,10 @@ import { LandingPage } from "./pages/landing-page";
 export const pageMap = {
   NodeArticle: {
     Component: ArticlePage,
-    fragment: ArticlePage.fragment,
     getCacheTags: ArticlePage.getCacheTags,
   },
   NodeLandingPage: {
     Component: LandingPage,
-    fragment: LandingPage.fragment,
     getCacheTags: LandingPage.getCacheTags,
   },
 } as const;
@@ -55,8 +53,6 @@ export default function PageRenderer({ data, locale }: PageRendererProps) {
     />
   );
 }
-
-PageRenderer.fragments = Object.values(pageMap).map(({ fragment }) => fragment);
 
 PageRenderer.getCacheTags = (data: DataWithTypename): string[] => {
   if (!(data && isPageKey(data.__typename))) {

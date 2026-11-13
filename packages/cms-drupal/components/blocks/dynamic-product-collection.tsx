@@ -12,7 +12,7 @@ import { graphql, readFragment } from "../../graphql";
 import type { FragmentOf } from "../../graphql";
 import { decodeCommerceCategoryId } from "../../lib/commerce-category";
 
-export const dynamicProductCollectionFragment = graphql(`
+export const DrupalDynamicProductCollection = graphql(`
   fragment DrupalDynamicProductCollection on ParagraphDynamicProductCollection {
     productHeading: heading
     productDescription: description
@@ -21,12 +21,12 @@ export const dynamicProductCollectionFragment = graphql(`
 `);
 
 type DynamicProductCollectionProps = {
-  data: FragmentOf<typeof dynamicProductCollectionFragment>;
+  data: FragmentOf<typeof DrupalDynamicProductCollection>;
   locale: Locale;
 };
 
 export function DynamicProductCollection(props: DynamicProductCollectionProps) {
-  const data = readFragment(dynamicProductCollectionFragment, props.data);
+  const data = readFragment(DrupalDynamicProductCollection, props.data);
   const categoryId = decodeCommerceCategoryId(data.productCategory);
 
   if (Option.isNone(categoryId)) {
@@ -56,11 +56,10 @@ export function DynamicProductCollection(props: DynamicProductCollectionProps) {
   );
 }
 
-DynamicProductCollection.fragment = dynamicProductCollectionFragment;
+DynamicProductCollection.fragment = DrupalDynamicProductCollection;
 
-export const DrupalDynamicProductCollection = dynamicProductCollectionFragment;
 export const ParagraphDynamicProductCollection = {
   Component: DynamicProductCollection,
-  fragment: dynamicProductCollectionFragment,
+  fragment: DrupalDynamicProductCollection,
   getCacheTags: (): string[] => [],
 };
