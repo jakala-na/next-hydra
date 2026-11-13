@@ -7,7 +7,7 @@ import { localizedBlockMetadata } from "./localized-blocks";
 import { richTextContentstack } from "./rich-text";
 
 describe("Contentstack portable blocks", () => {
-  it("maps links to native entry references, rich text and commerce IDs", () => {
+  it("maps links and rich text and leaves the Contentstack category field to editors", () => {
     const profile = defaultContent(installedContentModel(true));
     const page = profile.entries.find((entry) => entry.type === "page")!;
     if (page.type !== "page") {
@@ -26,7 +26,6 @@ describe("Contentstack portable blocks", () => {
             type: "rich-text",
           },
           {
-            categoryKey: "drinks",
             key: "drinks",
             limit: 3,
             title: "Drinks",
@@ -57,10 +56,14 @@ describe("Contentstack portable blocks", () => {
       },
       {
         dynamic_product_collection: {
-          product_category: "native-category",
+          heading: "Drinks",
+          limit: 3,
         },
       },
     ]);
+    expect(blocks[2]?.dynamic_product_collection).not.toHaveProperty(
+      "product_category"
+    );
   });
 });
 

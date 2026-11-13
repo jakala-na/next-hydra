@@ -56,7 +56,7 @@ export const ContentBlock = Schema.Union([
   }),
   Schema.Struct({
     body: Schema.optionalKey(RichText),
-    categoryKey: ContentKey,
+    categoryKey: Schema.optionalKey(ContentKey),
     key: ContentKey,
     limit: Schema.Literals([3, 6, 9]),
     title: text,

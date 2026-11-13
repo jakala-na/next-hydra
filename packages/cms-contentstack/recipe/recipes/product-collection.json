@@ -32,14 +32,16 @@
           "unique": false
         },
         {
-          "data_type": "text",
+          "data_type": "json",
           "display_name": "Commerce category",
           "field_metadata": {
-            "description": "Commerce category ID. Use the same ID across translations."
+            "allow_json_rte": false,
+            "description": "A Commerce category resource identifier."
           },
           "mandatory": false,
           "multiple": false,
-          "non_localizable": false,
+          "non_localizable": true,
+          "reference_to": [],
           "uid": "product_category",
           "unique": false
         },

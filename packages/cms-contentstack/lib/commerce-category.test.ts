@@ -19,7 +19,7 @@ describe(decodeCommerceCategoryId, () => {
     ).toBe("gid://shopify/Collection/42");
   });
 
-  it("decodes a legacy custom field", () => {
+  it("decodes a selection from the custom field", () => {
     const result = decodeCommerceCategoryId({
       data: [{ id: "category-1", providerField: "ignored" }],
     });

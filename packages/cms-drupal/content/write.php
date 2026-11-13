@@ -173,7 +173,8 @@ switch ($task['phase']) {
           }
           else {
             $components[] = $component($block['key'], 'product-collection', [
-              'title' => $block['title'], 'categoryId' => $input['dependencies']['categories'][$block['categoryKey']],
+              'title' => $block['title'],
+              ...(isset($block['categoryKey']) ? ['categoryId' => $input['dependencies']['categories'][$block['categoryKey']]] : []),
               'limit' => $block['limit'], 'description' => strip_tags($rich_text($block['body'] ?? [])),
             ]);
           }

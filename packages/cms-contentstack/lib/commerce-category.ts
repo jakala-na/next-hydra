@@ -1,7 +1,7 @@
 import { CategoryId } from "@repo/commerce-core/product";
 import { Option, Schema } from "effect";
 
-/** Commerce category references exported by the legacy custom field. */
+/** Commerce category references selected in the Contentstack custom field. */
 const CommerceCategoryField = Schema.Struct({
   data: Schema.Array(Schema.Struct({ id: CategoryId })),
 });

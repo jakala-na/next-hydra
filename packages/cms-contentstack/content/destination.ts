@@ -73,7 +73,6 @@ export function contentstackBlocks(
             description: richTextContentstack(block.body ?? [], richTextKey),
             heading: block.title,
             limit: block.limit,
-            product_category: dependencies.categories[block.categoryKey],
           },
         };
       }

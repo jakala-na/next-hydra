@@ -222,7 +222,7 @@ export const makeContentRegistry = (
               );
               const categoryIds: Record<string, string> = {};
               for (const block of page.blocks) {
-                if (block.type === "product-collection") {
+                if (block.type === "product-collection" && block.categoryKey) {
                   if (!commerce) {
                     return yield* new DestinationError({
                       message:

@@ -165,7 +165,9 @@ export function contentCategoryKeys(profile: ContentProfile) {
       profile.entries.flatMap((entry) =>
         entry.type === "page"
           ? entry.blocks.flatMap((block) =>
-              block.type === "product-collection" ? [block.categoryKey] : []
+              block.type === "product-collection" && block.categoryKey
+                ? [block.categoryKey]
+                : []
             )
           : []
       )

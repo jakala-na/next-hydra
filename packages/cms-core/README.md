@@ -21,9 +21,9 @@ Each `navigation.json` record has key `main` and a locale. `items` supplies the 
 
 Validation traverses all files and checks types, unique keys/routes, translations, assets and content links. Planning does the same traversal, lists migrations and reports commerce category keys without reading or writing destination resources. CMS planning does not claim that external commerce IDs already exist.
 
-Content is imported through named Migrate definitions for assets, articles, pages, navigation and announcements, with publication records for each entry kind and environment. The profile uses the types, blocks and locales already available on the target CMS. Pages depend on assets, articles and, for product collections, the selected commerce provider's existing category migration. MigrationReferenceLookup resolves native identities from the declared definitions.
+Content is imported through named Migrate definitions for assets, articles, pages, navigation and announcements, with publication records for each entry kind and environment. The profile uses the types, blocks and locales already available on the target CMS. Pages depend on assets and articles. A product collection can omit `categoryKey` for an unfiltered listing. Drupal can also bind a collection to the selected commerce provider’s existing category migration. Contentstack leaves its JSON category field available for an installed editor picker. MigrationReferenceLookup resolves native identities from the declared definitions.
 
-For commerce blocks, keep categoryKey in the CMS source and supply the original commerce source profile and Migrate state root:
+For a filtered Drupal collection, put `categoryKey` in the CMS source and supply the original commerce source profile and Migrate state root:
 
     pnpm --filter cli cli cms data setup --directory ./content --commerce-directory ./catalog --state-directory /path/to/project-migrate-state
 
