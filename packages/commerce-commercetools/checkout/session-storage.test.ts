@@ -1,3 +1,4 @@
+import { routing } from "@repo/i18n/routing";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,6 +7,7 @@ import {
   restoreCheckoutSession,
 } from "./session-storage";
 
+const { defaultLocale, locales } = routing;
 const session = {
   expiryAt: "2099-01-01T00:00:00Z",
   projectKey: "project",
@@ -33,30 +35,44 @@ describe("Checkout session recovery", () => {
   it("retains the original Session across page loads until verified completion", () => {
     const storage = makeStorage();
     expect(
-      rememberCheckoutSession(storage, session, "buyer/store", "en-US")
+      rememberCheckoutSession(storage, session, "buyer/store", defaultLocale)
     ).toBeTruthy();
-    expect(restoreCheckoutSession(storage, "buyer/store", "en-US")).toEqual(
-      session
-    );
+    expect(
+      restoreCheckoutSession(storage, "buyer/store", defaultLocale)
+    ).toEqual(session);
     forgetCheckoutSession(storage);
     expect(
-      restoreCheckoutSession(storage, "buyer/store", "en-US")
+      restoreCheckoutSession(storage, "buyer/store", defaultLocale)
     ).toBeUndefined();
   });
 
-  it("does not recover another buyer, cart, store or locale", () => {
+  it("does not recover another buyer, cart or store", () => {
     const storage = makeStorage();
-    rememberCheckoutSession(storage, session, "buyer/store", "en-US");
+    rememberCheckoutSession(storage, session, "buyer/store", defaultLocale);
     expect(
-      restoreCheckoutSession(storage, "other/store", "en-US")
+      restoreCheckoutSession(storage, "other/store", defaultLocale)
     ).toBeUndefined();
     expect(
-      restoreCheckoutSession(storage, "buyer/other", "en-US")
+      restoreCheckoutSession(storage, "buyer/other", defaultLocale)
     ).toBeUndefined();
     expect(
-      restoreCheckoutSession(storage, "buyer/store", "en-GB")
+      restoreCheckoutSession(storage, null, defaultLocale)
     ).toBeUndefined();
-    expect(restoreCheckoutSession(storage, null, "en-US")).toBeUndefined();
+  });
+
+  it("does not recover a session for a different configured locale", ({
+    skip,
+  }) => {
+    const otherLocale = locales.find((locale) => locale !== defaultLocale);
+    if (otherLocale === undefined) {
+      skip("This workspace has one locale");
+      return;
+    }
+    const storage = makeStorage();
+    rememberCheckoutSession(storage, session, "buyer/store", defaultLocale);
+    expect(
+      restoreCheckoutSession(storage, "buyer/store", otherLocale)
+    ).toBeUndefined();
   });
 
   it.each(["2000-01-01T00:00:00Z", "invalid date"])(
@@ -67,10 +83,10 @@ describe("Checkout session recovery", () => {
         storage,
         { ...session, expiryAt },
         "buyer/store",
-        "en-US"
+        defaultLocale
       );
       expect(
-        restoreCheckoutSession(storage, "buyer/store", "en-US")
+        restoreCheckoutSession(storage, "buyer/store", defaultLocale)
       ).toBeUndefined();
     }
   );
@@ -78,11 +94,11 @@ describe("Checkout session recovery", () => {
   it("handles missing, corrupt and unavailable browser storage without initiating payment", () => {
     const storage = makeStorage();
     expect(
-      restoreCheckoutSession(storage, "buyer/store", "en-US")
+      restoreCheckoutSession(storage, "buyer/store", defaultLocale)
     ).toBeUndefined();
     storage.setItem("commerce.commercetools.checkout", "not-json");
     expect(
-      restoreCheckoutSession(storage, "buyer/store", "en-US")
+      restoreCheckoutSession(storage, "buyer/store", defaultLocale)
     ).toBeUndefined();
   });
 
@@ -94,16 +110,16 @@ describe("Checkout session recovery", () => {
       setItem: unavailable,
     };
     expect(
-      rememberCheckoutSession(blocked, session, "buyer/store", "en-US")
+      rememberCheckoutSession(blocked, session, "buyer/store", defaultLocale)
     ).toBeFalsy();
     expect(
-      restoreCheckoutSession(blocked, "buyer/store", "en-US")
+      restoreCheckoutSession(blocked, "buyer/store", defaultLocale)
     ).toBeUndefined();
     expect(
-      rememberCheckoutSession(undefined, session, "buyer/store", "en-US")
+      rememberCheckoutSession(undefined, session, "buyer/store", defaultLocale)
     ).toBeFalsy();
     expect(
-      rememberCheckoutSession(storage, session, null, "en-US")
+      rememberCheckoutSession(storage, session, null, defaultLocale)
     ).toBeFalsy();
     expect(() => {
       forgetCheckoutSession(blocked);
