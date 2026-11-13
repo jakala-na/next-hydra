@@ -131,6 +131,13 @@
               "detail": "Load the Drupal settings from the runtime ENV file into the web application's environment. See packages/cms-drupal/README.md and apps/drupal/README.md."
             },
             {
+              "id": "cms.homepage",
+              "title": "Adjust the homepage slug",
+              "order": 35,
+              "optional": true,
+              "detail": "The web root uses Drupal’s configured front page (/homepage in the bundled recipes). To render a different published page at the web root, set CMS_HOMEPAGE_SLUG in the web runtime, for example /canvas-homepage for the bundled Canvas page."
+            },
+            {
               "id": "cms.content",
               "title": "Author and import site content",
               "order": 40,

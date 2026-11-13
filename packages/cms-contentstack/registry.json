@@ -105,7 +105,7 @@
               "id": "cms.provision",
               "title": "Provision the content model",
               "order": 20,
-              "detail": "This imports the model, applies migrations, and generates GraphQL files from your stack. Pass the storefront origin with --production-url to set the runtime environment’s locale URLs. Use cms preview if the URL becomes available later or changes. Enable Live Preview and verify Visual Editor after deployment.",
+              "detail": "This imports the model, applies migrations, and generates GraphQL files from your stack. The bundled homepage uses /. If you use a different published path, such as /welcome, set CMS_HOMEPAGE_SLUG in the provision command’s input ENV. The command verifies that path and includes it in the web runtime settings. Pass the storefront origin with --production-url to set the runtime environment’s locale URLs. Use cms preview if the URL becomes available later or changes. Enable Live Preview and verify Visual Editor after deployment.",
               "commands": [
                 "pnpm --filter cli cli cms provision \\\n  --management-token-alias <alias> --output <absolute-path-to-cms.env>"
               ]
