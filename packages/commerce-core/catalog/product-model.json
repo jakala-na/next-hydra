@@ -430,7 +430,7 @@
           "labels": {
             "en-US": "Related products",
             "en-CA": "Related products",
-            "fr-CA": "Produits connexes"
+            "fr-CA": "Produits associés"
           },
           "list": true,
           "required": false,
