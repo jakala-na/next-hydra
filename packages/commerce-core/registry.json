@@ -380,11 +380,6 @@
           "type": "registry:file"
         },
         {
-          "path": "catalog/company.test.ts",
-          "target": "~/packages/commerce-core/catalog/company.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "catalog/company.ts",
           "target": "~/packages/commerce-core/catalog/company.ts",
           "type": "registry:file"

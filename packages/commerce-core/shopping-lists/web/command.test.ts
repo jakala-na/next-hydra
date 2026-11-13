@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { AuthUserId } from "@repo/auth-contract/access-token";
+import { routing } from "@repo/i18n/routing";
 import { Effect, Layer, Schema } from "effect";
 
 import {
@@ -25,7 +26,7 @@ const companyBuyer = {
 };
 const store = Schema.decodeUnknownSync(Store)({
   currency: "USD",
-  locale: "en-US",
+  locale: routing.defaultLocale,
   storeKey: "store-a",
 });
 const saved = Schema.decodeUnknownSync(ShoppingList)({
@@ -43,7 +44,7 @@ const unused = () => Effect.die("Unexpected ShoppingLists operation");
 const scope = {
   businessUnitId: "",
   authUserId: buyer.authUserId,
-  locale: "en-US",
+  locale: store.locale,
   storeKey: "store-a",
 };
 const target = { ...scope, expectedRevision: "revision-1", id: "saved-list" };
@@ -107,7 +108,7 @@ describe("Shopping list form commands", () => {
               expect(principal).toEqual(buyer);
               expect(draft).toEqual({
                 items: [],
-                name: { "en-US": "Weekly supplies" },
+                name: { [scope.locale]: "Weekly supplies" },
                 storeKey: store.storeKey,
               });
               return saved;
@@ -180,13 +181,17 @@ describe("Shopping list form commands", () => {
 
   it.effect("renames only the current locale through the shared service", () =>
     run(
-      { ...target, _tag: "Rename", locale: "fr-FR", name: " Chaque semaine " },
+      { ...target, _tag: "Rename", name: " Updated weekly list " },
       {
         ...service,
         update: (_principal, input) =>
           Effect.sync(() => {
             expect(input.actions).toEqual([
-              { _tag: "SetName", locale: "fr-FR", value: "Chaque semaine" },
+              {
+                _tag: "SetName",
+                locale: scope.locale,
+                value: "Updated weekly list",
+              },
             ]);
             return saved;
           }),

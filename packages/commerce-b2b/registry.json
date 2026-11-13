@@ -78,6 +78,11 @@
           "type": "registry:file"
         },
         {
+          "path": "catalog/company.test.ts",
+          "target": "~/packages/commerce-b2b/catalog/company.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "catalog/README.md",
           "target": "~/packages/commerce-b2b/catalog/README.md",
           "type": "registry:file"

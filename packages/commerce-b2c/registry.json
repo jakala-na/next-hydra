@@ -47,11 +47,6 @@
           "type": "registry:file"
         },
         {
-          "path": "commerce-context/request.test.ts",
-          "target": "~/packages/commerce-b2c/commerce-context/request.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "commerce-context/request.ts",
           "target": "~/packages/commerce-b2c/commerce-context/request.ts",
           "type": "registry:file"

@@ -1,17 +1,16 @@
 // @vitest-environment node
 
+import {
+  CompanyCatalogAssignments,
+  companyCatalogPlans,
+} from "@repo/commerce-core/catalog/company";
+import { loadCompanyCatalogSetup } from "@repo/commerce-core/catalog/files";
 import { SellingCatalog } from "@repo/commerce-core/catalog/selling";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { CompanyCatalogAssignments, companyCatalogPlans } from "./company";
-import { loadCompanyCatalogSetup } from "./files";
-
 const setup = loadCompanyCatalogSetup({
-  assignmentsFile: new URL(
-    "../../commerce-b2b/catalog/assignments.json",
-    import.meta.url
-  ),
+  assignmentsFile: new URL("./assignments.json", import.meta.url),
 });
 const assignments = Schema.decodeUnknownSync(CompanyCatalogAssignments)({
   assignments: setup.plans.map(({ assignment }) => assignment),

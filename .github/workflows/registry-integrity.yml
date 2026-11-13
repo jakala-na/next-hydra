@@ -165,6 +165,11 @@ jobs:
       - name: Check freshness and typecheck generated applications
         run: pnpm --filter create-next-hydra workspace:check "${{ matrix.workspace }}"
 
+      - name: Test the composed Shopify B2C storefront
+        if: ${{ matrix.workspace == 'shopify-b2c' }}
+        working-directory: workspaces/shopify-b2c
+        run: pnpm test
+
   validate:
     # Preserve the existing check name for branch protection.
     name: Validate registry integrity
