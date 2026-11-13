@@ -40,6 +40,7 @@ export class ContentstackRuntimeCredentialInput extends Context.Service<
 }
 
 const contentstackRuntimeEnvironmentSchema = {
+  CMS_HOMEPAGE_SLUG: Schema.String,
   CONTENTSTACK_API_KEY: Schema.String,
   CONTENTSTACK_DELIVERY_TOKEN: Schema.Redacted(Schema.String),
   CONTENTSTACK_ENVIRONMENT: Schema.String,
@@ -60,6 +61,7 @@ export const contentstackRuntimeEnvironmentManifest =
 export const contentstackRuntimeEnvironment = (
   credentials: ContentstackRuntimeCredentials
 ) => ({
+  CMS_HOMEPAGE_SLUG: credentials.homepagePath,
   CONTENTSTACK_API_KEY: credentials.apiKey,
   CONTENTSTACK_DELIVERY_TOKEN: credentials.deliveryToken,
   CONTENTSTACK_ENVIRONMENT: credentials.environment,

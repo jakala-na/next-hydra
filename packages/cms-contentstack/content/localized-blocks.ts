@@ -1,15 +1,11 @@
-import type { ContentBlock } from "@repo/cms-core";
 import { Schema } from "effect";
 
-const BlockMetadata = Schema.Struct({ uid: Schema.NonEmptyString });
+const BlockMetadata = Schema.Struct({
+  uid: Schema.NonEmptyString,
+  non_localizable_content: Schema.optionalKey(Schema.Boolean),
+});
 
-/** CMA localized updates must preserve inheritance of non-localizable fields. */
-export function localizedBlockMetadata(
-  input: unknown,
-  block: ContentBlock | undefined
-) {
-  const { uid } = Schema.decodeUnknownSync(BlockMetadata)(input);
-  return block?.type === "product-collection"
-    ? { uid, non_localizable_content: true }
-    : { uid };
+/** Preserve the master block identity and any inheritance metadata from the CMA. */
+export function localizedBlockMetadata(input: unknown) {
+  return Schema.decodeUnknownSync(BlockMetadata)(input);
 }

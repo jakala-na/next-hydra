@@ -1,7 +1,7 @@
 import { CategoryId } from "@repo/commerce-core/product";
 import { Option, Schema } from "effect";
 
-/** Contentstack custom field containing Commerce category references. */
+/** Commerce category references exported by the legacy custom field. */
 const CommerceCategoryField = Schema.Struct({
   data: Schema.Array(Schema.Struct({ id: CategoryId })),
 });
@@ -14,8 +14,11 @@ export const decodeCommerceCategoryId = (
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the custom-field JSON boundary; decodeUnknownOption validates the CMS value before any field access.
   value: unknown
 ): Option.Option<CategoryId | undefined> => {
-  if (value === null || value === undefined) {
+  if (value === null || value === undefined || value === "") {
     return Option.some(undefined);
+  }
+  if (typeof value === "string") {
+    return Schema.decodeUnknownOption(CategoryId)(value);
   }
 
   return Schema.decodeUnknownOption(CommerceCategoryField)(value).pipe(

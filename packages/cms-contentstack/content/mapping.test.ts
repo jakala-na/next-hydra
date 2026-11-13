@@ -3,6 +3,8 @@ import { defaultContent } from "@repo/cms-core/default-content";
 import { describe, expect, it } from "vitest";
 
 import { contentstackBlocks } from "./destination";
+import { localizedBlockMetadata } from "./localized-blocks";
+import { richTextContentstack } from "./rich-text";
 
 describe("Contentstack portable blocks", () => {
   it("maps links to native entry references, rich text and commerce IDs", () => {
@@ -55,37 +57,34 @@ describe("Contentstack portable blocks", () => {
       },
       {
         dynamic_product_collection: {
-          product_category: { data: [{ id: "native-category" }] },
+          product_category: "native-category",
         },
       },
     ]);
   });
 });
 
+it("keeps rich-text node IDs stable across updates and writes an empty paragraph when needed", () => {
+  const empty = richTextContentstack([], "page:hero");
+  const edited = richTextContentstack(
+    [{ type: "paragraph", children: [{ text: "New copy" }] }],
+    "page:hero"
+  );
+  expect(empty).toMatchObject({
+    attrs: {},
+    children: [{ attrs: {}, children: [{ text: "" }], type: "p" }],
+    type: "doc",
+    uid: edited.uid,
+  });
+  expect(empty.children[0]?.uid).toBe(edited.children[0]?.uid);
+  expect(richTextContentstack([], "page:other").uid).not.toBe(empty.uid);
+});
+
 describe("Localized modular-block contract", () => {
-  it("preserves the master UID and non-localizable inheritance on repeated updates", async () => {
-    const { localizedBlockMetadata } = await import("./localized-blocks");
+  it("preserves the master UID and only copies inheritance when the stack returns it", () => {
     const fromMaster = { uid: "master-product-block" };
-    expect(
-      localizedBlockMetadata(fromMaster, {
-        key: "drinks",
-        type: "product-collection",
-        categoryKey: "drinks",
-        title: "Drinks",
-        limit: 3,
-      })
-    ).toEqual({
-      uid: "master-product-block",
-      non_localizable_content: true,
-    });
-    expect(
-      localizedBlockMetadata(fromMaster, {
-        key: "hero",
-        type: "hero",
-        title: "Welcome",
-      })
-    ).toEqual({
-      uid: "master-product-block",
-    });
+    expect(localizedBlockMetadata(fromMaster)).toEqual(fromMaster);
+    const legacy = { ...fromMaster, non_localizable_content: true };
+    expect(localizedBlockMetadata(legacy)).toEqual(legacy);
   });
 });

@@ -1,10 +1,10 @@
 const SURROUNDING_SLASHES = /^\/+|\/+$/g;
 const NEXT_DYNAMIC_ROUTE_PLACEHOLDER = /^%%drp:url:[0-9a-f]*%%$/;
 
-function toCmsHomepagePath(homepageSlug: string): string {
-  const normalizedSlug = homepageSlug.trim().replace(SURROUNDING_SLASHES, "");
+function toCmsPath(path: string): string {
+  const normalizedPath = path.trim().replace(SURROUNDING_SLASHES, "");
 
-  return normalizedSlug ? `/${normalizedSlug}` : "/";
+  return normalizedPath ? `/${normalizedPath}` : "/";
 }
 
 export function resolveCmsPagePath(
@@ -14,6 +14,6 @@ export function resolveCmsPagePath(
   const requestedPath = typeof url === "string" ? url : url?.join("/");
 
   return requestedPath && !NEXT_DYNAMIC_ROUTE_PLACEHOLDER.test(requestedPath)
-    ? requestedPath
-    : toCmsHomepagePath(homepageSlug);
+    ? toCmsPath(requestedPath)
+    : toCmsPath(homepageSlug);
 }

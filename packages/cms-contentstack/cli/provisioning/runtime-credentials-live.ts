@@ -103,15 +103,21 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
       const configuredPreviewToken = previewTokenConfig.pipe(
         Option.filter((value) => Redacted.value(value).trim().length > 0)
       );
-      const homepageSlug = yield* Config.option(
-        Config.String("CMS_HOMEPAGE_SLUG")
+      const homepageSlug = yield* Config.String("CMS_HOMEPAGE_SLUG").pipe(
+        Config.withDefault("/")
       );
+      const homepagePath = `/${homepageSlug.trim().replace(/^\/+|\/+$/gu, "")}`;
 
       return ContentstackRuntimeCredentialInput.of({
         verify: Effect.fn("ContentstackRuntimeCredentialInput.verify")(
           function* (credentials) {
-            const { apiKey, deliveryToken, environment, graphqlHost } =
-              credentials;
+            const {
+              apiKey,
+              deliveryToken,
+              environment,
+              graphqlHost,
+              homepagePath,
+            } = credentials;
             const token = Redacted.value(deliveryToken);
             yield* runContentstackGraphqlGeneration({
               apiKey,
@@ -120,11 +126,6 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
               host: graphqlHost,
             });
             const url = deliveryGraphqlUrl(graphqlHost, apiKey, environment);
-            const homePath =
-              "/" +
-              Option.getOrElse(homepageSlug, () => "")
-                .trim()
-                .replace(/^\/+|\/+$/g, "");
             yield* Effect.tryPromise({
               try: async (signal) => {
                 const { landingPageQuery } =
@@ -143,7 +144,7 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                   body: JSON.stringify({
                     query: stringifyDocument(landingPageQuery),
                     variables: {
-                      url: homePath,
+                      url: homepagePath,
                       locale: routing.defaultLocale.toLowerCase(),
                     },
                   }),
@@ -158,7 +159,8 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                     return "Contentstack rejected the composed PageQuery. Generate the live schema and check the query fields and fragments";
                   if (
                     body.data?.all_landing_page?.items?.some(
-                      (item: { url?: string } | null) => item?.url === homePath
+                      (item: { url?: string } | null) =>
+                        item?.url === homepagePath
                     )
                   )
                     return null;
@@ -196,6 +198,7 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                 environment,
                 previewToken,
                 webhookSecret,
+                homepagePath,
                 graphqlHost: endpoints.graphqlHost,
                 graphqlPreviewHost: endpoints.graphqlPreviewHost,
                 region: endpoints.region,

@@ -15,6 +15,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import packageManifest from "../../package.json" with { type: "json" };
 import { ContentstackCli } from "./contentstack-cli";
 import {
+  ContentstackApiKey,
   ContentstackCliError,
   ContentstackRuntimeEndpoints,
   ContentstackStack,
@@ -33,6 +34,8 @@ const TokenAlias = Schema.Struct({
 });
 
 const TokenAliases = Schema.Array(TokenAlias);
+const TOKEN_REGISTERED_PATTERN =
+  /\bSuccessfully (?:added|replaced) the token\b/u;
 const CONFIGURED_REGION_PATTERN =
   /Currently using the '(?<region>[^']+)' region\./u;
 const decodeEndpoint = Schema.decodeUnknownSync(Schema.NonEmptyString);
@@ -189,7 +192,6 @@ export const contentstackCliLayer = Layer.effect(
               aliasError("Invalid private management credentials")
             )
           );
-          let expectedApiKey: string | undefined;
           if (Option.isSome(suppliedToken)) {
             const { apiKey, region } = yield* Config.all({
               apiKey: Config.String("CONTENTSTACK_STACK_API_KEY"),
@@ -217,7 +219,7 @@ export const contentstackCliLayer = Layer.effect(
               "region",
               "Could not configure the Contentstack CLI region"
             );
-            yield* invoke(
+            const registration = yield* invoke(
               [
                 "auth:tokens:add",
                 "--management",
@@ -229,9 +231,18 @@ export const contentstackCliLayer = Layer.effect(
               ],
               "resolveAlias",
               "Could not register the Contentstack Management Token",
-              { token: Redacted.value(suppliedToken.value) }
+              { token: Redacted.value(suppliedToken.value), readOutput: true }
             );
-            expectedApiKey = apiKey;
+            if (!TOKEN_REGISTERED_PATTERN.test(registration.stdout)) {
+              return yield* aliasError(
+                "CSDX did not confirm token registration. Check the supplied stack key, region and Management Token."
+              );
+            }
+            return new ContentstackStack({
+              apiKey: ContentstackApiKey.make(apiKey),
+              managementToken: suppliedToken.value,
+              managementTokenAlias,
+            });
           }
           return yield* invoke(
             [
@@ -265,14 +276,7 @@ export const contentstackCliLayer = Layer.effect(
                 (candidate) => candidate.alias === managementTokenAlias
               );
 
-              if (
-                match === undefined ||
-                (expectedApiKey !== undefined &&
-                  match.apiKey !== expectedApiKey) ||
-                (Option.isSome(suppliedToken) &&
-                  Redacted.value(match.token) !==
-                    Redacted.value(suppliedToken.value))
-              ) {
+              if (match === undefined) {
                 return Effect.fail(
                   cliError(
                     "resolveAlias",

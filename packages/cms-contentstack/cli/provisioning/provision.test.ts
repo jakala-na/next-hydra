@@ -35,6 +35,7 @@ const credentials = new ContentstackRuntimeCredentials({
   environment: "development",
   graphqlHost: endpoints.graphqlHost,
   graphqlPreviewHost: endpoints.graphqlPreviewHost,
+  homepagePath: "/shop",
   previewToken: Redacted.make("cs-preview"),
   region: endpoints.region,
   webhookSecret: Redacted.make("webhook-secret"),
@@ -130,8 +131,9 @@ const layersFor = (events: string[], version = CONTENTSTACK_CLI_VERSION) =>
             path: "/tmp/contentstack.env",
           };
         }),
-      publish: () =>
+      publish: (_destination, values) =>
         Effect.sync(() => {
+          expect(values.CMS_HOMEPAGE_SLUG).toBe(credentials.homepagePath);
           events.push("save:/tmp/contentstack.env");
           return credentialReceipt;
         }),

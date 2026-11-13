@@ -42,12 +42,13 @@ export function contentstackBlocks(
     label: value.label,
   });
   return entry.blocks.map((block) => {
+    const richTextKey = `${entry.key}:${block.key}`;
     switch (block.type) {
       case "hero": {
         return {
           hero_section: {
             cta: (block.links ?? []).map(link),
-            description: richTextContentstack(block.body ?? []),
+            description: richTextContentstack(block.body ?? [], richTextKey),
             tagline: block.tagline ?? "",
             title: block.title,
             ...(block.imageKey
@@ -62,17 +63,17 @@ export function contentstackBlocks(
         };
       }
       case "rich-text": {
-        return { rich_text: { body: richTextContentstack(block.body) } };
+        return {
+          rich_text: { body: richTextContentstack(block.body, richTextKey) },
+        };
       }
       case "product-collection": {
         return {
           dynamic_product_collection: {
-            description: richTextContentstack(block.body ?? []),
+            description: richTextContentstack(block.body ?? [], richTextKey),
             heading: block.title,
             limit: block.limit,
-            product_category: {
-              data: [{ id: dependencies.categories[block.categoryKey] }],
-            },
+            product_category: dependencies.categories[block.categoryKey],
           },
         };
       }
@@ -394,7 +395,7 @@ export const prepareContentstackContent = (options: {
             if (entry.type === "article") {
               body = {
                 ...body,
-                body: richTextContentstack(entry.body),
+                body: richTextContentstack(entry.body, entry.key),
                 summary: entry.summary,
               };
             } else {
@@ -445,8 +446,7 @@ export const prepareContentstackContent = (options: {
                               [name]: {
                                 ...object(block[name]),
                                 _metadata: localizedBlockMetadata(
-                                  value._metadata,
-                                  entry.blocks[index]
+                                  value._metadata
                                 ),
                               },
                             }
