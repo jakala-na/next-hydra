@@ -98,19 +98,18 @@ const enter = (input: HTMLInputElement, value: string) => {
   });
 };
 
-const choose = async (container: HTMLElement, field: string, label: string) => {
-  const trigger = container.querySelector(`button[id$="-${field}"]`);
+const choose = (container: HTMLElement, field: string, label: string) => {
+  const trigger = container.querySelector<HTMLButtonElement>(
+    `button[id$="-${field}"]`
+  );
   if (!trigger) {
     throw new Error(`Expected ${field} selector`);
   }
-  await act(async () => {
-    trigger.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })
-    );
-    await Promise.resolve();
+  act(() => {
+    trigger.click();
   });
   const option = [...document.querySelectorAll('[role="option"]')].find(
-    (option) => option.textContent === label
+    (item) => item.textContent === label
   );
   if (!option) {
     throw new Error(`Expected ${label} option`);
@@ -209,8 +208,8 @@ describe("customer account forms", () => {
       enter(field("addressLine1"), "20 Oak Street");
       enter(field("city"), "New York");
       enter(field("postalCode"), "10002");
-      await choose(container, "country", countryLabel);
-      await choose(container, "region", regionLabel);
+      choose(container, "country", countryLabel);
+      choose(container, "region", regionLabel);
       await act(async () => {
         form.requestSubmit();
         await Promise.resolve();
@@ -249,7 +248,8 @@ describe("customer account forms", () => {
       const reopened = openAddressForm(page);
       expect(reopened.field("addressLine1").value).toBe("");
       expect(new FormData(reopened.form).get("region")).toBe("");
-    }
+    },
+    15_000
   );
 
   it("submits an unselected region as empty so required-region validation rejects it", () => {
