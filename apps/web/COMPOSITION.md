@@ -12,7 +12,7 @@ The source checkout owns modules, templates and registry metadata. Named develop
 | Auth provider | Provider implementation and sign-in routes; `auth-web` adds account controls, provider wrapper, proxy and keys |
 | Commerce | `commerce-web` installs shared catalog, cart and account wiring; checkout and registration recipes own their routes |
 | Commerce | `commerce-api` installs Checkout, Address Book and Registration; `commerce-admin` installs registration review |
-| CMS + Commerce | `cms-contentstack-commerce` or `cms-drupal-commerce` connects the selected CMS to core Commerce through provider-local product-collection mapping and CMS recipe/schema integration |
+| CMS + Commerce | `cms-contentstack-shopify`, `cms-contentstack-commercetools`, or `cms-drupal-commerce` installs the CMS product collection integration |
 | Navigation search | Header search independent of Commerce |
 | Workspace CLI | CMS administration plus Auth and Commerce commands when selected |
 

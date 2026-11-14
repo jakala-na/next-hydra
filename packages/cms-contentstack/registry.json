@@ -41,7 +41,13 @@
           "conditionalDependencies": [
             {
               "providers": ["commerce"],
-              "items": ["cms-contentstack-commerce"]
+              "providerIds": ["next-hydra/commerce/shopify"],
+              "items": ["cms-contentstack-shopify"]
+            },
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/commerce/commercetools"],
+              "items": ["cms-contentstack-commercetools"]
             },
             { "providers": ["search"], "items": ["cms-contentstack-search"] }
           ]
@@ -649,7 +655,7 @@
       "name": "cms-contentstack-commerce",
       "type": "registry:item",
       "title": "Contentstack Commerce integration",
-      "description": "Connects Contentstack to Commerce core, including product-collection mapping and CMS provisioning files. Installed automatically when both are selected.",
+      "description": "Shares the product collection renderer and Commerce core dependency across Contentstack commerce recipes.",
       "meta": {
         "nextHydra": {
           "id": "next-hydra/recipe/cms-contentstack-commerce",
@@ -661,6 +667,12 @@
               "section": "dependencies",
               "name": "@repo/commerce-core",
               "specifier": "workspace:*"
+            }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["search"],
+              "items": ["cms-contentstack-search-commerce"]
             }
           ]
         },
@@ -690,11 +702,6 @@
           "type": "registry:file"
         },
         {
-          "path": "components/blocks/product-collection-fragment.ts",
-          "target": "~/packages/cms-contentstack/components/blocks/product-collection-fragment.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "components/blocks/dynamic-product-collection.tsx",
           "target": "~/packages/cms-contentstack/components/blocks/dynamic-product-collection.tsx",
           "type": "registry:file"
@@ -707,6 +714,63 @@
         {
           "path": "lib/commerce-category.ts",
           "target": "~/packages/cms-contentstack/lib/commerce-category.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "cms-contentstack-shopify",
+      "type": "registry:item",
+      "title": "Contentstack Shopify product collection",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms-contentstack-shopify",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/cms/contentstack",
+              "next-hydra/commerce/shopify",
+              "next-hydra/recipe/cms-contentstack-commerce"
+            ]
+          }
+        }
+      },
+      "registryDependencies": ["cms-contentstack-commerce"],
+      "files": [
+        {
+          "path": "registry/shopify/product-collection-fragment.ts",
+          "target": "~/packages/cms-contentstack/components/blocks/product-collection-fragment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/shopify/product-collection.json",
+          "target": "~/packages/cms-contentstack/recipe/recipes/product-collection.json",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "cms-contentstack-commercetools",
+      "type": "registry:item",
+      "title": "Contentstack commercetools product collection",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms-contentstack-commercetools",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/cms/contentstack",
+              "next-hydra/commerce/commercetools",
+              "next-hydra/recipe/cms-contentstack-commerce"
+            ]
+          }
+        }
+      },
+      "registryDependencies": ["cms-contentstack-commerce"],
+      "files": [
+        {
+          "path": "components/blocks/product-collection-fragment.ts",
+          "target": "~/packages/cms-contentstack/components/blocks/product-collection-fragment.ts",
           "type": "registry:file"
         },
         {
@@ -732,13 +796,7 @@
               "specifier": "workspace:*"
             }
           ],
-          "compatibility": { "requires": ["next-hydra/cms/contentstack"] },
-          "conditionalDependencies": [
-            {
-              "providers": ["commerce"],
-              "items": ["cms-contentstack-search-commerce"]
-            }
-          ]
+          "compatibility": { "requires": ["next-hydra/cms/contentstack"] }
         },
         "composition": {
           "slotBindings": [

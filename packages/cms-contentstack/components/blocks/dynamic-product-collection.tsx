@@ -28,10 +28,12 @@ export function DynamicProductCollection(
   } & ComponentBaseProps
 ) {
   const { data, locale } = props;
-  const { description, heading, product_category: productCategory } = data;
+  const { description, heading } = data;
   const title = heading ?? "";
   const descriptionJson = description?.json;
-  const categoryId = decodeCommerceCategoryId(productCategory);
+  const categoryId = decodeCommerceCategoryId(
+    "product_category" in data ? data.product_category : undefined
+  );
 
   if (Option.isNone(categoryId)) {
     return null;
@@ -40,7 +42,7 @@ export function DynamicProductCollection(
   return (
     <ArchitectureBoundary
       name="Product collection block"
-      description="Uses Contentstack settings to select the product collection."
+      description="Renders products for the page’s configured collection."
       composition="cms"
     >
       <ProductCollectionLayout
