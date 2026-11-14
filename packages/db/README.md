@@ -44,6 +44,18 @@ The env-file path is relative to `packages/db`, where pnpm executes the command.
 
 See Drizzle's [local Postgres guide](https://orm.drizzle.team/docs/guides/postgresql-local-setup) and [Studio guide](https://orm.drizzle.team/docs/drizzle-kit-studio).
 
+## Deploy to Vercel
+
+1. Provision hosted Postgres in the region your app uses. [Neon in the Vercel Marketplace](https://vercel.com/marketplace/neon) is one option. Connect the database to the Vercel projects that use SQL, or set their environment variables from your existing Postgres host.
+2. Set the server-only `DATABASE_URL` for the deployment environment in each project that uses SQL. With Vercel Services, set it on the project that owns those services. Use the host's pooled TLS connection string for the runtime if available. When preview and production use separate databases, apply migrations to each database separately.
+3. Run the installed migrations before deploying. Use a direct, unpooled TLS connection when the host supplies one. In a trusted shell or CI job, load it as `DATABASE_URL` from a private environment file and run the migration from the workspace root:
+
+   ```sh
+   pnpm --filter @repo/db exec node --env-file=/absolute/path/to/private-db.env cli.ts migrate
+   ```
+
+   Node gives an existing shell `DATABASE_URL` precedence over the file. Check that the migration process points to the intended database. Keep the connection string outside Git and logs. Runtime processes expect the schema to be ready when they start.
+
 ## Migrations and schemas
 
 Domain packages own their tables, queries, codecs, SQL migrations and generation snapshots. They use `Database` from `@repo/db`, Drizzle queries from `@repo/db/orm` and table builders from `@repo/db/pg-core`. Their recipes install SQL into one shared execution directory:

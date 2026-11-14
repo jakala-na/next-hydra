@@ -20,10 +20,16 @@
               "detail": "Set the same server-only DATABASE_URL in applications using SQL persistence. DATABASE_POOL_SIZE defaults to 5 connections per runtime. For local development, copy packages/db/.env.example to packages/db/.env, then run pnpm --filter @repo/db postgres:up. DB commands load this private file; shell variables take precedence. The example uses local Docker Postgres. Keep credentials outside source control. See packages/db/README.md."
             },
             {
+              "id": "database.vercel",
+              "title": "Connect hosted Postgres on Vercel",
+              "order": 5,
+              "detail": "For Vercel, connect a hosted Postgres database such as Neon from the Vercel Marketplace, or use an existing Postgres host. Set the server-only DATABASE_URL in the target environment of each project or Services group that uses SQL. Use a pooled TLS URL for the apps and a direct TLS connection for migrations when the host provides one. Apply the installed migrations before the first deployment that uses the database. See packages/db/README.md."
+            },
+            {
               "id": "database.migrations",
               "title": "Apply installed feature migrations",
               "order": 10,
-              "detail": "From the workspace root, run pnpm --filter @repo/db migrate before starting applications. Drizzle discovers package-qualified SQL folders in db/migrations and tracks them in its standard single migration history table. It loads packages/db/.env by default; shell/deployment values take precedence. Application env files can be selected explicitly using Node --env-file."
+              "detail": "From the workspace root, run pnpm --filter @repo/db migrate against the target database before starting or deploying applications. Drizzle discovers package-qualified SQL folders in db/migrations and tracks them in its standard single migration history table. It loads packages/db/.env by default; shell/deployment values take precedence. Application env files can be selected explicitly using Node --env-file."
             },
             {
               "id": "database.studio",
