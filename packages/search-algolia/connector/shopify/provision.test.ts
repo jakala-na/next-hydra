@@ -146,6 +146,29 @@ const administration = AlgoliaAdministration.layerFrom({
   configureSearchKey: unsupported,
   findCommercetoolsAuthentication: unsupported,
 });
+const resolveMarket = vi.fn<
+  () => Effect.Effect<{
+    baseCurrency: string;
+    id: string;
+    isMainIndex: boolean;
+    locale: string;
+    name: string;
+  }>
+>(() =>
+  Effect.succeed({
+    baseCurrency: "USD",
+    id: "106619273523",
+    isMainIndex: true,
+    locale: "en",
+    name: "United States",
+  })
+);
+const indexedProducts = vi.fn<() => Promise<{ hits: readonly unknown[] }>>();
+const loadProductCollectionKeys = vi.fn<
+  (
+    ids: readonly string[]
+  ) => Effect.Effect<ReadonlyMap<string, readonly string[]>>
+>(() => Effect.succeed(new Map()));
 const prepare = (
   priceGroups?: readonly {
     key: string;
@@ -171,18 +194,25 @@ const prepare = (
           ],
           domain: "demo.myshopify.com",
           loadCategories,
+          loadProductCollectionKeys,
           priceGroups,
+          resolveMarket,
           shopCurrency: "USD",
         }),
       storefronts,
     },
-    () => api
+    () => api,
+    () => ({
+      searchSingleIndex: indexedProducts,
+    })
   ).prepare(provider);
 
 describe("managed Shopify source provisioning", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     loadCategories.mockImplementation(categorySnapshot);
+    indexedProducts.mockResolvedValue({ hits: [] });
+    loadProductCollectionKeys.mockReturnValue(Effect.succeed(new Map()));
     configureSecrets.mockReturnValue(
       Effect.succeed("configuration-authentication")
     );
@@ -249,6 +279,77 @@ describe("managed Shopify source provisioning", () => {
       status: "finished",
     });
   });
+
+  it.each([
+    {
+      label: "an empty index",
+      hits: [],
+      sampledProducts: 0,
+      mismatchedProducts: 0,
+      warning: "No public products found",
+    },
+    {
+      label: "missing Shopify membership",
+      hits: [
+        { productCard: { id: "gid://shopify/Product/101" }, categories: [] },
+      ],
+      sampledProducts: 1,
+      mismatchedProducts: 1,
+      warning: "enable Algolia on Collection pages",
+    },
+  ])(
+    "reports $label to the CLI and hosting bridge",
+    async ({ hits, sampledProducts, mismatchedProducts, warning }) => {
+      const id = "gid://shopify/Product/101";
+      indexedProducts.mockResolvedValue({ hits });
+      loadProductCollectionKeys.mockReturnValue(
+        Effect.succeed(new Map([[id, ["outdoor-packs"]]]))
+      );
+      vi.stubEnv("WORKSPACE_VERCEL_BRIDGE", "stdio-v1");
+      const warn = vi.spyOn(console, "warn").mockReturnValue(undefined);
+      const log = vi.spyOn(console, "log").mockReturnValue(undefined);
+      try {
+        const prepared = await Effect.runPromise(prepare());
+        const graph = await Effect.runPromise(
+          createAlgoliaIndexGraph(
+            "demo",
+            ["en-US"],
+            createCanonicalContentSearchProjection("content"),
+            storefronts,
+            prepared.indexScope
+          )
+        );
+        await Effect.runPromise(
+          prepared.provision(graph).pipe(Effect.provide(administration))
+        );
+        const indexName = "demo--products--public--en-US";
+        expect(indexedProducts).toHaveBeenCalledWith({
+          indexName,
+          searchParams: {
+            attributesToRetrieve: ["productCard.id", "categories"],
+            filters: "priceAudienceIds:public",
+            hitsPerPage: 20,
+          },
+        });
+        expect(loadProductCollectionKeys.mock.calls).toEqual(
+          hits.length ? [[[id]]] : []
+        );
+        expect(warn.mock.calls.flat().join(" ")).toContain(warning);
+        const verification = {
+          index: indexName,
+          sampledProducts,
+          mismatchedProducts,
+        };
+        expect(log).toHaveBeenCalledWith(
+          `workspace-search-verification-v1 ${JSON.stringify(verification)}`
+        );
+      } finally {
+        warn.mockRestore();
+        log.mockRestore();
+        vi.unstubAllEnvs();
+      }
+    }
+  );
 
   it("builds an independently owned domain index and subscribed task without replacing the app's resources", async () => {
     const prepared = await Effect.runPromise(prepare());
@@ -346,6 +447,57 @@ describe("managed Shopify source provisioning", () => {
       distinct: [false, false, false],
       facets: [true, true, true, true],
     });
+  });
+
+  it("provisions a product index when the managed task response omits input", async () => {
+    api.listTasks.mockReturnValueOnce(
+      taskResponse([{ ...nativeTask, input: undefined }])
+    );
+    const prepared = await Effect.runPromise(prepare());
+    const graph = await Effect.runPromise(
+      createAlgoliaIndexGraph(
+        "demo",
+        ["en-US"],
+        createCanonicalContentSearchProjection("content"),
+        storefronts,
+        prepared.indexScope
+      )
+    );
+    const receipt = await Effect.runPromise(
+      prepared.provision(graph).pipe(Effect.provide(administration))
+    );
+
+    expect(receipt.connectors).toBe(1);
+    expect(resolveMarket).toHaveBeenCalledOnce();
+    expect(api.customPost.mock.calls[0]?.[0]).toMatchObject({
+      body: {
+        sourceID: "shop-source",
+        subscriptionAction: "save",
+        input: {
+          markets: [
+            {
+              id: "106619273523",
+              name: "United States",
+              baseCurrency: "USD",
+              countries: ["US"],
+              countryCurrencyMapping: { US: "USD" },
+              indexName: "demo--products--public--en-US",
+              isMainIndex: true,
+              locale: "en",
+            },
+          ],
+        },
+      },
+    });
+    const input = Schema.decodeUnknownSync(ShopifyTaskInput)(
+      api.customPost.mock.calls[0]?.[0].body?.input
+    );
+    expect(input.metafields).toContainEqual({
+      key: "productType",
+      namespace: "commerce",
+      type: "string",
+    });
+    expect(api.customPut).not.toHaveBeenCalled();
   });
 
   it("rejects a missing market binding before writing resources", async () => {

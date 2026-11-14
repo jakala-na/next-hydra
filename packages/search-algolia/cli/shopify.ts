@@ -6,6 +6,7 @@ import {
   productAttributeFacets,
   productSearchFacets,
 } from "@repo/search/product-attribute-discovery";
+import { algoliasearch } from "algoliasearch";
 import {
   Config,
   ConfigProvider,
@@ -54,6 +55,13 @@ type ShopifySearchClientFactory = (
   ...args: Parameters<typeof ingestionClient>
 ) => ShopifySearchClient;
 
+type ShopifyMarketContext = {
+  readonly storeKey: string;
+  readonly locale: string;
+  readonly country: string;
+  readonly currency: string;
+};
+
 export interface ShopifySearchSource<E> {
   readonly storefronts: StoreConfiguration;
   readonly create: (
@@ -71,6 +79,19 @@ export interface ShopifySearchSource<E> {
             readonly label: string;
           }[]
         >,
+        E
+      >;
+      readonly loadProductCollectionKeys: (
+        productIds: readonly string[]
+      ) => Effect.Effect<ReadonlyMap<string, readonly string[]>, E>;
+      readonly resolveMarket: (context: ShopifyMarketContext) => Effect.Effect<
+        {
+          readonly baseCurrency: string;
+          readonly id: string;
+          readonly isMainIndex: boolean;
+          readonly locale: string;
+          readonly name: string;
+        },
         E
       >;
       readonly priceGroups?: readonly {
@@ -91,6 +112,89 @@ export interface ShopifySearchSource<E> {
     E
   >;
 }
+
+type ShopifySearchIndexClient = {
+  searchSingleIndex: (request: {
+    indexName: string;
+    searchParams: {
+      attributesToRetrieve: string[];
+      filters: string;
+      hitsPerPage: number;
+    };
+  }) => Promise<{ hits: readonly unknown[] }>;
+};
+const IndexedProduct = Schema.Struct({
+  categories: Schema.Array(Schema.Struct({ key: Schema.String })),
+  productCard: Schema.Struct({
+    id: Schema.String.check(
+      Schema.isPattern(/^gid:\/\/shopify\/Product\/\d+$/u)
+    ),
+  }),
+});
+
+const verifyCollections = Effect.fn("ShopifySearch.verifyCollections")(
+  function* <E>(
+    search: ShopifySearchIndexClient,
+    indexName: string,
+    loadProductCollectionKeys: (
+      ids: readonly string[]
+    ) => Effect.Effect<ReadonlyMap<string, readonly string[]>, E>
+  ) {
+    const result = yield* tryClient(
+      "Shopify collection verification",
+      async () =>
+        await search.searchSingleIndex({
+          indexName,
+          searchParams: {
+            attributesToRetrieve: ["productCard.id", "categories"],
+            filters: "priceAudienceIds:public",
+            hitsPerPage: 20,
+          },
+        })
+    );
+    const products = yield* Schema.decodeUnknownEffect(
+      Schema.Array(IndexedProduct)
+    )(result.hits).pipe(
+      Effect.mapError((cause) =>
+        operationError("Shopify collection verification", cause)
+      )
+    );
+    if (!products.length) {
+      yield* Console.warn(
+        `No public products found in ${indexName}. Check the indexed Market and Online Store publication, finish the Shopify Algolia app's sync, then rerun search provision.`
+      );
+      return { index: indexName, sampledProducts: 0, mismatchedProducts: 0 };
+    }
+    const memberships = yield* loadProductCollectionKeys(
+      products.map(({ productCard }) => productCard.id)
+    ).pipe(
+      Effect.mapError((cause) =>
+        operationError("Shopify collection verification", cause)
+      )
+    );
+    const mismatches = products.filter(({ productCard, categories }) => {
+      const expected = memberships.get(productCard.id);
+      if (!expected) {
+        return true;
+      }
+      const actual = new Set(categories.map(({ key }) => key));
+      return (
+        actual.size !== expected.length ||
+        expected.some((key) => !actual.has(key))
+      );
+    });
+    if (mismatches.length) {
+      yield* Console.warn(
+        `Shopify collection verification failed for ${mismatches.length} of ${products.length} sampled products in ${indexName}. In the Shopify Algolia app, enable Algolia on Collection pages, run its full reindex, then rerun search provision. Confirm collection filtering before marking search ready.`
+      );
+    }
+    return {
+      index: indexName,
+      sampledProducts: products.length,
+      mismatchedProducts: mismatches.length,
+    };
+  }
+);
 
 const SourceInput = Schema.Struct({ shopURL: Schema.String });
 const managedName = (index: string) => `Commerce search / ${index}`;
@@ -135,7 +239,11 @@ const waitForRun = Effect.fn("ShopifySearch.waitForRun")(function* (
 /** Shopify's app owns extraction and authentication. We own additional tasks and domain indices. */
 export const createShopifyCommerceSearch = <E>(
   source: ShopifySearchSource<E>,
-  createClient: ShopifySearchClientFactory = ingestionClient
+  createClient: ShopifySearchClientFactory = ingestionClient,
+  createSearchClient: (
+    applicationId: string,
+    key: string
+  ) => ShopifySearchIndexClient = algoliasearch
 ) => ({
   indexScope: shopifyProductIndexScope,
   prepare: (provider: Effect.Effect<ConfigProvider.ConfigProvider>) => {
@@ -153,6 +261,10 @@ export const createShopifyCommerceSearch = <E>(
         config.region
       );
       const catalog = algoliaIngestionResourceCatalog(client);
+      const search = createSearchClient(
+        config.applicationId,
+        Redacted.value(config.adminApiKey)
+      );
       const sources = yield* tryClient(
         "Shopify source lookup",
         catalog.listSources
@@ -248,72 +360,102 @@ export const createShopifyCommerceSearch = <E>(
                     destination.input.recordType === "product"
                   );
                 });
-                const matching = (yield* Effect.forEach(
-                  productTaskCandidates,
-                  (task) =>
-                    Schema.decodeUnknownEffect(ShopifyTaskInput)(
-                      task.input
-                    ).pipe(
-                      Effect.mapError((cause) =>
-                        operationError("Shopify task input", cause)
-                      ),
-                      Effect.map((input) =>
-                        input.markets
-                          .filter(
-                            (market) =>
-                              market.countries.includes(context.country) &&
-                              market.countryCurrencyMapping[context.country] ===
-                                currency &&
-                              (market.locale === context.locale ||
-                                market.locale.toLowerCase() ===
-                                  context.language
-                                    .replaceAll("_", "-")
-                                    .toLowerCase())
-                          )
-                          .map((market) => ({
-                            input: {
-                              ...input,
-                              markets: [
-                                {
-                                  ...market,
-                                  countries: [context.country],
-                                  countryCurrencyMapping: {
-                                    [context.country]: currency,
-                                  },
-                                  indexName: primary.indexName,
-                                },
-                              ],
-                              metafields: [
-                                ...new Map(
-                                  [
-                                    ...(input.metafields ?? []),
-                                    {
-                                      key: "productType",
-                                      namespace: "commerce",
-                                      type: "string",
-                                    },
-                                    ...productAttributeFacets().map(
-                                      ({ attribute }) => ({
-                                        key: attribute.key,
-                                        namespace: "commerce",
-                                        type: "string",
-                                      })
-                                    ),
-                                  ].map((field) => [
-                                    `${field.namespace}.${field.key}`,
-                                    field,
-                                  ])
-                                ).values(),
-                              ],
-                            },
-                            recordType: "product" as const,
-                            subscriptionAction: "save" as const,
-                          }))
-                      )
+                const fallback =
+                  productTaskCandidates.length === 1 &&
+                  productTaskCandidates[0]?.input === undefined;
+                if (fallback && native.priceGroups !== undefined) {
+                  return yield* operationError(
+                    "Shopify task input",
+                    new Error(
+                      "Algolia did not return the managed Product task input. B2B search requires the app's native catalog extraction settings."
                     )
-                )).flat();
-                const [binding] = matching;
-                if (matching.length !== 1 || !binding) {
+                  );
+                }
+
+                const inputs = fallback
+                  ? [
+                      {
+                        b2bCatalogs: null,
+                        markets: [
+                          {
+                            ...(yield* native
+                              .resolveMarket({ ...context, currency })
+                              .pipe(
+                                Effect.mapError((cause) =>
+                                  operationError(
+                                    "Shopify market binding",
+                                    cause
+                                  )
+                                )
+                              )),
+                            countries: [context.country],
+                            countryCurrencyMapping: {
+                              [context.country]: currency,
+                            },
+                          },
+                        ],
+                        metafields: null,
+                      },
+                    ]
+                  : yield* Effect.forEach(productTaskCandidates, (task) =>
+                      Schema.decodeUnknownEffect(ShopifyTaskInput)(
+                        task.input
+                      ).pipe(
+                        Effect.mapError((cause) =>
+                          operationError("Shopify task input", cause)
+                        )
+                      )
+                    );
+                const matching = inputs.flatMap((input) =>
+                  input.markets
+                    .filter(
+                      (market) =>
+                        market.countries.includes(context.country) &&
+                        market.countryCurrencyMapping[context.country] ===
+                          currency &&
+                        (fallback ||
+                          market.locale === context.locale ||
+                          market.locale.toLowerCase() ===
+                            context.language.replaceAll("_", "-").toLowerCase())
+                    )
+                    .map((market) => ({
+                      ...input,
+                      markets: [
+                        {
+                          ...market,
+                          countries: [context.country],
+                          countryCurrencyMapping: {
+                            [context.country]: currency,
+                          },
+                          indexName: primary.indexName,
+                        },
+                      ],
+                      metafields: [
+                        ...new Map(
+                          [
+                            ...(input.metafields ?? []),
+                            {
+                              key: "productType",
+                              namespace: "commerce",
+                              type: "string",
+                            },
+                            ...productAttributeFacets().map(
+                              ({ attribute }) => ({
+                                key: attribute.key,
+                                namespace: "commerce",
+                                type: "string",
+                              })
+                            ),
+                          ].map((field) => [
+                            `${field.namespace}.${field.key}`,
+                            field,
+                          ])
+                        ).values(),
+                      ],
+                    }))
+                );
+                const [input] = matching;
+                if (matching.length !== 1 || !input) {
                   return yield* operationError(
                     "Shopify market binding",
                     new Error(
@@ -361,7 +503,7 @@ export const createShopifyCommerceSearch = <E>(
                   "Shopify transformation generation",
                   shopifyTransformationSource
                 );
-                return { binding, code, configuration, primary };
+                return { input, code, configuration, primary };
               })
           );
           const key = yield* administration.configureConnectorKey({
@@ -377,7 +519,7 @@ export const createShopifyCommerceSearch = <E>(
               name: `${managedName(graph.prefix ?? "products")} authentication`,
             });
 
-          for (const { primary, binding, code, configuration } of plans) {
+          for (const { primary, input, code, configuration } of plans) {
             const { replicas } = primary;
             yield* Console.log(
               `  Indexing Shopify products into ${primary.indexName}...`
@@ -477,7 +619,7 @@ export const createShopifyCommerceSearch = <E>(
               authenticationID,
               input: {
                 indexName: primary.indexName,
-                recordType: binding.recordType,
+                recordType: "product" as const,
               },
               name,
               transformationIDs: [transformationID],
@@ -509,11 +651,11 @@ export const createShopifyCommerceSearch = <E>(
               destinationID,
               enabled: true,
               failureThreshold: 0,
-              input: binding.input,
+              input,
               // Fanout deletions cannot be keyed by the original product ID. A full replacement
               // reconciles removed products and obsolete group copies. B2C remains one-to-one.
               ...(native.priceGroups === undefined
-                ? { subscriptionAction: binding.subscriptionAction }
+                ? { subscriptionAction: "save" as const }
                 : { cron: "0 2 * * *" }),
             };
             // The SDK's custom methods preserve its transport/authentication while
@@ -543,6 +685,16 @@ export const createShopifyCommerceSearch = <E>(
               async () => await client.runTask({ taskID })
             );
             yield* waitForRun(client, run.runID);
+            const verification = yield* verifyCollections(
+              search,
+              primary.indexName,
+              native.loadProductCollectionKeys
+            );
+            if (process.env.WORKSPACE_VERCEL_BRIDGE === "stdio-v1") {
+              yield* Console.log(
+                `workspace-search-verification-v1 ${JSON.stringify(verification)}`
+              );
+            }
           }
           return { connectors: plans.length };
         }),

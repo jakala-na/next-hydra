@@ -23,23 +23,35 @@ const CollectionPage = Schema.Struct({
   }),
 });
 
+export const readSearchLocales = Effect.fn("ShopifySearch.locales")(function* (
+  admin: CatalogAdmin
+) {
+  const data = yield* admin.request(
+    "SearchPublishedLocales",
+    "query SearchPublishedLocales { shopLocales { locale primary published } }"
+  );
+  const { shopLocales } = yield* Schema.decodeUnknownEffect(
+    Schema.Struct({
+      shopLocales: Schema.Array(
+        Schema.Struct({
+          locale: Schema.String,
+          primary: Schema.Boolean,
+          published: Schema.Boolean,
+        })
+      ),
+    })
+  )(data);
+  return shopLocales.filter(({ published }) => published);
+});
+
 /** Snapshot native titles once per language, joined to product memberships by collection ID. */
 export const loadSearchCategories = Effect.fn("ShopifySearch.categories")(
-  function* (admin: CatalogAdmin, locales: readonly string[]) {
-    const data = yield* admin.request(
-      "SearchCollectionLocales",
-      "query SearchCollectionLocales { shopLocales { locale published } }"
-    );
-    const { shopLocales } = yield* Schema.decodeUnknownEffect(
-      Schema.Struct({
-        shopLocales: Schema.Array(
-          Schema.Struct({ locale: Schema.String, published: Schema.Boolean })
-        ),
-      })
-    )(data);
-    const available = shopLocales
-      .filter(({ published }) => published)
-      .map(({ locale }) => locale);
+  function* (
+    admin: CatalogAdmin,
+    locales: readonly string[],
+    readLocales: ReturnType<typeof readSearchLocales>
+  ) {
+    const available = (yield* readLocales).map(({ locale }) => locale);
     const snapshots = new Map<
       string,
       readonly { id: string; key: string; label: string }[]
@@ -102,3 +114,65 @@ export const loadSearchCategories = Effect.fn("ShopifySearch.categories")(
     return result;
   }
 );
+
+const ProductMembershipPage = Schema.Struct({
+  node: Schema.NullOr(
+    Schema.Struct({
+      collections: Schema.Struct({
+        nodes: Schema.Array(Schema.Struct({ handle: Schema.NonEmptyString })),
+        pageInfo: Schema.Struct({
+          endCursor: Schema.NullOr(Schema.String),
+          hasNextPage: Schema.Boolean,
+        }),
+      }),
+    })
+  ),
+});
+
+/** Resolve canonical collection keys for a bounded sample of already indexed products. */
+export const loadSearchProductCollectionKeys = Effect.fn(
+  "ShopifySearch.productCollections"
+)(function* (admin: CatalogAdmin, productIds: readonly string[]) {
+  const memberships = new Map<string, readonly string[]>();
+  // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach takes the iterable before its callback.
+  yield* Effect.forEach(
+    new Set(productIds),
+    (id) =>
+      Effect.gen(function* () {
+        const keys = new Set<string>();
+        const cursors = new Set<string>();
+        let after: string | null = null;
+        while (true) {
+          const data: Record<string, Schema.Json> = yield* admin.request(
+            "SearchProductCollections",
+            "query SearchProductCollections($id:ID!, $after:String) { node(id:$id) { ... on Product { collections(first:100, after:$after) { nodes { handle } pageInfo { hasNextPage endCursor } } } } }",
+            { after, id }
+          );
+          const { node } = yield* Schema.decodeUnknownEffect(
+            ProductMembershipPage
+          )(data);
+          if (!node) {
+            return;
+          }
+          for (const { handle } of node.collections.nodes) {
+            keys.add(handle);
+          }
+          if (!node.collections.pageInfo.hasNextPage) {
+            memberships.set(id, [...keys]);
+            return;
+          }
+          const cursor = node.collections.pageInfo.endCursor;
+          if (!cursor || cursors.has(cursor)) {
+            return yield* new CommerceSearchIndexingFailure({
+              message: "Shopify returned an invalid product collection cursor",
+              operation: "resolveIndexingContext",
+            });
+          }
+          cursors.add(cursor);
+          after = cursor;
+        }
+      }),
+    { concurrency: 2, discard: true }
+  );
+  return memberships;
+});

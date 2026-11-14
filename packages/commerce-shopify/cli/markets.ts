@@ -24,6 +24,9 @@ export class ShopifyMarketProvisioningError extends Schema.TaggedError<ShopifyMa
   { message: Schema.String }
 ) {}
 
+const fail = (message: string) =>
+  new ShopifyMarketProvisioningError({ message });
+
 const PageInfo = Schema.Struct({
   endCursor: Schema.NullOr(Schema.String),
   hasNextPage: Schema.Boolean,
@@ -56,6 +59,7 @@ const Market = Schema.Struct({
   handle: Schema.String,
   id: Schema.String,
   name: Schema.String,
+  primary: Schema.optional(Schema.Boolean),
   status: Schema.String,
 });
 type Market = typeof Market.Type;
@@ -92,9 +96,39 @@ const marketFields = `id handle name status
   conditions { conditionTypes regionsCondition {
     regions(first:250) { nodes { __typename ... on MarketRegionCountry { code } } pageInfo { hasNextPage endCursor } }
   } }`;
-const marketsQuery = `query ProvisioningMarkets($after:String) {
-  markets(first:2,after:$after) { nodes { ${marketFields} } pageInfo { hasNextPage endCursor } }
+const marketsQuery = (
+  fields: string
+) => `query ProvisioningMarkets($after:String) {
+  markets(first:2,after:$after) { nodes { ${fields} } pageInfo { hasNextPage endCursor } }
 }`;
+export const searchMarketsQuery = marketsQuery(`${marketFields} primary`);
+const provisioningMarketsQuery = marketsQuery(marketFields);
+
+export const readShopifyMarkets = <E>(
+  requestPage: (after: string | null) => Effect.Effect<unknown, E>
+) =>
+  Effect.gen(function* () {
+    const markets: Market[] = [];
+    const cursors = new Set<string>();
+    let after: string | null = null;
+    while (true) {
+      const raw: unknown = yield* requestPage(after);
+      const page: typeof MarketsResponse.Type =
+        yield* Schema.decodeUnknownEffect(MarketsResponse)(raw).pipe(
+          Effect.mapError(() => fail("Invalid Shopify Markets response"))
+        );
+      markets.push(...page.markets.nodes);
+      if (!page.markets.pageInfo.hasNextPage) {
+        return markets;
+      }
+      const cursor: string | null = page.markets.pageInfo.endCursor;
+      if (!cursor || cursors.has(cursor)) {
+        return yield* fail("Shopify returned an invalid Markets cursor");
+      }
+      cursors.add(cursor);
+      after = cursor;
+    }
+  });
 
 type RequestedMarket = ShopifyMarketConfiguration;
 export type MarketProvisioningChange = RequestedMarket &
@@ -103,9 +137,7 @@ export type MarketProvisioningChange = RequestedMarket &
     | { readonly action: "update" | "unchanged"; readonly id: string }
   );
 
-const fail = (message: string) =>
-  new ShopifyMarketProvisioningError({ message });
-const countrySetMatches = (market: Market, desired: RequestedMarket) => {
+export const countrySetMatches = (market: Market, desired: RequestedMarket) => {
   const { conditions } = market;
   const regions = conditions?.regionsCondition?.regions;
   return (
@@ -266,44 +298,6 @@ export class ShopifyMarkets extends Context.Service<
           }
           return envelope.data;
         });
-        const readMarkets = Effect.gen(function* () {
-          const markets: Market[] = [];
-          const cursors = new Set<string>();
-          let after: string | null = null;
-          while (true) {
-            const raw: Readonly<Record<string, Schema.Json>> = yield* request(
-              "readMarkets",
-              marketsQuery,
-              { after },
-              false
-            );
-            const page: typeof MarketsResponse.Type =
-              yield* Schema.decodeUnknownEffect(MarketsResponse)(raw).pipe(
-                Effect.mapError(() => fail("Invalid Shopify Markets response"))
-              );
-            markets.push(...page.markets.nodes);
-            if (
-              page.markets.nodes.some(
-                (market) =>
-                  market.conditions?.regionsCondition?.regions.pageInfo
-                    .hasNextPage
-              )
-            ) {
-              return yield* fail(
-                "A Market has more than 250 regions; reconcile it before provisioning to avoid matching an incomplete country set"
-              );
-            }
-            if (!page.markets.pageInfo.hasNextPage) {
-              return markets;
-            }
-            const cursor: string | null = page.markets.pageInfo.endCursor;
-            if (!cursor || cursors.has(cursor)) {
-              return yield* fail("Shopify returned an invalid Markets cursor");
-            }
-            cursors.add(cursor);
-            after = cursor;
-          }
-        });
         return ShopifyMarkets.of({
           provision: Effect.fn("ShopifyMarkets.provision")(function* ({
             storeKeys,
@@ -314,7 +308,20 @@ export class ShopifyMarkets extends Context.Service<
               stores,
               storeKeys
             );
-            const existing = yield* readMarkets;
+            const existing = yield* readShopifyMarkets((after) =>
+              request("readMarkets", provisioningMarketsQuery, { after }, false)
+            );
+            if (
+              existing.some(
+                (market) =>
+                  market.conditions?.regionsCondition?.regions.pageInfo
+                    .hasNextPage
+              )
+            ) {
+              return yield* fail(
+                "A Market has more than 250 regions; reconcile it before provisioning to avoid matching an incomplete country set"
+              );
+            }
             const changes: MarketProvisioningChange[] = [];
             // Resolve the complete plan before the first write.
             for (const target of desired) {

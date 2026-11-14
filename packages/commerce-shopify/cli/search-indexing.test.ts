@@ -44,11 +44,45 @@ const sourceFixture = (
     if (body.query.includes("SearchShopContext")) {
       return Response.json({ data: { shop: { currencyCode: "USD" } } });
     }
-    if (body.query.includes("SearchCollectionLocales")) {
+    if (body.query.includes("ProvisioningMarkets")) {
+      return Response.json({
+        data: {
+          markets: {
+            nodes: [
+              {
+                id: "gid://shopify/Market/106619273523",
+                handle: "united-states",
+                name: "United States",
+                primary: true,
+                status: "ACTIVE",
+                currencySettings: {
+                  baseCurrency: { currencyCode: "USD" },
+                  localCurrencies: false,
+                },
+                conditions: {
+                  conditionTypes: ["REGION"],
+                  regionsCondition: {
+                    regions: {
+                      nodes: [
+                        { __typename: "MarketRegionCountry", code: "US" },
+                      ],
+                      pageInfo: { hasNextPage: false, endCursor: null },
+                    },
+                  },
+                },
+              },
+            ],
+            pageInfo: { hasNextPage: false, endCursor: null },
+          },
+        },
+      });
+    }
+    if (body.query.includes("SearchPublishedLocales")) {
       return Response.json({
         data: {
           shopLocales: publishedLocales.map((locale) => ({
             locale,
+            primary: locale === "en",
             published: true,
           })),
         },
@@ -126,6 +160,36 @@ const sourceFixture = (
 };
 
 describe("Shopify search source composition", () => {
+  it("resolves the native market ID and locale for a configured search context", async () => {
+    const fixture = sourceFixture();
+    const source = await Effect.runPromise(fixture.source.create(config));
+    const context = source.contexts.find(
+      ({ locale, country }) => locale === "en-US" && country === "US"
+    );
+    expect(context).toBeDefined();
+    if (!context?.currency) {
+      throw new Error("US storefront context is missing");
+    }
+
+    await Effect.runPromise(source.loadCategories([context.locale]));
+    await expect(
+      Effect.runPromise(
+        source.resolveMarket({ ...context, currency: context.currency })
+      )
+    ).resolves.toEqual({
+      baseCurrency: "USD",
+      id: "106619273523",
+      isMainIndex: true,
+      locale: "en",
+      name: "United States",
+    });
+    expect(
+      fixture.calls.filter(({ query }) =>
+        query.includes("SearchPublishedLocales")
+      )
+    ).toHaveLength(1);
+  });
+
   it("keeps B2C free of company API requirements", async () => {
     const fixture = sourceFixture();
     const source = await Effect.runPromise(fixture.source.create(config));
