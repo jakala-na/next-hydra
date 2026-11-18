@@ -5,8 +5,6 @@
       "signUp": "Registrarse",
       "signIn": "Iniciar sesión",
       "signOut": "Cerrar sesión",
-      "signingOut": "Cerrando sesión…",
-      "signOutFailed": "No se pudo cerrar sesión. Inténtalo de nuevo.",
       "user": "Usuario"
     }
   }

@@ -103,6 +103,9 @@
         "changed": "Diese Daten wurden geändert. Aktualisieren Sie sie vor dem Speichern.",
         "unknown": "Das Speichern konnte nicht bestätigt werden. Aktualisieren Sie vor einem erneuten Versuch.",
         "unavailable": "Unternehmensdaten sind derzeit nicht verfügbar."
+      },
+      "navigation": {
+        "members": "Mitglieder und Einladungen"
       }
     }
   }

@@ -5,8 +5,6 @@
       "signUp": "Anmelden",
       "signIn": "Anmelden",
       "signOut": "Abmelden",
-      "signingOut": "Abmeldung läuft…",
-      "signOutFailed": "Abmeldung fehlgeschlagen. Bitte versuche es erneut.",
       "user": "Benutzer"
     }
   }

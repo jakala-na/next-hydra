@@ -1,61 +1,5 @@
 {
   "web": {
-    "registration": {
-      "form": {
-        "fields": {
-          "companyName": {
-            "label": "Nombre de la empresa",
-            "placeholder": "Nombre de la empresa"
-          },
-          "companyPhone": {
-            "label": "Teléfono de la empresa",
-            "placeholder": "Teléfono de la empresa"
-          },
-          "vatId": {
-            "label": "NIF / IVA",
-            "placeholder": "NIF / IVA"
-          },
-          "country": {
-            "label": "País",
-            "placeholder": "Selecciona un país"
-          },
-          "streetAddress": {
-            "label": "Dirección",
-            "placeholder": "Dirección"
-          },
-          "addressLine2": {
-            "label": "Piso, puerta, etc. (opcional)",
-            "placeholder": "Suite, planta, edificio o departamento"
-          },
-          "postalCode": {
-            "label": "Código postal",
-            "placeholder": "Código postal"
-          },
-          "city": {
-            "label": "Ciudad",
-            "placeholder": "Ciudad"
-          },
-          "region": {
-            "requiredLabel": "Estado / provincia",
-            "optionalLabel": "Estado / región",
-            "codeLabel": "Código de región (opcional)",
-            "selectPlaceholder": "Elige estado o provincia"
-          },
-          "firstName": {
-            "label": "Nombre",
-            "placeholder": "Nombre"
-          },
-          "lastName": {
-            "label": "Apellidos",
-            "placeholder": "Apellidos"
-          },
-          "email": {
-            "label": "Correo electrónico",
-            "placeholder": "Correo electrónico"
-          }
-        }
-      }
-    },
     "product": {
       "addToCart": "Añadir al carrito",
       "quoteRequest": "Solicitar un presupuesto",
@@ -132,26 +76,10 @@
     },
     "orderHistory": {
       "title": "Pedidos",
-      "description": "Tus compras y actualizaciones de entrega.",
-      "detailDescription": "Artículos comprados, importes, entrega y seguimiento.",
-      "account": "Cuenta",
       "order": "Pedido",
-      "date": "Fecha",
       "store": "Tienda",
-      "allStores": "Todas las tiendas",
-      "apply": "Aplicar",
-      "unattributed": "Sin registrar",
-      "payment": "Pago",
-      "fulfillment": "Preparación",
       "delivery": "Entrega",
-      "cancellation": "Cancelación",
       "total": "Total",
-      "empty": "Aún no hay pedidos",
-      "findPreviousOrders": "Buscar pedidos anteriores",
-      "emptyPage": "Aún no se han encontrado pedidos coincidentes. Sigue buscando.",
-      "nextPage": "Página siguiente",
-      "firstPage": "Pedidos recientes",
-      "back": "Volver a los pedidos",
       "accessDenied": "No tiene acceso a este historial. Inicie sesión o seleccione una empresa autorizada.",
       "configuration": "El historial de pedidos no está disponible temporalmente. Inténtalo más tarde.",
       "invalidCursor": "Esta página ya no está disponible. Vuelve a tus pedidos recientes.",
@@ -166,7 +94,6 @@
       "subtotal": "Subtotal",
       "shipping": "Envío",
       "tax": "Impuestos",
-      "discounts": "Descuentos",
       "adjustments": "Ajustes",
       "discountsApplied": "Descuentos ya aplicados",
       "taxIncluded": "Impuestos incluidos",
@@ -174,7 +101,6 @@
       "outstanding": "Pendiente de pago",
       "shippingAddress": "Dirección de entrega",
       "billingAddress": "Dirección de facturación",
-      "shipments": "Envíos",
       "tracking": "Seguimiento",
       "track": "Seguir el envío",
       "status": {
@@ -206,30 +132,9 @@
         "voided": "Anulado",
         "expired": "Caducado"
       },
-      "orderNumberFilter": "Número de pedido",
-      "purchaseOrderFilter": "Número de orden de compra",
-      "dateFrom": "Desde",
-      "dateTo": "Hasta",
-      "anyStatus": "Cualquier estado",
-      "clearFilters": "Borrar filtros",
-      "continueSearch": "Seguir buscando",
       "invalidFilter": "Revisa los filtros y el intervalo de fechas e inténtalo de nuevo.",
-      "emptyDescription": "Tus pedidos aparecerán aquí después de tu primera compra.",
-      "noMatches": "No hay pedidos coincidentes",
-      "noMatchesDescription": "Prueba otro número de pedido o ajusta los filtros.",
-      "continueShopping": "Seguir comprando",
-      "search": "Buscar",
-      "searchPlaceholder": "Introducir número de pedido",
-      "filters": "Filtros",
-      "statusLabel": "Estado",
       "statusUnavailable": "Estado no disponible",
-      "viewOrder": "Ver pedido",
-      "pagination": "Páginas de pedidos",
-      "errorTitle": "No pudimos cargar tus pedidos",
-      "retry": "Reintentar",
-      "historyLimit": "Se muestran los pedidos de los últimos {days, number} días. Los pedidos anteriores no están disponibles aquí.",
-      "emptyRecent": "No hay pedidos recientes",
-      "emptyRecentDescription": "No tienes pedidos en el historial disponible."
+      "errorTitle": "No pudimos cargar tus pedidos"
     },
     "categories": {
       "title": "Categorías",
@@ -240,12 +145,9 @@
     "customerArea": {
       "navigation": {
         "accountManagement": "Gestión de la cuenta",
-        "orders": "Pedidos",
         "addresses": "Direcciones",
         "comingSoon": "Próximamente",
-        "overview": "Resumen",
-        "profile": "Perfil y direcciones",
-        "members": "Miembros e invitaciones"
+        "overview": "Resumen"
       },
       "overview": {
         "account": "Mi cuenta",

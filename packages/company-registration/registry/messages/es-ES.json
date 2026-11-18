@@ -73,9 +73,6 @@
           "description": "Te enviaremos los siguientes pasos por correo cuando tu empresa haya sido aprobada."
         }
       }
-    },
-    "customerAccount": {
-      "companyRegistration": "Register a company instead"
     }
   }
 }

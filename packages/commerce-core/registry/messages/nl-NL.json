@@ -1,61 +1,5 @@
 {
   "web": {
-    "registration": {
-      "form": {
-        "fields": {
-          "companyName": {
-            "label": "Bedrijfsnaam",
-            "placeholder": "Bedrijfsnaam"
-          },
-          "companyPhone": {
-            "label": "Telefoonnummer van het bedrijf",
-            "placeholder": "Telefoonnummer van het bedrijf"
-          },
-          "vatId": {
-            "label": "Btw-nummer / fiscaal nummer",
-            "placeholder": "Btw-nummer / fiscaal nummer"
-          },
-          "country": {
-            "label": "Land",
-            "placeholder": "Selecteer een land"
-          },
-          "streetAddress": {
-            "label": "Adres",
-            "placeholder": "Adres"
-          },
-          "addressLine2": {
-            "label": "Appartement, verdieping, enz. (optioneel)",
-            "placeholder": "Suite, verdieping, gebouw of afdeling"
-          },
-          "postalCode": {
-            "label": "Postcode",
-            "placeholder": "Postcode"
-          },
-          "city": {
-            "label": "Plaats",
-            "placeholder": "Plaats"
-          },
-          "region": {
-            "requiredLabel": "Staat / provincie",
-            "optionalLabel": "Staat / regio",
-            "codeLabel": "Regiocode (optioneel)",
-            "selectPlaceholder": "Kies staat of provincie"
-          },
-          "firstName": {
-            "label": "Voornaam",
-            "placeholder": "Voornaam"
-          },
-          "lastName": {
-            "label": "Achternaam",
-            "placeholder": "Achternaam"
-          },
-          "email": {
-            "label": "E-mailadres",
-            "placeholder": "E-mailadres"
-          }
-        }
-      }
-    },
     "product": {
       "addToCart": "Toevoegen aan winkelwagentje",
       "quoteRequest": "Vraag een offerte aan",
@@ -132,26 +76,10 @@
     },
     "orderHistory": {
       "title": "Bestellingen",
-      "description": "Je aankopen en bezorgupdates.",
-      "detailDescription": "Gekochte artikelen, bedragen, levering en tracking.",
-      "account": "Account",
       "order": "Bestelling",
-      "date": "Datum",
       "store": "Winkel",
-      "allStores": "Alle winkels",
-      "apply": "Toepassen",
-      "unattributed": "Niet vastgelegd",
-      "payment": "Betaling",
-      "fulfillment": "Afhandeling",
       "delivery": "Levering",
-      "cancellation": "Annulering",
       "total": "Totaal",
-      "empty": "Nog geen bestellingen",
-      "findPreviousOrders": "Eerdere bestellingen zoeken",
-      "emptyPage": "Nog geen overeenkomende bestellingen gevonden. Zoek verder.",
-      "nextPage": "Volgende pagina",
-      "firstPage": "Nieuwste bestellingen",
-      "back": "Terug naar bestellingen",
       "accessDenied": "U hebt geen toegang tot deze geschiedenis. Meld u aan of selecteer een bevoegd bedrijf.",
       "configuration": "De bestelgeschiedenis is tijdelijk niet beschikbaar. Probeer het later opnieuw.",
       "invalidCursor": "Deze pagina is niet meer beschikbaar. Ga terug naar je nieuwste bestellingen.",
@@ -166,7 +94,6 @@
       "subtotal": "Subtotaal",
       "shipping": "Verzending",
       "tax": "Belasting",
-      "discounts": "Kortingen",
       "adjustments": "Aanpassingen",
       "discountsApplied": "Reeds toegepaste kortingen",
       "taxIncluded": "Btw (inbegrepen)",
@@ -174,7 +101,6 @@
       "outstanding": "Openstaand",
       "shippingAddress": "Bezorgadres",
       "billingAddress": "Factuuradres",
-      "shipments": "Zendingen",
       "tracking": "Zending volgen",
       "track": "Zending volgen",
       "status": {
@@ -206,30 +132,9 @@
         "voided": "Ongeldig gemaakt",
         "expired": "Verlopen"
       },
-      "orderNumberFilter": "Bestelnummer",
-      "purchaseOrderFilter": "Inkoopordernummer",
-      "dateFrom": "Vanaf",
-      "dateTo": "Tot en met",
-      "anyStatus": "Alle statussen",
-      "clearFilters": "Filters wissen",
-      "continueSearch": "Verder zoeken",
       "invalidFilter": "Controleer de filters en het datumbereik en probeer het opnieuw.",
-      "emptyDescription": "Je bestellingen verschijnen hier na je eerste aankoop.",
-      "noMatches": "Geen overeenkomende bestellingen",
-      "noMatchesDescription": "Probeer een ander bestelnummer of pas je filters aan.",
-      "continueShopping": "Verder winkelen",
-      "search": "Zoeken",
-      "searchPlaceholder": "Voer bestelnummer in",
-      "filters": "Filters",
-      "statusLabel": "Status",
       "statusUnavailable": "Status niet beschikbaar",
-      "viewOrder": "Bestelling bekijken",
-      "pagination": "Bestelpagina’s",
-      "errorTitle": "We konden je bestellingen niet laden",
-      "retry": "Opnieuw proberen",
-      "historyLimit": "Bestellingen van de afgelopen {days, number} dagen worden getoond. Oudere bestellingen zijn hier niet beschikbaar.",
-      "emptyRecent": "Geen recente bestellingen",
-      "emptyRecentDescription": "Je hebt geen bestellingen in de beschikbare bestelgeschiedenis."
+      "errorTitle": "We konden je bestellingen niet laden"
     },
     "categories": {
       "title": "Categorieën",
@@ -240,12 +145,9 @@
     "customerArea": {
       "navigation": {
         "accountManagement": "Accountbeheer",
-        "orders": "Bestellingen",
         "addresses": "Adressen",
         "comingSoon": "Binnenkort",
-        "overview": "Overzicht",
-        "profile": "Profiel en adressen",
-        "members": "Leden en uitnodigingen"
+        "overview": "Overzicht"
       },
       "overview": {
         "account": "Mijn account",

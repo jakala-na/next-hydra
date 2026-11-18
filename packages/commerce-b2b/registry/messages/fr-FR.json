@@ -103,6 +103,9 @@
         "changed": "Ces informations ont changé. Actualisez avant d’enregistrer.",
         "unknown": "L’enregistrement n’a pas pu être confirmé. Actualisez avant de réessayer.",
         "unavailable": "Les informations de l’entreprise sont indisponibles."
+      },
+      "navigation": {
+        "members": "Membres et invitations"
       }
     }
   }

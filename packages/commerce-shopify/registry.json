@@ -1249,7 +1249,8 @@
         "commerce-registration-company-web",
         "commerce-registration-api",
         "company-registration-postgres",
-        "administration"
+        "administration",
+        "commerce-registration-company-link"
       ],
       "meta": {
         "nextHydra": {
@@ -1480,7 +1481,11 @@
       "name": "commerce-shopify-authenticated-b2c-web",
       "type": "registry:item",
       "title": "Shopify authenticated B2C storefront wiring",
-      "registryDependencies": ["commerce-shopify-b2c-e2e"],
+      "registryDependencies": [
+        "commerce-shopify-b2c-e2e",
+        "commerce-order-history-web",
+        "commerce-b2c-profile-web"
+      ],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/shopify/b2c/authenticated-web",
@@ -1619,7 +1624,8 @@
               "export": "customerProfileNavigation",
               "order": 30
             }
-          ]
+          ],
+          "messageDirectory": "packages/commerce-shopify/registry/messages/customer-accounts"
         },
         "setup": {
           "group": "commerce",

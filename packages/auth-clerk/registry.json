@@ -39,7 +39,8 @@
               "module": "@/components/layout/account-menu-sign-out",
               "export": "ClerkSignOutMenuItem"
             }
-          ]
+          ],
+          "messageDirectory": "packages/auth-clerk/registry/messages"
         },
         "setup": {
           "group": "auth",

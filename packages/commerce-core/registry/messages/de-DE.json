@@ -1,61 +1,5 @@
 {
   "web": {
-    "registration": {
-      "form": {
-        "fields": {
-          "companyName": {
-            "label": "Unternehmensname",
-            "placeholder": "Unternehmensname"
-          },
-          "companyPhone": {
-            "label": "Firmentelefon",
-            "placeholder": "Firmentelefon"
-          },
-          "vatId": {
-            "label": "Steuer- / USt-IdNr.",
-            "placeholder": "Steuer- / USt-IdNr."
-          },
-          "country": {
-            "label": "Land",
-            "placeholder": "Land auswählen"
-          },
-          "streetAddress": {
-            "label": "Straße und Hausnummer",
-            "placeholder": "Straße und Hausnummer"
-          },
-          "addressLine2": {
-            "label": "Wohnung, Etage usw. (optional)",
-            "placeholder": "Suite, Etage, Gebäude oder Abteilung"
-          },
-          "postalCode": {
-            "label": "Postleitzahl",
-            "placeholder": "Postleitzahl"
-          },
-          "city": {
-            "label": "Stadt",
-            "placeholder": "Stadt"
-          },
-          "region": {
-            "requiredLabel": "Bundesland / Provinz",
-            "optionalLabel": "Bundesland / Region",
-            "codeLabel": "Regionscode (optional)",
-            "selectPlaceholder": "Bundesland oder Provinz wählen"
-          },
-          "firstName": {
-            "label": "Vorname",
-            "placeholder": "Vorname"
-          },
-          "lastName": {
-            "label": "Nachname",
-            "placeholder": "Nachname"
-          },
-          "email": {
-            "label": "E-Mail",
-            "placeholder": "E-Mail"
-          }
-        }
-      }
-    },
     "product": {
       "addToCart": "In den Warenkorb",
       "quoteRequest": "Angebot anfordern",
@@ -132,26 +76,10 @@
     },
     "orderHistory": {
       "title": "Bestellungen",
-      "description": "Ihre Einkäufe und Lieferinformationen.",
-      "detailDescription": "Gekaufte Artikel, Beträge, Lieferung und Sendungsverfolgung.",
-      "account": "Konto",
       "order": "Bestellung",
-      "date": "Datum",
       "store": "Store",
-      "allStores": "Alle Stores",
-      "apply": "Anwenden",
-      "unattributed": "Nicht erfasst",
-      "payment": "Zahlung",
-      "fulfillment": "Abwicklung",
       "delivery": "Lieferung",
-      "cancellation": "Stornierung",
       "total": "Gesamt",
-      "empty": "Noch keine Bestellungen",
-      "findPreviousOrders": "Frühere Bestellungen finden",
-      "emptyPage": "Bisher keine passenden Bestellungen gefunden. Suchen Sie weiter.",
-      "nextPage": "Nächste Seite",
-      "firstPage": "Neueste Bestellungen",
-      "back": "Zurück zu den Bestellungen",
       "accessDenied": "Sie haben keinen Zugriff auf diesen Bestellverlauf. Melden Sie sich an oder wählen Sie ein berechtigtes Unternehmen.",
       "configuration": "Der Bestellverlauf ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.",
       "invalidCursor": "Diese Seite ist nicht mehr verfügbar. Kehren Sie zu Ihren neuesten Bestellungen zurück.",
@@ -166,7 +94,6 @@
       "subtotal": "Zwischensumme",
       "shipping": "Versand",
       "tax": "Steuer",
-      "discounts": "Rabatte",
       "adjustments": "Anpassungen",
       "discountsApplied": "Bereits berücksichtigte Rabatte",
       "taxIncluded": "Enthaltene Steuern",
@@ -174,7 +101,6 @@
       "outstanding": "Offener Betrag",
       "shippingAddress": "Lieferadresse",
       "billingAddress": "Rechnungsadresse",
-      "shipments": "Sendungen",
       "tracking": "Sendungsverfolgung",
       "track": "Sendung verfolgen",
       "status": {
@@ -206,30 +132,9 @@
         "voided": "Aufgehoben",
         "expired": "Abgelaufen"
       },
-      "orderNumberFilter": "Bestellnummer",
-      "purchaseOrderFilter": "Einkaufsbestellnummer",
-      "dateFrom": "Von",
-      "dateTo": "Bis",
-      "anyStatus": "Alle Status",
-      "clearFilters": "Filter löschen",
-      "continueSearch": "Weitersuchen",
       "invalidFilter": "Prüfen Sie die Filter und den Datumsbereich und versuchen Sie es erneut.",
-      "emptyDescription": "Ihre Bestellungen erscheinen hier nach Ihrem ersten Einkauf.",
-      "noMatches": "Keine passenden Bestellungen",
-      "noMatchesDescription": "Versuchen Sie eine andere Bestellnummer oder ändern Sie die Filter.",
-      "continueShopping": "Weiter einkaufen",
-      "search": "Suchen",
-      "searchPlaceholder": "Bestellnummer eingeben",
-      "filters": "Filter",
-      "statusLabel": "Status",
       "statusUnavailable": "Status nicht verfügbar",
-      "viewOrder": "Bestellung ansehen",
-      "pagination": "Bestellseiten",
-      "errorTitle": "Ihre Bestellungen konnten nicht geladen werden",
-      "retry": "Erneut versuchen",
-      "historyLimit": "Bestellungen der letzten {days, number} Tage werden angezeigt. Ältere Bestellungen sind hier nicht verfügbar.",
-      "emptyRecent": "Keine aktuellen Bestellungen",
-      "emptyRecentDescription": "Im verfügbaren Bestellverlauf sind keine Bestellungen vorhanden."
+      "errorTitle": "Ihre Bestellungen konnten nicht geladen werden"
     },
     "categories": {
       "title": "Kategorien",
@@ -240,12 +145,9 @@
     "customerArea": {
       "navigation": {
         "accountManagement": "Kontoverwaltung",
-        "orders": "Bestellungen",
         "addresses": "Adressen",
         "comingSoon": "Demnächst",
-        "overview": "Übersicht",
-        "profile": "Profil und Adressen",
-        "members": "Mitglieder und Einladungen"
+        "overview": "Übersicht"
       },
       "overview": {
         "account": "Mein Konto",

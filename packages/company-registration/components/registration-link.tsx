@@ -1,7 +1,7 @@
 import { getTranslations } from "@repo/i18n";
 import { Link } from "@repo/i18n/navigation";
 
-export const companyRegistrationPath = "/register";
+import { companyRegistrationPath } from "./registration-path";
 
 export async function CompanyRegistrationLink() {
   const t = await getTranslations("web.customerAccount");

@@ -1,4 +1,3 @@
-import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n/types";
 import { Option, Schema } from "effect";
 import { cookies } from "next/headers";
@@ -8,7 +7,7 @@ import { connection } from "next/server";
 import { FindEmailOrderInput } from "../domain/order-access";
 import type { OrderDetail } from "../domain/order-history";
 import { emailOrderAccessCookieName } from "./email-access";
-import { OrderDetailView } from "./pages";
+import { getOrderTranslations, OrderDetailContent } from "./order-detail-view";
 import type { OrderPageResult } from "./presentation";
 
 export const EmailOrderPage = async ({
@@ -35,18 +34,8 @@ export const EmailOrderPage = async ({
     notFound();
   }
   const result = await load(input.value);
-  const t = await getTranslations({ locale, namespace: "web.orderHistory" });
+  const t = await getOrderTranslations(locale);
   return (
-    <OrderDetailView
-      locale={locale}
-      input={{
-        id: input.value.id,
-        locale: input.value.locale,
-        stores: { _tag: "AllStores" },
-      }}
-      result={result}
-      t={t}
-      emailAccess
-    />
+    <OrderDetailContent locale={locale} result={result} t={t} emailAccess />
   );
 };

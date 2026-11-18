@@ -103,6 +103,9 @@
         "changed": "Questi dati sono cambiati. Aggiorna prima di salvare.",
         "unknown": "Il salvataggio non è stato confermato. Aggiorna prima di riprovare.",
         "unavailable": "I dati aziendali non sono disponibili."
+      },
+      "navigation": {
+        "members": "Membri e inviti"
       }
     }
   }

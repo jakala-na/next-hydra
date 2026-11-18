@@ -73,9 +73,6 @@
           "description": "We sturen de volgende stappen per e-mail zodra uw bedrijf is goedgekeurd."
         }
       }
-    },
-    "customerAccount": {
-      "companyRegistration": "Register a company instead"
     }
   }
 }

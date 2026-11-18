@@ -467,7 +467,8 @@
       "registryDependencies": [
         "auth-contract",
         "commerce-core",
-        "commerce-b2b-authorization"
+        "commerce-b2b-authorization",
+        "commerce-company-form-fields"
       ]
     },
     {
@@ -515,7 +516,7 @@
       "name": "commerce-b2b-orders-web",
       "type": "registry:item",
       "title": "Company order history",
-      "registryDependencies": ["commerce-b2b"],
+      "registryDependencies": ["commerce-b2b", "commerce-order-history-web"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/b2b/orders/web",

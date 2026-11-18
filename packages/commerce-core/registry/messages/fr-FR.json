@@ -1,61 +1,5 @@
 {
   "web": {
-    "registration": {
-      "form": {
-        "fields": {
-          "companyName": {
-            "label": "Nom de l'entreprise",
-            "placeholder": "Nom de l'entreprise"
-          },
-          "companyPhone": {
-            "label": "Téléphone de l'entreprise",
-            "placeholder": "Téléphone de l'entreprise"
-          },
-          "vatId": {
-            "label": "Numéro fiscal / TVA",
-            "placeholder": "Numéro fiscal / TVA"
-          },
-          "country": {
-            "label": "Pays",
-            "placeholder": "Sélectionnez un pays"
-          },
-          "streetAddress": {
-            "label": "Adresse",
-            "placeholder": "Adresse"
-          },
-          "addressLine2": {
-            "label": "Appartement, étage, etc. (facultatif)",
-            "placeholder": "Bureau, étage, bâtiment ou service"
-          },
-          "postalCode": {
-            "label": "Code postal",
-            "placeholder": "Code postal"
-          },
-          "city": {
-            "label": "Ville",
-            "placeholder": "Ville"
-          },
-          "region": {
-            "requiredLabel": "État / province",
-            "optionalLabel": "État / région",
-            "codeLabel": "Code de région (facultatif)",
-            "selectPlaceholder": "Choisir un État ou une province"
-          },
-          "firstName": {
-            "label": "Prénom",
-            "placeholder": "Prénom"
-          },
-          "lastName": {
-            "label": "Nom",
-            "placeholder": "Nom"
-          },
-          "email": {
-            "label": "E-mail",
-            "placeholder": "E-mail"
-          }
-        }
-      }
-    },
     "product": {
       "addToCart": "Ajouter au panier",
       "quoteRequest": "Demander un devis",
@@ -132,26 +76,10 @@
     },
     "orderHistory": {
       "title": "Commandes",
-      "description": "Vos achats et le suivi de vos livraisons.",
-      "detailDescription": "Articles achetés, montants, livraison et suivi.",
-      "account": "Compte",
       "order": "Commande",
-      "date": "Date",
       "store": "Boutique",
-      "allStores": "Toutes les boutiques",
-      "apply": "Appliquer",
-      "unattributed": "Non renseignée",
-      "payment": "Paiement",
-      "fulfillment": "Traitement",
       "delivery": "Livraison",
-      "cancellation": "Annulation",
       "total": "Total",
-      "empty": "Aucune commande pour le moment",
-      "findPreviousOrders": "Retrouver mes anciennes commandes",
-      "emptyPage": "Aucune commande correspondante trouvée pour le moment. Continuez la recherche.",
-      "nextPage": "Page suivante",
-      "firstPage": "Commandes récentes",
-      "back": "Retour aux commandes",
       "accessDenied": "Vous n’avez pas accès à cet historique. Connectez-vous ou sélectionnez une entreprise autorisée.",
       "configuration": "L’historique des commandes est temporairement indisponible. Veuillez réessayer plus tard.",
       "invalidCursor": "Cette page n’est plus disponible. Revenez à vos commandes récentes.",
@@ -166,7 +94,6 @@
       "subtotal": "Sous-total",
       "shipping": "Expédition",
       "tax": "Taxe",
-      "discounts": "Réductions",
       "adjustments": "Ajustements",
       "discountsApplied": "Réductions déjà appliquées",
       "taxIncluded": "Taxes incluses",
@@ -174,7 +101,6 @@
       "outstanding": "Solde restant",
       "shippingAddress": "Adresse de livraison",
       "billingAddress": "Adresse de facturation",
-      "shipments": "Expéditions",
       "tracking": "Suivi",
       "track": "Suivre l’expédition",
       "status": {
@@ -206,30 +132,9 @@
         "voided": "Invalidé",
         "expired": "Expiré"
       },
-      "orderNumberFilter": "Numéro de commande",
-      "purchaseOrderFilter": "Numéro de bon de commande",
-      "dateFrom": "À partir du",
-      "dateTo": "Jusqu’au",
-      "anyStatus": "Tous les statuts",
-      "clearFilters": "Effacer les filtres",
-      "continueSearch": "Continuer la recherche",
       "invalidFilter": "Vérifiez les filtres et la période, puis réessayez.",
-      "emptyDescription": "Vos commandes apparaîtront ici après votre premier achat.",
-      "noMatches": "Aucune commande correspondante",
-      "noMatchesDescription": "Essayez un autre numéro de commande ou modifiez vos filtres.",
-      "continueShopping": "Continuer mes achats",
-      "search": "Rechercher",
-      "searchPlaceholder": "Saisir un numéro de commande",
-      "filters": "Filtres",
-      "statusLabel": "Statut",
       "statusUnavailable": "Statut indisponible",
-      "viewOrder": "Voir la commande",
-      "pagination": "Pages de commandes",
-      "errorTitle": "Impossible de charger vos commandes",
-      "retry": "Réessayer",
-      "historyLimit": "Les commandes des {days, number} derniers jours sont affichées. Les commandes plus anciennes ne sont pas disponibles ici.",
-      "emptyRecent": "Aucune commande récente",
-      "emptyRecentDescription": "Vous n’avez aucune commande dans l’historique disponible."
+      "errorTitle": "Impossible de charger vos commandes"
     },
     "categories": {
       "title": "Catégories",
@@ -240,12 +145,9 @@
     "customerArea": {
       "navigation": {
         "accountManagement": "Gestion du compte",
-        "orders": "Commandes",
         "addresses": "Adresses",
         "comingSoon": "Bientôt",
-        "overview": "Vue d’ensemble",
-        "profile": "Profil et adresses",
-        "members": "Membres et invitations"
+        "overview": "Vue d’ensemble"
       },
       "overview": {
         "account": "Mon compte",

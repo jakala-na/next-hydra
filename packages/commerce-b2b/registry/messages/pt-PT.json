@@ -103,6 +103,9 @@
         "changed": "Estes dados foram alterados. Atualize antes de guardar.",
         "unknown": "Não foi possível confirmar a gravação. Atualize antes de tentar novamente.",
         "unavailable": "Os dados da empresa estão indisponíveis."
+      },
+      "navigation": {
+        "members": "Membros e convites"
       }
     }
   }

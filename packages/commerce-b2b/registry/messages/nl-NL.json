@@ -103,6 +103,9 @@
         "changed": "Deze gegevens zijn gewijzigd. Vernieuw ze voordat u opslaat.",
         "unknown": "Opslaan kon niet worden bevestigd. Vernieuw voordat u het opnieuw probeert.",
         "unavailable": "Bedrijfsgegevens zijn momenteel niet beschikbaar."
+      },
+      "navigation": {
+        "members": "Leden en uitnodigingen"
       }
     }
   }

@@ -1,7 +1,7 @@
 import { EmailOrderPage } from "@repo/commerce-core/orders/email-page";
-import { EmailOrderDetailSkeleton } from "@repo/commerce-core/orders/loading";
 /*{% echo imports %}*/
-import { orderIdFromRoute } from "@repo/commerce-core/orders/pages";
+import { orderIdFromRoute } from "@repo/commerce-core/orders/history-selection";
+import { EmailOrderDetailSkeleton } from "@repo/commerce-core/orders/loading";
 import { loadEmailOrder } from "@repo/commerce-provider/orders/email-runtime";
 import { hasLocale, setRequestLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";

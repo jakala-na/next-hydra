@@ -1,0 +1,49 @@
+{
+  "web": {
+    "orderHistory": {
+      "description": "As suas compras e atualizações de entrega.",
+      "detailDescription": "Artigos comprados, montantes, entrega e seguimento.",
+      "account": "Conta",
+      "date": "Data",
+      "allStores": "Todas as lojas",
+      "apply": "Aplicar",
+      "unattributed": "Não registada",
+      "payment": "Pagamento",
+      "fulfillment": "Preparação",
+      "cancellation": "Cancelamento",
+      "empty": "Ainda não tem encomendas",
+      "emptyPage": "Ainda não foram encontradas encomendas correspondentes. Continue a pesquisar.",
+      "nextPage": "Página seguinte",
+      "firstPage": "Encomendas recentes",
+      "back": "Voltar às encomendas",
+      "discounts": "Descontos",
+      "shipments": "Envios",
+      "orderNumberFilter": "Número de encomenda",
+      "purchaseOrderFilter": "Número da ordem de compra",
+      "dateFrom": "Desde",
+      "dateTo": "Até",
+      "anyStatus": "Qualquer estado",
+      "clearFilters": "Limpar filtros",
+      "continueSearch": "Continuar a pesquisar",
+      "emptyDescription": "As suas encomendas aparecerão aqui após a primeira compra.",
+      "noMatches": "Nenhuma encomenda correspondente",
+      "noMatchesDescription": "Experimente outro número de encomenda ou ajuste os filtros.",
+      "continueShopping": "Continuar a comprar",
+      "search": "Pesquisar",
+      "searchPlaceholder": "Introduzir número de encomenda",
+      "filters": "Filtros",
+      "statusLabel": "Estado",
+      "viewOrder": "Ver encomenda",
+      "pagination": "Páginas de encomendas",
+      "retry": "Tentar novamente",
+      "historyLimit": "São apresentadas as encomendas dos últimos {days, number} dias. As encomendas anteriores não estão disponíveis aqui.",
+      "emptyRecent": "Sem encomendas recentes",
+      "emptyRecentDescription": "Não tem encomendas no histórico disponível."
+    },
+    "customerArea": {
+      "navigation": {
+        "orders": "Encomendas"
+      }
+    }
+  }
+}

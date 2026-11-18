@@ -1946,7 +1946,10 @@
       "name": "commerce-commercetools-b2c-custom-web",
       "type": "registry:item",
       "title": "Commercetools B2C custom checkout wiring",
-      "registryDependencies": ["commerce-b2c-orders-web"],
+      "registryDependencies": [
+        "commerce-b2c-orders-web",
+        "commerce-b2c-profile-web"
+      ],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/commercetools/b2c/custom-web",
@@ -2251,7 +2254,7 @@
             {
               "target": "apps/web/components/layout/commerce-account-links.ts",
               "slot": "registration",
-              "module": "@repo/company-registration/components/registration-link",
+              "module": "@repo/company-registration/components/registration-path",
               "export": "companyRegistrationPath"
             },
             {
@@ -2289,7 +2292,10 @@
       "name": "commerce-commercetools-hosted-checkout",
       "type": "registry:item",
       "title": "Commercetools hosted Checkout for B2C",
-      "registryDependencies": ["commerce-b2c-orders-web"],
+      "registryDependencies": [
+        "commerce-b2c-orders-web",
+        "commerce-b2c-profile-web"
+      ],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/commercetools/hosted-checkout",

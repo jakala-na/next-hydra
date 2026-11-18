@@ -1,61 +1,5 @@
 {
   "web": {
-    "registration": {
-      "form": {
-        "fields": {
-          "companyName": {
-            "label": "Company name",
-            "placeholder": "Company name"
-          },
-          "companyPhone": {
-            "label": "Company phone",
-            "placeholder": "Company phone"
-          },
-          "vatId": {
-            "label": "Tax ID / VAT number",
-            "placeholder": "Tax ID / VAT number"
-          },
-          "country": {
-            "label": "Country",
-            "placeholder": "Select a country"
-          },
-          "streetAddress": {
-            "label": "Street address",
-            "placeholder": "Street address"
-          },
-          "addressLine2": {
-            "label": "Flat, unit, etc. (optional)",
-            "placeholder": "Suite, floor, building, or department"
-          },
-          "postalCode": {
-            "label": "Postcode",
-            "placeholder": "Postcode"
-          },
-          "city": {
-            "label": "City",
-            "placeholder": "City"
-          },
-          "region": {
-            "requiredLabel": "State / province",
-            "optionalLabel": "State / region",
-            "codeLabel": "Region code (optional)",
-            "selectPlaceholder": "Choose state or province"
-          },
-          "firstName": {
-            "label": "First name",
-            "placeholder": "First name"
-          },
-          "lastName": {
-            "label": "Last name",
-            "placeholder": "Last name"
-          },
-          "email": {
-            "label": "Email",
-            "placeholder": "Email"
-          }
-        }
-      }
-    },
     "product": {
       "addToCart": "Add to Basket",
       "quoteRequest": "Request a Quote",
@@ -132,26 +76,10 @@
     },
     "orderHistory": {
       "title": "Orders",
-      "description": "Your purchases and delivery updates.",
-      "detailDescription": "Purchased items, totals, delivery and tracking.",
-      "account": "Account",
       "order": "Order",
-      "date": "Date",
       "store": "Store",
-      "allStores": "All Stores",
-      "apply": "Apply",
-      "unattributed": "Unattributed",
-      "payment": "Payment",
-      "fulfillment": "Fulfillment",
       "delivery": "Delivery",
-      "cancellation": "Cancellation",
       "total": "Total",
-      "empty": "No orders yet",
-      "findPreviousOrders": "Find previous orders",
-      "emptyPage": "No matching orders found yet. Continue searching.",
-      "nextPage": "Next page",
-      "firstPage": "Latest orders",
-      "back": "Back to orders",
       "accessDenied": "You do not have access to this order history. Sign in or select an authorized company.",
       "configuration": "Order history is temporarily unavailable. Please try again later.",
       "invalidCursor": "This page is no longer available. Return to your latest orders.",
@@ -166,7 +94,6 @@
       "subtotal": "Subtotal",
       "shipping": "Shipping",
       "tax": "Tax",
-      "discounts": "Discounts",
       "adjustments": "Adjustments",
       "discountsApplied": "Discounts already applied",
       "taxIncluded": "Tax (included)",
@@ -174,7 +101,6 @@
       "outstanding": "Outstanding",
       "shippingAddress": "Shipping address",
       "billingAddress": "Billing address",
-      "shipments": "Shipments",
       "tracking": "Tracking",
       "track": "Track shipment",
       "status": {
@@ -206,30 +132,9 @@
         "voided": "Voided",
         "expired": "Expired"
       },
-      "orderNumberFilter": "Order number",
-      "purchaseOrderFilter": "Purchase order number",
-      "dateFrom": "From date",
-      "dateTo": "To date",
-      "anyStatus": "Any status",
-      "clearFilters": "Clear filters",
-      "continueSearch": "Continue searching",
       "invalidFilter": "Check your filters and date range, then try again.",
-      "emptyDescription": "Your orders will appear here after your first purchase.",
-      "noMatches": "No matching orders",
-      "noMatchesDescription": "Try another order number or adjust your filters.",
-      "continueShopping": "Continue shopping",
-      "search": "Search",
-      "searchPlaceholder": "Enter order number",
-      "filters": "Filters",
-      "statusLabel": "Status",
       "statusUnavailable": "Status unavailable",
-      "viewOrder": "View order",
-      "pagination": "Order pages",
-      "errorTitle": "We couldn’t load your orders",
-      "retry": "Try again",
-      "historyLimit": "Showing orders from the last {days, number} days. Older orders are not available here.",
-      "emptyRecent": "No recent orders",
-      "emptyRecentDescription": "You have no orders in the available history."
+      "errorTitle": "We couldn’t load your orders"
     },
     "categories": {
       "title": "Categories",
@@ -240,12 +145,9 @@
     "customerArea": {
       "navigation": {
         "accountManagement": "Account management",
-        "orders": "Orders",
         "addresses": "Addresses",
         "comingSoon": "Coming soon",
-        "overview": "Overview",
-        "profile": "Profile & addresses",
-        "members": "Members & invitations"
+        "overview": "Overview"
       },
       "overview": {
         "account": "My account",

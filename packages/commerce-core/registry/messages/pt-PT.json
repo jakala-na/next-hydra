@@ -1,61 +1,5 @@
 {
   "web": {
-    "registration": {
-      "form": {
-        "fields": {
-          "companyName": {
-            "label": "Nome da empresa",
-            "placeholder": "Nome da empresa"
-          },
-          "companyPhone": {
-            "label": "Telefone da empresa",
-            "placeholder": "Telefone da empresa"
-          },
-          "vatId": {
-            "label": "NIF / IVA",
-            "placeholder": "NIF / IVA"
-          },
-          "country": {
-            "label": "País",
-            "placeholder": "Selecione um país"
-          },
-          "streetAddress": {
-            "label": "Morada",
-            "placeholder": "Morada"
-          },
-          "addressLine2": {
-            "label": "Apartamento, andar, etc. (opcional)",
-            "placeholder": "Suite, piso, edifício ou departamento"
-          },
-          "postalCode": {
-            "label": "Código postal",
-            "placeholder": "Código postal"
-          },
-          "city": {
-            "label": "Cidade",
-            "placeholder": "Cidade"
-          },
-          "region": {
-            "requiredLabel": "Estado / província",
-            "optionalLabel": "Estado / região",
-            "codeLabel": "Código de região (opcional)",
-            "selectPlaceholder": "Escolha o estado ou a província"
-          },
-          "firstName": {
-            "label": "Nome",
-            "placeholder": "Nome"
-          },
-          "lastName": {
-            "label": "Apelido",
-            "placeholder": "Apelido"
-          },
-          "email": {
-            "label": "E-mail",
-            "placeholder": "E-mail"
-          }
-        }
-      }
-    },
     "product": {
       "addToCart": "Adicionar ao Carrinho",
       "quoteRequest": "Solicitar um Orçamento",
@@ -132,26 +76,10 @@
     },
     "orderHistory": {
       "title": "Encomendas",
-      "description": "As suas compras e atualizações de entrega.",
-      "detailDescription": "Artigos comprados, montantes, entrega e seguimento.",
-      "account": "Conta",
       "order": "Encomenda",
-      "date": "Data",
       "store": "Loja",
-      "allStores": "Todas as lojas",
-      "apply": "Aplicar",
-      "unattributed": "Não registada",
-      "payment": "Pagamento",
-      "fulfillment": "Preparação",
       "delivery": "Entrega",
-      "cancellation": "Cancelamento",
       "total": "Total",
-      "empty": "Ainda não tem encomendas",
-      "findPreviousOrders": "Encontrar encomendas anteriores",
-      "emptyPage": "Ainda não foram encontradas encomendas correspondentes. Continue a pesquisar.",
-      "nextPage": "Página seguinte",
-      "firstPage": "Encomendas recentes",
-      "back": "Voltar às encomendas",
       "accessDenied": "Não tem acesso a este histórico. Inicie sessão ou selecione uma empresa autorizada.",
       "configuration": "O histórico de encomendas está temporariamente indisponível. Tente novamente mais tarde.",
       "invalidCursor": "Esta página já não está disponível. Volte às suas encomendas recentes.",
@@ -166,7 +94,6 @@
       "subtotal": "Subtotal",
       "shipping": "Envio",
       "tax": "Impostos",
-      "discounts": "Descontos",
       "adjustments": "Ajustes",
       "discountsApplied": "Descontos já aplicados",
       "taxIncluded": "Impostos incluídos",
@@ -174,7 +101,6 @@
       "outstanding": "Montante em dívida",
       "shippingAddress": "Morada de entrega",
       "billingAddress": "Morada de faturação",
-      "shipments": "Envios",
       "tracking": "Rastreamento",
       "track": "Seguir o envio",
       "status": {
@@ -206,30 +132,9 @@
         "voided": "Anulado",
         "expired": "Expirado"
       },
-      "orderNumberFilter": "Número de encomenda",
-      "purchaseOrderFilter": "Número da ordem de compra",
-      "dateFrom": "Desde",
-      "dateTo": "Até",
-      "anyStatus": "Qualquer estado",
-      "clearFilters": "Limpar filtros",
-      "continueSearch": "Continuar a pesquisar",
       "invalidFilter": "Verifique os filtros e o intervalo de datas e tente novamente.",
-      "emptyDescription": "As suas encomendas aparecerão aqui após a primeira compra.",
-      "noMatches": "Nenhuma encomenda correspondente",
-      "noMatchesDescription": "Experimente outro número de encomenda ou ajuste os filtros.",
-      "continueShopping": "Continuar a comprar",
-      "search": "Pesquisar",
-      "searchPlaceholder": "Introduzir número de encomenda",
-      "filters": "Filtros",
-      "statusLabel": "Estado",
       "statusUnavailable": "Estado indisponível",
-      "viewOrder": "Ver encomenda",
-      "pagination": "Páginas de encomendas",
-      "errorTitle": "Não foi possível carregar as suas encomendas",
-      "retry": "Tentar novamente",
-      "historyLimit": "São apresentadas as encomendas dos últimos {days, number} dias. As encomendas anteriores não estão disponíveis aqui.",
-      "emptyRecent": "Sem encomendas recentes",
-      "emptyRecentDescription": "Não tem encomendas no histórico disponível."
+      "errorTitle": "Não foi possível carregar as suas encomendas"
     },
     "categories": {
       "title": "Categorias",
@@ -240,12 +145,9 @@
     "customerArea": {
       "navigation": {
         "accountManagement": "Gestão da conta",
-        "orders": "Encomendas",
         "addresses": "Moradas",
         "comingSoon": "Em breve",
-        "overview": "Visão geral",
-        "profile": "Perfil e moradas",
-        "members": "Membros e convites"
+        "overview": "Visão geral"
       },
       "overview": {
         "account": "A minha conta",

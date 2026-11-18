@@ -103,6 +103,9 @@
         "changed": "Estos datos han cambiado. Actualiza antes de guardar.",
         "unknown": "No se pudo confirmar el guardado. Actualiza antes de intentarlo de nuevo.",
         "unavailable": "Los datos de la empresa no están disponibles."
+      },
+      "navigation": {
+        "members": "Miembros e invitaciones"
       }
     }
   }

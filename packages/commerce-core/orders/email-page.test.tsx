@@ -2,8 +2,8 @@ import { Option, Schema } from "effect";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { FindOrderDetailInput, OrderDetail } from "../domain/order-history";
-import { OrderDetailView } from "./pages";
+import { OrderDetail } from "../domain/order-history";
+import { OrderDetailContent } from "./order-detail-view";
 
 describe("email Order detail", () => {
   it("renders a standalone receipt for email access without account navigation", () => {
@@ -29,15 +29,9 @@ describe("email Order detail", () => {
       },
       updatedAt: "2026-11-01T10:00:00Z",
     });
-    const input = Schema.decodeSync(FindOrderDetailInput)({
-      id: "opaque-order",
-      locale: "en-US",
-      stores: { _tag: "AllStores" },
-    });
     const html = renderToStaticMarkup(
-      <OrderDetailView
+      <OrderDetailContent
         emailAccess
-        input={input}
         locale="en-US"
         result={{ value: Option.some(order) }}
         t={(key) => key}

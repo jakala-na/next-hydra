@@ -5,8 +5,6 @@
       "signUp": "Sign Up",
       "signIn": "Sign in",
       "signOut": "Sign out",
-      "signingOut": "Signing out…",
-      "signOutFailed": "Could not sign out. Please try again.",
       "user": "User"
     }
   }

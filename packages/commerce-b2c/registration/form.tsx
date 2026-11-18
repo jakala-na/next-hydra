@@ -2,13 +2,13 @@
 
 import { useTranslations } from "@repo/i18n";
 
-import type { CustomerAccountAction } from "../customer-account/action-contract";
 import {
   AccountForm,
   AddressFields,
   ProfileFields,
-} from "../customer-account/forms";
-import type { CustomerProfileValues } from "../customer-account/forms";
+} from "../customer-account/account-form";
+import type { CustomerProfileValues } from "../customer-account/account-form";
+import type { CustomerAccountAction } from "../customer-account/action-contract";
 
 export const CustomerRegistrationForm = ({
   action,

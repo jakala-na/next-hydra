@@ -5,8 +5,6 @@
       "signUp": "Aanmelden",
       "signIn": "Aanmelden",
       "signOut": "Afmelden",
-      "signingOut": "Bezig met afmelden…",
-      "signOutFailed": "Afmelden is niet gelukt. Probeer het opnieuw.",
       "user": "Gebruiker"
     }
   }

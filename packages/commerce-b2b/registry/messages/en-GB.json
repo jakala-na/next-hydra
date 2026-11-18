@@ -103,6 +103,9 @@
         "changed": "These details changed. Refresh before saving.",
         "unknown": "The save could not be confirmed. Refresh before trying again.",
         "unavailable": "Company details are currently unavailable."
+      },
+      "navigation": {
+        "members": "Members & invitations"
       }
     }
   }

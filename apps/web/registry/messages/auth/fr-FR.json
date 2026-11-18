@@ -5,8 +5,6 @@
       "signUp": "S'inscrire",
       "signIn": "Se connecter",
       "signOut": "Se déconnecter",
-      "signingOut": "Déconnexion en cours…",
-      "signOutFailed": "Impossible de vous déconnecter. Veuillez réessayer.",
       "user": "Utilisateur"
     }
   }

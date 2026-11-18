@@ -821,11 +821,6 @@
           "type": "registry:file"
         },
         {
-          "path": "orders/filter-select.tsx",
-          "target": "~/packages/commerce-core/orders/filter-select.tsx",
-          "type": "registry:file"
-        },
-        {
           "path": "orders/history-selection.test.ts",
           "target": "~/packages/commerce-core/orders/history-selection.test.ts",
           "type": "registry:file"
@@ -841,18 +836,8 @@
           "type": "registry:file"
         },
         {
-          "path": "orders/navigation.ts",
-          "target": "~/packages/commerce-core/orders/navigation.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "orders/pages.test.tsx",
-          "target": "~/packages/commerce-core/orders/pages.test.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "orders/pages.tsx",
-          "target": "~/packages/commerce-core/orders/pages.tsx",
+          "path": "orders/order-detail-view.tsx",
+          "target": "~/packages/commerce-core/orders/order-detail-view.tsx",
           "type": "registry:file"
         },
         {
@@ -1276,6 +1261,75 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "commerce-order-history-web",
+      "type": "registry:item",
+      "title": "Order history web views",
+      "registryDependencies": ["commerce-core"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/order-history-web",
+          "kind": "recipe"
+        },
+        "composition": {
+          "messageDirectory": "packages/commerce-core/registry/messages/order-history"
+        }
+      },
+      "files": [
+        {
+          "path": "orders/filter-select.tsx",
+          "target": "~/packages/commerce-core/orders/filter-select.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/navigation.ts",
+          "target": "~/packages/commerce-core/orders/navigation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/pages.test.tsx",
+          "target": "~/packages/commerce-core/orders/pages.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/pages.tsx",
+          "target": "~/packages/commerce-core/orders/pages.tsx",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-company-form-fields",
+      "type": "registry:item",
+      "title": "Company account form fields",
+      "registryDependencies": ["commerce-form-fields"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/company-form-fields",
+          "kind": "recipe"
+        },
+        "composition": {
+          "messageDirectory": "packages/commerce-core/registry/messages/company-form-fields"
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-form-fields",
+      "type": "registry:item",
+      "title": "Shared account form fields",
+      "registryDependencies": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/form-fields",
+          "kind": "recipe"
+        },
+        "composition": {
+          "messageDirectory": "packages/commerce-core/registry/messages/form-fields"
+        }
+      },
+      "files": []
     },
     {
       "name": "commerce-order-workflow",
