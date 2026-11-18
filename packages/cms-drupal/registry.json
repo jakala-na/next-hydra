@@ -101,7 +101,8 @@
               "export": "DrupalFeaturedArticles",
               "order": 10
             }
-          ]
+          ],
+          "messageDirectory": "packages/cms-drupal/registry/messages/articles"
         },
         "setup": {
           "group": "cms",

@@ -1,10 +1,5 @@
 {
   "web": {
-    "checkout": {
-      "violations": {
-        "generic": "Le paiement ne peut pas continuer tant que ce problème n’est pas résolu."
-      }
-    },
     "registration": {
       "form": {
         "fields": {
@@ -65,9 +60,6 @@
       "addToCart": "Ajouter au panier",
       "quoteRequest": "Demander un devis",
       "priceStartsAt": "Prix à partir de {price}",
-      "badgeNew": "Nouveau",
-      "titlePlaceholder": "Titre de la variante du produit",
-      "descriptionPlaceholder": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
       "errorLoadingProduct": "Erreur de chargement du produit",
       "inStock": "En stock",
       "outOfStock": "Rupture de stock",
@@ -78,7 +70,6 @@
       "selectedConfiguration": "Configuration sélectionnée :",
       "units": "{count, plural, one {unité} other {unités}}",
       "outOfStockSuffix": "(Rupture de stock)",
-      "variantLabel": "Variante",
       "productHasNoVariants": "Le produit n'a pas de variantes",
       "viewDetails": "Voir les détails",
       "combinationUnavailable": "Cette combinaison est indisponible"
@@ -264,6 +255,7 @@
       }
     },
     "navigation": {
+      "home": "Accueil",
       "products": "Produits",
       "categoryFallback": "Catégorie"
     }

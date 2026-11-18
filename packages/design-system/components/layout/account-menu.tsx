@@ -14,7 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@repo/design-system/components/ui/dropdown-menu";
-import { useTranslations } from "@repo/i18n";
 import { Link } from "@repo/i18n/navigation";
 import { LogOut, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
@@ -142,25 +141,6 @@ function UserButton({
         )}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-export function PostSignOutMenuItem({ href }: { readonly href: string }) {
-  const t = useTranslations("web.header");
-  return (
-    <form action={href} method="post">
-      <DropdownMenuItem
-        asChild
-        onSelect={(event) => {
-          event.preventDefault();
-        }}
-      >
-        <button className="w-full" type="submit">
-          <LogOut className="size-4" />
-          {t("signOut")}
-        </button>
-      </DropdownMenuItem>
-    </form>
   );
 }
 

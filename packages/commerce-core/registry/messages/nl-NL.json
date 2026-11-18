@@ -1,10 +1,5 @@
 {
   "web": {
-    "checkout": {
-      "violations": {
-        "generic": "De checkout kan pas doorgaan als dit probleem is opgelost."
-      }
-    },
     "registration": {
       "form": {
         "fields": {
@@ -65,9 +60,6 @@
       "addToCart": "Toevoegen aan winkelwagentje",
       "quoteRequest": "Vraag een offerte aan",
       "priceStartsAt": "Prijs vanaf {price}",
-      "badgeNew": "Nieuw",
-      "titlePlaceholder": "Productvariant Titel",
-      "descriptionPlaceholder": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
       "errorLoadingProduct": "Fout bij het laden van product",
       "inStock": "Op voorraad",
       "outOfStock": "Niet op voorraad",
@@ -78,7 +70,6 @@
       "selectedConfiguration": "Geselecteerde configuratie:",
       "units": "{count, plural, one {eenheid} other {eenheden}}",
       "outOfStockSuffix": "(Niet op voorraad)",
-      "variantLabel": "Variant",
       "productHasNoVariants": "Product heeft geen varianten",
       "viewDetails": "Bekijk details",
       "combinationUnavailable": "Deze combinatie is niet beschikbaar"
@@ -264,6 +255,7 @@
       }
     },
     "navigation": {
+      "home": "Home",
       "products": "Producten",
       "categoryFallback": "Categorie"
     }

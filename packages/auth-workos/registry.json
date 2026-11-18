@@ -486,13 +486,19 @@
             {
               "target": "apps/web/components/layout/account-menu.tsx",
               "slot": "signOutControl",
-              "module": "@repo/design-system/components/layout/account-menu",
+              "module": "@/components/layout/account-menu-post-sign-out",
               "export": "PostSignOutMenuItem"
             }
           ]
         }
       },
-      "files": []
+      "files": [
+        {
+          "path": "registry/apps/web/components/layout/account-menu-post-sign-out.tsx",
+          "target": "~/apps/web/components/layout/account-menu-post-sign-out.tsx",
+          "type": "registry:file"
+        }
+      ]
     },
     {
       "name": "auth-workos-impersonation",

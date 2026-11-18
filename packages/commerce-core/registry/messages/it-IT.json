@@ -1,10 +1,5 @@
 {
   "web": {
-    "checkout": {
-      "violations": {
-        "generic": "Il checkout non può continuare finché il problema non viene risolto."
-      }
-    },
     "registration": {
       "form": {
         "fields": {
@@ -65,9 +60,6 @@
       "addToCart": "Aggiungi al carrello",
       "quoteRequest": "Richiedi un preventivo",
       "priceStartsAt": "Prezzo a partire da {price}",
-      "badgeNew": "Nuovo",
-      "titlePlaceholder": "Titolo della variante del prodotto",
-      "descriptionPlaceholder": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
       "errorLoadingProduct": "Errore nel caricamento del prodotto",
       "inStock": "Disponibile",
       "outOfStock": "Esaurito",
@@ -78,7 +70,6 @@
       "selectedConfiguration": "Configurazione selezionata:",
       "units": "{count, plural, one {unità} other {unità}}",
       "outOfStockSuffix": "(Esaurito)",
-      "variantLabel": "Variante",
       "productHasNoVariants": "Il prodotto non ha varianti",
       "viewDetails": "Visualizza dettagli",
       "combinationUnavailable": "Questa combinazione non è disponibile"
@@ -264,6 +255,7 @@
       }
     },
     "navigation": {
+      "home": "Home",
       "products": "Prodotti",
       "categoryFallback": "Categoria"
     }

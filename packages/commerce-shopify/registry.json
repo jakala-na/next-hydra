@@ -6,7 +6,7 @@
       "type": "registry:item",
       "title": "Shopify commerce",
       "description": "B2C catalog, cart and Shopify-hosted checkout, with optional Shopify Plus customer accounts.",
-      "registryDependencies": ["commerce-core"],
+      "registryDependencies": ["commerce-core", "commerce-checkout-policy"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/shopify",

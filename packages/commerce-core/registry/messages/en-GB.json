@@ -1,10 +1,5 @@
 {
   "web": {
-    "checkout": {
-      "violations": {
-        "generic": "Checkout cannot continue until this issue is resolved."
-      }
-    },
     "registration": {
       "form": {
         "fields": {
@@ -65,9 +60,6 @@
       "addToCart": "Add to Basket",
       "quoteRequest": "Request a Quote",
       "priceStartsAt": "Price starts at {price}",
-      "badgeNew": "New",
-      "titlePlaceholder": "Product Variant Title",
-      "descriptionPlaceholder": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
       "errorLoadingProduct": "Error loading product",
       "inStock": "In Stock",
       "outOfStock": "Out of Stock",
@@ -78,7 +70,6 @@
       "selectedConfiguration": "Selected Configuration:",
       "units": "{count, plural, one {unit} other {units}}",
       "outOfStockSuffix": "(Out of Stock)",
-      "variantLabel": "Variant",
       "productHasNoVariants": "Product has no variants",
       "viewDetails": "View Details",
       "combinationUnavailable": "This combination is unavailable"
@@ -264,6 +255,7 @@
       }
     },
     "navigation": {
+      "home": "Home",
       "products": "Products",
       "categoryFallback": "Category"
     }

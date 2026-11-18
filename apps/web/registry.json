@@ -352,7 +352,8 @@
               "export": "authDataProvisionerLayer",
               "order": 10
             }
-          ]
+          ],
+          "messageDirectory": "apps/web/registry/messages/auth"
         }
       },
       "title": "Auth web recipe",

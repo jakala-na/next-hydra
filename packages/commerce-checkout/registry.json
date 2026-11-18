@@ -6,7 +6,7 @@
       "type": "registry:item",
       "title": "Custom checkout workflows",
       "description": "Application-managed checkout steps, payment orchestration and order confirmation.",
-      "registryDependencies": ["commerce-core"],
+      "registryDependencies": ["commerce-core", "commerce-checkout-policy"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/checkout",
@@ -348,6 +348,21 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "commerce-checkout-policy",
+      "type": "registry:item",
+      "title": "Checkout policy messages",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/checkout/policy",
+          "kind": "recipe"
+        },
+        "composition": {
+          "messageDirectory": "packages/commerce-checkout/registry/messages/policy"
+        }
+      },
+      "files": []
     },
     {
       "name": "commerce-checkout-http",

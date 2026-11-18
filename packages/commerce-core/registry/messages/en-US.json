@@ -1,10 +1,5 @@
 {
   "web": {
-    "checkout": {
-      "violations": {
-        "generic": "Checkout cannot continue until this issue is resolved."
-      }
-    },
     "registration": {
       "form": {
         "fields": {
@@ -260,6 +255,7 @@
       }
     },
     "navigation": {
+      "home": "Home",
       "products": "Products",
       "categoryFallback": "Category"
     }

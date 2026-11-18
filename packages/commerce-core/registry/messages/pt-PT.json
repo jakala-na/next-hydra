@@ -1,10 +1,5 @@
 {
   "web": {
-    "checkout": {
-      "violations": {
-        "generic": "O checkout não pode continuar até este problema ser resolvido."
-      }
-    },
     "registration": {
       "form": {
         "fields": {
@@ -65,9 +60,6 @@
       "addToCart": "Adicionar ao Carrinho",
       "quoteRequest": "Solicitar um Orçamento",
       "priceStartsAt": "Preço a partir de {price}",
-      "badgeNew": "Novo",
-      "titlePlaceholder": "Título da Variante do Produto",
-      "descriptionPlaceholder": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
       "errorLoadingProduct": "Erro ao carregar o produto",
       "inStock": "Em Estoque",
       "outOfStock": "Fora de Estoque",
@@ -78,7 +70,6 @@
       "selectedConfiguration": "Configuração Selecionada:",
       "units": "{count, plural, one {unidade} other {unidades}}",
       "outOfStockSuffix": "(Fora de Estoque)",
-      "variantLabel": "Variante",
       "productHasNoVariants": "O produto não tem variantes",
       "viewDetails": "Ver Detalhes",
       "combinationUnavailable": "Esta combinação não está disponível"
@@ -264,6 +255,7 @@
       }
     },
     "navigation": {
+      "home": "Início",
       "products": "Produtos",
       "categoryFallback": "Categoria"
     }

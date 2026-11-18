@@ -1,0 +1,13 @@
+{
+  "web": {
+    "header": {
+      "account": "Área de cliente",
+      "signUp": "Inscrever-se",
+      "signIn": "Iniciar sessão",
+      "signOut": "Terminar sessão",
+      "signingOut": "A terminar sessão…",
+      "signOutFailed": "Não foi possível terminar a sessão. Tenta novamente.",
+      "user": "Utilizador"
+    }
+  }
+}
