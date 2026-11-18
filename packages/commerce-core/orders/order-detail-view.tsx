@@ -16,7 +16,7 @@ import type { Locale } from "@repo/i18n/types";
 import { DateTime, Option } from "effect";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import type {
   OrderAddress,
@@ -27,8 +27,8 @@ import type {
 import { formatOrderMoney } from "./presentation";
 import type { OrderPageResult } from "./presentation";
 
-export const getOrderTranslations = (locale: Locale) =>
-  getTranslations({ locale, namespace: "web.orderHistory" });
+export const getOrderTranslations = async (locale: Locale) =>
+  await getTranslations({ locale, namespace: "web.orderHistory" });
 
 export type OrderText = (
   key: Parameters<Awaited<ReturnType<typeof getOrderTranslations>>>[0],
@@ -148,7 +148,7 @@ export function OrderDetailContent({
   readonly t: OrderText;
   readonly emailAccess?: boolean;
   readonly backLink?: ReactNode;
-  readonly renderFailure?: (reason: string) => ReactNode;
+  readonly renderFailure?: (reason: string) => ReactElement;
 }) {
   if (result.error !== undefined) {
     return renderFailure ? (

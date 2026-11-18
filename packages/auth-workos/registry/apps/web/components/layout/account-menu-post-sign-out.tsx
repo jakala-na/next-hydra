@@ -10,7 +10,7 @@ export function PostSignOutMenuItem({ href }: { readonly href: string }) {
     <form action={href} method="post">
       <DropdownMenuItem
         asChild
-        onSelect={(event) => {
+        onSelect={(event: Event) => {
           event.preventDefault();
         }}
       >

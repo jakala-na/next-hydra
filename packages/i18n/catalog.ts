@@ -169,11 +169,19 @@ import contribution20_it_IT from "../search/registry/messages/it-IT.json" with {
 import contribution20_nl_NL from "../search/registry/messages/nl-NL.json" with { type: "json" };
 import contribution20_pt_PT from "../search/registry/messages/pt-PT.json" with { type: "json" };
 import { catalogLocale, messagesByLocale } from "./messages-by-locale";
-import type { CatalogLocale } from "./messages-by-locale";
 
-const contribution0: Readonly<
-  Record<CatalogLocale, typeof contribution0_en_US>
-> = {
+interface LocalizedContribution<Messages> {
+  readonly "de-DE": Messages;
+  readonly "en-GB": Messages;
+  readonly "en-US": Messages;
+  readonly "es-ES": Messages;
+  readonly "fr-FR": Messages;
+  readonly "it-IT": Messages;
+  readonly "nl-NL": Messages;
+  readonly "pt-PT": Messages;
+}
+
+const contribution0: LocalizedContribution<typeof contribution0_en_US> = {
   "de-DE": contribution0_de_DE,
   "en-GB": contribution0_en_GB,
   "en-US": contribution0_en_US,
@@ -184,9 +192,7 @@ const contribution0: Readonly<
   "pt-PT": contribution0_pt_PT,
 };
 
-const contribution1: Readonly<
-  Record<CatalogLocale, typeof contribution1_en_US>
-> = {
+const contribution1: LocalizedContribution<typeof contribution1_en_US> = {
   "de-DE": contribution1_de_DE,
   "en-GB": contribution1_en_GB,
   "en-US": contribution1_en_US,
@@ -197,9 +203,7 @@ const contribution1: Readonly<
   "pt-PT": contribution1_pt_PT,
 };
 
-const contribution2: Readonly<
-  Record<CatalogLocale, typeof contribution2_en_US>
-> = {
+const contribution2: LocalizedContribution<typeof contribution2_en_US> = {
   "de-DE": contribution2_de_DE,
   "en-GB": contribution2_en_GB,
   "en-US": contribution2_en_US,
@@ -210,9 +214,7 @@ const contribution2: Readonly<
   "pt-PT": contribution2_pt_PT,
 };
 
-const contribution3: Readonly<
-  Record<CatalogLocale, typeof contribution3_en_US>
-> = {
+const contribution3: LocalizedContribution<typeof contribution3_en_US> = {
   "de-DE": contribution3_de_DE,
   "en-GB": contribution3_en_GB,
   "en-US": contribution3_en_US,
@@ -223,9 +225,7 @@ const contribution3: Readonly<
   "pt-PT": contribution3_pt_PT,
 };
 
-const contribution4: Readonly<
-  Record<CatalogLocale, typeof contribution4_en_US>
-> = {
+const contribution4: LocalizedContribution<typeof contribution4_en_US> = {
   "de-DE": contribution4_de_DE,
   "en-GB": contribution4_en_GB,
   "en-US": contribution4_en_US,
@@ -236,9 +236,7 @@ const contribution4: Readonly<
   "pt-PT": contribution4_pt_PT,
 };
 
-const contribution5: Readonly<
-  Record<CatalogLocale, typeof contribution5_en_US>
-> = {
+const contribution5: LocalizedContribution<typeof contribution5_en_US> = {
   "de-DE": contribution5_de_DE,
   "en-GB": contribution5_en_GB,
   "en-US": contribution5_en_US,
@@ -249,9 +247,7 @@ const contribution5: Readonly<
   "pt-PT": contribution5_pt_PT,
 };
 
-const contribution6: Readonly<
-  Record<CatalogLocale, typeof contribution6_en_US>
-> = {
+const contribution6: LocalizedContribution<typeof contribution6_en_US> = {
   "de-DE": contribution6_de_DE,
   "en-GB": contribution6_en_GB,
   "en-US": contribution6_en_US,
@@ -262,9 +258,7 @@ const contribution6: Readonly<
   "pt-PT": contribution6_pt_PT,
 };
 
-const contribution7: Readonly<
-  Record<CatalogLocale, typeof contribution7_en_US>
-> = {
+const contribution7: LocalizedContribution<typeof contribution7_en_US> = {
   "de-DE": contribution7_de_DE,
   "en-GB": contribution7_en_GB,
   "en-US": contribution7_en_US,
@@ -275,9 +269,7 @@ const contribution7: Readonly<
   "pt-PT": contribution7_pt_PT,
 };
 
-const contribution8: Readonly<
-  Record<CatalogLocale, typeof contribution8_en_US>
-> = {
+const contribution8: LocalizedContribution<typeof contribution8_en_US> = {
   "de-DE": contribution8_de_DE,
   "en-GB": contribution8_en_GB,
   "en-US": contribution8_en_US,
@@ -288,9 +280,7 @@ const contribution8: Readonly<
   "pt-PT": contribution8_pt_PT,
 };
 
-const contribution9: Readonly<
-  Record<CatalogLocale, typeof contribution9_en_US>
-> = {
+const contribution9: LocalizedContribution<typeof contribution9_en_US> = {
   "de-DE": contribution9_de_DE,
   "en-GB": contribution9_en_GB,
   "en-US": contribution9_en_US,
@@ -301,9 +291,7 @@ const contribution9: Readonly<
   "pt-PT": contribution9_pt_PT,
 };
 
-const contribution10: Readonly<
-  Record<CatalogLocale, typeof contribution10_en_US>
-> = {
+const contribution10: LocalizedContribution<typeof contribution10_en_US> = {
   "de-DE": contribution10_de_DE,
   "en-GB": contribution10_en_GB,
   "en-US": contribution10_en_US,
@@ -314,9 +302,7 @@ const contribution10: Readonly<
   "pt-PT": contribution10_pt_PT,
 };
 
-const contribution11: Readonly<
-  Record<CatalogLocale, typeof contribution11_en_US>
-> = {
+const contribution11: LocalizedContribution<typeof contribution11_en_US> = {
   "de-DE": contribution11_de_DE,
   "en-GB": contribution11_en_GB,
   "en-US": contribution11_en_US,
@@ -327,9 +313,7 @@ const contribution11: Readonly<
   "pt-PT": contribution11_pt_PT,
 };
 
-const contribution12: Readonly<
-  Record<CatalogLocale, typeof contribution12_en_US>
-> = {
+const contribution12: LocalizedContribution<typeof contribution12_en_US> = {
   "de-DE": contribution12_de_DE,
   "en-GB": contribution12_en_GB,
   "en-US": contribution12_en_US,
@@ -340,9 +324,7 @@ const contribution12: Readonly<
   "pt-PT": contribution12_pt_PT,
 };
 
-const contribution13: Readonly<
-  Record<CatalogLocale, typeof contribution13_en_US>
-> = {
+const contribution13: LocalizedContribution<typeof contribution13_en_US> = {
   "de-DE": contribution13_de_DE,
   "en-GB": contribution13_en_GB,
   "en-US": contribution13_en_US,
@@ -353,9 +335,7 @@ const contribution13: Readonly<
   "pt-PT": contribution13_pt_PT,
 };
 
-const contribution14: Readonly<
-  Record<CatalogLocale, typeof contribution14_en_US>
-> = {
+const contribution14: LocalizedContribution<typeof contribution14_en_US> = {
   "de-DE": contribution14_de_DE,
   "en-GB": contribution14_en_GB,
   "en-US": contribution14_en_US,
@@ -366,9 +346,7 @@ const contribution14: Readonly<
   "pt-PT": contribution14_pt_PT,
 };
 
-const contribution15: Readonly<
-  Record<CatalogLocale, typeof contribution15_en_US>
-> = {
+const contribution15: LocalizedContribution<typeof contribution15_en_US> = {
   "de-DE": contribution15_de_DE,
   "en-GB": contribution15_en_GB,
   "en-US": contribution15_en_US,
@@ -379,9 +357,7 @@ const contribution15: Readonly<
   "pt-PT": contribution15_pt_PT,
 };
 
-const contribution16: Readonly<
-  Record<CatalogLocale, typeof contribution16_en_US>
-> = {
+const contribution16: LocalizedContribution<typeof contribution16_en_US> = {
   "de-DE": contribution16_de_DE,
   "en-GB": contribution16_en_GB,
   "en-US": contribution16_en_US,
@@ -392,9 +368,7 @@ const contribution16: Readonly<
   "pt-PT": contribution16_pt_PT,
 };
 
-const contribution17: Readonly<
-  Record<CatalogLocale, typeof contribution17_en_US>
-> = {
+const contribution17: LocalizedContribution<typeof contribution17_en_US> = {
   "de-DE": contribution17_de_DE,
   "en-GB": contribution17_en_GB,
   "en-US": contribution17_en_US,
@@ -405,9 +379,7 @@ const contribution17: Readonly<
   "pt-PT": contribution17_pt_PT,
 };
 
-const contribution18: Readonly<
-  Record<CatalogLocale, typeof contribution18_en_US>
-> = {
+const contribution18: LocalizedContribution<typeof contribution18_en_US> = {
   "de-DE": contribution18_de_DE,
   "en-GB": contribution18_en_GB,
   "en-US": contribution18_en_US,
@@ -418,9 +390,7 @@ const contribution18: Readonly<
   "pt-PT": contribution18_pt_PT,
 };
 
-const contribution19: Readonly<
-  Record<CatalogLocale, typeof contribution19_en_US>
-> = {
+const contribution19: LocalizedContribution<typeof contribution19_en_US> = {
   "de-DE": contribution19_de_DE,
   "en-GB": contribution19_en_GB,
   "en-US": contribution19_en_US,
@@ -431,9 +401,7 @@ const contribution19: Readonly<
   "pt-PT": contribution19_pt_PT,
 };
 
-const contribution20: Readonly<
-  Record<CatalogLocale, typeof contribution20_en_US>
-> = {
+const contribution20: LocalizedContribution<typeof contribution20_en_US> = {
   "de-DE": contribution20_de_DE,
   "en-GB": contribution20_en_GB,
   "en-US": contribution20_en_US,

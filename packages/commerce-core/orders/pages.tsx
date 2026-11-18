@@ -101,13 +101,6 @@ function AccountOrderError({
   return <OrderReadError reason={reason} t={t} action={action} />;
 }
 
-function ReadFailure(props: Parameters<typeof AccountOrderError>[0]) {
-  return (
-    <OrderListingFrame t={props.t}>
-      <AccountOrderError {...props} />
-    </OrderListingFrame>
-  );
-}
 function OrderListingFrame({
   t,
   children,
@@ -119,6 +112,14 @@ function OrderListingFrame({
     <CustomerAreaContent description={t("description")} title={t("title")}>
       {children}
     </CustomerAreaContent>
+  );
+}
+
+function ReadFailure(props: Parameters<typeof AccountOrderError>[0]) {
+  return (
+    <OrderListingFrame t={props.t}>
+      <AccountOrderError {...props} />
+    </OrderListingFrame>
   );
 }
 
