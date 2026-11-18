@@ -3,7 +3,7 @@ import {
   addressBookMutationRejected,
 } from "@repo/commerce-core/domain/address-book";
 import { NextIntlClientProvider } from "@repo/i18n";
-import messages from "@repo/i18n/messages/en-US.json";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { Option, Result, Schema } from "effect";
 import { act } from "react";
 import type { ReactNode } from "react";
@@ -42,7 +42,10 @@ const render = (children: ReactNode) => {
   roots.push(root);
   act(() => {
     root.render(
-      <NextIntlClientProvider locale="en-US" messages={messages}>
+      <NextIntlClientProvider
+        locale="en-US"
+        messages={getMessageCatalog("en-US")}
+      >
         {children}
       </NextIntlClientProvider>
     );

@@ -9,6 +9,7 @@ import type { DeliveryPlanQuote } from "@repo/commerce-core/domain/delivery-plan
 import { moneyToUnits } from "@repo/commerce-core/domain/money";
 import { CommerceLocale } from "@repo/commerce-core/store";
 import { getTranslations } from "@repo/i18n";
+import { resolveSupportedLocale } from "@repo/i18n/config";
 import type { Locale } from "@repo/i18n/types";
 import type { PaymentMethod, PaymentOptions } from "@repo/payments";
 import type { ReactNode } from "react";
@@ -338,7 +339,7 @@ function CheckoutStepContent({
     content = renderPaymentOptions({
       billingAddress: state.details.deliveryDetails.shippingAddress,
       cartId: state.cart.id,
-      locale: state.scope.locale,
+      locale: resolveSupportedLocale(state.scope.locale),
       options: paymentOptions,
       saveAction: actions.savePaymentOptions,
       selectedMethod: state.details.preparedPayment?.method,

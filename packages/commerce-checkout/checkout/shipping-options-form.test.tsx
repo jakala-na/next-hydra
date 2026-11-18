@@ -20,7 +20,7 @@ import { CurrencyCode } from "@repo/commerce-core/domain/money";
 import { StoreKey } from "@repo/commerce-core/store";
 /* oxlint-disable typescript/promise-function-async -- The uncalled Server Action double returns an already-rejected Promise to satisfy the action contract. */
 import { NextIntlClientProvider } from "@repo/i18n";
-import messages from "@repo/i18n/messages/en-US.json";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -108,7 +108,7 @@ const renderForm = (
   deliveryPlanQuote: DeliveryPlanQuote,
   persistedSelection?: SelectedDeliveryPlan
 ) => (
-  <NextIntlClientProvider locale="en-US" messages={messages}>
+  <NextIntlClientProvider locale="en-US" messages={getMessageCatalog("en-US")}>
     <CheckoutShippingOptionsForm
       cart={cart}
       deliveryPlanQuote={deliveryPlanQuote}

@@ -41,6 +41,7 @@ import { withStaging } from "./staging.ts";
 import { applicationTasks } from "./tasks.ts";
 import {
   readTemplateDefinitions,
+  isLiteralSlot,
   orderBindings,
   renderTemplate,
 } from "./templates.ts";
@@ -274,7 +275,7 @@ export class Composition extends Context.Service<
           for (const binding of bindings.filter(
             (entry) =>
               entry.target === template.target &&
-              template.slots[entry.slot] === "string-array"
+              isLiteralSlot(template.slots[entry.slot])
           )) {
             const definition = yield* relativeFile(binding.module);
             if (!selectedFileContents.has(definition)) {

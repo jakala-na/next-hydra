@@ -1,6 +1,6 @@
-import { createCheckoutTranslator } from "@repo/i18n/checkout-messages";
 import { describe, expect, it } from "vitest";
 
+import { createCheckoutTranslator } from "../lib/checkout/violation-message";
 import type { SaveCheckoutContactActionFailure } from "./action-contract";
 import { contactSourceAfterAction } from "./contact-form";
 

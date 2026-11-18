@@ -12,7 +12,7 @@ const start = procedures.start.toFormAction({
   getFailureMessage: async (error, { locale }) => {
     const t = await getTranslations({
       locale,
-      namespace: "web.commercetoolsCheckout",
+      namespace: "web.checkout",
     });
     return t(
       error._tag === "CommercetoolsCheckoutSessionOutcomeUnknown"

@@ -1,0 +1,19 @@
+{
+  "web": {
+    "checkout": {
+      "title": "Checkout",
+      "start": "Procedi al checkout",
+      "starting": "Caricamento…",
+      "startFailed": "Impossibile avviare il checkout. Aggiorna la pagina e controlla carrello e account.",
+      "sessionOutcomeUnknown": "Impossibile confermare la sessione. Aggiorna questa pagina prima di avviarne un’altra.",
+      "checkoutFailed": "Impossibile continuare il checkout. Aggiorna questa pagina per riprendere lo stesso checkout.",
+      "orderReceived": "Ordine ricevuto",
+      "orderNumber": "Ordine {number}",
+      "confirmed": "Pagamento confermato.",
+      "pending": "Conferma del pagamento in attesa. Aggiorna questa pagina per verificare.",
+      "failed": "Pagamento non riuscito. Contatta l’assistenza per questo ordine.",
+      "refresh": "Aggiorna checkout",
+      "returnFailed": "Impossibile riprendere il ritorno dal pagamento. Contatta l’assistenza prima di avviare un altro pagamento."
+    }
+  }
+}

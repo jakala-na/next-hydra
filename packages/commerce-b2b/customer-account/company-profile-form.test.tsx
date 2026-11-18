@@ -5,7 +5,7 @@ import {
   CompanyProfileRevision,
 } from "@repo/commerce-core/domain/company-profile";
 import { NextIntlClientProvider } from "@repo/i18n";
-import messages from "@repo/i18n/messages/en-US.json";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -44,7 +44,10 @@ const render = (save: CompanyProfileAction, canEdit = true) => {
   roots.push(root);
   act(() => {
     root.render(
-      <NextIntlClientProvider locale="en-US" messages={messages}>
+      <NextIntlClientProvider
+        locale="en-US"
+        messages={getMessageCatalog("en-US")}
+      >
         <CompanyProfileForm profile={profile} canEdit={canEdit} save={save} />
       </NextIntlClientProvider>
     );

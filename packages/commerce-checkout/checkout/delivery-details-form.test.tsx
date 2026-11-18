@@ -1,9 +1,9 @@
 import { CountryCode } from "@repo/commerce-core/domain/address";
 import { AddressBookReference } from "@repo/commerce-core/domain/address-book";
-import { createCheckoutTranslator } from "@repo/i18n/checkout-messages";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { createCheckoutTranslator } from "../lib/checkout/violation-message";
 import {
   CheckoutDeliveryDetailsFormContent,
   deliveryAddressSelectionAfterAction,

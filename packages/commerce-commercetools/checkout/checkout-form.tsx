@@ -94,7 +94,7 @@ export function CheckoutForm({
   readonly returning: boolean;
   readonly paymentReference: string | undefined;
 }) {
-  const t = useTranslations("web.commercetoolsCheckout");
+  const t = useTranslations("web.checkout");
   const [result, action, pending] = useActionState(startCheckoutAction, null);
   const [restored, setRestored] = useState<CheckoutSession>();
   const [ready, setReady] = useState(false);

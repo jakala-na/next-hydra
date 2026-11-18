@@ -1,5 +1,6 @@
 export type { MessageKeys, Messages, NestedKeyOf } from "next-intl";
 export {
+  createTranslator,
   hasLocale,
   type Locale,
   NextIntlClientProvider,

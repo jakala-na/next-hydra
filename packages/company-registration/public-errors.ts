@@ -4,9 +4,8 @@ import {
   definePublicError,
   makeInputInvalid,
 } from "@repo/errors";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { defaultLocale } from "@repo/i18n/config";
-import { registrationFormMessageCatalogs } from "@repo/i18n/registration-messages";
-import type { Locale } from "@repo/i18n/types";
 import { Schema } from "effect";
 
 import { InvitationId, RegistrationId } from "./domain/identity";
@@ -14,11 +13,8 @@ import { RegistrationOnboardingStatus } from "./domain/registration";
 import { RegistrationIntakeValidationReason } from "./domain/registration-intake-validation";
 import type { RegistrationIntakeValidationError } from "./domain/registration-intake-validation";
 
-const isLocale = (locale: string): locale is Locale =>
-  Object.hasOwn(registrationFormMessageCatalogs, locale);
-
 const registrationMessages = (locale: string) =>
-  registrationFormMessageCatalogs[isLocale(locale) ? locale : defaultLocale];
+  getMessageCatalog(locale).web.registration.form;
 
 const absurd = (error: never): never => {
   throw new Error(`Unexpected registration failure: ${String(error)}`);

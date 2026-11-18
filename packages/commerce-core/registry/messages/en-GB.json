@@ -1,0 +1,65 @@
+{
+  "web": {
+    "checkout": {
+      "violations": {
+        "generic": "Checkout cannot continue until this issue is resolved."
+      }
+    },
+    "registration": {
+      "form": {
+        "fields": {
+          "companyName": {
+            "label": "Company name",
+            "placeholder": "Company name"
+          },
+          "companyPhone": {
+            "label": "Company phone",
+            "placeholder": "Company phone"
+          },
+          "vatId": {
+            "label": "Tax ID / VAT number",
+            "placeholder": "Tax ID / VAT number"
+          },
+          "country": {
+            "label": "Country",
+            "placeholder": "Select a country"
+          },
+          "streetAddress": {
+            "label": "Street address",
+            "placeholder": "Street address"
+          },
+          "addressLine2": {
+            "label": "Flat, unit, etc. (optional)",
+            "placeholder": "Suite, floor, building, or department"
+          },
+          "postalCode": {
+            "label": "Postcode",
+            "placeholder": "Postcode"
+          },
+          "city": {
+            "label": "City",
+            "placeholder": "City"
+          },
+          "region": {
+            "requiredLabel": "State / province",
+            "optionalLabel": "State / region",
+            "codeLabel": "Region code (optional)",
+            "selectPlaceholder": "Choose state or province"
+          },
+          "firstName": {
+            "label": "First name",
+            "placeholder": "First name"
+          },
+          "lastName": {
+            "label": "Last name",
+            "placeholder": "Last name"
+          },
+          "email": {
+            "label": "Email",
+            "placeholder": "Email"
+          }
+        }
+      }
+    }
+  }
+}

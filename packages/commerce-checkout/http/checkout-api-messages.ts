@@ -1,6 +1,5 @@
-import { checkoutMessageCatalogs } from "@repo/i18n/checkout-messages";
-import { defaultLocale, locales } from "@repo/i18n/config";
-import { Option, Schema } from "effect";
+import { getMessageCatalog } from "@repo/i18n/catalog";
+import { resolveSupportedLocale } from "@repo/i18n/config";
 
 export type CheckoutApiErrorCode =
   | "checkout.badRequest"
@@ -25,11 +24,8 @@ export const checkoutApiErrorMessage = (
   locale: string | undefined,
   code: CheckoutApiErrorCode
 ) => {
-  const decodedLocale = Option.getOrElse(
-    Schema.decodeUnknownOption(Schema.Literals(locales))(locale),
-    () => defaultLocale
-  );
-  const messages = checkoutMessageCatalogs[decodedLocale].errors;
+  const { errors: messages } = getMessageCatalog(resolveSupportedLocale(locale))
+    .web.checkout;
 
   switch (code) {
     case "checkout.badRequest": {

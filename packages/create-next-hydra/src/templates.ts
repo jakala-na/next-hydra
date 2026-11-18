@@ -5,6 +5,7 @@ import type { RegistryItem } from "shadcn/schema";
 
 import { InvalidComposition } from "./errors.ts";
 import { relativeFile } from "./files.ts";
+import { mergeJsonObjects, parseJsonObject } from "./json-template.ts";
 import { readStringArray } from "./literal-definitions.ts";
 import { parseTemplate, renderParsedTemplate } from "./template-language.ts";
 import type { TemplateContext } from "./template-language.ts";
@@ -28,6 +29,7 @@ const Template = Schema.Struct({
       "call",
       "factory",
       "graphql",
+      "json-object",
       "string-array",
     ])
   ),
@@ -40,6 +42,9 @@ export const TemplateDefinition = Schema.Struct({
 });
 export type Template = typeof Template.Type;
 export type Binding = typeof Binding.Type & { readonly owner: string };
+
+export const isLiteralSlot = (kind: Template["slots"][string] | undefined) =>
+  kind === "string-array" || kind === "json-object";
 
 export const readTemplateDefinitions = Effect.fn("Composition.templates")(
   function* (items: readonly RegistryItem[], published: ReadonlySet<string>) {
@@ -86,16 +91,58 @@ export const orderBindings = (
       Order.String(a.export, b.export)
   );
 
+type ReadSource = (
+  file: string
+) => Effect.Effect<string, InvalidComposition | PlatformError.PlatformError>;
+
+const renderJsonTemplate = Effect.fn("Composition.renderJsonTemplate")(
+  function* (
+    template: Template,
+    bindings: readonly Binding[],
+    source: string,
+    readSource?: ReadSource
+  ) {
+    if (
+      Object.values(template.slots).length !== 1 ||
+      !template.target.endsWith(".json")
+    ) {
+      return yield* new InvalidComposition({
+        message: `A json-object slot must be the only slot in a JSON template: ${template.target}`,
+      });
+    }
+    const catalog = yield* Effect.try({
+      try: () => parseJsonObject(source, template.source),
+      catch: (error) => new InvalidComposition({ message: String(error) }),
+    });
+    for (const binding of bindings) {
+      if (!readSource || binding.as || binding.export !== "default") {
+        return yield* new InvalidComposition({
+          message: `JSON bindings require a source reader and a default export without an alias: ${template.target}#${binding.slot}`,
+        });
+      }
+      const file = yield* relativeFile(binding.module);
+      const content = yield* readSource(file);
+      yield* Effect.try({
+        try: () =>
+          mergeJsonObjects(catalog, parseJsonObject(content, file), file),
+        catch: (error) => new InvalidComposition({ message: String(error) }),
+      });
+    }
+    return `${JSON.stringify(catalog, null, 2)}\n`;
+  }
+);
+
 export const renderTemplate = Effect.fn("Composition.renderTemplate")(
   function* (
     template: Template,
     bindings: readonly Binding[],
     source: string,
-    readSource?: (
-      file: string
-    ) => Effect.Effect<string, InvalidComposition | PlatformError.PlatformError>
+    readSource?: ReadSource
   ) {
     const selected = orderBindings(bindings);
+    if (Object.values(template.slots).includes("json-object")) {
+      return yield* renderJsonTemplate(template, selected, source, readSource);
+    }
     const imports = selected.filter(
       (binding) => template.slots[binding.slot] !== "string-array"
     );

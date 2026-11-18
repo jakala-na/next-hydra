@@ -132,3 +132,45 @@ it.effect(
       expect(reads).toBe(0);
     })
 );
+
+const messageTemplate = {
+  slots: { messages: "json-object" },
+  source: "i18n/en.json",
+  target: "i18n/en.json",
+} as const;
+
+const purchaseMessages = {
+  export: "default",
+  module: "purchase/registry/messages/en.json",
+  owner: "purchase",
+  slot: "messages",
+  target: messageTemplate.target,
+};
+
+it.effect("renders contributed message keys alongside shared keys", () =>
+  Effect.gen(function* () {
+    const result = yield* renderTemplate(
+      messageTemplate,
+      [purchaseMessages],
+      '{"web":{"header":{"home":"Home"}}}',
+      () => Effect.succeed('{"web":{"purchase":{"submit":"Place order"}}}')
+    );
+    expect(JSON.parse(result)).toEqual({
+      web: { header: { home: "Home" }, purchase: { submit: "Place order" } },
+    });
+  })
+);
+
+it.effect("rejects a contribution that would replace an existing message", () =>
+  Effect.gen(function* () {
+    const failure = yield* renderTemplate(
+      messageTemplate,
+      [purchaseMessages],
+      '{"web":{"purchase":{"submit":"Place order"}}}',
+      () => Effect.succeed('{"web":{"purchase":{"submit":"Overwrite"}}}')
+    ).pipe(Effect.flip);
+    expect(failure.message).toContain(
+      "Duplicate JSON key web.purchase.submit in purchase/registry/messages/en.json"
+    );
+  })
+);

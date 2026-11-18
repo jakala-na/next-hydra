@@ -1,6 +1,6 @@
 import { CartId } from "@repo/commerce-core/domain/cart";
 import { NextIntlClientProvider } from "@repo/i18n";
-import messages from "@repo/i18n/messages/en-US.json";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { PaymentProvider, PreparedPaymentReference } from "@repo/payments";
 import { Effect } from "effect";
 import { act } from "react";
@@ -58,7 +58,10 @@ describe(CheckoutPaymentOptionsForm, () => {
 
     act(() => {
       root.render(
-        <NextIntlClientProvider locale="en-US" messages={messages}>
+        <NextIntlClientProvider
+          locale="en-US"
+          messages={getMessageCatalog("en-US")}
+        >
           <CheckoutPaymentOptionsForm
             card={{ fields: <span>Card fields</span>, prepare, ready: true }}
             cartId={CartId.make("cart-from-input")}
@@ -119,7 +122,10 @@ describe(CheckoutPaymentOptionsForm, () => {
 
     act(() => {
       root.render(
-        <NextIntlClientProvider locale="en-US" messages={messages}>
+        <NextIntlClientProvider
+          locale="en-US"
+          messages={getMessageCatalog("en-US")}
+        >
           <CheckoutPaymentOptionsForm
             cartId={CartId.make("cart-from-input")}
             locale="en-US"

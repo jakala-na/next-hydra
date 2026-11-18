@@ -23,6 +23,58 @@
               "items": ["auth-workos-invitations"]
             }
           ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/i18n/messages/de-DE.json",
+              "slot": "messages",
+              "module": "packages/company-registration/registry/messages/de-DE.json",
+              "export": "default"
+            },
+            {
+              "target": "packages/i18n/messages/en-GB.json",
+              "slot": "messages",
+              "module": "packages/company-registration/registry/messages/en-GB.json",
+              "export": "default"
+            },
+            {
+              "target": "packages/i18n/messages/en-US.json",
+              "slot": "messages",
+              "module": "packages/company-registration/registry/messages/en-US.json",
+              "export": "default"
+            },
+            {
+              "target": "packages/i18n/messages/es-ES.json",
+              "slot": "messages",
+              "module": "packages/company-registration/registry/messages/es-ES.json",
+              "export": "default"
+            },
+            {
+              "target": "packages/i18n/messages/fr-FR.json",
+              "slot": "messages",
+              "module": "packages/company-registration/registry/messages/fr-FR.json",
+              "export": "default"
+            },
+            {
+              "target": "packages/i18n/messages/it-IT.json",
+              "slot": "messages",
+              "module": "packages/company-registration/registry/messages/it-IT.json",
+              "export": "default"
+            },
+            {
+              "target": "packages/i18n/messages/nl-NL.json",
+              "slot": "messages",
+              "module": "packages/company-registration/registry/messages/nl-NL.json",
+              "export": "default"
+            },
+            {
+              "target": "packages/i18n/messages/pt-PT.json",
+              "slot": "messages",
+              "module": "packages/company-registration/registry/messages/pt-PT.json",
+              "export": "default"
+            }
+          ]
         }
       },
       "registryDependencies": ["commerce-b2b"],

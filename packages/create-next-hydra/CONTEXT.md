@@ -88,6 +88,8 @@ Commercetools custom checkout composes the Checkout package, web integration and
 
 The `string-array` slot reads a directly exported readonly string array from a workspace-relative TypeScript source module. It supports literal strings and local constant references/spreads, emits literal data rather than an import, and never executes module code. Selected registry file contents take precedence over checkout files, using their workspace targets for lookup. Published bindings must reference selected registry files; canonical bindings can also use captured source-only inputs. This permits core-owned configuration to include feature-owned definitions without reverse package dependencies.
 
+A `json-object` slot adds literal JSON objects to a shared JSON file. The template source provides the base object and selected recipes bind their registry JSON files using `export: "default"`. Composition merges nested namespaces and reports duplicate keys with their input paths. The application receives the merged JSON file.
+
 **Selection ID**: The stable, globally scoped identity of a Provider, Package, Composition Recipe, Add-on or Preset, independent of where its materialization content is obtained. _Avoid_: Registry URL, repository path, registry item name
 
 **Selection Definition**: The metadata identifying a Provider, Package, Composition Recipe, Add-on or Preset and its compatibility and package-specific requirements. _Avoid_: Registry catalog entry, Composition Plan

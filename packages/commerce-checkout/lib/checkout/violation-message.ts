@@ -1,8 +1,18 @@
 import { CountryCode } from "@repo/commerce-core/domain/checkout";
 import type { CheckoutViolation } from "@repo/commerce-core/domain/checkout";
 import type { CommerceLocale } from "@repo/commerce-core/store";
-import { createCheckoutTranslator } from "@repo/i18n/checkout-messages";
+import { createTranslator } from "@repo/i18n";
+import { getMessageCatalog } from "@repo/i18n/catalog";
+import { resolveSupportedLocale } from "@repo/i18n/config";
 import { Option, Schema } from "effect";
+
+export function createCheckoutTranslator(requestedLocale: string) {
+  const locale = resolveSupportedLocale(requestedLocale);
+  return createTranslator({
+    locale,
+    messages: getMessageCatalog(locale).web.checkout,
+  });
+}
 
 export const localizedCountryName = (
   country: string | number | undefined,

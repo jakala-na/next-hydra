@@ -1,0 +1,65 @@
+{
+  "web": {
+    "checkout": {
+      "violations": {
+        "generic": "Der Checkout kann erst fortgesetzt werden, wenn dieses Problem behoben ist."
+      }
+    },
+    "registration": {
+      "form": {
+        "fields": {
+          "companyName": {
+            "label": "Unternehmensname",
+            "placeholder": "Unternehmensname"
+          },
+          "companyPhone": {
+            "label": "Firmentelefon",
+            "placeholder": "Firmentelefon"
+          },
+          "vatId": {
+            "label": "Steuer- / USt-IdNr.",
+            "placeholder": "Steuer- / USt-IdNr."
+          },
+          "country": {
+            "label": "Land",
+            "placeholder": "Land auswählen"
+          },
+          "streetAddress": {
+            "label": "Straße und Hausnummer",
+            "placeholder": "Straße und Hausnummer"
+          },
+          "addressLine2": {
+            "label": "Wohnung, Etage usw. (optional)",
+            "placeholder": "Suite, Etage, Gebäude oder Abteilung"
+          },
+          "postalCode": {
+            "label": "Postleitzahl",
+            "placeholder": "Postleitzahl"
+          },
+          "city": {
+            "label": "Stadt",
+            "placeholder": "Stadt"
+          },
+          "region": {
+            "requiredLabel": "Bundesland / Provinz",
+            "optionalLabel": "Bundesland / Region",
+            "codeLabel": "Regionscode (optional)",
+            "selectPlaceholder": "Bundesland oder Provinz wählen"
+          },
+          "firstName": {
+            "label": "Vorname",
+            "placeholder": "Vorname"
+          },
+          "lastName": {
+            "label": "Nachname",
+            "placeholder": "Nachname"
+          },
+          "email": {
+            "label": "E-Mail",
+            "placeholder": "E-Mail"
+          }
+        }
+      }
+    }
+  }
+}

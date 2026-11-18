@@ -259,6 +259,7 @@ function sourceFiles(
     )
     // Composition authoring inputs produce ordinary targets; they are not
     // themselves installed into customer workspaces.
+    .filter((file) => !file.startsWith(`${sourceRoot}/registry/messages/`))
     .filter((file) => !declaredTemplateSources.has(file))
     .filter((file) => !renderedTargets.has(file))
     // A colocated manifest may assign exact source files to secondary items.

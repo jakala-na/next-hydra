@@ -224,6 +224,7 @@
       "registryDependencies": [
         "workspace-cli",
         "workspace-e2e",
+        "i18n-messages",
         "analytics-setup",
         "observability-setup"
       ]

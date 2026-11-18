@@ -123,6 +123,7 @@
     "packages/auth-workos/registry.json",
     "packages/cms-contentstack/registry.json",
     "packages/cms-drupal/registry.json",
+    "packages/i18n/registry.json",
     "packages/commerce-commercetools/registry.json",
     "packages/search/registry.json",
     "packages/search-algolia/registry.json",

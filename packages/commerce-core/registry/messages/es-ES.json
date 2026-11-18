@@ -1,0 +1,65 @@
+{
+  "web": {
+    "checkout": {
+      "violations": {
+        "generic": "No se puede continuar hasta que se resuelva este problema."
+      }
+    },
+    "registration": {
+      "form": {
+        "fields": {
+          "companyName": {
+            "label": "Nombre de la empresa",
+            "placeholder": "Nombre de la empresa"
+          },
+          "companyPhone": {
+            "label": "Teléfono de la empresa",
+            "placeholder": "Teléfono de la empresa"
+          },
+          "vatId": {
+            "label": "NIF / IVA",
+            "placeholder": "NIF / IVA"
+          },
+          "country": {
+            "label": "País",
+            "placeholder": "Selecciona un país"
+          },
+          "streetAddress": {
+            "label": "Dirección",
+            "placeholder": "Dirección"
+          },
+          "addressLine2": {
+            "label": "Piso, puerta, etc. (opcional)",
+            "placeholder": "Suite, planta, edificio o departamento"
+          },
+          "postalCode": {
+            "label": "Código postal",
+            "placeholder": "Código postal"
+          },
+          "city": {
+            "label": "Ciudad",
+            "placeholder": "Ciudad"
+          },
+          "region": {
+            "requiredLabel": "Estado / provincia",
+            "optionalLabel": "Estado / región",
+            "codeLabel": "Código de región (opcional)",
+            "selectPlaceholder": "Elige estado o provincia"
+          },
+          "firstName": {
+            "label": "Nombre",
+            "placeholder": "Nombre"
+          },
+          "lastName": {
+            "label": "Apellidos",
+            "placeholder": "Apellidos"
+          },
+          "email": {
+            "label": "Correo electrónico",
+            "placeholder": "Correo electrónico"
+          }
+        }
+      }
+    }
+  }
+}

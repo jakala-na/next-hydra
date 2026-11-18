@@ -29,7 +29,7 @@ export async function OrderConfirmationPage({
   }
   const t = await getTranslations({
     locale,
-    namespace: "web.commercetoolsCheckout",
+    namespace: "web.checkout",
   });
   const total = new Intl.NumberFormat(locale, {
     currency: order.totalPrice.currencyCode,

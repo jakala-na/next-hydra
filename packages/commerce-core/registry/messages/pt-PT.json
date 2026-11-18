@@ -1,0 +1,65 @@
+{
+  "web": {
+    "checkout": {
+      "violations": {
+        "generic": "O checkout não pode continuar até este problema ser resolvido."
+      }
+    },
+    "registration": {
+      "form": {
+        "fields": {
+          "companyName": {
+            "label": "Nome da empresa",
+            "placeholder": "Nome da empresa"
+          },
+          "companyPhone": {
+            "label": "Telefone da empresa",
+            "placeholder": "Telefone da empresa"
+          },
+          "vatId": {
+            "label": "NIF / IVA",
+            "placeholder": "NIF / IVA"
+          },
+          "country": {
+            "label": "País",
+            "placeholder": "Selecione um país"
+          },
+          "streetAddress": {
+            "label": "Morada",
+            "placeholder": "Morada"
+          },
+          "addressLine2": {
+            "label": "Apartamento, andar, etc. (opcional)",
+            "placeholder": "Suite, piso, edifício ou departamento"
+          },
+          "postalCode": {
+            "label": "Código postal",
+            "placeholder": "Código postal"
+          },
+          "city": {
+            "label": "Cidade",
+            "placeholder": "Cidade"
+          },
+          "region": {
+            "requiredLabel": "Estado / província",
+            "optionalLabel": "Estado / região",
+            "codeLabel": "Código de região (opcional)",
+            "selectPlaceholder": "Escolha o estado ou a província"
+          },
+          "firstName": {
+            "label": "Nome",
+            "placeholder": "Nome"
+          },
+          "lastName": {
+            "label": "Apelido",
+            "placeholder": "Apelido"
+          },
+          "email": {
+            "label": "E-mail",
+            "placeholder": "E-mail"
+          }
+        }
+      }
+    }
+  }
+}

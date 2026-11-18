@@ -61,6 +61,7 @@
                     "factory",
                     "members",
                     "graphql",
+                    "json-object",
                     "string-array"
                   ]
                 }
