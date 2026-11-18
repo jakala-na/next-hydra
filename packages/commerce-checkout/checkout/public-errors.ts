@@ -27,8 +27,7 @@ import type {
   CheckoutSaveShippingOptionsFailure,
   CheckoutPlaceOrderFailure,
 } from "../checkout-session";
-import { checkoutApiErrorMessage } from "../http/checkout-api-messages";
-import type { CheckoutApiErrorCode } from "../http/checkout-api-messages";
+import { checkoutPublicErrorMessage as message } from "./public-error-messages";
 
 const PublicCheckoutUnavailable = definePublicError({
   category: "not_found",
@@ -401,9 +400,6 @@ const deliverySourceFailure = definePublicError({
   status: 400,
   tag: "CheckoutMutationSourceUnavailable",
 });
-
-const message = (locale: string, code: CheckoutApiErrorCode) =>
-  checkoutApiErrorMessage(locale, code);
 
 const absurd = (error: never): never => {
   throw new Error(`Unexpected checkout failure: ${String(error)}`);

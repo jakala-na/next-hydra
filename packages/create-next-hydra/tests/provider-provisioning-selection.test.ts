@@ -48,6 +48,7 @@ for (const commerce of ["shopify", "commercetools"] as const) {
               expect(names.includes("search-algolia")).toBe(withSearch);
               expect(names).toContain(`commerce-${commerce}`);
               expect(names).toContain(`auth-${auth}`);
+              expect(names).not.toContain("commerce-checkout-http");
               expect(names).not.toContain(
                 `commerce-${commerce === "shopify" ? "commercetools" : "shopify"}`
               );
@@ -57,3 +58,40 @@ for (const commerce of ["shopify", "commercetools"] as const) {
     }
   }
 }
+
+it.effect("selects one checkout HTTP contribution for either route mount", () =>
+  Effect.gen(function* () {
+    const registry = yield* Effect.promise(() =>
+      loadRegistry({ cwd: root, registryFile: "registry.json" })
+    );
+    const providers = {
+      auth: "workos",
+      cms: "contentstack",
+      commerce: "commercetools",
+    };
+    const storefront = yield* selectRegistryItems(registry, {
+      providers,
+      addOns: ["commerce-commercetools-checkout-api"],
+      recipes: {
+        "commerce.purchasing": ["b2c"],
+        "commerce.checkout": ["custom"],
+      },
+    });
+    const legacy = yield* selectRegistryItems(registry, {
+      providers,
+      addOns: [],
+    });
+    const webNames = storefront.selectedItems.map(({ name }) => name);
+    const legacyNames = legacy.selectedItems.map(({ name }) => name);
+
+    expect(webNames).toContain("commerce-commercetools-checkout-api");
+    expect(webNames).not.toContain("commerce-checkout-api");
+    expect(legacyNames).toContain("commerce-commercetools-checkout-api");
+    expect(legacyNames).toContain("commerce-checkout-api");
+    for (const names of [webNames, legacyNames]) {
+      expect(
+        names.filter((name) => name === "commerce-checkout-http")
+      ).toHaveLength(1);
+    }
+  }).pipe(Effect.provide(NodeServices.layer))
+);

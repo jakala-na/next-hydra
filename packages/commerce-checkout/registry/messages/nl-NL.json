@@ -93,7 +93,6 @@
           "accessDenied": "Het adresboek is niet beschikbaar voor deze checkout.",
           "providerFailure": "Opgeslagen adressen konden niet worden geladen. Probeer het opnieuw."
         },
-        "badRequest": "Het checkoutverzoek is ongeldig.",
         "cartMismatch": "Deze checkout is niet meer actueel. Vernieuw de pagina en probeer het opnieuw.",
         "internal": "De checkout kon niet worden voltooid. Probeer het opnieuw.",
         "deliveryDetails": {

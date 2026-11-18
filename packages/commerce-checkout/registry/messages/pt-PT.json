@@ -93,7 +93,6 @@
           "accessDenied": "O livro de endereços não está disponível para este checkout.",
           "providerFailure": "Não foi possível carregar as moradas guardadas. Tente novamente."
         },
-        "badRequest": "O pedido de checkout não é válido.",
         "cartMismatch": "Este checkout já não está atualizado. Atualize a página e tente novamente.",
         "internal": "Não foi possível concluir o checkout. Tente novamente.",
         "deliveryDetails": {

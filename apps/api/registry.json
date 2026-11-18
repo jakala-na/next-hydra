@@ -5,7 +5,7 @@
       "name": "commerce-checkout-api",
       "type": "registry:item",
       "title": "Custom checkout api integration",
-      "registryDependencies": ["commerce-checkout"],
+      "registryDependencies": ["commerce-checkout-http"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/checkout/api",

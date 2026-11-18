@@ -93,7 +93,6 @@
           "accessDenied": "La rubrica non è disponibile per questo checkout.",
           "providerFailure": "Impossibile caricare gli indirizzi salvati. Riprova."
         },
-        "badRequest": "La richiesta di checkout non è valida.",
         "cartMismatch": "Questo checkout non è più aggiornato. Aggiorna la pagina e riprova.",
         "internal": "Impossibile completare il checkout. Riprova.",
         "deliveryDetails": {

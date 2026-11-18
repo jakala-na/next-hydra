@@ -1865,6 +1865,7 @@
       "type": "registry:item",
       "title": "Commercetools custom checkout HTTP API",
       "description": "Optional checkout HTTP operations mounted in the storefront, without a separate API or Admin application.",
+      "registryDependencies": ["commerce-checkout-http"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/add-on/commercetools-checkout-api",

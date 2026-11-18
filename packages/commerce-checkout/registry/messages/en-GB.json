@@ -93,7 +93,6 @@
           "accessDenied": "The address book is unavailable for this checkout.",
           "providerFailure": "Saved addresses could not be loaded. Try again."
         },
-        "badRequest": "The checkout request is invalid.",
         "cartMismatch": "This checkout is no longer current. Refresh and try again.",
         "internal": "Checkout could not be completed. Try again.",
         "deliveryDetails": {

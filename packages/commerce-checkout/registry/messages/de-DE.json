@@ -93,7 +93,6 @@
           "accessDenied": "Das Adressbuch ist für diesen Checkout nicht verfügbar.",
           "providerFailure": "Gespeicherte Adressen konnten nicht geladen werden. Versuchen Sie es erneut."
         },
-        "badRequest": "Die Checkout-Anfrage ist ungültig.",
         "cartMismatch": "Dieser Checkout ist nicht mehr aktuell. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
         "internal": "Der Checkout konnte nicht abgeschlossen werden. Versuchen Sie es erneut.",
         "deliveryDetails": {

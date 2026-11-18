@@ -168,6 +168,11 @@
           "type": "registry:file"
         },
         {
+          "path": "checkout/public-error-messages.ts",
+          "target": "~/packages/commerce-checkout/checkout/public-error-messages.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "checkout/public-errors.ts",
           "target": "~/packages/commerce-checkout/checkout/public-errors.ts",
           "type": "registry:file"
@@ -258,31 +263,6 @@
           "type": "registry:file"
         },
         {
-          "path": "http/checkout-api-messages.ts",
-          "target": "~/packages/commerce-checkout/http/checkout-api-messages.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "http/checkout-api-state.test.ts",
-          "target": "~/packages/commerce-checkout/http/checkout-api-state.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "http/checkout-api-state.ts",
-          "target": "~/packages/commerce-checkout/http/checkout-api-state.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "http/checkout-api.ts",
-          "target": "~/packages/commerce-checkout/http/checkout-api.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "http/runtime.ts",
-          "target": "~/packages/commerce-checkout/http/runtime.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "index.ts",
           "target": "~/packages/commerce-checkout/index.ts",
           "type": "registry:file"
@@ -365,6 +345,48 @@
         {
           "path": "vitest.config.ts",
           "target": "~/packages/commerce-checkout/vitest.config.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-checkout-http",
+      "type": "registry:item",
+      "title": "Checkout HTTP handler",
+      "registryDependencies": ["commerce-checkout"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/checkout/http",
+          "kind": "recipe"
+        },
+        "composition": {
+          "messageDirectory": "packages/commerce-checkout/registry/messages/http"
+        }
+      },
+      "files": [
+        {
+          "path": "http/checkout-api-messages.ts",
+          "target": "~/packages/commerce-checkout/http/checkout-api-messages.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/checkout-api-state.test.ts",
+          "target": "~/packages/commerce-checkout/http/checkout-api-state.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/checkout-api-state.ts",
+          "target": "~/packages/commerce-checkout/http/checkout-api-state.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/checkout-api.ts",
+          "target": "~/packages/commerce-checkout/http/checkout-api.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/runtime.ts",
+          "target": "~/packages/commerce-checkout/http/runtime.ts",
           "type": "registry:file"
         }
       ]

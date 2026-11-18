@@ -93,7 +93,6 @@
           "accessDenied": "Le carnet d’adresses n’est pas disponible pour ce paiement.",
           "providerFailure": "Les adresses enregistrées n’ont pas pu être chargées. Réessayez."
         },
-        "badRequest": "La requête de paiement n’est pas valide.",
         "cartMismatch": "Ce paiement n’est plus à jour. Actualisez la page et réessayez.",
         "internal": "Le paiement n’a pas pu être effectué. Réessayez.",
         "deliveryDetails": {
