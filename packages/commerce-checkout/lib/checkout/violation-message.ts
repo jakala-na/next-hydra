@@ -3,14 +3,21 @@ import type { CheckoutViolation } from "@repo/commerce-core/domain/checkout";
 import type { CommerceLocale } from "@repo/commerce-core/store";
 import { createTranslator } from "@repo/i18n";
 import { getMessageCatalog } from "@repo/i18n/catalog";
-import { resolveSupportedLocale } from "@repo/i18n/config";
+import { messageLocale, resolveSupportedLocale } from "@repo/i18n/config";
+import { catalogLocale } from "@repo/i18n/messages-by-locale";
+import type { Locale } from "@repo/i18n/types";
 import { Option, Schema } from "effect";
 
 export function createCheckoutTranslator(requestedLocale: string) {
-  const locale = resolveSupportedLocale(requestedLocale);
+  const locale =
+    messageLocale(requestedLocale) === catalogLocale(requestedLocale)
+      ? requestedLocale
+      : resolveSupportedLocale(requestedLocale);
   return createTranslator({
-    locale,
-    messages: getMessageCatalog(locale).web.checkout,
+    // A catalog can support a formatting locale that the storefront does not route.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    locale: locale as Locale,
+    messages: getMessageCatalog(requestedLocale).web.checkout,
   });
 }
 

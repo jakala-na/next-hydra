@@ -90,6 +90,8 @@ The `string-array` slot reads a directly exported readonly string array from a w
 
 A `json-object` slot adds literal JSON objects to a shared JSON file. The template source provides the base object and selected recipes bind their registry JSON files using `export: "default"`. Composition merges nested namespaces and reports duplicate keys with their input paths. The application receives the merged JSON file.
 
+For i18n catalogs, a registry item's `composition.messageDirectory` declares one workspace-relative folder containing JSON fragments named for the base locale files. The composer binds each locale automatically. `pnpm registry:sync` uses the same declarations to generate the catalog for source package tests. Customer and named workspaces use their selected templates and reject duplicate keys, including duplicates contributed by recipes.
+
 **Selection ID**: The stable, globally scoped identity of a Provider, Package, Composition Recipe, Add-on or Preset, independent of where its materialization content is obtained. _Avoid_: Registry URL, repository path, registry item name
 
 **Selection Definition**: The metadata identifying a Provider, Package, Composition Recipe, Add-on or Preset and its compatibility and package-specific requirements. _Avoid_: Registry catalog entry, Composition Plan

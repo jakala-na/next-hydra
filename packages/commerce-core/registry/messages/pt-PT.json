@@ -60,6 +60,212 @@
           }
         }
       }
+    },
+    "product": {
+      "addToCart": "Adicionar ao Carrinho",
+      "quoteRequest": "Solicitar um Orçamento",
+      "priceStartsAt": "Preço a partir de {price}",
+      "badgeNew": "Novo",
+      "titlePlaceholder": "Título da Variante do Produto",
+      "descriptionPlaceholder": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      "errorLoadingProduct": "Erro ao carregar o produto",
+      "inStock": "Em Estoque",
+      "outOfStock": "Fora de Estoque",
+      "currentlyOutOfStock": "Atualmente fora de estoque",
+      "unitsAvailable": "{count, plural, one {# unidade disponível} other {# unidades disponíveis}}",
+      "quantity": "Quantidade",
+      "loading": "A carregar...",
+      "selectedConfiguration": "Configuração Selecionada:",
+      "units": "{count, plural, one {unidade} other {unidades}}",
+      "outOfStockSuffix": "(Fora de Estoque)",
+      "variantLabel": "Variante",
+      "productHasNoVariants": "O produto não tem variantes",
+      "viewDetails": "Ver Detalhes",
+      "combinationUnavailable": "Esta combinação não está disponível"
+    },
+    "cart": {
+      "addedToCartAlert": "Adicionado {quantity} {variantLabel} ao carrinho a {price} cada.\nEstado do Stock: {stockStatus}",
+      "stockIn": "Em Estoque",
+      "stockOut": "Fora de Estoque",
+      "toast": {
+        "addedToCart": "Adicionado ao carrinho",
+        "removedFromCart": "Removido do carrinho",
+        "updatedQuantity": "Quantidade atualizada",
+        "failedToAdd": "Falha ao adicionar ao carrinho",
+        "failedToRemove": "Falha ao remover item",
+        "failedToUpdate": "Falha ao atualizar quantidade"
+      },
+      "title": "Carrinho de Compras ({count})",
+      "empty": {
+        "heading": "Seu carrinho está vazio",
+        "description": "Adicione algumas máquinas pesadas para começar",
+        "actions": {
+          "browseProducts": "Navegar Produtos"
+        }
+      },
+      "summary": {
+        "subtotal": {
+          "label": "Subtotal"
+        },
+        "shipping": {
+          "label": "Envio",
+          "description": "Calculado na finalização da compra"
+        },
+        "total": {
+          "label": "Total",
+          "estimated": "Total estimado"
+        },
+        "taxesAndShippingNotice": "O total é confirmado ao finalizar a compra.",
+        "tax": {
+          "label": "Impostos",
+          "included": "Impostos (incluídos)",
+          "unknown": "Calculados ao finalizar a compra",
+          "estimated": "Estimativa"
+        }
+      },
+      "actions": {
+        "checkout": "Prosseguir para a Finalização da Compra",
+        "continueShopping": "Continuar Comprando",
+        "viewCart": "Ver carrinho"
+      },
+      "pageTitle": "Carrinho",
+      "promotions": {
+        "code": "Código de desconto",
+        "apply": "Aplicar",
+        "remove": "Remover {code}",
+        "removeButton": "Remover",
+        "inapplicable": "Este código não se aplica ao carrinho atual.",
+        "failed": "Não foi possível atualizar o código. Tente novamente.",
+        "discount": "Desconto"
+      }
+    },
+    "orderHistory": {
+      "title": "Encomendas",
+      "description": "As suas compras e atualizações de entrega.",
+      "detailDescription": "Artigos comprados, montantes, entrega e seguimento.",
+      "account": "Conta",
+      "order": "Encomenda",
+      "date": "Data",
+      "store": "Loja",
+      "allStores": "Todas as lojas",
+      "apply": "Aplicar",
+      "unattributed": "Não registada",
+      "payment": "Pagamento",
+      "fulfillment": "Preparação",
+      "delivery": "Entrega",
+      "cancellation": "Cancelamento",
+      "total": "Total",
+      "empty": "Ainda não tem encomendas",
+      "findPreviousOrders": "Encontrar encomendas anteriores",
+      "emptyPage": "Ainda não foram encontradas encomendas correspondentes. Continue a pesquisar.",
+      "nextPage": "Página seguinte",
+      "firstPage": "Encomendas recentes",
+      "back": "Voltar às encomendas",
+      "accessDenied": "Não tem acesso a este histórico. Inicie sessão ou selecione uma empresa autorizada.",
+      "configuration": "O histórico de encomendas está temporariamente indisponível. Tente novamente mais tarde.",
+      "invalidCursor": "Esta página já não está disponível. Volte às suas encomendas recentes.",
+      "unavailable": "Não foi possível carregar as suas encomendas. Tente novamente.",
+      "purchaseOrder": "Referência de compra",
+      "items": "Artigos comprados",
+      "sku": "SKU",
+      "quantity": "Quantidade encomendada",
+      "quantityShort": "Qtd.",
+      "currentQuantity": "Quantidade atual",
+      "each": "cada",
+      "subtotal": "Subtotal",
+      "shipping": "Envio",
+      "tax": "Impostos",
+      "discounts": "Descontos",
+      "adjustments": "Ajustes",
+      "discountsApplied": "Descontos já aplicados",
+      "taxIncluded": "Impostos incluídos",
+      "refunded": "Reembolsado",
+      "outstanding": "Montante em dívida",
+      "shippingAddress": "Morada de entrega",
+      "billingAddress": "Morada de faturação",
+      "shipments": "Envios",
+      "tracking": "Rastreamento",
+      "track": "Seguir o envio",
+      "status": {
+        "notCancelled": "Não cancelada",
+        "cancelled": "Cancelada",
+        "unknown": "Desconhecido",
+        "notRequired": "Não necessário",
+        "pending": "Pendente",
+        "ready": "Pronto",
+        "inTransit": "Em trânsito",
+        "partiallyDelivered": "Entregue parcialmente",
+        "delivered": "Entregue",
+        "delayed": "Atrasado",
+        "backordered": "A aguardar reposição",
+        "failed": "Falhou",
+        "unfulfilled": "Não preparado",
+        "inProgress": "Em curso",
+        "partiallyFulfilled": "Preparado parcialmente",
+        "fulfilled": "Preparado",
+        "onHold": "Em espera",
+        "scheduled": "Agendado",
+        "balanceDue": "Saldo em dívida",
+        "authorized": "Autorizado",
+        "partiallyPaid": "Pago parcialmente",
+        "paid": "Pago",
+        "partiallyRefunded": "Reembolsado parcialmente",
+        "refunded": "Reembolsado",
+        "creditOwed": "Crédito em dívida",
+        "voided": "Anulado",
+        "expired": "Expirado"
+      },
+      "orderNumberFilter": "Número de encomenda",
+      "purchaseOrderFilter": "Número da ordem de compra",
+      "dateFrom": "Desde",
+      "dateTo": "Até",
+      "anyStatus": "Qualquer estado",
+      "clearFilters": "Limpar filtros",
+      "continueSearch": "Continuar a pesquisar",
+      "invalidFilter": "Verifique os filtros e o intervalo de datas e tente novamente.",
+      "emptyDescription": "As suas encomendas aparecerão aqui após a primeira compra.",
+      "noMatches": "Nenhuma encomenda correspondente",
+      "noMatchesDescription": "Experimente outro número de encomenda ou ajuste os filtros.",
+      "continueShopping": "Continuar a comprar",
+      "search": "Pesquisar",
+      "searchPlaceholder": "Introduzir número de encomenda",
+      "filters": "Filtros",
+      "statusLabel": "Estado",
+      "statusUnavailable": "Estado indisponível",
+      "viewOrder": "Ver encomenda",
+      "pagination": "Páginas de encomendas",
+      "errorTitle": "Não foi possível carregar as suas encomendas",
+      "retry": "Tentar novamente",
+      "historyLimit": "São apresentadas as encomendas dos últimos {days, number} dias. As encomendas anteriores não estão disponíveis aqui.",
+      "emptyRecent": "Sem encomendas recentes",
+      "emptyRecentDescription": "Não tem encomendas no histórico disponível."
+    },
+    "categories": {
+      "title": "Categorias",
+      "description": "Explore os produtos por categoria.",
+      "empty": "Ainda não existem categorias disponíveis.",
+      "allCategories": "Todas as categorias"
+    },
+    "customerArea": {
+      "navigation": {
+        "accountManagement": "Gestão da conta",
+        "orders": "Encomendas",
+        "addresses": "Moradas",
+        "comingSoon": "Em breve",
+        "overview": "Visão geral",
+        "profile": "Perfil e moradas",
+        "members": "Membros e convites"
+      },
+      "overview": {
+        "account": "A minha conta",
+        "title": "Visão geral",
+        "description": "A sua conta e as suas compras.",
+        "details": "Os seus dados"
+      }
+    },
+    "navigation": {
+      "products": "Produtos",
+      "categoryFallback": "Categoria"
     }
   }
 }

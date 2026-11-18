@@ -1,6 +1,6 @@
 import type { ChangeCartDiscountCodeAction } from "@repo/commerce-core/cart/change-cart-discount-code";
 import { NextIntlClientProvider } from "@repo/i18n";
-import messages from "@repo/i18n/messages/en-US.json";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { Schema } from "effect";
 import { act, Activity, Suspense, use } from "react";
 import type { ReactNode } from "react";
@@ -32,6 +32,8 @@ import {
   CommerceProductPurchase,
   CommerceProductSelection,
 } from "./product-detail-client";
+
+const messages = getMessageCatalog("en-US");
 
 const roots: ReturnType<typeof createRoot>[] = [];
 const cartState = Schema.decodeSync(CartPublicState)({

@@ -38,6 +38,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "messageDirectory": {
+          "$ref": "#/$defs/workspacePath"
+        },
         "templates": {
           "type": "array",
           "items": {

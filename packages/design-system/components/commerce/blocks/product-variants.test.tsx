@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "@repo/i18n";
-import messages from "@repo/i18n/messages/en-US.json";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -18,6 +18,8 @@ import type {
   VariantItem,
   VariantSelectionPayload,
 } from "./product-variants";
+
+const messages = getMessageCatalog("en-US");
 
 const roots: ReturnType<typeof createRoot>[] = [];
 const variant = (value: string, label: string, price: number): VariantItem => ({

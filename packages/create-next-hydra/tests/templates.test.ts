@@ -61,6 +61,90 @@ it.effect(
     })
 );
 
+it.effect("assembles every locale from a selected message directory", () =>
+  Effect.gen(function* () {
+    const layer = yield* memoryWorkspace("packages");
+    yield* Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const templates = ["en-US", "fr-FR"].map((locale) => ({
+        slots: { messages: "json-object" },
+        source: `shared/${locale}.json`,
+        target: `packages/i18n/messages/${locale}.json`,
+      }));
+      yield* fs.writeFileString(
+        "/source/registry.json",
+        JSON.stringify({
+          homepage: "https://example.com",
+          items: [
+            {
+              meta: {
+                composition: { templates },
+                nextHydra: { id: "example/app/web", kind: "package" },
+              },
+              name: "app-web",
+              type: "registry:item",
+            },
+            {
+              meta: {
+                composition: { messageDirectory: "shop/registry/messages" },
+                nextHydra: { id: "example/add-ons/shop", kind: "add-on" },
+              },
+              name: "shop",
+              type: "registry:item",
+            },
+          ],
+          name: "example",
+        })
+      );
+      yield* fs.makeDirectory("/source/shared", { recursive: true });
+      yield* fs.makeDirectory("/source/shop/registry/messages", {
+        recursive: true,
+      });
+      for (const [locale, home, cart] of [
+        ["en-US", "Home", "Cart"],
+        ["fr-FR", "Accueil", "Panier"],
+      ]) {
+        yield* fs.writeFileString(
+          `/source/shared/${locale}.json`,
+          JSON.stringify({ web: { home } })
+        );
+        yield* fs.writeFileString(
+          `/source/shop/registry/messages/${locale}.json`,
+          JSON.stringify({ web: { cart } })
+        );
+      }
+      const api = yield* Workspaces;
+      for (const [name, addOns] of [
+        ["site", []],
+        ["store", ["shop"]],
+      ] as const) {
+        const workspace = yield* api.fresh({
+          destination: `/${name}`,
+          name,
+          selection: { addOns: [...addOns], providers: {} },
+          source: { kind: "working-tree", root: "/source" },
+        });
+        yield* workspace.materialize({ install: "skip" });
+        const path = `/${name}/packages/i18n/messages`;
+        const french = yield* fs.readFileString(`${path}/fr-FR.json`);
+        const english = yield* fs.readFileString(`${path}/en-US.json`);
+        expect(JSON.parse(french)).toEqual({
+          web:
+            name === "store"
+              ? { cart: "Panier", home: "Accueil" }
+              : { home: "Accueil" },
+        });
+        expect(JSON.parse(english)).toEqual({
+          web:
+            name === "store"
+              ? { cart: "Cart", home: "Home" }
+              : { home: "Home" },
+        });
+      }
+    }).pipe(Effect.provide(layer));
+  })
+);
+
 it.effect(
   "nests equal-priority wrappers by registry owner, independent of add-on selection order",
   () =>

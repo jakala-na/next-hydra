@@ -1,0 +1,109 @@
+{
+  "web": {
+    "customerArea": {
+      "title": "Área de cliente",
+      "description": "Gira a conta da empresa e as pessoas autorizadas a comprar em seu nome.",
+      "users": {
+        "adminOnly": {
+          "title": "Acesso de administrador necessário",
+          "description": "Apenas um administrador da empresa pode convidar utilizadores."
+        },
+        "invite": {
+          "title": "Adicionar utilizador",
+          "description": "Convide alguém e escolha o que pode fazer pela sua empresa.",
+          "firstNameLabel": "Nome",
+          "firstNamePlaceholder": "Ada",
+          "lastNameLabel": "Apelido",
+          "lastNamePlaceholder": "Lovelace",
+          "emailLabel": "Endereço de e-mail",
+          "emailPlaceholder": "nome@empresa.pt",
+          "rolesLabel": "Funções da empresa",
+          "rolesDescription": "Selecione uma ou mais funções. As permissões são combinadas.",
+          "roles": {
+            "admin": {
+              "label": "Administrador",
+              "description": "Gerir utilizadores e acessos."
+            },
+            "buyer": {
+              "label": "Comprador",
+              "description": "Efetuar encomendas para a empresa."
+            },
+            "approver": {
+              "label": "Aprovador",
+              "description": "Rever e aprovar encomendas."
+            }
+          },
+          "send": "Enviar convite",
+          "sending": "A enviar...",
+          "successTitle": "Convite enviado",
+          "successDescription": "Foi enviado um convite para {email}.",
+          "memberAddedTitle": "Utilizador adicionado",
+          "memberAddedDescription": "{email} já tinha uma conta e foi adicionado à sua empresa.",
+          "failureTitle": "Convite não enviado"
+        },
+        "management": {
+          "title": "Utilizadores da empresa",
+          "description": "Gerir utilizadores ativos e convites pendentes.",
+          "empty": "Ainda não existem utilizadores ou convites.",
+          "person": "Utilizador",
+          "roles": "Funções",
+          "status": "Estado",
+          "expiry": "Expira",
+          "actions": "Ações",
+          "cancel": "Cancelar convite",
+          "reissue": "Enviar novamente",
+          "remove": "Remover",
+          "currentUser": "Você",
+          "inheritedMembership": "Gerido pela empresa-mãe",
+          "noAction": "A provisionar",
+          "statuses": {
+            "active": "Ativo",
+            "pending": "Pendente",
+            "accepted": "Aceite",
+            "expired": "Expirado",
+            "revoked": "Cancelado"
+          }
+        }
+      },
+      "errors": {
+        "InputInvalid": "Introduza um endereço de e-mail válido.",
+        "InputInvalidName": "Introduza o nome e o apelido da pessoa.",
+        "InputInvalidRoles": "Selecione pelo menos uma função da empresa.",
+        "InvitationPolicyError": "Apenas um administrador pode convidar utilizadores.",
+        "InvitationConflict": "Este utilizador não pode ser convidado.",
+        "CommerceCustomerEmailConflict": "Este e-mail pertence a outro cliente de comércio.",
+        "CustomerAccountIdentityLookupFailure": "O diretório de identidades está temporariamente indisponível. Tente novamente.",
+        "InvitationProviderFailure": "Não foi possível concluir a operação do convite. Tente novamente.",
+        "IdentityMembershipProjectionFailure": "Não foi possível sincronizar a associação à empresa. Tente novamente.",
+        "InvitationIssueOutcomeUnknown": "O convite pode ter sido enviado, mas não foi possível confirmar o resultado. Não o envie novamente.",
+        "CustomerAccountProfileIncomplete": "O seu perfil precisa de um endereço de e-mail.",
+        "CommerceRequestContextNotFound": "A conta da empresa atual não está disponível.",
+        "CommerceAccountUnavailable": "A conta da empresa está temporariamente indisponível.",
+        "CommerceCustomerProfileNotFound": "O seu perfil de cliente não foi encontrado.",
+        "CompanyMemberInvitationNotFound": "Este convite não foi encontrado. Atualize a lista de membros.",
+        "CompanyMemberInvitationPersistenceFailure": "Os convites da empresa estão temporariamente indisponíveis. Tente novamente.",
+        "CompanyMemberInvitationRecordConflict": "Este convite foi alterado durante a operação. Atualize a lista de membros.",
+        "InvitationExpired": "Este convite expirou. Atualize a lista de membros para o voltar a emitir.",
+        "InvitationNotFound": "O fornecedor de identidade já não tem este convite. Atualize a lista de membros.",
+        "CompanyMemberRemovalConflict": "Este membro não pode ser removido no estado atual da empresa. Atualize e tente novamente.",
+        "CompanyMemberManagementForbidden": "Apenas um administrador da empresa pode gerir membros."
+      },
+      "companyProfile": {
+        "title": "Dados e moradas da empresa",
+        "description": "Gira os dados da localização selecionada.",
+        "name": "Nome da localização",
+        "shipping": "Morada de entrega",
+        "billing": "Morada de faturação",
+        "save": "Guardar alterações",
+        "saving": "A guardar…",
+        "refresh": "Atualizar dados",
+        "readOnly": "Apenas os administradores da empresa podem editar estes dados.",
+        "invalid": "Verifique os campos obrigatórios e as moradas.",
+        "forbidden": "Apenas os administradores podem editar os dados da empresa.",
+        "changed": "Estes dados foram alterados. Atualize antes de guardar.",
+        "unknown": "Não foi possível confirmar a gravação. Atualize antes de tentar novamente.",
+        "unavailable": "Os dados da empresa estão indisponíveis."
+      }
+    }
+  }
+}

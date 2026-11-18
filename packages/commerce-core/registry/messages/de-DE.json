@@ -60,6 +60,212 @@
           }
         }
       }
+    },
+    "product": {
+      "addToCart": "In den Warenkorb",
+      "quoteRequest": "Angebot anfordern",
+      "priceStartsAt": "Preis ab {price}",
+      "badgeNew": "Neu",
+      "titlePlaceholder": "Produktvariantenbezeichnung",
+      "descriptionPlaceholder": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      "errorLoadingProduct": "Fehler beim Laden des Produkts",
+      "inStock": "Auf Lager",
+      "outOfStock": "Nicht auf Lager",
+      "currentlyOutOfStock": "Derzeit nicht auf Lager",
+      "unitsAvailable": "{count, plural, one {# Einheit verfügbar} other {# Einheiten verfügbar}}",
+      "quantity": "Menge",
+      "loading": "Wird geladen...",
+      "selectedConfiguration": "Ausgewählte Konfiguration:",
+      "units": "{count, plural, one {Einheit} other {Einheiten}}",
+      "outOfStockSuffix": "(Nicht auf Lager)",
+      "variantLabel": "Variante",
+      "productHasNoVariants": "Produkt hat keine Varianten",
+      "viewDetails": "Details anzeigen",
+      "combinationUnavailable": "Diese Kombination ist nicht verfügbar"
+    },
+    "cart": {
+      "addedToCartAlert": "Hinzufügt {quantity} {variantLabel} zum Warenkorb zu je {price}.\nLagerbestand: {stockStatus}",
+      "stockIn": "Auf Lager",
+      "stockOut": "Nicht auf Lager",
+      "toast": {
+        "addedToCart": "In den Warenkorb gelegt",
+        "removedFromCart": "Aus dem Warenkorb entfernt",
+        "updatedQuantity": "Menge aktualisiert",
+        "failedToAdd": "Hinzufügen zum Warenkorb fehlgeschlagen",
+        "failedToRemove": "Artikel entfernen fehlgeschlagen",
+        "failedToUpdate": "Menge aktualisieren fehlgeschlagen"
+      },
+      "title": "Warenkorb ({count})",
+      "empty": {
+        "heading": "Ihr Warenkorb ist leer",
+        "description": "Fügen Sie einige schwere Maschinen hinzu, um zu beginnen",
+        "actions": {
+          "browseProducts": "Produkte durchsuchen"
+        }
+      },
+      "summary": {
+        "subtotal": {
+          "label": "Zwischensumme"
+        },
+        "shipping": {
+          "label": "Versand",
+          "description": "Bei der Kasse berechnet"
+        },
+        "total": {
+          "label": "Gesamt",
+          "estimated": "Geschätzter Gesamtbetrag"
+        },
+        "taxesAndShippingNotice": "Ihr Gesamtbetrag wird an der Kasse bestätigt.",
+        "tax": {
+          "label": "Steuer",
+          "included": "Steuer (enthalten)",
+          "unknown": "Wird an der Kasse berechnet",
+          "estimated": "Geschätzt"
+        }
+      },
+      "actions": {
+        "checkout": "Zur Kasse gehen",
+        "continueShopping": "Einkauf fortsetzen",
+        "viewCart": "Warenkorb ansehen"
+      },
+      "pageTitle": "Warenkorb",
+      "promotions": {
+        "code": "Rabattcode",
+        "apply": "Anwenden",
+        "remove": "{code} entfernen",
+        "removeButton": "Entfernen",
+        "inapplicable": "Dieser Code gilt nicht für den aktuellen Warenkorb.",
+        "failed": "Der Rabattcode konnte nicht aktualisiert werden. Bitte erneut versuchen.",
+        "discount": "Rabatt"
+      }
+    },
+    "orderHistory": {
+      "title": "Bestellungen",
+      "description": "Ihre Einkäufe und Lieferinformationen.",
+      "detailDescription": "Gekaufte Artikel, Beträge, Lieferung und Sendungsverfolgung.",
+      "account": "Konto",
+      "order": "Bestellung",
+      "date": "Datum",
+      "store": "Store",
+      "allStores": "Alle Stores",
+      "apply": "Anwenden",
+      "unattributed": "Nicht erfasst",
+      "payment": "Zahlung",
+      "fulfillment": "Abwicklung",
+      "delivery": "Lieferung",
+      "cancellation": "Stornierung",
+      "total": "Gesamt",
+      "empty": "Noch keine Bestellungen",
+      "findPreviousOrders": "Frühere Bestellungen finden",
+      "emptyPage": "Bisher keine passenden Bestellungen gefunden. Suchen Sie weiter.",
+      "nextPage": "Nächste Seite",
+      "firstPage": "Neueste Bestellungen",
+      "back": "Zurück zu den Bestellungen",
+      "accessDenied": "Sie haben keinen Zugriff auf diesen Bestellverlauf. Melden Sie sich an oder wählen Sie ein berechtigtes Unternehmen.",
+      "configuration": "Der Bestellverlauf ist vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut.",
+      "invalidCursor": "Diese Seite ist nicht mehr verfügbar. Kehren Sie zu Ihren neuesten Bestellungen zurück.",
+      "unavailable": "Ihre Bestellungen konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+      "purchaseOrder": "Bestellreferenz",
+      "items": "Gekaufte Artikel",
+      "sku": "SKU",
+      "quantity": "Bestellte Menge",
+      "quantityShort": "Menge",
+      "currentQuantity": "Aktuelle Menge",
+      "each": "je Stück",
+      "subtotal": "Zwischensumme",
+      "shipping": "Versand",
+      "tax": "Steuer",
+      "discounts": "Rabatte",
+      "adjustments": "Anpassungen",
+      "discountsApplied": "Bereits berücksichtigte Rabatte",
+      "taxIncluded": "Enthaltene Steuern",
+      "refunded": "Erstattet",
+      "outstanding": "Offener Betrag",
+      "shippingAddress": "Lieferadresse",
+      "billingAddress": "Rechnungsadresse",
+      "shipments": "Sendungen",
+      "tracking": "Sendungsverfolgung",
+      "track": "Sendung verfolgen",
+      "status": {
+        "notCancelled": "Nicht storniert",
+        "cancelled": "Storniert",
+        "unknown": "Unbekannt",
+        "notRequired": "Nicht erforderlich",
+        "pending": "Ausstehend",
+        "ready": "Bereit",
+        "inTransit": "Unterwegs",
+        "partiallyDelivered": "Teilweise geliefert",
+        "delivered": "Geliefert",
+        "delayed": "Verzögert",
+        "backordered": "Im Rückstand",
+        "failed": "Fehlgeschlagen",
+        "unfulfilled": "Nicht abgewickelt",
+        "inProgress": "In Bearbeitung",
+        "partiallyFulfilled": "Teilweise abgewickelt",
+        "fulfilled": "Abgewickelt",
+        "onHold": "Zurückgestellt",
+        "scheduled": "Geplant",
+        "balanceDue": "Restbetrag fällig",
+        "authorized": "Autorisiert",
+        "partiallyPaid": "Teilweise bezahlt",
+        "paid": "Bezahlt",
+        "partiallyRefunded": "Teilweise erstattet",
+        "refunded": "Erstattet",
+        "creditOwed": "Guthaben fällig",
+        "voided": "Aufgehoben",
+        "expired": "Abgelaufen"
+      },
+      "orderNumberFilter": "Bestellnummer",
+      "purchaseOrderFilter": "Einkaufsbestellnummer",
+      "dateFrom": "Von",
+      "dateTo": "Bis",
+      "anyStatus": "Alle Status",
+      "clearFilters": "Filter löschen",
+      "continueSearch": "Weitersuchen",
+      "invalidFilter": "Prüfen Sie die Filter und den Datumsbereich und versuchen Sie es erneut.",
+      "emptyDescription": "Ihre Bestellungen erscheinen hier nach Ihrem ersten Einkauf.",
+      "noMatches": "Keine passenden Bestellungen",
+      "noMatchesDescription": "Versuchen Sie eine andere Bestellnummer oder ändern Sie die Filter.",
+      "continueShopping": "Weiter einkaufen",
+      "search": "Suchen",
+      "searchPlaceholder": "Bestellnummer eingeben",
+      "filters": "Filter",
+      "statusLabel": "Status",
+      "statusUnavailable": "Status nicht verfügbar",
+      "viewOrder": "Bestellung ansehen",
+      "pagination": "Bestellseiten",
+      "errorTitle": "Ihre Bestellungen konnten nicht geladen werden",
+      "retry": "Erneut versuchen",
+      "historyLimit": "Bestellungen der letzten {days, number} Tage werden angezeigt. Ältere Bestellungen sind hier nicht verfügbar.",
+      "emptyRecent": "Keine aktuellen Bestellungen",
+      "emptyRecentDescription": "Im verfügbaren Bestellverlauf sind keine Bestellungen vorhanden."
+    },
+    "categories": {
+      "title": "Kategorien",
+      "description": "Produkte nach Kategorie entdecken.",
+      "empty": "Derzeit sind keine Kategorien verfügbar.",
+      "allCategories": "Alle Kategorien"
+    },
+    "customerArea": {
+      "navigation": {
+        "accountManagement": "Kontoverwaltung",
+        "orders": "Bestellungen",
+        "addresses": "Adressen",
+        "comingSoon": "Demnächst",
+        "overview": "Übersicht",
+        "profile": "Profil und Adressen",
+        "members": "Mitglieder und Einladungen"
+      },
+      "overview": {
+        "account": "Mein Konto",
+        "title": "Übersicht",
+        "description": "Ihr Konto und Ihre Einkaufsaktivitäten.",
+        "details": "Ihre Angaben"
+      }
+    },
+    "navigation": {
+      "products": "Produkte",
+      "categoryFallback": "Kategorie"
     }
   }
 }

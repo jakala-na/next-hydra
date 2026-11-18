@@ -60,6 +60,212 @@
           }
         }
       }
+    },
+    "product": {
+      "addToCart": "Aggiungi al carrello",
+      "quoteRequest": "Richiedi un preventivo",
+      "priceStartsAt": "Prezzo a partire da {price}",
+      "badgeNew": "Nuovo",
+      "titlePlaceholder": "Titolo della variante del prodotto",
+      "descriptionPlaceholder": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      "errorLoadingProduct": "Errore nel caricamento del prodotto",
+      "inStock": "Disponibile",
+      "outOfStock": "Esaurito",
+      "currentlyOutOfStock": "Attualmente esaurito",
+      "unitsAvailable": "{count, plural, one {# unità disponibile} other {# unità disponibili}}",
+      "quantity": "Quantità",
+      "loading": "Caricamento...",
+      "selectedConfiguration": "Configurazione selezionata:",
+      "units": "{count, plural, one {unità} other {unità}}",
+      "outOfStockSuffix": "(Esaurito)",
+      "variantLabel": "Variante",
+      "productHasNoVariants": "Il prodotto non ha varianti",
+      "viewDetails": "Visualizza dettagli",
+      "combinationUnavailable": "Questa combinazione non è disponibile"
+    },
+    "cart": {
+      "addedToCartAlert": "Aggiunto {quantity} {variantLabel} al carrello a {price} ciascuno.\nStato disponibilità: {stockStatus}",
+      "stockIn": "Disponibile",
+      "stockOut": "Esaurito",
+      "toast": {
+        "addedToCart": "Aggiunto al carrello",
+        "removedFromCart": "Rimosso dal carrello",
+        "updatedQuantity": "Quantità aggiornata",
+        "failedToAdd": "Impossibile aggiungere al carrello",
+        "failedToRemove": "Impossibile rimuovere l'elemento",
+        "failedToUpdate": "Impossibile aggiornare la quantità"
+      },
+      "title": "Carrello ({count})",
+      "empty": {
+        "heading": "Il tuo carrello è vuoto",
+        "description": "Aggiungi della macchina pesante per iniziare",
+        "actions": {
+          "browseProducts": "Sfoglia Prodotti"
+        }
+      },
+      "summary": {
+        "subtotal": {
+          "label": "Subtotale"
+        },
+        "shipping": {
+          "label": "Spedizione",
+          "description": "Calcolato al momento del pagamento"
+        },
+        "total": {
+          "label": "Totale",
+          "estimated": "Totale stimato"
+        },
+        "taxesAndShippingNotice": "Il totale viene confermato al pagamento.",
+        "tax": {
+          "label": "Imposte",
+          "included": "Imposte (incluse)",
+          "unknown": "Calcolate al pagamento",
+          "estimated": "Stima"
+        }
+      },
+      "actions": {
+        "checkout": "Procedi al pagamento",
+        "continueShopping": "Continua a fare acquisti",
+        "viewCart": "Vedi carrello"
+      },
+      "pageTitle": "Carrello",
+      "promotions": {
+        "code": "Codice sconto",
+        "apply": "Applica",
+        "remove": "Rimuovi {code}",
+        "removeButton": "Rimuovi",
+        "inapplicable": "Questo codice non si applica al carrello attuale.",
+        "failed": "Impossibile aggiornare il codice. Riprova.",
+        "discount": "Sconto"
+      }
+    },
+    "orderHistory": {
+      "title": "Ordini",
+      "description": "I tuoi acquisti e aggiornamenti sulle consegne.",
+      "detailDescription": "Articoli acquistati, importi, consegna e tracciamento.",
+      "account": "Account",
+      "order": "Ordine",
+      "date": "Data",
+      "store": "Negozio",
+      "allStores": "Tutti i negozi",
+      "apply": "Applica",
+      "unattributed": "Non registrato",
+      "payment": "Pagamento",
+      "fulfillment": "Evasione",
+      "delivery": "Consegna",
+      "cancellation": "Annullamento",
+      "total": "Totale",
+      "empty": "Ancora nessun ordine",
+      "findPreviousOrders": "Trova gli ordini precedenti",
+      "emptyPage": "Nessun ordine corrispondente trovato finora. Continua la ricerca.",
+      "nextPage": "Pagina successiva",
+      "firstPage": "Ordini recenti",
+      "back": "Torna agli ordini",
+      "accessDenied": "Non hai accesso a questa cronologia. Accedi o seleziona un’azienda autorizzata.",
+      "configuration": "La cronologia degli ordini non è temporaneamente disponibile. Riprova più tardi.",
+      "invalidCursor": "Questa pagina non è più disponibile. Torna ai tuoi ordini recenti.",
+      "unavailable": "Impossibile caricare gli ordini. Riprova.",
+      "purchaseOrder": "Riferimento d’acquisto",
+      "items": "Articoli acquistati",
+      "sku": "SKU",
+      "quantity": "Quantità ordinata",
+      "quantityShort": "Qtà",
+      "currentQuantity": "Quantità attuale",
+      "each": "ciascuno",
+      "subtotal": "Subtotale",
+      "shipping": "Spedizione",
+      "tax": "Imposte",
+      "discounts": "Sconti",
+      "adjustments": "Rettifiche",
+      "discountsApplied": "Sconti già applicati",
+      "taxIncluded": "Imposte incluse",
+      "refunded": "Rimborsato",
+      "outstanding": "Importo residuo",
+      "shippingAddress": "Indirizzo di consegna",
+      "billingAddress": "Indirizzo di fatturazione",
+      "shipments": "Spedizioni",
+      "tracking": "Tracciamento",
+      "track": "Traccia la spedizione",
+      "status": {
+        "notCancelled": "Non annullato",
+        "cancelled": "Annullato",
+        "unknown": "Sconosciuto",
+        "notRequired": "Non necessario",
+        "pending": "In attesa",
+        "ready": "Pronto",
+        "inTransit": "In transito",
+        "partiallyDelivered": "Consegnato parzialmente",
+        "delivered": "Consegnato",
+        "delayed": "In ritardo",
+        "backordered": "In riassortimento",
+        "failed": "Non riuscito",
+        "unfulfilled": "Non evaso",
+        "inProgress": "In corso",
+        "partiallyFulfilled": "Evaso parzialmente",
+        "fulfilled": "Evaso",
+        "onHold": "Sospeso",
+        "scheduled": "Programmato",
+        "balanceDue": "Saldo dovuto",
+        "authorized": "Autorizzato",
+        "partiallyPaid": "Pagato parzialmente",
+        "paid": "Pagato",
+        "partiallyRefunded": "Rimborsato parzialmente",
+        "refunded": "Rimborsato",
+        "creditOwed": "Credito dovuto",
+        "voided": "Revocato",
+        "expired": "Scaduto"
+      },
+      "orderNumberFilter": "Numero d’ordine",
+      "purchaseOrderFilter": "Numero dell’ordine d’acquisto",
+      "dateFrom": "Dal",
+      "dateTo": "Al",
+      "anyStatus": "Qualsiasi stato",
+      "clearFilters": "Cancella filtri",
+      "continueSearch": "Continua la ricerca",
+      "invalidFilter": "Controlla i filtri e l’intervallo di date, poi riprova.",
+      "emptyDescription": "I tuoi ordini appariranno qui dopo il primo acquisto.",
+      "noMatches": "Nessun ordine corrispondente",
+      "noMatchesDescription": "Prova un altro numero d’ordine o modifica i filtri.",
+      "continueShopping": "Continua gli acquisti",
+      "search": "Cerca",
+      "searchPlaceholder": "Inserisci il numero d’ordine",
+      "filters": "Filtri",
+      "statusLabel": "Stato",
+      "statusUnavailable": "Stato non disponibile",
+      "viewOrder": "Visualizza ordine",
+      "pagination": "Pagine degli ordini",
+      "errorTitle": "Impossibile caricare i tuoi ordini",
+      "retry": "Riprova",
+      "historyLimit": "Sono mostrati gli ordini degli ultimi {days, number} giorni. Gli ordini precedenti non sono disponibili qui.",
+      "emptyRecent": "Nessun ordine recente",
+      "emptyRecentDescription": "Non hai ordini nella cronologia disponibile."
+    },
+    "categories": {
+      "title": "Categorie",
+      "description": "Esplora i prodotti per categoria.",
+      "empty": "Nessuna categoria ancora disponibile.",
+      "allCategories": "Tutte le categorie"
+    },
+    "customerArea": {
+      "navigation": {
+        "accountManagement": "Gestione account",
+        "orders": "Ordini",
+        "addresses": "Indirizzi",
+        "comingSoon": "Prossimamente",
+        "overview": "Panoramica",
+        "profile": "Profilo e indirizzi",
+        "members": "Membri e inviti"
+      },
+      "overview": {
+        "account": "Il mio account",
+        "title": "Panoramica",
+        "description": "Il tuo account e i tuoi acquisti.",
+        "details": "I tuoi dati"
+      }
+    },
+    "navigation": {
+      "products": "Prodotti",
+      "categoryFallback": "Categoria"
     }
   }
 }

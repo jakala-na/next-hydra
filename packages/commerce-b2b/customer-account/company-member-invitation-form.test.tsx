@@ -13,7 +13,7 @@ import {
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
 import { NextIntlClientProvider } from "@repo/i18n";
-import messages from "@repo/i18n/messages/en-US.json";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { Effect, Layer, ManagedRuntime, Redacted, Schema } from "effect";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -37,6 +37,8 @@ import { inviteCompanyMemberFailureMessageKey } from "./action-contract";
 import type { InviteCompanyMemberAction } from "./action-contract";
 import { CompanyMemberInvitationForm } from "./company-member-invitation-form";
 import { makeCustomerAccountProcedures } from "./procedures";
+
+const messages = getMessageCatalog("en-US");
 
 const roots: ReturnType<typeof createRoot>[] = [];
 type InvitationIssue = (

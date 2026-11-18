@@ -1,6 +1,6 @@
 import type { ChangeCartDiscountCodeAction } from "@repo/commerce-core/cart/change-cart-discount-code";
 import { NextIntlClientProvider } from "@repo/i18n";
-import messages from "@repo/i18n/messages/en-US.json";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { Schema } from "effect";
 import { act, Suspense } from "react";
 import { createRoot } from "react-dom/client";
@@ -23,6 +23,8 @@ import type { ChangeCartItemsQuantityAction } from "./change-cart-items-quantity
 import { CartPublicState } from "./public-state";
 import type { CartPublicStateEncoded } from "./public-state";
 import type { RemoveCartItemAction } from "./remove-cart-item";
+
+const messages = getMessageCatalog("en-US");
 
 const roots: ReturnType<typeof createRoot>[] = [];
 const cartState = (quantity: number): CartPublicState =>

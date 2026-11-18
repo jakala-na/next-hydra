@@ -1,4 +1,4 @@
-import messages from "@repo/i18n/messages/en-US.json";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { Option, Schema } from "effect";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -22,6 +22,8 @@ import {
 import { orderHistoryInput, orderHistorySearch } from "./history-selection";
 import type { OrderHistoryMode } from "./history-selection";
 import { OrderDetailView, OrderListingView, orderIdFromRoute } from "./pages";
+
+const messages = getMessageCatalog("en-US");
 
 const roots: ReturnType<typeof createRoot>[] = [];
 const t = (key: string) => {

@@ -73,6 +73,9 @@
           "description": "We will email next steps once your company has been approved."
         }
       }
+    },
+    "customerAccount": {
+      "companyRegistration": "Register a company instead"
     }
   }
 }

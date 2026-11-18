@@ -23,16 +23,24 @@ export function mergeJsonObjects<
   target: Base,
   contribution: Contribution,
   file: string,
+  duplicateStrings: "reject" | "keep-first" = "reject",
   parent: readonly string[] = []
 ): asserts target is Base & Contribution {
   for (const [key, value] of Object.entries(contribution)) {
     const location = [...parent, key];
     if (Object.hasOwn(target, key)) {
       const current = target[key];
+      if (
+        duplicateStrings === "keep-first" &&
+        typeof current === "string" &&
+        typeof value === "string"
+      ) {
+        continue;
+      }
       if (!isObject(current) || !isObject(value)) {
         throw new Error(`Duplicate JSON key ${location.join(".")} in ${file}`);
       }
-      mergeJsonObjects(current, value, file, location);
+      mergeJsonObjects(current, value, file, duplicateStrings, location);
     } else {
       Object.defineProperty(target, key, {
         configurable: true,

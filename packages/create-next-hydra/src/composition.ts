@@ -45,6 +45,7 @@ import {
   orderBindings,
   renderTemplate,
 } from "./templates.ts";
+import type { Binding } from "./templates.ts";
 import { applyTypeScriptAliases } from "./typescript-paths.ts";
 import type { WorkspaceSource } from "./workspace-sources.ts";
 
@@ -196,12 +197,35 @@ export class Composition extends Context.Service<
             owner: item.name,
           }))
         );
-        const bindings = selectedItems.flatMap((item) =>
-          (definitions.get(item.name)?.slotBindings ?? []).map((binding) => ({
-            ...binding,
-            owner: item.name,
-          }))
+        const messageTemplates = templates.filter(
+          (template) =>
+            template.target.startsWith("packages/i18n/messages/") &&
+            template.slots.messages === "json-object"
         );
+        const bindings: Binding[] = [];
+        for (const item of selectedItems) {
+          const definition = definitions.get(item.name);
+          for (const binding of definition?.slotBindings ?? []) {
+            bindings.push({ ...binding, owner: item.name });
+          }
+          if (!definition?.messageDirectory) {
+            continue;
+          }
+          if (!messageTemplates.length) {
+            return yield* new InvalidComposition({
+              message: `Message contribution ${item.name} requires i18n catalog templates.`,
+            });
+          }
+          for (const template of messageTemplates) {
+            bindings.push({
+              export: "default",
+              module: `${definition.messageDirectory}/${path.basename(template.target)}`,
+              owner: item.name,
+              slot: "messages",
+              target: template.target,
+            });
+          }
+        }
         const targets = new Map<
           string,
           { readonly mode: number; readonly origin: FileOrigin }

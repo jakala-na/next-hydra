@@ -60,6 +60,212 @@
           }
         }
       }
+    },
+    "product": {
+      "addToCart": "Add to Basket",
+      "quoteRequest": "Request a Quote",
+      "priceStartsAt": "Price starts at {price}",
+      "badgeNew": "New",
+      "titlePlaceholder": "Product Variant Title",
+      "descriptionPlaceholder": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+      "errorLoadingProduct": "Error loading product",
+      "inStock": "In Stock",
+      "outOfStock": "Out of Stock",
+      "currentlyOutOfStock": "Currently out of stock",
+      "unitsAvailable": "{count, plural, one {# unit available} other {# units available}}",
+      "quantity": "Quantity",
+      "loading": "Loading...",
+      "selectedConfiguration": "Selected Configuration:",
+      "units": "{count, plural, one {unit} other {units}}",
+      "outOfStockSuffix": "(Out of Stock)",
+      "variantLabel": "Variant",
+      "productHasNoVariants": "Product has no variants",
+      "viewDetails": "View Details",
+      "combinationUnavailable": "This combination is unavailable"
+    },
+    "cart": {
+      "addedToCartAlert": "Added {quantity} {variantLabel} to cart at {price} each.\nStock Status: {stockStatus}",
+      "stockIn": "In Stock",
+      "stockOut": "Out of Stock",
+      "toast": {
+        "addedToCart": "Added to basket",
+        "removedFromCart": "Removed from basket",
+        "updatedQuantity": "Updated quantity",
+        "failedToAdd": "Failed to add to basket",
+        "failedToRemove": "Failed to remove item",
+        "failedToUpdate": "Failed to update quantity"
+      },
+      "title": "Shopping Basket ({count})",
+      "empty": {
+        "heading": "Your basket is empty",
+        "description": "Add some heavy machinery to get started",
+        "actions": {
+          "browseProducts": "Browse Products"
+        }
+      },
+      "summary": {
+        "subtotal": {
+          "label": "Subtotal"
+        },
+        "shipping": {
+          "label": "Delivery",
+          "description": "Calculated at checkout"
+        },
+        "total": {
+          "label": "Total",
+          "estimated": "Estimated total"
+        },
+        "taxesAndShippingNotice": "Your total is confirmed at checkout.",
+        "tax": {
+          "label": "Tax",
+          "included": "Tax (included)",
+          "unknown": "Calculated at checkout",
+          "estimated": "Estimated"
+        }
+      },
+      "actions": {
+        "checkout": "Proceed to Checkout",
+        "continueShopping": "Continue Shopping",
+        "viewCart": "View cart"
+      },
+      "pageTitle": "Shopping cart",
+      "promotions": {
+        "code": "Discount code",
+        "apply": "Apply",
+        "remove": "Remove {code}",
+        "removeButton": "Remove",
+        "inapplicable": "This code does not apply to the current cart.",
+        "failed": "Could not update the discount code. Please try again.",
+        "discount": "Discount"
+      }
+    },
+    "orderHistory": {
+      "title": "Orders",
+      "description": "Your purchases and delivery updates.",
+      "detailDescription": "Purchased items, totals, delivery and tracking.",
+      "account": "Account",
+      "order": "Order",
+      "date": "Date",
+      "store": "Store",
+      "allStores": "All Stores",
+      "apply": "Apply",
+      "unattributed": "Unattributed",
+      "payment": "Payment",
+      "fulfillment": "Fulfillment",
+      "delivery": "Delivery",
+      "cancellation": "Cancellation",
+      "total": "Total",
+      "empty": "No orders yet",
+      "findPreviousOrders": "Find previous orders",
+      "emptyPage": "No matching orders found yet. Continue searching.",
+      "nextPage": "Next page",
+      "firstPage": "Latest orders",
+      "back": "Back to orders",
+      "accessDenied": "You do not have access to this order history. Sign in or select an authorized company.",
+      "configuration": "Order history is temporarily unavailable. Please try again later.",
+      "invalidCursor": "This page is no longer available. Return to your latest orders.",
+      "unavailable": "We could not load your orders. Please try again.",
+      "purchaseOrder": "Purchase order",
+      "items": "Purchased items",
+      "sku": "SKU",
+      "quantity": "Ordered quantity",
+      "quantityShort": "Qty",
+      "currentQuantity": "Current quantity",
+      "each": "each",
+      "subtotal": "Subtotal",
+      "shipping": "Shipping",
+      "tax": "Tax",
+      "discounts": "Discounts",
+      "adjustments": "Adjustments",
+      "discountsApplied": "Discounts already applied",
+      "taxIncluded": "Tax (included)",
+      "refunded": "Refunded",
+      "outstanding": "Outstanding",
+      "shippingAddress": "Shipping address",
+      "billingAddress": "Billing address",
+      "shipments": "Shipments",
+      "tracking": "Tracking",
+      "track": "Track shipment",
+      "status": {
+        "notCancelled": "Not cancelled",
+        "cancelled": "Cancelled",
+        "unknown": "Unknown",
+        "notRequired": "Not required",
+        "pending": "Pending",
+        "ready": "Ready",
+        "inTransit": "In transit",
+        "partiallyDelivered": "Partially delivered",
+        "delivered": "Delivered",
+        "delayed": "Delayed",
+        "backordered": "Backordered",
+        "failed": "Failed",
+        "unfulfilled": "Unfulfilled",
+        "inProgress": "In progress",
+        "partiallyFulfilled": "Partially fulfilled",
+        "fulfilled": "Fulfilled",
+        "onHold": "On hold",
+        "scheduled": "Scheduled",
+        "balanceDue": "Balance due",
+        "authorized": "Authorized",
+        "partiallyPaid": "Partially paid",
+        "paid": "Paid",
+        "partiallyRefunded": "Partially refunded",
+        "refunded": "Refunded",
+        "creditOwed": "Credit owed",
+        "voided": "Voided",
+        "expired": "Expired"
+      },
+      "orderNumberFilter": "Order number",
+      "purchaseOrderFilter": "Purchase order number",
+      "dateFrom": "From date",
+      "dateTo": "To date",
+      "anyStatus": "Any status",
+      "clearFilters": "Clear filters",
+      "continueSearch": "Continue searching",
+      "invalidFilter": "Check your filters and date range, then try again.",
+      "emptyDescription": "Your orders will appear here after your first purchase.",
+      "noMatches": "No matching orders",
+      "noMatchesDescription": "Try another order number or adjust your filters.",
+      "continueShopping": "Continue shopping",
+      "search": "Search",
+      "searchPlaceholder": "Enter order number",
+      "filters": "Filters",
+      "statusLabel": "Status",
+      "statusUnavailable": "Status unavailable",
+      "viewOrder": "View order",
+      "pagination": "Order pages",
+      "errorTitle": "We couldn’t load your orders",
+      "retry": "Try again",
+      "historyLimit": "Showing orders from the last {days, number} days. Older orders are not available here.",
+      "emptyRecent": "No recent orders",
+      "emptyRecentDescription": "You have no orders in the available history."
+    },
+    "categories": {
+      "title": "Categories",
+      "description": "Browse products by category.",
+      "empty": "No categories are available yet.",
+      "allCategories": "All categories"
+    },
+    "customerArea": {
+      "navigation": {
+        "accountManagement": "Account management",
+        "orders": "Orders",
+        "addresses": "Addresses",
+        "comingSoon": "Coming soon",
+        "overview": "Overview",
+        "profile": "Profile & addresses",
+        "members": "Members & invitations"
+      },
+      "overview": {
+        "account": "My account",
+        "title": "Overview",
+        "description": "Your account and shopping activity.",
+        "details": "Your details"
+      }
+    },
+    "navigation": {
+      "products": "Products",
+      "categoryFallback": "Category"
     }
   }
 }

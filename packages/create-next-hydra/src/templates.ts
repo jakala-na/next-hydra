@@ -37,6 +37,7 @@ const Template = Schema.Struct({
   target: Schema.NonEmptyString,
 });
 export const TemplateDefinition = Schema.Struct({
+  messageDirectory: Schema.optionalKey(Schema.NonEmptyString),
   slotBindings: Schema.optionalKey(Schema.Array(Binding)),
   templates: Schema.optionalKey(Schema.Array(Template)),
 });
@@ -74,7 +75,17 @@ export const readTemplateDefinitions = Effect.fn("Composition.templates")(
           target: yield* relativeFile(template.target),
         });
       }
-      definitions.set(item.name, { slotBindings, templates });
+      definitions.set(item.name, {
+        ...(definition.messageDirectory
+          ? {
+              messageDirectory: yield* relativeFile(
+                definition.messageDirectory
+              ),
+            }
+          : {}),
+        slotBindings,
+        templates,
+      });
     }
     return definitions;
   }

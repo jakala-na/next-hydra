@@ -1,9 +1,11 @@
 import { NextIntlClientProvider } from "@repo/i18n";
-import messages from "@repo/i18n/messages/en-US.json";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ProductDetail } from "./product-detail";
+
+const messages = getMessageCatalog("en-US");
 
 describe(ProductDetail, () => {
   it("renders product content and dialog slots without commerce state", () => {

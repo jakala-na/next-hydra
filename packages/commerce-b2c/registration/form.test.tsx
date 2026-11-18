@@ -1,9 +1,11 @@
 import { NextIntlClientProvider } from "@repo/i18n";
-import messages from "@repo/i18n/messages/en-US.json";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { CustomerRegistrationForm } from "./form";
+
+const messages = getMessageCatalog("en-US");
 
 describe(CustomerRegistrationForm, () => {
   it("keeps person and address fields while omitting company and authority fields", () => {

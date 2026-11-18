@@ -2390,54 +2390,6 @@
           ],
           "slotBindings": [
             {
-              "target": "packages/i18n/messages/de-DE.json",
-              "slot": "messages",
-              "module": "packages/commerce-commercetools/registry/messages/de-DE.json",
-              "export": "default"
-            },
-            {
-              "target": "packages/i18n/messages/en-GB.json",
-              "slot": "messages",
-              "module": "packages/commerce-commercetools/registry/messages/en-GB.json",
-              "export": "default"
-            },
-            {
-              "target": "packages/i18n/messages/en-US.json",
-              "slot": "messages",
-              "module": "packages/commerce-commercetools/registry/messages/en-US.json",
-              "export": "default"
-            },
-            {
-              "target": "packages/i18n/messages/es-ES.json",
-              "slot": "messages",
-              "module": "packages/commerce-commercetools/registry/messages/es-ES.json",
-              "export": "default"
-            },
-            {
-              "target": "packages/i18n/messages/fr-FR.json",
-              "slot": "messages",
-              "module": "packages/commerce-commercetools/registry/messages/fr-FR.json",
-              "export": "default"
-            },
-            {
-              "target": "packages/i18n/messages/it-IT.json",
-              "slot": "messages",
-              "module": "packages/commerce-commercetools/registry/messages/it-IT.json",
-              "export": "default"
-            },
-            {
-              "target": "packages/i18n/messages/nl-NL.json",
-              "slot": "messages",
-              "module": "packages/commerce-commercetools/registry/messages/nl-NL.json",
-              "export": "default"
-            },
-            {
-              "target": "packages/i18n/messages/pt-PT.json",
-              "slot": "messages",
-              "module": "packages/commerce-commercetools/registry/messages/pt-PT.json",
-              "export": "default"
-            },
-            {
               "target": "apps/web/env.ts",
               "slot": "environment",
               "module": "@repo/commerce-provider/checkout/keys",
@@ -2458,7 +2410,8 @@
               "export": "customerProfileNavigation",
               "order": 30
             }
-          ]
+          ],
+          "messageDirectory": "packages/commerce-commercetools/registry/messages"
         },
         "setup": {
           "group": "commerce",

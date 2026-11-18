@@ -1,0 +1,109 @@
+{
+  "web": {
+    "customerArea": {
+      "title": "Area clienti",
+      "description": "Gestisci l’account aziendale e le persone autorizzate ad acquistare per suo conto.",
+      "users": {
+        "adminOnly": {
+          "title": "Accesso amministratore richiesto",
+          "description": "Solo un amministratore dell’azienda può invitare utenti."
+        },
+        "invite": {
+          "title": "Aggiungi un utente",
+          "description": "Invita una persona e scegli cosa può fare per la tua azienda.",
+          "firstNameLabel": "Nome",
+          "firstNamePlaceholder": "Ada",
+          "lastNameLabel": "Cognome",
+          "lastNamePlaceholder": "Lovelace",
+          "emailLabel": "Indirizzo email",
+          "emailPlaceholder": "nome@azienda.it",
+          "rolesLabel": "Ruoli aziendali",
+          "rolesDescription": "Seleziona uno o più ruoli. Le autorizzazioni vengono combinate.",
+          "roles": {
+            "admin": {
+              "label": "Amministratore",
+              "description": "Gestire utenti e accessi."
+            },
+            "buyer": {
+              "label": "Acquirente",
+              "description": "Effettuare ordini per l’azienda."
+            },
+            "approver": {
+              "label": "Approvatore",
+              "description": "Controllare e approvare gli ordini."
+            }
+          },
+          "send": "Invia invito",
+          "sending": "Invio...",
+          "successTitle": "Invito inviato",
+          "successDescription": "È stato inviato un invito a {email}.",
+          "memberAddedTitle": "Utente aggiunto",
+          "memberAddedDescription": "{email} aveva già un account ed è stato aggiunto alla tua azienda.",
+          "failureTitle": "Invito non inviato"
+        },
+        "management": {
+          "title": "Utenti dell’azienda",
+          "description": "Gestisci utenti attivi e inviti in sospeso.",
+          "empty": "Non ci sono ancora utenti o inviti.",
+          "person": "Utente",
+          "roles": "Ruoli",
+          "status": "Stato",
+          "expiry": "Scadenza",
+          "actions": "Azioni",
+          "cancel": "Annulla invito",
+          "reissue": "Invia di nuovo",
+          "remove": "Rimuovi",
+          "currentUser": "Tu",
+          "inheritedMembership": "Gestito dalla società madre",
+          "noAction": "Provisioning",
+          "statuses": {
+            "active": "Attivo",
+            "pending": "In sospeso",
+            "accepted": "Accettato",
+            "expired": "Scaduto",
+            "revoked": "Annullato"
+          }
+        }
+      },
+      "errors": {
+        "InputInvalid": "Inserisci un indirizzo email valido.",
+        "InputInvalidName": "Inserisci il nome e il cognome della persona.",
+        "InputInvalidRoles": "Seleziona almeno un ruolo aziendale.",
+        "InvitationPolicyError": "Solo un amministratore può invitare utenti.",
+        "InvitationConflict": "Questo utente non può essere invitato.",
+        "CommerceCustomerEmailConflict": "Questa email appartiene a un altro cliente commerce.",
+        "CustomerAccountIdentityLookupFailure": "La directory delle identità non è temporaneamente disponibile. Riprova.",
+        "InvitationProviderFailure": "Impossibile completare l’operazione sull’invito. Riprova.",
+        "IdentityMembershipProjectionFailure": "Impossibile sincronizzare l’appartenenza all’azienda. Riprova.",
+        "InvitationIssueOutcomeUnknown": "L’invito potrebbe essere stato inviato, ma non è stato possibile confermare il risultato. Non inviarlo di nuovo.",
+        "CustomerAccountProfileIncomplete": "Il tuo profilo deve avere un indirizzo email.",
+        "CommerceRequestContextNotFound": "L’account aziendale corrente non è disponibile.",
+        "CommerceAccountUnavailable": "L’account aziendale non è temporaneamente disponibile.",
+        "CommerceCustomerProfileNotFound": "Il tuo profilo cliente non è stato trovato.",
+        "CompanyMemberInvitationNotFound": "Questo invito non è stato trovato. Aggiorna l’elenco dei membri.",
+        "CompanyMemberInvitationPersistenceFailure": "Gli inviti aziendali non sono temporaneamente disponibili. Riprova.",
+        "CompanyMemberInvitationRecordConflict": "Questo invito è cambiato durante l’operazione. Aggiorna l’elenco dei membri.",
+        "InvitationExpired": "Questo invito è scaduto. Aggiorna l’elenco dei membri per inviarlo di nuovo.",
+        "InvitationNotFound": "Il provider di identità non dispone più di questo invito. Aggiorna l’elenco dei membri.",
+        "CompanyMemberRemovalConflict": "Questo membro non può essere rimosso nello stato attuale dell’azienda. Aggiorna e riprova.",
+        "CompanyMemberManagementForbidden": "Solo un amministratore dell’azienda può gestire i membri."
+      },
+      "companyProfile": {
+        "title": "Dati e indirizzi aziendali",
+        "description": "Gestisci i dati della sede selezionata.",
+        "name": "Nome della sede",
+        "shipping": "Indirizzo di spedizione",
+        "billing": "Indirizzo di fatturazione",
+        "save": "Salva modifiche",
+        "saving": "Salvataggio…",
+        "refresh": "Aggiorna dati",
+        "readOnly": "Solo gli amministratori aziendali possono modificare questi dati.",
+        "invalid": "Controlla i campi obbligatori e gli indirizzi.",
+        "forbidden": "Solo gli amministratori possono modificare i dati aziendali.",
+        "changed": "Questi dati sono cambiati. Aggiorna prima di salvare.",
+        "unknown": "Il salvataggio non è stato confermato. Aggiorna prima di riprovare.",
+        "unavailable": "I dati aziendali non sono disponibili."
+      }
+    }
+  }
+}
