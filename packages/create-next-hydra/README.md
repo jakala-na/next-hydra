@@ -86,7 +86,7 @@ Interactive prompts ask any additional required recipe questions introduced by s
 
 Use `--repo-url <repository>` to scaffold from another Git repository and `--ref <revision>` to select a revision. Local repository paths, including `--repo-url .`, resolve from the directory where you invoke the command. Scaffolding reads the committed revision, not uncommitted source edits.
 
-After materialization, the CLI prints ordered setup instructions supplied by the selected registry items. It also writes the canonical resolved selection to `next-hydra.json` and saves a derived `setup-steps.json` guide before the initial Git commit. The guide records the source commit, CLI version, dependency status at creation and the ordered groups/steps, including optionality, details and exact command strings. It is a setup snapshot, not a live installation or provisioning ledger. Replay reports `SETUP_GUIDE_STALE` if its selection snapshot disagrees with canonical `next-hydra.json`; preserve the workspace and refresh guidance from the intended selection.
+After materialization, the CLI prints ordered setup instructions supplied by the selected registry items and saves them in `setup-steps.json` before the initial Git commit. The guide records the selection and source revision, CLI version, dependency status at creation, and exact setup commands. `next-hydra.json` defines named maintainer workspaces.
 
 The `setup` command requires a materialized workspace, but no provisioned external services. To inspect instructions before materialization, use creation `--dry-run`; to replay the saved guide afterwards:
 
@@ -199,7 +199,7 @@ The command inspects the complete registry graph, checks known Provider requirem
 
 `add` accepts ordinary registry items and Next Hydra Add-ons. It does not switch Providers or apply Presets. In v1, an Add-on that declares separate binary assets or pnpm patches must be selected in a named workspace or during a new scaffold.
 
-After a successful addition, the CLI prints setup instructions from the installed item and its registry dependencies. An imperative addition may come from outside the original composition graph. Before native Add writes begin, existing `setup-steps.json` guidance is marked `stale: true`; replay reports `SETUP_GUIDE_STALE` instead of asserting that the old guide is current. This marker remains after a failed or retried Add until the workspace is reconciled. `next-hydra.json` remains the declared composition, not an inventory of arbitrary application customizations. Review the actual installed item and its instructions before treating the workspace as a verified composition.
+After a successful addition, the CLI prints setup instructions from the installed item and its registry dependencies. An imperative addition may come from outside the original composition graph. Before native Add writes begin, existing `setup-steps.json` guidance is marked `stale: true`; replay reports `SETUP_GUIDE_STALE` instead of asserting that the old guide is current. This marker remains after a failed or retried Add until the workspace is reconciled. Review the actual installed item and its instructions before treating the workspace as a verified composition.
 
 ## Author a Provider, Recipe or Add-on
 

@@ -75,13 +75,7 @@ it.live(
           `${destination}/apps/web/node_modules/next/package.json`
         )
       ).toBeTruthy();
-      expect({
-        definition: yield* fs.exists(`${destination}/next-hydra.json`),
-        git: yield* fs.exists(`${destination}/.git`),
-      }).toEqual({ definition: true, git: false });
-      const definition = JSON.parse(
-        yield* fs.readFileString(`${destination}/next-hydra.json`)
-      );
+      expect(yield* fs.exists(`${destination}/.git`)).toBe(false);
       const setup = JSON.parse(
         yield* fs.readFileString(`${destination}/setup-steps.json`)
       );
@@ -90,7 +84,6 @@ it.live(
         version: 1,
         cliVersion: "0.3.0",
         dependencies: "current",
-        selection: definition,
       });
       expect(setup.groups.length).toBeGreaterThan(0);
       const output = (yield* TestConsole.logLines).join("\n");

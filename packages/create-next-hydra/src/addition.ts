@@ -426,7 +426,6 @@ export const existingWorkspace = Effect.fn("Workspaces.existing")(function* (
       "package.json",
       "components.json",
       "apps/web/package.json",
-      "next-hydra.json",
       "setup-steps.json",
       // These are the native adapter's possible environment targets. Bind their
       // presence and content to inspection without putting values in the report.

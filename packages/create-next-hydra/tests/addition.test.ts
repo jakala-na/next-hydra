@@ -804,7 +804,6 @@ it.effect(
           "pending",
           []
         );
-        const definition = yield* fs.readFileString("/project/next-hydra.json");
         const inspection = yield* workspace.inspectAdd({
           reference: "banner.json",
         });
@@ -819,17 +818,11 @@ it.effect(
         expect(
           JSON.parse(yield* fs.readFileString("/project/setup-steps.json"))
         ).toMatchObject({ stale: true });
-        expect(yield* fs.readFileString("/project/next-hydra.json")).toBe(
-          definition
-        );
         expect(
           yield* readSetupReceipt("/project").pipe(Effect.flip)
         ).toMatchObject({ code: "SETUP_GUIDE_STALE" });
         // The marker prevents misleading replay, not repair through the owning CLI.
         yield* workspace.add({ reference: "banner.json", overwrite: false });
-        expect(yield* fs.readFileString("/project/next-hydra.json")).toBe(
-          definition
-        );
       }).pipe(Effect.provide(layer));
     })
 );

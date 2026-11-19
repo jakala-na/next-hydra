@@ -1,11 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { isDeepStrictEqual } from "node:util";
 
 import { Console, Effect, FileSystem, Path, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
 import { InvalidComposition } from "./errors.ts";
-import { Selection, WorkspaceDefinition } from "./model.ts";
+import { Selection } from "./model.ts";
 import type { RegistryInstruction } from "./model.ts";
 import {
   groupSetupInstructions,
@@ -51,11 +50,6 @@ export const writeSetupReceipt = Effect.fn("CLI.writeSetupReceipt")(function* (
     dependencies,
     groups: groupSetupInstructions(instructions),
   };
-  yield* fs.writeFileString(
-    path.join(directory, "next-hydra.json"),
-    JSON.stringify(input.selection, null, 2) + "\n",
-    { flag: "wx" }
-  );
   const content = JSON.stringify(receipt);
   yield* fs.writeFileString(
     path.join(directory, setupReceiptFilename),
@@ -106,33 +100,14 @@ export const readSetupReceipt = Effect.fn("CLI.readSetupReceipt")(function* (
     .pipe(
       Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(SetupReceipt)))
     );
-  const definition = yield* fs
-    .readFileString(path.join(directory, "next-hydra.json"))
-    .pipe(
-      Effect.flatMap(
-        Schema.decodeEffect(Schema.fromJsonString(WorkspaceDefinition))
-      )
-    );
-  const selection = {
-    providers: definition.providers,
-    addOns: definition.addOns,
-    ...(definition.recipes === undefined
-      ? {}
-      : { recipes: definition.recipes }),
-  };
-  if (receipt.stale || !isDeepStrictEqual(selection, receipt.selection))
+  if (receipt.stale)
     return yield* new InvalidComposition({
       code: "SETUP_GUIDE_STALE",
-      message: receipt.stale
-        ? "An imperative add operation may have changed this workspace beyond its recorded composition; the saved setup steps require review."
-        : "The saved setup steps describe a different selection from next-hydra.json.",
-      details: {
-        definition: path.join(directory, "next-hydra.json"),
-        guide: path.join(directory, setupReceiptFilename),
-      },
+      message:
+        "An imperative add operation may have changed this workspace beyond its recorded composition; the saved setup steps require review.",
+      details: { guide: path.join(directory, setupReceiptFilename) },
       recovery: [
-        "Use next-hydra.json as the composition authority; the saved steps describe an older selection.",
-        "Compose the intended selection into a separate empty directory with --no-install to obtain fresh guidance, or follow the changed Providers' current setup documentation.",
+        "Scaffold the intended selection in a separate empty directory with --no-install to obtain fresh guidance, or follow the changed providers' current setup documentation.",
         "Preserve existing application files while refreshing guidance.",
       ],
     });

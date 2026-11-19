@@ -233,21 +233,6 @@ it.effect(
         "later",
       ]);
       expect(receipt.groups[1]?.steps[0]?.optional).toBe(true);
-      expect(
-        JSON.parse(yield* fs.readFileString(`${directory}/next-hydra.json`))
-      ).toEqual(selection);
-      expect(yield* fs.readDirectory(directory)).toEqual(
-        expect.arrayContaining(["next-hydra.json", "setup-steps.json"])
-      );
-      yield* fs.writeFileString(
-        `${directory}/next-hydra.json`,
-        JSON.stringify({
-          ...selection,
-          providers: { cms: "different-provider" },
-        })
-      );
-      const stale = yield* readSetupReceipt(directory).pipe(Effect.flip);
-      expect(cliDiagnostic(stale)).toMatchObject({ code: "SETUP_GUIDE_STALE" });
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
 );
 
