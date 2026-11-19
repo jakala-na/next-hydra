@@ -38,7 +38,9 @@ function explainFile(
     ),
     Match.discriminator("kind")("template", (origin) =>
       [
-        `${file.target}\n  template: ${path.join(sourceRoot, origin.source)} (${origin.owner})`,
+        origin.external
+          ? `${file.target}\n  registry template: ${origin.owner}/${origin.source}`
+          : `${file.target}\n  template: ${path.join(sourceRoot, origin.source)} (${origin.owner})`,
         ...origin.bindings.map(
           (binding) =>
             `  ${binding.slot}: ${binding.module}#${binding.export}${binding.as ? ` as ${binding.as}` : ""} (${binding.owner})`

@@ -92,6 +92,8 @@ A `json-object` slot adds literal JSON objects to a shared JSON file. The templa
 
 For i18n catalogs, a registry item's `composition.messageDirectory` declares one workspace-relative folder containing JSON fragments named for the base locale files. The composer binds each locale automatically. `pnpm registry:sync` uses the same declarations to generate the catalog for source package tests. Customer and named workspaces use their selected templates and reject duplicate keys, including duplicates contributed by recipes.
 
+An external add-on can select recipes that supply their own templates or contribute to existing slots. An external item's targetless `registry:item` file entries bundle text inputs for rendering. Template inputs resolve within the item that declares the template. Literal inputs resolve first within the contributing item, then through selected files with explicit targets. The resulting rendered files and merged catalogs belong to the customer; bundled inputs stay in the registry artifact.
+
 **Selection ID**: The stable, globally scoped identity of a Provider, Package, Composition Recipe, Add-on or Preset, independent of where its materialization content is obtained. _Avoid_: Registry URL, repository path, registry item name
 
 **Selection Definition**: The metadata identifying a Provider, Package, Composition Recipe, Add-on or Preset and its compatibility and package-specific requirements. _Avoid_: Registry catalog entry, Composition Plan

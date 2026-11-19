@@ -94,6 +94,7 @@ export const FileOrigin = Schema.Union([
       Schema.Struct({ ...Binding.fields, owner: Schema.String })
     ),
     kind: Schema.Literal("template"),
+    external: Schema.optionalKey(Schema.Literal(true)),
     owner: Schema.String,
     source: Schema.String,
     transforms: SourceTransforms,

@@ -192,10 +192,7 @@ export class Composition extends Context.Service<
             });
           }
         }
-        const definitions = yield* readTemplateDefinitions(
-          registry.items,
-          acquired.external
-        );
+        const definitions = yield* readTemplateDefinitions(registry.items);
         const templates = selectedItems.flatMap((item) =>
           (definitions.get(item.name)?.templates ?? []).map((template) => ({
             ...template,
@@ -239,6 +236,13 @@ export class Composition extends Context.Service<
           string,
           { content: Uint8Array; mode: number }
         >([["package.json", initialManifest]]);
+        const artifactInputs = new Map<string, Map<string, string>>();
+        const preparedTemplates: {
+          readonly template: (typeof templates)[number];
+          readonly bindings: readonly Binding[];
+          readonly content: string;
+          readonly mode: number;
+        }[] = [];
         const selectedFileContents = new Map<string, Uint8Array>();
         const claim = (target: string, mode: number, origin: FileOrigin) =>
           Effect.gen(function* () {
@@ -261,19 +265,35 @@ export class Composition extends Context.Service<
           sources: ["package.json", "registry.json"],
         });
         for (const item of selectedItems) {
+          const remote = acquired.external.has(item.name);
+          const inputs = new Map<string, string>();
+          if (remote) artifactInputs.set(item.name, inputs);
+
           for (const file of item.files ?? []) {
+            if (remote) {
+              const { content } = file;
+              if (content === undefined) {
+                return yield* new InvalidComposition({
+                  message: `Published artifact has no file content: ${item.name}/${file.path}`,
+                });
+              }
+              if (file.type === "registry:item" && file.target === undefined) {
+                const source = yield* relativeFile(file.path);
+                if (inputs.has(source)) {
+                  return yield* new InvalidComposition({
+                    message: `Duplicate bundled input: ${item.name}/${source}`,
+                  });
+                }
+                inputs.set(source, content);
+                continue;
+              }
+            }
             if (
               !file.target ||
               !["registry:file", "registry:page"].includes(file.type)
             ) {
               return yield* new InvalidComposition({
                 message: `Registry file needs an exact target: ${file.path}`,
-              });
-            }
-            const remote = acquired.external.has(item.name);
-            if (remote && file.content === undefined) {
-              return yield* new InvalidComposition({
-                message: `Published artifact has no file content: ${item.name}`,
               });
             }
             const captured = remote
@@ -300,29 +320,53 @@ export class Composition extends Context.Service<
           }
         }
         for (const template of templates) {
-          const captured = yield* capture(template.source);
-          for (const binding of bindings.filter(
-            (entry) =>
-              entry.target === template.target &&
-              isLiteralSlot(template.slots[entry.slot])
-          )) {
+          const external = acquired.external.has(template.owner);
+          const input = artifactInputs
+            .get(template.owner)
+            ?.get(template.source);
+          if (external && input === undefined) {
+            return yield* new InvalidComposition({
+              message: `Published template ${template.owner} requires a bundled input: ${template.source}`,
+            });
+          }
+          const source =
+            input === undefined
+              ? yield* capture(template.source).pipe(
+                  Effect.map(({ content, mode }) => ({
+                    content: new TextDecoder().decode(content),
+                    mode,
+                  }))
+                )
+              : { content: input, mode: 0o644 };
+          const templateBindings = bindings.filter(
+            (binding) => binding.target === template.target
+          );
+          for (const binding of templateBindings) {
+            if (!isLiteralSlot(template.slots[binding.slot])) continue;
             const definition = yield* relativeFile(binding.module);
-            if (!selectedFileContents.has(definition)) {
+            if (
+              !artifactInputs.get(binding.owner)?.has(definition) &&
+              !selectedFileContents.has(definition)
+            ) {
               if (acquired.external.has(binding.owner)) {
                 return yield* new InvalidComposition({
-                  message: `Published literal binding ${binding.owner} must reference a selected registry file: ${definition}`,
+                  message: `Published literal binding ${binding.owner} must reference a selected registry file or bundled input: ${definition}`,
                 });
               }
               yield* capture(definition);
             }
           }
-          yield* claim(template.target, captured.mode, {
-            bindings: orderBindings(
-              bindings.filter((binding) => binding.target === template.target)
-            ),
+          yield* claim(template.target, source.mode, {
+            bindings: orderBindings(templateBindings),
             kind: "template",
+            ...(external ? { external: true } : {}),
             owner: template.owner,
             source: template.source,
+          });
+          preparedTemplates.push({
+            template,
+            bindings: templateBindings,
+            ...source,
           });
         }
         for (const asset of assets) {
@@ -501,6 +545,9 @@ export class Composition extends Context.Service<
                 content: new TextEncoder().encode(
                   yield* encodeJson({
                     ...artifact,
+                    files: artifact.files?.filter(
+                      (file) => file.target !== undefined
+                    ),
                     dependencies: undefined,
                     devDependencies: undefined,
                     docs: undefined,
@@ -523,15 +570,15 @@ export class Composition extends Context.Service<
                 target: asset.target,
               });
             }
-            for (const template of templates) {
-              const source = yield* retained(template.source);
+            for (const prepared of preparedTemplates) {
               const content = yield* renderTemplate(
-                template,
-                bindings.filter(
-                  (binding) => binding.target === template.target
-                ),
-                new TextDecoder().decode(source.content),
-                (input) => {
+                prepared.template,
+                prepared.bindings,
+                prepared.content,
+                (input, owner) => {
+                  const bundled = artifactInputs.get(owner)?.get(input);
+                  if (bundled !== undefined) return Effect.succeed(bundled);
+
                   const selectedContent = selectedFileContents.get(input);
                   return selectedContent === undefined
                     ? retained(input).pipe(
@@ -544,8 +591,8 @@ export class Composition extends Context.Service<
               );
               yield* writeFile(staging.application, {
                 content: new TextEncoder().encode(content),
-                mode: source.mode,
-                target: template.target,
+                mode: prepared.mode,
+                target: prepared.template.target,
               });
             }
             yield* applyTypeScriptAliases(

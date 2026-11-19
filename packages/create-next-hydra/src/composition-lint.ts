@@ -35,7 +35,9 @@ const sharedLintInputs = new Set([
 ]);
 
 function sourcePath(file: FileExplanation): string | undefined {
-  return "source" in file.origin ? file.origin.source : undefined;
+  const { origin } = file;
+  if (origin.kind === "template" && origin.external) return undefined;
+  return "source" in origin ? origin.source : undefined;
 }
 
 export const affectedLintWorkspaces = Effect.fn("CompositionLint.affected")(

@@ -49,18 +49,13 @@ export const isLiteralSlot = (kind: Template["slots"][string] | undefined) =>
   kind === "string-array" || kind === "string-lines" || kind === "json-object";
 
 export const readTemplateDefinitions = Effect.fn("Composition.templates")(
-  function* (items: readonly RegistryItem[], published: ReadonlySet<string>) {
+  function* (items: readonly RegistryItem[]) {
     const definitions = new Map<string, typeof TemplateDefinition.Type>();
     for (const item of items) {
       const definition = yield* Schema.decodeUnknownEffect(TemplateDefinition)(
         item.meta?.composition ?? {},
         { onExcessProperty: "error" }
       );
-      if (published.has(item.name) && (definition.templates?.length ?? 0) > 0) {
-        return yield* new InvalidComposition({
-          message: `Published artifact ${item.name} cannot read source-only templates. Publish materialized files or bindings to templates owned by the source checkout.`,
-        });
-      }
       const slotBindings = [];
       for (const binding of definition.slotBindings ?? []) {
         slotBindings.push({
@@ -104,7 +99,8 @@ export const orderBindings = (
   );
 
 type ReadSource = (
-  file: string
+  file: string,
+  owner: string
 ) => Effect.Effect<string, InvalidComposition | PlatformError.PlatformError>;
 
 const renderJsonTemplate = Effect.fn("Composition.renderJsonTemplate")(
@@ -133,7 +129,7 @@ const renderJsonTemplate = Effect.fn("Composition.renderJsonTemplate")(
         });
       }
       const file = yield* relativeFile(binding.module);
-      const content = yield* readSource(file);
+      const content = yield* readSource(file, binding.owner);
       yield* Effect.try({
         try: () =>
           mergeJsonObjects(catalog, parseJsonObject(content, file), file),
@@ -203,7 +199,7 @@ export const renderTemplate = Effect.fn("Composition.renderTemplate")(
           const strings = yield* readStringArray(
             definitionPath,
             binding.export,
-            yield* readSource(definitionPath)
+            yield* readSource(definitionPath, binding.owner)
           );
           for (const value of strings) {
             values.add(value);

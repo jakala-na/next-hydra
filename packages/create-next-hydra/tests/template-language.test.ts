@@ -166,10 +166,7 @@ export const content = <main>
           async () =>
             await loadRegistry({ cwd: root, registryFile: "registry.json" })
         );
-        const declarations = yield* readTemplateDefinitions(
-          registry.items,
-          new Set()
-        );
+        const declarations = yield* readTemplateDefinitions(registry.items);
         const definitions = [
           ...new Map(
             [...declarations.values()].flatMap((definition) =>

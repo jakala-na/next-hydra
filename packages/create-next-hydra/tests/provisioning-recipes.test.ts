@@ -29,8 +29,7 @@ for (const b2b of [false, true]) {
           },
         });
         const definitions = yield* readTemplateDefinitions(
-          selected.selectedItems,
-          new Set()
+          selected.selectedItems
         );
         const template = definitions
           .get("workspace-cli")
