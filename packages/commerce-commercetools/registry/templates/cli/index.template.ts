@@ -3,7 +3,6 @@ import type { ConfigProvider, Effect as EffectType } from "effect";
 import { Effect } from "effect";
 import { Command } from "effect/cli";
 
-import { createConnectCommand } from "./commands/connect";
 import { createDataCommand } from "./commands/data";
 import { createMigrateCommand } from "./commands/migrate";
 import { createProjectCommand } from "./commands/project";
@@ -33,7 +32,9 @@ export const createCommerceCommand = <E, R>(
       /*{% if enabled.projectCleanup %}*/
       /*{% echo slots.projectCleanup | append: '(configProvider),' %}*/
       /*{% endif %}*/
-      createConnectCommand(configProvider),
+      /*{% if enabled.connect %}*/
+      /*{% echo slots.connect | append: '(configProvider),' %}*/
+      /*{% endif %}*/
       /*{% if enabled.companyIdentities %}*/
       /*{% echo slots.companyIdentities | append: '(configProvider),' %}*/
       /*{% endif %}*/

@@ -142,7 +142,8 @@
               "target": "packages/commerce-commercetools/cli/index.ts",
               "slots": {
                 "companyIdentities": "members",
-                "projectCleanup": "members"
+                "projectCleanup": "members",
+                "connect": "members"
               }
             }
           ]
@@ -407,11 +408,6 @@
           "type": "registry:file"
         },
         {
-          "path": "cli/commands/connect.ts",
-          "target": "~/packages/commerce-commercetools/cli/commands/connect.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "cli/commands/data.ts",
           "target": "~/packages/commerce-commercetools/cli/commands/data.ts",
           "type": "registry:file"
@@ -444,31 +440,6 @@
         {
           "path": "cli/commands/types.ts",
           "target": "~/packages/commerce-commercetools/cli/commands/types.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "cli/connect/client.ts",
-          "target": "~/packages/commerce-commercetools/cli/connect/client.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "cli/connect/deploy.test.ts",
-          "target": "~/packages/commerce-commercetools/cli/connect/deploy.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "cli/connect/deploy.ts",
-          "target": "~/packages/commerce-commercetools/cli/connect/deploy.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "cli/connect/model.ts",
-          "target": "~/packages/commerce-commercetools/cli/connect/model.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "cli/connect/output.ts",
-          "target": "~/packages/commerce-commercetools/cli/connect/output.ts",
           "type": "registry:file"
         },
         {
@@ -724,16 +695,6 @@
         {
           "path": "config/runtime-scopes.ts",
           "target": "~/packages/commerce-commercetools/config/runtime-scopes.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "connect-proxy/.env.example",
-          "target": "~/packages/commerce-commercetools/connect-proxy/.env.example",
-          "type": "registry:file"
-        },
-        {
-          "path": "connect-proxy/README.md",
-          "target": "~/packages/commerce-commercetools/connect-proxy/README.md",
           "type": "registry:file"
         },
         {
@@ -2732,9 +2693,60 @@
               ]
             }
           ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/commerce-commercetools/cli/index.ts",
+              "slot": "connect",
+              "module": "./commands/connect",
+              "export": "createConnectCommand"
+            }
+          ]
         }
       },
-      "files": []
+      "files": [
+        {
+          "path": "cli/commands/connect.ts",
+          "target": "~/packages/commerce-commercetools/cli/commands/connect.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/connect/client.ts",
+          "target": "~/packages/commerce-commercetools/cli/connect/client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/connect/deploy.test.ts",
+          "target": "~/packages/commerce-commercetools/cli/connect/deploy.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/connect/deploy.ts",
+          "target": "~/packages/commerce-commercetools/cli/connect/deploy.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/connect/model.ts",
+          "target": "~/packages/commerce-commercetools/cli/connect/model.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/connect/output.ts",
+          "target": "~/packages/commerce-commercetools/cli/connect/output.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connect-proxy/.env.example",
+          "target": "~/packages/commerce-commercetools/connect-proxy/.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "connect-proxy/README.md",
+          "target": "~/packages/commerce-commercetools/connect-proxy/README.md",
+          "type": "registry:file"
+        }
+      ]
     },
     {
       "name": "commerce-commercetools-fulfillment-api",
