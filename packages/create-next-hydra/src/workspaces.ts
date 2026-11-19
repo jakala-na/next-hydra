@@ -18,8 +18,6 @@ import {
 import type { PlatformError, Scope } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 
-import { existingWorkspace } from "./addition.ts";
-import type { ExistingWorkspace } from "./addition.ts";
 import { initializeApplicationGit } from "./application-git.ts";
 import type { ApplicationGitFailed } from "./application-git.ts";
 import { Composition } from "./composition.ts";
@@ -177,9 +175,6 @@ export class Workspaces extends Context.Service<
       E | SourceError | RegistryFailure,
       Exclude<Exclude<R, Shadcn>, Scope.Scope>
     >;
-    readonly existing: (request: {
-      readonly root: string;
-    }) => Effect.Effect<ExistingWorkspace>;
     readonly discover: (
       sourceRoot: string
     ) => Effect.Effect<
@@ -842,13 +837,6 @@ export class Workspaces extends Context.Service<
       });
       return Workspaces.of({
         discover,
-        existing: ({ root }) =>
-          existingWorkspace(root).pipe(
-            Effect.provideService(FileSystem.FileSystem, fs),
-            Effect.provideService(Path.Path, path),
-            Effect.provideService(Shadcn, shadcn),
-            Effect.provideService(WorkspaceDependencies, dependencies)
-          ),
         fresh,
         named,
         withSource: (request, use) =>

@@ -1,5 +1,3 @@
-import { randomUUID } from "node:crypto";
-
 import { Console, Effect, FileSystem, Path, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
@@ -58,37 +56,6 @@ export const writeSetupReceipt = Effect.fn("CLI.writeSetupReceipt")(function* (
   );
   return receipt;
 });
-
-/** Imperative Add can install references outside the original composition graph. */
-export const invalidateSetupReceipt = Effect.fn("CLI.invalidateSetupReceipt")(
-  function* (directory: string) {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const target = path.join(directory, setupReceiptFilename);
-    if (!(yield* fs.exists(target))) return;
-    const receipt = yield* fs
-      .readFileString(target)
-      .pipe(
-        Effect.flatMap(
-          Schema.decodeEffect(
-            Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
-          )
-        )
-      );
-    if (receipt.format !== "workspace-setup" || receipt.stale === true) return;
-    const temporary = `${target}.${randomUUID()}.tmp`;
-    yield* fs
-      .writeFileString(
-        temporary,
-        JSON.stringify({ ...receipt, stale: true }) + "\n",
-        { flag: "wx" }
-      )
-      .pipe(
-        Effect.andThen(fs.rename(temporary, target)),
-        Effect.uninterruptible
-      );
-  }
-);
 
 export const readSetupReceipt = Effect.fn("CLI.readSetupReceipt")(function* (
   directory: string

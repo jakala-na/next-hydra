@@ -221,28 +221,15 @@ const main = Effect.scoped(
       "Packed Compose, Explain and Diff preserve local changes across executable invocations."
     );
 
-    const project = yield* fixture("registry");
     const entrypoint = (yield* path.toFileUrl(
       path.join(packageRoot, "dist/index.js")
     )).href;
-    yield* run(project.source, process.execPath, [
+    const setup = yield* run(destination, process.execPath, [
       "--input-type=module",
       "-e",
-      `import { runCli } from ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(entrypoint)}; await runCli([process.execPath, 'cli', 'add', 'banner.json', '--yes']);`,
+      `import { runCli } from ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(entrypoint)}; await runCli([process.execPath, 'cli', 'setup', '--json']);`,
     ]);
-    assert.equal(
-      yield* fs.readFileString(path.join(project.source, "apps/web/banner.ts")),
-      "export const banner = 'Campaign';\n"
-    );
-    assert.equal(
-      yield* fs.exists(
-        path.join(project.source, ".workspace-composition.json")
-      ),
-      false
-    );
-    yield* Console.log(
-      "Packed programmatic addition runs its worker without checkout or application tooling dependencies."
-    );
+    assert.ok(setup.includes('"format":"workspace-setup"'));
   })
 );
 

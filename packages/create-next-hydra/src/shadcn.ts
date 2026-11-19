@@ -23,7 +23,7 @@ import { RegistryFailure, RegistryWorkerFailure } from "./errors.ts";
 import { confirmStopped, groupExists } from "./process-group.ts";
 import { OutcomeJson, RequestJson } from "./shadcn-protocol.ts";
 import { stopped, writing } from "./staging.ts";
-import type { RegistryInstallation } from "./staging.ts";
+import type { Staging } from "./staging.ts";
 
 type LoadOptions = Parameters<typeof loadRegistry>[0];
 export type RegistryCatalog = Omit<
@@ -55,9 +55,8 @@ export class Shadcn extends Context.Service<
       RegistryFailure
     >;
     readonly install: (
-      staging: RegistryInstallation,
-      entries: readonly string[],
-      overwrite?: boolean
+      staging: Staging,
+      entries: readonly string[]
     ) => Effect.Effect<
       void,
       | RegistryFailure
@@ -91,11 +90,7 @@ export class Shadcn extends Context.Service<
                   config: await getRegistriesConfig(cwd),
                 }),
             }).pipe(Effect.uninterruptible),
-          install: Effect.fn("Shadcn.install")(function* (
-            staging,
-            entries,
-            overwrite = true
-          ) {
+          install: Effect.fn("Shadcn.install")(function* (staging, entries) {
             if (process.platform === "win32") {
               return yield* new RegistryWorkerFailure({ phase: "launch" });
             }
@@ -104,7 +99,6 @@ export class Shadcn extends Context.Service<
             const request = yield* Schema.encodeEffect(RequestJson)({
               application: staging.application,
               entries,
-              overwrite,
             });
             yield* fs
               .writeFileString(requestPath, request, { mode: 0o600 })

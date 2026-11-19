@@ -49,12 +49,6 @@ export const registryInstructions = (
     return instructions;
   });
 
-const emptyRegistry: RegistryCatalog = {
-  homepage: "",
-  items: [],
-  name: "installation",
-};
-
 // Keep the acquired artifacts, not just their URLs. Inspection and installation
 // must agree even when a remote registry changes during the operation.
 export interface AcquiredRegistry {
@@ -71,19 +65,17 @@ export interface RegistryInspection {
 
 export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
   cwd: string,
-  request:
-    | { readonly reference: string }
-    | {
-        readonly registry: RegistryCatalog;
-        readonly selection: SelectionRequest;
-        readonly inspect?: boolean;
-      },
+  request: {
+    readonly registry: RegistryCatalog;
+    readonly selection: SelectionRequest;
+    readonly inspect?: boolean;
+  },
   previous?: AcquiredRegistry
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const shadcn = yield* Shadcn;
-  const initial = "registry" in request ? request.registry : emptyRegistry;
+  const initial = request.registry;
   const registry = {
     ...initial,
     items: [...(previous?.registry.items ?? initial.items)],
@@ -157,151 +149,144 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
       }
       return { index, name };
     });
-  if ("selection" in request && "preset" in request.selection) {
+  if ("preset" in request.selection) {
     yield* acquire(request.selection.preset);
   }
-  const selection =
-    "selection" in request
-      ? yield* resolveSelection(
-          yield* registryIndex(registry, references),
-          request.selection
-        )
-      : undefined;
-  const pending = "reference" in request ? [request.reference] : [];
+  const selection = yield* resolveSelection(
+    yield* registryIndex(registry, references),
+    request.selection
+  );
+  const pending: string[] = [];
   const selectedAddOnIds = new Set<string>();
   const selectedProviderIds = new Set<string>();
   const selectedRecipeIds = new Set<string>();
-  if (selection) {
-    // Bare local names cannot resolve through a remote registry. Diagnose typos
-    // with the same selection validator before asking ShadCN to acquire them.
-    const known = yield* registryIndex(registry, references);
-    for (const [slot, reference] of Object.entries(selection.providers)) {
-      if (!known.references.has(reference) && !/[/:]/u.test(reference)) {
-        yield* inspectRegistryItems(
-          registry,
-          { providers: { [slot]: reference }, addOns: [], recipes: {} },
-          references
+  // Bare local names cannot resolve through a remote registry. Diagnose typos
+  // with the same selection validator before asking ShadCN to acquire them.
+  const known = yield* registryIndex(registry, references);
+  for (const [slot, reference] of Object.entries(selection.providers)) {
+    if (!known.references.has(reference) && !/[/:]/u.test(reference)) {
+      yield* inspectRegistryItems(
+        registry,
+        { providers: { [slot]: reference }, addOns: [], recipes: {} },
+        references
+      );
+    }
+  }
+  for (const reference of selection.addOns) {
+    if (!known.references.has(reference) && !/[/:]/u.test(reference)) {
+      yield* inspectRegistryItems(
+        registry,
+        { providers: {}, addOns: [reference], recipes: {} },
+        references
+      );
+    }
+  }
+  for (const reference of Object.values(selection.providers)) {
+    const { index, name } = yield* acquire(reference);
+    selectedProviderIds.add(index.metadataByName.get(name)?.id ?? reference);
+  }
+  // Resolve explicit add-ons before evaluating default recipe exclusions.
+  for (const reference of selection.addOns) {
+    const { index, name } = yield* acquire(reference);
+    selectedAddOnIds.add(index.metadataByName.get(name)?.id ?? reference);
+  }
+  const inspect = request.inspect === true;
+  const roots = [
+    "app-web",
+    ...Object.values(selection.providers),
+    ...selection.addOns,
+    ...(inspect
+      ? [...currentIndex.metadataByName].flatMap(([name, metadata]) =>
+          metadata.kind === "add-on" && !metadata.deprecated ? [name] : []
+        )
+      : []),
+  ];
+  const observedNames = new Set<string>();
+  const readGraph = Effect.fn("Registry.readChoiceGraph")(function* (
+    roots: readonly string[]
+  ) {
+    const queue = [...roots];
+    const pass = new Set<string>();
+    while (queue.length > 0) {
+      const reference = queue.pop();
+      if (reference === undefined) {
+        continue;
+      }
+      const { index, name } = yield* acquire(reference);
+      if (pass.has(name)) {
+        continue;
+      }
+      pass.add(name);
+      observedNames.add(name);
+      queue.push(...(index.items.get(name)?.registryDependencies ?? []));
+      const metadata = index.metadataByName.get(name);
+      if (inspect) {
+        queue.push(
+          ...(metadata?.recipeGroups ?? []).flatMap((group) =>
+            group.choices.map((choice) => choice.recipe)
+          )
         );
       }
+      queue.push(
+        ...(inspect
+          ? (metadata?.conditionalDependencies ?? []).flatMap(
+              (condition) => condition.items
+            )
+          : selectedConditionalDependencies(
+              metadata,
+              selection,
+              selectedAddOnIds,
+              selectedProviderIds,
+              selectedRecipeIds
+            ))
+      );
     }
-    for (const reference of selection.addOns) {
-      if (!known.references.has(reference) && !/[/:]/u.test(reference)) {
-        yield* inspectRegistryItems(
-          registry,
-          { providers: {}, addOns: [reference], recipes: {} },
-          references
-        );
-      }
+  });
+  yield* readGraph(roots);
+  let recipes: readonly string[] = [];
+  let previousCount = -1;
+  while (previousCount !== observedNames.size) {
+    previousCount = observedNames.size;
+    const index = yield* registryIndex(registry, references);
+    const groups = yield* selectedRecipeGroups(index, selection);
+    const known =
+      selection.recipes === undefined
+        ? selection
+        : {
+            ...selection,
+            recipes: Object.fromEntries(
+              Object.entries(selection.recipes).filter(([id]) =>
+                groups.some((group) => group.id === id)
+              )
+            ),
+          };
+    recipes = yield* recipeReferences(groups, known, true);
+    for (const reference of recipes) {
+      const { index: current, name } = yield* acquire(reference);
+      selectedRecipeIds.add(current.metadataByName.get(name)?.id ?? reference);
     }
-    for (const reference of Object.values(selection.providers)) {
-      const { index, name } = yield* acquire(reference);
-      selectedProviderIds.add(index.metadataByName.get(name)?.id ?? reference);
-    }
-    // Resolve explicit add-ons before evaluating default recipe exclusions.
-    for (const reference of selection.addOns) {
-      const { index, name } = yield* acquire(reference);
-      selectedAddOnIds.add(index.metadataByName.get(name)?.id ?? reference);
-    }
-    const inspect = "inspect" in request && request.inspect === true;
-    const roots = [
-      "app-web",
-      ...Object.values(selection.providers),
-      ...selection.addOns,
+    yield* readGraph([
+      ...roots,
+      ...recipes,
       ...(inspect
-        ? [...currentIndex.metadataByName].flatMap(([name, metadata]) =>
-            metadata.kind === "add-on" && !metadata.deprecated ? [name] : []
+        ? groups.flatMap((group) =>
+            group.choices.map((choice) => choice.recipe)
           )
         : []),
-    ];
-    const observedNames = new Set<string>();
-    const readGraph = Effect.fn("Registry.readChoiceGraph")(function* (
-      roots: readonly string[]
-    ) {
-      const queue = [...roots];
-      const pass = new Set<string>();
-      while (queue.length > 0) {
-        const reference = queue.pop();
-        if (reference === undefined) {
-          continue;
-        }
-        const { index, name } = yield* acquire(reference);
-        if (pass.has(name)) {
-          continue;
-        }
-        pass.add(name);
-        observedNames.add(name);
-        queue.push(...(index.items.get(name)?.registryDependencies ?? []));
-        const metadata = index.metadataByName.get(name);
-        if (inspect) {
-          queue.push(
-            ...(metadata?.recipeGroups ?? []).flatMap((group) =>
-              group.choices.map((choice) => choice.recipe)
-            )
-          );
-        }
-        queue.push(
-          ...(inspect
-            ? (metadata?.conditionalDependencies ?? []).flatMap(
-                (condition) => condition.items
-              )
-            : selectedConditionalDependencies(
-                metadata,
-                selection,
-                selectedAddOnIds,
-                selectedProviderIds,
-                selectedRecipeIds
-              ))
-        );
-      }
-    });
-    yield* readGraph(roots);
-    let recipes: readonly string[] = [];
-    let previousCount = -1;
-    while (previousCount !== observedNames.size) {
-      previousCount = observedNames.size;
-      const index = yield* registryIndex(registry, references);
-      const groups = yield* selectedRecipeGroups(index, selection);
-      const known =
-        selection.recipes === undefined
-          ? selection
-          : {
-              ...selection,
-              recipes: Object.fromEntries(
-                Object.entries(selection.recipes).filter(([id]) =>
-                  groups.some((group) => group.id === id)
-                )
-              ),
-            };
-      recipes = yield* recipeReferences(groups, known, true);
-      for (const reference of recipes) {
-        const { index: current, name } = yield* acquire(reference);
-        selectedRecipeIds.add(
-          current.metadataByName.get(name)?.id ?? reference
-        );
-      }
-      yield* readGraph([
-        ...roots,
-        ...recipes,
-        ...(inspect
-          ? groups.flatMap((group) =>
-              group.choices.map((choice) => choice.recipe)
-            )
-          : []),
-      ]);
-    }
-    const finalIndex = yield* registryIndex(registry, references);
-    yield* recipeReferences(
-      yield* selectedRecipeGroups(finalIndex, selection),
-      selection,
-      inspect
-    );
-    pending.push(
-      ...recipes,
-      "app-web",
-      ...Object.values(selection.providers),
-      ...selection.addOns
-    );
+    ]);
   }
+  const finalIndex = yield* registryIndex(registry, references);
+  yield* recipeReferences(
+    yield* selectedRecipeGroups(finalIndex, selection),
+    selection,
+    inspect
+  );
+  pending.push(
+    ...recipes,
+    "app-web",
+    ...Object.values(selection.providers),
+    ...selection.addOns
+  );
   const visited = new Set<string>();
   while (pending.length) {
     const reference = pending.pop();
@@ -313,22 +298,20 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
     const item = index.items.get(name);
     pending.push(...(item?.registryDependencies ?? []));
     const metadata = index.metadataByName.get(name);
-    if (selection) {
-      pending.push(
-        ...("inspect" in request && request.inspect
-          ? (metadata?.conditionalDependencies ?? []).flatMap(
-              (condition) => condition.items
-            )
-          : []),
-        ...selectedConditionalDependencies(
-          metadata,
-          selection,
-          selectedAddOnIds,
-          selectedProviderIds,
-          selectedRecipeIds
-        )
-      );
-    }
+    pending.push(
+      ...(request.inspect
+        ? (metadata?.conditionalDependencies ?? []).flatMap(
+            (condition) => condition.items
+          )
+        : []),
+      ...selectedConditionalDependencies(
+        metadata,
+        selection,
+        selectedAddOnIds,
+        selectedProviderIds,
+        selectedRecipeIds
+      )
+    );
   }
   return { external, observed, references, registry };
 });

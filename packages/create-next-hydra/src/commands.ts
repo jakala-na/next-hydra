@@ -1,7 +1,6 @@
 import { Console, Effect, Match, Option, Path, Stdio, Stream } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 
-import { addCommand } from "./add-command.ts";
 import { catalogCommand } from "./catalog-command.ts";
 import { createCommand } from "./create-command.ts";
 import {
@@ -83,7 +82,6 @@ export function command(cwd: string, version = "unknown") {
     Command.withSubcommands([
       catalogCommand(cwd),
       setupCommand(cwd),
-      addCommand(cwd),
       Command.make(
         "compose",
         {
