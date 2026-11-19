@@ -3,16 +3,21 @@ import type { Locator, Page } from "@repo/e2e-testing";
 
 import { COMPANY_ROLE_LABELS } from "../company-roles";
 import type { CompanyRoleLabel } from "../company-roles";
-import type { CompanyMemberInviteeReference } from "../registration-scenario";
+import type {
+  CompanyMemberInvitationReference,
+  CompanyMemberInviteeReference,
+} from "../registration-scenario";
 
 export { COMPANY_ROLE_LABELS } from "../company-roles";
 export type { CompanyRoleLabel } from "../company-roles";
 
 export class CompanyMemberInvitationsDriver {
   readonly #page: Page;
+  readonly #recordInvitationAttempt: (email: string) => void;
 
-  constructor(page: Page) {
+  constructor(page: Page, recordInvitationAttempt: (email: string) => void) {
     this.#page = page;
+    this.#recordInvitationAttempt = recordInvitationAttempt;
   }
 
   async openCompanyUsers(): Promise<void> {
@@ -25,10 +30,8 @@ export class CompanyMemberInvitationsDriver {
     ).toBeVisible();
   }
 
-  async invite(
-    invitee: CompanyMemberInviteeReference,
-    roles: readonly CompanyRoleLabel[]
-  ): Promise<void> {
+  async invite(invitee: CompanyMemberInvitationReference): Promise<void> {
+    const { roles } = invitee;
     await this.#page.getByLabel("First name").fill(invitee.firstName);
     await this.#page.getByLabel("Last name").fill(invitee.lastName);
     await this.#page.getByLabel("Email address").fill(invitee.email);
@@ -37,9 +40,13 @@ export class CompanyMemberInvitationsDriver {
     await this.#setRoleSelection("Buyer", roles.includes("Buyer"));
     await this.#setRoleSelection("Approver", roles.includes("Approver"));
 
-    await this.#page
-      .getByRole("button", { exact: true, name: "Send invitation" })
-      .click();
+    const send = this.#page.getByRole("button", {
+      exact: true,
+      name: "Send invitation",
+    });
+    // The request can succeed even if the click or confirmation later fails.
+    this.#recordInvitationAttempt(invitee.email);
+    await send.click();
     await expect(
       this.#page.getByRole("alert").filter({ hasText: "Invitation sent" })
     ).toContainText(`An invitation was sent to ${invitee.email}.`);

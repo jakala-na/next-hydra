@@ -26,6 +26,7 @@ import type {
   makeCommercetoolsPaymentTestControl as MakeCommercetoolsPaymentTestControl,
   shippingOptionsTestControlLayer as ShippingOptionsTestControlLayer,
 } from "@repo/commerce-provider/testing";
+import { CompanyMemberInvitationsDriver } from "@repo/company-registration/e2e/drivers/company-member-invitations.driver";
 import type { RegistrationTestData } from "@repo/company-registration/e2e/fixtures";
 import {
   provisionScenarioCompany,
@@ -432,6 +433,13 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
     },
     { scope: "worker" },
   ],
+  companyMemberInvitations: async ({ page, registration }, provide) => {
+    await provide(
+      new CompanyMemberInvitationsDriver(page, (email) =>
+        registration.trackCompanyMemberInvitation(email)
+      )
+    );
+  },
   registration: async ({ e2eServices, registrationTestData }, provide) => {
     const { StoreKey } = await import("@repo/commerce-core/store");
     const registration = new RegistrationContext({

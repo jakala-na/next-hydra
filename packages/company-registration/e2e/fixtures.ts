@@ -1,3 +1,4 @@
+import type { CompanyMemberInvitationsDriver } from "./drivers/company-member-invitations.driver";
 import type { RegistrationContext } from "./registration-context";
 import type { RegistrationScenario } from "./registration-scenario";
 
@@ -8,6 +9,7 @@ export interface RegistrationTestData {
 
 declare module "@repo/e2e-testing" {
   interface E2EFixtures {
+    readonly companyMemberInvitations: CompanyMemberInvitationsDriver;
     readonly registration: RegistrationContext;
     readonly registrationScenario: RegistrationScenario;
     readonly registrationTestData: RegistrationTestData;

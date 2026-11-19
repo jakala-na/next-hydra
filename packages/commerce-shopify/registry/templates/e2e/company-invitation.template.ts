@@ -6,20 +6,23 @@ import { test as base } from "@repo/e2e-testing";
 import { createJiti } from "jiti";
 
 import type * as Cleanup from "../../packages/commerce-shopify/e2e/@shopify-company/cleanup";
-import type {} from "../../packages/commerce-shopify/e2e/@shopify-company/company-fixtures";
+import { CompanyMemberInvitationsDriver } from "../../packages/company-registration/e2e/drivers/company-member-invitations.driver";
+import type {} from "../../packages/company-registration/e2e/fixtures";
 
 const shopifyRequire = createRequire(
   new URL("../../packages/commerce-shopify/package.json", import.meta.url)
 );
 
 export const test = base.extend({
-  shopifyInvitationCleanup: async ({ auth }, provide) => {
+  companyMemberInvitations: async ({ auth, page }, provide) => {
     const emails = new Set<string>();
     try {
-      await provide((email) => {
-        auth.trackPendingInvitation(email);
-        emails.add(email);
-      });
+      await provide(
+        new CompanyMemberInvitationsDriver(page, (email) => {
+          auth.trackPendingInvitation(email);
+          emails.add(email);
+        })
+      );
     } finally {
       if (emails.size > 0) {
         const serverOnly = shopifyRequire.resolve("server-only");

@@ -1,15 +1,13 @@
 import { Then, When } from "@repo/e2e-testing";
-import type { DataTable, Page } from "@repo/e2e-testing";
+import type { DataTable } from "@repo/e2e-testing";
 
 import { parseCompanyMemberName } from "../company-member-name";
 import { companyRoleLabelsFrom } from "../company-roles";
-import { CompanyMemberInvitationsDriver } from "../drivers/company-member-invitations.driver";
+import type {} from "../fixtures";
 import type {
   CompanyMemberInvitationReference,
   RegistrationScenario,
 } from "../registration-scenario";
-
-const driver = (page: Page) => new CompanyMemberInvitationsDriver(page);
 
 const invitationFrom = (
   scenario: RegistrationScenario,
@@ -40,14 +38,19 @@ const expectedRolesFrom = (
   return expectedRoles;
 };
 
-When("I am on the Manage Users page", async ({ page }) => {
-  await driver(page).openCompanyUsers();
+When("I am on the Manage Users page", async ({ companyMemberInvitations }) => {
+  await companyMemberInvitations.openCompanyUsers();
 });
 
 When(
   "I invite {string} with the Company Roles:",
   async (
-    { auth, page, registration, registrationScenario, registrationTestData },
+    {
+      auth,
+      companyMemberInvitations,
+      registrationScenario,
+      registrationTestData,
+    },
     name: string,
     dataTable: DataTable
   ) => {
@@ -64,16 +67,15 @@ When(
       roles: companyRoleLabelsFrom(dataTable),
     };
 
+    await companyMemberInvitations.invite(invitation);
     registrationScenario.companyMemberInvitations.set(name, invitation);
-    registration.trackCompanyMemberInvitation(invitation.email);
-    await driver(page).invite(invitation, invitation.roles);
   }
 );
 
 Then(
   "a pending Company Member Invitation is shown for {string}",
-  async ({ page, registrationScenario }, name: string) => {
-    await driver(page).expectPendingInvitation(
+  async ({ companyMemberInvitations, registrationScenario }, name: string) => {
+    await companyMemberInvitations.expectPendingInvitation(
       invitationFrom(registrationScenario, name)
     );
   }
@@ -82,12 +84,12 @@ Then(
 Then(
   "the invitation for {string} offers the Company Roles:",
   async (
-    { page, registrationScenario },
+    { companyMemberInvitations, registrationScenario },
     name: string,
     dataTable: DataTable
   ) => {
     const invitation = invitationFrom(registrationScenario, name);
-    await driver(page).expectInvitationRoles(
+    await companyMemberInvitations.expectInvitationRoles(
       invitation,
       expectedRolesFrom(invitation, dataTable)
     );
@@ -111,13 +113,13 @@ When(
 Then(
   "the Company Member {string} belongs to {string} with the Company Roles:",
   async (
-    { page, registrationScenario },
+    { companyMemberInvitations, registrationScenario },
     name: string,
     companyName: string,
     dataTable: DataTable
   ) => {
     const invitation = invitationFrom(registrationScenario, name);
-    await driver(page).expectCompanyMember(
+    await companyMemberInvitations.expectCompanyMember(
       invitation,
       companyName,
       expectedRolesFrom(invitation, dataTable)

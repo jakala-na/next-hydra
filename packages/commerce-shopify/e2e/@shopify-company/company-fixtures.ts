@@ -24,9 +24,3 @@ export async function selectPurchasingLocation(page: Page): Promise<void> {
   }
   await expect(selected).toBeVisible();
 }
-
-declare module "@repo/e2e-testing" {
-  interface E2EFixtures {
-    readonly shopifyInvitationCleanup: (email: string) => void;
-  }
-}

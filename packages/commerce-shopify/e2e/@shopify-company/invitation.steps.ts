@@ -4,7 +4,7 @@ import { Given, Then, When } from "@repo/e2e-testing";
 import type { Page } from "@repo/e2e-testing";
 
 import { parseCompanyMemberName } from "../../../company-registration/e2e/company-member-name";
-import { CompanyMemberInvitationsDriver } from "../../../company-registration/e2e/drivers/company-member-invitations.driver";
+import type {} from "../../../company-registration/e2e/fixtures";
 import type { CompanyMemberInviteeReference } from "../../../company-registration/e2e/registration-scenario";
 import { purchasingLocation, shopifyFixture } from "./company-fixtures";
 
@@ -29,24 +29,24 @@ Given("I am signed in as the company administrator", async ({ page }) => {
 
 When(
   "I invite {string} as a Buyer",
-  async ({ auth, page, shopifyInvitationCleanup }, name: string) => {
+  async ({ auth, companyMemberInvitations, page }, name: string) => {
     const invitee = {
       ...parseCompanyMemberName(name),
       email: auth.emailAddressFor(`shopify-invite-${randomUUID()}`),
+      roles: ["Buyer"] as const,
     };
+    await page.goto("/en-US/account/members");
+    await companyMemberInvitations.invite(invitee);
     const records = invitees.get(page) ?? new Map();
     records.set(name, invitee);
     invitees.set(page, records);
-    shopifyInvitationCleanup(invitee.email);
-    await page.goto("/en-US/account/members");
-    await new CompanyMemberInvitationsDriver(page).invite(invitee, ["Buyer"]);
   }
 );
 
 Then(
   "a pending Company Member Invitation is shown for {string}",
-  async ({ page }, name: string) => {
-    await new CompanyMemberInvitationsDriver(page).expectPendingInvitation(
+  async ({ companyMemberInvitations, page }, name: string) => {
+    await companyMemberInvitations.expectPendingInvitation(
       inviteeFor(page, name)
     );
   }
@@ -70,8 +70,8 @@ When(
 
 Then(
   "the Company Member {string} belongs to the selected location as a Buyer",
-  async ({ page }, name: string) => {
-    await new CompanyMemberInvitationsDriver(page).expectCompanyMember(
+  async ({ companyMemberInvitations, page }, name: string) => {
+    await companyMemberInvitations.expectCompanyMember(
       inviteeFor(page, name),
       purchasingLocation(),
       ["Buyer"]
