@@ -84,7 +84,6 @@ interface PaymentsStripeTestingModule {
 }
 
 interface E2EServices {
-  readonly adminAuth: AuthTestControl["Service"];
   readonly customerAuth: AuthTestControl["Service"];
   readonly deleteCart: CheckoutScenarioOptions["deleteCart"];
   readonly deleteOrder: NonNullable<CheckoutScenarioOptions["deleteOrder"]>;
@@ -181,28 +180,49 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
       await request.dispose();
     }
   },
-  auth: async ({ e2eServices, adminPage, authScenario, page }, provide) => {
+  auth: async (
+    { e2eServices, adminPage, authScenario, page },
+    provide,
+    testInfo
+  ) => {
     const urls = e2eApplicationUrlsFromEnvironment();
-    const auth = new AuthContext({
-      applications: {
-        admin: {
-          auth: e2eServices.adminAuth,
-          page: adminPage,
-          url: urls.admin,
-        },
-        web: {
-          auth: e2eServices.customerAuth,
-          page,
-          url: urls.web,
-        },
-      },
-      scenario: authScenario,
-    });
-
+    const adminUrl: unknown = testInfo.config.metadata.applicationUrls?.admin;
+    const adminRuntime =
+      typeof adminUrl === "string"
+        ? ManagedRuntime.make(
+            (await importLiveModule<AuthTestingModule>("@repo/auth/testing"))
+              .adminAuthTestControlLayer
+          )
+        : undefined;
+    let auth: AuthContext | undefined;
     try {
+      auth = new AuthContext({
+        applications: {
+          ...(adminRuntime && typeof adminUrl === "string"
+            ? {
+                admin: {
+                  auth: await adminRuntime.runPromise(AuthTestControl),
+                  page: adminPage,
+                  url: adminUrl,
+                },
+              }
+            : {}),
+          web: {
+            auth: e2eServices.customerAuth,
+            page,
+            url: urls.web,
+          },
+        },
+        scenario: authScenario,
+      });
+
       await provide(auth);
     } finally {
-      await auth.dispose();
+      try {
+        await auth?.dispose();
+      } finally {
+        await adminRuntime?.dispose();
+      }
     }
   },
   authScenario: async ({ browserName: _browserName }, provide) => {
@@ -258,7 +278,7 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
       const [
         { companyMemberIdentityProjectionLayer },
         { storefrontPermissionAdapterLayer },
-        { adminAuthTestControlLayer, authTestControlLayer },
+        { authTestControlLayer },
         { commerceAccountsLayer },
         { commercetoolsClientsLayer },
         {
@@ -302,9 +322,8 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
         )
       );
       const runtime = ManagedRuntime.make(liveRegistrationLayer);
-      const adminAuthRuntime = ManagedRuntime.make(adminAuthTestControlLayer);
-      const [services, adminAuth] = await Promise.all([
-        runtime.runPromise(
+      try {
+        const services = await runtime.runPromise(
           Effect.gen(function* () {
             return {
               auth: yield* AuthTestControl,
@@ -312,34 +331,30 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
               shippingOptions: yield* ShippingOptionsTestControl,
             };
           })
-        ),
-        adminAuthRuntime.runPromise(AuthTestControl),
-      ]);
-      const janitor = makeCommercetoolsJanitorFromApiRoot(
-        services.restClient.apiRoot
-      );
-      const netTerms = makeCommercetoolsNetTermsTestControl(
-        services.restClient.apiRoot
-      );
-      const payments = makeCommercetoolsPaymentTestControl(
-        services.restClient.apiRoot
-      );
-      const orders = makeCommercetoolsOrderTestControl(
-        services.restClient.apiRoot
-      );
-      const stripePayments = () => {
-        const secretKey = process.env.STRIPE_SECRET_KEY;
-        if (secretKey === undefined || secretKey.length === 0) {
-          throw new Error(
-            "STRIPE_SECRET_KEY is required to inspect Card Payments"
-          );
-        }
-        return makeStripeCardPaymentsTestControl(secretKey);
-      };
+        );
+        const janitor = makeCommercetoolsJanitorFromApiRoot(
+          services.restClient.apiRoot
+        );
+        const netTerms = makeCommercetoolsNetTermsTestControl(
+          services.restClient.apiRoot
+        );
+        const payments = makeCommercetoolsPaymentTestControl(
+          services.restClient.apiRoot
+        );
+        const orders = makeCommercetoolsOrderTestControl(
+          services.restClient.apiRoot
+        );
+        const stripePayments = () => {
+          const secretKey = process.env.STRIPE_SECRET_KEY;
+          if (secretKey === undefined || secretKey.length === 0) {
+            throw new Error(
+              "STRIPE_SECRET_KEY is required to inspect Card Payments"
+            );
+          }
+          return makeStripeCardPaymentsTestControl(secretKey);
+        };
 
-      try {
         await provide({
-          adminAuth,
           customerAuth: services.auth,
           deleteCart: janitor.deleteCart,
           deleteCommerceAccount: janitor.deleteCommerceAccount,
@@ -412,7 +427,7 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
           setNetTerms: netTerms.set,
         });
       } finally {
-        await Promise.all([adminAuthRuntime.dispose(), runtime.dispose()]);
+        await runtime.dispose();
       }
     },
     { scope: "worker" },

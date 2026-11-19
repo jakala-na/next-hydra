@@ -656,7 +656,7 @@
     {
       "name": "company-registration-e2e",
       "type": "registry:item",
-      "title": "Company registration browser scenarios",
+      "title": "Company member invitation browser scenarios",
       "registryDependencies": ["company-registration"],
       "files": [
         {
@@ -670,16 +670,6 @@
           "type": "registry:file"
         },
         {
-          "path": "e2e/@registration/registration-review.feature",
-          "target": "~/packages/company-registration/e2e/@registration/registration-review.feature",
-          "type": "registry:file"
-        },
-        {
-          "path": "e2e/@registration/registration-review.steps.ts",
-          "target": "~/packages/company-registration/e2e/@registration/registration-review.steps.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "e2e/company.steps.ts",
           "target": "~/packages/company-registration/e2e/company.steps.ts",
           "type": "registry:file"
@@ -688,6 +678,30 @@
       "meta": {
         "nextHydra": {
           "id": "next-hydra/recipe/company-registration-e2e",
+          "kind": "recipe"
+        }
+      }
+    },
+    {
+      "name": "company-registration-review-e2e",
+      "type": "registry:item",
+      "title": "Standalone Admin registration review browser scenarios",
+      "registryDependencies": ["company-registration"],
+      "files": [
+        {
+          "path": "e2e/@registration/registration-review.feature",
+          "target": "~/packages/company-registration/e2e/@registration/registration-review.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@registration/registration-review.steps.ts",
+          "target": "~/packages/company-registration/e2e/@registration/registration-review.steps.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/company-registration-review-e2e",
           "kind": "recipe"
         }
       }

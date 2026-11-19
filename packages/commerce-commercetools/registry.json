@@ -41,16 +41,6 @@
               "legacy": true
             },
             {
-              "providers": ["commerce", "auth"],
-              "recipeIds": [
-                "next-hydra/commerce/commercetools/purchasing/b2b",
-                "next-hydra/commerce/commercetools/custom-checkout",
-                "next-hydra/commerce/admin"
-              ],
-              "addOnIds": ["next-hydra/add-on/commercetools-checkout-api"],
-              "items": ["commerce-commercetools-company-checkout-e2e"]
-            },
-            {
               "providers": ["commerce"],
               "legacy": true,
               "items": ["commerce-commercetools-catalog-cache-invalidation"]
@@ -2047,7 +2037,8 @@
       "title": "Commercetools B2B purchasing",
       "registryDependencies": [
         "commerce-commercetools-company",
-        "commerce-commercetools-company-registration-integration"
+        "commerce-commercetools-company-registration-integration",
+        "commerce-commercetools-company-checkout-e2e"
       ],
       "meta": {
         "nextHydra": {
@@ -3492,12 +3483,6 @@
             {
               "cwd": "tests/e2e",
               "name": "@repo/company-registration",
-              "specifier": "workspace:*",
-              "section": "devDependencies"
-            },
-            {
-              "cwd": "tests/e2e",
-              "name": "admin",
               "specifier": "workspace:*",
               "section": "devDependencies"
             },

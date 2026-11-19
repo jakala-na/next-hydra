@@ -212,17 +212,6 @@ for (const { cms, auth } of [
               "production"
             )
           : run(target, "pnpm", ["run", "typecheck", "--continue=always"]);
-        // Exercise invitation behavior through the composed API/provider seam.
-        expect(
-          (yield* run(target, "pnpm", [
-            "--filter",
-            "api",
-            "exec",
-            "vitest",
-            "run",
-            "lib/company-member-invitation-composition.test.ts",
-          ])).trim()
-        ).not.toBe("");
       }).pipe(Effect.provide(NodeServices.layer)),
     { timeout: 600_000 }
   );

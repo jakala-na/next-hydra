@@ -1578,7 +1578,7 @@
       "name": "commerce-shopify-b2c-e2e",
       "type": "registry:item",
       "title": "Shopify B2C checkout browser tests",
-      "registryDependencies": ["auth-e2e"],
+      "registryDependencies": ["commerce-shopify-auth-e2e"],
       "files": [
         {
           "path": "e2e/@commerce/shopify-b2c-checkout.feature",
@@ -1589,7 +1589,21 @@
           "path": "e2e/@commerce/shopify-b2c-checkout.steps.ts",
           "target": "~/packages/commerce-shopify/e2e/@commerce/shopify-b2c-checkout.steps.ts",
           "type": "registry:file"
-        },
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/shopify-b2c-e2e",
+          "kind": "recipe"
+        }
+      }
+    },
+    {
+      "name": "commerce-shopify-auth-e2e",
+      "type": "registry:item",
+      "title": "Shopify storefront browser fixtures",
+      "registryDependencies": ["auth-e2e"],
+      "files": [
         {
           "path": "e2e/hosted-checkout.driver.ts",
           "target": "~/packages/commerce-shopify/e2e/hosted-checkout.driver.ts",
@@ -1598,7 +1612,7 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/recipe/shopify-b2c-e2e",
+          "id": "next-hydra/recipe/shopify-auth-e2e",
           "kind": "recipe",
           "packages": [
             {
@@ -1614,15 +1628,56 @@
             {
               "target": "tests/e2e/composition.ts",
               "slot": "fixtures",
-              "module": "./shopify-b2c-checkout",
+              "module": "./shopify-auth",
               "export": "test",
-              "as": "shopifyCheckoutTest"
+              "as": "shopifyAuth"
             }
           ],
           "templates": [
             {
-              "source": "packages/commerce-shopify/registry/templates/e2e/b2c-checkout.template.ts",
-              "target": "tests/e2e/shopify-b2c-checkout.ts",
+              "source": "packages/commerce-shopify/registry/templates/e2e/auth.template.ts",
+              "target": "tests/e2e/shopify-auth.ts",
+              "slots": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "commerce-shopify-b2b-e2e",
+      "type": "registry:item",
+      "title": "Shopify company purchasing browser scenarios",
+      "registryDependencies": ["commerce-shopify-auth-e2e"],
+      "files": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/shopify-b2b-e2e",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/commerce-core",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/e2e/b2b-purchasing.spec.template.ts",
+              "target": "tests/e2e/shopify-b2b-purchasing.spec.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/e2e/company-invitation.spec.template.ts",
+              "target": "tests/e2e/shopify-company-invitation.spec.ts",
               "slots": {}
             }
           ]
@@ -1638,7 +1693,8 @@
         "commerce-shopify-customer-routes",
         "company-registration",
         "commerce-shopify-company-registration-integration",
-        "commerce-shopify-b2b-web"
+        "commerce-shopify-b2b-web",
+        "commerce-shopify-b2b-e2e"
       ],
       "meta": {
         "nextHydra": {

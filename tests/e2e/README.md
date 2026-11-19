@@ -38,7 +38,21 @@ Keep feature wording about application behavior, step bindings thin, and browser
 
 `pnpm --filter @repo/e2e test` runs the runner's fast helper tests. It does not run browser scenarios. Component tests and visual inspection can verify presentation changes without adding a customer journey scenario.
 
-Playwright loads test entrypoints. The Commercetools company-checkout fixture is supplied by its provider recipe for B2B, custom checkout, standalone Admin and the checkout HTTP API. It includes company registration, membership and Stripe test controls. It is not installed in B2C, Shopify, hosted-checkout or Merchant Center compositions. The fixture graph uses a scoped Jiti loader for provider modules containing bundler-oriented TypeScript imports. Provider-specific provisioning and cleanup remain in their provider packages.
+Commercetools B2B installs company sign-in, invitations and custom checkout scenarios with either administration host. Standalone Admin contributes its registration review scenario. The Merchant Center app contributes its own approval scenario.
+
+## Shopify B2B sandbox
+
+Use an isolated Shopify Plus shop linked to the selected Clerk or WorkOS realm. Seed a company buyer with access to at least two locations, a company administrator for the target location, and a purchasable Trail jacket variant (size M, red). Use separate Playwright storage-state files for the two identities. Save them outside the repository after signing in to the sandbox storefront and its identity provider.
+
+- `E2E_SHOPIFY_COMPANY_STORAGE_STATE` and `E2E_SHOPIFY_COMPANY_ADMIN_STORAGE_STATE` are the files for the buyer and administrator.
+- `E2E_SHOPIFY_COMPANY_LOCATION` is the exact label in the Company switcher that both identities can access.
+- `E2E_SHOPIFY_COMPANY_BUYER_EMAIL`, `E2E_SHOPIFY_COMPANY_PRODUCT_SLUG` and `E2E_SHOPIFY_CHECKOUT_ORIGIN` identify the seeded buyer, the Trail jacket product and the Shopify sandbox checkout origin.
+
+The buyer scenario runs the Shopify OAuth exchange and ends at hosted checkout. The invitation scenario sends a real invitation through the selected identity provider, accepts it in a separate browser context and checks the buyer's membership. Configure the provider's normal browser test credentials for invitation acceptance and cleanup.
+
+## Merchant Center sandbox
+
+Set `E2E_MC_APPROVALS_URL` to the installed sandbox application's approvals screen on the regional Merchant Center origin. Save an authenticated reviewer with approval permissions to a Playwright storage-state file outside the repository and point `E2E_MC_STORAGE_STATE` to it. Point `E2E_API_URL` to the matching sandbox registration API. The test submits a registration, approves it through Merchant Center and checks that the workflow issued an onboarding invitation.
 
 ## Live search prerequisites
 

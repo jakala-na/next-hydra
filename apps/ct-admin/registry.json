@@ -282,6 +282,13 @@
               "module": "./registration-feature",
               "export": "registrationFeature"
             }
+          ],
+          "templates": [
+            {
+              "source": "apps/ct-admin/registry/templates/e2e/registration-approval.spec.template.ts",
+              "target": "tests/e2e/merchant-center-registration-approval.spec.ts",
+              "slots": {}
+            }
           ]
         }
       },

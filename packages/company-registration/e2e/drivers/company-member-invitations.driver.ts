@@ -100,6 +100,9 @@ export class CompanyMemberInvitationsDriver {
     const checkbox = this.#page.getByRole("checkbox", {
       name: new RegExp(`^${role}`, "u"),
     });
+    if (!shouldBeSelected && (await checkbox.count()) === 0) {
+      return;
+    }
     if ((await checkbox.isChecked()) !== shouldBeSelected) {
       await checkbox.click();
     }

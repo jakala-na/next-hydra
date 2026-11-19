@@ -210,6 +210,13 @@
         "nextHydra": {
           "id": "next-hydra/recipe/commerce-registration-admin",
           "kind": "recipe",
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/commerce/commercetools"],
+              "items": ["company-registration-review-e2e"]
+            }
+          ],
           "packages": [
             {
               "cwd": "apps/admin",

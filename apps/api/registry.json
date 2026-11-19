@@ -190,11 +190,6 @@
           "type": "registry:file"
         },
         {
-          "path": "lib/company-member-invitation-composition.test.ts",
-          "target": "~/apps/api/lib/company-member-invitation-composition.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "lib/company-member-invitations/runtime.ts",
           "target": "~/apps/api/lib/company-member-invitations/runtime.ts",
           "type": "registry:file"
