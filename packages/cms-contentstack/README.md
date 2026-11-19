@@ -20,7 +20,7 @@ Contentstack-specific GraphQL, generated types, environment keys, preview behavi
 
 ## Site announcement
 
-**Announcement** is a multiple-entry content type. Editors can create separate announcements with their own message, link label, URL, and enabled flag. The starter recipe seeds a Next Hydra demo notice linking to `https://next-hydra.dev`. Published content uses locale fallback and the `announcement` cache tag; Live Preview reads draft content without the published cache.
+**Announcement** is a multiple-entry content type. Editors can create separate announcements with their own message, link label, URL, and enabled flag. Maintainer workspaces retain the demo announcement. Create Next Hydra removes its seed entry when it assembles a customer workspace. Published content uses locale fallback and the `announcement` cache tag; Live Preview reads draft content without the published cache.
 
 The current site integration renders the first returned announcement above the header. Explicit placement references and page-type or audience selection are not wired yet; enabling multiple entries does not implement those selection rules.
 

@@ -11,6 +11,10 @@ import {
   readWorkspaceSettings,
 } from "./baseline.ts";
 import {
+  isDemoAnnouncementSource,
+  removeDemoAnnouncement,
+} from "./demo-announcement.ts";
+import {
   demoArchitecturePackage,
   eraseDemoInstrumentation,
 } from "./demo-instrumentation.ts";
@@ -52,6 +56,7 @@ import type { WorkspaceSource } from "./workspace-sources.ts";
 export interface PreparationRequest {
   readonly inspection?: RegistryInspection;
   readonly demoArchitecture?: boolean;
+  readonly customerWorkspace?: boolean;
   readonly initializeLocalization?: boolean;
   readonly source: WorkspaceSource;
   readonly selection: SelectionRequest;
@@ -631,6 +636,37 @@ export class Composition extends Context.Service<
                 return yield* new InvalidComposition({
                   message: `Unplanned output target: ${file.target}`,
                 });
+              }
+              if (
+                request.customerWorkspace &&
+                isDemoAnnouncementSource(file.target)
+              ) {
+                const text = new TextDecoder().decode(file.content);
+                const cleaned = yield* Effect.try({
+                  try: () => removeDemoAnnouncement(file.target, text),
+                  catch: () =>
+                    new InvalidComposition({
+                      message: `Invalid demo content in ${file.target}`,
+                    }),
+                });
+                const { origin } = claimed;
+                if (
+                  cleaned !== text &&
+                  (origin.kind === "source" ||
+                    origin.kind === "template" ||
+                    origin.kind === "registry")
+                ) {
+                  output.push({
+                    ...file,
+                    ...claimed,
+                    content: new TextEncoder().encode(cleaned),
+                    origin: {
+                      ...origin,
+                      transforms: ["remove-demo-announcement"],
+                    },
+                  });
+                  continue;
+                }
               }
               if (
                 /\.(?:tsx|jsx|ts|js|mts|cts|mjs|cjs)$/u.test(file.target) &&

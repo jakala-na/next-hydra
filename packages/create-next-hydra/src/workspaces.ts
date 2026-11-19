@@ -231,6 +231,7 @@ export class Workspaces extends Context.Service<
                 const prepared = yield* sources.use(request.source, (source) =>
                   composition.prepare({
                     inspection: request.inspection,
+                    customerWorkspace: true,
                     initializeLocalization: true,
                     name: request.name,
                     selection: request.selection,

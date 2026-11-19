@@ -68,7 +68,9 @@ export interface SourceInputs {
 }
 
 const SourceTransforms = Schema.optionalKey(
-  Schema.Array(Schema.Literal("remove-demo-architecture"))
+  Schema.Array(
+    Schema.Literals(["remove-demo-architecture", "remove-demo-announcement"])
+  )
 );
 
 export const FileOrigin = Schema.Union([
