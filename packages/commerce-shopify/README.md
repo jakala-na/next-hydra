@@ -1,6 +1,6 @@
 # Shopify commerce provider
 
-The default assembly supports guest B2C catalog discovery, cart line changes and Shopify-hosted checkout. The `commerce-shopify-customer-accounts` add-on supplies authenticated B2C purchasing. The alternative `commerce-shopify-b2b` add-on supplies company purchasing: verified company-location selection, buyer-context catalog prices, separate company carts and hosted checkout. Both authenticated assemblies reuse the same Shopify Plus customer session with the selected WorkOS or Clerk Auth Provider. The B2B recipe also installs member listing, Buyer invitations, Buyer access removal and company details/address editing. B2B also includes company applications, review and native company onboarding, with the registration API and Admin applications. Order-history pages remain separate.
+Select B2C for personal purchasing or B2B for company purchasing. Both use Shopify Plus Customer Account OAuth, hosted checkout, and the selected Clerk or WorkOS identity provider. B2B includes company-location selection, company carts, buyer-context catalog pricing, member management, and the company registration and approval workflows.
 
 Select `shopify` for the existing commerce provider slot. The package-owned `commerce-shopify-b2c` recipe supplies the application runtime bindings and checkout route. Domain-coupled catalog/cart UI stays in Commerce Core. The application explicitly composes the buying context and concrete provider Layers.
 
@@ -144,7 +144,7 @@ Listing defaults to all Stores. An explicit `?store=<Store key>` filter uses the
 
 ## Shopify Plus customer accounts
 
-Select `commerce-shopify-customer-accounts` in `addOns` with `commerce: shopify` and either `auth: workos` or `auth: clerk`. This single public add-on automatically selects `auth-workos-shopify` or `auth-clerk-shopify` by the selected Auth Provider's canonical ID. Each internal recipe installs its provider's setup guide; OAuth, cart attachment, checkout and application runtime templates are shared. There is no second auth-specific option to select and no company registration dependency.
+Select `commerce.purchasing=b2c` with `commerce: shopify` and either Clerk or WorkOS. The B2C recipe installs the matching identity-provider setup, the shared Shopify OAuth routes, profile and order history, and hosted checkout.
 
 The add-on replaces the guest runtime recipe and installs five thin GET routes: `/account/login`, `/account/authorize`, `/account/refresh`, `/account/logout/continue` and `/account/logout/complete`. The application still selects concrete Layers in `app-runtime.ts`; provider-owned modules supply OAuth, encrypted session storage, the B2C purchasing context and cart attachment. The selected Auth Provider supplies `authSessionAdapterLayer` through `@repo/auth/server`. A recipe slot wraps locale routing to preserve these fixed protocol paths while retaining authentication and security middleware. Shared Core and B2C domain schemas are unchanged.
 
@@ -173,7 +173,7 @@ Use the exact HTTPS origin that the browser will visit. Shopify's [Headless setu
 
 Also register `https://<storefront>/account/logout/complete` in that Headless client's **Logout URI** settings. The CLI prints it beside the sign-in callback. When using WorkOS, add `https://<storefront>/account/logout/continue` to WorkOS's configured **Sign-out URIs** as well. These are fixed storefront URLs, separate from the Shopify-owned callback registered with the external identity provider.
 
-The authenticated storefront recipes coordinate sign-out through a writable preparation step. It detaches the selected owned cart's customer/company identity where Shopify accepts the update, discards local Shopify customer/cart credentials, and captures Hydrogen's native logout destination before the site session ends. An unconfirmed cart detach still discards the local credential and never retries an ambiguous mutation. A two-minute encrypted, HttpOnly cookie carries the logout destination through Clerk or WorkOS sign-out. The fixed `/account/logout/continue` route consumes it once, then sends the browser to Shopify's logout endpoint; Shopify returns to `/account/logout/complete`. A replaced or still-authenticated site session does not follow that native logout destination. Admin sign-out and API-only guest storefronts keep their existing independent authentication flows.
+The authenticated storefront recipes coordinate sign-out through a writable preparation step. It detaches the selected owned cart's customer/company identity where Shopify accepts the update, discards local Shopify customer/cart credentials, and captures Hydrogen's native logout destination before the site session ends. An unconfirmed cart detach still discards the local credential and never retries an ambiguous mutation. A two-minute encrypted, HttpOnly cookie carries the logout destination through Clerk or WorkOS sign-out. The fixed `/account/logout/continue` route consumes it once, then sends the browser to Shopify's logout endpoint; Shopify returns to `/account/logout/complete`. A replaced or still-authenticated site session does not follow that native logout destination. Admin sign-out and native HTTP clients use their own authentication flows.
 
 Both logout routes require document navigation. Background router requests and prefetches receive HTTP 409 without consuming the one-use cookies. Clerk's composed Sign out control uses the SDK's completion callback to perform a full browser navigation; custom controls must preserve that behavior when continuing to an external logout endpoint.
 
@@ -316,7 +316,7 @@ An empty configuration explicitly retains manual assignment. No automatic policy
 
 New compositions use `recipes: { "commerce.purchasing": ["b2c"], "commerce.checkout": ["hosted"] }` in their workspace definition, or pass `--recipe commerce.purchasing=b2c` during creation. The CLI selects and reports hosted checkout as the sole supported implementation. B2B uses `commerce.purchasing=b2b`; B2C and B2B cannot be selected together in the current integration.
 
-Authenticated B2C remains the `commerce-shopify-customer-accounts` capability with its existing Plus and identity-provider requirements. B2B includes its customer-session integration. B2B includes company registration/approval and its API/Admin applications automatically. The commerce HTTP API remains an independent optional Add-on. Existing Add-on-only definitions and explicit legacy CLI selections retain their previous assembly; new interactive menus ask required recipe choices.
+B2C and B2B both include Shopify Plus Customer Account OAuth. B2B also installs company registration and approval with its API and Admin applications. The commerce HTTP API remains an independent add-on. Older B2C customer-account selections resolve to the same B2C assembly.
 
 ## Promotions
 

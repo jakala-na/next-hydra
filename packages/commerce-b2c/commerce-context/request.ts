@@ -73,11 +73,3 @@ export const makeB2CPurchasingRequest = (
     })
   );
 };
-
-/** Guest purchasing ignores an independent site authentication session. */
-export const makeGuestPurchasingRequest = (
-  locale: Locale,
-  cookies: NextCookieStore,
-  _authUserId: string | undefined,
-  options?: B2CPurchasingRequestOptions
-) => makeB2CPurchasingRequest(locale, cookies, undefined, options);

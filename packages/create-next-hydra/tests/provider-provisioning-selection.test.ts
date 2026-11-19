@@ -26,10 +26,7 @@ for (const commerce of ["shopify", "commercetools"] as const) {
                   cms: "contentstack",
                   ...(withSearch ? { search: "algolia" } : {}),
                 },
-                addOns:
-                  commerce === "shopify" && purchasing === "b2c"
-                    ? ["commerce-shopify-customer-accounts"]
-                    : [],
+                addOns: [],
                 recipes: {
                   "commerce.purchasing": [purchasing],
                   "commerce.checkout": [
@@ -48,6 +45,15 @@ for (const commerce of ["shopify", "commercetools"] as const) {
               expect(names.includes("search-algolia")).toBe(withSearch);
               expect(names).toContain(`commerce-${commerce}`);
               expect(names).toContain(`auth-${auth}`);
+              if (commerce === "shopify") {
+                expect(names).toContain("commerce-shopify-customer-routes");
+                expect(names).toContain(`auth-${auth}-shopify`);
+                expect(names).toContain(
+                  purchasing === "b2c"
+                    ? "commerce-shopify-authenticated-b2c-web"
+                    : "commerce-shopify-b2b-web"
+                );
+              }
               expect(names).not.toContain("commerce-checkout-http");
               expect(names).not.toContain(
                 `commerce-${commerce === "shopify" ? "commercetools" : "shopify"}`
