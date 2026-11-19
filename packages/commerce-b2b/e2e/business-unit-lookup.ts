@@ -1,3 +1,5 @@
+import type {} from "@repo/e2e-testing";
+
 export interface BusinessUnitLookup {
   readonly idForCompany: (companyName: string) => string;
 }

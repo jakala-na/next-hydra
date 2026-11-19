@@ -318,11 +318,6 @@
           "type": "registry:file"
         },
         {
-          "path": "runtime.test.ts",
-          "target": "~/packages/commerce-checkout/runtime.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "runtime.ts",
           "target": "~/packages/commerce-checkout/runtime.ts",
           "type": "registry:file"
@@ -407,27 +402,6 @@
       ]
     },
     {
-      "name": "commerce-checkout-company",
-      "type": "registry:item",
-      "title": "Company custom checkout fixtures",
-      "registryDependencies": ["commerce-checkout", "commerce-b2b"],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/commerce/checkout/company",
-          "kind": "recipe",
-          "packages": [
-            {
-              "cwd": "packages/commerce-checkout",
-              "name": "@repo/commerce-b2b",
-              "specifier": "workspace:*",
-              "section": "devDependencies"
-            }
-          ]
-        }
-      },
-      "files": []
-    },
-    {
       "name": "commerce-checkout-e2e",
       "type": "registry:item",
       "title": "Custom checkout browser scenarios",
@@ -470,7 +444,7 @@
       "name": "commerce-checkout-company-e2e",
       "type": "registry:item",
       "title": "Company checkout browser scenarios",
-      "registryDependencies": ["commerce-checkout-company"],
+      "registryDependencies": ["commerce-checkout", "commerce-b2b-e2e"],
       "files": [
         {
           "path": "e2e/@commerce/authenticated-checkout.feature",
@@ -496,7 +470,15 @@
       "meta": {
         "nextHydra": {
           "id": "next-hydra/recipe/commerce-checkout-company-e2e",
-          "kind": "recipe"
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/commerce-checkout",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            }
+          ]
         }
       }
     }

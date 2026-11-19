@@ -94,6 +94,18 @@
               "specifier": "workspace:*",
               "section": "dependencies"
             }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-registration-customer-env"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-registration-customer-env"]
+            }
           ]
         },
         "composition": {
@@ -125,6 +137,18 @@
               "module": "@repo/company-registration/api/environment",
               "export": "registrationApiKeys",
               "as": "registrationApiKeys"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/company-registration/registry/env/api-example.ts",
+              "export": "registration"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/email/registry/env/api-example.ts",
+              "export": "email"
             }
           ]
         }
@@ -245,6 +269,11 @@
               "source": "apps/api/registry/templates/next-config.template.ts",
               "target": "apps/api/next.config.ts",
               "slots": { "finalConfiguration": "call" }
+            },
+            {
+              "source": "apps/api/registry/templates/env-example.template",
+              "target": "apps/api/.env.example",
+              "slots": { "variables": "string-lines" }
             }
           ]
         }
@@ -253,11 +282,6 @@
         {
           "path": "__tests__/health.test.ts",
           "target": "~/apps/api/__tests__/health.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": ".env.example",
-          "target": "~/apps/api/.env.example",
           "type": "registry:file"
         },
         {
@@ -361,7 +385,19 @@
       "meta": {
         "nextHydra": {
           "id": "next-hydra/recipe/registration-admin-api",
-          "kind": "recipe"
+          "kind": "recipe",
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-registration-admin-env"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-registration-admin-env"]
+            }
+          ]
         },
         "composition": {
           "slotBindings": [
@@ -371,6 +407,12 @@
               "module": "@repo/auth/keys",
               "export": "adminKeys",
               "as": "adminAuth"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/company-registration/registry/env/api-example.ts",
+              "export": "standaloneReview"
             }
           ]
         }
@@ -406,6 +448,13 @@
               "name": "@repo/auth-contract",
               "specifier": "workspace:*",
               "section": "dependencies"
+            }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-impersonation-api-env"]
             }
           ]
         }

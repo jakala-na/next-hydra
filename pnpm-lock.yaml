@@ -888,9 +888,6 @@ importers:
       '@repo/design-system':
         specifier: workspace:*
         version: link:../../packages/design-system
-      '@repo/email':
-        specifier: workspace:*
-        version: link:../../packages/email
       '@repo/errors':
         specifier: workspace:*
         version: link:../../packages/errors

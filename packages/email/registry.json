@@ -5,7 +5,7 @@
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "email-resend-setup",
       "type": "registry:item",
-      "title": "Email \u00b7 Resend setup",
+      "title": "Email · Resend setup",
       "meta": {
         "nextHydra": {
           "id": "next-hydra/recipe/email-resend-setup",
@@ -13,7 +13,7 @@
         },
         "setup": {
           "group": "email",
-          "title": "Email \u00b7 Resend",
+          "title": "Email · Resend",
           "order": 36,
           "steps": [
             {
@@ -48,6 +48,44 @@
         {
           "path": "templates/order-notification.tsx",
           "target": "~/packages/email/templates/order-notification.tsx",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "email-registration-templates",
+      "type": "registry:item",
+      "title": "Company registration email templates",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/email-registration-templates",
+          "kind": "recipe"
+        }
+      },
+      "files": [
+        {
+          "path": "templates/registration-approved.tsx",
+          "target": "~/packages/email/templates/registration-approved.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "templates/registration-awaiting-approval.tsx",
+          "target": "~/packages/email/templates/registration-awaiting-approval.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "templates/registration-awaiting-approver.tsx",
+          "target": "~/packages/email/templates/registration-awaiting-approver.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "templates/registration-invitation-expired.tsx",
+          "target": "~/packages/email/templates/registration-invitation-expired.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "templates/registration-rejected.tsx",
+          "target": "~/packages/email/templates/registration-rejected.tsx",
           "type": "registry:file"
         }
       ]

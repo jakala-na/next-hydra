@@ -31,27 +31,30 @@ function matchesPath(variable: Variable, path: readonly string[]): boolean {
 
 /** Parse native source and validate every Liquid reference, including skipped branches. */
 export function parseTemplate(template: Template, source: string) {
-  const diagnostics =
-    ts.transpileModule(source, {
-      compilerOptions: {
-        jsx: ts.JsxEmit.Preserve,
-        module: ts.ModuleKind.ESNext,
-        target: ts.ScriptTarget.Latest,
-      },
-      fileName: template.source,
-      reportDiagnostics: true,
-    }).diagnostics ?? [];
-  if (diagnostics.length > 0) {
-    throw new Error(
-      ts.formatDiagnostics(diagnostics, {
-        getCanonicalFileName: (file) => file,
-        getCurrentDirectory: () => process.cwd(),
-        getNewLine: () => "\n",
-      })
-    );
+  const text = Object.values(template.slots).includes("string-lines");
+  if (!text) {
+    const diagnostics =
+      ts.transpileModule(source, {
+        compilerOptions: {
+          jsx: ts.JsxEmit.Preserve,
+          module: ts.ModuleKind.ESNext,
+          target: ts.ScriptTarget.Latest,
+        },
+        fileName: template.source,
+        reportDiagnostics: true,
+      }).diagnostics ?? [];
+    if (diagnostics.length > 0) {
+      throw new Error(
+        ts.formatDiagnostics(diagnostics, {
+          getCanonicalFileName: (file) => file,
+          getCurrentDirectory: () => process.cwd(),
+          getNewLine: () => "\n",
+        })
+      );
+    }
   }
-  const paths: string[][] = [["imports"]];
-  const required: string[][] = [["imports"]];
+  const paths: string[][] = text ? [] : [["imports"]];
+  const required: string[][] = text ? [] : [["imports"]];
   for (const [slot, kind] of Object.entries(template.slots)) {
     paths.push(["enabled", slot]);
     let outputs = [["slots", slot]];

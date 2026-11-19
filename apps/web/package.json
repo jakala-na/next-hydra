@@ -27,7 +27,6 @@
     "@repo/commerce-provider": "workspace:@repo/commerce-commercetools@*",
     "@repo/demo-architecture": "workspace:*",
     "@repo/design-system": "workspace:*",
-    "@repo/email": "workspace:*",
     "@repo/errors": "workspace:*",
     "@repo/feature-flags": "workspace:*",
     "@repo/i18n": "workspace:*",

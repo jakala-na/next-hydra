@@ -599,6 +599,72 @@
           ]
         }
       }
+    },
+    {
+      "name": "auth-workos-registration-customer-env",
+      "type": "registry:item",
+      "title": "workos registration customer setup",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-workos-registration-customer-env",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/auth-workos/registry/env/api-example.ts",
+              "export": "customer"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "auth-workos-registration-admin-env",
+      "type": "registry:item",
+      "title": "workos registration admin setup",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-workos-registration-admin-env",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/auth-workos/registry/env/api-example.ts",
+              "export": "admin"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "auth-workos-impersonation-api-env",
+      "type": "registry:item",
+      "title": "WorkOS API impersonation setup",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-workos-impersonation-api-env",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/auth-workos/registry/env/api-example.ts",
+              "export": "impersonation"
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }

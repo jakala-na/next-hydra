@@ -544,28 +544,8 @@
           "type": "registry:file"
         },
         {
-          "path": "company/commerce-context.ts",
-          "target": "~/packages/commerce-shopify/company/commerce-context.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "company/invitations.test.ts",
-          "target": "~/packages/commerce-shopify/company/invitations.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "company/keys.ts",
           "target": "~/packages/commerce-shopify/company/keys.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "company/memberships.test.ts",
-          "target": "~/packages/commerce-shopify/company/memberships.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "company/memberships.ts",
-          "target": "~/packages/commerce-shopify/company/memberships.ts",
           "type": "registry:file"
         },
         {
@@ -576,16 +556,6 @@
         {
           "path": "company/product.ts",
           "target": "~/packages/commerce-shopify/company/product.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "company/profiles.test.ts",
-          "target": "~/packages/commerce-shopify/company/profiles.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "company/profiles.ts",
-          "target": "~/packages/commerce-shopify/company/profiles.ts",
           "type": "registry:file"
         },
         {
@@ -939,11 +909,6 @@
           "type": "registry:file"
         },
         {
-          "path": "testing/company-admin.ts",
-          "target": "~/packages/commerce-shopify/testing/company-admin.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "testing/customer-account.ts",
           "target": "~/packages/commerce-shopify/testing/customer-account.ts",
           "type": "registry:file"
@@ -1224,6 +1189,12 @@
               "module": "@repo/commerce-provider/admin/keys",
               "export": "adminKeys",
               "as": "commerceApiKeys"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/commerce-shopify/registry/env/api-example.ts",
+              "export": "shopifyAdmin"
             }
           ]
         },
@@ -1698,6 +1669,41 @@
         {
           "path": "provisioning/business-units.test.ts",
           "target": "~/packages/commerce-shopify/provisioning/business-units.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/commerce-context.ts",
+          "target": "~/packages/commerce-shopify/company/commerce-context.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/invitations.test.ts",
+          "target": "~/packages/commerce-shopify/company/invitations.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/memberships.test.ts",
+          "target": "~/packages/commerce-shopify/company/memberships.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/memberships.ts",
+          "target": "~/packages/commerce-shopify/company/memberships.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/profiles.test.ts",
+          "target": "~/packages/commerce-shopify/company/profiles.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/profiles.ts",
+          "target": "~/packages/commerce-shopify/company/profiles.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/company-admin.ts",
+          "target": "~/packages/commerce-shopify/testing/company-admin.ts",
           "type": "registry:file"
         }
       ]

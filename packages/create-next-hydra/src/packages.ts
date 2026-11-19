@@ -1,3 +1,5 @@
+import { posix } from "node:path";
+
 import { Array as EffectArray, Effect, Order, Schema } from "effect";
 import type { PlatformError } from "effect";
 import type { RegistryItem } from "shadcn/schema";
@@ -153,10 +155,37 @@ export function internalDependencies(manifest: typeof Manifest.Type): string[] {
   );
 }
 
+function filterExports(
+  value: unknown,
+  omits: (path: string) => boolean
+): unknown {
+  if (typeof value === "string") {
+    return omits(value) ? undefined : value;
+  }
+  if (Array.isArray(value)) {
+    const entries = value.map((entry: unknown) => filterExports(entry, omits));
+    const retained = entries.filter((entry) => entry !== undefined);
+    return value.length > 0 && retained.length === 0 ? undefined : retained;
+  }
+  if (value === null || typeof value !== "object") {
+    return value;
+  }
+  const entries = Object.entries(value).flatMap(
+    ([key, entry]: [string, unknown]) => {
+      const retained = filterExports(entry, omits);
+      return retained === undefined ? [] : [[key, retained]];
+    }
+  );
+  return Object.keys(value).length > 0 && entries.length === 0
+    ? undefined
+    : Object.fromEntries(entries);
+}
+
 interface PackageInputs {
   readonly omittedDependencies?: ReadonlySet<string>;
   readonly files: readonly string[];
   readonly packageManifests: readonly string[];
+  readonly selectedTargets: ReadonlySet<string>;
   readonly selectedManifests: ReadonlyMap<string, CapturedFile>;
   readonly governed: ReadonlySet<string>;
   readonly capture: Capture;
@@ -170,6 +199,7 @@ export const completePackages = Effect.fn("Composition.completePackages")(
     files,
     packageManifests,
     selectedManifests,
+    selectedTargets,
     governed,
     capture,
     requirements,
@@ -210,6 +240,16 @@ export const completePackages = Effect.fn("Composition.completePackages")(
         new TextDecoder().decode(file.content)
       );
       let manifest = { ...decoded };
+      if (Object.hasOwn(manifest, "exports")) {
+        manifest.exports =
+          filterExports(manifest.exports, (entry) => {
+            if (!entry.startsWith("./") || entry.includes("*")) {
+              return false;
+            }
+            const file = posix.join(posix.dirname(target), entry);
+            return governed.has(file) && !selectedTargets.has(file);
+          }) ?? {};
+      }
       for (const entry of ownedRequirements.filter(
         (requirement) => requirement.target === target
       )) {

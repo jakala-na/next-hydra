@@ -103,7 +103,11 @@ export const prepareApplicationTypes = Effect.fn(
       [canvas]
     );
   }
-  for (const application of ["web", "api", "admin"]) {
+  const apps = path.join(destination, "apps");
+  const applications = (yield* fs.exists(apps))
+    ? yield* fs.readDirectory(apps)
+    : [];
+  for (const application of applications) {
     const applicationRoot = path.join(destination, "apps", application);
     const config = path.join(applicationRoot, "next.config.ts");
     if (yield* fs.exists(config)) {

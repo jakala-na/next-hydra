@@ -372,6 +372,7 @@ export class Composition extends Context.Service<
           registryItems: selectedItems,
           requirements,
           selectedManifests,
+          selectedTargets: new Set(targets.keys()),
         });
         for (const target of baseline) {
           yield* claim(target, (yield* retained(target)).mode, {

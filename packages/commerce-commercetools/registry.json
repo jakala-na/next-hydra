@@ -9,7 +9,6 @@
       "description": "Installs the Commercetools implementation package.",
       "registryDependencies": [
         "commerce-core",
-        "commerce-commercetools-catalog-events",
         "commerce-commercetools-project-cleanup"
       ],
       "docs": "Configure the Commercetools environment variables described by packages/commerce-commercetools before starting the applications.",
@@ -50,6 +49,11 @@
               ],
               "addOnIds": ["next-hydra/add-on/commercetools-checkout-api"],
               "items": ["commerce-commercetools-company-checkout-e2e"]
+            },
+            {
+              "providers": ["commerce"],
+              "legacy": true,
+              "items": ["commerce-commercetools-catalog-cache-invalidation"]
             }
           ],
           "providerDependencies": [
@@ -1600,6 +1604,12 @@
               "module": "@repo/commerce-provider/keys",
               "export": "keys",
               "as": "commerceApiKeys"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/commerce-commercetools/registry/env/api-example.ts",
+              "export": "commerce"
             }
           ],
           "templates": [
@@ -1666,7 +1676,6 @@
         "commerce-commercetools-company-checkout-e2e",
         "commerce-commercetools-api-backend",
         "commerce-commercetools-complete-web",
-        "commerce-checkout-company",
         "commerce-blended-orders-web",
         "commerce-commercetools-checkout-api"
       ],
@@ -1796,6 +1805,12 @@
               "slot": "commerce",
               "module": "@repo/commerce-provider/http/api",
               "export": "CommercetoolsCommerceHttpApi"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/payments-stripe/registry/env/api-example.ts",
+              "export": "payments"
             }
           ],
           "templates": []
@@ -2101,10 +2116,7 @@
       "name": "commerce-commercetools-b2b-custom-web",
       "type": "registry:item",
       "title": "Commercetools B2B custom checkout wiring",
-      "registryDependencies": [
-        "commerce-checkout-company",
-        "commerce-b2b-orders-web"
-      ],
+      "registryDependencies": ["commerce-b2b-orders-web"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/commercetools/b2b/custom-web",
@@ -2592,6 +2604,18 @@
               "slot": "consumers",
               "module": "../orders/event-consumer",
               "export": "orderEventConsumer"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/email/registry/env/api-example.ts",
+              "export": "email"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/commerce-commercetools/registry/env/api-example.ts",
+              "export": "orderWorkflow"
             }
           ],
           "templates": []
@@ -2683,7 +2707,10 @@
       "type": "registry:item",
       "title": "Commercetools Connect proxy events",
       "description": "Optional Connect-hosted event transport. Consuming feature recipes provide event handling.",
-      "registryDependencies": ["commerce-commercetools-webhooks"],
+      "registryDependencies": [
+        "commerce-commercetools-webhooks",
+        "commerce-commercetools-catalog-cache-invalidation"
+      ],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/add-on/commercetools-connect-proxy",
@@ -2934,6 +2961,12 @@
               "slot": "applications",
               "module": "packages/commerce-commercetools/cli/project-provisioning/api-applications.ts",
               "export": "commerceApiApplications"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/commerce-commercetools/registry/env/api-example.ts",
+              "export": "webhook"
             }
           ]
         },
@@ -3030,7 +3063,7 @@
       ]
     },
     {
-      "name": "commerce-commercetools-catalog-events",
+      "name": "commerce-commercetools-catalog-cache-invalidation",
       "type": "registry:item",
       "title": "commercetools catalog cache events",
       "registryDependencies": ["commerce-commercetools-webhooks"],
@@ -3052,6 +3085,12 @@
               "slot": "subscriptions",
               "module": "../product/subscription",
               "export": "catalogSubscription"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/commerce-commercetools/registry/env/api-example.ts",
+              "export": "cacheInvalidation"
             }
           ],
           "templates": []
@@ -3091,7 +3130,25 @@
           "target": "~/packages/commerce-commercetools/product/subscription.ts",
           "type": "registry:file"
         }
-      ]
+      ],
+      "description": "Receive catalog events in the API application and invalidate storefront catalog caches."
+    },
+    {
+      "name": "commerce-commercetools-catalog-events",
+      "type": "registry:item",
+      "title": "commercetools catalog cache events",
+      "description": "Receive catalog events in the API application and invalidate storefront catalog caches.",
+      "registryDependencies": [
+        "commerce-commercetools-catalog-cache-invalidation"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/commercetools-catalog-events",
+          "kind": "add-on",
+          "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
+        }
+      },
+      "files": []
     },
     {
       "name": "commerce-commercetools-merchant-center-api",
@@ -3125,6 +3182,12 @@
               "module": "@repo/commerce-provider/merchant-center/environment",
               "export": "merchantCenterApiKeys",
               "as": "merchantCenter"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/commerce-commercetools/registry/env/api-example.ts",
+              "export": "merchantCenter"
             }
           ],
           "templates": []

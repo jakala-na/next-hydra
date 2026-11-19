@@ -6,6 +6,8 @@ Applications import only the package's explicit capability Layers, environment k
 
 Public product data and SEO metadata use the `hours` remote-cache profile as a fallback because Product Search is eventually consistent. Categories use long-lived remote caches. Public catalog refills read current Store/channel configuration directly instead of reusing the request adapter’s Store cache. Configure the signed Connect Proxy catalog receiver as a required setup step: [catalog cache invalidation](webhooks/README.md#catalog-invalidation). The official Connect CLI registers/publishes the Connector; `commerce connect deploy` deploys a published proxy with Connect-managed credentials; supply the receiver endpoint and matching webhook secret, with no local proxy credentials file. This is separate from Algolia ingestion and the optional Order workflow. Authenticated customer/company pricing remains request-bound.
 
+Catalog cache invalidation is available through the `commerce-commercetools-catalog-events` add-on, which installs the separate API receiver. The Connect proxy add-on also installs it. A B2C workspace using only the storefront checkout or storefront HTTP routes can run without that separate API application.
+
 ## Configuration
 
 Copy `.env.example` into the application or command environment and provide all five server-only values:

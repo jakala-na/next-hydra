@@ -31,6 +31,7 @@ const Template = Schema.Struct({
       "graphql",
       "json-object",
       "string-array",
+      "string-lines",
     ])
   ),
   source: Schema.NonEmptyString,
@@ -45,7 +46,7 @@ export type Template = typeof Template.Type;
 export type Binding = typeof Binding.Type & { readonly owner: string };
 
 export const isLiteralSlot = (kind: Template["slots"][string] | undefined) =>
-  kind === "string-array" || kind === "json-object";
+  kind === "string-array" || kind === "string-lines" || kind === "json-object";
 
 export const readTemplateDefinitions = Effect.fn("Composition.templates")(
   function* (items: readonly RegistryItem[], published: ReadonlySet<string>) {
@@ -154,8 +155,17 @@ export const renderTemplate = Effect.fn("Composition.renderTemplate")(
     if (Object.values(template.slots).includes("json-object")) {
       return yield* renderJsonTemplate(template, selected, source, readSource);
     }
+    const text = Object.values(template.slots).includes("string-lines");
+    if (
+      text &&
+      Object.values(template.slots).some((slot) => slot !== "string-lines")
+    ) {
+      return yield* new InvalidComposition({
+        message: `A text template accepts only string-lines slots: ${template.target}`,
+      });
+    }
     const imports = selected.filter(
-      (binding) => template.slots[binding.slot] !== "string-array"
+      (binding) => !isLiteralSlot(template.slots[binding.slot])
     );
     const locals = imports.map((binding) => binding.as ?? binding.export);
     if (new Set(locals).size !== locals.length) {
@@ -181,12 +191,12 @@ export const renderTemplate = Effect.fn("Composition.renderTemplate")(
     };
     for (const [slot, kind] of Object.entries(template.slots)) {
       const slotBindings = selected.filter((binding) => binding.slot === slot);
-      if (kind === "string-array") {
+      if (kind === "string-array" || kind === "string-lines") {
         const values = new Set<string>();
         for (const binding of slotBindings) {
           if (!readSource || binding.as) {
             return yield* new InvalidComposition({
-              message: `String-array slots require a source reader and cannot alias exports: ${template.target}#${slot}`,
+              message: `Literal string slots require a source reader and cannot alias exports: ${template.target}#${slot}`,
             });
           }
           const definitionPath = yield* relativeFile(binding.module);
@@ -201,7 +211,9 @@ export const renderTemplate = Effect.fn("Composition.renderTemplate")(
         }
         context.enabled[slot] = values.size > 0;
         context.slots[slot] =
-          `[${[...values].map((value) => JSON.stringify(value)).join(", ")}] as const`;
+          kind === "string-lines"
+            ? [...values].join("\n")
+            : `[${[...values].map((value) => JSON.stringify(value)).join(", ")}] as const`;
         continue;
       }
       const entries = slotBindings.map(
@@ -247,6 +259,9 @@ export const renderTemplate = Effect.fn("Composition.renderTemplate")(
       catch: (error) => new InvalidComposition({ message: String(error) }),
       try: () => renderParsedTemplate(parseTemplate(template, source), context),
     });
+    if (text) {
+      return content;
+    }
     const formatted = yield* Effect.tryPromise({
       catch: () =>
         new InvalidComposition({ message: `Cannot format ${template.target}` }),

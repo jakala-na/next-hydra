@@ -284,11 +284,6 @@
           "type": "registry:file"
         },
         {
-          "path": "e2e/business-unit-lookup.ts",
-          "target": "~/packages/commerce-b2b/e2e/business-unit-lookup.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "index.ts",
           "target": "~/packages/commerce-b2b/index.ts",
           "type": "registry:file"
@@ -674,12 +669,25 @@
           "path": "e2e/@commerce/company-login.feature",
           "target": "~/packages/commerce-b2b/e2e/@commerce/company-login.feature",
           "type": "registry:file"
+        },
+        {
+          "path": "e2e/business-unit-lookup.ts",
+          "target": "~/packages/commerce-b2b/e2e/business-unit-lookup.ts",
+          "type": "registry:file"
         }
       ],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/recipe/commerce-b2b-e2e",
-          "kind": "recipe"
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/commerce-b2b",
+              "name": "@repo/e2e-testing",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            }
+          ]
         }
       }
     }

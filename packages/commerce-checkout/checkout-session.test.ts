@@ -1,6 +1,4 @@
 import { describe, expect, it } from "@effect/vitest";
-import { companyCommerceContextLayer } from "@repo/commerce-b2b/commerce-context";
-import { companyAddressBookLayerMemory } from "@repo/commerce-b2b/testing/address-book";
 import {
   AddressBookEntry,
   AddressBookReference,
@@ -19,17 +17,14 @@ import {
 import type { CartSnapshot } from "@repo/commerce-core/domain/cart-snapshot";
 import { CountryCode } from "@repo/commerce-core/domain/checkout";
 import {
-  CommerceBusinessUnitId,
-  CommerceBusinessUnitKey,
-  CommerceBusinessUnitLabel,
-  CommerceBusinessUnitMembership,
   CommerceCustomerId,
   CommerceCustomerProfile,
 } from "@repo/commerce-core/domain/commerce-account";
 import {
-  AnonymousCommerceContextRequest,
+  AnonymousCommercePrincipal,
   AuthUserId,
-  CustomerCommerceContextRequest,
+  B2CPurchasingPrincipal,
+  CommerceRequestContextNotFound,
 } from "@repo/commerce-core/domain/commerce-request-context";
 import {
   DeliveryGroupReference,
@@ -43,6 +38,7 @@ import { AddressBook } from "@repo/commerce-core/services/address-book";
 import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
 import { Carts } from "@repo/commerce-core/services/carts";
 import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
 import {
   DeliveryPlanning,
@@ -95,9 +91,21 @@ const cart: CartSnapshot = {
   totalPrice: { centAmount: 2500, currencyCode: "USD" },
 };
 
-const context = new AnonymousCommerceContextRequest({
-  anonymousCartId: cart.id,
-  store,
+const anonymous = new AnonymousCommercePrincipal({ anonymousCartId: cart.id });
+
+const noCustomer = () =>
+  Effect.fail(
+    new CommerceRequestContextNotFound({
+      message: "No customer in the checkout fixture",
+      reason: "noPrincipal",
+    })
+  );
+
+const addressBookWithoutEntries = Layer.succeed(AddressBook, {
+  change: () => Effect.die("Unexpected address change"),
+  get: () => Effect.die("Unexpected address lookup"),
+  list: () => Effect.succeed([]),
+  save: () => Effect.die("Unexpected address save"),
 });
 
 const currentCartCookie: CurrentCartCookie = {
@@ -124,12 +132,13 @@ const provideCheckout = <A, E>(
     deliveryPlanningOverride,
     Orders.layerMemory()
   );
-  const commerceContext = companyCommerceContextLayer(context).pipe(
-    Layer.provide(commerceAccounts)
-  );
-  const addressBook =
-    addressBookOverride ??
-    companyAddressBookLayerMemory().pipe(Layer.provide(commerceContext));
+  const commerceContext = Layer.succeed(CommerceContext, {
+    store,
+    principal: anonymous,
+    customerPrincipal: noCustomer,
+    customerProfile: noCustomer,
+  });
+  const addressBook = addressBookOverride ?? addressBookWithoutEntries;
   const currentCart = CurrentCart.layer(currentCartCookieOverride).pipe(
     Layer.provide(Layer.merge(dependencies, commerceContext))
   );
@@ -146,29 +155,23 @@ const provideCustomerCheckout = <A, E>(
   profile: CommerceCustomerProfile
 ) => {
   const authUserId = AuthUserId.make("auth-user-1");
-  const membership = new CommerceBusinessUnitMembership({
-    businessUnitId: CommerceBusinessUnitId.make("business-unit-1"),
-    businessUnitKey: CommerceBusinessUnitKey.make("business-unit-key-1"),
-    businessUnitLabel: CommerceBusinessUnitLabel.make("Hydra Supply"),
-    roles: ["admin", "buyer"],
+  const principal = new B2CPurchasingPrincipal({
+    authUserId,
+    customerId: profile.customerId,
   });
   const commerceAccounts = CommerceAccounts.layerMemoryFrom({
-    businessUnitMemberships: [
-      {
-        customerId: profile.customerId,
-        membership,
-        storeKey: store.storeKey,
-      },
-    ],
     customerProfiles: [profile],
     customers: [{ authUserId, customerId: profile.customerId }],
   });
-  const commerceContext = companyCommerceContextLayer(
-    new CustomerCommerceContextRequest({ authUserId, store })
-  ).pipe(Layer.provide(commerceAccounts));
+  const commerceContext = Layer.succeed(CommerceContext, {
+    store,
+    principal,
+    customerPrincipal: () => Effect.succeed(principal),
+    customerProfile: () => Effect.succeed(profile),
+  });
   const customerCart: CartSnapshot = {
     ...cart,
-    buyingContext: { businessUnitId: membership.businessUnitId },
+    customerId: profile.customerId,
   };
   const dependencies = Layer.mergeAll(
     Carts.layerMemory({ carts: [customerCart] }),
@@ -179,9 +182,7 @@ const provideCustomerCheckout = <A, E>(
     DeliveryPlanning.emptyLayer,
     Orders.layerMemory()
   );
-  const addressBook = companyAddressBookLayerMemory().pipe(
-    Layer.provide(commerceContext)
-  );
+  const addressBook = addressBookWithoutEntries;
   const currentCart = CurrentCart.layer(currentCartCookie).pipe(
     Layer.provide(Layer.merge(dependencies, commerceContext))
   );

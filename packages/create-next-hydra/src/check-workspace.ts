@@ -40,10 +40,9 @@ const program = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const templates = origins.filter((file) => file.origin.kind === "template");
   const candidates = new Set([
-    "apps/web",
-    "apps/cli",
-    "apps/api",
-    "apps/admin",
+    ...origins
+      .filter((file) => /^apps\/[^/]+\/tsconfig\.json$/u.test(file.target))
+      .map((file) => path.dirname(file.target)),
     "tests/e2e",
     ...templates
       .filter((file) => file.target.startsWith("packages/"))

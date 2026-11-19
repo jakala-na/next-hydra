@@ -65,7 +65,8 @@
                     "members",
                     "graphql",
                     "json-object",
-                    "string-array"
+                    "string-array",
+                    "string-lines"
                   ]
                 }
               }

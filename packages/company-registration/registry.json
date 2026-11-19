@@ -28,7 +28,7 @@
           "messageDirectory": "packages/company-registration/registry/messages"
         }
       },
-      "registryDependencies": ["commerce-b2b"],
+      "registryDependencies": ["commerce-b2b", "email-registration-templates"],
       "files": [
         {
           "path": "admin/permissions.ts",

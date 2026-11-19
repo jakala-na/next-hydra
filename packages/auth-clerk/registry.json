@@ -688,6 +688,50 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "auth-clerk-registration-customer-env",
+      "type": "registry:item",
+      "title": "clerk registration customer setup",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-registration-customer-env",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/auth-clerk/registry/env/api-example.ts",
+              "export": "customer"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "auth-clerk-registration-admin-env",
+      "type": "registry:item",
+      "title": "clerk registration admin setup",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-registration-admin-env",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/auth-clerk/registry/env/api-example.ts",
+              "export": "admin"
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }
