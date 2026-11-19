@@ -32,6 +32,7 @@ export class AuthContext {
     readonly application: AuthTestApplication;
     readonly identity: AuthTestIdentity;
   }[] = [];
+  readonly #pendingInvitations = new Set<string>();
   #disposed = false;
 
   constructor(options: AuthContextOptions) {
@@ -139,12 +140,28 @@ export class AuthContext {
     return identity;
   }
 
+  trackPendingInvitation(email: string): void {
+    this.#pendingInvitations.add(email);
+  }
+
   async dispose(): Promise<void> {
     if (this.#disposed) {
       return;
     }
 
     const failures: unknown[] = [];
+    const invitations = await Promise.allSettled(
+      [...this.#pendingInvitations].map((email) =>
+        Effect.runPromise(
+          this.#application("web").auth.revokePendingInvitationsFor(email)
+        )
+      )
+    );
+    for (const invitation of invitations) {
+      if (invitation.status === "rejected") {
+        failures.push(invitation.reason);
+      }
+    }
     for (
       let index = this.#provisionedIdentities.length - 1;
       index >= 0;
@@ -167,7 +184,10 @@ export class AuthContext {
     }
 
     if (failures.length > 0) {
-      throw new AggregateError(failures, "Failed to clean up auth test users");
+      throw new AggregateError(
+        failures,
+        "Failed to clean up auth test identities and invitations"
+      );
     }
     this.#disposed = true;
   }

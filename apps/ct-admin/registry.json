@@ -282,13 +282,6 @@
               "module": "./registration-feature",
               "export": "registrationFeature"
             }
-          ],
-          "templates": [
-            {
-              "source": "apps/ct-admin/registry/templates/e2e/registration-approval.spec.template.ts",
-              "target": "tests/e2e/merchant-center-registration-approval.spec.ts",
-              "slots": {}
-            }
           ]
         }
       },
@@ -316,6 +309,16 @@
         {
           "path": "lib/registration-transport.test.ts",
           "target": "~/apps/ct-admin/lib/registration-transport.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/templates/e2e/@merchant-center/registration-approval.feature",
+          "target": "~/tests/e2e/features/@merchant-center/registration-approval.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/templates/e2e/@merchant-center/registration-approval.steps.ts",
+          "target": "~/tests/e2e/features/@merchant-center/registration-approval.steps.ts",
           "type": "registry:file"
         }
       ]
