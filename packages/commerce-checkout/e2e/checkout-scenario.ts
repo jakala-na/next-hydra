@@ -158,8 +158,8 @@ export class CheckoutScenario {
     if (this.#options.setNetTerms === undefined) {
       throw new Error("The scenario cannot configure Net Terms");
     }
-    await this.#options.setNetTerms(input);
     this.#netTermsBusinessUnitIds.add(input.businessUnitId);
+    await this.#options.setNetTerms(input);
   }
 
   async expectNetTerms(input: {
@@ -392,7 +392,12 @@ export class CheckoutScenario {
       return;
     }
 
-    await this.observeAnonymousCart();
+    const failures: unknown[] = [];
+    try {
+      await this.observeAnonymousCart();
+    } catch (error) {
+      failures.push(error);
+    }
     const results = await Promise.allSettled([
       ...[...this.#cartIds].map(async (cartId) => {
         const cartFailures: unknown[] = [];
@@ -425,7 +430,6 @@ export class CheckoutScenario {
         await this.#options.deleteNetTerms?.(businessUnitId);
       }),
     ]);
-    const failures: unknown[] = [];
     for (const result of results) {
       if (result.status === "rejected") {
         const failure: unknown = result.reason;

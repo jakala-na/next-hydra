@@ -1,12 +1,11 @@
 import type { AuthContext } from "@repo/auth-contract/e2e/auth-context";
 import { CatalogDriver } from "@repo/commerce-checkout/e2e/drivers/catalog.driver";
 import { CartDriver } from "@repo/commerce-core/e2e/drivers/cart.driver";
-import { ProductDriver } from "@repo/commerce-core/e2e/drivers/product.driver";
 import type { ShippingOptionExpectation } from "@repo/commerce-core/e2e/shipping-options-test-control";
 import { Given, Then, When } from "@repo/e2e-testing";
 import type { DataTable } from "@repo/e2e-testing";
 
-import { CheckoutDriver } from "../drivers/checkout.driver";
+import type {} from "../drivers/checkout.driver";
 
 const keyValueTable = (
   dataTable: DataTable,
@@ -209,22 +208,18 @@ When(
 
 When(
   "the buyer selects the Product Variant with attributes:",
-  async ({ checkoutScenario, page }, dataTable: DataTable) => {
+  async ({ checkoutProduct, checkoutScenario }, dataTable: DataTable) => {
     const product = checkoutScenario.requireProduct();
     const attributes = keyValueTable(dataTable, ["Attribute", "Value"]);
     expectSameValues(attributes, product.attributes, "Selected attributes");
-    await new ProductDriver(page).selectVariant(attributes);
+    await checkoutProduct.selectVariant(attributes);
   }
 );
 
 When(
   "the buyer adds {int} unit of the selected Product Variant to their Cart",
-  async ({ checkoutScenario, page }, quantity: number) => {
-    try {
-      await new ProductDriver(page).addSelectedVariantToCart(quantity);
-    } finally {
-      await checkoutScenario.observeAnonymousCart();
-    }
+  async ({ checkoutProduct }, quantity: number) => {
+    await checkoutProduct.addSelectedVariantToCart(quantity);
   }
 );
 
@@ -251,37 +246,34 @@ Then(
 
 When(
   "the buyer proceeds from the Cart to {string}",
-  async ({ page }, destination: string) => {
-    await new CartDriver(page).proceedTo(destination);
+  async ({ checkout }, destination: string) => {
+    await checkout.proceedFromCart(destination);
   }
 );
 
 Then(
   "the {string} Cart summary contains {int} unit of Product {string}",
-  async ({ page }, pageName: string, quantity: number, productName: string) => {
-    await new CheckoutDriver(page).expectCartSummary(
-      pageName,
-      quantity,
-      productName
-    );
+  async (
+    { checkout },
+    pageName: string,
+    quantity: number,
+    productName: string
+  ) => {
+    await checkout.expectCartSummary(pageName, quantity, productName);
   }
 );
 
 Then(
   "the {string} Cart subtotal is {string} in currency {string}",
-  async ({ page }, pageName: string, amount: string, currency: string) => {
-    await new CheckoutDriver(page).expectCartSubtotal(
-      pageName,
-      amount,
-      currency
-    );
+  async ({ checkout }, pageName: string, amount: string, currency: string) => {
+    await checkout.expectCartSubtotal(pageName, amount, currency);
   }
 );
 
 Then(
   "the Checkout Steps have statuses:",
-  async ({ page }, dataTable: DataTable) => {
-    await new CheckoutDriver(page).expectStepStatuses(
+  async ({ checkout }, dataTable: DataTable) => {
+    await checkout.expectStepStatuses(
       keyValueTable(dataTable, ["Step", "Status"])
     );
   }
@@ -289,23 +281,23 @@ Then(
 
 Then(
   "the {string} Step offers {string}",
-  async ({ page }, stepName: string, actionName: string) => {
-    await new CheckoutDriver(page).expectStepAction(stepName, actionName);
+  async ({ checkout }, stepName: string, actionName: string) => {
+    await checkout.expectStepAction(stepName, actionName);
   }
 );
 
 When(
   "Customer {string} uses their Profile for {string}",
-  async ({ auth, page }, customerName: string, stepName: string) => {
+  async ({ auth, checkout }, customerName: string, stepName: string) => {
     expectCustomer(auth, customerName);
-    await new CheckoutDriver(page).useCustomerProfile(stepName);
+    await checkout.useCustomerProfile(stepName);
   }
 );
 
 Then(
   "{string} offers the default Shipping Address for Company {string}:",
   async (
-    { checkoutScenario, page },
+    { checkout, checkoutScenario },
     stepName: string,
     companyName: string,
     dataTable: DataTable
@@ -314,24 +306,20 @@ Then(
     expectKeys(fields, SHIPPING_ADDRESS_FIELDS);
     const shippingAddress = { companyName, fields };
     checkoutScenario.defineShippingAddress(shippingAddress);
-    await new CheckoutDriver(page).expectDefaultShippingAddress(
-      stepName,
-      companyName,
-      fields
-    );
+    await checkout.expectDefaultShippingAddress(stepName, companyName, fields);
   }
 );
 
 When(
   "Customer {string} selects that Shipping Address and saves {string}",
   async (
-    { auth, checkoutScenario, page },
+    { auth, checkout, checkoutScenario },
     customerName: string,
     stepName: string
   ) => {
     expectCustomer(auth, customerName);
     const shippingAddress = checkoutScenario.requireShippingAddress();
-    await new CheckoutDriver(page).selectShippingAddress(
+    await checkout.selectShippingAddress(
       stepName,
       shippingAddress.companyName,
       shippingAddress.fields
@@ -341,25 +329,25 @@ When(
 
 When(
   "the buyer enters and saves Contact details:",
-  async ({ page }, dataTable: DataTable) => {
+  async ({ checkout }, dataTable: DataTable) => {
     const contact = keyValueTable(dataTable, ["Field", "Value"]);
     expectKeys(contact, ["Email", "First name", "Last name", "Phone"]);
-    await new CheckoutDriver(page).enterContact(contact);
+    await checkout.enterContact(contact);
   }
 );
 
 When(
   "the buyer enters and saves Delivery Details:",
-  async ({ page }, dataTable: DataTable) => {
+  async ({ checkout }, dataTable: DataTable) => {
     const address = keyValueTable(dataTable, ["Field", "Value"]);
     expectKeys(address, SHIPPING_ADDRESS_FIELDS);
-    await new CheckoutDriver(page).enterDeliveryDetails(address);
+    await checkout.enterDeliveryDetails(address);
   }
 );
 
 Then(
   "Shipping Options presents a Delivery Plan with targets:",
-  async ({ page }, dataTable: DataTable) => {
+  async ({ checkout }, dataTable: DataTable) => {
     const targets = rowsWithHeaders(dataTable, [
       "Delivery Group",
       "Product",
@@ -377,14 +365,14 @@ Then(
         quantity,
       };
     });
-    await new CheckoutDriver(page).expectDeliveryTargets(targets);
+    await checkout.expectDeliveryTargets(targets);
   }
 );
 
 Then(
   "Delivery Group {string} offers Shipping Options:",
-  async ({ page }, deliveryGroup: string, dataTable: DataTable) => {
-    await new CheckoutDriver(page).expectShippingOptions(
+  async ({ checkout }, deliveryGroup: string, dataTable: DataTable) => {
+    await checkout.expectShippingOptions(
       deliveryGroup,
       shippingOptionsFrom(dataTable)
     );
@@ -393,21 +381,18 @@ Then(
 
 When(
   "the buyer selects Shipping Option {string} for Delivery Group {string}",
-  async ({ page }, shippingOption: string, deliveryGroup: string) => {
-    await new CheckoutDriver(page).selectShippingOption(
-      deliveryGroup,
-      shippingOption
-    );
+  async ({ checkout }, shippingOption: string, deliveryGroup: string) => {
+    await checkout.selectShippingOption(deliveryGroup, shippingOption);
   }
 );
 
-When("the buyer saves Shipping Options", async ({ page }) => {
-  await new CheckoutDriver(page).saveShippingOptions();
+When("the buyer saves Shipping Options", async ({ checkout }) => {
+  await checkout.saveShippingOptions();
 });
 
 Then(
   "Payment Options offers Payment Methods:",
-  async ({ checkoutScenario, page }, dataTable: DataTable) => {
+  async ({ checkout }, dataTable: DataTable) => {
     const methods = rowsWithHeaders(dataTable, [
       "Payment Method",
       "Availability",
@@ -415,16 +400,14 @@ Then(
       availability: row.get("Availability") ?? "",
       name: row.get("Payment Method") ?? "",
     }));
-    const checkout = new CheckoutDriver(page);
-    checkoutScenario.rememberCart(await checkout.currentPaymentOptionsCartId());
     await checkout.expectPaymentMethods(methods);
   }
 );
 
 Then(
   "Net 30 shows {string} available to spend in currency {string}",
-  async ({ page }, amount: string, currency: string) => {
-    await new CheckoutDriver(page).expectNetTermsBalance(amount, currency);
+  async ({ checkout }, amount: string, currency: string) => {
+    await checkout.expectNetTermsBalance(amount, currency);
   }
 );
 
@@ -437,26 +420,19 @@ When(
 
 When(
   "the buyer selects Payment Method {string} and uses the Shipping Address for Billing",
-  async ({ page }, method: string) => {
-    await new CheckoutDriver(page).selectPaymentMethod(method);
+  async ({ checkout }, method: string) => {
+    await checkout.selectPaymentMethod(method);
   }
 );
 
-When("the buyer saves Payment Options", async ({ checkoutScenario, page }) => {
-  const checkout = new CheckoutDriver(page);
-  checkoutScenario.rememberCart(await checkout.currentPaymentOptionsCartId());
+When("the buyer saves Payment Options", async ({ checkout }) => {
   await checkout.savePaymentOptions();
-  await checkoutScenario.afterPaymentOptionsSaved();
 });
 
 Then(
   "Review Order shows Payment Method {string} with planned amount {string} in currency {string}",
-  async ({ page }, method: string, amount: string, currency: string) => {
-    await new CheckoutDriver(page).expectReviewPayment(
-      method,
-      amount,
-      currency
-    );
+  async ({ checkout }, method: string, amount: string, currency: string) => {
+    await checkout.expectReviewPayment(method, amount, currency);
   }
 );
 
@@ -469,29 +445,32 @@ Then(
 
 Then(
   "the buyer cannot select Payment Method {string}",
-  async ({ page }, method: string) => {
-    await new CheckoutDriver(page).expectPaymentMethodCannotBeSelected(method);
+  async ({ checkout }, method: string) => {
+    await checkout.expectPaymentMethodCannotBeSelected(method);
   }
 );
 
-When("the buyer edits the {string} step", async ({ page }, step: string) => {
-  await new CheckoutDriver(page).editStep(step);
-});
+When(
+  "the buyer edits the {string} step",
+  async ({ checkout }, step: string) => {
+    await checkout.editStep(step);
+  }
+);
 
-Then("no selected Shipping Option is shown", async ({ page }) => {
-  await new CheckoutDriver(page).expectNoSelectedShippingOption();
+Then("no selected Shipping Option is shown", async ({ checkout }) => {
+  await checkout.expectNoSelectedShippingOption();
 });
 
 Then(
   "Delivery Group {string} has selected Shipping Option {string} priced at {string} in currency {string}",
   async (
-    { page },
+    { checkout },
     deliveryGroup: string,
     shippingOption: string,
     price: string,
     currency: string
   ) => {
-    await new CheckoutDriver(page).expectSelectedShippingOption(
+    await checkout.expectSelectedShippingOption(
       deliveryGroup,
       shippingOption,
       price,

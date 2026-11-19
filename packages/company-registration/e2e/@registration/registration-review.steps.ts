@@ -2,22 +2,20 @@ import type { AuthContext } from "@repo/auth-contract/e2e/auth-context";
 import {
   REGISTRATION_DECIDE_PERMISSION,
   REGISTRATION_READ_PERMISSION,
-} from "@repo/company-registration/http/registration-api";
+} from "@repo/company-registration/permission-definitions";
 import { Given, Then, When } from "@repo/e2e-testing";
-import type { APIRequestContext, Page } from "@repo/e2e-testing";
+import type { Page } from "@repo/e2e-testing";
 
 import { parseCompanyMemberName } from "../company-member-name";
-import { RegistrationApiDriver } from "../drivers/registration-api.driver";
+import type { RegistrationApiDriver } from "../drivers/registration-api.driver";
 import { RegistrationReviewDriver } from "../drivers/registration-review.driver";
 import type { RegistrationTestData } from "../fixtures";
-import type { RegistrationContext } from "../registration-context";
 import type { RegistrationScenario } from "../registration-scenario";
 
 interface RegistrationReviewFixtures {
   readonly adminPage: Page;
-  readonly apiRequest: APIRequestContext;
   readonly auth: AuthContext;
-  readonly registration: RegistrationContext;
+  readonly registrationApi: RegistrationApiDriver;
   readonly registrationScenario: RegistrationScenario;
   readonly registrationTestData: RegistrationTestData;
 }
@@ -39,21 +37,15 @@ Given(
   "a Registration exists for {string}",
   async (
     {
-      apiRequest,
-      registration,
+      registrationApi,
       registrationScenario,
       registrationTestData,
     }: RegistrationReviewFixtures,
     companyName: string
   ) => {
     const email = registrationTestData.uniqueEmail(companyName);
-    const registrationId = await new RegistrationApiDriver(apiRequest).submit({
-      companyName,
-      email,
-    });
-    const reference = { email, registrationId };
+    const reference = await registrationApi.submit({ companyName, email });
     registrationScenario.registrations.set(companyName, reference);
-    registration.trackRegistration(reference);
   }
 );
 

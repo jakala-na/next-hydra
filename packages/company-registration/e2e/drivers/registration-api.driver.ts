@@ -3,20 +3,27 @@ import type { APIRequestContext } from "@repo/e2e-testing";
 import { Schema } from "effect";
 
 import { CreateRegistrationResponse } from "../../http/registration-api";
-
-export interface SubmitRegistrationInput {
-  readonly companyName: string;
-  readonly email: string;
-}
+import type {
+  RegistrationReference,
+  RegistrationSubmission,
+} from "../registration-scenario";
 
 export class RegistrationApiDriver {
   readonly #request: APIRequestContext;
+  readonly #recordAttempt: (
+    submission: RegistrationSubmission
+  ) => (id: string) => void;
 
-  constructor(request: APIRequestContext) {
+  constructor(
+    request: APIRequestContext,
+    recordAttempt: (submission: RegistrationSubmission) => (id: string) => void
+  ) {
     this.#request = request;
+    this.#recordAttempt = recordAttempt;
   }
 
-  async submit(input: SubmitRegistrationInput): Promise<string> {
+  async submit(input: RegistrationSubmission): Promise<RegistrationReference> {
+    const recordId = this.#recordAttempt(input);
     const response = await this.#request.post("/registrations", {
       data: {
         address: {
@@ -37,6 +44,8 @@ export class RegistrationApiDriver {
     const body: unknown = await response.json();
     expect(response.status(), JSON.stringify(body)).toBe(201);
     const created = Schema.decodeUnknownSync(CreateRegistrationResponse)(body);
-    return String(created.registrationId);
+    const registrationId = String(created.registrationId);
+    recordId(registrationId);
+    return { email: input.email, registrationId };
   }
 }

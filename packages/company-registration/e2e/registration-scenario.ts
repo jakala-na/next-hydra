@@ -4,6 +4,11 @@ import type {
   RegistrationCompanyMember,
 } from "./registration-context";
 
+export interface RegistrationSubmission {
+  readonly companyName: string;
+  readonly email: string;
+}
+
 export interface RegistrationReference {
   readonly email: string;
   readonly registrationId: string;

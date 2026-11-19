@@ -2,7 +2,7 @@ import { CartDriver } from "@repo/commerce-core/e2e/drivers/cart.driver";
 import { expect, Then, When, test } from "@repo/e2e-testing";
 import type { DataTable } from "@repo/e2e-testing";
 
-import { CheckoutDriver } from "../drivers/checkout.driver";
+import type {} from "../drivers/checkout.driver";
 
 const transactionsFrom = (dataTable: DataTable) => {
   const [headers, ...rows] = dataTable.raw();
@@ -24,9 +24,8 @@ const transactionsFrom = (dataTable: DataTable) => {
 
 When(
   "the buyer submits Place Order twice for the same Checkout",
-  async ({ page }) => {
+  async ({ checkout, page }) => {
     test.setTimeout(60_000);
-    const checkout = new CheckoutDriver(page);
     const input = await checkout.orderPlacementInput();
     const cookies = await page.context().cookies();
     const cartCookie = cookies.find((cookie) => cookie.name === "cart");
@@ -56,13 +55,13 @@ When(
   }
 );
 
-When("the buyer places the Order", async ({ page }) => {
+When("the buyer places the Order", async ({ checkout }) => {
   test.setTimeout(60_000);
-  await new CheckoutDriver(page).placeOrder();
+  await checkout.placeOrder();
 });
 
-When("the buyer retries Place Order", async ({ page }) => {
-  await new CheckoutDriver(page).placeOrder();
+When("the buyer retries Place Order", async ({ checkout }) => {
+  await checkout.placeOrder();
 });
 
 When(
@@ -101,19 +100,19 @@ When(
 
 When(
   "Order creation will succeed without returning its response",
-  async ({ apiRequest, page }) => {
-    await new CheckoutDriver(page).dropNextPlaceOrderResponse(apiRequest);
+  async ({ apiRequest, checkout }) => {
+    await checkout.dropNextPlaceOrderResponse(apiRequest);
   }
 );
 
-When("the consumed Checkout Cart cookie is cleared", async ({ page }) => {
-  await new CheckoutDriver(page).clearConsumedCartCookieAndReload();
+When("the consumed Checkout Cart cookie is cleared", async ({ checkout }) => {
+  await checkout.clearConsumedCartCookieAndReload();
 });
 
 Then(
   "the anonymous Checkout Cart cookie is no longer set",
-  async ({ page }) => {
-    await new CheckoutDriver(page).expectCartCookieCleared();
+  async ({ checkout }) => {
+    await checkout.expectCartCookieCleared();
   }
 );
 
@@ -123,14 +122,14 @@ Then("the buyer's Cart is empty", async ({ page }) => {
   await cart.expectEmpty();
 });
 
-When("the buyer refreshes Checkout", async ({ page }) => {
-  await new CheckoutDriver(page).refreshCheckout();
+When("the buyer refreshes Checkout", async ({ checkout }) => {
+  await checkout.refreshCheckout();
 });
 
 Then(
   "Order Confirmation shows one Order for {string} in currency {string}",
-  async ({ checkoutScenario, page }, amount: string, currency: string) => {
-    await new CheckoutDriver(page).expectOrderConfirmation(amount, currency);
+  async ({ checkoutScenario, checkout }, amount: string, currency: string) => {
+    await checkout.expectOrderConfirmation(amount, currency);
     await checkoutScenario.expectOrder(amount, currency);
   }
 );
@@ -174,8 +173,8 @@ Then(
 
 Then(
   "the buyer remains on Review Order with the Order rejection",
-  async ({ page }) => {
-    await new CheckoutDriver(page).expectOrderRejection();
+  async ({ checkout }) => {
+    await checkout.expectOrderRejection();
   }
 );
 
@@ -185,8 +184,8 @@ Then("no Order exists for the Checkout", async ({ checkoutScenario }) => {
 
 Then(
   "the buyer cannot place an Order until Card Payment Options are saved again",
-  async ({ page }) => {
-    await new CheckoutDriver(page).expectPaymentOptionsRequiredBeforeOrder();
+  async ({ checkout }) => {
+    await checkout.expectPaymentOptionsRequiredBeforeOrder();
   }
 );
 
@@ -199,7 +198,7 @@ Then(
 
 Then(
   "Order Confirmation shows that Payment finalization is pending",
-  async ({ page }) => {
-    await new CheckoutDriver(page).expectPaymentFinalizationPending();
+  async ({ checkout }) => {
+    await checkout.expectPaymentFinalizationPending();
   }
 );

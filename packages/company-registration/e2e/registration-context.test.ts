@@ -92,6 +92,13 @@ describe("RegistrationContext", () => {
         cleanupOrder.push(`registration:${registrationId}`);
         return Promise.resolve();
       },
+      findRegistrationIds: ({ companyName, email }) => {
+        expect({ companyName, email }).toStrictEqual({
+          companyName: "Lost Response",
+          email: "lost@example.test",
+        });
+        return Promise.resolve(["registration-lost"]);
+      },
       provisionCompany: (input) =>
         runtime.runPromise(provisionScenarioCompany(input)),
       provisionCompanyMember: (input) =>
@@ -106,9 +113,13 @@ describe("RegistrationContext", () => {
       name: "Analytical Engines",
     });
     registration.trackCompanyMemberInvitation("grace@example.test");
-    registration.trackRegistration({
+    registration.trackRegistrationAttempt({
+      companyName: "Charles Company",
       email: "charles@example.test",
-      registrationId: "registration-charles",
+    })("registration-charles");
+    registration.trackRegistrationAttempt({
+      companyName: "Lost Response",
+      email: "lost@example.test",
     });
 
     expect(company.name).toBe("Analytical Engines");
@@ -145,12 +156,20 @@ describe("RegistrationContext", () => {
     });
     expect(deletedUsers).toStrictEqual(["user-ada"]);
     expect(deletedInvitations).toStrictEqual([
+      "lost@example.test",
+      "lost@example.test",
       "charles@example.test",
       "charles@example.test",
       "grace@example.test",
     ]);
-    expect(deletedRegistrations).toStrictEqual(["registration-charles"]);
+    expect(deletedRegistrations).toStrictEqual([
+      "registration-lost",
+      "registration-charles",
+    ]);
     expect(cleanupOrder).toStrictEqual([
+      "invitation:lost@example.test",
+      "registration:registration-lost",
+      "invitation:lost@example.test",
       "invitation:charles@example.test",
       "registration:registration-charles",
       "invitation:charles@example.test",
@@ -215,6 +234,7 @@ describe("RegistrationContext", () => {
         return Promise.resolve();
       },
       deleteRegistration: () => Promise.resolve(),
+      findRegistrationIds: () => Promise.resolve([]),
       provisionCompany: (input) =>
         runtime.runPromise(provisionScenarioCompany(input)),
       provisionCompanyMember: (input) =>
@@ -339,6 +359,7 @@ describe("RegistrationContext", () => {
       auth,
       deleteCommerceAccount: () => Promise.resolve(),
       deleteRegistration: () => Promise.resolve(),
+      findRegistrationIds: () => Promise.resolve([]),
       provisionCompany: (input) =>
         runtime.runPromise(provisionScenarioCompany(input)),
       provisionCompanyMember: (input) =>

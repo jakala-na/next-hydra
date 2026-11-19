@@ -1,9 +1,18 @@
 import { CartId } from "@repo/commerce-core/domain/cart";
+import { CartDriver } from "@repo/commerce-core/e2e/drivers/cart.driver";
 import { expectMoney } from "@repo/commerce-core/e2e/drivers/money.driver";
+import type { ProductDriver } from "@repo/commerce-core/e2e/drivers/product.driver";
 import type { ShippingOptionExpectation } from "@repo/commerce-core/e2e/shipping-options-test-control";
 import { ANONYMOUS_CART_COOKIE_NAME } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
 import { expect } from "@repo/e2e-testing";
 import type { APIRequestContext, Locator, Page } from "@repo/e2e-testing";
+
+import type { CheckoutScenario } from "../checkout-scenario";
+
+type CheckoutLifecycle = Pick<
+  CheckoutScenario,
+  "afterPaymentOptionsSaved" | "rememberCart"
+>;
 
 const droppedPlacementCompletions = new WeakMap<Page, Promise<void>>();
 
@@ -47,9 +56,16 @@ const checkoutStepIdFor = (stepName: string): string => {
 
 export class CheckoutDriver {
   readonly #page: Page;
+  readonly #lifecycle: CheckoutLifecycle;
 
-  constructor(page: Page) {
+  constructor(page: Page, lifecycle: CheckoutLifecycle) {
     this.#page = page;
+    this.#lifecycle = lifecycle;
+  }
+
+  async proceedFromCart(destination: string): Promise<void> {
+    await new CartDriver(this.#page).proceedTo(destination);
+    this.#lifecycle.rememberCart(await this.#currentCartId());
   }
 
   async expectCartSummary(
@@ -261,11 +277,6 @@ export class CheckoutDriver {
     );
   }
 
-  async currentPaymentOptionsCartId(): Promise<CartId> {
-    await expect(this.#activeStep("Payment Options")).toBeVisible();
-    return await this.#currentCartId();
-  }
-
   async expectNetTermsBalance(amount: string, currency: string): Promise<void> {
     await expectMoney(
       this.#paymentMethod("Net 30").locator(
@@ -281,6 +292,7 @@ export class CheckoutDriver {
   }
 
   async savePaymentOptions(): Promise<void> {
+    this.#lifecycle.rememberCart(await this.#currentCartId());
     const checkoutUrl = this.#page.url();
     await Promise.all([
       this.#page.waitForResponse(
@@ -298,6 +310,7 @@ export class CheckoutDriver {
         name: "Place order",
       })
     ).toBeVisible();
+    await this.#lifecycle.afterPaymentOptionsSaved();
   }
 
   async expectPaymentMethodCannotBeSelected(name: string): Promise<void> {
@@ -334,6 +347,7 @@ export class CheckoutDriver {
   }
 
   async placeOrder(): Promise<void> {
+    this.#lifecycle.rememberCart(await this.#currentCartId());
     await this.#activeStep("Review Order")
       .getByRole("button", { name: "Place order" })
       .click();
@@ -564,5 +578,12 @@ export class CheckoutDriver {
       // oxlint-disable-next-line no-await-in-loop -- Browser focus and input events must complete before the next field receives focus.
       await this.#page.getByLabel(field, { exact: true }).fill(value);
     }
+  }
+}
+
+declare module "@repo/e2e-testing" {
+  interface E2EFixtures {
+    readonly checkout: CheckoutDriver;
+    readonly checkoutProduct: ProductDriver;
   }
 }

@@ -108,6 +108,54 @@ describe(CheckoutScenario, () => {
     expect(inspectedCartIds).toStrictEqual(["cart-from-payment-step"]);
   });
 
+  it("cleans Net Terms when the provider write loses its response", async () => {
+    const deleted: string[] = [];
+    const scenario = new CheckoutScenario({
+      deleteCart: () => Promise.resolve(),
+      deleteNetTerms: (businessUnitId) => {
+        deleted.push(businessUnitId);
+        return Promise.resolve();
+      },
+      page: {
+        context: () => ({ cookies: () => Promise.resolve([]) }),
+      },
+      setNetTerms: () => Promise.reject(new Error("response lost")),
+    });
+
+    await expect(
+      scenario.setNetTerms({
+        amount: "3000.00",
+        businessUnitId: "business-unit-1",
+        currency: "USD",
+        termsInDays: 30,
+      })
+    ).rejects.toThrow("response lost");
+    await scenario.dispose();
+
+    expect(deleted).toStrictEqual(["business-unit-1"]);
+  });
+
+  it("cleans recorded Carts when the browser context is unavailable", async () => {
+    const deleted: string[] = [];
+    const scenario = new CheckoutScenario({
+      deleteCart: (cartId) => {
+        deleted.push(cartId);
+        return Promise.resolve();
+      },
+      page: {
+        context: () => ({
+          cookies: () => Promise.reject(new Error("browser closed")),
+        }),
+      },
+    });
+    scenario.rememberCart(CartId.make("cart-1"));
+
+    await expect(scenario.dispose()).rejects.toThrow(
+      "Failed to clean up Checkout scenario resources"
+    );
+    expect(deleted).toStrictEqual(["cart-1"]);
+  });
+
   it("compares Net Terms seed fields after financial activity is recorded", async () => {
     const scenario = new CheckoutScenario({
       deleteCart: () => Promise.resolve(),

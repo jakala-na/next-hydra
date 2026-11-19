@@ -253,11 +253,6 @@
           "type": "registry:file"
         },
         {
-          "path": "e2e/drivers/checkout.driver.ts",
-          "target": "~/packages/commerce-checkout/e2e/drivers/checkout.driver.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "failure-policy.ts",
           "target": "~/packages/commerce-checkout/failure-policy.ts",
           "type": "registry:file"
@@ -430,6 +425,11 @@
         {
           "path": "e2e/@commerce/payment-options.feature",
           "target": "~/packages/commerce-checkout/e2e/@commerce/payment-options.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/drivers/checkout.driver.ts",
+          "target": "~/packages/commerce-checkout/e2e/drivers/checkout.driver.ts",
           "type": "registry:file"
         }
       ],

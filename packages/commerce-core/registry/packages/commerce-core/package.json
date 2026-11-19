@@ -33,6 +33,7 @@
     "./runtime/make-commerce-base-app": "./runtime/make-commerce-base-app.ts",
     "./e2e/drivers/cart.driver": "./e2e/drivers/cart.driver.ts",
     "./e2e/drivers/money.driver": "./e2e/drivers/money.driver.ts",
+    "./e2e/drivers/product.driver": "./e2e/drivers/product.driver.ts",
     "./runtime/bindings": "./runtime/bindings.ts",
     "./domain/address": "./domain/address.ts",
     "./domain/address-regions": "./domain/address-regions.ts",

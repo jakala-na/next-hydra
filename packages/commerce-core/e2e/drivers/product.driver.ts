@@ -5,9 +5,11 @@ import { matchesVariantAttributes } from "../checkout-expectations";
 
 export class ProductDriver {
   readonly #page: Page;
+  readonly #observeCart: (() => Promise<void>) | undefined;
 
-  constructor(page: Page) {
+  constructor(page: Page, observeCart?: () => Promise<void>) {
     this.#page = page;
+    this.#observeCart = observeCart;
   }
 
   async selectVariant(attributes: ReadonlyMap<string, string>): Promise<void> {
@@ -42,7 +44,11 @@ export class ProductDriver {
     const quantityInput = this.#page.getByLabel("Quantity", { exact: true });
     await quantityInput.fill(String(quantity));
     await quantityInput.blur();
-    await this.#page.getByRole("button", { name: "Add to Cart" }).click();
-    await expect(this.#page.getByRole("dialog")).toBeVisible();
+    try {
+      await this.#page.getByRole("button", { name: "Add to Cart" }).click();
+      await expect(this.#page.getByRole("dialog")).toBeVisible();
+    } finally {
+      await this.#observeCart?.();
+    }
   }
 }

@@ -1,60 +1,53 @@
 import { expect, Given, Then, When } from "@repo/e2e-testing";
 import type { Page } from "@repo/e2e-testing";
-import { createJiti } from "jiti";
 
-import type * as RegistrationDriver from "../../../../packages/company-registration/e2e/drivers/registration-api.driver";
-
-const load = createJiti(import.meta.url);
 import type {} from "../../../../packages/company-registration/e2e/fixtures";
 
 const registrations = new WeakMap<
   Page,
-  { email: string; registrationId: string }
+  { approvalsUrl: URL; email: string; registrationId: string }
 >();
+
+async function prepareReviewer(page: Page): Promise<URL> {
+  // oxlint-disable-next-line effecttsgo/process-env -- Playwright owns fixture configuration.
+  const approvalsUrl = URL.parse(process.env.E2E_MC_APPROVALS_URL ?? "");
+  // oxlint-disable-next-line effecttsgo/process-env -- Playwright owns fixture configuration.
+  const storageState = process.env.E2E_MC_STORAGE_STATE;
+  if (
+    approvalsUrl?.protocol !== "https:" ||
+    !/^mc\.[a-z0-9.-]+\.commercetools\.com$/u.test(approvalsUrl.hostname) ||
+    !approvalsUrl.pathname.endsWith("/approvals") ||
+    !storageState
+  ) {
+    throw new Error(
+      "Configure E2E_MC_APPROVALS_URL and E2E_MC_STORAGE_STATE for the Merchant Center sandbox."
+    );
+  }
+  await page.context().setStorageState(storageState);
+  return approvalsUrl;
+}
 
 Given(
   "a company has applied to register",
-  async ({ apiRequest, page, registration, registrationTestData }) => {
-    const companyName = registrationTestData.uniqueId("merchant-review");
-    const email = registrationTestData.uniqueEmail("merchant-review");
-    // Load the HTTP contract through the same loader as the live provider fixtures.
-    const { RegistrationApiDriver } = await load.import<
-      typeof RegistrationDriver
-    >(
-      "../../../../packages/company-registration/e2e/drivers/registration-api.driver"
-    );
-    const registrationId = await new RegistrationApiDriver(apiRequest).submit({
-      companyName,
-      email,
+  async ({ page, registrationApi, registrationTestData }) => {
+    const approvalsUrl = await prepareReviewer(page);
+    const reference = await registrationApi.submit({
+      companyName: registrationTestData.uniqueId("merchant-review"),
+      email: registrationTestData.uniqueEmail("merchant-review"),
     });
-    const reference = { email, registrationId };
-    registration.trackRegistration(reference);
-    registrations.set(page, reference);
+    registrations.set(page, { approvalsUrl, ...reference });
   }
 );
 
 When(
   "I approve the company registration in Merchant Center",
   async ({ page }) => {
-    // oxlint-disable-next-line effecttsgo/process-env -- Playwright owns fixture configuration.
-    const approvalsUrl = URL.parse(process.env.E2E_MC_APPROVALS_URL ?? "");
-    // oxlint-disable-next-line effecttsgo/process-env -- Playwright owns fixture configuration.
-    const storageState = process.env.E2E_MC_STORAGE_STATE;
-    if (
-      approvalsUrl?.protocol !== "https:" ||
-      !/^mc\.[a-z0-9.-]+\.commercetools\.com$/u.test(approvalsUrl.hostname) ||
-      !approvalsUrl.pathname.endsWith("/approvals") ||
-      !storageState
-    ) {
-      throw new Error(
-        "Configure E2E_MC_APPROVALS_URL and E2E_MC_STORAGE_STATE for the Merchant Center sandbox."
-      );
-    }
     const reference = registrations.get(page);
-    if (!reference)
+    if (!reference) {
       throw new Error("The scenario has no company registration.");
+    }
 
-    await page.context().setStorageState(storageState);
+    const approvalsUrl = new URL(reference.approvalsUrl);
     approvalsUrl.searchParams.set("registrationId", reference.registrationId);
     await page.goto(approvalsUrl.href);
     await expect(

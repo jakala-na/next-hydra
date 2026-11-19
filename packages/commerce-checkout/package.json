@@ -25,6 +25,7 @@
     "./lib/order/utils/anonymous-order-access-cookie": "./lib/order/utils/anonymous-order-access-cookie.ts",
     "./lib/order/utils/order-placement-recovery-cookie": "./lib/order/utils/order-placement-recovery-cookie.ts",
     "./e2e/drivers/catalog.driver": "./e2e/drivers/catalog.driver.ts",
+    "./e2e/drivers/checkout.driver": "./e2e/drivers/checkout.driver.ts",
     "./bindings": "./bindings.ts",
     "./checkout-cart": "./checkout-cart.ts",
     "./http/runtime": "./http/runtime.ts"

@@ -37,6 +37,7 @@ import type {
   ProvisionScenarioCompanyInput,
   ProvisionScenarioCompanyMemberInput,
 } from "./provisioning";
+import type { RegistrationSubmission } from "./registration-scenario";
 
 export interface RegistrationCompanyMember {
   readonly authUserId: AuthUserId;
@@ -60,6 +61,9 @@ export interface RegistrationContextOptions {
     readonly customerId: CommerceCustomerId;
   }) => Promise<void>;
   readonly deleteRegistration: (registrationId: string) => Promise<void>;
+  readonly findRegistrationIds: (
+    submission: RegistrationSubmission
+  ) => Promise<readonly string[]>;
   readonly provisionCompany: (
     input: ProvisionScenarioCompanyInput
   ) => Promise<CommerceAccount>;
@@ -292,16 +296,16 @@ export class RegistrationContext {
     });
   }
 
-  trackRegistration(input: {
-    readonly email: string;
-    readonly registrationId: string;
-  }): void {
+  trackRegistrationAttempt(
+    submission: RegistrationSubmission
+  ): (id: string) => void {
+    let registrationId: string | undefined;
     this.#cleanup.registrations.push(async () => {
       const failures: unknown[] = [];
       const revokeInvitation = async () => {
         try {
           await Effect.runPromise(
-            this.#options.auth.revokePendingInvitationsFor(input.email)
+            this.#options.auth.revokePendingInvitationsFor(submission.email)
           );
         } catch (error) {
           failures.push(error);
@@ -310,7 +314,18 @@ export class RegistrationContext {
 
       await revokeInvitation();
       try {
-        await this.#options.deleteRegistration(input.registrationId);
+        const ids =
+          registrationId === undefined
+            ? await this.#options.findRegistrationIds(submission)
+            : [registrationId];
+        const deletions = await Promise.allSettled(
+          ids.map(async (id) => await this.#options.deleteRegistration(id))
+        );
+        for (const deletion of deletions) {
+          if (deletion.status === "rejected") {
+            failures.push(deletion.reason);
+          }
+        }
       } catch (error) {
         failures.push(error);
       }
@@ -319,10 +334,13 @@ export class RegistrationContext {
       if (failures.length > 0) {
         throw new AggregateError(
           failures,
-          `Failed to clean up Registration ${input.registrationId}`
+          `Failed to clean up Registration ${registrationId ?? submission.companyName}`
         );
       }
     });
+    return (id) => {
+      registrationId = id;
+    };
   }
 
   async dispose(): Promise<void> {

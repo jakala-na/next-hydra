@@ -15,9 +15,12 @@ import type { BusinessUnitLookup } from "@repo/commerce-b2b/e2e/business-unit-lo
 import type { CardPaymentEntryDriver } from "@repo/commerce-checkout/e2e/card-payment-entry-driver";
 import { CheckoutScenario } from "@repo/commerce-checkout/e2e/checkout-scenario";
 import type { CheckoutScenarioOptions } from "@repo/commerce-checkout/e2e/checkout-scenario";
+import { CheckoutDriver } from "@repo/commerce-checkout/e2e/drivers/checkout.driver";
+import { ProductDriver } from "@repo/commerce-core/e2e/drivers/product.driver";
 import { ShippingOptionsTestControl } from "@repo/commerce-core/e2e/shipping-options-test-control";
 import type { commerceAccountsLayer as CommerceAccountsLayer } from "@repo/commerce-provider/commerce-accounts";
 import type { commercetoolsClientsLayer as CommercetoolsClientsLayer } from "@repo/commerce-provider/provider";
+import type * as RegistrationProvider from "@repo/commerce-provider/registration";
 import type {
   CommercetoolsRestClient,
   makeCommercetoolsJanitorFromApiRoot as MakeCommercetoolsJanitorFromApiRoot,
@@ -27,6 +30,7 @@ import type {
   shippingOptionsTestControlLayer as ShippingOptionsTestControlLayer,
 } from "@repo/commerce-provider/testing";
 import { CompanyMemberInvitationsDriver } from "@repo/company-registration/e2e/drivers/company-member-invitations.driver";
+import type * as RegistrationApi from "@repo/company-registration/e2e/drivers/registration-api.driver";
 import type { RegistrationTestData } from "@repo/company-registration/e2e/fixtures";
 import {
   provisionScenarioCompany,
@@ -37,6 +41,7 @@ import type { RegistrationContextOptions } from "@repo/company-registration/e2e/
 import { createRegistrationScenario } from "@repo/company-registration/e2e/registration-scenario";
 import type { RegistrationScenario } from "@repo/company-registration/e2e/registration-scenario";
 import { CompanyInvitationPolicy } from "@repo/company-registration/services/company-invitation-policy";
+import { Registrations } from "@repo/company-registration/services/registrations";
 import {
   e2eApplicationUrlsFromEnvironment,
   test as base,
@@ -46,7 +51,7 @@ import type {
   makeStripeCardPaymentsTestControl as MakeStripeCardPaymentsTestControl,
   StripeCardPaymentEntryDriver as StripeCardPaymentEntryDriverType,
 } from "@repo/payments-stripe/testing";
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect, Layer, ManagedRuntime, Redacted } from "effect";
 import { createJiti } from "jiti";
 
 interface AuthInvitationsModule {
@@ -109,6 +114,7 @@ interface E2EServices {
   readonly setNetTerms: NonNullable<CheckoutScenarioOptions["setNetTerms"]>;
   readonly deleteCommerceAccount: RegistrationContextOptions["deleteCommerceAccount"];
   readonly deleteRegistration: RegistrationContextOptions["deleteRegistration"];
+  readonly findRegistrationIds: RegistrationContextOptions["findRegistrationIds"];
   readonly provisionCompany: RegistrationContextOptions["provisionCompany"];
   readonly provisionCompanyMember: RegistrationContextOptions["provisionCompanyMember"];
   readonly prepareCardCaptureFailure: NonNullable<
@@ -247,6 +253,16 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
       );
     await provide(new StripeCardPaymentEntryDriver(page));
   },
+  checkout: async ({ page, checkoutScenario }, provide) => {
+    await provide(new CheckoutDriver(page, checkoutScenario));
+  },
+  checkoutProduct: async ({ page, checkoutScenario }, provide) => {
+    await provide(
+      new ProductDriver(page, async () => {
+        await checkoutScenario.observeAnonymousCart();
+      })
+    );
+  },
   checkoutScenario: async (
     { e2eServices, page, registration: _registration },
     provide
@@ -282,6 +298,7 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
         { authTestControlLayer },
         { commerceAccountsLayer },
         { commercetoolsClientsLayer },
+        { registrationPersistenceLayer },
         {
           CommercetoolsRestClient,
           makeCommercetoolsJanitorFromApiRoot,
@@ -303,6 +320,9 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
         importLiveModule<CommerceProviderModule>(
           "@repo/commerce-provider/provider"
         ),
+        importLiveModule<typeof RegistrationProvider>(
+          "@repo/commerce-provider/registration"
+        ),
         importLiveModule<CommerceProviderTestingModule>(
           "@repo/commerce-provider/testing"
         ),
@@ -318,6 +338,7 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
         commerceAccountsLayer,
         companyMemberIdentityProjectionLayer,
         commerceTestingLayer,
+        registrationPersistenceLayer,
         CompanyInvitationPolicy.layer.pipe(
           Layer.provide(storefrontPermissionAdapterLayer)
         )
@@ -377,6 +398,29 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
             );
           },
           deleteRegistration: janitor.deleteRegistration,
+          findRegistrationIds: async ({ companyName, email }) => {
+            const registrations = await runtime.runPromise(Registrations);
+            const query: { search: string; cursor?: string } = {
+              search: email,
+            };
+            const ids: string[] = [];
+            for (;;) {
+              // oxlint-disable-next-line no-await-in-loop -- The next page needs the current cursor.
+              const page = await runtime.runPromise(registrations.list(query));
+              for (const { registration } of page.items) {
+                if (
+                  Redacted.value(registration.details.email) === email &&
+                  registration.details.companyName === companyName
+                ) {
+                  ids.push(registration.id);
+                }
+              }
+              if (page.nextCursor === undefined) {
+                return ids;
+              }
+              query.cursor = page.nextCursor;
+            }
+          },
           expectCardCaptured: async (
             providerReference,
             expectedMinorAmount
@@ -440,12 +484,23 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
       )
     );
   },
+  registrationApi: async ({ apiRequest, registration }, provide) => {
+    const { RegistrationApiDriver } = await importLiveModule<
+      typeof RegistrationApi
+    >("@repo/company-registration/e2e/drivers/registration-api.driver");
+    await provide(
+      new RegistrationApiDriver(apiRequest, (submission) =>
+        registration.trackRegistrationAttempt(submission)
+      )
+    );
+  },
   registration: async ({ e2eServices, registrationTestData }, provide) => {
     const { StoreKey } = await import("@repo/commerce-core/store");
     const registration = new RegistrationContext({
       auth: e2eServices.customerAuth,
       deleteCommerceAccount: e2eServices.deleteCommerceAccount,
       deleteRegistration: e2eServices.deleteRegistration,
+      findRegistrationIds: e2eServices.findRegistrationIds,
       provisionCompany: e2eServices.provisionCompany,
       provisionCompanyMember: e2eServices.provisionCompanyMember,
       storeKey: StoreKey.make(process.env.E2E_STORE_KEY ?? "default-store"),
