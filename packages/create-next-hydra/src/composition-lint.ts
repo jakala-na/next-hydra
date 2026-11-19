@@ -5,7 +5,7 @@ import {
   prepareWorkspaceGraphqlTypes,
 } from "./application-typecheck.ts";
 import { InvalidComposition } from "./errors.ts";
-import { isCompositionTemplate } from "./file-policy.ts";
+import { isCompositionTemplate, isScriptFile } from "./file-policy.ts";
 import { WorkspaceDefinition } from "./model.ts";
 import type { FileExplanation } from "./model.ts";
 import { Shadcn } from "./shadcn.ts";
@@ -14,7 +14,6 @@ import { TemplateDefinition } from "./templates.ts";
 import { executeLintCommand } from "./workspace-command.ts";
 import { Workspaces } from "./workspaces.ts";
 
-const scriptExtension = /\.[cm]?[jt]sx?$/u;
 export type CompositionLintScope =
   | { readonly kind: "all" }
   | { readonly kind: "source" }
@@ -208,7 +207,7 @@ export const lintCompositions = Effect.fn("CompositionLint.run")(function* (
   );
   const executable = path.join(sourceRoot, "node_modules/.bin/oxlint");
   const candidates = [...requested].filter(
-    (file) => scriptExtension.test(file) && !isCompositionTemplate(file)
+    (file) => isScriptFile(file) && !isCompositionTemplate(file)
   );
   if (candidates.length > 0) {
     const eligible = new Set(
@@ -334,7 +333,7 @@ export const lintCompositions = Effect.fn("CompositionLint.run")(function* (
         const files = result.origins
           .filter(
             (file) =>
-              scriptExtension.test(file.target) &&
+              isScriptFile(file.target) &&
               (file.origin.kind === "template" ||
                 requested.has(sourcePath(file) ?? ""))
           )
@@ -366,9 +365,7 @@ export const lintCompositions = Effect.fn("CompositionLint.run")(function* (
   if (scope.kind !== "workspace") {
     const sourceFiles = [...requested].filter(
       (file) =>
-        scriptExtension.test(file) &&
-        !isCompositionTemplate(file) &&
-        !covered.has(file)
+        isScriptFile(file) && !isCompositionTemplate(file) && !covered.has(file)
     );
     yield* assertCoverage(
       [

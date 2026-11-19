@@ -41,6 +41,10 @@ export function isCanonicalSource(file: string): boolean {
   );
 }
 
+export function isScriptFile(file: string): boolean {
+  return /\.[cm]?[jt]sx?$/u.test(file);
+}
+
 export function isCompositionTemplate(file: string): boolean {
   return file.endsWith(".template") || /\.template\.[^/]+$/u.test(file);
 }

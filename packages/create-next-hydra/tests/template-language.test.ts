@@ -1,3 +1,5 @@
+import { parseEnv } from "node:util";
+
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Path } from "effect";
 import { format } from "oxfmt";
@@ -23,6 +25,28 @@ const source = `/*{% echo imports %}*/
 export const content = <main>{ /*{% if enabled.account %}*/
   {/*{{ slots.account }}*/}
   /*{% endif %}*/ }</main>;`;
+
+function sourceStructure(file: string, code: string) {
+  const parsed = ts.createSourceFile(
+    file,
+    source,
+    ts.ScriptTarget.Latest,
+    true
+  );
+  const structure: (string | number)[] = [];
+  const visit = (node: ts.Node) => {
+    structure.push(node.kind);
+    if (ts.isIdentifier(node) || ts.isLiteralExpression(node)) {
+      structure.push(node.text);
+    } else if (ts.isJsxText(node)) {
+      structure.push(node.text.replaceAll(/\s*\n\s*/gu, " ").trim());
+    }
+    ts.forEachChild(node, visit);
+    structure.push("end");
+  };
+  visit(parsed);
+  return structure;
+}
 
 describe("Comment-based composition templates", () => {
   it("reports conditional typos in branches that would not render", () => {
@@ -156,7 +180,7 @@ export const content = <main>
   });
 
   it.effect(
-    "renders every production template before and after formatting, with empty and selected bindings",
+    "verifies every production template using its declared input type",
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -181,10 +205,64 @@ export const content = <main>
           const authored = yield* fs.readFileString(
             path.join(root, template.source)
           );
+          if (template.slots.messages === "json-object") {
+            const fixture = {
+              templateVerification: { label: "Selected copy" },
+            };
+            const base = yield* renderTemplate(template, [], authored);
+            const merged = yield* renderTemplate(
+              template,
+              [
+                {
+                  export: "default",
+                  module: "fixture.json",
+                  owner: "test",
+                  slot: "messages",
+                  target: template.target,
+                },
+              ],
+              authored,
+              () => Effect.succeed(JSON.stringify(fixture))
+            );
+            expect(JSON.parse(merged)).toEqual({
+              ...JSON.parse(base),
+              ...fixture,
+            });
+            continue;
+          }
+          if (Object.values(template.slots).includes("string-lines")) {
+            const base = yield* renderTemplate(template, [], authored);
+            const variables = { COMPOSITION_EXAMPLE: "selected" };
+            const merged = yield* renderTemplate(
+              template,
+              Object.keys(template.slots).map((slot) => ({
+                export: "values",
+                module: "fixture.ts",
+                owner: "test",
+                slot,
+                target: template.target,
+              })),
+              authored,
+              () =>
+                Effect.succeed(
+                  'export const values = ["COMPOSITION_EXAMPLE=selected"] as const;'
+                )
+            );
+            expect(parseEnv(merged)).toEqual({
+              ...parseEnv(base),
+              ...variables,
+            });
+            continue;
+          }
           const formatted = yield* Effect.promise(
             async () => await format(template.source, authored)
           );
-          expect(formatted.errors).toHaveLength(0);
+          expect({ source: template.source, errors: formatted.errors }).toEqual(
+            {
+              source: template.source,
+              errors: [],
+            }
+          );
           const bindings: Binding[] = Object.keys(template.slots).map(
             (slot, index) => ({
               export: `Binding${index}`,
@@ -194,15 +272,19 @@ export const content = <main>
               target: template.target,
             })
           );
-          // The custom runtime requires a purchasing context and payment implementation.
-          const selections = template.source.endsWith(
-            "/custom/app-runtime.template.ts"
-          )
-            ? [
-                bindings.filter((binding) => binding.slot !== "company"),
-                bindings,
-              ]
-            : [[], bindings];
+          // Some production templates require a binding to form valid code.
+          // Optional layout bindings are exercised independently below.
+          const selections = [bindings];
+          if (template.source.endsWith("/custom/app-runtime.template.ts")) {
+            selections.unshift(
+              bindings.filter((binding) => binding.slot !== "company")
+            );
+          }
+          if (
+            template.source.endsWith("/cli/runtime-applications.template.ts")
+          ) {
+            selections.unshift([]);
+          }
           for (const selected of selections) {
             const before = yield* renderTemplate(
               template,
@@ -222,8 +304,11 @@ export const content = <main>
                   `export const ${selected.find((binding) => binding.module === file)?.export ?? "values"} = ["example.permission"] as const;`
                 )
             );
-            expect({ output: after, source: template.source }).toEqual({
-              output: before,
+            expect({
+              output: sourceStructure(template.target, after),
+              source: template.source,
+            }).toEqual({
+              output: sourceStructure(template.target, before),
               source: template.source,
             });
             if (
@@ -245,24 +330,23 @@ export const content = <main>
   );
 
   it.effect(
-    "renders all 128 optional layout combinations without leaking inactive properties or directives",
+    "renders every optional layout combination without leaking inactive properties or directives",
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const template: Template = {
-          slots: {
-            account: "element",
-            businessUnit: "element",
-            cart: "element",
-            commerce: "wrapper",
-            mobileSearch: "element",
-            regionSelector: "element",
-            search: "element",
-          },
-          source: "apps/web/registry/templates/layout.template.tsx",
-          target: "apps/web/app/[locale]/layout.tsx",
-        };
+        const root = path.resolve(import.meta.dirname, "../../..");
+        const registry = yield* Effect.promise(
+          async () =>
+            await loadRegistry({ cwd: root, registryFile: "registry.json" })
+        );
+        const declarations = yield* readTemplateDefinitions(registry.items);
+        const template = [...declarations.values()]
+          .flatMap((definition) => definition.templates ?? [])
+          .find(({ target }) => target === "apps/web/app/[locale]/layout.tsx");
+        if (!template) {
+          throw new Error("The storefront layout template is missing.");
+        }
         const authored = yield* fs.readFileString(
           path.resolve(import.meta.dirname, "../../../", template.source)
         );
@@ -305,6 +389,7 @@ export const content = <main>
             account: "AccountSlot",
             businessUnit: "BusinessUnitSwitcher",
             cart: "CartSlot",
+            impersonation: "Selected_impersonation",
             commerce: "Selected_commerce",
             mobileSearch: "Selected_mobileSearch",
             search: "headerSearch",

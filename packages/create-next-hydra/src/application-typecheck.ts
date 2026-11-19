@@ -141,10 +141,21 @@ export const prepareApplicationTypes = Effect.fn(
         if (yield* fs.exists(packages)) {
           yield* fs.symlink(packages, path.join(temporary, "packages"));
         }
-        yield* fs.writeFileString(
-          path.join(project, "next.config.ts"),
-          'export { baseConfig as default } from "@repo/next-config";\n'
-        );
+        const nextConfig = path.join(project, "next.config.ts");
+        if (
+          yield* fs.exists(
+            path.join(applicationRoot, "node_modules/@repo/next-config")
+          )
+        ) {
+          yield* fs.writeFileString(
+            nextConfig,
+            'export { baseConfig as default } from "@repo/next-config";\n'
+          );
+        } else {
+          // A self-contained application such as Merchant Center owns its
+          // compiler and route settings.
+          yield* fs.copyFile(config, nextConfig);
+        }
         yield* executeLintCommand(
           project,
           path.join(applicationRoot, "node_modules/.bin/next"),

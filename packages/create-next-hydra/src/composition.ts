@@ -12,6 +12,7 @@ import {
 } from "./baseline.ts";
 import {
   isDemoAnnouncementSource,
+  isMaintainerAnnouncementFile,
   removeDemoAnnouncement,
 } from "./demo-announcement.ts";
 import {
@@ -123,7 +124,7 @@ export class Composition extends Context.Service<
           patches,
           references,
           requirements,
-          selectedItems,
+          selectedItems: resolvedItems,
           hasCommerce,
           legacyRecipeSelection,
           recipeGroups,
@@ -132,6 +133,15 @@ export class Composition extends Context.Service<
           request.selection,
           acquired.references
         );
+
+        const selectedItems = request.customerWorkspace
+          ? resolvedItems.map((item) => ({
+              ...item,
+              files: item.files?.filter(
+                (file) => !isMaintainerAnnouncementFile(file.target)
+              ),
+            }))
+          : resolvedItems;
 
         const captures = new Map<
           string,

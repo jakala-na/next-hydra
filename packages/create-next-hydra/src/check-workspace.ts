@@ -7,6 +7,7 @@ import {
   typecheckApplications,
 } from "./application-typecheck.ts";
 import { InvalidComposition } from "./errors.ts";
+import { isScriptFile } from "./file-policy.ts";
 import { runtime } from "./runtime.ts";
 import { findSourceRoot } from "./source-root.ts";
 import { Workspaces } from "./workspaces.ts";
@@ -38,7 +39,9 @@ const program = Effect.gen(function* () {
   }
   const { files: origins } = yield* workspace.explain();
   const fs = yield* FileSystem.FileSystem;
-  const templates = origins.filter((file) => file.origin.kind === "template");
+  const templates = origins.filter(
+    (file) => file.origin.kind === "template" && isScriptFile(file.target)
+  );
   const candidates = new Set([
     ...origins
       .filter((file) => /^apps\/[^/]+\/tsconfig\.json$/u.test(file.target))
