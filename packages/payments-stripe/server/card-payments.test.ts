@@ -226,7 +226,7 @@ describe("Stripe Card Payments", () => {
           Effect.provideService(
             ConfigProvider.ConfigProvider,
             ConfigProvider.fromUnknown({
-              STRIPE_PUBLISHABLE_KEY: "pk_test_from_input",
+              NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_from_input",
               STRIPE_SECRET_KEY: "sk_test_from_input",
             })
           )

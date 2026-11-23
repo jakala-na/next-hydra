@@ -2810,6 +2810,9 @@ importers:
 
   packages/payments-stripe:
     dependencies:
+      '@repo/cli-core':
+        specifier: workspace:*
+        version: link:../cli-core
       '@repo/commerce-checkout':
         specifier: workspace:*
         version: link:../commerce-checkout

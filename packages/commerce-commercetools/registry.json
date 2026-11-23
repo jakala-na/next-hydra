@@ -1381,7 +1381,7 @@
       "name": "commerce-commercetools-stripe",
       "type": "registry:item",
       "title": "Commercetools Stripe checkout integration",
-      "registryDependencies": [],
+      "registryDependencies": ["payments-stripe-setup"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/commerce/commercetools/stripe",
