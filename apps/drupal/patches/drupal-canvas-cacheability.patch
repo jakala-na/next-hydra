@@ -1,6 +1,8 @@
+diff --git a/modules/canvas_headless/src/Controller/CanvasContentController.php b/modules/canvas_headless/src/Controller/CanvasContentController.php
+index 48991dce..608bb6d4 100644
 --- a/modules/canvas_headless/src/Controller/CanvasContentController.php
 +++ b/modules/canvas_headless/src/Controller/CanvasContentController.php
-@@ -163,6 +163,11 @@
+@@ -178,6 +178,11 @@ final class CanvasContentController {
      $language_context = $this->translationLinks->build($rendered_entity, $request, $cacheability);
      $response = new CacheableJsonResponse([
        'content' => $content,
@@ -12,22 +14,25 @@
        'head' => $head_result['head'],
        'route' => self::normalizeRoute(
          $route_match,
+diff --git a/modules/canvas_headless/src/EventSubscriber/CanvasContentResponseSubscriber.php b/modules/canvas_headless/src/EventSubscriber/CanvasContentResponseSubscriber.php
+index 0cca0483..eaa0a5ec 100644
 --- a/modules/canvas_headless/src/EventSubscriber/CanvasContentResponseSubscriber.php
 +++ b/modules/canvas_headless/src/EventSubscriber/CanvasContentResponseSubscriber.php
-@@ -87,6 +87,23 @@
+@@ -88,6 +88,24 @@ final class CanvasContentResponseSubscriber implements EventSubscriberInterface
          ->addCacheTags(['config:redirect.settings']);
      }
      $response->addCacheableDependency($cacheability);
 +
 +    if ($response instanceof CacheableJsonResponse) {
++      // Decode to objects: associative arrays would re-encode empty JSON
++      // objects, such as an element's empty props, as JSON arrays.
 +      $data = json_decode(
 +        (string) $response->getContent(),
-+        TRUE,
 +        flags: JSON_THROW_ON_ERROR,
 +      );
-+      if (\is_array($data) && isset($data['cacheability'])) {
++      if ($data instanceof \stdClass && property_exists($data, 'cacheability')) {
 +        $metadata = $response->getCacheableMetadata();
-+        $data['cacheability'] = [
++        $data->cacheability = [
 +          'tags' => array_values($metadata->getCacheTags()),
 +          'contexts' => array_values($metadata->getCacheContexts()),
 +          'maxAge' => $metadata->getCacheMaxAge(),
@@ -38,21 +43,27 @@
    }
  
    /**
+diff --git a/modules/canvas_headless/tests/src/Unit/CanvasContentResponseSubscriberTest.php b/modules/canvas_headless/tests/src/Unit/CanvasContentResponseSubscriberTest.php
+index 1b4409f0..6fda2836 100644
 --- a/modules/canvas_headless/tests/src/Unit/CanvasContentResponseSubscriberTest.php
 +++ b/modules/canvas_headless/tests/src/Unit/CanvasContentResponseSubscriberTest.php
-@@ -280,7 +280,10 @@
+@@ -288,9 +288,14 @@ final class CanvasContentResponseSubscriberTest extends UnitTestCase {
     * Tests common cacheability on a content result.
     */
    public function testContentCacheability(): void {
 -    $event = $this->event(new CacheableJsonResponse(['content' => []]));
 +    $event = $this->event(new CacheableJsonResponse([
-+      'content' => [],
++      'content' => ['elements' => ['shell' => ['props' => new \stdClass()]]],
 +      'cacheability' => ['tags' => [], 'contexts' => [], 'maxAge' => -1],
 +    ]));
  
      $this->subscriber(with_redirect: TRUE)->addCacheability($event);
++    // Empty JSON objects stay objects after the cacheability is added.
++    self::assertStringContainsString('"props":{}', (string) $event->getResponse()->getContent());
  
-@@ -293,6 +296,24 @@
+     $response = $event->getResponse();
+     self::assertInstanceOf(CacheableJsonResponse::class, $response);
+@@ -301,6 +306,24 @@ final class CanvasContentResponseSubscriberTest extends UnitTestCase {
      self::assertContains('route_match', $metadata->getCacheTags());
      self::assertContains('languages:language_url', $metadata->getCacheContexts());
      self::assertContains('url', $metadata->getCacheContexts());

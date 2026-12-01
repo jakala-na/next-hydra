@@ -17,6 +17,7 @@ import {
 } from "../lib/canvas-cacheability";
 import { getCanvasPage } from "../lib/canvas-page";
 import { getPageContent } from "../lib/canvas-page-template";
+import { isDetachedPreview } from "../lib/canvas-preview-request";
 import { toDrupalLangcode, toDrupalPath } from "../lib/locale";
 import type {
   DrupalGraphqlPreviewContext,
@@ -173,7 +174,8 @@ export async function Page(props: { url: string; locale: Locale }) {
   }
 
   const draft = preview ? await getDraftData() : undefined;
-  if (draft?.previewContext?.pageVariant) {
+  // The layout renders a previewed page template or pattern on its own.
+  if (draft && (await isDetachedPreview())) {
     return null;
   }
 
@@ -222,7 +224,11 @@ export async function Page(props: { url: string; locale: Locale }) {
         }}
         composition="cms"
       >
-        <CanvasComponentTree tree={getPageContent(canvasPage.content)} />
+        <CanvasComponentTree
+          context={canvasPage.context}
+          tree={getPageContent(canvasPage.content)}
+          preview={canvasPage.isPreview}
+        />
       </ArchitectureBoundary>
     );
   }

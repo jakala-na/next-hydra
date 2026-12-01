@@ -24,7 +24,7 @@ The recipe defaults browser previews to `https://web.next-hydra.localhost`. For 
 
 The recipe uses Drupal's standard catalogue IDs (`en`, `en-gb`, `es`, `fr`, `de`, `it`, `pt-pt`, and `nl`) while retaining the frontend's regional URL prefixes (`/en-GB`, `/es-ES`, `/fr-FR`, and so on). Landing pages, Articles, Paragraph text, menu links, Image Media, and Canvas pages are translation-enabled. Structural references such as the hero image remain shared across translations.
 
-Canvas Translate adds a translation workspace at `/canvas/app/canvas_translate`. It translates Canvas page component values as content translations and stores translated content-template values as language-specific configuration overrides. The module is currently an alpha dependency, so review its release status before a production upgrade. Administrators can access the workspace; grant its restricted `translate canvas content` permission deliberately when creating a dedicated translator role.
+Canvas Translate adds a translation workspace at `/canvas/app/canvas_translate`. It translates Canvas page component values as content translations and stores translated content-template values as language-specific configuration overrides. The module is currently a beta dependency, so review its release status before a production upgrade. Administrators can access the workspace; grant its restricted `translate canvas content` permission deliberately when creating a dedicated translator role.
 
 Canvas page translations share component-tree structure while retaining independently translatable component inputs. Structural edits such as adding, removing, or reordering a component therefore remain symmetrical across languages without overwriting translated component copy.
 

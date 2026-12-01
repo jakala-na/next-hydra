@@ -40,9 +40,9 @@
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cms-drupal/tsconfig.json"
   },
   "dependencies": {
-    "@drupal-canvas/headless": "^0.9.0",
-    "@drupal-canvas/headless-next": "^0.6.1",
-    "@drupal-canvas/headless-react": "^0.4.3",
+    "@drupal-canvas/headless": "^0.13.1",
+    "@drupal-canvas/headless-next": "^0.10.1",
+    "@drupal-canvas/headless-react": "^0.7.1",
     "@repo/demo-architecture": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/i18n": "workspace:*",

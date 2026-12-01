@@ -1,19 +1,35 @@
+diff --git a/src/EventSubscriber/DefaultContentSubscriber.php b/src/EventSubscriber/DefaultContentSubscriber.php
+index 322372e7..0ab93884 100644
 --- a/src/EventSubscriber/DefaultContentSubscriber.php
 +++ b/src/EventSubscriber/DefaultContentSubscriber.php
-@@ -169,7 +169,15 @@
-     }
+@@ -5,6 +5,7 @@ declare(strict_types=1);
+ namespace Drupal\canvas\EventSubscriber;
  
-     $componentTreeFields = \array_keys($this->componentTreeFieldMap[$event->metadata['entity_type']]);
--    foreach ($event->data as &$translation_data) {
-+    $translation_data_sets = [&$event->data['default']];
-+    if (isset($event->data['translations'])) {
-+      foreach ($event->data['translations'] as &$translation_data) {
-+        $translation_data_sets[] = &$translation_data;
-+      }
-+      unset($translation_data);
-+    }
+ use Drupal\canvas\ComponentSource\ComponentSourceInterface;
++use Drupal\canvas\Entity\Component;
+ use Drupal\canvas\Plugin\Canvas\ComponentSource\JsonSchemaPropsComponentSourceBase;
+ use Drupal\canvas\Plugin\Field\FieldType\ComponentTreeItem;
+ use Drupal\canvas\PropSource\PropSource;
+@@ -199,6 +200,22 @@ final class DefaultContentSubscriber implements EventSubscriberInterface {
+       }
+ 
+       foreach ($translation_data[$field_name] as &$item_data) {
++        // A translation with its own component tree starts from a copy of the
++        // default translation's items, so any key an item omits keeps the
++        // value of the default translation's item at the same delta. Exports
++        // omit empty keys, such as the parent of a root item, so set them
++        // explicitly.
++        $item_data += ['parent_uuid' => NULL, 'slot' => NULL, 'label' => NULL];
++        // Exports also omit the component version, because it may differ on
++        // the importing site. Pin each item to the active version of its
++        // component.
++        if (empty($item_data['component_version']) && isset($item_data['component_id'])) {
++          $component = $this->entityTypeManager->getStorage(Component::ENTITY_TYPE_ID)->load($item_data['component_id']);
++          if ($component instanceof Component) {
++            $item_data['component_version'] = $component->getActiveVersion();
++          }
++        }
 +
-+    foreach ($translation_data_sets as &$translation_data) {
-       foreach ($componentTreeFields as $field_name) {
-         // Skip if field not present.
-         if (!isset($translation_data[$field_name])) {
+         // Skip if no inputs.
+         if (!isset($item_data['inputs'])) {
+           continue;

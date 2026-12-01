@@ -18,13 +18,13 @@
     "acquia/drupal-recommended-settings": "^1.2",
     "composer/installers": "^2.3",
     "cweagans/composer-patches": "~2.0",
-    "drupal/canvas": "dev-1.x#9211e2e8109501ceeb2d7f1a3a8ef3c913432a67",
-    "drupal/canvas_translate": "^1.0@alpha",
+    "drupal/canvas": "dev-1.x#bf8d2180093bacc8c851c1abcc7c1a5122cb5dc7",
+    "drupal/canvas_translate": "^1.0@beta",
     "drupal/core-composer-scaffold": "^11.4",
     "drupal/core-project-message": "^11.4",
     "drupal/core-recipe-unpack": "^11.4",
     "drupal/core-recommended": "^11.4",
-    "drupal/custom_elements": "^3.4",
+    "drupal/custom_elements": "^3.5",
     "drupal/gin": "^5.0",
     "drupal/gin_toolbar": "^3.0",
     "drupal/graphql_compose": "^2.4",
@@ -65,24 +65,21 @@
     "patches": {
       "drupal/canvas": [
         {
+          "description": "Preview, list and edit Canvas patterns through Canvas Headless frontends (upstream MR !2113 at 8580d350)",
+          "url": "patches/drupal-canvas-headless-patterns-mr-2113.patch",
+          "extra": {
+            "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3592431",
+            "merge-request": "https://git.drupalcode.org/project/canvas/-/merge_requests/2113",
+            "patched-commit": "8580d350a95c250243f1d5ce7856fb7b52d740be"
+          }
+        },
+        {
           "description": "Expose complete Headless cacheability metadata",
           "url": "patches/drupal-canvas-cacheability.patch"
         },
         {
           "description": "Resolve Canvas entity references in translated default content",
           "url": "patches/drupal-canvas-default-content-translations.patch"
-        }
-      ],
-      "drupal/canvas_translate": [
-        {
-          "description": "Support page variant translations (upstream MR !9 at 38b37e37)",
-          "url": "patches/drupal-canvas-translate-page-variants.patch",
-          "extra": {
-            "issue": "https://www.drupal.org/project/canvas_translate/issues/3620535",
-            "merge-request": "https://git.drupalcode.org/project/canvas_translate/-/merge_requests/9",
-            "base-commit": "50e7b63f66c7be345d07ba47339e5603c76984f8",
-            "patched-commit": "38b37e378a589c8318e7e78d099f03fd5b9bd103"
-          }
         }
       ],
       "drupal/next": [

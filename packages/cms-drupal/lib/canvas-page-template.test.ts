@@ -1,74 +1,71 @@
-import type { CanvasComponentTreeElement } from "@drupal-canvas/headless";
 import { describe, expect, it } from "vitest";
 
+import type { JsonRenderSpec } from "./canvas-page-template";
 import {
   findPageShell,
   getPageContent,
   withApplicationContent,
 } from "./canvas-page-template";
 
-const shell: CanvasComponentTreeElement = {
-  element: "js-site-shell",
-  props: { canvasUuid: "shell-uuid" },
+const shellElement = {
+  type: "js.site-shell",
+  props: { headerAndFooter: "full" },
+  children: [],
   slots: {
-    content: { element: "js-hero", props: { title: "CMS page" } },
-    postFooter: { element: "js-text", props: { text: "Shared footer" } },
-    preHeader: { element: "js-text", props: { text: "Shared announcement" } },
+    content: ["hero"],
+    postFooter: ["footer-text"],
+    preHeader: ["announcement"],
+  },
+};
+
+const page: JsonRenderSpec = {
+  root: "wrapper",
+  elements: {
+    wrapper: { type: "renderless-container", props: {}, children: ["shell"] },
+    shell: shellElement,
+    hero: { type: "js.hero", props: { title: "CMS page" }, children: [] },
+    "footer-text": {
+      type: "js.text",
+      props: { text: "Shared footer" },
+      children: [],
+    },
+    announcement: {
+      type: "js.text",
+      props: { text: "Shared announcement" },
+      children: [],
+    },
   },
 };
 
 describe("native Canvas page templates", () => {
   it("finds the shell through nested structural groups", () => {
-    expect(
-      findPageShell({
-        element: "renderless-container",
-        slots: { default: [["", shell]] },
-      })
-    ).toBe(shell);
+    expect(findPageShell(page)).toBe(shellElement);
     expect(findPageShell(null)).toBeUndefined();
   });
 
   it("keeps global content and component identities when inserting an application route", () => {
-    const result = withApplicationContent(shell);
-    expect(result.props).toEqual(shell.props);
-    expect(result.slots?.preHeader).toEqual(shell.slots?.preHeader);
-    expect(result.slots?.postFooter).toEqual(shell.slots?.postFooter);
-    expect(result.slots?.content).toEqual({
-      element: "js-application-content",
-    });
-    expect(shell.slots?.content).toEqual({
-      element: "js-hero",
-      props: { title: "CMS page" },
-    });
+    const result = withApplicationContent(page);
+    const shell = findPageShell(result);
+    expect(shell?.props).toEqual(shellElement.props);
+    expect(shell?.slots?.preHeader).toEqual(["announcement"]);
+    expect(shell?.slots?.postFooter).toEqual(["footer-text"]);
+    expect(shell?.slots?.content).toEqual(["application-content"]);
+    expect(result.elements["application-content"]?.type).toBe(
+      "js.application-content"
+    );
+    expect(shellElement.slots?.content).toEqual(["hero"]);
   });
 
-  it("retains a single native content boundary inside draft chrome", () => {
-    const tree: CanvasComponentTreeElement = {
-      canvasDraftMode: true,
-      element: "renderless-container",
-      slots: { default: shell },
-    };
-    const result = withApplicationContent(tree);
-    expect(result.canvasDraftMode).toBeTruthy();
-    expect(findPageShell(result)?.slots?.content).toEqual({
-      element: "canvas-preview-content-region",
-      slots: { default: { element: "js-application-content" } },
-    });
-  });
-
-  it("keeps routed content and its native preview boundary separate from shared chrome", () => {
-    const content = {
-      element: "canvas-preview-content-region",
-      slots: { default: { element: "js-hero" } },
-    };
-    const page = {
-      ...shell,
-      canvasDraftMode: true as const,
-      slots: { ...shell.slots, content },
-    };
+  it("keeps routed content separate from shared chrome", () => {
     const result = getPageContent(page);
-    expect(result?.canvasDraftMode).toBeTruthy();
-    expect(result?.slots).toEqual({ default: content });
-    expect(JSON.stringify(result)).not.toContain("Shared announcement");
+    expect(result && "elements" in result).toBe(true);
+    if (!(result && "elements" in result)) {
+      return;
+    }
+    expect(result.elements[result.root]).toEqual({
+      type: "renderless-container",
+      props: {},
+      children: ["hero"],
+    });
   });
 });

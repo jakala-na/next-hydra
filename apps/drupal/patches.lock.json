@@ -1,12 +1,25 @@
 {
-  "_hash": "adefe5e0274986e1a9e49b8736f3494a568a41dbc4b0633e2ac7de5e06e46a74",
+  "_hash": "14a3a9b09f528422e0b8dfb5a5c97486d6351e64063be55419255fef1f9dc8d8",
   "patches": {
     "drupal/canvas": [
       {
         "package": "drupal/canvas",
+        "description": "Preview, list and edit Canvas patterns through Canvas Headless frontends (upstream MR !2113 at 8580d350)",
+        "url": "patches/drupal-canvas-headless-patterns-mr-2113.patch",
+        "sha256": "80a42cf3e9fe1d4d85862a60f7a4a9f84ccf18b70fe28ddef699e4ab2f4ae939",
+        "depth": 1,
+        "extra": {
+          "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3592431",
+          "merge-request": "https://git.drupalcode.org/project/canvas/-/merge_requests/2113",
+          "patched-commit": "8580d350a95c250243f1d5ce7856fb7b52d740be",
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
         "description": "Expose complete Headless cacheability metadata",
         "url": "patches/drupal-canvas-cacheability.patch",
-        "sha256": "249507c1b1a82040c0c0ae80bb29b77fd69a70efea4b3221db64a9c5c1fef271",
+        "sha256": "ed166c98081aaf00287014305dedffa0a24fb735b8375e9ce27e81be440b5be5",
         "depth": 1,
         "extra": {
           "provenance": "root"
@@ -16,25 +29,9 @@
         "package": "drupal/canvas",
         "description": "Resolve Canvas entity references in translated default content",
         "url": "patches/drupal-canvas-default-content-translations.patch",
-        "sha256": "9fd94c6ead669b21ffb22af68fb2f969fe0479b2a90073abb2e46b26ce8c8d55",
+        "sha256": "625f52be9c6e6f3eb9bec95e4895bd251bf135af4af33cfbf3a7dcf4ba3677cd",
         "depth": 1,
         "extra": {
-          "provenance": "root"
-        }
-      }
-    ],
-    "drupal/canvas_translate": [
-      {
-        "package": "drupal/canvas_translate",
-        "description": "Support page variant translations (upstream MR !9 at 38b37e37)",
-        "url": "patches/drupal-canvas-translate-page-variants.patch",
-        "sha256": "76914a3d3aa7f78a3b77a2bc2e9614880a85ce260912dd07873da32e5fa7b10c",
-        "depth": 1,
-        "extra": {
-          "issue": "https://www.drupal.org/project/canvas_translate/issues/3620535",
-          "merge-request": "https://git.drupalcode.org/project/canvas_translate/-/merge_requests/9",
-          "base-commit": "50e7b63f66c7be345d07ba47339e5603c76984f8",
-          "patched-commit": "38b37e378a589c8318e7e78d099f03fd5b9bd103",
           "provenance": "root"
         }
       }

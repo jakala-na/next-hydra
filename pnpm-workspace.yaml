@@ -34,7 +34,9 @@ overrides:
 patchedDependencies:
   "@contentstack/cli-cm-import@2.0.0": patches/@contentstack__cli-cm-import@2.0.0.patch
   "@contentstack/cli-migration@2.0.0": patches/@contentstack__cli-migration@2.0.0.patch
-  "@drupal-canvas/headless-next": patches/@drupal-canvas__headless-next.patch
+  "@drupal-canvas/headless@0.13.1": patches/@drupal-canvas__headless@0.13.1.patch
+  "@drupal-canvas/headless-next@0.10.1": patches/@drupal-canvas__headless-next@0.10.1.patch
+  "@drupal-canvas/headless-react@0.7.1": patches/@drupal-canvas__headless-react@0.7.1.patch
   "@drupal-canvas/workbench@0.12.0": patches/@drupal-canvas__workbench@0.12.0.patch
   "@zanreal/nemo@3.0.1": patches/@zanreal__nemo@3.0.1.patch
   "migrate-sdk@0.17.1": patches/migrate-sdk@0.17.1.patch

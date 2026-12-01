@@ -93,6 +93,11 @@
           "type": "registry:file"
         },
         {
+          "path": "patches/drupal-canvas-headless-patterns-mr-2113.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-headless-patterns-mr-2113.patch",
+          "type": "registry:file"
+        },
+        {
           "path": "patches/drupal-canvas-cacheability.patch",
           "target": "~/apps/drupal/patches/drupal-canvas-cacheability.patch",
           "type": "registry:file"
@@ -100,11 +105,6 @@
         {
           "path": "patches/drupal-canvas-default-content-translations.patch",
           "target": "~/apps/drupal/patches/drupal-canvas-default-content-translations.patch",
-          "type": "registry:file"
-        },
-        {
-          "path": "patches/drupal-canvas-translate-page-variants.patch",
-          "target": "~/apps/drupal/patches/drupal-canvas-translate-page-variants.patch",
           "type": "registry:file"
         },
         {

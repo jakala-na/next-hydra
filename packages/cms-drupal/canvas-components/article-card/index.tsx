@@ -85,7 +85,7 @@ export function toCanvasArticleTeaser(
   locale: Locale
 ): ArticleTeaser | undefined {
   const title = article?.label?.trim();
-  const summary = article?.fieldSummary?.trim();
+  const summary = article?.field_summary?.trim();
   if (!(article && title && summary)) {
     return;
   }
@@ -99,7 +99,7 @@ export function toCanvasArticleTeaser(
     return;
   }
 
-  const sourceImage = article.fieldImage?.fieldMediaImage;
+  const sourceImage = article.field_image?.field_media_image;
   const image = sourceImage?.src
     ? {
         altText: sourceImage.alt ?? "",
