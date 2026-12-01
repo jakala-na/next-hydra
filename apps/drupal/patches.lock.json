@@ -1,5 +1,5 @@
 {
-  "_hash": "14a3a9b09f528422e0b8dfb5a5c97486d6351e64063be55419255fef1f9dc8d8",
+  "_hash": "c50c6cb51437822ce4b9cb1228267bfea5e7e9b3eae7fb02cfc244ae0b820b96",
   "patches": {
     "drupal/canvas": [
       {
@@ -30,6 +30,29 @@
         "description": "Resolve Canvas entity references in translated default content",
         "url": "patches/drupal-canvas-default-content-translations.patch",
         "sha256": "625f52be9c6e6f3eb9bec95e4895bd251bf135af4af33cfbf3a7dcf4ba3677cd",
+        "depth": 1,
+        "extra": {
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Let a translation fork its layout from the default translation (upstream MR !1924 at 93e63aa4)",
+        "url": "patches/drupal-canvas-translation-forks-mr-1924.patch",
+        "sha256": "ad9d806be9bd5ef0290ba57dc345cab0ad854877c1ac41f96c9de4df9d01d9aa",
+        "depth": 1,
+        "extra": {
+          "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3592261",
+          "merge-request": "https://git.drupalcode.org/project/canvas/-/merge_requests/1924",
+          "patched-commit": "93e63aa42c5f175f9e5155f295a16a61615c2c4c",
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Preview the forked translation open in the editor, and translations at their own path, through Canvas Headless",
+        "url": "patches/drupal-canvas-headless-translation-preview.patch",
+        "sha256": "27d5e3a2f7513356a70d239afa9f061d64189b02ed4d4b1117d5ebb5345c9319",
         "depth": 1,
         "extra": {
           "provenance": "root"

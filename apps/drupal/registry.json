@@ -108,6 +108,16 @@
           "type": "registry:file"
         },
         {
+          "path": "patches/drupal-canvas-translation-forks-mr-1924.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-translation-forks-mr-1924.patch",
+          "type": "registry:file"
+        },
+        {
+          "path": "patches/drupal-canvas-headless-translation-preview.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-headless-translation-preview.patch",
+          "type": "registry:file"
+        },
+        {
           "path": "patches/drupal-next-2.1-config-entity-cache-tags.patch",
           "target": "~/apps/drupal/patches/drupal-next-2.1-config-entity-cache-tags.patch",
           "type": "registry:file"

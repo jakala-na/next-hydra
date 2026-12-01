@@ -80,6 +80,19 @@
         {
           "description": "Resolve Canvas entity references in translated default content",
           "url": "patches/drupal-canvas-default-content-translations.patch"
+        },
+        {
+          "description": "Let a translation fork its layout from the default translation (upstream MR !1924 at 93e63aa4)",
+          "url": "patches/drupal-canvas-translation-forks-mr-1924.patch",
+          "extra": {
+            "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3592261",
+            "merge-request": "https://git.drupalcode.org/project/canvas/-/merge_requests/1924",
+            "patched-commit": "93e63aa42c5f175f9e5155f295a16a61615c2c4c"
+          }
+        },
+        {
+          "description": "Preview the forked translation open in the editor, and translations at their own path, through Canvas Headless",
+          "url": "patches/drupal-canvas-headless-translation-preview.patch"
         }
       ],
       "drupal/next": [
