@@ -27,6 +27,7 @@ export type CanvasComponentPropsMap = {
       width?: number;
     };
     body?: ReactNode;
+    additionalContent?: ReactNode;
   };
   "article-card": {
     article?: {

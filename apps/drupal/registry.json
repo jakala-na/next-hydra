@@ -298,6 +298,11 @@
           "type": "registry:file"
         },
         {
+          "path": "recipes/next-hydra-base/config/field.field.node.article.canvas_slot_additional_content.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/field.field.node.article.canvas_slot_additional_content.yml",
+          "type": "registry:file"
+        },
+        {
           "path": "recipes/next-hydra-base/config/field.field.node.article.field_image.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/field.field.node.article.field_image.yml",
           "type": "registry:file"
@@ -365,6 +370,11 @@
         {
           "path": "recipes/next-hydra-base/config/field.storage.node.body.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/field.storage.node.body.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipes/next-hydra-base/config/field.storage.node.canvas_slot_additional_content.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/field.storage.node.canvas_slot_additional_content.yml",
           "type": "registry:file"
         },
         {

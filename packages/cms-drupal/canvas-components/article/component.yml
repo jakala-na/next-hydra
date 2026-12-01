@@ -29,3 +29,6 @@ props:
 slots:
   body:
     title: Body
+  additionalContent:
+    title: Additional content
+    description: "Optional components shown after the article body."
