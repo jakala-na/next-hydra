@@ -93,6 +93,13 @@
         {
           "description": "Preview the forked translation open in the editor, and translations at their own path, through Canvas Headless",
           "url": "patches/drupal-canvas-headless-translation-preview.patch"
+        },
+        {
+          "description": "Fork translations of templated content: a forked translation owns its exposed slots (builds on MR !1924)",
+          "url": "patches/drupal-canvas-node-translation-forks.patch",
+          "extra": {
+            "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3498525"
+          }
         }
       ],
       "drupal/next": [

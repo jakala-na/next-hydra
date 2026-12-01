@@ -1,5 +1,5 @@
 {
-  "_hash": "c50c6cb51437822ce4b9cb1228267bfea5e7e9b3eae7fb02cfc244ae0b820b96",
+  "_hash": "3f4b5f7fdf58033e8e3ebde35401cb7595c763e4a95f0418b71db88a367da7ec",
   "patches": {
     "drupal/canvas": [
       {
@@ -55,6 +55,17 @@
         "sha256": "27d5e3a2f7513356a70d239afa9f061d64189b02ed4d4b1117d5ebb5345c9319",
         "depth": 1,
         "extra": {
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Fork translations of templated content: a forked translation owns its exposed slots (builds on MR !1924)",
+        "url": "patches/drupal-canvas-node-translation-forks.patch",
+        "sha256": "ee5fb4a79b3a94eb05c4638f91f8bb4916a68bc552e3701fddc26cadc9087c3a",
+        "depth": 1,
+        "extra": {
+          "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3498525",
           "provenance": "root"
         }
       }

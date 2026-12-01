@@ -118,6 +118,11 @@
           "type": "registry:file"
         },
         {
+          "path": "patches/drupal-canvas-node-translation-forks.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-node-translation-forks.patch",
+          "type": "registry:file"
+        },
+        {
           "path": "patches/drupal-next-2.1-config-entity-cache-tags.patch",
           "target": "~/apps/drupal/patches/drupal-next-2.1-config-entity-cache-tags.patch",
           "type": "registry:file"
