@@ -122,11 +122,6 @@ const makeClients = () => {
       createdAt: "2026-09-02T00:00:00Z",
       runID: "run-id",
     });
-  const tryTransformationBeforeUpdate = vi
-    .fn<
-      AlgoliaAdministrationClients["ingestion"]["tryTransformationBeforeUpdate"]
-    >()
-    .mockResolvedValue({ payloads: ["{}"] });
   const updateAuthentication = vi
     .fn<AlgoliaAdministrationClients["ingestion"]["updateAuthentication"]>()
     .mockResolvedValue({
@@ -172,7 +167,6 @@ const makeClients = () => {
         listTransformations,
         replaceTask,
         runTask,
-        tryTransformationBeforeUpdate,
         updateAuthentication,
         updateDestination,
         updateSource,
@@ -212,7 +206,6 @@ const makeClients = () => {
       listSources,
       runTask,
       setSettings,
-      tryTransformationBeforeUpdate,
       updateApiKey,
       updateAuthentication,
       updateConfig,
@@ -471,7 +464,6 @@ describe(makeAlgoliaAdministration, () => {
       getRun: spies.getRun.mock.calls,
       runTask: spies.runTask.mock.calls,
       transformation: spies.createTransformation.mock.calls[0]?.[0],
-      transformationValidation: spies.tryTransformationBeforeUpdate.mock.calls,
     }).toMatchObject({
       authentication: {
         input: {
@@ -485,20 +477,6 @@ describe(makeAlgoliaAdministration, () => {
       transformation: {
         authenticationIDs: [transformationAuthenticationId],
       },
-      transformationValidation: [
-        [
-          {
-            transformationID: "transformation-id",
-            transformationTry: {
-              sampleRecord: {
-                objectID: "provisioning-validation-product",
-                variants: [],
-              },
-              type: "code",
-            },
-          },
-        ],
-      ],
     });
     const [sourceOptions] = spies.createSource.mock.calls.at(0) ?? [];
     expect(sourceOptions?.input).toMatchObject({

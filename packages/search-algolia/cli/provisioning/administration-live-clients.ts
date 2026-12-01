@@ -32,7 +32,6 @@ export interface AlgoliaAdministrationClients {
     | "listTransformations"
     | "replaceTask"
     | "runTask"
-    | "tryTransformationBeforeUpdate"
     | "updateAuthentication"
     | "updateDestination"
     | "updateSource"
