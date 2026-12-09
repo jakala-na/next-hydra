@@ -19,7 +19,7 @@ const restrictedCommerceImports = (
         importNames: ["NextCommerce", "Actions", "CommerceActions"],
         allowTypeImports: true,
         message:
-          "Import application-selected runtimes through their public @repo/.../bindings alias. Relative value imports bypass recipe wiring.",
+          "Import application-selected runtimes through their public @repo/.../bindings alias. Relative value imports bypass the application's provider selection.",
       },
       { group, message },
     ],
@@ -143,7 +143,6 @@ export const commerceImportBoundaryConfig = {
     },
     {
       files: [
-        "packages/commerce-core/**",
         "packages/commerce-core/**",
         "packages/commerce-b2b/**",
         "packages/commerce-b2c/**",

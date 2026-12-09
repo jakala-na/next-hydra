@@ -8,6 +8,8 @@ import next from "ultracite/oxlint/next";
 import react from "ultracite/oxlint/react";
 import vitestBase from "ultracite/oxlint/vitest";
 
+import { applicationIgnorePatterns } from "./ignore-patterns.ts";
+
 // Ultracite's vitest override wins over later extends/local overrides for the same
 // files, so patch that override in place for @effect/vitest testers.
 const vitest = defineConfig({
@@ -41,13 +43,6 @@ const vitest = defineConfig({
   })),
 });
 
-// Generated GraphQL declarations and email previews in any app or package.
-const generatedPatterns = [
-  "packages/*/gql/*",
-  "apps/*/gql/*",
-  "apps/email/.react-email/",
-];
-
 const plugin = (specifier: string) =>
   fileURLToPath(new URL(specifier, import.meta.url));
 
@@ -59,7 +54,7 @@ export const applicationLintConfig = defineConfig({
   extends: [core, react, next, vitest, effectRecommended],
   ignorePatterns: [
     ...(core.ignorePatterns ?? []),
-    ...generatedPatterns,
+    ...applicationIgnorePatterns,
     ".agent/**",
     ".agents/**",
     ".claude/**",
@@ -71,7 +66,6 @@ export const applicationLintConfig = defineConfig({
     ".pi/**",
     ".roo/**",
     ".windsurf/**",
-    "tools/oxlint/anti-slop/**",
   ],
   // Resolved from this module, so a configuration that extends it can live
   // in any directory.
@@ -99,11 +93,11 @@ export const applicationLintConfig = defineConfig({
     "anti-slop/no-unsafe-dictionary-type": "error",
     "anti-slop/no-widen-then-assert": "error",
     "anti-slop/require-safety-comment-for-type-assertion": "error",
-    // Default max is 20, which several pre-existing components and workflow
-    // functions already exceed for legitimate reasons (many mutually exclusive
-    // branches, not tangled logic). Raised so lint-driven edits aren't forced to
-    // extract throwaway helpers just to dodge the number; still catches genuinely
-    // unreadable functions.
+    // Default max is 20, which components and workflow functions with many
+    // mutually exclusive branches exceed for legitimate reasons, not tangled
+    // logic. Raised so lint-driven edits aren't forced to extract throwaway
+    // helpers just to dodge the number; still catches genuinely unreadable
+    // functions.
     complexity: ["error", { max: 40 }],
     // Fires on the bare `async` keyword with no boundary awareness, so it flags
     // Vitest callbacks, Next.js Server Actions/Route Handlers/Server Components,
@@ -210,14 +204,30 @@ export const applicationLintConfig = defineConfig({
   ],
 });
 
+/** What a package can add to the application rules. */
+export type LintExtension = Pick<
+  OxlintConfig,
+  "ignorePatterns" | "overrides" | "rules"
+>;
+const extensionKeys = new Set(["ignorePatterns", "overrides", "rules"]);
+
 /**
- * Adds configurations to a base: their ignore patterns, rules and overrides
- * apply after the base's.
+ * Adds extensions to a base: their ignore patterns and overrides apply after
+ * the base's, and each of their rules replaces the base's setting for it.
  */
 export const composeLintConfig = (
   base: OxlintConfig,
-  extensions: readonly OxlintConfig[]
+  extensions: readonly LintExtension[]
 ) => {
+  const unsupported = extensions.flatMap((extension) =>
+    Object.keys(extension).filter((key) => !extensionKeys.has(key))
+  );
+  if (unsupported.length > 0) {
+    // Fail instead of dropping settings a package expects to apply.
+    throw new Error(
+      `Lint extensions can add only ignorePatterns, overrides and rules, not ${unsupported.join(", ")}.`
+    );
+  }
   const rules: NonNullable<OxlintConfig["rules"]> = { ...base.rules };
   for (const extension of extensions) {
     Object.assign(rules, extension.rules);

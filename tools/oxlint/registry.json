@@ -121,6 +121,11 @@
           "path": "formatting.ts",
           "target": "~/tools/oxlint/formatting.ts",
           "type": "registry:file"
+        },
+        {
+          "path": "ignore-patterns.ts",
+          "target": "~/tools/oxlint/ignore-patterns.ts",
+          "type": "registry:file"
         }
       ],
       "meta": {

@@ -321,8 +321,27 @@ it.effect(
           packageManager: "pnpm@12.16.1",
           private: true,
         });
-        expect(root.dependencies).toBeUndefined();
-        expect(root.scripts).not.toHaveProperty("prepare");
+        // No dependencies, type or maintainer lifecycle and lint scripts
+        // without the items that bring them.
+        expect({
+          keys: new Set(Object.keys(root)),
+          scripts: root.scripts,
+        }).toStrictEqual({
+          keys: new Set([
+            "devDependencies",
+            "engines",
+            "name",
+            "packageManager",
+            "private",
+            "scripts",
+          ]),
+          scripts: {
+            build: "turbo run build",
+            dev: "turbo run dev",
+            test: "turbo run test",
+            typecheck: "turbo run typecheck",
+          },
+        });
         expect(root.devDependencies).not.toHaveProperty("maintainer-only");
         expect(
           yield* fs.exists("/application/apps/web/package.json")
@@ -437,11 +456,6 @@ it.effect(
               {}
             )
           )
-        );
-        const manifest = yield* fs.readFileString("/source/package.json");
-        yield* fs.writeFileString(
-          "/source/package.json",
-          applyEdits(manifest, modify(manifest, ["type"], "module", {}))
         );
         const workspace = yield* (yield* Workspaces).fresh({
           destination: "/application",

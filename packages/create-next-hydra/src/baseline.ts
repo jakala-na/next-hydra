@@ -36,7 +36,6 @@ const RootManifest = Schema.fromJsonString(
     devDependencies: Schema.Record(Schema.String, Schema.String),
     engines: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
     packageManager: Schema.optionalKey(Schema.String),
-    type: Schema.optionalKey(Schema.String),
   })
 );
 const encodeJson = Schema.encodeEffect(
@@ -188,7 +187,7 @@ export const applicationManifest = Effect.fn("Composition.applicationManifest")(
         private: true,
         scripts,
         // The lint and format configurations are ES modules.
-        type: lint ? manifest.type : undefined,
+        type: lint ? "module" : undefined,
       })}\n`
     );
   }
