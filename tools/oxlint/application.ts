@@ -191,12 +191,8 @@ export const applicationLintConfig = defineConfig({
     {
       // shadcn components are overwritten wholesale by
       // `shadcn add --all --overwrite`; fixes here would be silently discarded
-      // on the next update. Story files pair 1:1 with a vendor component and
-      // ship from the same source.
-      files: [
-        "packages/design-system/components/ui/**",
-        "apps/storybook/stories/*.stories.tsx",
-      ],
+      // on the next update.
+      files: ["packages/design-system/components/ui/**"],
       rules: {
         "typescript/strict-boolean-expressions": "off",
       },

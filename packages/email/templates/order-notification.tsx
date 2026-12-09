@@ -86,3 +86,20 @@ export const OrderNotificationTemplate = (props: OrderNotificationProps) => (
     </Body>
   </Html>
 );
+
+OrderNotificationTemplate.PreviewProps = {
+  introduction: "We have received your order.",
+  lines: [
+    { amount: "$48.00", id: "line-1", name: "Canvas tote", quantity: 2 },
+    { amount: "$24.00", id: "line-2", name: "Enamel mug", quantity: 1 },
+  ],
+  orderLinkLabel: "View your order",
+  orderNumber: "100042",
+  orderUrl: "https://example.com/orders/100042",
+  title: "Order confirmation",
+  total: "$72.00",
+  totalLabel: "Total",
+  tracking: [],
+} satisfies OrderNotificationProps;
+
+export default OrderNotificationTemplate;

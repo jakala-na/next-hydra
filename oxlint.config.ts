@@ -5,6 +5,7 @@ import {
   composeLintConfig,
 } from "./tools/oxlint/application.ts";
 import { commerceImportBoundaryConfig } from "./tools/oxlint/commerce-boundaries.ts";
+import { storybookLintConfig } from "./tools/oxlint/storybook.ts";
 
 // Applications receive tools/oxlint/application.ts and the configurations
 // their packages contribute (see tools/oxlint/registry.json). This checkout
@@ -29,5 +30,6 @@ const maintainerLintConfig = defineConfig({
 
 export default composeLintConfig(applicationLintConfig, [
   commerceImportBoundaryConfig,
+  storybookLintConfig,
   maintainerLintConfig,
 ]);

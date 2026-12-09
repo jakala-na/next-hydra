@@ -1,0 +1,24 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "dev-port-runner",
+      "type": "registry:item",
+      "title": "Development server port runner",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/workspace/dev-port-runner",
+          "kind": "recipe"
+        }
+      },
+      "files": [
+        {
+          "path": "run-with-port.ts",
+          "target": "~/scripts/run-with-port.ts",
+          "type": "registry:file"
+        }
+      ]
+    }
+  ]
+}

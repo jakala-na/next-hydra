@@ -33,6 +33,8 @@ For local development in the source-only checkout, run `pnpm --filter create-nex
 | Email preview      | `https://email.<workspace>.localhost`     |
 | Storybook          | `https://storybook.<workspace>.localhost` |
 
+Email preview is present with the `email-preview` add-on; Storybook is present with the `storybook` add-on.
+
 Each package keeps a `dev:app` script that starts its framework directly. Use that script for a focused fallback or noninteractive environment:
 
 ```bash

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "email-preview",
+      "type": "registry:item",
+      "title": "Email template preview",
+      "registryDependencies": ["dev-port-runner"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/email-preview",
+          "kind": "add-on",
+          "compatibility": { "requires": ["next-hydra/recipe/email"] }
+        }
+      },
+      "files": [
+        {
+          "path": ".gitignore",
+          "target": "~/apps/email/.gitignore",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/apps/email/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/apps/email/tsconfig.json",
+          "type": "registry:file"
+        }
+      ]
+    }
+  ]
+}

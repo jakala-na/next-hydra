@@ -53,8 +53,8 @@ Shared platform capabilities are reusable concerns that support multiple domains
 
 - `apps/web`: composable storefront app (CMS + Commerce + Auth + i18n + flags + security).
 - `apps/api`: Next.js API app for backend-oriented routes and health checks.
-- `apps/email`: local preview/build workflow for email templates.
-- `apps/storybook`: design system and UI component playground.
+- `apps/email`: local preview/build workflow for email templates. Composition installs it with the optional `email-preview` add-on, which requires the `email` package item.
+- `apps/storybook`: design system and UI component playground. Composition installs it with the optional `storybook` add-on.
 - `apps/docs`: Fumadocs-powered documentation app.
 - `apps/drupal`: Drupal 11 backend with landing-page, Paragraph, native-menu, preview, and GraphQL Compose configuration.
 

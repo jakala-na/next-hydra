@@ -144,6 +144,9 @@
     "packages/db/registry.json",
     "apps/ct-admin/registry.json",
     "packages/cms-core/registry.json",
-    "tools/oxlint/registry.json"
+    "tools/oxlint/registry.json",
+    "scripts/registry.json",
+    "apps/email/registry.json",
+    "apps/storybook/registry.json"
   ]
 }

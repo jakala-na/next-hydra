@@ -61,6 +61,21 @@ const manifests = [
     sourceRoot: "tools/oxlint",
   },
   {
+    item: "email",
+    manifest: "packages/email/registry.json",
+    sourceRoot: "packages/email",
+  },
+  {
+    item: "email-preview",
+    manifest: "apps/email/registry.json",
+    sourceRoot: "apps/email",
+  },
+  {
+    item: "storybook",
+    manifest: "apps/storybook/registry.json",
+    sourceRoot: "apps/storybook",
+  },
+  {
     item: "workspace-e2e",
     manifest: "tests/e2e/registry.json",
     sourceRoot: "tests/e2e",

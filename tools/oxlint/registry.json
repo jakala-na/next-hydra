@@ -219,6 +219,36 @@
           ]
         }
       }
+    },
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "storybook-lint",
+      "type": "registry:item",
+      "title": "Storybook story lint rules",
+      "registryDependencies": ["application-lint"],
+      "files": [
+        {
+          "path": "storybook.ts",
+          "target": "~/tools/oxlint/storybook.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/workspace/storybook-lint",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "oxlint.config.ts",
+              "slot": "extensions",
+              "module": "./tools/oxlint/storybook.ts",
+              "export": "storybookLintConfig"
+            }
+          ]
+        }
+      }
     }
   ]
 }
