@@ -4,6 +4,7 @@ import {
   prepareApplicationTypes,
   prepareWorkspaceGraphqlTypes,
 } from "./application-typecheck.ts";
+import { isApplicationLintTooling } from "./baseline.ts";
 import { InvalidComposition } from "./errors.ts";
 import { isCompositionTemplate, isScriptFile } from "./file-policy.ts";
 import { WorkspaceDefinition } from "./model.ts";
@@ -54,7 +55,7 @@ export const affectedLintWorkspaces = Effect.fn("CompositionLint.affected")(
       changedFiles.some(
         (file) =>
           sharedLintInputs.has(file) ||
-          (file.startsWith("tools/oxlint/") && !file.endsWith(".md")) ||
+          isApplicationLintTooling(file) ||
           file.startsWith("packages/create-next-hydra/src/") ||
           file === "packages/create-next-hydra/package.json"
       )
@@ -167,7 +168,12 @@ export const lintWorkspaceFiles = Effect.fn("CompositionLint.files")(function* (
       "json",
       ...discovered,
     ],
-    [0, 1]
+    [0, 1],
+    false,
+    // Oxlint looks for tsgolint from its working directory. A materialized
+    // application installs its own copy without Effect's patch, which rejects
+    // the effecttsgo rules, so pair Oxlint with the tsgolint installed beside it.
+    { OXLINT_TSGOLINT_PATH: path.join(path.dirname(executable), "tsgolint") }
   ).pipe(Effect.flatMap(Schema.decodeEffect(LintResult)));
   if (result.number_of_files !== discovered.length) {
     return yield* new InvalidComposition({
@@ -319,17 +325,6 @@ export const lintCompositions = Effect.fn("CompositionLint.run")(function* (
           yield* fs.writeFileString(file, declaration);
         }
         yield* prepareApplicationTypes(destination);
-        const encodeString = Schema.encodeEffect(
-          Schema.fromJsonString(Schema.String)
-        );
-        const configuration = yield* encodeString(
-          (yield* path.toFileUrl(path.join(sourceRoot, "oxlint.config.ts")))
-            .href
-        );
-        yield* fs.writeFileString(
-          path.join(destination, "oxlint.config.mts"),
-          `import path from "node:path";\nimport configuration from ${configuration};\nexport default { ...configuration, jsPlugins: configuration.jsPlugins?.map(plugin => ({ ...plugin, specifier: path.resolve(${yield* encodeString(sourceRoot)}, plugin.specifier) })) };\n`
-        );
         const files = result.origins
           .filter(
             (file) =>

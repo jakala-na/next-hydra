@@ -294,7 +294,7 @@ export default defineConfig({
     // Fires on the bare `async` keyword with no boundary awareness, so it flags
     // Vitest callbacks, Next.js Server Actions/Route Handlers/Server Components,
     // React client-component event handlers, and packages with no Effect
-    // dependency (create-next-hydra) — none of which can become Effect.gen. It
+    // dependency — none of which can become Effect.gen. It
     // also flags `Effect.tryPromise({ try: async () => ... })`, which is the
     // canonical Effect idiom for crossing a Promise boundary, not a violation
     // of it. Sampled across the largest and smallest hit buckets: 8/8 files

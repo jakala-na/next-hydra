@@ -330,3 +330,91 @@ it.effect(
       }).pipe(Effect.provide(layer));
     })
 );
+
+it.effect(
+  "gives the application the source checkout's lint tooling, its dependencies and lint scripts",
+  () =>
+    Effect.gen(function* () {
+      const layer = yield* memoryWorkspace("application");
+      yield* Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const lintTooling = {
+          "oxfmt.config.ts": "export default {};\n",
+          "oxlint.config.ts":
+            'export default { jsPlugins: [{ name: "example", specifier: "./tools/oxlint/example/index.ts" }] };\n',
+          "tools/oxlint/example/index.ts": "export default {};\n",
+        };
+        yield* fs.makeDirectory("/source/tools/oxlint/example", {
+          recursive: true,
+        });
+        for (const [file, content] of Object.entries(lintTooling)) {
+          yield* fs.writeFileString(`/source/${file}`, content);
+        }
+        yield* fs.writeFileString(
+          "/source/tools/oxlint/README.md",
+          "# Maintainer notes\n"
+        );
+        const typeless = yield* fs.readFileString("/source/package.json");
+        const manifest = applyEdits(
+          typeless,
+          modify(typeless, ["type"], "module", {})
+        );
+        yield* fs.writeFileString(
+          "/source/package.json",
+          applyEdits(
+            manifest,
+            modify(
+              manifest,
+              ["devDependencies"],
+              {
+                "@effect/tsgo": "0.36.5",
+                "@oxlint/plugins": "1.78.0",
+                "maintainer-only": "1.0.0",
+                oxfmt: "0.61.0",
+                oxlint: "1.78.0",
+                "oxlint-tsgolint": "7.0.2001",
+                portless: "0.15.6",
+                turbo: "2.10.13",
+                ultracite: "7.10.0",
+              },
+              {}
+            )
+          )
+        );
+        const workspace = yield* (yield* Workspaces).fresh({
+          destination: "/application",
+          name: "garden-site",
+          selection: { addOns: [], providers: {} },
+          source: { kind: "working-tree", root: "/source" },
+        });
+        yield* workspace.materialize({ install: "skip" });
+        for (const [file, content] of Object.entries(lintTooling)) {
+          expect(yield* fs.readFileString(`/application/${file}`)).toBe(
+            content
+          );
+        }
+        expect(
+          yield* fs.exists("/application/tools/oxlint/README.md")
+        ).toBeFalsy();
+        const root = yield* fs
+          .readFileString("/application/package.json")
+          .pipe(Effect.flatMap(json));
+        expect(root).toMatchObject({
+          devDependencies: {
+            "@effect/tsgo": "0.36.5",
+            "@oxlint/plugins": "1.78.0",
+            oxfmt: "0.61.0",
+            oxlint: "1.78.0",
+            "oxlint-tsgolint": "7.0.2001",
+            ultracite: "7.10.0",
+          },
+          scripts: {
+            format: "effect-tsgo patch --typescript --oxlint && ultracite fix",
+            lint: "effect-tsgo patch --typescript --oxlint && ultracite check",
+          },
+          type: "module",
+        });
+        expect(root.devDependencies).not.toHaveProperty("maintainer-only");
+      }).pipe(Effect.provide(layer));
+    })
+);

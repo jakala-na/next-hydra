@@ -7,6 +7,7 @@ import {
   applicationIgnoreRules,
   applicationManifest,
   applicationWorkspace,
+  isApplicationLintTooling,
   normalizeApplicationName,
   readWorkspaceSettings,
 } from "./baseline.ts";
@@ -175,6 +176,8 @@ export class Composition extends Context.Service<
           }
           return file;
         });
+        const sourceFiles = yield* inventory.list(request.source.root);
+        const lintTooling = sourceFiles.filter(isApplicationLintTooling);
         const rootManifest = yield* capture("package.json");
         const initialManifest = {
           ...rootManifest,
@@ -186,7 +189,8 @@ export class Composition extends Context.Service<
                 (file) =>
                   file.target?.replace(/^~\//u, "") === "tests/e2e/package.json"
               )
-            )
+            ),
+            lintTooling.includes("oxlint.config.ts")
           ),
         };
         for (const item of selectedItems) {
@@ -410,7 +414,6 @@ export class Composition extends Context.Service<
             }
           }
         }
-        const sourceFiles = yield* inventory.list(request.source.root);
         const settings = yield* readWorkspaceSettings(
           (yield* capture("pnpm-workspace.yaml")).content
         );
@@ -433,8 +436,9 @@ export class Composition extends Context.Service<
           selectedManifests,
           selectedTargets: new Set(targets.keys()),
         });
-        for (const target of baseline) {
-          yield* claim(target, (yield* retained(target)).mode, {
+        const copiedSources = [...baseline, ...lintTooling];
+        for (const target of copiedSources) {
+          yield* claim(target, (yield* capture(target)).mode, {
             kind: "source",
             owner: null,
             source: target,
@@ -489,7 +493,7 @@ export class Composition extends Context.Service<
                 });
               }
             }
-            for (const target of baseline) {
+            for (const target of copiedSources) {
               const file = yield* retained(target);
               yield* writeFile(staging.application, {
                 target,

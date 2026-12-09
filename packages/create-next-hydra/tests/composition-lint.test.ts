@@ -23,7 +23,11 @@ const testRuntime = liveWorkspace.pipe(
 
 // Control lint/prepare output while exercising real registry ownership,
 // materialization and cleanup. No package installation is needed by these tests.
-const lintProcesses = (commands: string[][], lintErrors = false) =>
+const lintProcesses = (
+  commands: string[][],
+  lintErrors = false,
+  tsgolint: string[] = []
+) =>
   Layer.succeed(
     ChildProcessSpawner.ChildProcessSpawner,
     ChildProcessSpawner.make((command) => {
@@ -31,6 +35,10 @@ const lintProcesses = (commands: string[][], lintErrors = false) =>
         return Effect.die("Expected a standard lint command");
       }
       commands.push([command.command, ...command.args]);
+      const linter = command.options.env?.OXLINT_TSGOLINT_PATH;
+      if (linter !== undefined) {
+        tsgolint.push(linter);
+      }
       const files = command.args.includes("--debug")
         ? command.args.slice(2)
         : command.args.slice(command.args.indexOf("json") + 1);
@@ -170,6 +178,7 @@ it.effect(
         );
         const materialized: string[] = [];
         const commands: string[][] = [];
+        const tsgolint: string[] = [];
         const selected = Workspaces.of({
           ...workspaces,
           fresh: (request) =>
@@ -191,11 +200,15 @@ it.effect(
           name: reference.name,
         }).pipe(
           Effect.provideService(Workspaces, selected),
-          Effect.provide(lintProcesses(commands, true)),
+          Effect.provide(lintProcesses(commands, true, tsgolint)),
           Effect.flip
         );
         expect(error).toMatchObject({ _tag: "InvalidComposition" });
-        expect(materialized).toEqual([reference.name]);
+        expect({ materialized, tsgolint }).toStrictEqual({
+          materialized: [reference.name],
+          // The materialized copy's own tsgolint lacks Effect's patch.
+          tsgolint: [`${source}/node_modules/.bin/tsgolint`],
+        });
         expect(
           commands.find((command) => command.includes("--type-check"))
         ).toEqual(

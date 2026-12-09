@@ -14,6 +14,14 @@ export const applicationIgnoreRules = `node_modules/
 *.tsbuildinfo
 `;
 
+// Every application lints and formats with the source checkout's own
+// configuration and rules, so customer projects keep the checks their copied
+// sources were written against.
+export const isApplicationLintTooling = (file: string) =>
+  file === "oxlint.config.ts" ||
+  file === "oxfmt.config.ts" ||
+  (file.startsWith("tools/oxlint/") && !file.endsWith(".md"));
+
 export function normalizeApplicationName(name: string): string {
   return (
     name
@@ -32,6 +40,7 @@ const RootManifest = Schema.fromJsonString(
     devDependencies: Schema.Record(Schema.String, Schema.String),
     engines: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
     packageManager: Schema.optionalKey(Schema.String),
+    type: Schema.optionalKey(Schema.String),
   })
 );
 const encodeJson = Schema.encodeEffect(
@@ -138,7 +147,12 @@ export const readWorkspaceSettings = (source: Uint8Array) =>
   yamlDocument(source, "pnpm-workspace.yaml", WorkspaceSettings);
 
 export const applicationManifest = Effect.fn("Composition.applicationManifest")(
-  function* (source: Uint8Array, name: string, browserTests: boolean) {
+  function* (
+    source: Uint8Array,
+    name: string,
+    browserTests: boolean,
+    lint: boolean
+  ) {
     const manifest = yield* Schema.decodeEffect(RootManifest)(
       new TextDecoder().decode(source)
     );
@@ -148,22 +162,49 @@ export const applicationManifest = Effect.fn("Composition.applicationManifest")(
           "The source workspace must declare Portless in devDependencies",
       });
     }
+    const lintDependency = (dependency: string) =>
+      lint ? manifest.devDependencies[dependency] : undefined;
     const devDependencies = {
+      "@effect/tsgo": lintDependency("@effect/tsgo"),
+      "@oxlint/plugins": lintDependency("@oxlint/plugins"),
       "@typescript/native": manifest.devDependencies["@typescript/native"],
+      oxfmt: lintDependency("oxfmt"),
+      oxlint: lintDependency("oxlint"),
+      "oxlint-tsgolint": lintDependency("oxlint-tsgolint"),
       portless: manifest.devDependencies.portless,
       turbo: manifest.devDependencies.turbo,
       typescript: "catalog:",
+      ultracite: lintDependency("ultracite"),
     };
+    // Effect's type-aware rules need its TypeScript and tsgolint builds. The
+    // patch is idempotent and runs with each check instead of on install: an
+    // install lifecycle script would make every refresh reinstall.
+    const patch =
+      devDependencies["@effect/tsgo"] === undefined
+        ? ""
+        : "effect-tsgo patch --typescript --oxlint && ";
+    const ultracite = devDependencies.ultracite !== undefined;
     const scripts = {
       build: "turbo run build",
       dev: "turbo run dev",
+      format: ultracite ? `${patch}ultracite fix` : undefined,
+      lint: ultracite ? `${patch}ultracite check` : undefined,
       test: "turbo run test",
       "test:e2e": browserTests ? "turbo run e2e" : undefined,
       "test:e2e:list": browserTests ? "turbo run e2e:list" : undefined,
       typecheck: "turbo run typecheck",
     };
     return new TextEncoder().encode(
-      `${yield* encodeJson({ devDependencies, engines: manifest.engines, name, packageManager: manifest.packageManager, private: true, scripts })}\n`
+      `${yield* encodeJson({
+        devDependencies,
+        engines: manifest.engines,
+        name,
+        packageManager: manifest.packageManager,
+        private: true,
+        scripts,
+        // The lint and format configurations are ES modules.
+        type: lint ? manifest.type : undefined,
+      })}\n`
     );
   }
 );

@@ -9,7 +9,8 @@ export const executeLintCommand = Effect.fn("CompositionLint.execute")(
     executable: string,
     args: readonly string[],
     accepted: readonly number[] = [0],
-    reportOutput = false
+    reportOutput = false,
+    environment: Readonly<Record<string, string>> = {}
   ) {
     const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
     return yield* Effect.scoped(
@@ -23,6 +24,7 @@ export const executeLintCommand = Effect.fn("CompositionLint.execute")(
               GIT_DIR: undefined,
               GIT_INDEX_FILE: undefined,
               GIT_WORK_TREE: undefined,
+              ...environment,
             },
             stderr: "inherit",
             stdin: "ignore",
