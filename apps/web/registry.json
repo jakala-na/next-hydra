@@ -226,7 +226,8 @@
         "workspace-e2e",
         "i18n-messages",
         "analytics-setup",
-        "observability-setup"
+        "observability-setup",
+        "application-lint"
       ]
     },
     {

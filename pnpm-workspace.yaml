@@ -7,10 +7,12 @@ dedupePeers: true
 catalog:
   "@effect/platform-node": 4.0.6
   "@effect/platform-node-shared": 4.0.6
+  "@effect/tsgo": 0.36.5
   "@effect/vitest": 4.0.6
   "@next/bundle-analyzer": 16.3.1
   "@next/env": 16.3.1
   "@next/third-parties": 16.3.1
+  "@oxlint/plugins": 1.78.0
   "@playwright/test": 1.62.1
   "@t3-oss/env-nextjs": ^0.13.4
   "@types/node": 24.13.3
@@ -18,11 +20,15 @@ catalog:
   "@types/react-dom": 19.2.3
   effect: 4.0.6
   next: 16.3.1
+  oxfmt: 0.61.0
+  oxlint: 1.78.0
+  oxlint-tsgolint: 7.0.2001
   playwright-bdd: 9.2.0
   react: 19.2.8
   react-dom: 19.2.8
   server-only: ^0.0.1
   typescript: npm:@typescript/typescript6@6.0.2
+  ultracite: 7.10.0
   vitest: 5.0.1
 catalogs:
   typescript7:

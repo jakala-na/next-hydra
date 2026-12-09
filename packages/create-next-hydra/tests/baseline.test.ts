@@ -332,89 +332,141 @@ it.effect(
 );
 
 it.effect(
-  "gives the application the source checkout's lint tooling, its dependencies and lint scripts",
+  "brings the lint item's configuration, rules, tools and scripts, with rules from selected packages",
   () =>
     Effect.gen(function* () {
       const layer = yield* memoryWorkspace("application");
       yield* Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const lintTooling = {
-          "oxfmt.config.ts": "export default {};\n",
-          "oxlint.config.ts":
-            'export default { jsPlugins: [{ name: "example", specifier: "./tools/oxlint/example/index.ts" }] };\n',
-          "tools/oxlint/example/index.ts": "export default {};\n",
-        };
-        yield* fs.makeDirectory("/source/tools/oxlint/example", {
-          recursive: true,
-        });
-        for (const [file, content] of Object.entries(lintTooling)) {
-          yield* fs.writeFileString(`/source/${file}`, content);
-        }
+        yield* fs.makeDirectory("/source/lint");
         yield* fs.writeFileString(
-          "/source/tools/oxlint/README.md",
-          "# Maintainer notes\n"
-        );
-        const typeless = yield* fs.readFileString("/source/package.json");
-        const manifest = applyEdits(
-          typeless,
-          modify(typeless, ["type"], "module", {})
+          "/source/lint/oxlint.config.template.ts",
+          "/*{% echo imports %}*/\n\nexport default [/*{% echo slots.extensions %}*/];\n"
         );
         yield* fs.writeFileString(
-          "/source/package.json",
+          "/source/lint/rules.ts",
+          "export const rules = {};\n"
+        );
+        yield* fs.writeFileString(
+          "/source/lint/extension.ts",
+          "export const extensionConfig = {};\n"
+        );
+        const registry = yield* fs.readFileString("/source/registry.json");
+        const items = (yield* Schema.decodeEffect(
+          Schema.fromJsonString(
+            Schema.Struct({ items: Schema.Array(Schema.Unknown) })
+          )
+        )(registry)).items.map((item) =>
+          Schema.is(Schema.Struct({ name: Schema.Literal("app-web") }))(item)
+            ? { ...item, registryDependencies: ["application-lint"] }
+            : item
+        );
+        yield* fs.writeFileString(
+          "/source/registry.json",
           applyEdits(
-            manifest,
+            registry,
             modify(
-              manifest,
-              ["devDependencies"],
-              {
-                "@effect/tsgo": "0.36.5",
-                "@oxlint/plugins": "1.78.0",
-                "maintainer-only": "1.0.0",
-                oxfmt: "0.61.0",
-                oxlint: "1.78.0",
-                "oxlint-tsgolint": "7.0.2001",
-                portless: "0.15.6",
-                turbo: "2.10.13",
-                ultracite: "7.10.0",
-              },
+              registry,
+              ["items"],
+              [
+                ...items,
+                {
+                  files: [
+                    {
+                      path: "lint/rules.ts",
+                      target: "~/lint/rules.ts",
+                      type: "registry:file",
+                    },
+                  ],
+                  meta: {
+                    composition: {
+                      templates: [
+                        {
+                          slots: { extensions: "members" },
+                          source: "lint/oxlint.config.template.ts",
+                          target: "oxlint.config.ts",
+                        },
+                      ],
+                    },
+                    nextHydra: {
+                      id: "example/recipes/application-lint",
+                      kind: "recipe",
+                      packages: [
+                        {
+                          cwd: ".",
+                          name: "oxlint",
+                          section: "devDependencies",
+                          specifier: "1.78.0",
+                        },
+                      ],
+                    },
+                  },
+                  name: "application-lint",
+                  type: "registry:item",
+                },
+                ...["selected", "unselected"].map((name) => ({
+                  files: [
+                    {
+                      path: "lint/extension.ts",
+                      target: `~/lint/${name}.ts`,
+                      type: "registry:file",
+                    },
+                  ],
+                  meta: {
+                    composition: {
+                      slotBindings: [
+                        {
+                          as: `${name}Config`,
+                          export: "extensionConfig",
+                          module: `./lint/${name}.ts`,
+                          slot: "extensions",
+                          target: "oxlint.config.ts",
+                        },
+                      ],
+                    },
+                    nextHydra: {
+                      id: `example/add-ons/${name}-lint`,
+                      kind: "add-on",
+                    },
+                  },
+                  name: `${name}-lint`,
+                  registryDependencies: ["application-lint"],
+                  type: "registry:item",
+                })),
+              ],
               {}
             )
           )
         );
+        const manifest = yield* fs.readFileString("/source/package.json");
+        yield* fs.writeFileString(
+          "/source/package.json",
+          applyEdits(manifest, modify(manifest, ["type"], "module", {}))
+        );
         const workspace = yield* (yield* Workspaces).fresh({
           destination: "/application",
           name: "garden-site",
-          selection: { addOns: [], providers: {} },
+          selection: { addOns: ["selected-lint"], providers: {} },
           source: { kind: "working-tree", root: "/source" },
         });
         yield* workspace.materialize({ install: "skip" });
-        for (const [file, content] of Object.entries(lintTooling)) {
-          expect(yield* fs.readFileString(`/application/${file}`)).toBe(
-            content
-          );
-        }
-        expect(
-          yield* fs.exists("/application/tools/oxlint/README.md")
-        ).toBeFalsy();
+        expect(yield* fs.readFileString("/application/oxlint.config.ts")).toBe(
+          'import { extensionConfig as selectedConfig } from "./lint/selected.ts";\n\nexport default [selectedConfig];\n'
+        );
+        expect(yield* fs.readFileString("/application/lint/rules.ts")).toBe(
+          "export const rules = {};\n"
+        );
         const root = yield* fs
           .readFileString("/application/package.json")
           .pipe(Effect.flatMap(json));
         expect(root).toMatchObject({
-          devDependencies: {
-            "@effect/tsgo": "0.36.5",
-            "@oxlint/plugins": "1.78.0",
-            oxfmt: "0.61.0",
-            oxlint: "1.78.0",
-            "oxlint-tsgolint": "7.0.2001",
-            ultracite: "7.10.0",
-          },
+          devDependencies: { oxlint: "1.78.0" },
           scripts: {
             format: "effect-tsgo patch --typescript --oxlint && ultracite fix",
             lint: "effect-tsgo patch --typescript --oxlint && ultracite check",
           },
           type: "module",
         });
-        expect(root.devDependencies).not.toHaveProperty("maintainer-only");
       }).pipe(Effect.provide(layer));
     })
 );

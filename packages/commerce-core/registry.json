@@ -227,7 +227,8 @@
       "registryDependencies": [
         "auth-contract",
         "commerce-design-system",
-        "commerce-web"
+        "commerce-web",
+        "commerce-lint"
       ],
       "files": [
         {

@@ -53,7 +53,7 @@ describe("Application runtime imports", () => {
         writeFileSync(target, source);
       }
       const configuration = pathToFileURL(
-        nodePath.join(repoRoot, "oxlint.config.ts")
+        nodePath.join(repoRoot, "tools/oxlint/commerce-boundaries.ts")
       ).href;
       writeFileSync(
         nodePath.join(directory, "oxlint.config.ts"),

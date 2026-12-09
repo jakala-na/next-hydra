@@ -56,6 +56,11 @@ const manifests = [
     sourceRoot: "packages/commerce-core",
   },
   {
+    item: "application-lint",
+    manifest: "tools/oxlint/registry.json",
+    sourceRoot: "tools/oxlint",
+  },
+  {
     item: "workspace-e2e",
     manifest: "tests/e2e/registry.json",
     sourceRoot: "tests/e2e",

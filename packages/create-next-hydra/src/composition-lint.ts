@@ -4,7 +4,6 @@ import {
   prepareApplicationTypes,
   prepareWorkspaceGraphqlTypes,
 } from "./application-typecheck.ts";
-import { isApplicationLintTooling } from "./baseline.ts";
 import { InvalidComposition } from "./errors.ts";
 import { isCompositionTemplate, isScriptFile } from "./file-policy.ts";
 import { WorkspaceDefinition } from "./model.ts";
@@ -55,7 +54,7 @@ export const affectedLintWorkspaces = Effect.fn("CompositionLint.affected")(
       changedFiles.some(
         (file) =>
           sharedLintInputs.has(file) ||
-          isApplicationLintTooling(file) ||
+          (file.startsWith("tools/oxlint/") && !file.endsWith(".md")) ||
           file.startsWith("packages/create-next-hydra/src/") ||
           file === "packages/create-next-hydra/package.json"
       )

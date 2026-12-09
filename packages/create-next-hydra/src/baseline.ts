@@ -14,13 +14,9 @@ export const applicationIgnoreRules = `node_modules/
 *.tsbuildinfo
 `;
 
-// Every application lints and formats with the source checkout's own
-// configuration and rules, so customer projects keep the checks their copied
-// sources were written against.
-export const isApplicationLintTooling = (file: string) =>
-  file === "oxlint.config.ts" ||
-  file === "oxfmt.config.ts" ||
-  (file.startsWith("tools/oxlint/") && !file.endsWith(".md"));
+// The registry item that brings an application its lint and format
+// configuration, rule plugins and tool dependencies.
+export const applicationLintItem = "application-lint";
 
 export function normalizeApplicationName(name: string): string {
   return (
@@ -162,33 +158,22 @@ export const applicationManifest = Effect.fn("Composition.applicationManifest")(
           "The source workspace must declare Portless in devDependencies",
       });
     }
-    const lintDependency = (dependency: string) =>
-      lint ? manifest.devDependencies[dependency] : undefined;
     const devDependencies = {
-      "@effect/tsgo": lintDependency("@effect/tsgo"),
-      "@oxlint/plugins": lintDependency("@oxlint/plugins"),
       "@typescript/native": manifest.devDependencies["@typescript/native"],
-      oxfmt: lintDependency("oxfmt"),
-      oxlint: lintDependency("oxlint"),
-      "oxlint-tsgolint": lintDependency("oxlint-tsgolint"),
       portless: manifest.devDependencies.portless,
       turbo: manifest.devDependencies.turbo,
       typescript: "catalog:",
-      ultracite: lintDependency("ultracite"),
     };
-    // Effect's type-aware rules need its TypeScript and tsgolint builds. The
-    // patch is idempotent and runs with each check instead of on install: an
-    // install lifecycle script would make every refresh reinstall.
-    const patch =
-      devDependencies["@effect/tsgo"] === undefined
-        ? ""
-        : "effect-tsgo patch --typescript --oxlint && ";
-    const ultracite = devDependencies.ultracite !== undefined;
+    // The lint item declares the tools. Effect's type-aware rules need its
+    // TypeScript and tsgolint builds; the patch is idempotent and runs with
+    // each check instead of on install, because an install lifecycle script
+    // would make every refresh reinstall.
+    const patch = "effect-tsgo patch --typescript --oxlint";
     const scripts = {
       build: "turbo run build",
       dev: "turbo run dev",
-      format: ultracite ? `${patch}ultracite fix` : undefined,
-      lint: ultracite ? `${patch}ultracite check` : undefined,
+      format: lint ? `${patch} && ultracite fix` : undefined,
+      lint: lint ? `${patch} && ultracite check` : undefined,
       test: "turbo run test",
       "test:e2e": browserTests ? "turbo run e2e" : undefined,
       "test:e2e:list": browserTests ? "turbo run e2e:list" : undefined,
