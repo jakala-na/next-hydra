@@ -7,6 +7,7 @@ import type {
   ProductCategoryDetail,
   CategoryId,
   CategorySlug,
+  ProductPage,
   ProductSlug,
 } from "@repo/commerce-core/product";
 import type { CommerceLocale, StoreKey } from "@repo/commerce-core/store";
@@ -51,6 +52,11 @@ export interface ListCommercetoolsProductProjectionsInput {
   readonly limit: number;
   readonly locale: CommerceLocale;
   readonly currency: CurrencyCode;
+  readonly context: CommercetoolsProductContext;
+}
+
+export interface ListCommercetoolsProductPagesInput {
+  readonly locale: CommerceLocale;
   readonly context: CommercetoolsProductContext;
 }
 
@@ -139,6 +145,12 @@ interface CommercetoolsProductDiscoveryClientMethods {
     readonly CommercetoolsProductProjection[],
     CommercetoolsProductRequestFailure
   >;
+  readonly listProductPages: (
+    input: ListCommercetoolsProductPagesInput
+  ) => Effect.Effect<
+    readonly ProductPage[],
+    CommercetoolsProductRequestFailure
+  >;
 }
 
 export class CommercetoolsProductDiscoveryClient extends Context.Service<
@@ -159,6 +171,8 @@ export class CommercetoolsProductDiscoveryClient extends Context.Service<
           handlers.findProductBySlug?.(input) ?? Effect.succeed(null),
         listProductProjections: (input) =>
           handlers.listProductProjections?.(input) ?? Effect.succeed([]),
+        listProductPages: (input) =>
+          handlers.listProductPages?.(input) ?? Effect.succeed([]),
         resolveProductContext: (input) =>
           handlers.resolveProductContext?.(input) ??
           Effect.succeed({

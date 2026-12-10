@@ -58,6 +58,16 @@
           "type": "registry:file"
         },
         {
+          "path": "docroot/modules/custom/cms_pages/cms_pages.info.yml",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_pages/cms_pages.info.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_pages/src/Plugin/GraphQLCompose/EntityType/CanvasPage.php",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_pages/src/Plugin/GraphQLCompose/EntityType/CanvasPage.php",
+          "type": "registry:file"
+        },
+        {
           "path": "docroot/sites/default/settings.php",
           "target": "~/apps/drupal/docroot/sites/default/settings.php",
           "type": "registry:file"
@@ -93,11 +103,6 @@
           "type": "registry:file"
         },
         {
-          "path": "patches/drupal-canvas-headless-patterns-mr-2113.patch",
-          "target": "~/apps/drupal/patches/drupal-canvas-headless-patterns-mr-2113.patch",
-          "type": "registry:file"
-        },
-        {
           "path": "patches/drupal-canvas-cacheability.patch",
           "target": "~/apps/drupal/patches/drupal-canvas-cacheability.patch",
           "type": "registry:file"
@@ -108,8 +113,8 @@
           "type": "registry:file"
         },
         {
-          "path": "patches/drupal-canvas-translation-forks-mr-1924.patch",
-          "target": "~/apps/drupal/patches/drupal-canvas-translation-forks-mr-1924.patch",
+          "path": "patches/drupal-canvas-headless-patterns-mr-2113.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-headless-patterns-mr-2113.patch",
           "type": "registry:file"
         },
         {
@@ -120,6 +125,11 @@
         {
           "path": "patches/drupal-canvas-node-translation-forks.patch",
           "target": "~/apps/drupal/patches/drupal-canvas-node-translation-forks.patch",
+          "type": "registry:file"
+        },
+        {
+          "path": "patches/drupal-canvas-translation-forks-mr-1924.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-translation-forks-mr-1924.patch",
           "type": "registry:file"
         },
         {
@@ -308,6 +318,11 @@
           "type": "registry:file"
         },
         {
+          "path": "recipes/next-hydra-base/config/field.field.node.article.field_meta_tags.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/field.field.node.article.field_meta_tags.yml",
+          "type": "registry:file"
+        },
+        {
           "path": "recipes/next-hydra-base/config/field.field.node.article.field_summary.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/field.field.node.article.field_summary.yml",
           "type": "registry:file"
@@ -325,6 +340,11 @@
         {
           "path": "recipes/next-hydra-base/config/field.field.node.landing_page.field_hide_display_title.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/field.field.node.landing_page.field_hide_display_title.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipes/next-hydra-base/config/field.field.node.landing_page.field_meta_tags.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/field.field.node.landing_page.field_meta_tags.yml",
           "type": "registry:file"
         },
         {
@@ -398,6 +418,11 @@
           "type": "registry:file"
         },
         {
+          "path": "recipes/next-hydra-base/config/field.storage.node.field_meta_tags.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/field.storage.node.field_meta_tags.yml",
+          "type": "registry:file"
+        },
+        {
           "path": "recipes/next-hydra-base/config/field.storage.node.field_summary.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/field.storage.node.field_summary.yml",
           "type": "registry:file"
@@ -450,6 +475,21 @@
         {
           "path": "recipes/next-hydra-base/config/image.style.canvas_parametrized_width.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/image.style.canvas_parametrized_width.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipes/next-hydra-base/config/metatag.metatag_defaults.canvas_page.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/metatag.metatag_defaults.canvas_page.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipes/next-hydra-base/config/metatag.metatag_defaults.node__article.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/metatag.metatag_defaults.node__article.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipes/next-hydra-base/config/metatag.metatag_defaults.node__landing_page.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/metatag.metatag_defaults.node__landing_page.yml",
           "type": "registry:file"
         },
         {

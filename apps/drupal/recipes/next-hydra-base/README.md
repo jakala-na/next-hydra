@@ -8,6 +8,8 @@ This recipe provisions the Drupal content contract used by `@repo/cms-drupal`:
 - CKEditor 5 with Drupal's Basic HTML toolbar for Article bodies;
 - GraphQL Compose routes, native menus, and revision preview;
 - regional languages and content translation for Drupal and Canvas;
+- Metatag fields and defaults for search engines and sharing;
+- GraphQL lists of Canvas pages, articles and landing pages for the sitemap;
 - Canvas Translate for Canvas pages and content templates;
 - preinstalled Hero, Featured Articles, Article Card, Article, Rich Text, Site Shell, Announcement, and Text external Canvas component definitions;
 - a Next.js for Drupal site that renders landing pages in the View-tab iframe;

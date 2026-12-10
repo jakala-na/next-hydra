@@ -196,6 +196,22 @@ const productDiscoveryImplementationLayer = Layer.effect(
           )
         )
       ),
+      listPages: Effect.fn("ProductDiscovery.listPages")(
+        function* () {
+          return yield* client.listProductPages({
+            context: yield* resolveProductContext,
+            locale: commerceContext.store.locale,
+          });
+        },
+        Effect.mapError(
+          (cause) =>
+            new ProductDiscoveryFailure({
+              cause,
+              message: "Commercetools Product page listing failed",
+              operation: "listPages",
+            })
+        )
+      ),
       searchAudience: Effect.fn("ProductDiscovery.searchAudience")(() =>
         resolveProductContext.pipe(
           Effect.flatMap((context) => {

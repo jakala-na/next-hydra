@@ -1,5 +1,5 @@
 import "server-only";
-import { categoriesPath } from "@repo/commerce-core/product/category-pages";
+import { categoriesPath } from "@repo/commerce-core/product/paths";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n";

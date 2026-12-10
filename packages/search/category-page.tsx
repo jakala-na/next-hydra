@@ -1,9 +1,9 @@
 import "server-only";
 import {
   CategoryPageFrame,
-  categoryPath,
   loadCategory,
 } from "@repo/commerce-core/product/category-pages";
+import { categoryPath } from "@repo/commerce-core/product/paths";
 import type { Locale } from "@repo/i18n";
 import { getPathname } from "@repo/i18n/navigation";
 import { Suspense } from "react";

@@ -45,7 +45,7 @@ Shared platform capabilities are reusable concerns that support multiple domains
 - `@repo/feature-flags`: feature flag helpers with PostHog-based user targeting + Vercel Toolbar support.
 - `@repo/security`: Arcjet protections and Nosecone security headers integration.
 - `@repo/rate-limit`: Upstash Redis ratelimit wrapper with sensible defaults.
-- `@repo/seo`: typed JSON-LD helpers via `schema-dts`.
+- `@repo/seo`: canonical and language links, the sitemap, `robots.txt`, and typed JSON-LD.
 - `@repo/email`: Resend + React Email setup for transactional email workflows.
 - `@repo/testing`: shared testing utilities with Vitest in the workspace.
 

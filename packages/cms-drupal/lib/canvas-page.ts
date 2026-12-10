@@ -14,6 +14,9 @@ import {
   UNCACHED_CANVAS_LIFE,
 } from "./canvas-cacheability";
 
+/** The published empty page that carries the site's shared page template. */
+export const SITE_SHELL_PATH = "/site-shell";
+
 async function getCachedCanvasPage(path: string) {
   "use cache";
 

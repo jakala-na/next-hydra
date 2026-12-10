@@ -243,6 +243,33 @@ Choose one top-level recipe for a fresh installation. The shared base recipe del
 
 The optional Search recipe (`recipes/search-algolia`) installs Search API and its Algolia backend, with configuration for publishing Content records to Algolia.
 
+## Search engines
+
+The base recipe installs Metatag with these defaults:
+
+| Tag | Canvas pages | Articles | Landing pages |
+| --- | --- | --- | --- |
+| Title | The title and site name | The title and site name | The title and site name |
+| Description | The page's description | The summary | None |
+| Open Graph image | The page's image | The image | None |
+
+They are the `metatag.metatag_defaults.*` files in `recipes/next-hydra-base/config`, one per content type. Keep them per type instead of changing Metatag's own **Content** default: Drupal imports translations of that one, which would replace the pattern on translated pages.
+
+To hide an article or landing page from search engines, open **Advanced** under **SEO and search** on its **Edit** form and select the `noindex` robots option. The page also leaves the sitemap. The Canvas editor does not offer this option on Canvas pages and cannot save it on articles.
+
+A site installed before this was part of the recipe needs the new modules and GraphQL lists, or its sitemap fails. Back up the database, then run:
+
+```bash
+ddev composer install
+ddev drush pm:install cms_pages graphql_compose_metatags metatag metatag_open_graph --yes
+ddev drush config:set graphql_compose.settings entity_config.canvas_page.canvas_page.enabled true --input-format=yaml --yes
+ddev drush config:set graphql_compose.settings entity_config.canvas_page.canvas_page.edges_enabled true --input-format=yaml --yes
+ddev drush config:set graphql_compose.settings entity_config.node.landing_page.edges_enabled true --input-format=yaml --yes
+ddev drush cache:rebuild
+```
+
+Then add a **Meta tags** field named `field_meta_tags` to each content type, and copy the default patterns above at `/admin/config/search/metatag`.
+
 ## Update the Drupal schema
 
 After changing the Drupal content model:

@@ -3,7 +3,7 @@ import type { Locale } from "@repo/i18n";
 import type { ReactNode } from "react";
 
 import type { CanvasComponentProps } from "../generated/canvas-component-props";
-import { getCanvasPage } from "../lib/canvas-page";
+import { getCanvasPage, SITE_SHELL_PATH } from "../lib/canvas-page";
 import {
   findPageShell,
   withApplicationContent,
@@ -30,7 +30,7 @@ export async function CmsPageLayout({
 }: Props) {
   // The published empty page exposes the shared native template through the
   // standard content API, including staged template edits during preview.
-  const page = await getCanvasPage(toDrupalPath("/site-shell", locale));
+  const page = await getCanvasPage(toDrupalPath(SITE_SHELL_PATH, locale));
   // Template and pattern previews carry the edited variant or pattern in the
   // request URL, and every content request inherits it, so this request
   // returns that variant or pattern instead of the shell; render it on its own.

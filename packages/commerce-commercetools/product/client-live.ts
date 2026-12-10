@@ -1,3 +1,5 @@
+import { ProductId, ProductSlug } from "@repo/commerce-core/product";
+import type { ProductPage } from "@repo/commerce-core/product";
 import type { StoreKey } from "@repo/commerce-core/store";
 import { Cache, Data, Duration, Effect, Exit, Layer } from "effect";
 
@@ -152,6 +154,30 @@ const listProductsQuery = graphql(
   `,
   [productFragment]
 );
+
+const listProductPagesQuery = graphql(`
+  query ProviderProductPages(
+    $query: SearchQueryInput!
+    $sort: [SearchSortingInput!]!
+    $limit: Int!
+    $offset: Int!
+    $locale: Locale!
+  ) {
+    productsSearch(query: $query, sort: $sort, limit: $limit, offset: $offset) {
+      total
+      results {
+        product {
+          id
+          masterData {
+            current {
+              slug(locale: $locale)
+            }
+          }
+        }
+      }
+    }
+  }
+`);
 
 const resolveStoreQuery = graphql(`
   query ResolveProviderProductStore($storeKey: String!) {
@@ -458,6 +484,54 @@ export const commercetoolsProductDiscoveryClientLayerWith = ({
             total = pageTotal;
           }
           return products;
+        }),
+        listProductPages: Effect.fn(
+          "CommercetoolsProductDiscoveryClient.listProductPages"
+        )(function* ({ context, locale }) {
+          const pages: ProductPage[] = [];
+          let offset = 0;
+          let total = 0;
+          do {
+            const pageOffset = offset;
+            const response = yield* requestProductData(() =>
+              client.query(listProductPagesQuery, {
+                limit: PRODUCT_SEARCH_PAGE_LIMIT,
+                locale,
+                offset: pageOffset,
+                query: storeVariantFilter(context),
+                sort: [{ field: "id", order: "asc" }],
+              })
+            );
+            const page = response.data?.productsSearch;
+            if (page === undefined || page === null) {
+              return yield* new CommercetoolsProductRequestFailure({
+                message:
+                  "Commercetools Product Search response was missing data",
+              });
+            }
+            for (const { product } of page.results) {
+              const slug = product.masterData.current?.slug;
+              // A Product without a slug has no page in this language.
+              if (slug) {
+                pages.push({
+                  id: ProductId.make(product.id),
+                  slug: ProductSlug.make(slug),
+                });
+              }
+            }
+            ({ total } = page);
+            if (page.results.length === 0) {
+              break;
+            }
+            offset += page.results.length;
+          } while (offset < Math.min(total, PRODUCT_SEARCH_RESULT_LIMIT));
+          if (total > PRODUCT_SEARCH_RESULT_LIMIT) {
+            yield* Effect.logWarning(
+              "Commercetools Product Search lists at most 10000 Products; the sitemap omits the rest",
+              { total }
+            );
+          }
+          return pages;
         }),
         resolveProductContext: Effect.fn(
           "CommercetoolsProductDiscoveryClient.resolveProductContext"

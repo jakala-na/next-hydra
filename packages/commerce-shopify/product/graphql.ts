@@ -77,6 +77,15 @@ export const productsQuery = gql(
   [productCard]
 );
 
+export const productPagesQuery = gql(`
+  query ProductPages($after: String, $country: CountryCode!, $language: LanguageCode!)
+  @inContext(country: $country, language: $language) {
+    products(first: 250, after: $after) {
+      nodes { id handle }
+      pageInfo { hasNextPage endCursor }
+    }
+  }`);
+
 export const collectionProductsQuery = gql(
   `
   query CollectionProducts($categoryId: ID!, $first: Int!, $after: String, $country: CountryCode!, $language: LanguageCode!, $buyer: BuyerInput)

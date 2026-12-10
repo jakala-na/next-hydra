@@ -30,6 +30,10 @@ const query = graphql(`
             }
           }
         }
+        system {
+          uid
+          locale
+        }
       }
     }
   }
@@ -47,6 +51,12 @@ async function cached(url: string, locale: Locale) {
   "use cache";
   return load(url, locale);
 }
+export async function getArticle(url: string, locale: Locale) {
+  const { isEnabled } = await draftMode();
+  return isEnabled
+    ? await load(url, locale, (await headers()).get("x-live-preview") ?? "")
+    : await cached(url, locale);
+}
 export async function ArticlePage({
   url,
   locale,
@@ -54,10 +64,7 @@ export async function ArticlePage({
   url: string;
   locale: Locale;
 }) {
-  const { isEnabled } = await draftMode();
-  const article = isEnabled
-    ? await load(url, locale, (await headers()).get("x-live-preview") ?? "")
-    : await cached(url, locale);
+  const article = await getArticle(url, locale);
   if (!article) notFound();
   const image = article.imageConnection?.edges?.[0]?.node?.url;
   return (

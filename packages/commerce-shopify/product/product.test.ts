@@ -602,6 +602,35 @@ describe("search audience contract", () => {
   );
 });
 
+it.effect("lists every product page across result pages", () =>
+  Effect.gen(function* () {
+    const discovery = yield* ProductDiscovery;
+    expect(yield* discovery.listPages()).toEqual([
+      { id: "product-1", slug: "jacket" },
+      { id: "product-2", slug: "backpack" },
+    ]);
+  }).pipe(
+    Effect.provide(
+      layer((request) => {
+        const isLastPage = request.variables.after === "page-2";
+        return Effect.succeed({
+          products: {
+            nodes: [
+              isLastPage
+                ? { handle: "backpack", id: "product-2" }
+                : { handle: "jacket", id: "product-1" },
+            ],
+            pageInfo: {
+              endCursor: isLastPage ? null : "page-2",
+              hasNextPage: !isLastPage,
+            },
+          },
+        });
+      })
+    )
+  )
+);
+
 it.effect(
   "pairs a product-card sale reference with the cheapest variant through price pagination",
   () => {

@@ -3,7 +3,8 @@ import { Skeleton } from "@repo/design-system/components/ui/skeleton";
 import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n";
 import { Link } from "@repo/i18n/navigation";
-import type { Metadata, Route } from "next";
+import { pageUrl } from "@repo/seo/alternates";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import type { ReactNode } from "react";
@@ -12,12 +13,7 @@ import { CommerceContextObservation } from "../commerce-context/commerce-context
 import { CommerceLocale, resolveStore } from "../store";
 import { getPublicCategory, getPublicCategories } from "./catalog-reads";
 import type { ProductCategoryDetail } from "./category";
-import type { CategorySlug } from "./identity";
-
-export const categoriesPath = "/categories";
-export const categoryPath = (slug: CategorySlug): Route =>
-  // SAFETY: The Commerce Search recipe installs the detail route; encode the slug as one path segment.
-  `/categories/${encodeURIComponent(slug)}` as Route;
+import { categoriesPath, categoryPath } from "./paths";
 
 export function CategoryPageSkeleton() {
   return (
@@ -50,7 +46,13 @@ export async function generateCategoryMetadata({
   readonly slug: string;
 }): Promise<Metadata> {
   const category = await loadCategory(locale, slug);
-  return { description: category.description, title: category.name };
+  return {
+    alternates: {
+      canonical: pageUrl({ locale, path: categoryPath(category.slug) }),
+    },
+    description: category.description,
+    title: category.name,
+  };
 }
 
 export async function CategoryPageFrame({

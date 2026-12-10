@@ -80,6 +80,13 @@
               }
             },
             {
+              "source": "apps/web/registry/templates/sitemap.template.ts",
+              "target": "apps/web/app/[locale]/sitemap.ts",
+              "slots": {
+                "pages": "members"
+              }
+            },
+            {
               "source": "apps/web/registry/templates/env.template.ts",
               "target": "apps/web/env.ts",
               "slots": {
@@ -111,13 +118,8 @@
           "type": "registry:file"
         },
         {
-          "path": "app/[locale]/robots.ts",
-          "target": "~/apps/web/app/[locale]/robots.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/[locale]/sitemap.ts",
-          "target": "~/apps/web/app/[locale]/sitemap.ts",
+          "path": "app/[locale]/robots.txt/route.ts",
+          "target": "~/apps/web/app/[locale]/robots.txt/route.ts",
           "type": "registry:file"
         },
         {
@@ -148,11 +150,6 @@
         {
           "path": "lib/cms-routing.ts",
           "target": "~/apps/web/lib/cms-routing.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/production-url.ts",
-          "target": "~/apps/web/lib/production-url.ts",
           "type": "registry:file"
         },
         {
@@ -459,6 +456,15 @@
               "slots": {
                 "productSearchParams": "call"
               }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/sitemap.ts",
+              "slot": "pages",
+              "module": "@repo/commerce-core/product/sitemap",
+              "export": "getProductSitemapPages",
+              "order": 10
             }
           ]
         }
@@ -773,6 +779,13 @@
               "module": "@repo/search/product-search-audience",
               "export": "resolveProductSearchAudience",
               "order": 0
+            },
+            {
+              "target": "apps/web/app/[locale]/sitemap.ts",
+              "slot": "pages",
+              "module": "@repo/commerce-core/product/sitemap",
+              "export": "getCategorySitemapPages",
+              "order": 20
             }
           ]
         }

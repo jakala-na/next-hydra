@@ -1,0 +1,7 @@
+name: CMS Pages
+type: module
+description: Adds Canvas pages to GraphQL, so the frontend can list them.
+core_version_requirement: ^11
+dependencies:
+  - canvas:canvas
+  - graphql_compose:graphql_compose

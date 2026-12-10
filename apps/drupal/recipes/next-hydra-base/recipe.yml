@@ -15,6 +15,7 @@ install:
   - canvas_translate
   - ckeditor5
   - cms_navigation
+  - cms_pages
   - config_translation
   - content_translation
   - field_ui
@@ -29,6 +30,8 @@ install:
   - media_library
   - menu_link_content
   - menu_ui
+  - metatag
+  - metatag_open_graph
   - next
   - next_hydra
   - node
@@ -45,6 +48,7 @@ install:
   - graphql_compose
   - graphql_compose_edges
   - graphql_compose_menus
+  - graphql_compose_metatags
   - graphql_compose_routes
   - graphql_compose_preview
 
@@ -57,6 +61,7 @@ config:
     - field.storage.node.field_display_title
     - field.storage.node.field_hide_display_title
     - field.storage.node.field_image
+    - field.storage.node.field_meta_tags
     - field.storage.node.field_summary
     - field.storage.paragraph.field_actions
     - field.storage.paragraph.field_articles
@@ -79,6 +84,9 @@ config:
       - block.block.gin_messages
       - block.block.gin_page_title
       - block.block.gin_primary_local_tasks
+    metatag:
+      - metatag.metatag_defaults.front
+      - metatag.metatag_defaults.global
   actions:
     language.entity.en:
       createIfNotExists:

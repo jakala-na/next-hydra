@@ -932,6 +932,11 @@
           "type": "registry:file"
         },
         {
+          "path": "product/paths.ts",
+          "target": "~/packages/commerce-core/product/paths.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "product/presentation.test.ts",
           "target": "~/packages/commerce-core/product/presentation.test.ts",
           "type": "registry:file"
@@ -1004,6 +1009,11 @@
         {
           "path": "product/selection.ts",
           "target": "~/packages/commerce-core/product/selection.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/sitemap.ts",
+          "target": "~/packages/commerce-core/product/sitemap.ts",
           "type": "registry:file"
         },
         {

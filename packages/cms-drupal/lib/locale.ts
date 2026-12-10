@@ -23,6 +23,13 @@ export function isDrupalLangcode(
 export const toDrupalLangcode = (locale: string): DrupalLangcode =>
   drupalLangcode(locale);
 
+/** The site's locale for a Drupal language, if the site has it. */
+export function fromDrupalLangcode(langcode: string | undefined) {
+  return routing.locales.find(
+    (locale) => drupalLangcodeByLocale[locale] === langcode
+  );
+}
+
 export function toDrupalPath(path: string, locale: string): string {
   const normalizedPath =
     path === "/" ? path : `/${path.replace(LEADING_SLASHES, "")}`;
@@ -35,9 +42,7 @@ export function toDrupalPath(path: string, locale: string): string {
 
 /** Map verified Canvas preview language to the application's locale URL. */
 export function toCanvasPreviewPath(path: string, language?: string): string {
-  const locale = routing.locales.find(
-    (candidate) => drupalLangcodeByLocale[candidate] === language
-  );
+  const locale = fromDrupalLangcode(language);
   if (!locale) {
     return path;
   }

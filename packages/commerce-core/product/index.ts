@@ -37,6 +37,7 @@ export {
   ProductDiscovery,
   ProductDiscoveryFailure,
   ProductDiscoveryOperation,
+  type ProductPage,
   type ProductSearchAudience,
   type ProductDiscoveryTestHandlers,
 } from "./product-discovery";

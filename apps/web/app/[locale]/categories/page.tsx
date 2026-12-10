@@ -2,8 +2,10 @@ import {
   CategoryIndexPage,
   CategoryPageSkeleton,
 } from "@repo/commerce-core/product/category-pages";
+import { categoriesPath } from "@repo/commerce-core/product/paths";
 import { getTranslations, hasLocale, setRequestLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
+import { pageUrl } from "@repo/seo/alternates";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -16,7 +18,11 @@ export async function generateMetadata({
     notFound();
   }
   const t = await getTranslations({ locale, namespace: "web.categories" });
-  return { title: t("title"), description: t("description") };
+  return {
+    alternates: { canonical: pageUrl({ locale, path: categoriesPath }) },
+    description: t("description"),
+    title: t("title"),
+  };
 }
 
 export default async function CategoriesPage({

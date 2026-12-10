@@ -541,6 +541,11 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/page-metadata.ts",
+          "target": "~/packages/cms-drupal/lib/page-metadata.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/preview-context.test.ts",
           "target": "~/packages/cms-drupal/lib/preview-context.test.ts",
           "type": "registry:file"
@@ -558,6 +563,11 @@
         {
           "path": "lib/preview.ts",
           "target": "~/packages/cms-drupal/lib/preview.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/sitemap.ts",
+          "target": "~/packages/cms-drupal/lib/sitemap.ts",
           "type": "registry:file"
         },
         {

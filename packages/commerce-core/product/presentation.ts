@@ -3,6 +3,7 @@ import type {
   ProductCard,
   ProductOptionSwatch,
 } from "@repo/commerce-core/product/model";
+import type { Product, WithContext } from "@repo/seo/json-ld";
 import type { Metadata } from "next";
 
 import { moneyToUnits } from "../domain/money";
@@ -231,7 +232,9 @@ export const toProductDetailMetadata = (product: ProductDetail): Metadata => ({
   title: product.title,
 });
 
-export const toProductJsonLd = (product: ProductDetail) => ({
+export const toProductJsonLd = (
+  product: ProductDetail
+): WithContext<Product> => ({
   "@context": "https://schema.org",
   "@type": "Product",
   description: product.description,

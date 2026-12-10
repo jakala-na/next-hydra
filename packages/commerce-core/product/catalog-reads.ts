@@ -60,6 +60,19 @@ export async function getPublicProductCards(
   return products;
 }
 
+export async function getPublicProductPages(locale: Locale) {
+  "use cache: remote";
+  cacheProductRead();
+  cacheTag(catalogTags.products, catalogTags.productLists);
+  return await PublicCatalog.run(
+    resolveStore({ locale: CommerceLocale.make(locale) }),
+    Effect.gen(function* () {
+      const discovery = yield* ProductDiscovery;
+      return yield* discovery.listPages();
+    })
+  );
+}
+
 export async function getPublicCategory(locale: Locale, slug: string) {
   "use cache: remote";
   cacheLife("max");

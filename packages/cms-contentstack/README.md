@@ -26,6 +26,18 @@ The current site integration renders the first returned announcement above the h
 
 Existing stacks need the `announcement` content type and an entry from the recipe before deploying this layout. The baseline import is intended for empty stacks; do not reimport the full recipe over an existing stack to add this model.
 
+## Search engines
+
+| Tag | Landing pages | Articles |
+| --- | --- | --- |
+| Title | `seo_title`, then the display title or title | The title |
+| Description | `seo_description` | The summary |
+| Open Graph image | None | The image |
+
+The sitemap lists every published landing page and article. See [`@repo/seo`](../seo/README.md) for canonical and language links.
+
+Existing stacks need the `seo_title` and `seo_description` fields before deploying this version. [`cms migrate`](#migrate-an-existing-stack) adds them.
+
 ## Provision a stack
 
 The command provisions an existing, empty Contentstack stack. Pass a private dotenv file with `CONTENTSTACK_STACK_API_KEY`, `CONTENTSTACK_REGION`, and `CONTENTSTACK_MANAGEMENT_TOKEN` via the workspace CLI's `--env-file` flag. Set `--management-token-alias` to `stack-<stack-api-key>`. The command configures the pinned Contentstack CLI for the region and registers that alias. An existing CSDX Management Token alias also works:

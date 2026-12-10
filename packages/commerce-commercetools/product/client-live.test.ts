@@ -266,6 +266,47 @@ describe("Commercetools Product Discovery GraphQL client", () => {
     })
   );
 
+  it.effect(
+    "lists every Product page of the Store and skips Products without a slug",
+    () =>
+      Effect.gen(function* () {
+        const hit = (id: string, slug: string | null) => ({
+          product: { id, masterData: { current: { slug } } },
+        });
+        query
+          .mockResolvedValueOnce(storeResponse)
+          .mockResolvedValueOnce({
+            data: {
+              productsSearch: {
+                results: [hit("product-1", "jacket"), hit("product-2", null)],
+                total: 3,
+              },
+            },
+          })
+          .mockResolvedValueOnce({
+            data: {
+              productsSearch: {
+                results: [hit("product-3", "backpack")],
+                total: 3,
+              },
+            },
+          });
+
+        const pages = yield* run(
+          Effect.flatMap(ProductDiscovery, (service) => service.listPages())
+        );
+
+        expect(pages).toEqual([
+          { id: "product-1", slug: "jacket" },
+          { id: "product-3", slug: "backpack" },
+        ]);
+        expect(query.mock.calls[2]?.[1]).toMatchObject({
+          offset: 2,
+          query: { exact: { field: "variants.stores", value: "store-1" } },
+        });
+      })
+  );
+
   it.effect("maps a GraphQL response error to ProductDiscoveryFailure", () =>
     Effect.gen(function* () {
       const graphqlFailure = new Error("GraphQL unavailable");

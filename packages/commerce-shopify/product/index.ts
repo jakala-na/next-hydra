@@ -1,6 +1,10 @@
+import { ProductId, ProductSlug } from "@repo/commerce-core/product/identity";
 import { ProductVariantCard } from "@repo/commerce-core/product/model";
 import type { ProductCard } from "@repo/commerce-core/product/model";
-import type { ProductSearchAudience } from "@repo/commerce-core/product/product-discovery";
+import type {
+  ProductPage,
+  ProductSearchAudience,
+} from "@repo/commerce-core/product/product-discovery";
 import {
   ProductDiscovery,
   ProductDiscoveryFailure,
@@ -20,6 +24,7 @@ import {
   cardPriceVariantsQuery,
   productsQuery,
   collectionProductsQuery,
+  productPagesQuery,
 } from "./graphql";
 import { mapProductCard, mapProductDetail } from "./mapping";
 import { attributeIdentifiers } from "./model";
@@ -33,7 +38,7 @@ import {
 import type { ShopifyVariant } from "./schema";
 
 const failure =
-  (operation: "findBySlug" | "listCards" | "findVariantCards") =>
+  (operation: "findBySlug" | "listCards" | "listPages" | "findVariantCards") =>
   (cause: ShopifyRequestFailure) => {
     const subject =
       operation === "findBySlug" ? "product lookup" : "product listing";
@@ -71,6 +76,12 @@ const DetailResponse = Schema.Struct({
 });
 const VariantsResponse = Schema.Struct({
   node: Schema.NullOr(Schema.Struct({ variants: VariantConnection })),
+});
+const PagesResponse = Schema.Struct({
+  products: Schema.Struct({
+    nodes: Schema.Array(Schema.Struct({ handle: ProductSlug, id: ProductId })),
+    pageInfo: PageInfo,
+  }),
 });
 export interface ShopifyProductBuyer {
   readonly customerAccessToken: string;
@@ -350,6 +361,48 @@ export const productDiscoveryLayerWith = <R>(
             } while (cards.length < input.limit);
             return cards.slice(0, input.limit);
           }).pipe(Effect.mapError(failure("listCards"))),
+        listPages: () =>
+          Effect.gen(function* () {
+            const pages: ProductPage[] = [];
+            const cursors = new Set<string>();
+            let after: string | undefined;
+            while (true) {
+              const cursor = after;
+              const { products } = yield* client
+                .execute(
+                  async (sdk, signal) =>
+                    await sdk.graphql(productPagesQuery, {
+                      signal,
+                      variables: { after: cursor },
+                    })
+                )
+                .pipe(
+                  execute,
+                  Effect.flatMap((data) =>
+                    Schema.decodeUnknownEffect(PagesResponse)(data).pipe(
+                      Effect.orDie
+                    )
+                  )
+                );
+              pages.push(
+                ...products.nodes.map(({ handle, id }) => ({
+                  id,
+                  slug: handle,
+                }))
+              );
+              if (!products.pageInfo.hasNextPage) {
+                return pages;
+              }
+              const next = products.pageInfo.endCursor;
+              if (!next || cursors.has(next)) {
+                return yield* Effect.die(
+                  "Shopify returned an invalid product cursor"
+                );
+              }
+              cursors.add(next);
+              after = next;
+            }
+          }).pipe(Effect.mapError(failure("listPages"))),
         searchAudience: () =>
           identity?.searchAudience ?? Effect.succeed({ priceAudienceIds: [] }),
       });

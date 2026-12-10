@@ -1,4 +1,9 @@
 entity_config:
+  canvas_page:
+    canvas_page:
+      edges_enabled: true
+      enabled: true
+      query_load_enabled: false
   media:
     image:
       enabled: true
@@ -17,6 +22,7 @@ entity_config:
       query_load_enabled: false
       routes_enabled: true
     landing_page:
+      edges_enabled: true
       enabled: true
       query_load_enabled: false
       routes_enabled: true

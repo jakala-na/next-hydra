@@ -26,7 +26,6 @@ export const env = createEnv({
   runtimeEnv: {
     ANALYZE: process.env.ANALYZE,
     VERCEL: process.env.VERCEL,
-    VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
     NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL,
     CMS_HOMEPAGE_SLUG: process.env.CMS_HOMEPAGE_SLUG,
     REVALIDATION_SECRET: process.env.REVALIDATION_SECRET,
@@ -35,6 +34,5 @@ export const env = createEnv({
     ...webServerEnvFields,
     ANALYZE: z.string().optional(),
     VERCEL: z.string().optional(),
-    VERCEL_PROJECT_PRODUCTION_URL: z.string().optional(),
   },
 });

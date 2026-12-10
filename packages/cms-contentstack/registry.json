@@ -393,6 +393,16 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/page-metadata.ts",
+          "target": "~/packages/cms-contentstack/lib/page-metadata.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/sitemap.ts",
+          "target": "~/packages/cms-contentstack/lib/sitemap.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/utils/connection.ts",
           "target": "~/packages/cms-contentstack/lib/utils/connection.ts",
           "type": "registry:file"

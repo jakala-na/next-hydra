@@ -1,0 +1,68 @@
+import { routing } from "@repo/i18n/routing";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { pageAlternates } from "./alternates";
+import { buildSitemap } from "./sitemap";
+
+// The site's own languages can be a single one.
+vi.mock("@repo/i18n/config", () => ({
+  defaultLocale: "en-US",
+  locales: ["en-US", "it-IT"],
+}));
+
+const { defaultLocale } = routing;
+const otherLocale = routing.locales.find((locale) => locale !== defaultLocale);
+if (!otherLocale) {
+  throw new Error("The mocked site needs two languages.");
+}
+
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_WEB_URL", "https://www.example.com");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe(buildSitemap, () => {
+  it("lists pages at their public URLs and links translations with their own paths", () => {
+    const languages = {
+      [defaultLocale]: "https://www.example.com/about",
+      [otherLocale]: `https://www.example.com/${otherLocale}/chi-siamo`,
+      "x-default": "https://www.example.com/about",
+    };
+    expect(
+      buildSitemap(
+        [
+          { id: "about", locale: defaultLocale, path: "/about" },
+          { id: "home", locale: defaultLocale, path: "/homepage" },
+          { id: "about", locale: otherLocale, path: "/chi-siamo" },
+        ],
+        "/homepage"
+      )
+    ).toMatchObject([
+      { url: "https://www.example.com/" },
+      {
+        alternates: { languages },
+        url: "https://www.example.com/about",
+      },
+      {
+        alternates: { languages },
+        url: `https://www.example.com/${otherLocale}/chi-siamo`,
+      },
+    ]);
+  });
+});
+
+describe(pageAlternates, () => {
+  it("makes a page shown in a fallback language canonical in that language", () => {
+    const alternates = pageAlternates({
+      contentLocale: defaultLocale,
+      homepagePath: "/homepage",
+      requested: { locale: otherLocale, path: "/about" },
+      translations: [{ locale: defaultLocale, path: "/about" }],
+    });
+    expect(alternates?.canonical).toBe("https://www.example.com/about");
+    expect(alternates?.languages).not.toHaveProperty(otherLocale);
+  });
+});

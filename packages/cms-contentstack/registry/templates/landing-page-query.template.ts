@@ -14,6 +14,8 @@ export const landingPageQuery = graphql(
           title
           display_title
           hide_display_title
+          seo_title
+          seo_description
           url
           components {
             __typename

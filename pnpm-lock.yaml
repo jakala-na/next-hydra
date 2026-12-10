@@ -1368,6 +1368,9 @@ importers:
       '@repo/search':
         specifier: workspace:*
         version: link:../search
+      '@repo/seo':
+        specifier: workspace:*
+        version: link:../seo
       '@repo/site-config':
         specifier: workspace:*
         version: link:../site-config
@@ -1508,6 +1511,9 @@ importers:
       '@repo/search':
         specifier: workspace:*
         version: link:../search
+      '@repo/seo':
+        specifier: workspace:*
+        version: link:../seo
       '@t3-oss/env-nextjs':
         specifier: 'catalog:'
         version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
@@ -1960,6 +1966,9 @@ importers:
       '@repo/payments':
         specifier: workspace:*
         version: link:../payments
+      '@repo/seo':
+        specifier: workspace:*
+        version: link:../seo
       '@repo/site-config':
         specifier: workspace:*
         version: link:../site-config
@@ -3066,9 +3075,12 @@ importers:
 
   packages/seo:
     dependencies:
-      lodash.merge:
-        specifier: ^4.6.2
-        version: 4.6.2
+      '@repo/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@t3-oss/env-nextjs':
+        specifier: 'catalog:'
+        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       react:
         specifier: 19.2.8
         version: 19.2.8
@@ -3078,13 +3090,13 @@ importers:
       schema-dts:
         specifier: ^1.1.5
         version: 1.1.5
+      zod:
+        specifier: ^3.25.28
+        version: 3.25.76
     devDependencies:
       '@repo/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
-      '@types/lodash.merge':
-        specifier: ^4.6.9
-        version: 4.6.9
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
@@ -3100,6 +3112,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.1(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(jsdom@26.1.0)(msw@2.12.10)(vite@7.3.0)
 
   packages/site-config: {}
 
@@ -9421,9 +9436,6 @@ packages:
 
   '@types/lodash.memoize@4.1.9':
     resolution: {integrity: sha512-glY1nQuoqX4Ft8Uk+KfJudOD7DQbbEDF6k9XpGncaohW3RW4eSWBlx6AA0fZCrh40tZcQNH4jS/Oc59J6Eq+aw==}
-
-  '@types/lodash.merge@4.6.9':
-    resolution: {integrity: sha512-23sHDPmzd59kUgWyKGiOMO2Qb9YtqRO/x4IhkgNUiPQ1+5MUVqi6bCZeq9nBJ17msjIMbEIO5u+XW4Kz6aGUhQ==}
 
   '@types/lodash@4.17.19':
     resolution: {integrity: sha512-NYqRyg/hIQrYPT9lbOeYc3kIRabJDn/k4qQHIXUpx88CBDww2fD15Sg5kbXlW86zm2XEW4g0QxkTI3/Kfkc7xQ==}
@@ -24853,10 +24865,6 @@ snapshots:
       '@types/node': 25.1.0
 
   '@types/lodash.memoize@4.1.9':
-    dependencies:
-      '@types/lodash': 4.17.19
-
-  '@types/lodash.merge@4.6.9':
     dependencies:
       '@types/lodash': 4.17.19
 

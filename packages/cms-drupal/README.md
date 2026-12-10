@@ -44,6 +44,12 @@ For framing settings, use comma-separated HTTP(S) origins, including ports where
 
 For unsaved Drupal form previews, set `GRAPHQL_COMPOSE_PREVIEW_URL` in Drupal to the frontend's `/api/drupal-preview` URL. Preserve the preview UUID, token, and language placeholders in the configured URL.
 
+## Search engines
+
+Drupal's Metatag module supplies each page's title, description and sharing tags. Canvas sends them with every page, including the landing pages that GraphQL renders. Editors change them under **SEO and search** on landing pages and articles, and under **SEO settings** on Canvas pages. [Search engines](../../apps/drupal/README.md#search-engines) lists the defaults.
+
+The sitemap lists published Canvas pages, articles and landing pages through GraphQL. Drupal's `cms_pages` module adds Canvas pages to GraphQL, and GraphQL Compose's Metatags module tells the sitemap which pages are hidden. Pages with a `noindex` robots tag are left out, and so are translations of a page whose original language is unpublished. To include another content type, enable edges for it in Drupal's GraphQL Compose settings and add its list to `pageLists` in `lib/sitemap.ts`. See [`@repo/seo`](../seo/README.md) for canonical and language links.
+
 ## Development commands
 
 ```bash

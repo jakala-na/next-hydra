@@ -2,8 +2,8 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import type { ProductCategoryDetail } from "./category";
 import type { ProductDetail } from "./generated/attributes";
-import { CategoryId, ProductId, VariantId } from "./identity";
-import type { CategorySlug, ProductSlug } from "./identity";
+import { CategoryId, ProductId, ProductSlug, VariantId } from "./identity";
+import type { CategorySlug } from "./identity";
 import type { ProductCard, ProductVariantCard } from "./model";
 
 export class ListProductCardsInput extends Schema.Class<ListProductCardsInput>(
@@ -18,11 +18,16 @@ export const ProductDiscoveryOperation = Schema.Literals([
   "findBySlug",
   "findVariantCards",
   "listCards",
+  "listPages",
   "searchAudience",
   "findCategoryBySlug",
   "listCategories",
 ]);
 export type ProductDiscoveryOperation = typeof ProductDiscoveryOperation.Type;
+
+/** A product's page in one language. The ID is the same in every language. */
+export const ProductPage = Schema.Struct({ id: ProductId, slug: ProductSlug });
+export type ProductPage = typeof ProductPage.Type;
 
 export class ProductDiscoveryFailure extends Schema.TaggedError<ProductDiscoveryFailure>()(
   "ProductDiscoveryFailure",
@@ -54,6 +59,11 @@ interface ProductDiscoveryMethods {
   readonly listCards: (
     input: ListProductCardsInput
   ) => Effect.Effect<readonly ProductCard[], ProductDiscoveryFailure>;
+  /** Every product with a page in the Store's language. */
+  readonly listPages: () => Effect.Effect<
+    readonly ProductPage[],
+    ProductDiscoveryFailure
+  >;
   readonly searchAudience: () => Effect.Effect<
     ProductSearchAudience,
     ProductDiscoveryFailure
@@ -94,6 +104,8 @@ export class ProductDiscovery extends Context.Service<
             handlers.listCards?.(input) ??
             Effect.succeed<readonly ProductCard[]>([])
         ),
+        listPages: () =>
+          handlers.listPages?.() ?? Effect.succeed<readonly ProductPage[]>([]),
         searchAudience: Effect.fn("ProductDiscovery.searchAudience")(
           () =>
             handlers.searchAudience?.() ??

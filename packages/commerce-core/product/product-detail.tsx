@@ -10,6 +10,8 @@ import {
   ProductDetailPurchase,
 } from "@repo/design-system/components/commerce/blocks/product-detail";
 import type { Locale } from "@repo/i18n/types";
+import { pageUrl } from "@repo/seo/alternates";
+import { JsonLd } from "@repo/seo/json-ld";
 import { Effect, Option, Schema } from "effect";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -19,6 +21,7 @@ import { CommerceContextObservation } from "../commerce-context/commerce-context
 import { CommerceLocale, resolveStore } from "../store";
 import { getPublicProduct } from "./catalog-reads";
 import { CatalogRuntime } from "./catalog-runtime";
+import { productPath } from "./paths";
 import {
   toProductDetailMetadata,
   toProductDetailPresentation,
@@ -130,7 +133,16 @@ export async function generateMetadataHandler(
   if (product === null) {
     return notFound();
   }
-  return toProductDetailMetadata(product);
+  return {
+    ...toProductDetailMetadata(product),
+    // The address can also carry the selected variant.
+    alternates: {
+      canonical: pageUrl({
+        locale: props.locale,
+        path: productPath(product.slug),
+      }),
+    },
+  };
 }
 
 export async function ProductDetailPage(props: ProductDetailBoundaryProps) {
@@ -154,13 +166,7 @@ export async function ProductDetailPage(props: ProductDetailBoundaryProps) {
           categoryName={presentation.categoryName}
           title={presentation.title}
         >
-          <script
-            type="application/ld+json"
-            // oxlint-disable-next-line react/no-danger -- JSON-LD requires a script body.
-            dangerouslySetInnerHTML={{
-              __html: JSON.stringify(toProductJsonLd(product)),
-            }}
-          />
+          <JsonLd code={toProductJsonLd(product)} />
           <ProductDetailLayout
             heading={
               <ProductDetailHeading

@@ -5,8 +5,10 @@ dependencies:
     - field.field.node.landing_page.field_components
     - field.field.node.landing_page.field_display_title
     - field.field.node.landing_page.field_hide_display_title
+    - field.field.node.landing_page.field_meta_tags
     - node.type.landing_page
   module:
+    - metatag
     - paragraphs
     - path
 id: node.landing_page.default
@@ -54,6 +56,14 @@ content:
     region: content
     settings:
       display_label: true
+    third_party_settings: {}
+  field_meta_tags:
+    type: metatag_firehose
+    weight: 31
+    region: content
+    settings:
+      sidebar: true
+      use_details: true
     third_party_settings: {}
   path:
     type: path
