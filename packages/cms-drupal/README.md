@@ -36,7 +36,6 @@ For Acquia, set `DRUPAL_FRONTEND_URL` in Drupal's runtime environment and option
 | `DRUPAL_AUTH_URI` | Override the default `/oauth/token` endpoint. |
 | `DRUPAL_GRAPHQL_URI` | Override the default `/graphql` endpoint. |
 | `CANVAS_SITE_URL` | Override the Canvas backend URL; defaults to `DRUPAL_BASE_URL`. |
-| `CANVAS_JSONAPI_PREFIX` | JSON:API path fallback when discovery fails; defaults to `/jsonapi`. |
 | `FRAME_ANCESTORS` | Additional origins allowed to embed the frontend, alongside the CMS defaults. |
 | `CANVAS_EDITOR_ORIGINS` | Replace Drupal's default editor allowlist. Leave unset to keep the default; an empty value removes the provider origins. |
 

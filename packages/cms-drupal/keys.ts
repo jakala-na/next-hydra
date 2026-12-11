@@ -18,7 +18,6 @@ export function keys() {
     // Optional endpoint schemas handle their own empty values instead.
     runtimeEnv: {
       CANVAS_EDITOR_ORIGINS: process.env.CANVAS_EDITOR_ORIGINS,
-      CANVAS_JSONAPI_PREFIX: process.env.CANVAS_JSONAPI_PREFIX,
       CANVAS_SITE_URL: process.env.CANVAS_SITE_URL,
       DRUPAL_AUTH_URI: process.env.DRUPAL_AUTH_URI,
       DRUPAL_BASE_URL: process.env.DRUPAL_BASE_URL,
@@ -39,13 +38,6 @@ export function keys() {
               .filter(Boolean)
               .every((origin) => editorOrigin.safeParse(origin).success),
           "CANVAS_EDITOR_ORIGINS must contain exact HTTP(S) origins without paths or wildcards"
-        )
-        .optional(),
-      CANVAS_JSONAPI_PREFIX: z
-        .string()
-        .regex(
-          /^\/?(?:[a-z0-9_-]+\/)*[a-z0-9_-]*\/?$/iu,
-          "CANVAS_JSONAPI_PREFIX must be a relative API path, such as jsonapi or /api/jsonapi"
         )
         .optional(),
       CANVAS_SITE_URL: optionalUrl,
