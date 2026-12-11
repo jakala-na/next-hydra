@@ -1,5 +1,5 @@
 {
-  "_hash": "3f4b5f7fdf58033e8e3ebde35401cb7595c763e4a95f0418b71db88a367da7ec",
+  "_hash": "e4c899dc6e23f4d1ae7d9f577436ea4e068ffdfe91b7f78a3f2c346ed925e832",
   "patches": {
     "drupal/canvas": [
       {
@@ -66,6 +66,21 @@
         "depth": 1,
         "extra": {
           "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3498525",
+          "provenance": "root"
+        }
+      }
+    ],
+    "drupal/graphql": [
+      {
+        "package": "drupal/graphql",
+        "description": "Never cache a schema with fields missing when several requests build it at once (upstream MR !116 at f5f7c581, without tests)",
+        "url": "patches/drupal-graphql-4.14-incomplete-schema-cache.patch",
+        "sha256": "62447f903cdb8b9b6760e586bbe915bd21f32b12800ffa038697b265587ce525",
+        "depth": 1,
+        "extra": {
+          "issue": "https://git.drupalcode.org/project/graphql/-/work_items/3613619",
+          "merge-request": "https://git.drupalcode.org/project/graphql/-/merge_requests/116",
+          "patched-commit": "f5f7c5811377e597afa8d4fd1f5641436f14ada6",
           "provenance": "root"
         }
       }

@@ -133,6 +133,11 @@
           "type": "registry:file"
         },
         {
+          "path": "patches/drupal-graphql-4.14-incomplete-schema-cache.patch",
+          "target": "~/apps/drupal/patches/drupal-graphql-4.14-incomplete-schema-cache.patch",
+          "type": "registry:file"
+        },
+        {
           "path": "patches/drupal-next-2.1-config-entity-cache-tags.patch",
           "target": "~/apps/drupal/patches/drupal-next-2.1-config-entity-cache-tags.patch",
           "type": "registry:file"

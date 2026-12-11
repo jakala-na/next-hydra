@@ -103,6 +103,17 @@
           }
         }
       ],
+      "drupal/graphql": [
+        {
+          "description": "Never cache a schema with fields missing when several requests build it at once (upstream MR !116 at f5f7c581, without tests)",
+          "url": "patches/drupal-graphql-4.14-incomplete-schema-cache.patch",
+          "extra": {
+            "issue": "https://git.drupalcode.org/project/graphql/-/work_items/3613619",
+            "merge-request": "https://git.drupalcode.org/project/graphql/-/merge_requests/116",
+            "patched-commit": "f5f7c5811377e597afa8d4fd1f5641436f14ada6"
+          }
+        }
+      ],
       "drupal/next": [
         {
           "description": "Allow cache-tag revalidation for config entities",
