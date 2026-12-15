@@ -150,8 +150,8 @@ export const scenarios = {
   compose: {
     title: "Compose the application",
     context:
-      "storefront-contentstack · Contentstack / WorkOS / commercetools / Algolia",
-    command: "pnpm --filter create-next-hydra compose storefront-contentstack",
+      "commercetools-b2b · Contentstack / WorkOS / commercetools / Algolia",
+    command: "pnpm --filter create-next-hydra compose commercetools-b2b",
     phases: [
       "Resolve the selected providers and registry files",
       "Prepare and check owned files",
@@ -161,21 +161,21 @@ export const scenarios = {
     outcome: "action",
     summary: "Application materialized. External services still need setup.",
     facts: [
-      ["Application", "workspaces/storefront-contentstack"],
+      ["Application", "workspaces/commercetools-b2b"],
       ["Dependencies", "Installed (sample receipt)"],
       ["External provisioning", "Not performed by compose"],
     ],
     actions: [
       {
         title: "Configure the selected providers",
-        where: "Terminal · workspaces/storefront-contentstack",
+        where: "Terminal · workspaces/commercetools-b2b",
         detail:
           "Follow each provider's setup instructions. Inspect the CMS command before supplying stack details.",
         command: "pnpm --filter cli cli cms provision --help",
       },
       {
         title: "Preview the search resources",
-        where: "Terminal · workspaces/storefront-contentstack",
+        where: "Terminal · workspaces/commercetools-b2b",
         detail:
           "Run after provider configuration is available. A dry run prints a plan without changing Algolia.",
         command:

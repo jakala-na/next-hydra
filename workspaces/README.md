@@ -19,6 +19,7 @@ The same command updates an existing workspace. All application files are physic
 | cms-drupal | Minimal Drupal CMS | web.cms-drupal.localhost |
 | commercetools-b2c | Contentstack, Clerk, Algolia, B2C custom checkout and all applicable add-ons | web.commercetools-b2c.localhost |
 | commercetools-b2b | Contentstack, WorkOS, Algolia, B2B custom checkout and all applicable add-ons | web.commercetools-b2b.localhost |
+| commercetools-b2b-drupal | Drupal, WorkOS, Algolia, B2B custom checkout and all applicable add-ons | web.commercetools-b2b-drupal.localhost |
 | commercetools-hosted | Drupal, WorkOS, Algolia and B2C hosted checkout | web.commercetools-hosted.localhost |
 | commercetools-merchant-center | Contentstack, Clerk, B2B custom checkout and Merchant Center administration | web.commercetools-merchant-center.localhost |
 | shopify-b2c | Contentstack, Clerk, Algolia, B2C hosted checkout and all applicable add-ons | web.shopify-b2c.localhost |
@@ -215,13 +216,14 @@ Keep the existing Vercel projects and Git connections, and update their Root Dir
 | Contentstack CMS | `workspaces/cms-contentstack/apps/web` |
 | Drupal CMS | `workspaces/cms-drupal/apps/web` |
 | Commercetools B2B (production E2E reference) | `workspaces/commercetools-b2b/apps/web`, `apps/api`, `apps/admin` |
+| Commercetools B2B with Drupal | `workspaces/commercetools-b2b-drupal/apps/web`, `apps/api`, `apps/admin` |
 | Commercetools B2C | `workspaces/commercetools-b2c/apps/web`, `apps/api`, `apps/admin` |
 | Commercetools hosted Checkout with Drupal | `workspaces/commercetools-hosted/apps/web`, `apps/api` |
 | Commercetools Merchant Center | `workspaces/commercetools-merchant-center/apps/web`, `apps/api`, `apps/ct-admin` |
 | Shopify B2C | `workspaces/shopify-b2c/apps/web`, `apps/admin` |
 | Shopify B2B | `workspaces/shopify-b2b/apps/web`, `apps/api`, `apps/admin` |
 
-Move the previous Contentstack storefront projects to `commercetools-b2b`. Move the previous Drupal web/API projects to `commercetools-hosted`; that composition has no standalone Admin, so retire the duplicate Drupal Admin deployment. Update Root Directory and retain access to files outside it in Vercel. Use Node 24 and the repository's pinned pnpm. Keep Vercel's automatic unaffected-project skipping disabled: before composition, the app's generated package graph is absent. The committed `ignoreCommand: "exit 1"` allows every deployment to reach installation and the application build. Root Directory stays at the app; it does not move to the repository root.
+Move the previous Contentstack storefront projects to `commercetools-b2b`. Move the previous Drupal storefront projects to `commercetools-b2b-drupal`. Update Root Directory and retain access to files outside it in Vercel. Use Node 24 and the repository's pinned pnpm. Keep Vercel's automatic unaffected-project skipping disabled: before composition, the app's generated package graph is absent. The committed `ignoreCommand: "exit 1"` allows every deployment to reach installation and the application build. Root Directory stays at the app; it does not move to the repository root.
 
 The app's committed configuration explicitly selects Next.js and provides:
 

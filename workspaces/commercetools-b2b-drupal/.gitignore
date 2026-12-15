@@ -1,0 +1,21 @@
+# Commit workspace settings only; Compose owns the materialized application.
+/*
+!/.gitignore
+!/README.md
+!/next-hydra.json
+!/apps/
+/apps/*
+!/apps/*/
+/apps/*/*
+!/apps/*/.gitignore
+!/apps/*/vercel.json
+!/packages/
+/packages/*
+!/packages/cms-drupal/
+/packages/cms-drupal/*
+!/packages/cms-drupal/gql/
+/packages/cms-drupal/gql/*
+!/packages/cms-drupal/gql/schema.graphql
+!/packages/site-config/
+/packages/site-config/*
+!/packages/site-config/localization.ts
