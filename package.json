@@ -34,10 +34,10 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
-      "oxfmt --write"
+      "oxfmt --write --no-error-on-unmatched-pattern"
     ],
     "*.{json,jsonc,css,scss,md,mdx}": [
-      "oxfmt --write"
+      "oxfmt --write --no-error-on-unmatched-pattern"
     ]
   },
   "devDependencies": {
