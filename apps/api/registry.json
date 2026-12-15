@@ -241,7 +241,6 @@
         }
       ],
       "registryDependencies": [
-        "payments-stripe-setup",
         "email-resend-setup",
         "commerce-api-base",
         "commerce-api-workflow"
