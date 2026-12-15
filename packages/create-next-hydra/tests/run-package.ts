@@ -155,25 +155,8 @@ const main = Effect.scoped(
       'import { content } from "./apps/web/dist/page.js"; console.log(content[0]?.title)',
     ]);
     assert.equal(built.trim(), "An authored article");
-    const lint = path.join(tooling, "dist/lint-workspaces.js");
-    const articleSource = "content/[locale]/[[...slug]]/article.ts";
-    yield* run(source, process.execPath, [
-      lint,
-      articleSource,
-      "unselected/example.template.ts",
-    ]);
-    const article = yield* fs.readFileString(path.join(source, articleSource));
-    yield* fs.writeFileString(
-      path.join(source, articleSource),
-      `${article}\nexport function invoke(value: any) { value(); }\n`
-    );
-    yield* run(source, process.execPath, [lint, articleSource], false);
-    const leftovers = (yield* fs.readDirectory(
-      path.join(source, "workspaces")
-    )).filter((name) => name.startsWith(".lint-"));
-    assert.deepEqual(leftovers, []);
     yield* Console.log(
-      "Packed composition and application-root builds succeeded; lint rejects unsafe code and releases its temporary copies."
+      "Packed composition and application-root builds succeeded."
     );
 
     const named = yield* fixture("application");

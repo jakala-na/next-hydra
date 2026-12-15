@@ -13,8 +13,9 @@ import { storybookLintConfig } from "./tools/oxlint/storybook.ts";
 const maintainerLintConfig = defineConfig({
   ignorePatterns: [
     "repos/**",
-    // Checked as native syntax + Liquid by composition, then typechecked
-    // after rendering against each materialized application's dependency graph.
+    // Composed copies of the source this checkout lints.
+    "workspaces/**",
+    // oxlint.templates.config.ts lints these without type information.
     "**/*.template.ts",
     "**/*.template.tsx",
   ],

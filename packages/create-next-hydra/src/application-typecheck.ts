@@ -5,7 +5,7 @@ import ts from "typescript";
 
 import { InvalidComposition } from "./errors.ts";
 import { workspaceGraphqlPackages } from "./initialization.ts";
-import { executeLintCommand } from "./workspace-command.ts";
+import { executeCommand } from "./workspace-command.ts";
 
 interface WorkspaceGraphqlTypes {
   readonly declarations: ReadonlyMap<string, string>;
@@ -64,14 +64,13 @@ export const prepareWorkspaceGraphqlTypes = Effect.fn(
           () => fs.remove(config, { force: true }).pipe(Effect.orDie)
         );
         const gql = path.join(directory, "node_modules/.bin/gql.tada");
-        yield* executeLintCommand(
+        yield* executeCommand(
           directory,
           gql,
           ["check", "--tsconfig", config],
-          [0],
           true
         );
-        yield* executeLintCommand(directory, gql, [
+        yield* executeCommand(directory, gql, [
           "generate-output",
           "--tsconfig",
           config,
@@ -97,7 +96,7 @@ export const prepareApplicationTypes = Effect.fn(
     "packages/cms-drupal/scripts/generate-canvas-component-registry.mjs"
   );
   if (yield* fs.exists(canvas)) {
-    yield* executeLintCommand(
+    yield* executeCommand(
       path.dirname(path.dirname(canvas)),
       process.execPath,
       [canvas]
@@ -156,7 +155,7 @@ export const prepareApplicationTypes = Effect.fn(
           // compiler and route settings.
           yield* fs.copyFile(config, nextConfig);
         }
-        yield* executeLintCommand(
+        yield* executeCommand(
           project,
           path.join(applicationRoot, "node_modules/.bin/next"),
           ["typegen"]

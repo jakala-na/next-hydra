@@ -19,7 +19,7 @@
     "cli:output-preview": "node packages/cli-core/prototypes/output-preview.ts",
     "e2e:env:split": "node scripts/split-e2e-github-env.ts",
     "format": "ultracite fix",
-    "lint": "turbo run workspace:lint --filter=create-next-hydra",
+    "lint": "node scripts/lint.ts",
     "prepare": "husky && effect-tsgo patch --typescript --oxlint",
     "publish:cli": "changeset publish",
     "registry:check": "node scripts/sync-registry-files.ts --check",
