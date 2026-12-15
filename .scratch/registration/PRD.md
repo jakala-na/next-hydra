@@ -1,5 +1,7 @@
 # Registration POC PRD
 
+Status: superseded
+
 ## Problem Statement
 
 The current B2B registration and onboarding flow is implemented across zod schemas, promise-based application factories, better-result errors, Commercetools custom object storage, WorkOS invitations, Vercel Workflow steps, and API/webhook boundaries. This works, but it makes the lifecycle hard to reason about and hard to test in isolation.

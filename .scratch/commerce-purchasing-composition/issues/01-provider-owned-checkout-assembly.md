@@ -1,6 +1,6 @@
 # Make the existing application checkout assembly explicit
 
-Status: needs-triage
+Status: superseded
 Type: task
 
 ## Purpose

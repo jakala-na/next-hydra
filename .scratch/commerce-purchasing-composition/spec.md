@@ -1,6 +1,6 @@
 # Commerce purchasing composition
 
-Status: proposed design
+Status: superseded
 
 ## Objective
 

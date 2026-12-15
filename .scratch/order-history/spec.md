@@ -1,6 +1,6 @@
 # Order history: shared read contracts
 
-Status: implemented provider reads and account listing/detail pages. HTTP order endpoints and live sandbox verification follow separately.
+Status: resolved
 
 Store attribution is now implemented for Shopify carts and provisioning. See [Store attribution](store-attribution.md). Both providers supply listing/detail adapters and package-owned account pages.
 

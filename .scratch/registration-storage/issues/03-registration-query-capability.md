@@ -1,6 +1,6 @@
 # Add registration query capability for admin listing
 
-Status: ready-for-agent
+Status: superseded
 
 ## Parent
 

@@ -1,6 +1,6 @@
 # Clarify Registration provider map composition
 
-Status: ready-for-agent
+Status: superseded
 
 ## Parent
 
