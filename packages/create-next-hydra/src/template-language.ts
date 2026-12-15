@@ -15,6 +15,10 @@ const engine = new Liquid({
   tagDelimiterRight: "%}*/",
 });
 const supportedTags = new Set(["if", "unless", "echo"]);
+// JSX needs braces around a comment. Around a condition, which renders nothing
+// itself, they would remain as an empty expression.
+const bracedCondition =
+  /\{(?<tag>\/\*\{%\s*(?:if|unless|elsif|else|endif|endunless)\b(?:(?!%\}\*\/).)*%\}\*\/)\}/gsu;
 
 export interface TemplateContext {
   readonly enabled: Record<string, boolean>;
@@ -74,7 +78,10 @@ export function parseTemplate(template: Template, source: string) {
       required.push(output);
     }
   }
-  const parsed = engine.parse(source, template.source);
+  const parsed = engine.parse(
+    source.replaceAll(bracedCondition, "$<tag>"),
+    template.source
+  );
   const outputs: LiquidTemplate[] = [];
   const pending = [...parsed];
   while (pending.length > 0) {

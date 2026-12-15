@@ -2,6 +2,7 @@ import { Array as EffectArray, Effect, Order, Schema } from "effect";
 import type { PlatformError } from "effect";
 import { format } from "oxfmt";
 import type { RegistryItem } from "shadcn/schema";
+import ts from "typescript";
 
 import { InvalidComposition } from "./errors.ts";
 import { relativeFile } from "./files.ts";
@@ -98,6 +99,44 @@ export const orderBindings = (
       Order.String(a.export, b.export)
   );
 
+const isDirective = (statement: ts.Statement) =>
+  ts.isExpressionStatement(statement) &&
+  ts.isStringLiteral(statement.expression);
+
+/**
+ * Moves imports above the statements they follow. A template can keep an import
+ * beside the code in the same condition, so selection removes both.
+ */
+function hoistImports(file: string, content: string): string {
+  const source = ts.createSourceFile(
+    file,
+    content,
+    ts.ScriptTarget.Latest,
+    true
+  );
+  const first = source.statements.findIndex(
+    (statement) => !ts.isImportDeclaration(statement) && !isDirective(statement)
+  );
+  const start = source.statements[first];
+  if (start === undefined) {
+    return content;
+  }
+  const imports = source.statements
+    .slice(first)
+    .filter((statement) => ts.isImportDeclaration(statement));
+  const body: string[] = [];
+  let position = start.getFullStart();
+  for (const statement of imports) {
+    body.push(content.slice(position, statement.getStart()));
+    position = statement.getEnd();
+  }
+  return [
+    content.slice(0, start.getFullStart()),
+    ...imports.map((statement) => statement.getText()),
+    body.join("") + content.slice(position),
+  ].join("\n");
+}
+
 type ReadSource = (
   file: string,
   owner: string
@@ -172,17 +211,22 @@ export const renderTemplate = Effect.fn("Composition.renderTemplate")(
     const importsByModule = new Map<string, string[]>();
     for (const binding of imports) {
       const imports = importsByModule.get(binding.module) ?? [];
-      imports.push(`${binding.export}${binding.as ? ` as ${binding.as}` : ""}`);
+      const renamed = binding.as !== undefined && binding.as !== binding.export;
+      imports.push(
+        renamed ? `${binding.export} as ${binding.as}` : binding.export
+      );
       importsByModule.set(binding.module, imports);
     }
     const context: TemplateContext = {
       enabled: {},
+      // Each statement ends its paragraph. Formatting merges the blank lines
+      // between imports and keeps the one before the code that follows them.
       imports: [...importsByModule]
         .map(
           ([module, imports]) =>
-            `import { ${imports.join(", ")} } from ${JSON.stringify(module)};`
+            `import { ${imports.join(", ")} } from ${JSON.stringify(module)};\n\n`
         )
-        .join("\n"),
+        .join(""),
       slots: {},
     };
     for (const [slot, kind] of Object.entries(template.slots)) {
@@ -262,7 +306,7 @@ export const renderTemplate = Effect.fn("Composition.renderTemplate")(
       catch: () =>
         new InvalidComposition({ message: `Cannot format ${template.target}` }),
       try: async () =>
-        await format(template.target, content, {
+        await format(template.target, hoistImports(template.target, content), {
           printWidth: 80,
           sortImports: {
             ignoreCase: true,

@@ -165,7 +165,7 @@ it.effect(
           });
           yield* workspace.materialize({ install: "skip" });
           expect(yield* fs.readFileString(`/${name}/apps/web/layout.tsx`)).toBe(
-            'import { Account, Frame } from "./controls";\nimport { Outer } from "./outer";\nexport function Layout() {\n  return (\n    <Outer>\n      <Frame>\n        <main>\n          {\n            <header>\n              <Account />\n            </header>\n          }\n          Hello\n        </main>\n      </Frame>\n    </Outer>\n  );\n}\n'
+            'import { Account, Frame } from "./controls";\nimport { Outer } from "./outer";\n\nexport function Layout() {\n  return (\n    <Outer>\n      <Frame>\n        <main>\n          {\n            <header>\n              <Account />\n            </header>\n          }\n          Hello\n        </main>\n      </Frame>\n    </Outer>\n  );\n}\n'
           );
         }
       }).pipe(Effect.provide(layer));
@@ -322,7 +322,7 @@ it.effect(
           "/application/apps/web/layout.tsx"
         );
         expect(output).toBe(
-          'import { Account, Frame } from "./controls";\nexport function Layout() {\n  return (\n    <Frame>\n      <main>\n        {\n          <header>\n            <Account />\n          </header>\n        }\n        Hello\n      </main>\n    </Frame>\n  );\n}\n'
+          'import { Account, Frame } from "./controls";\n\nexport function Layout() {\n  return (\n    <Frame>\n      <main>\n        {\n          <header>\n            <Account />\n          </header>\n        }\n        Hello\n      </main>\n    </Frame>\n  );\n}\n'
         );
       }).pipe(Effect.provide(layer));
     })

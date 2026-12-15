@@ -5,10 +5,11 @@ import type { Locale } from "@repo/i18n/types";
 import { Effect, Layer } from "effect";
 
 import { Actions } from "./actions";
-export { Actions } from "./actions";
 import { CommerceApp, AppRuntime } from "./app-runtime";
 import type { NextCommerceRequestOptions } from "./commerce-request";
 import { nextCommerceRequest } from "./commerce-request";
+
+export { Actions } from "./actions";
 
 export const CommerceActions = Actions.provide(({ locale }) =>
   Layer.unwrap(

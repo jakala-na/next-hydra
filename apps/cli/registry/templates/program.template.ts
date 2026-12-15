@@ -34,21 +34,23 @@ export const createProgram = (
   });
 
   return root.pipe(
-    Command.withSubcommands([
-      createCmsCommand(configProvider),
-      /*{% if enabled.commands %}*/
-      ...[{/*{{ slots.commands }}*/}].map((createCommand) =>
-        createCommand(configProvider)
-      ),
-      /*{% endif %}*/
-    ]),
+    Command.withSubcommands(
+      [
+        createCmsCommand,
+        /*{% if enabled.commands %}*/
+        /*{% echo slots.commands | append: ',' %}*/
+        /*{% endif %}*/
+      ].map((createCommand) => createCommand(configProvider))
+    ),
     Command.provide(
       Layer.mergeAll(
+        /*{% if enabled.provisioningLayers %}*/
+        /*{% echo slots.provisioningLayers | append: ',' %}*/
+        /*{% endif %}*/
         Layer.effect(
           ProvisioningInputModels,
           composeProvisioningInputModels([{/*{{ slots.inputModels }}*/}])
-        ),
-        ...[{/*{{ slots.provisioningLayers }}*/}]
+        )
       )
     )
   );

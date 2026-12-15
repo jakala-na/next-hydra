@@ -1,13 +1,6 @@
-import {
-  findOrderDetail as companyOrderDetail,
-  listOrders as companyOrders,
-} from "@repo/commerce-b2b/orders/programs";
+import { identityUsersLayer } from "@repo/auth/identity-users";
 /*{% echo imports %}*/
 import "server-only";
-import { additionalCommerceServicesLayer } from "@repo/commerce-provider/additional-services";
-
-export const purchasingMode = "b2b" as const;
-import { identityUsersLayer } from "@repo/auth/identity-users";
 import {
   companyMemberInvitationsLayer,
   companyMemberIdentityProjectionLayer,
@@ -15,9 +8,14 @@ import {
 import { storefrontRoleAssignmentsLayer } from "@repo/auth/permissions-server";
 import { authSessionAdapterLayer } from "@repo/auth/server";
 import { companyBuyingContextLayer } from "@repo/commerce-b2b/commerce-context";
+import {
+  findOrderDetail as companyOrderDetail,
+  listOrders as companyOrders,
+} from "@repo/commerce-b2b/orders/programs";
 import { companyPermissionAdapterLayer } from "@repo/commerce-b2b/role-permissions";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
+import { additionalCommerceServicesLayer } from "@repo/commerce-provider/additional-services";
 import { companyBuyerAccountsLayer } from "@repo/commerce-provider/company/accounts";
 import { ShopifyCompanyAdmin } from "@repo/commerce-provider/company/admin";
 import { withCompanySession } from "@repo/commerce-provider/company/commerce-context";
@@ -38,6 +36,8 @@ import { Layer, ManagedRuntime } from "effect";
 import { currentAuthLayer } from "./current-auth";
 import { nextRequestApiLayer } from "./next-request";
 import { nextServerLayer } from "./next-server";
+
+export const purchasingMode = "b2b" as const;
 
 const storefrontPermissionAdapterLayer = companyPermissionAdapterLayer.pipe(
   Layer.provide(storefrontRoleAssignmentsLayer)

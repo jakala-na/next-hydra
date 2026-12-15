@@ -161,6 +161,51 @@ export const content = <main>
     ).toThrow("unknown template variable");
   });
 
+  it.effect(
+    "renders imports above code and leaves no trace of conditions around JSX",
+    () =>
+      Effect.gen(function* () {
+        const output = yield* renderTemplate(
+          example,
+          [
+            {
+              export: "Account",
+              module: "./account",
+              owner: "test",
+              slot: "account",
+              target: example.target,
+            },
+          ],
+          `/*{% echo imports %}*/
+export const first = 1;
+/*{% if enabled.account %}*/
+import { second } from "./second";
+export const sum = first + second;
+/*{% endif %}*/
+export const content = (
+  <main>
+    {/*{% if enabled.account %}*/}
+    {/*{{ slots.account }}*/}
+    {/*{% endif %}*/}
+  </main>
+);`
+        );
+        expect(output).toBe(`import { Account } from "./account";
+import { second } from "./second";
+
+export const first = 1;
+
+export const sum = first + second;
+
+export const content = (
+  <main>
+    <Account />
+  </main>
+);
+`);
+      })
+  );
+
   it("reports native syntax errors before rendering", () => {
     expect(() =>
       parseTemplate(example, `${source}\nexport const broken = ;`)

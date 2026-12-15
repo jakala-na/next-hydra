@@ -4,13 +4,17 @@ import {
   CmsLayoutIntegration,
   getNavigation,
 } from "@repo/cms/layout";
+/*{% unless enabled.regionSelector %}*/
 import { LocaleSelector } from "@repo/design-system/components/layout/locale-selector";
+/*{% endunless %}*/
 import { MobileMenu } from "@repo/design-system/components/layout/mobile-menu";
 import { Navigation } from "@repo/design-system/components/layout/navigation";
 import type { NavigationItem } from "@repo/design-system/components/layout/navigation";
 import { SiteFooter } from "@repo/design-system/components/layout/site-footer";
 import { SiteHeader } from "@repo/design-system/components/layout/site-header";
+/*{% if enabled.account or enabled.businessUnit %}*/
 import { Skeleton } from "@repo/design-system/components/ui/skeleton";
+/*{% endif %}*/
 import { getLocale, hasLocale, NextIntlClientProvider } from "@repo/i18n";
 import { getPathname } from "@repo/i18n/navigation";
 import { routing } from "@repo/i18n/routing";
@@ -52,9 +56,6 @@ async function PageShell({ children }: { children: ReactNode }) {
       href: item.href ? localize(item.href) : undefined,
     }));
   const navigationItems = localizeItems(navigation.navigationItems);
-  const regionSelector = [{/*{{ slots.regionSelector }}*/}][0] ?? (
-    <LocaleSelector />
-  );
   /*{% if enabled.search %}*/
   const headerSearch = (
     <Suspense fallback={null}>{/*{{ slots.search }}*/}</Suspense>
@@ -82,7 +83,11 @@ async function PageShell({ children }: { children: ReactNode }) {
                 <div className="h-8 w-16 animate-pulse rounded bg-accent-foreground/15" />
               }
             >
-              {regionSelector}
+              {/*{% if enabled.regionSelector %}*/}
+              {/*{{ slots.regionSelector }}*/}
+              {/*{% else %}*/}
+              <LocaleSelector />
+              {/*{% endif %}*/}
             </Suspense>
           }
           MobileMenuSlot={

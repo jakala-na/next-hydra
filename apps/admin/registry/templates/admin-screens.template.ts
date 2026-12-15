@@ -9,7 +9,5 @@ export interface AdminScreen {
 }
 
 export const adminScreens: readonly AdminScreen[] = [
-  /*{% if enabled.screens %}*/
-  ...[{/*{{ slots.screens }}*/}].flat(),
-  /*{% endif %}*/
-];
+  /*{% echo slots.screens %}*/
+].flat();
