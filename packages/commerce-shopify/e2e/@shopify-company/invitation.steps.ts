@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Given, Then, When } from "@repo/e2e-testing";
 import type { Page } from "@repo/e2e-testing";
 
+import type {} from "../../../auth-contract/e2e/auth-context";
 import { parseCompanyMemberName } from "../../../company-registration/e2e/company-member-name";
 import type {} from "../../../company-registration/e2e/fixtures";
 import type { CompanyMemberInviteeReference } from "../../../company-registration/e2e/registration-scenario";

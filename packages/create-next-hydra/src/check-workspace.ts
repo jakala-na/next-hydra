@@ -39,8 +39,13 @@ const program = Effect.gen(function* () {
   }
   const { files: origins } = yield* workspace.explain();
   const fs = yield* FileSystem.FileSystem;
+  // Root files configure tools that load them directly. They belong to no
+  // TypeScript project.
   const templates = origins.filter(
-    (file) => file.origin.kind === "template" && isScriptFile(file.target)
+    (file) =>
+      file.origin.kind === "template" &&
+      isScriptFile(file.target) &&
+      file.target.includes("/")
   );
   const candidates = new Set([
     ...origins
