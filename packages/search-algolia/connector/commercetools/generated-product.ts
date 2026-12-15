@@ -2,22 +2,23 @@
 // Run `pnpm cli search types generate` to regenerate.
 
 import type { FieldPath } from "@repo/commerce-core/product";
+import { localization } from "@repo/site-config";
 
-export const ALGOLIA_CONNECTOR_LOCALES = [
-  "en-US",
-  "en-GB",
-  "es-ES",
-  "fr-FR",
-  "de-DE",
-  "it-IT",
-  "pt-PT",
-  "nl-NL",
-] as const;
-export type AlgoliaConnectorLocale = (typeof ALGOLIA_CONNECTOR_LOCALES)[number];
+type ConfiguredStorefront = (typeof localization.storefronts)[number];
 
-export const ALGOLIA_CONNECTOR_CURRENCIES = ["USD", "GBP", "EUR"] as const;
-export type AlgoliaConnectorCurrency =
-  (typeof ALGOLIA_CONNECTOR_CURRENCIES)[number];
+export type AlgoliaConnectorLocale = ConfiguredStorefront["locale"];
+export const ALGOLIA_CONNECTOR_LOCALES: readonly AlgoliaConnectorLocale[] = [
+  ...new Set(localization.storefronts.map(({ locale }) => locale)),
+];
+
+export type AlgoliaConnectorCurrency = ConfiguredStorefront["currency"];
+export const ALGOLIA_CONNECTOR_CURRENCIES: readonly AlgoliaConnectorCurrency[] =
+  [...new Set(localization.storefronts.map(({ currency }) => currency))];
+
+/** Declares the configured values that the import-free transformation uses. */
+export const ALGOLIA_TRANSFORMATION_BINDINGS = `const ALGOLIA_CONNECTOR_CURRENCIES = ${JSON.stringify(ALGOLIA_CONNECTOR_CURRENCIES)};
+const ALGOLIA_CONNECTOR_LOCALES = ${JSON.stringify(ALGOLIA_CONNECTOR_LOCALES)};
+`;
 
 export const isAlgoliaConnectorCurrency = (
   currency: string
@@ -68,12 +69,12 @@ export interface AlgoliaCommercetoolsRootAttributes {
   readonly iso45001?: boolean;
   readonly mobility?:
     | AlgoliaCommercetoolsEnumValue
-    | string
-    | AlgoliaCommercetoolsEnumValue
+    | LocalizedStringByAlgoliaConnectorLocale
     | string;
-  readonly relatedProducts?:
-    | readonly (AlgoliaCommercetoolsProductReference | string)[]
-    | readonly (AlgoliaCommercetoolsProductReference | string)[];
+  readonly relatedProducts?: readonly (
+    | AlgoliaCommercetoolsProductReference
+    | string
+  )[];
 }
 
 export interface AlgoliaCommercetoolsVariantAttributes {
@@ -82,8 +83,6 @@ export interface AlgoliaCommercetoolsVariantAttributes {
   readonly color?:
     | AlgoliaCommercetoolsEnumValue
     | LocalizedStringByAlgoliaConnectorLocale
-    | string
-    | AlgoliaCommercetoolsEnumValue
     | string;
   readonly insulated?: boolean;
   readonly material?: string;

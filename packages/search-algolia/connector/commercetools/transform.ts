@@ -172,7 +172,7 @@ const productAttributeValues = (
               value,
               attribute,
               locale,
-              configuration.defaultLocale ?? ALGOLIA_CONNECTOR_LOCALES[0]
+              configuration.defaultLocale ?? locale
             );
             if (scalar !== undefined) {
               selected.add(scalar);

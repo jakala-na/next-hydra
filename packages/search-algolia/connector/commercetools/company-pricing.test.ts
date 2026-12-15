@@ -1,3 +1,4 @@
+import { localization } from "@repo/site-config";
 import { describe, expect, it } from "vitest";
 
 import type { AlgoliaCommercetoolsRawProduct } from "./generated-product";
@@ -5,6 +6,14 @@ import {
   serializeAlgoliaCommercetoolsTransformationConfiguration,
   transform,
 } from "./transform";
+
+const [{ currency, locale }] = localization.storefronts;
+const minorUnits =
+  10 **
+  (new Intl.NumberFormat("en", {
+    currency,
+    style: "currency",
+  }).resolvedOptions().maximumFractionDigits ?? 2);
 
 const configuration = {
   priceCustomerGroupIds: ["trade-customers", "gold-id", "standard-id"],
@@ -16,15 +25,15 @@ const helper = (config = configuration) => ({
   },
 });
 const product = {
-  name: { "en-US": "Machine" },
+  name: { [locale]: "Machine" },
   objectID: "machine",
-  slug: { "en-US": "machine" },
+  slug: { [locale]: "machine" },
   variants: [
     {
       id: "variant-1",
       isInStock: true,
       prices: {
-        USD: {
+        [currency]: {
           min: 500,
           priceValues: [
             { id: "retail-1", value: 10_000, channelID: "retail-channel" },
@@ -59,7 +68,7 @@ const product = {
       id: "variant-2",
       isInStock: false,
       prices: {
-        USD: {
+        [currency]: {
           min: 6500,
           priceValues: [
             { id: "retail-2", value: 8000, channelID: "retail-channel" },
@@ -96,29 +105,29 @@ describe("commercetools search pricing audiences", () => {
       records.map((record) => ({
         audience: record.priceAudienceIds,
         id: record.objectID,
-        price: record.price?.USD,
+        price: record.price?.[currency],
       }))
     ).toEqual([
-      { audience: ["public"], id: "machine", price: 80 },
+      { audience: ["public"], id: "machine", price: 8000 / minorUnits },
       {
         audience: ["group:trade-customers"],
         id: "machine--group%3Atrade-customers",
-        price: 75,
+        price: 7500 / minorUnits,
       },
       {
         audience: ["group:gold-id"],
         id: "machine--group%3Agold-id",
-        price: 60,
+        price: 6000 / minorUnits,
       },
       {
         audience: ["group:standard-id"],
         id: "machine--group%3Astandard-id",
-        price: 70,
+        price: 7000 / minorUnits,
       },
     ]);
-    expect(records[2]?.productCard.startingPrice?.USD).toEqual({
+    expect(records[2]?.productCard.startingPrice?.[currency]).toEqual({
       centAmount: 6000,
-      currencyCode: "USD",
+      currencyCode: currency,
     });
     expect(JSON.stringify(records)).not.toMatch(
       /channelID|customerGroupID|priceValues/u
@@ -136,9 +145,9 @@ describe("commercetools search pricing audiences", () => {
         variants: product.variants.map((variant) => ({
           ...variant,
           prices: {
-            USD: {
-              ...variant.prices.USD,
-              priceValues: variant.prices.USD.priceValues.map((price) =>
+            [currency]: {
+              ...variant.prices[currency],
+              priceValues: variant.prices[currency].priceValues.map((price) =>
                 price.customerGroupID === "gold-id"
                   ? { ...price, value: 7000 }
                   : price
@@ -157,7 +166,9 @@ describe("commercetools search pricing audiences", () => {
       // oxlint-disable-next-line unicorn/no-array-sort -- ES2022 target; sort a fresh local array.
       first.map((row) => row.objectID).sort()
     );
-    expect(changed.filter((row) => row.price?.USD === 70)).toHaveLength(2);
+    expect(
+      changed.filter((row) => row.price?.[currency] === 7000 / minorUnits)
+    ).toHaveLength(2);
   });
 
   it("uses native public fallback when the selected Customer Group has no price", async () => {
@@ -166,9 +177,9 @@ describe("commercetools search pricing audiences", () => {
       variants: product.variants.map((variant) => ({
         ...variant,
         prices: {
-          USD: {
-            ...variant.prices.USD,
-            priceValues: variant.prices.USD.priceValues.filter(
+          [currency]: {
+            ...variant.prices[currency],
+            priceValues: variant.prices[currency].priceValues.filter(
               (price) => price.customerGroupID !== "gold-id"
             ),
           },
@@ -179,8 +190,8 @@ describe("commercetools search pricing audiences", () => {
     expect(
       records.find((record) =>
         record.priceAudienceIds.includes("group:gold-id")
-      )?.price?.USD
-    ).toBe(80);
+      )?.price?.[currency]
+    ).toBe(8000 / minorUnits);
   });
 
   it("does not use prices outside the Store channel projection", async () => {
@@ -195,7 +206,7 @@ describe("commercetools search pricing audiences", () => {
     expect(
       records.find((record) =>
         record.priceAudienceIds.includes("group:gold-id")
-      )?.price?.USD
+      )?.price?.[currency]
     ).toBeUndefined();
   });
 

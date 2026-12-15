@@ -38,12 +38,6 @@ export const createCommerceSearch = <E>(source: {
       try: async () => {
         await Promise.all([
           generateAlgoliaCommercetoolsProductTypes({
-            currencies: [
-              ...new Set(storeConfiguration.map(({ currency }) => currency)),
-            ],
-            locales: [
-              ...new Set(storeConfiguration.map(({ locale }) => locale)),
-            ],
             outputFile: GENERATED_CONNECTOR_PRODUCT_FILE,
             schemaDirectory: source.productTypeSchemaDirectory,
           }),

@@ -4,24 +4,20 @@ import { buildAlgoliaCommercetoolsProductSource } from "./typegen";
 
 describe(buildAlgoliaCommercetoolsProductSource, () => {
   it("derives typed connector fields and locale-specific facets from explicit Product Type schemas", () => {
-    const source = buildAlgoliaCommercetoolsProductSource(
-      [
-        {
-          key: "equipment",
-          attributes: [
-            {
-              name: "capacity",
-              type: { name: "number" },
-              attributeConstraint: "SameForAll",
-            },
-            { name: "model", type: { name: "number" } },
-            { name: "color", type: { name: "lenum" } },
-          ],
-        },
-      ],
-      ["en-US", "fr-FR"],
-      ["USD", "EUR"]
-    );
+    const source = buildAlgoliaCommercetoolsProductSource([
+      {
+        key: "equipment",
+        attributes: [
+          {
+            name: "capacity",
+            type: { name: "number" },
+            attributeConstraint: "SameForAll",
+          },
+          { name: "model", type: { name: "number" } },
+          { name: "color", type: { name: "lenum" } },
+        ],
+      },
+    ]);
     expect(source).toContain('readonly "capacity"?: number;');
     expect(source).toContain('readonly "model"?: number;');
     expect(source).toContain(

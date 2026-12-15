@@ -25,7 +25,7 @@ pnpm --silent --filter cli cli \
   --store local --output "$PWD/.env.search.local"
 ```
 
-Provisioning stores native group IDs and the Store channel in the per-Store transformation secret, configures shared price replicas, performs a full replacement and waits for success before publishing runtime credentials. Run `search types generate` after Product Type, currency or locale changes, then provision search. Provisioning stores the installed Product Model facet definitions and default locale in the transformation configuration and declares their localized Algolia fields in the primary and price replicas. Re-provision after changing the Product Model to refresh this configuration and the indexed values. Subscription behavior and product deletion still need live verification.
+Provisioning stores native group IDs and the Store channel in the per-Store transformation secret, configures shared price replicas, performs a full replacement and waits for success before publishing runtime credentials. Run `search types generate` after Product Type changes. Provision search after those or any currency or locale change. Provisioning stores the installed Product Model facet definitions and default locale in the transformation configuration and declares their localized Algolia fields in the primary and price replicas. Re-provision after changing the Product Model to refresh this configuration and the indexed values. Subscription behavior and product deletion still need live verification.
 
 `COMMERCETOOLS_COMPANY_PURCHASING_POLICIES` is optional registration-approval configuration. It defines which Store and pricing-group choices a reviewer can assign to a newly approved company. It is independent of storefront price reads and search indexing.
 

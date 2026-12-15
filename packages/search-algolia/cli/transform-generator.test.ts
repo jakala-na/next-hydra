@@ -4,11 +4,20 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { runInNewContext } from "node:vm";
 
+import { localization } from "@repo/site-config";
 import { describe, expect, it } from "vitest";
 
 import { ALGOLIA_COMMERCETOOLS_TRANSFORMATION_SOURCE } from "../connector/commercetools/generated-transform";
 import { serializeAlgoliaCommercetoolsTransformationConfiguration } from "../connector/commercetools/transform";
 import { buildAlgoliaCommercetoolsTransformationSource } from "./transform-generator";
+
+const [{ currency, locale }] = localization.storefronts;
+const minorUnits =
+  10 **
+  (new Intl.NumberFormat("en", {
+    currency,
+    style: "currency",
+  }).resolvedOptions().maximumFractionDigits ?? 2);
 
 describe(buildAlgoliaCommercetoolsTransformationSource, () => {
   it("produces standalone Algolia JavaScript from the typed transformation", async () => {
@@ -32,14 +41,14 @@ describe(buildAlgoliaCommercetoolsTransformationSource, () => {
           },
         },
         record: {
-          name: { "en-US": "Excavator" },
+          name: { [locale]: "Excavator" },
           objectID: "product-1",
-          slug: { "en-US": "excavator" },
+          slug: { [locale]: "excavator" },
           variants: [
             {
               id: "variant-1",
               prices: {
-                USD: {
+                [currency]: {
                   min: 8000,
                   priceValues: [
                     { id: "public", value: 10_000 },
@@ -66,17 +75,17 @@ describe(buildAlgoliaCommercetoolsTransformationSource, () => {
     expect(result).toMatchObject([
       {
         objectID: "product-1",
-        price: { USD: 100 },
+        price: { [currency]: 10_000 / minorUnits },
         priceAudienceIds: ["public"],
       },
       {
         objectID: "product-1--group%3Acontractors-id",
-        price: { USD: 80 },
+        price: { [currency]: 8000 / minorUnits },
         priceAudienceIds: ["group:contractors-id"],
       },
       {
         objectID: "product-1--group%3Agold-id",
-        price: { USD: 60 },
+        price: { [currency]: 6000 / minorUnits },
         priceAudienceIds: ["group:gold-id"],
       },
     ]);

@@ -2,17 +2,33 @@ import { runInNewContext } from "node:vm";
 
 import { decodeProductModel } from "@repo/commerce-core/product/product-model";
 import { createCanonicalContentSearchProjection } from "@repo/search/content-search-projection";
+import { localization } from "@repo/site-config";
 import { describe, expect, it, vi } from "vitest";
 
 import { algoliaProductFacetFields } from "../../product-facet-fields";
 import { createAlgoliaSearchProvider } from "../../product-provider";
 import type { AlgoliaSearchProviderOptions } from "../../provider";
+import { ALGOLIA_CONNECTOR_LOCALES } from "./generated-product";
 import { ALGOLIA_COMMERCETOOLS_TRANSFORMATION_SOURCE } from "./generated-transform";
 import {
   serializeAlgoliaCommercetoolsTransformationConfiguration,
   transform,
 } from "./transform";
 import type { AlgoliaCommercetoolsTransformationConfiguration } from "./transform";
+
+const { defaultLocale } = localization;
+const [{ currency, locale, storeKey }] = localization.storefronts;
+const minorUnits =
+  10 **
+  (new Intl.NumberFormat("en", {
+    currency,
+    style: "currency",
+  }).resolvedOptions().maximumFractionDigits ?? 2);
+// Languages without an entry fall back to the default one.
+const instructions = new Map<string, string>([
+  [ALGOLIA_CONNECTOR_LOCALES.at(-1) ?? defaultLocale, "Translated"],
+  [defaultLocale, "Wash cold"],
+]);
 
 const configuration: AlgoliaCommercetoolsTransformationConfiguration = {
   attributeFacets: [
@@ -29,22 +45,22 @@ const configuration: AlgoliaCommercetoolsTransformationConfiguration = {
       type: "product-reference",
     },
   ],
-  defaultLocale: "en-US",
+  defaultLocale,
   priceCustomerGroupIds: ["gold"],
 };
 const record = {
   attributes: { capacity: 20 },
-  name: { "en-US": "Attachment" },
+  name: { [defaultLocale]: "Attachment" },
   objectID: "product-1",
-  slug: { "en-US": "attachment" },
+  slug: { [defaultLocale]: "attachment" },
   variants: [
     {
       attributes: {
         capacity: 0,
-        color: { key: "BLUE", label: { "en-US": "Blue", "fr-FR": "Bleu" } },
+        color: { key: "BLUE", label: { [defaultLocale]: "Blue" } },
         count: 0,
         insulated: false,
-        instruction: { "en-US": "Wash cold", "fr-FR": "Laver à froid" },
+        instruction: Object.fromEntries(instructions),
         relatedProducts: [
           { id: "related-product", typeId: "product" as const },
         ],
@@ -53,7 +69,7 @@ const record = {
       id: "variant-1",
       isInStock: true,
       prices: {
-        USD: {
+        [currency]: {
           min: 8000,
           priceValues: [
             { id: "public-1", value: 10_000 },
@@ -72,7 +88,10 @@ const record = {
       id: "variant-2",
       isInStock: false,
       prices: {
-        USD: { min: 9000, priceValues: [{ id: "public-2", value: 9000 }] },
+        [currency]: {
+          min: 9000,
+          priceValues: [{ id: "public-2", value: 9000 }],
+        },
       },
     },
   ],
@@ -94,50 +113,54 @@ describe("commercetools Product Model search facets", () => {
     );
     expect(uploaded).toEqual(documents);
     expect(documents).toHaveLength(2);
-    expect(documents[0]?.attributeFacets).toMatchObject({
-      "en-US": {
-        capacity: [0, 20],
-        color: ["BLUE", "RED"],
-        count: [0, 4],
-        insulated: [false, true],
-        instruction: ["Wash cold"],
-        relatedProducts: ["related-product"],
-        tags: ["outdoor", "washable"],
-      },
-      "fr-FR": { instruction: ["Laver à froid"], color: ["BLUE", "RED"] },
-      "en-GB": { instruction: ["Wash cold"] },
-    });
+    expect(documents[0]?.attributeFacets).toEqual(
+      Object.fromEntries(
+        ALGOLIA_CONNECTOR_LOCALES.map((siteLocale) => [
+          siteLocale,
+          {
+            capacity: [0, 20],
+            color: ["BLUE", "RED"],
+            count: [0, 4],
+            insulated: [false, true],
+            instruction: [instructions.get(siteLocale) ?? "Wash cold"],
+            relatedProducts: ["related-product"],
+            tags: ["outdoor", "washable"],
+          },
+        ])
+      )
+    );
     expect(documents[1]?.attributeFacets).toEqual(
       documents[0]?.attributeFacets
     );
-    expect(documents.map(({ price }) => price?.USD)).toEqual([90, 80]);
+    expect(documents.map(({ price }) => price?.[currency])).toEqual([
+      9000 / minorUnits,
+      8000 / minorUnits,
+    ]);
   });
 
   it("maps model refinements, ranges and facet responses for the selected locale and pricing audience", async () => {
     const model = decodeProductModel({
-      defaultLocale: "en-US",
+      defaultLocale,
       schemaVersion: 1,
       productTypes: [
         {
           key: "fixture",
           description: "",
-          labels: { "en-US": "Fixture" },
+          labels: { [defaultLocale]: "Fixture" },
           variantOptions: [],
           attributes: [
             {
               key: "capacity",
               type: "number",
               required: false,
-              labels: { "en-US": "Capacity" },
+              labels: { [defaultLocale]: "Capacity" },
             },
             {
               key: "color",
               type: "enum",
               required: false,
-              labels: { "en-US": "Color" },
-              values: [
-                { key: "BLUE", labels: { "en-US": "Blue", "fr-FR": "Bleu" } },
-              ],
+              labels: { [defaultLocale]: "Color" },
+              values: [{ key: "BLUE", labels: { [defaultLocale]: "Blue" } }],
             },
           ],
         },
@@ -149,9 +172,9 @@ describe("commercetools Product Model search facets", () => {
         results: [
           {
             hits: [],
-            facets: { "attributeFacets.fr-FR.color": { BLUE: 1 } },
+            facets: { [`attributeFacets.${locale}.color`]: { BLUE: 1 } },
             facets_stats: {
-              "attributeFacets.fr-FR.capacity": {
+              [`attributeFacets.${locale}.capacity`]: {
                 min: 0,
                 max: 20,
                 avg: 10,
@@ -172,7 +195,7 @@ describe("commercetools Product Model search facets", () => {
       },
       priceCustomerGroupIds: ["gold"],
       productFacetFields: () =>
-        algoliaProductFacetFields("fr-FR", "USD", model),
+        algoliaProductFacetFields(locale, currency, model),
     });
     const result = await provider.search(
       [
@@ -186,10 +209,10 @@ describe("commercetools Product Model search facets", () => {
         },
       ],
       {
-        locale: "fr-FR",
+        locale,
         product: {
-          currency: "USD",
-          storeKey: "test",
+          currency,
+          storeKey,
           priceAudienceIds: ["group:gold"],
         },
       }
@@ -201,16 +224,16 @@ describe("commercetools Product Model search facets", () => {
             {
               filters: 'priceAudienceIds:"group:gold"',
               facets: [
-                "attributeFacets.fr-FR.color",
-                "attributeFacets.fr-FR.capacity",
+                `attributeFacets.${locale}.color`,
+                `attributeFacets.${locale}.capacity`,
               ],
-              facetFilters: ["attributeFacets.fr-FR.color:BLUE"],
-              numericFilters: ["attributeFacets.fr-FR.capacity>=0"],
+              facetFilters: [`attributeFacets.${locale}.color:BLUE`],
+              numericFilters: [`attributeFacets.${locale}.capacity>=0`],
               restrictSearchableAttributes: [
-                "productCard.title.fr-FR",
-                "productCard.description.fr-FR",
-                "categories.label.fr-FR",
-                "attributeFacets.fr-FR",
+                `productCard.title.${locale}`,
+                `productCard.description.${locale}`,
+                `categories.label.${locale}`,
+                `attributeFacets.${locale}`,
               ],
             },
           ],

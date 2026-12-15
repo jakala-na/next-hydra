@@ -7,6 +7,7 @@ import {
   decodeProductSearchHit,
   PRODUCT_HIT_ATTRIBUTES,
 } from "@repo/search/product-contract";
+import { localization } from "@repo/site-config";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -14,12 +15,13 @@ import { defineAlgoliaProductFacetFields } from "./product-facet-fields";
 import { createAlgoliaSearchProvider } from "./product-provider";
 import type { AlgoliaSearchProviderOptions } from "./provider";
 
+const [{ currency, locale, storeKey }] = localization.storefronts;
 const audience = {
-  locale: "en-US",
+  locale,
   product: {
-    currency: "USD",
+    currency,
     priceAudienceIds: ["group:contractors-id"],
-    storeKey: "default-store",
+    storeKey,
   },
 } as const;
 
@@ -38,7 +40,7 @@ describe(createAlgoliaSearchProvider, () => {
           {
             hits: [],
             hitsPerPage: 12,
-            index: "catalog_price_asc_en-US",
+            index: `catalog_price_asc_${locale}`,
             nbHits: 0,
             nbPages: 0,
             page: 0,
@@ -48,7 +50,7 @@ describe(createAlgoliaSearchProvider, () => {
           {
             hits: [],
             hitsPerPage: 12,
-            index: "catalog_price_desc_en-US",
+            index: `catalog_price_desc_${locale}`,
             nbHits: 0,
             nbPages: 0,
             page: 0,
@@ -95,15 +97,15 @@ describe(createAlgoliaSearchProvider, () => {
           analytics: false,
           clickAnalytics: false,
           attributesToRetrieve: [...PRODUCT_HIT_ATTRIBUTES],
-          facetFilters: ["category.en-US:excavators"],
+          facetFilters: [`category.${locale}:excavators`],
           filters: 'priceAudienceIds:"group:contractors-id"',
           hitsPerPage: 12,
-          indexName: "catalog_price_asc_en-US",
+          indexName: `catalog_price_asc_${locale}`,
           restrictSearchableAttributes: [
-            "productCard.title.en-US",
-            "productCard.description.en-US",
-            "categories.label.en-US",
-            "attributeFacets.en-US",
+            `productCard.title.${locale}`,
+            `productCard.description.${locale}`,
+            `categories.label.${locale}`,
+            `attributeFacets.${locale}`,
           ],
         },
         {
@@ -112,12 +114,12 @@ describe(createAlgoliaSearchProvider, () => {
           attributesToRetrieve: [...PRODUCT_HIT_ATTRIBUTES],
           filters: 'priceAudienceIds:"group:contractors-id"',
           hitsPerPage: 12,
-          indexName: "catalog_price_desc_en-US",
+          indexName: `catalog_price_desc_${locale}`,
           restrictSearchableAttributes: [
-            "productCard.title.en-US",
-            "productCard.description.en-US",
-            "categories.label.en-US",
-            "attributeFacets.en-US",
+            `productCard.title.${locale}`,
+            `productCard.description.${locale}`,
+            `categories.label.${locale}`,
+            `attributeFacets.${locale}`,
           ],
         },
       ],
@@ -158,7 +160,7 @@ describe(createAlgoliaSearchProvider, () => {
             },
             hits: [],
             hitsPerPage: 12,
-            index: "catalog_en-US",
+            index: `catalog_${locale}`,
             nbHits: 2,
             nbPages: 1,
             page: 0,
@@ -246,7 +248,7 @@ describe(createAlgoliaSearchProvider, () => {
                 product: {
                   availability: "in-stock",
                   categories: [{ key: "excavators", label: "Excavators" }],
-                  currency: "USD",
+                  currency,
                   id: "product-1",
                   image: {
                     alt: "Excavator",
@@ -322,7 +324,7 @@ describe(createAlgoliaSearchProvider, () => {
       requests: [
         expect.objectContaining({
           attributesToRetrieve: ["objectID", "product"],
-          indexName: "catalog_en-US",
+          indexName: `catalog_${locale}`,
         }),
       ],
     });
@@ -341,7 +343,7 @@ describe(createAlgoliaSearchProvider, () => {
             slug: "a790-compact-excavator",
             startingPrice: {
               centAmount: 1_250_000,
-              currencyCode: "USD",
+              currencyCode: currency,
             },
             title: "A790 Compact Excavator",
           },
@@ -448,20 +450,22 @@ describe(createAlgoliaSearchProvider, () => {
           },
         },
       ],
-      { locale: "en-US" }
+      { locale }
     );
 
     expect(search).toHaveBeenCalledWith({
       requests: [
         expect.objectContaining({
           analytics: true,
-          analyticsTags: ["environment:acceptance|locale:en-us"],
+          analyticsTags: [
+            `environment:acceptance|locale:${locale.toLowerCase()}`,
+          ],
           attributesToRetrieve: ["objectID", "_content_type", "content"],
-          filters: 'environment:"dev" AND publish_details.locale:"en-us"',
+          filters: `environment:"dev" AND publish_details.locale:"${locale.toLowerCase()}"`,
           indexName: "cms_content",
           restrictSearchableAttributes: [
-            "articles.dev.en-US",
-            "landing_pages.dev.en-US",
+            `articles.dev.${locale}`,
+            `landing_pages.dev.${locale}`,
           ],
         }),
       ],
@@ -499,7 +503,7 @@ describe(createAlgoliaSearchProvider, () => {
               },
             ],
             hitsPerPage: 4,
-            index: "catalog_query_suggestions_fr-FR",
+            index: `catalog_query_suggestions_${locale}`,
             nbHits: 1,
             nbPages: 1,
             page: 0,
@@ -547,7 +551,7 @@ describe(createAlgoliaSearchProvider, () => {
           params: { hitsPerPage: 4, query: "excavator" },
         },
       ],
-      { locale: "fr-FR" }
+      { locale }
     );
 
     expect(search).toHaveBeenCalledWith({
@@ -555,7 +559,7 @@ describe(createAlgoliaSearchProvider, () => {
         {
           attributesToRetrieve: ["objectID", "suggestion.text"],
           hitsPerPage: 4,
-          indexName: "catalog_query_suggestions_fr-FR",
+          indexName: `catalog_query_suggestions_${locale}`,
           query: "excavator",
         },
       ],
@@ -608,8 +612,8 @@ describe(createAlgoliaSearchProvider, () => {
       requests: [
         {
           filters: 'priceAudienceIds:"group:gold"',
-          indexName: "catalog_price_asc_en-US",
-          numericFilters: ["price.USD>=20"],
+          indexName: `catalog_price_asc_${locale}`,
+          numericFilters: [`price.${currency}>=20`],
           attributesToRetrieve: ["objectID", "productCard", "categories"],
           analytics: false,
           clickAnalytics: false,

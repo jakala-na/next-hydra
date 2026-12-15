@@ -22,34 +22,40 @@ type ProductTypeSchema = typeof ProductTypeSchema.Type;
 
 const propertyName = (value: string): string => JSON.stringify(value);
 
-const valueType = (attributeType: ProductAttributeType): string => {
+const valueTypes = (attributeType: ProductAttributeType): readonly string[] => {
   switch (attributeType.name) {
     case "boolean": {
-      return "boolean";
+      return ["boolean"];
     }
     case "number": {
-      return "number";
+      return ["number"];
     }
     case "ltext": {
-      return "LocalizedStringByAlgoliaConnectorLocale";
+      return ["LocalizedStringByAlgoliaConnectorLocale"];
     }
     case "lenum": {
-      return "AlgoliaCommercetoolsEnumValue | LocalizedStringByAlgoliaConnectorLocale | string";
+      return [
+        "AlgoliaCommercetoolsEnumValue",
+        "LocalizedStringByAlgoliaConnectorLocale",
+        "string",
+      ];
     }
     case "enum": {
-      return "AlgoliaCommercetoolsEnumValue | string";
+      return ["AlgoliaCommercetoolsEnumValue", "string"];
     }
     case "reference": {
-      return "AlgoliaCommercetoolsProductReference | string";
+      return ["AlgoliaCommercetoolsProductReference", "string"];
     }
     case "text": {
-      return "string";
+      return ["string"];
     }
     case "set": {
       if (attributeType.elementType === undefined) {
         throw new Error("Product Attribute set has no element type");
       }
-      return `readonly (${valueType(attributeType.elementType)})[]`;
+      return [
+        `readonly (${valueTypes(attributeType.elementType).join(" | ")})[]`,
+      ];
     }
     default: {
       throw new Error(
@@ -62,8 +68,8 @@ const valueType = (attributeType: ProductAttributeType): string => {
 const collectAttributeTypes = (
   schemas: readonly ProductTypeSchema[],
   scope: "root" | "variant"
-): Map<string, string> => {
-  const fields = new Map<string, string>();
+): Map<string, Set<string>> => {
+  const fields = new Map<string, Set<string>>();
   for (const schema of schemas) {
     for (const attribute of schema.attributes ?? []) {
       const attributeScope =
@@ -71,20 +77,17 @@ const collectAttributeTypes = (
       if (attributeScope !== scope) {
         continue;
       }
-      const type = valueType(attribute.type);
-      const existing = fields.get(attribute.name);
-      fields.set(
-        attribute.name,
-        existing === undefined
-          ? type
-          : [...new Set([...existing.split(" | "), type])].join(" | ")
-      );
+      const types = fields.get(attribute.name) ?? new Set<string>();
+      for (const type of valueTypes(attribute.type)) {
+        types.add(type);
+      }
+      fields.set(attribute.name, types);
     }
   }
   return fields;
 };
 
-const typeProperties = (fields: Map<string, string>): string => {
+const typeProperties = (fields: Map<string, Set<string>>): string => {
   if (fields.size === 0) {
     return "  readonly [key: string]: never;";
   }
@@ -92,49 +95,43 @@ const typeProperties = (fields: Map<string, string>): string => {
   // oxlint-disable-next-line unicorn/no-array-sort -- generated output must be stable across schema file ordering
   entries.sort(([left], [right]) => left.localeCompare(right));
   return entries
-    .map(([name, type]) => `  readonly ${propertyName(name)}?: ${type};`)
+    .map(
+      ([name, types]) =>
+        `  readonly ${propertyName(name)}?: ${[...types].join(" | ")};`
+    )
     .join("\n");
 };
 
 export const buildAlgoliaCommercetoolsProductSource = (
-  schemas: readonly ProductTypeSchema[],
-  locales: readonly string[],
-  currencies: readonly string[]
+  schemas: readonly ProductTypeSchema[]
 ): string => {
   if (schemas.length === 0) {
     throw new Error("At least one Product Type schema is required");
   }
-  if (locales.length === 0) {
-    throw new Error("At least one commerce locale is required");
-  }
-  if (currencies.length === 0) {
-    throw new Error("At least one commerce currency is required");
-  }
   const rootAttributes = collectAttributeTypes(schemas, "root");
   const variantAttributes = collectAttributeTypes(schemas, "variant");
-  const localeRows = locales
-    .map((locale) => `  ${JSON.stringify(locale)},`)
-    .join("\n");
-  const currencyRows = currencies
-    .map((currency) => `  ${JSON.stringify(currency)},`)
-    .join("\n");
 
   return `// This file is generated. Do not edit it manually.
 // Run \`pnpm cli search types generate\` to regenerate.
 
 import type { FieldPath } from "@repo/commerce-core/product";
+import { localization } from "@repo/site-config";
 
-export const ALGOLIA_CONNECTOR_LOCALES = [
-${localeRows}
-] as const;
-export type AlgoliaConnectorLocale =
-  (typeof ALGOLIA_CONNECTOR_LOCALES)[number];
+type ConfiguredStorefront = (typeof localization.storefronts)[number];
 
-export const ALGOLIA_CONNECTOR_CURRENCIES = [
-${currencyRows}
-] as const;
-export type AlgoliaConnectorCurrency =
-  (typeof ALGOLIA_CONNECTOR_CURRENCIES)[number];
+export type AlgoliaConnectorLocale = ConfiguredStorefront["locale"];
+export const ALGOLIA_CONNECTOR_LOCALES: readonly AlgoliaConnectorLocale[] = [
+  ...new Set(localization.storefronts.map(({ locale }) => locale)),
+];
+
+export type AlgoliaConnectorCurrency = ConfiguredStorefront["currency"];
+export const ALGOLIA_CONNECTOR_CURRENCIES: readonly AlgoliaConnectorCurrency[] =
+  [...new Set(localization.storefronts.map(({ currency }) => currency))];
+
+/** Declares the configured values that the import-free transformation uses. */
+export const ALGOLIA_TRANSFORMATION_BINDINGS = \`const ALGOLIA_CONNECTOR_CURRENCIES = \${JSON.stringify(ALGOLIA_CONNECTOR_CURRENCIES)};
+const ALGOLIA_CONNECTOR_LOCALES = \${JSON.stringify(ALGOLIA_CONNECTOR_LOCALES)};
+\`;
 
 export const isAlgoliaConnectorCurrency = (
   currency: string
@@ -325,17 +322,11 @@ export const readAlgoliaProductTypeSchemas = async (
 };
 
 export const generateAlgoliaCommercetoolsProductTypes = async (options: {
-  readonly currencies: readonly string[];
-  readonly locales: readonly string[];
   readonly outputFile: string;
   readonly schemaDirectory: string;
 }): Promise<void> => {
   const schemas = await readAlgoliaProductTypeSchemas(options.schemaDirectory);
-  const source = buildAlgoliaCommercetoolsProductSource(
-    schemas,
-    options.locales,
-    options.currencies
-  );
+  const source = buildAlgoliaCommercetoolsProductSource(schemas);
   await mkdir(path.dirname(options.outputFile), { recursive: true });
   await writeFile(options.outputFile, source, "utf-8");
 };

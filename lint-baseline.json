@@ -1610,9 +1610,6 @@
   "packages/rate-limit/index.ts": {
     "typescript(unbound-method)": 1
   },
-  "packages/search-algolia/connector/commercetools/generated-product.ts": {
-    "typescript(no-duplicate-type-constituents)": 5
-  },
   "packages/seo/sitemap.test.ts": {
     "anti-slop(no-module-mocking)": 1,
     "vitest(prefer-import-in-mock)": 1,
