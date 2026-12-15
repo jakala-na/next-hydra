@@ -34,7 +34,13 @@
         "!next.config.compiled.js",
         "!app/.well-known/workflow/**"
       ],
-      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**",
+        "storybook-static/**",
+        ".react-email/**"
+      ]
     },
     "dev": {
       "cache": false,
@@ -137,7 +143,13 @@
         "!next.config.compiled.js",
         "!app/.well-known/workflow/**"
       ],
-      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**",
+        "storybook-static/**",
+        ".react-email/**"
+      ]
     },
     "@repo/drupal#build": {
       "dependsOn": ["^build", "typecheck", "test"],
@@ -171,7 +183,13 @@
         "!next.config.compiled.js",
         "!app/.well-known/workflow/**"
       ],
-      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**",
+        "storybook-static/**",
+        ".react-email/**"
+      ]
     },
     "cli#build": {
       "dependsOn": ["^build", "typecheck", "test"],
@@ -214,7 +232,13 @@
         "!next.config.compiled.js",
         "!app/.well-known/workflow/**"
       ],
-      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**",
+        "storybook-static/**",
+        ".react-email/**"
+      ]
     }
   }
 }
