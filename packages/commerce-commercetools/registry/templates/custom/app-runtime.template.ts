@@ -121,5 +121,5 @@ export const orderPrograms = {
 /*{% if enabled.company %}*/
 export const purchasingMode = "b2b" as const;
 /*{% else %}*/
-export const purchasingMode = "b2c" as const;
+/*{% echo 'export const purchasingMode = "b2c" as const;' %}*/
 /*{% endif %}*/
