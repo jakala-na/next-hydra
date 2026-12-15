@@ -74,11 +74,24 @@
   },
   "apps/docs/app/docs/[[...slug]]/page.tsx": {
     "eslint(require-await)": 1,
-    "react(jsx-pascal-case)": 1
+    "react(jsx-pascal-case)": 1,
+    "typescript(no-unsafe-argument)": 2,
+    "typescript(no-unsafe-assignment)": 5,
+    "typescript(no-unsafe-member-access)": 4
+  },
+  "apps/docs/app/llms.mdx/docs/[[...slug]]/route.ts": {
+    "typescript(no-unsafe-argument)": 1,
+    "typescript(no-unsafe-assignment)": 1
   },
   "apps/docs/app/llms.txt/route.ts": {
     "eslint(require-await)": 1,
     "unicorn(no-immediate-mutation)": 1
+  },
+  "apps/docs/app/og/docs/[...slug]/route.tsx": {
+    "typescript(no-unsafe-argument)": 1,
+    "typescript(no-unsafe-assignment)": 1,
+    "typescript(no-unsafe-call)": 1,
+    "typescript(no-unsafe-member-access)": 1
   },
   "apps/docs/components/ai/page-actions.tsx": {
     "anti-slop(no-runtime-typeof)": 1,
@@ -127,6 +140,11 @@
   },
   "apps/docs/components/SpotlightCard.tsx": {
     "unicorn(filename-case)": 1
+  },
+  "apps/docs/lib/source.ts": {
+    "typescript(no-unsafe-assignment)": 2,
+    "typescript(no-unsafe-call)": 2,
+    "typescript(no-unsafe-member-access)": 1
   },
   "apps/docs/next.config.mjs": {
     "eslint(require-await)": 1
@@ -177,15 +195,32 @@
   },
   "apps/web/app/[locale]/[[...url]]/page.tsx": {
     "typescript(no-deprecated)": 1,
-    "typescript(no-unsafe-argument)": 3,
+    "typescript(no-unsafe-argument)": 5,
+    "typescript(no-unsafe-assignment)": 2,
     "typescript(no-unsafe-member-access)": 3
   },
   "apps/web/app/[locale]/account/page.tsx": {
     "eslint(curly)": 1
   },
+  "apps/web/app/[locale]/cart/page.tsx": {
+    "typescript(no-unsafe-assignment)": 1
+  },
+  "apps/web/app/[locale]/categories/[slug]/page.tsx": {
+    "typescript(no-unsafe-assignment)": 5
+  },
+  "apps/web/app/[locale]/categories/page.tsx": {
+    "typescript(no-unsafe-assignment)": 2
+  },
+  "apps/web/app/[locale]/products/page.tsx": {
+    "typescript(no-unsafe-assignment)": 2
+  },
   "apps/web/app/[locale]/register/awaiting-approval/page.tsx": {
     "next(no-html-link-for-pages)": 1,
-    "typescript(no-deprecated)": 1
+    "typescript(no-deprecated)": 1,
+    "typescript(no-unsafe-assignment)": 1
+  },
+  "apps/web/app/[locale]/search/page.tsx": {
+    "typescript(no-unsafe-assignment)": 2
   },
   "apps/web/app/api/revalidate/route.ts": {
     "typescript(no-unsafe-member-access)": 1,
@@ -203,9 +238,6 @@
   "apps/web/lib/cms-routing.ts": {
     "anti-slop(no-runtime-typeof)": 1,
     "eslint(require-unicode-regexp)": 2
-  },
-  "apps/web/lib/commerce-search.ts": {
-    "typescript(no-unsafe-type-assertion)": 1
   },
   "apps/web/lib/proxy-chain.test.ts": {
     "anti-slop(no-module-mocking)": 1,
@@ -357,6 +389,17 @@
     "unicorn(numeric-separators-style)": 1,
     "unicorn(prefer-string-replace-all)": 1
   },
+  "packages/cms-contentstack/components/blocks/dynamic-product-collection.tsx": {
+    "typescript(no-unsafe-assignment)": 2
+  },
+  "packages/cms-contentstack/components/blocks/hero-section.tsx": {
+    "typescript(no-unsafe-argument)": 2,
+    "typescript(no-unsafe-assignment)": 6,
+    "typescript(no-unsafe-member-access)": 3
+  },
+  "packages/cms-contentstack/components/blocks/rich-text.tsx": {
+    "typescript(no-unsafe-member-access)": 1
+  },
   "packages/cms-contentstack/components/component-renderer.tsx": {
     "anti-slop(require-safety-comment-for-type-assertion)": 2,
     "eslint(curly)": 1,
@@ -376,7 +419,11 @@
   "packages/cms-contentstack/components/pages/article.tsx": {
     "eslint(curly)": 2,
     "eslint(require-await)": 1,
+    "typescript(no-unsafe-assignment)": 6,
+    "typescript(no-unsafe-member-access)": 6,
+    "typescript(no-unsafe-return)": 3,
     "typescript(return-await)": 1,
+    "typescript(strict-boolean-expressions)": 2,
     "unicorn(no-await-expression-member)": 1
   },
   "packages/cms-contentstack/components/pages/landing-page.tsx": {
@@ -427,16 +474,26 @@
   },
   "packages/cms-contentstack/lib/navigation/index.tsx": {
     "anti-slop(require-safety-comment-for-type-assertion)": 1,
-    "typescript(no-unsafe-type-assertion)": 1
+    "typescript(no-unsafe-argument)": 2,
+    "typescript(no-unsafe-assignment)": 13,
+    "typescript(no-unsafe-call)": 4,
+    "typescript(no-unsafe-member-access)": 20,
+    "typescript(no-unsafe-type-assertion)": 1,
+    "typescript(strict-boolean-expressions)": 6
   },
   "packages/cms-contentstack/lib/page-metadata.ts": {
-    "typescript(no-unsafe-assignment)": 5,
-    "typescript(no-unsafe-member-access)": 7,
+    "typescript(no-unsafe-assignment)": 12,
+    "typescript(no-unsafe-member-access)": 12,
     "typescript(prefer-nullish-coalescing)": 3,
-    "typescript(strict-boolean-expressions)": 4
+    "typescript(strict-boolean-expressions)": 6
   },
   "packages/cms-contentstack/lib/sitemap.ts": {
-    "anti-slop(no-runtime-typeof)": 1
+    "anti-slop(no-runtime-typeof)": 1,
+    "typescript(no-unsafe-argument)": 1,
+    "typescript(no-unsafe-assignment)": 5,
+    "typescript(no-unsafe-member-access)": 9,
+    "typescript(no-unsafe-return)": 2,
+    "typescript(strict-boolean-expressions)": 2
   },
   "packages/cms-contentstack/lib/utils/live-preview-helper.ts": {
     "anti-slop(no-known-value-widening)": 1,
@@ -568,6 +625,25 @@
   "packages/cms-drupal/client.ts": {
     "unicorn(no-array-for-each)": 1
   },
+  "packages/cms-drupal/components/blocks/dynamic-product-collection.tsx": {
+    "typescript(no-unsafe-assignment)": 2
+  },
+  "packages/cms-drupal/components/blocks/featured-articles.tsx": {
+    "typescript(no-unsafe-argument)": 2,
+    "typescript(no-unsafe-assignment)": 4,
+    "typescript(no-unsafe-call)": 2,
+    "typescript(no-unsafe-member-access)": 4,
+    "typescript(no-unsafe-return)": 1
+  },
+  "packages/cms-drupal/components/blocks/hero-section.tsx": {
+    "typescript(no-unsafe-assignment)": 11,
+    "typescript(no-unsafe-call)": 1,
+    "typescript(no-unsafe-member-access)": 10,
+    "typescript(strict-boolean-expressions)": 2
+  },
+  "packages/cms-drupal/components/canvas-component-tree.tsx": {
+    "typescript(no-unsafe-assignment)": 2
+  },
   "packages/cms-drupal/components/component-renderer.tsx": {
     "typescript(no-redundant-type-constituents)": 3,
     "typescript(no-unsafe-argument)": 2,
@@ -586,14 +662,18 @@
   },
   "packages/cms-drupal/components/page.tsx": {
     "typescript(no-unsafe-argument)": 3,
-    "typescript(no-unsafe-assignment)": 4,
-    "typescript(no-unsafe-member-access)": 3,
+    "typescript(no-unsafe-assignment)": 5,
+    "typescript(no-unsafe-member-access)": 7,
     "typescript(no-unsafe-return)": 5,
     "typescript(strict-boolean-expressions)": 3
   },
   "packages/cms-drupal/components/pages/article.tsx": {
     "anti-slop(no-runtime-typeof)": 2,
-    "anti-slop(no-unknown-parameters)": 1
+    "anti-slop(no-unknown-parameters)": 1,
+    "typescript(no-unsafe-argument)": 1,
+    "typescript(no-unsafe-assignment)": 9,
+    "typescript(no-unsafe-member-access)": 8,
+    "typescript(strict-boolean-expressions)": 1
   },
   "packages/cms-drupal/components/pages/landing-page.tsx": {
     "typescript(no-unsafe-argument)": 1,
@@ -646,8 +726,22 @@
     "vitest(prefer-to-be-falsy)": 1,
     "vitest(prefer-to-be-truthy)": 1
   },
+  "packages/cms-drupal/lib/navigation/index.ts": {
+    "typescript(no-unsafe-argument)": 2,
+    "typescript(no-unsafe-assignment)": 8,
+    "typescript(no-unsafe-call)": 2,
+    "typescript(no-unsafe-member-access)": 12,
+    "typescript(no-unsafe-return)": 1,
+    "typescript(strict-boolean-expressions)": 1
+  },
   "packages/cms-drupal/lib/preview-session.ts": {
     "unicorn(no-await-expression-member)": 4
+  },
+  "packages/cms-drupal/lib/preview.ts": {
+    "typescript(no-unsafe-argument)": 1,
+    "typescript(no-unsafe-assignment)": 3,
+    "typescript(no-unsafe-member-access)": 7,
+    "typescript(strict-boolean-expressions)": 1
   },
   "packages/cms-drupal/lib/sitemap.ts": {
     "eslint(prefer-destructuring)": 1,

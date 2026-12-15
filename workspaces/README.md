@@ -169,7 +169,7 @@ Development, deployment and scaffolded workspaces use the same Turbo task config
 
 Named workspaces contain copies of the source, so `pnpm lint` lints the source once and never composes an application. Templates are linted too: their Liquid directives are comments, and `oxlint.templates.config.ts` leaves out rules that only make sense after rendering, including every rule that needs types.
 
-`lint-baseline.json` lists known errors by file and rule. `pnpm lint` fails only on errors missing from it. After fixing some, run `pnpm lint --update` and commit the smaller file; do not use it to accept new errors. To see every finding in a file, known ones included, run `pnpm exec oxlint <file>`.
+`lint-baseline.json` lists known errors by file and rule. `pnpm lint` fails only on errors missing from it. After fixing some, run `pnpm lint --update` and commit the smaller file; do not use it to accept new errors. Update it in a fresh clone prepared like the CI source job: generated types that stay local, such as GraphQL declarations, hide errors that CI reports. To see every finding in a file, known ones included, run `pnpm exec oxlint <file>`.
 
 Types depend on the selected providers and rendered templates, so CI composes each affected workspace and runs `workspace:check`. It validates GraphQL operations against the schema that the workspace commits at the provider package's `gql/schema.graphql`, then generates temporary declarations for TypeScript. Without that schema it uses declarations already generated in the workspace. When both are absent, it reports projects that import the provider's GraphQL module as pending, checks only their syntax, and fully checks the others.
 

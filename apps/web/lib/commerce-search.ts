@@ -4,7 +4,7 @@ import { getPathname } from "@repo/i18n/navigation";
 import type { Route } from "next";
 
 export const commerceCartLinks = {
-  // SAFETY: Commerce Search installs this destination; locale routing adds its prefix.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: Commerce Search installs this destination; locale routing adds its prefix.
   productsHref: "/products" as Route,
 } satisfies CartFlyoutLinks;
 
