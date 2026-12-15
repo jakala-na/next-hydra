@@ -15,7 +15,7 @@ import {
 } from "@repo/commerce-core/services/commerce-accounts";
 import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
 import { CompanyRegistrationEligibility } from "@repo/commerce-core/services/company-registration-eligibility";
-import { StoreKey } from "@repo/commerce-core/store";
+import { StoreKey, storeConfiguration } from "@repo/commerce-core/store";
 import { organizationRegistrationReviewAccessLayer } from "@repo/company-registration/admin/review-access";
 import { RegistrationReviewerActor } from "@repo/company-registration/domain/actors";
 import { ApprovedDecision } from "@repo/company-registration/domain/approval";
@@ -607,6 +607,15 @@ beforeEach(() => {
 });
 
 test("POST /registrations creates an Effect registration and starts the workflow", async () => {
+  const [defaultStorefront] = storeConfiguration;
+  if (defaultStorefront === undefined) {
+    throw new Error("Expected at least one configured Store");
+  }
+  const storefront =
+    storeConfiguration.find(
+      ({ isDefault, storeKey }) =>
+        isDefault && storeKey !== defaultStorefront.storeKey
+    ) ?? defaultStorefront;
   workflowMocks.start.mockResolvedValue({ id: "run-123" });
   const api = makeApiLayer();
   const { dispose, handler } = await makeHandler(api.layer);
@@ -614,7 +623,7 @@ test("POST /registrations creates an Effect registration and starts the workflow
   try {
     const response = await handler(
       request("POST", "/registrations", registrationPayload, {
-        "x-context-locale": "en-GB",
+        "x-context-locale": storefront.locale,
       }),
       emptyContext()
     );
@@ -626,10 +635,10 @@ test("POST /registrations creates an Effect registration and starts the workflow
     expect(body).toMatchObject({
       registrationId: expect.any(String),
       status: "awaiting_approval",
-      storeKey: "de-fr-uk",
+      storeKey: storefront.storeKey,
     });
     expect(api.registrations.get(body.registrationId)?.storeKey).toBe(
-      "de-fr-uk"
+      storefront.storeKey
     );
     expect(workflowMocks.start).toHaveBeenCalledWith(body.registrationId);
   } finally {
