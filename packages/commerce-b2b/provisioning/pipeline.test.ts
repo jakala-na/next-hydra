@@ -14,7 +14,7 @@ import {
   Customer,
   CommerceCustomerId,
 } from "@repo/commerce-core/domain/customer";
-import { loadProvisioningCatalog } from "@repo/commerce-core/provisioning/pipeline";
+import { loadProvisioningCatalog } from "@repo/commerce-data/migrate";
 import {
   Effect,
   Redacted,
@@ -43,26 +43,26 @@ describe("Complete B2B provisioning group", () => {
     () =>
       Effect.gen(function* () {
         const original = yield* loadProvisioningCatalog(directory);
-        if (!original.selling) {
-          return yield* Effect.die("Missing selling fixture");
+        if (!original.storeSetup) {
+          return yield* Effect.die("Missing store setup fixture");
         }
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const folder = yield* fs.makeTempDirectoryScoped();
         const { priceLists, pricingGroups, assortments, ...header } =
-          original.selling;
+          original.storeSetup;
         const documents = {
           "setup.json": {
             catalogName: original.files.catalogName,
             catalogFile: "catalog.json",
-            sellingFile: "selling.json",
+            storesFile: "stores.json",
             assignmentsFile: "assignments.json",
             priceListsFile: "price-lists.json",
             pricingGroupsFile: "pricing-groups.json",
             assortmentsFile: "assortments.json",
           },
           "catalog.json": original.catalogs[original.files.catalogName],
-          "selling.json": header,
+          "stores.json": header,
           "assignments.json": {
             assignments: original.plans.map(({ assignment }) => assignment),
           },
@@ -77,12 +77,12 @@ describe("Complete B2B provisioning group", () => {
           );
         }
         const loaded = yield* loadProvisioningCatalog(folder);
-        expect(loaded.selling).toEqual(original.selling);
+        expect(loaded.storeSetup).toEqual(original.storeSetup);
         expect(loaded.plans).toEqual(original.plans);
         // A combined file cannot also own arrays supplied separately.
         yield* fs.writeFileString(
-          path.join(folder, "selling.json"),
-          JSON.stringify(original.selling)
+          path.join(folder, "stores.json"),
+          JSON.stringify(original.storeSetup)
         );
         expect(
           yield* loadProvisioningCatalog(folder).pipe(Effect.isFailure)
@@ -261,7 +261,7 @@ describe("Complete B2B provisioning group", () => {
                   group: "project-setup",
                   id: "test-stores",
                   input: {
-                    items: (catalog.selling?.stores ?? []).map(
+                    items: (catalog.storeSetup?.stores ?? []).map(
                       ({ storeKey }) => ({
                         id: `store:${storeKey}`,
                         key: storeKey,

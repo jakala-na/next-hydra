@@ -9,5 +9,9 @@
     "commerce.checkout": ["custom"],
     "administration.host": ["merchant-center"]
   },
-  "addOns": ["customer-impersonation", "commerce-commercetools-catalog-events"]
+  "addOns": [
+    "customer-impersonation",
+    "commerce-commercetools-catalog-events",
+    "commerce-data"
+  ]
 }

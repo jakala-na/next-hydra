@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
-import { validateCatalog } from "@repo/commerce-core/catalog";
-import type { CatalogSources } from "@repo/commerce-core/catalog/files";
-import { loadCatalog } from "@repo/commerce-core/catalog/files";
+import { validateCatalog } from "@repo/commerce-data/catalog";
+import type { CatalogSources } from "@repo/commerce-data/catalog/files";
+import { loadCatalog } from "@repo/commerce-data/catalog/files";
 import { Effect } from "effect";
 import { DestinationError, MigrationExecution } from "migrate-sdk";
 import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";

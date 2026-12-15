@@ -18,13 +18,13 @@ import {
   loadProvisioningCatalog,
   makeCustomerProfileMigrations,
   sourceRevision,
-} from "@repo/commerce-core/provisioning/pipeline";
+} from "@repo/commerce-data/migrate";
 import type {
   ProvisioningStore,
   CustomerProvisioningTargets,
   ProfilePreparation,
   ProvisioningCatalog,
-} from "@repo/commerce-core/provisioning/pipeline";
+} from "@repo/commerce-data/migrate";
 import { Effect, Path, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 import type {
@@ -80,15 +80,15 @@ export const prepareBusinessUnitProfile = (
 ) =>
   Effect.gen(function* () {
     const catalog = yield* loadProvisioningCatalog(options.directory);
-    if (!catalog.selling || catalog.plans.length === 0) {
+    if (!catalog.storeSetup || catalog.plans.length === 0) {
       return yield* new DestinationError({
         message:
-          "B2B setup requires selling and company catalog assignment files.",
+          "B2B setup requires Store setup and company catalog assignment files.",
       });
     }
     const inputs = yield* loadBusinessUnitProvisioningInputs(
       options.directory,
-      catalog.selling.stores.map(({ storeKey }) => storeKey)
+      catalog.storeSetup.stores.map(({ storeKey }) => storeKey)
     );
     const path = yield* Path.Path;
     const readUnits = readSourceFile(

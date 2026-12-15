@@ -3,12 +3,9 @@ import {
   documentRows,
   ProvisionedResource,
 } from "@repo/cli-core/json-migrations";
-import type { ProvisioningStore } from "@repo/commerce-core/provisioning/pipeline";
-import {
-  ShippingService,
-  ShippingZone,
-} from "@repo/commerce-core/provisioning/shipping";
-import type { ShippingSetup } from "@repo/commerce-core/provisioning/shipping";
+import type { ProvisioningStore } from "@repo/commerce-data/migrate";
+import { ShippingService, ShippingZone } from "@repo/commerce-data/shipping";
+import type { ShippingSetup } from "@repo/commerce-data/shipping";
 import { Effect, Schema } from "effect";
 import {
   DestinationError,

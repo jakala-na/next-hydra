@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { productTypeDefinition } from "@repo/commerce-core/product/product-model";
 import type {
   Catalog,
   CatalogCategory,
@@ -7,27 +8,26 @@ import type {
   CatalogName,
   CatalogProductContent,
   CatalogProductReferences,
-} from "@repo/commerce-core/catalog";
-import { catalogByName } from "@repo/commerce-core/catalog/files";
-import type { CatalogReaders } from "@repo/commerce-core/catalog/files";
-import { productTypeDefinition } from "@repo/commerce-core/catalog/product-model";
+} from "@repo/commerce-data/catalog";
+import { catalogByName } from "@repo/commerce-data/catalog/files";
+import type { CatalogReaders } from "@repo/commerce-data/catalog/files";
 import { ConfigProvider, Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
+// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- This transport factory is a plain Admin client, not a contextual Effect service.
+import { journalCatalogAdmin, makeCatalogAdmin } from "../admin/client";
+import { shopifyLocale } from "../admin/locale";
 import { prepareAdminSettings } from "../admin/provisioning";
 import { attributeDefinitions } from "../product/attributes";
 import { modelMetafields, attributeField } from "../product/model";
 import { OptionBindings } from "../product/options";
 import { provisionStoreAttribution } from "../provisioning/store-attribution";
-// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- This transport factory is a plain Admin client, not a contextual Effect service.
-import { journalCatalogAdmin, makeCatalogAdmin } from "./admin";
 import { provisionCatalogLocales } from "./locales";
 import {
   shopifyCatalogReaders,
   htmlText,
   catalogTranslationLocales,
   productOptionTranslations,
-  shopifyLocale,
   productOptions,
   toMetafields,
   variantOptions,

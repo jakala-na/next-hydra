@@ -1,9 +1,9 @@
-import type { CompanyCatalogPlan } from "@repo/commerce-core/catalog/company";
+import type { CompanyCatalogPlan } from "@repo/commerce-data/catalog/company";
 import { Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Plain Admin transport factory.
-import { journalCatalogAdmin, makeCatalogAdmin } from "./admin";
+import { journalCatalogAdmin, makeCatalogAdmin } from "../admin/client";
 import type { CatalogSettings } from "./destination";
 import { shopifyMoney } from "./mapping";
 
@@ -181,7 +181,7 @@ export const makeCompanyCatalogDestination = (
   settings: Effect.Effect<CatalogSettings, DestinationError>,
   bindings: Pick<CompanyCatalogBindings, "pricingGroups">,
   sourceCatalog: string,
-  sellingKey: string,
+  storeSetupKey: string,
   fetchApi: typeof fetch = globalThis.fetch
 ) => {
   const { request, mutation } = journalCatalogAdmin(
@@ -524,7 +524,7 @@ export const makeCompanyCatalogDestination = (
     }
   );
   const titleFor = (binding: PricingGroupBinding) =>
-    `catalog-import/${sellingKey}/price/${binding.pricingGroupKey}/${binding.currency}`;
+    `catalog-import/${storeSetupKey}/price/${binding.pricingGroupKey}/${binding.currency}`;
   const managedCatalog = Effect.fn("ShopifyCompanyCatalog.managedCatalog")(
     function* (
       binding: PricingGroupBinding,

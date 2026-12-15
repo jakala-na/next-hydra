@@ -1,9 +1,9 @@
+import { CatalogAssignmentInput } from "@repo/commerce-core/domain/catalog-assignment";
+import { CommerceBusinessUnitKey } from "@repo/commerce-core/domain/commerce-account";
 import { Schema } from "effect";
 
-import { CatalogAssignmentInput } from "../domain/catalog-assignment";
-import { CommerceBusinessUnitKey } from "../domain/commerce-account";
 import type { CatalogSources } from "./model";
-import type { SellingCatalog } from "./selling";
+import type { CatalogStoreSetup } from "./stores";
 
 export const CompanyCatalogAssignments = Schema.Struct({
   assignments: Schema.NonEmptyArray(
@@ -22,14 +22,14 @@ export type CompanyCatalogAssignment =
 /** Companies select pricing; all buyers in a Store share its market assortment. */
 export const companyCatalogPlans = (
   assignments: CompanyCatalogAssignments,
-  selling: SellingCatalog,
+  storeSetup: CatalogStoreSetup,
   catalogs: CatalogSources
 ) => {
   const keys = new Set<string>();
   const buyers = new Set<string>();
-  const catalog = catalogs[selling.sourceCatalog];
+  const catalog = catalogs[storeSetup.sourceCatalog];
   if (!catalog) {
-    throw new Error(`Unknown source catalog: ${selling.sourceCatalog}`);
+    throw new Error(`Unknown source catalog: ${storeSetup.sourceCatalog}`);
   }
   return assignments.assignments.map((assignment) => {
     const buyer = `${assignment.storeKey}/${assignment.businessUnitKey}`;
@@ -40,18 +40,18 @@ export const companyCatalogPlans = (
     }
     keys.add(assignment.key);
     buyers.add(buyer);
-    const store = selling.stores.find(
+    const store = storeSetup.stores.find(
       ({ storeKey, locale }) =>
         storeKey === assignment.storeKey && locale === assignment.locale
     );
-    const assortment = selling.assortments.find(
+    const assortment = storeSetup.assortments.find(
       ({ key }) => key === store?.assortmentKey
     );
-    const matchingGroups = selling.pricingGroups.filter(
+    const matchingGroups = storeSetup.pricingGroups.filter(
       ({ key }) => key === assignment.pricingGroupKey
     );
     const [pricingGroup] = matchingGroups;
-    const matchingPrices = selling.priceLists.filter(
+    const matchingPrices = storeSetup.priceLists.filter(
       ({ key, currency }) =>
         pricingGroup?.priceListKeys.includes(key) &&
         currency === store?.currency

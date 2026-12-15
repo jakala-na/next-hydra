@@ -6,7 +6,7 @@ import type {
   ProductPriceDraftInput,
   ProductSelectionUpdateAction,
 } from "@migrate-sdk/commercetools/destination";
-import type { CompanyCatalogPlan } from "@repo/commerce-core/catalog/company";
+import type { CompanyCatalogPlan } from "@repo/commerce-data/catalog/company";
 import { Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
@@ -128,7 +128,7 @@ const resolveCustomerGroup = (
 export const makeCompanyCatalogDestination = (
   client: Effect.Effect<CatalogSdk, DestinationError>,
   sourceCatalog: string,
-  sellingKey: string
+  storeSetupKey: string
 ) => ({
   ensureCustomerGroup: (key: string, name: string) =>
     client.pipe(
@@ -196,7 +196,7 @@ export const makeCompanyCatalogDestination = (
       const key = `company-pricing-${createHash("sha256")
         .update(
           JSON.stringify([
-            sellingKey,
+            storeSetupKey,
             input.pricingGroupKey,
             input.distributionChannelKey,
             input.currencyCode,

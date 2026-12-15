@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
-import type { Catalog } from "./model";
+import type { Catalog } from "./catalog/model";
 import {
   CatalogTaxSetup,
   validateCatalogTaxSetup,

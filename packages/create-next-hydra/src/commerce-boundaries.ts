@@ -68,9 +68,14 @@ const forbiddenCorePathPrefixes = [
   "schema/",
 ] as const;
 
+/**
+ * Composition roots that may depend on the Commercetools provider. ct-admin is a
+ * Commercetools Merchant Center application, so it is provider-specific by design.
+ */
 const allowedProviderDependencies = new Set([
   "apps/api/package.json",
   "apps/cli/package.json",
+  "apps/ct-admin/package.json",
   "apps/web/package.json",
 ]);
 
@@ -156,6 +161,12 @@ const featureDependencies = new Set([
   "@repo/commerce-b2c",
   "@repo/commerce-checkout",
 ]);
+// Catalog and provisioning tooling depends on core, never the reverse.
+const coreToolingDependencies = new Set([
+  "@repo/cli-core",
+  "@repo/commerce-data",
+  "migrate-sdk",
+]);
 const forbiddenDependency = (dependency: string) =>
   forbiddenCoreDependencies.has(dependency) ||
   applicationDependencies.has(dependency);
@@ -164,7 +175,9 @@ export const checkCommerceCoreDependencies = (
   dependencies: Iterable<string>
 ): readonly string[] =>
   [...dependencies].flatMap((dependency) =>
-    forbiddenDependency(dependency) || featureDependencies.has(dependency)
+    forbiddenDependency(dependency) ||
+    featureDependencies.has(dependency) ||
+    coreToolingDependencies.has(dependency)
       ? [`@repo/commerce-core must not depend on ${dependency}`]
       : []
   );
@@ -194,13 +207,8 @@ const isDomainEntry = (path: string): boolean => {
       "product/image",
       "product/model",
       "product/selection",
-      "catalog",
-      "catalog/model",
-      "catalog/selling",
-      "catalog/tax",
-      "catalog/company",
-      "catalog/product-model",
-      "catalog/product-model.json",
+      "product/product-model",
+      "product/product-model.json",
       "product/product-discovery",
       "product/generated/attributes",
       "e2e/checkout-expectations",
@@ -260,19 +268,6 @@ export const checkProviderCoreImports = (
     .filter(
       (specifier) =>
         !(
-          (sourcePath.startsWith("provisioning/") ||
-            sourcePath.startsWith("cli/")) &&
-          [
-            "@repo/commerce-core/provisioning/input-models",
-            "@repo/commerce-core/provisioning/pipeline",
-            "@repo/commerce-core/provisioning/tax",
-          ].includes(specifier)
-        ) &&
-        !(
-          sourcePath.startsWith("catalog/") &&
-          specifier === "@repo/commerce-core/catalog/files"
-        ) &&
-        !(
           (sourcePath === "orders/workflow.ts" &&
             specifier === "@repo/commerce-core/orders/workflow") ||
           ([
@@ -292,7 +287,7 @@ export const checkProviderCoreImports = (
         ) &&
         !(
           sourcePath.startsWith("cli/") &&
-          specifier === "@repo/commerce-core/catalog/generate"
+          specifier === "@repo/commerce-core/product/generate"
         ) &&
         !(
           sourcePath.startsWith("checkout/") &&
@@ -331,6 +326,46 @@ export const checkProviderCoreImports = (
       (specifier) =>
         `${providerPackage} must use domain entry points instead of ${specifier}`
     );
+
+const dataPackage = "@repo/commerce-data";
+const dataToolingOwners = [
+  "apps/cli/",
+  "packages/commerce-data/",
+  "packages/create-next-hydra/",
+];
+const dataToolingDirectories = [
+  "catalog/",
+  "cli/",
+  "e2e/",
+  "provisioning/",
+  "testing/",
+];
+
+/** Catalog and provisioning tooling runs from the CLI and tests; application code must not load it. */
+export const checkCommerceDataImports = (
+  imports: Iterable<string>,
+  repoPath: string
+): readonly string[] => {
+  const packagePath = repoPath.split("/").slice(2).join("/");
+  if (
+    dataToolingOwners.some((owner) => repoPath.startsWith(owner)) ||
+    dataToolingDirectories.some((directory) =>
+      packagePath.startsWith(directory)
+    ) ||
+    repoPath.includes(".test.")
+  ) {
+    return [];
+  }
+  return [...imports]
+    .filter(
+      (specifier) =>
+        specifier === dataPackage || specifier.startsWith(`${dataPackage}/`)
+    )
+    .map(
+      (specifier) =>
+        `${repoPath} must keep catalog and provisioning tooling out of application code (${specifier})`
+    );
+};
 
 /** Provider tooling may use feature-owned entity schemas and provisioning assemblies, never feature UI. */
 export const checkProviderFeatureImports = (
@@ -615,6 +650,12 @@ export const checkCommerceBoundaries = (
     ...checkDesignSystemCommerceDependencies(dependencyNames(designSystem))
   );
   for (const file of allSourceFiles) {
+    violations.push(
+      ...checkCommerceDataImports(
+        extractImportSpecifiers(readFileSync(file, "utf-8")),
+        posixPath(nodePath.relative(repoRoot, file))
+      )
+    );
     if (file.startsWith(`${designSystemRoot}${nodePath.sep}`)) {
       violations.push(
         ...checkDesignSystemCommerceDependencies(

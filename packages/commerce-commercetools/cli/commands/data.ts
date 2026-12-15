@@ -4,8 +4,8 @@ import {
   makeJsonSchemaCommand,
 } from "@repo/cli-core/json-migration-command";
 import { CustomerInput } from "@repo/commerce-core/domain/customer";
-import { commerceInputModels } from "@repo/commerce-core/provisioning/input-models";
-import { makeSetupCommand } from "@repo/commerce-core/provisioning/pipeline";
+import { commerceInputModels } from "@repo/commerce-data/input-models";
+import { makeSetupCommand } from "@repo/commerce-data/migrate";
 import { Config, ConfigProvider, Effect } from "effect";
 import type { Effect as EffectType } from "effect";
 import { Command } from "effect/cli";

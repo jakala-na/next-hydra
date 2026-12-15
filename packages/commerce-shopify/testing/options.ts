@@ -1,4 +1,4 @@
-import type { CatalogProduct } from "@repo/commerce-core/catalog";
+import type { CatalogProduct } from "@repo/commerce-data/catalog";
 
 import { productOptionTranslations } from "../catalog/mapping";
 

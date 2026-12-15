@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
-import type { CatalogAdmin } from "../catalog/admin";
+import type { CatalogAdmin } from "../admin/client";
 import { storeAttributionMetafield } from "../store-attribution";
 
 const Definition = Schema.Struct({

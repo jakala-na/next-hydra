@@ -5,7 +5,7 @@ import { CmsCommerceMigrations } from "@repo/cms-core/commerce";
 import {
   loadProvisioningCatalog,
   prepareDataRegistry,
-} from "@repo/commerce-core/provisioning/pipeline";
+} from "@repo/commerce-data/migrate";
 import { Effect, Layer } from "effect";
 import { DestinationError } from "migrate-sdk";
 

@@ -1,4 +1,4 @@
-import { CatalogProduct } from "@repo/commerce-core/catalog";
+import { CatalogProduct } from "@repo/commerce-data/catalog";
 import { Schema } from "effect";
 
 import type { OptionBindings } from "../product/options";

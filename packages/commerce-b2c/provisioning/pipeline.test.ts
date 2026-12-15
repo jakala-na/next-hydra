@@ -7,8 +7,8 @@ import {
   Customer,
   CommerceCustomerId,
 } from "@repo/commerce-core/domain/customer";
-import { prepareCustomerProfile } from "@repo/commerce-core/provisioning/pipeline";
-import type { CustomerProvisioningTargets } from "@repo/commerce-core/provisioning/pipeline";
+import { prepareCustomerProfile } from "@repo/commerce-data/migrate";
+import type { CustomerProvisioningTargets } from "@repo/commerce-data/migrate";
 import { ConfigProvider, Effect, Redacted, Schema } from "effect";
 import {
   DestinationError,

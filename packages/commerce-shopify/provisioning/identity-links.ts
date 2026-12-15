@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { DestinationError } from "migrate-sdk";
 import type { Tracking } from "migrate-sdk";
 
-import type { CatalogAdmin } from "../catalog/admin";
+import type { CatalogAdmin } from "../admin/client";
 import { claimIdentity } from "../customer-account/identity-records";
 import { provisioningStorage } from "./storage";
 /** Only explicit administrator-owned, key-resolved source relations reach this destination. */

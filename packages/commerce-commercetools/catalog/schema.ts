@@ -6,11 +6,11 @@ import type {
 import {
   productModel,
   modelLabel,
-} from "@repo/commerce-core/catalog/product-model";
+} from "@repo/commerce-core/product/product-model";
 import type {
   ProductAttributeDefinition,
   ProductModel,
-} from "@repo/commerce-core/catalog/product-model";
+} from "@repo/commerce-core/product/product-model";
 
 const nativeType = (
   attribute: ProductAttributeDefinition,

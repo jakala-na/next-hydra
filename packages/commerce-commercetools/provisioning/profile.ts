@@ -1,11 +1,11 @@
-import { loadCatalogFile } from "@repo/commerce-core/catalog/files";
+import { loadCatalogFile } from "@repo/commerce-data/catalog/files";
 /* oxlint-disable anti-slop-effect/no-service-constructor-imports -- This CLI composition root assembles provider-owned Migrate destinations. */
-import { prepareCustomerProfile } from "@repo/commerce-core/provisioning/pipeline";
+import { prepareCustomerProfile } from "@repo/commerce-data/migrate";
 import type {
   ProfilePreparation,
   ProvisioningCatalog,
   ProvisioningStore,
-} from "@repo/commerce-core/provisioning/pipeline";
+} from "@repo/commerce-data/migrate";
 import { Config, ConfigProvider, Effect, Option } from "effect";
 import { DestinationError } from "migrate-sdk";
 

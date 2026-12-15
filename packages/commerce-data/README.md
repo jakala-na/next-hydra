@@ -1,6 +1,36 @@
-# Domain data provisioning
+# Commerce data
 
-Provisioning uses the same domain definitions as application code. JSON is an input transport, Migrate SDK owns migration execution, and provider packages own native reads and writes. There is no separate migration entity model or new package.
+Starter data for a commerce project and the tooling that imports it through the selected provider: JSON input schemas, file loaders, the setup migration and the demo catalogs. It runs from the CLI and from tests. Application code does not import this package, and Commerce Core does not depend on it.
+
+## Optional
+
+This package comes from the optional `commerce-data` add-on, chosen when the project is created. It gives a working demo: the catalogs, Stores, tax and shipping setup, example customers and the `commerce data` commands that import them.
+
+A project that brings its own catalog does not need it. The storefront, API and Admin applications do not use it. The Product Model and its generator stay in Commerce Core either way.
+
+To remove it from a project that was created with it:
+
+1. Delete `packages/commerce-data`.
+2. In the commerce provider package, delete `catalog/`, `provisioning/` and the data command (`cli/commands/data.ts` for commercetools, `cli/data.ts` for Shopify), and remove that command from `cli/index.ts`. For Shopify, also delete `testing/options.ts` and the `attributes`, `model` and `product` tests under `product/`.
+3. Delete `catalog/` and `provisioning/` in `packages/commerce-b2b`, or `provisioning/` in `packages/commerce-b2c`.
+4. In `apps/cli/src/program.ts`, remove the imports that point into those `provisioning/` folders.
+5. Remove `@repo/commerce-data` and the `exports` entries for the deleted folders from those `package.json` files, then run `pnpm install` and `pnpm typecheck`.
+
+## Contents
+
+Provisioning uses the same domain definitions as application code. JSON is an input transport, Migrate SDK owns migration execution, and provider packages own native reads and writes. There is no separate migration entity model: every entity schema comes from Commerce Core or the owning feature package.
+
+| Path | Contents |
+| --- | --- |
+| `catalog/` | Catalog, Store setup and company assignment input schemas and their file loaders. See the [catalog guide](catalog/README.md). |
+| `tax.ts` | Tax Class input |
+| `customers.ts`, `input-models.ts` | Customer and identity inputs and the input models exposed to the CLI |
+| `shipping.ts` | Shipping setup input |
+| `migrate.ts` | The setup migration both provider CLIs run, including tax setup |
+| `cli.ts` | `pnpm --filter @repo/commerce-data catalog validate\|schema` |
+| `demo/` | Starter B2B and B2C catalogs, their Store setup and tax files, and source images |
+
+The Product Model itself (`product-model.json` and its schema) belongs to Commerce Core under `commerce-core/product/`, because the storefront reads it at runtime. Generate its types with `pnpm --filter @repo/commerce-core product-model generate`.
 
 ## Ownership and inputs
 
@@ -17,7 +47,7 @@ Provisioning uses the same domain definitions as application code. JSON is an in
 | Business Unit Membership | Commerce B2B | Source references Customer/Business Unit keys; domain input uses IDs | `BusinessUnitMembership` is identified by those two IDs |
 | Business Unit Catalog Assignment | Commerce B2B | Source references a Business Unit key; domain input uses its ID | Assignment retains the shared Store, locale, Assortment and Company Pricing Group fields |
 
-An entity does not need an extra surrogate ID when its relationship already supplies its identity. B2C uses the shared Customer model and customer setup loader. It has no Business Unit or membership input models. B2B adds its input schemas to the CLI through the existing recipe/template mechanism. Neither Commerce Core nor the CLI imports Commerce B2B to discover these additions.
+An entity does not need an extra surrogate ID when its relationship already supplies its identity. B2C uses the shared Customer model and customer setup loader. It has no Business Unit or membership input models. B2B adds its input schemas to the CLI through the existing recipe/template mechanism. Neither this package, Commerce Core nor the CLI imports Commerce B2B to discover these additions.
 
 IDs are opaque domain types. Their values still belong to the destination that issued them; copying a Shopify ID into a commercetools request cannot identify the same entity. Owner-assigned keys connect source files across providers. Destination-specific ID formats and constraints stay in provider mappings. Unsupported native constraints must fail explicitly rather than changing a source key silently.
 
@@ -36,7 +66,7 @@ Every file contains an array of records. Example customer input:
 ]
 ```
 
-Starter customer/identity files are owned by `commerce-b2c/provisioning/`. B2B owns its additional files under `commerce-b2b/provisioning/`: `auth-users.json`, `customers.json`, `customer-identity-links.json`, `business-units.json`, `business-unit-memberships.json`. Membership rows declare the role keys to assign in their Business Unit. Replace example addresses before live sign-in. Existing product, selling and company-catalog assignment files remain authoritative; the new fixtures do not duplicate their price lists or assignments.
+Starter customer/identity files are owned by `commerce-b2c/provisioning/`. B2B owns its additional files under `commerce-b2b/provisioning/`: `auth-users.json`, `customers.json`, `customer-identity-links.json`, `business-units.json`, `business-unit-memberships.json`. Membership rows declare the role keys to assign in their Business Unit. Replace example addresses before live sign-in. Existing product, Store setup and company-catalog assignment files remain authoritative; the new fixtures do not duplicate their price lists or assignments.
 
 `loadCustomerProvisioningInputs(directory)` validates the common identity/customer references. `loadBusinessUnitProvisioningInputs(directory, availableStoreKeys)` extends that validation with memberships, declared Store keys and parent-before-child ordering. It rejects hierarchy cycles, unknown references and duplicate relationships. These loaders perform no destination writes and do not establish identity ownership.
 
@@ -161,20 +191,20 @@ pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" commerce data setup
 
 For commercetools B2B, use `packages/commerce-commercetools/provisioning/catalog-bindings.example.json`. Remove `--plan` to execute. The older `data provision --input` command remains a customer-only import. Use complete setup to provision the Business Unit hierarchy and its catalog assignments together. Keep one setup entry point and state directory for any overlapping Shopify resources. Paths passed to the CLI resolve from the CLI app's working directory, so root examples use absolute paths.
 
-Each profile has a `setup.json` pointing to its catalog and, for B2B, the existing selling and assignment files. Paths inside that JSON resolve from the profile directory:
+Each profile has a `setup.json` pointing to its catalog and, for B2B, the existing Store setup and assignment files. Paths inside that JSON resolve from the profile directory:
 
 ```json
 {
-  "catalogFile": "../../commerce-core/catalog/b2b.json",
+  "catalogFile": "../../commerce-data/demo/b2b.json",
   "catalogName": "b2b",
-  "sellingFile": "../../commerce-core/catalog/b2b-selling.json",
+  "storesFile": "../../commerce-data/demo/b2b-stores.json",
   "assignmentsFile": "../catalog/assignments.json"
 }
 ```
 
-The selected catalog is imported with its existing product-model, category, product, translation and publication migrations. Price Lists, Company Pricing Groups and Assortments continue to come from the shared schemas in the selling source. Provider bindings specify native Market or channel configuration separately; Shopify company/location IDs are resolved from the Business Unit migrations, not entered into bindings by hand.
+The selected catalog is imported with its existing product-model, category, product, translation and publication migrations. Price Lists, Company Pricing Groups and Assortments continue to come from the shared schemas in the Store setup. Provider bindings specify native Market or channel configuration separately; Shopify company/location IDs are resolved from the Business Unit migrations, not entered into bindings by hand.
 
-Custom profiles can keep pricing entities in independent arrays. Add `priceListsFile`, `pricingGroupsFile` and `assortmentsFile` to `setup.json`; supply all three together. In this form, `sellingFile` contains only `key`, `sourceCatalog` and the explicit `stores` configuration. Each array is decoded with its owning domain input schema. Combining separate files with duplicate arrays in the selling header is rejected. The existing combined starter source remains supported without copying its data into additional fixtures.
+Custom profiles can keep pricing entities in independent arrays. Add `priceListsFile`, `pricingGroupsFile` and `assortmentsFile` to `setup.json`; supply all three together. In this form, `storesFile` contains only `key`, `sourceCatalog` and the explicit `stores` configuration. Each array is decoded with its owning domain input schema. Combining separate files with duplicate arrays in the Store setup header is rejected. The existing combined starter source remains supported without copying its data into additional fixtures.
 
 The complete `provision` group includes:
 
@@ -190,7 +220,7 @@ All local files, references and provider bindings are validated before execution
 
 ## Provider configuration and behavior
 
-Start with an existing auth application and commerce project/store. The project provisioning commands remain responsible for platform configuration; setup data import does not configure SSO trust, JWT templates, shipping, payments or live checkout. The storefront Store configuration must match the explicit Stores in its selling source.
+Start with an existing auth application and commerce project/store. The project provisioning commands remain responsible for platform configuration; setup data import does not configure SSO trust, JWT templates, shipping, payments or live checkout. The storefront Store configuration must match the explicit Stores in its Store setup.
 
 For Shopify, `read_customers`/`write_customers` scopes alone do not grant protected customer data access. If setup reports that the app is not approved to access the Customer object, configure the installed app's protected customer data access and select the fields used by the setup (name and email; address and phone for those account flows). Shopify documents this separately from OAuth scopes in its [protected customer data guide](https://shopify.dev/docs/apps/launch/protected-customer-data). Apps installed only on development stores need the data/field selections but do not need to submit for review. This access cannot be enabled through the import command.
 
@@ -209,12 +239,12 @@ Imports add or update declared resources. For B2B, updating a membership row rep
 
 Both B2C and B2B `commerce data setup` accept an optional pair of JSON files:
 
-- `--taxes`: shared Tax Classes and explicit Product assignments, decoded by Commerce Core's `CatalogTaxSetup` schema.
+- `--taxes`: shared Tax Classes and explicit Product assignments, decoded by the `CatalogTaxSetup` schema in `@repo/commerce-data/tax`.
 - `--tax-config`: the selected provider's native configuration. Rates and collection settings belong to that provider, rather than the shared catalog model.
 
 Supply both flags together. These files are optional when tax is already managed elsewhere. Opting into this setup requires exactly one Tax Class assignment for every Product in the profile's catalog, including exempt or zero-rated Products. Class keys and references are validated before execution. Each Product tax assignment resolves its own successful Product record from Migrate tracking. Commercetools also tracks Tax Categories, Shipping Method assignments and project tax settings separately. All Variants of an assigned Product share its classification.
 
-The bundled assignment files are `packages/commerce-core/catalog/b2c-tax.json` and `b2b-tax.json`. A custom source looks like:
+The bundled assignment files are `packages/commerce-data/demo/b2c-tax.json` and `packages/commerce-data/demo/b2b-tax.json`. A custom source looks like:
 
 ```json
 {
@@ -228,7 +258,7 @@ For Shopify B2C, run from the composed project root:
 ```sh
 pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" commerce data setup \
   --directory "$PWD/packages/commerce-b2c/provisioning" \
-  --taxes "$PWD/packages/commerce-core/catalog/b2c-tax.json" \
+  --taxes "$PWD/packages/commerce-data/demo/b2c-tax.json" \
   --tax-config "$PWD/packages/commerce-shopify/provisioning/tax-config.example.json" \
   --state-directory "$PWD/.migrate" --plan
 ```

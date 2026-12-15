@@ -5,10 +5,6 @@ import type {
   LineItem,
   TaxRate,
 } from "@commercetools/platform-sdk";
-import {
-  modelLabel,
-  productModel,
-} from "@repo/commerce-core/catalog/product-model";
 import type { AuthenticatedCommercePrincipal } from "@repo/commerce-core/domain/commerce-request-context";
 import {
   OrderDetail,
@@ -27,6 +23,10 @@ import {
   encodeOrderFilters,
   matchesOrderFilters,
 } from "@repo/commerce-core/lib/orders/filters";
+import {
+  modelLabel,
+  productModel,
+} from "@repo/commerce-core/product/product-model";
 import { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import type { OrderDetailPrincipal } from "@repo/commerce-core/services/order-queries";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";

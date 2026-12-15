@@ -1,12 +1,12 @@
-import { Schema } from "effect";
-
 import {
   AssortmentInput,
   AssortmentKey,
   CatalogPriceListInput,
   CompanyPricingGroupInput,
-} from "../domain/pricing";
-import { Store, validateStoreConfiguration } from "../store";
+} from "@repo/commerce-core/domain/pricing";
+import { Store, validateStoreConfiguration } from "@repo/commerce-core/store";
+import { Schema } from "effect";
+
 import type { CatalogSources } from "./model";
 
 const Key = Schema.NonEmptyString;
@@ -16,7 +16,7 @@ export const Assortment = Schema.toEncoded(AssortmentInput);
 export const CatalogPriceList = Schema.toEncoded(CatalogPriceListInput);
 export const CompanyPricingGroup = Schema.toEncoded(CompanyPricingGroupInput);
 export type CompanyPricingGroup = typeof CompanyPricingGroup.Type;
-export const SellingCatalog = Schema.Struct({
+export const CatalogStoreSetup = Schema.Struct({
   assortments: Schema.NonEmptyArray(Assortment),
   key: Key,
   priceLists: Schema.NonEmptyArray(CatalogPriceList),
@@ -32,28 +32,28 @@ export const SellingCatalog = Schema.Struct({
     })
   ),
 });
-export type SellingCatalog = typeof SellingCatalog.Type;
+export type CatalogStoreSetup = typeof CatalogStoreSetup.Type;
 export type Assortment = typeof Assortment.Type;
 export type CatalogPriceList = typeof CatalogPriceList.Type;
 
-export const decodeSellingCatalog = (
+export const decodeStoreSetup = (
   input: Schema.Json,
   catalogs: CatalogSources
-): SellingCatalog => {
-  const selling = Schema.decodeUnknownSync(SellingCatalog)(input, {
+): CatalogStoreSetup => {
+  const storeSetup = Schema.decodeUnknownSync(CatalogStoreSetup)(input, {
     onExcessProperty: "error",
   });
-  validateStoreConfiguration(selling.stores);
-  const catalog = catalogs[selling.sourceCatalog];
+  validateStoreConfiguration(storeSetup.stores);
+  const catalog = catalogs[storeSetup.sourceCatalog];
   if (!catalog) {
-    throw new Error(`Unknown source catalog: ${selling.sourceCatalog}`);
+    throw new Error(`Unknown source catalog: ${storeSetup.sourceCatalog}`);
   }
   const products = new Set(catalog.products.map(({ key }) => key));
   const skus = new Set(
     catalog.products.flatMap(({ variants }) => variants.map(({ sku }) => sku))
   );
   const assortments = new Set<string>();
-  for (const assortment of selling.assortments) {
+  for (const assortment of storeSetup.assortments) {
     if (
       assortments.has(assortment.key) ||
       new Set(assortment.productKeys).size !== assortment.productKeys.length ||
@@ -66,7 +66,7 @@ export const decodeSellingCatalog = (
     assortments.add(assortment.key);
   }
   const storeAssortments = new Map<string, string>();
-  for (const store of selling.stores) {
+  for (const store of storeSetup.stores) {
     const current = storeAssortments.get(store.storeKey);
     if (current !== undefined && current !== store.assortmentKey) {
       throw new Error(
@@ -79,7 +79,7 @@ export const decodeSellingCatalog = (
     }
   }
   const lists = new Set<string>();
-  for (const list of selling.priceLists) {
+  for (const list of storeSetup.priceLists) {
     if (
       lists.has(list.key) ||
       new Set(list.prices.map(({ sku }) => sku)).size !== list.prices.length ||
@@ -93,9 +93,9 @@ export const decodeSellingCatalog = (
     lists.add(list.key);
   }
   const groups = new Set<string>();
-  for (const group of selling.pricingGroups) {
+  for (const group of storeSetup.pricingGroups) {
     const prices = group.priceListKeys.map((key) =>
-      selling.priceLists.find((list) => list.key === key)
+      storeSetup.priceLists.find((list) => list.key === key)
     );
     if (
       groups.has(group.key) ||
@@ -108,11 +108,11 @@ export const decodeSellingCatalog = (
     }
     groups.add(group.key);
   }
-  return selling;
+  return storeSetup;
 };
 
-export const sellingCatalogJsonSchema = () => {
-  const document = Schema.toJsonSchemaDocument(SellingCatalog, {
+export const storeSetupJsonSchema = () => {
+  const document = Schema.toJsonSchemaDocument(CatalogStoreSetup, {
     onExcessProperty: "error",
   });
   return {

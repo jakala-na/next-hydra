@@ -1,8 +1,8 @@
 import { CommerceSearchIndexingFailure } from "@repo/commerce-core/search-indexing";
 import { Effect, Schema } from "effect";
 
-import type { CatalogAdmin } from "../catalog/admin";
-import { shopifyLocale } from "../catalog/mapping";
+import type { CatalogAdmin } from "../admin/client";
+import { shopifyLocale } from "../admin/locale";
 
 const CollectionPage = Schema.Struct({
   collections: Schema.Struct({

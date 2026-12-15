@@ -2,7 +2,7 @@ import { createApiBuilderFromCtpClient } from "@commercetools/platform-sdk";
 import { ClientBuilder } from "@commercetools/ts-client";
 import { expect, layer } from "@effect/vitest";
 import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
-import { loadCatalog } from "@repo/commerce-core/catalog/files";
+import { loadCatalog } from "@repo/commerce-data/catalog/files";
 import { Effect, Schema } from "effect";
 import { MigrationStore } from "migrate-sdk";
 import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";

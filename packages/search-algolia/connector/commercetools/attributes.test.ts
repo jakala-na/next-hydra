@@ -1,6 +1,6 @@
 import { runInNewContext } from "node:vm";
 
-import { decodeProductModel } from "@repo/commerce-core/catalog/product-model";
+import { decodeProductModel } from "@repo/commerce-core/product/product-model";
 import { createCanonicalContentSearchProjection } from "@repo/search/content-search-projection";
 import { describe, expect, it, vi } from "vitest";
 

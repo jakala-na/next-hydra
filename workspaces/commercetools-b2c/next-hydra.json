@@ -19,6 +19,7 @@
     "commerce-fulfillment-api",
     "commerce-fulfillment-admin",
     "customer-impersonation",
-    "commerce-shopping-lists"
+    "commerce-shopping-lists",
+    "commerce-data"
   ]
 }

@@ -68,8 +68,8 @@ export const generateProductModelSource = (model: ProductModel) => {
   const references = attributes.some(({ type }) => type === "product-reference")
     ? 'import { ProductId } from "../identity";\n'
     : "";
-  return `// Generated from catalog/product-model.json. Do not edit manually.
-// Run pnpm --filter @repo/commerce-core catalog generate to regenerate.
+  return `// Generated from product/product-model.json. Do not edit manually.
+// Run pnpm --filter @repo/commerce-core product-model generate to regenerate.
 import { Schema } from "effect";
 ${enums}${references}import { hasCompleteProductOptionSelection, hasDefaultProductVariant, hasUniqueProductVariantIds, makeProductDetailSchema, makeProductVariantSchema } from "../model";
 
@@ -110,7 +110,7 @@ export const generateProductModel = async (
     generateProductModelSource(model)
   );
   await writeFile(
-    path.join(coreDirectory, "catalog/product-model.json"),
+    path.join(coreDirectory, "product/product-model.json"),
     `${JSON.stringify(model, null, 2)}\n`
   );
 };

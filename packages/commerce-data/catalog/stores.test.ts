@@ -2,13 +2,13 @@
 
 import { describe, expect, it } from "vitest";
 
-import { loadCatalogSources, loadSellingCatalog } from "./files";
-import { decodeSellingCatalog, sellingCatalogJsonSchema } from "./selling";
+import { loadCatalogSources, loadStoreSetup } from "./files";
+import { decodeStoreSetup, storeSetupJsonSchema } from "./stores";
 
 const catalogs = loadCatalogSources();
-const fixture = loadSellingCatalog(catalogs);
+const fixture = loadStoreSetup(catalogs);
 
-describe("selling catalog JSON", () => {
+describe("Store setup JSON", () => {
   it("reuses the heavy machinery source with overlapping assortments and independent fixed prices", () => {
     expect(fixture.sourceCatalog).toBe("b2b");
     expect(fixture.assortments.map(({ productKeys }) => productKeys)).toEqual([
@@ -25,20 +25,20 @@ describe("selling catalog JSON", () => {
           prices.find(({ sku }) => sku === "ATTACH-STD")?.centAmount
       )
     ).toEqual([15_000, 16_500, 14_500]);
-    expect(sellingCatalogJsonSchema().$schema).toBe(
+    expect(storeSetupJsonSchema().$schema).toBe(
       "https://json-schema.org/draft/2020-12/schema"
     );
   });
 
   it("rejects unknown products, SKUs and duplicate price identities", () => {
     expect(() =>
-      decodeSellingCatalog(
+      decodeStoreSetup(
         { ...fixture, assortments: [{ key: "bad", productKeys: ["missing"] }] },
         catalogs
       )
     ).toThrow("unknown assortment/product");
     expect(() =>
-      decodeSellingCatalog(
+      decodeStoreSetup(
         {
           ...fixture,
           priceLists: [
@@ -53,7 +53,7 @@ describe("selling catalog JSON", () => {
       )
     ).toThrow("unknown price list/SKU");
     expect(() =>
-      decodeSellingCatalog(
+      decodeStoreSetup(
         {
           ...fixture,
           priceLists: [...fixture.priceLists, ...fixture.priceLists],
@@ -64,7 +64,7 @@ describe("selling catalog JSON", () => {
   });
 
   it("does not infer a Store currency from its locale", () => {
-    const configured = decodeSellingCatalog(
+    const configured = decodeStoreSetup(
       {
         ...fixture,
         stores: fixture.stores.map((store) => ({ ...store, currency: "NZD" })),

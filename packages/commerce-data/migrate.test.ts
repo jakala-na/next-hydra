@@ -8,7 +8,7 @@ import { Effect } from "effect";
 import { DestinationError, MigrationDefinitionRegistry } from "migrate-sdk";
 import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";
 
-import { makeTaxDefinition } from "./tax";
+import { makeTaxDefinition } from "./migrate";
 
 describe("Tax provisioning dependency seam", () => {
   it.effect(

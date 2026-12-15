@@ -8,23 +8,21 @@ import {
   readSourceFile,
 } from "@repo/cli-core/json-migrations";
 import {
-  CatalogTaxSetup,
-  validateTaxClassMappings,
-} from "@repo/commerce-core/catalog/tax";
-import {
   loadProvisioningCatalog,
+  loadTaxSetup,
+  makeTaxDefinition,
   readProfileDocument,
-} from "@repo/commerce-core/provisioning/pipeline";
+} from "@repo/commerce-data/migrate";
 import type {
   CustomerProvisioningTargets,
   ProfilePreparation,
   ProvisioningCatalog,
   ProvisioningStore,
-} from "@repo/commerce-core/provisioning/pipeline";
+} from "@repo/commerce-data/migrate";
 import {
-  loadTaxSetup,
-  makeTaxDefinition,
-} from "@repo/commerce-core/provisioning/tax";
+  CatalogTaxSetup,
+  validateTaxClassMappings,
+} from "@repo/commerce-data/tax";
 import { Effect, Schema } from "effect";
 import { DestinationError, MigrationReferenceLookup } from "migrate-sdk";
 

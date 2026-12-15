@@ -109,7 +109,7 @@
               "commerce": "commercetools",
               "search": "algolia"
             },
-            "addOns": []
+            "addOns": ["commerce-data"]
           }
         }
       }
@@ -144,6 +144,7 @@
     "packages/db/registry.json",
     "apps/ct-admin/registry.json",
     "packages/cms-core/registry.json",
+    "packages/commerce-data/registry.json",
     "tools/oxlint/registry.json",
     "scripts/registry.json",
     "apps/email/registry.json",

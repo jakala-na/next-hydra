@@ -8,7 +8,17 @@
       "title": "B2C purchasing",
       "description": "Personal Customer context for ordinary checkout without company membership.",
       "meta": {
-        "nextHydra": { "id": "next-hydra/commerce/b2c", "kind": "package" }
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2c",
+          "kind": "package",
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/commerce-data"],
+              "items": ["commerce-b2c-data"]
+            }
+          ]
+        }
       },
       "files": [
         {
@@ -122,6 +132,54 @@
           "type": "registry:file"
         },
         {
+          "path": "README.md",
+          "target": "~/packages/commerce-b2c/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/layer.test.ts",
+          "target": "~/packages/commerce-b2c/shopping-lists/layer.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/layer.ts",
+          "target": "~/packages/commerce-b2c/shopping-lists/layer.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/packages/commerce-b2c/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vitest.config.ts",
+          "target": "~/packages/commerce-b2c/vitest.config.ts",
+          "type": "registry:file"
+        }
+      ],
+      "registryDependencies": ["auth-contract", "commerce-b2c-authorization"]
+    },
+    {
+      "name": "commerce-b2c-data",
+      "type": "registry:item",
+      "title": "Customer starter data",
+      "description": "Example customers and identity links with their import.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2c/data",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/commerce-b2c",
+              "name": "@repo/commerce-data",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
           "path": "provisioning/auth-users.json",
           "target": "~/packages/commerce-b2c/provisioning/auth-users.json",
           "type": "registry:file"
@@ -155,34 +213,8 @@
           "path": "provisioning/storefront-permission-grants.json",
           "target": "~/packages/commerce-b2c/provisioning/storefront-permission-grants.json",
           "type": "registry:file"
-        },
-        {
-          "path": "README.md",
-          "target": "~/packages/commerce-b2c/README.md",
-          "type": "registry:file"
-        },
-        {
-          "path": "shopping-lists/layer.test.ts",
-          "target": "~/packages/commerce-b2c/shopping-lists/layer.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "shopping-lists/layer.ts",
-          "target": "~/packages/commerce-b2c/shopping-lists/layer.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "tsconfig.json",
-          "target": "~/packages/commerce-b2c/tsconfig.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "vitest.config.ts",
-          "target": "~/packages/commerce-b2c/vitest.config.ts",
-          "type": "registry:file"
         }
-      ],
-      "registryDependencies": ["auth-contract", "commerce-b2c-authorization"]
+      ]
     },
     {
       "name": "commerce-b2c-profile-web",

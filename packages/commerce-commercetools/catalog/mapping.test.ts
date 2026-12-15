@@ -1,9 +1,9 @@
 /* oxlint-disable vitest/no-standalone-expect -- Assertions run inside it.effect.each, which this rule does not recognize. */
 
 import { describe, expect, it } from "@effect/vitest";
-import { loadCatalog } from "@repo/commerce-core/catalog/files";
 import { Money } from "@repo/commerce-core/domain/money";
 import { CommerceLocale } from "@repo/commerce-core/store";
+import { loadCatalog } from "@repo/commerce-data/catalog/files";
 import { Effect, Schema } from "effect";
 
 import type {

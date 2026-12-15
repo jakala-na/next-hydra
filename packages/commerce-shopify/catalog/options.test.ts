@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { loadCatalog } from "@repo/commerce-core/catalog/files";
+import { loadCatalog } from "@repo/commerce-data/catalog/files";
 
 import { bindProductOptions } from "./options";
 

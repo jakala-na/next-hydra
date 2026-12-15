@@ -9,9 +9,9 @@ import { ClientBuilder } from "@commercetools/ts-client";
 import {
   catalogReaders,
   loadCompanyCatalogSetup,
-} from "@repo/commerce-core/catalog/files";
-import type { CatalogMigrationOptions } from "@repo/commerce-core/catalog/files";
-import { readShippingSetup } from "@repo/commerce-core/provisioning/shipping";
+} from "@repo/commerce-data/catalog/files";
+import type { CatalogMigrationOptions } from "@repo/commerce-data/catalog/files";
+import { readShippingSetup } from "@repo/commerce-data/shipping";
 import { Effect, Schema } from "effect";
 import { DestinationError, MigrationDefinitionRegistry } from "migrate-sdk";
 import { defineMigrationCliConfig } from "migrate-sdk/cli";
@@ -200,23 +200,26 @@ export const defineCatalogMigrationConfig = (
       bindings,
       client: catalogClient,
       readSetup: readSetup.pipe(
-        Effect.map(({ selling, plans }) => ({ stores: selling.stores, plans }))
+        Effect.map(({ storeSetup, plans }) => ({
+          stores: storeSetup.stores,
+          plans,
+        }))
       ),
       store: catalogMigrationStore,
     })
   );
   const group = "b2b-companies";
   const sourceProducts = baseDefinitions.find(
-    ({ id }) => id === catalogProductsId(setup.selling.sourceCatalog)
+    ({ id }) => id === catalogProductsId(setup.storeSetup.sourceCatalog)
   );
   if (!sourceProducts) {
     throw new Error(
-      `Missing Product migration for ${setup.selling.sourceCatalog}`
+      `Missing Product migration for ${setup.storeSetup.sourceCatalog}`
     );
   }
   const marketInventory = makeMarketInventoryMigration({
     bindings,
-    catalog: setup.selling.sourceCatalog,
+    catalog: setup.storeSetup.sourceCatalog,
     channels: projectSetup.channels,
     client: catalogClient,
     group,
@@ -232,8 +235,8 @@ export const defineCatalogMigrationConfig = (
       group,
       readPlans: readSetup.pipe(Effect.map(({ plans }) => plans)),
       products: sourceProducts,
-      sellingKey: setup.selling.key,
-      sourceCatalog: setup.selling.sourceCatalog,
+      storeSetupKey: setup.storeSetup.key,
+      sourceCatalog: setup.storeSetup.sourceCatalog,
       store: catalogMigrationStore,
       stores: projectSetup.stores,
     })

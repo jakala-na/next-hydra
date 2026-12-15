@@ -8,9 +8,9 @@ import {
   ProvisionedResource,
 } from "@repo/cli-core/json-migrations";
 import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
-import { loadCompanyCatalogSetup } from "@repo/commerce-core/catalog/files";
 import { Money } from "@repo/commerce-core/domain/money";
 import { CommerceLocale } from "@repo/commerce-core/store";
+import { loadCompanyCatalogSetup } from "@repo/commerce-data/catalog/files";
 import { Effect, Schema } from "effect";
 import { MigrationDefinitionRegistry, MigrationStore } from "migrate-sdk";
 import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";
@@ -79,7 +79,7 @@ const list = (results: readonly object[]) =>
     results,
     total: results.length,
   });
-const fixture = (storeContexts = setup.selling.stores) => {
+const fixture = (storeContexts = setup.storeSetup.stores) => {
   const channels = new Map<
     string,
     { id: string; key: string; roles: readonly string[]; version: number }
@@ -486,7 +486,7 @@ const fixture = (storeContexts = setup.selling.stores) => {
       group: "company-fixture",
       readPlans: Effect.succeed(setup.plans),
       products: sourceProducts,
-      sellingKey: setup.selling.key,
+      storeSetupKey: setup.storeSetup.key,
       sourceCatalog: "b2b",
       store,
       stores: project.stores,
@@ -542,9 +542,9 @@ const fixture = (storeContexts = setup.selling.stores) => {
 layer(testTracking)("Commercetools company catalog destination", (it) => {
   it.effect("provisions every declared locale on the same Store", () =>
     Effect.gen(function* () {
-      const [primary] = setup.selling.stores;
+      const [primary] = setup.storeSetup.stores;
       const target = fixture([
-        ...setup.selling.stores,
+        ...setup.storeSetup.stores,
         {
           ...primary,
           locale: CommerceLocale.make("fr-FR"),

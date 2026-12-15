@@ -63,7 +63,7 @@ Project provisioning reads a manually-created bootstrap API Client from the stan
 
 Pass `--keep-bootstrap-client` to keep the original API Client active for catalog setup and cleanup. The command still creates and publishes a separate runtime client with the application scopes. Keep the original `CTP_*` environment file private for future provisioning.
 
-Schema export writes raw Product Types and Custom Types under `schema/`. Type generation writes provider-private Custom Field helpers under `custom-fields/` from native Custom Types. Product Attributes are generated from Core’s provider-neutral `catalog/product-model.json` into `packages/commerce-core/product/generated/attributes.ts`; catalog imports map that same JSON model into native Product Types. See the [custom model and catalog workflow](../commerce-core/catalog/README.md#agent-authored-product-models-and-catalogs).
+Schema export writes raw Product Types and Custom Types under `schema/`. Type generation writes provider-private Custom Field helpers under `custom-fields/` from native Custom Types. Product Attributes are generated from Core’s provider-neutral `product/product-model.json` into `packages/commerce-core/product/generated/attributes.ts`; catalog imports map that same JSON model into native Product Types. See the [custom model and catalog workflow](../commerce-data/catalog/README.md#agent-authored-product-models-and-catalogs).
 
 Migrations and their tracking implementation live under `migrations/`; see [`migrations/README.md`](migrations/README.md) for the operational workflow.
 
@@ -246,4 +246,4 @@ Re-run search provisioning to deploy the updated transformation and rebuild refe
 
 ### Optional tax provisioning
 
-`commerce data setup --taxes <catalog-tax.json> --tax-config <provider-tax.json>` applies shared Product classifications through this provider. B2B and B2C use the same flags. See [tax setup](../commerce-core/provisioning/README.md#tax-setup) for the command, native capabilities, provisioning scopes and examples in `provisioning/tax-config.example.json`.
+`commerce data setup --taxes <catalog-tax.json> --tax-config <provider-tax.json>` applies shared Product classifications through this provider. B2B and B2C use the same flags. See [tax setup](../commerce-data/README.md#tax-setup) for the command, native capabilities, provisioning scopes and examples in `provisioning/tax-config.example.json`.

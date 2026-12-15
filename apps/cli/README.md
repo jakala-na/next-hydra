@@ -81,7 +81,7 @@ pnpm --filter cli cli commerce migrate
 pnpm --filter cli cli commerce schema export
 
 # Generate provider-private Custom Field helpers and the provider-neutral
-# Product Attribute artifact from commerce-core/catalog/product-model.json
+# Product Attribute artifact from commerce-core/product/product-model.json
 pnpm --filter cli cli commerce types generate
 ```
 

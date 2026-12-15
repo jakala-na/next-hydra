@@ -1,4 +1,3 @@
-import { loadCatalog } from "@repo/commerce-core/catalog/files";
 import { ProductTypeKey } from "@repo/commerce-core/product/generated/attributes";
 import {
   CommerceLocale,
@@ -6,6 +5,7 @@ import {
   storeConfiguration,
   Store,
 } from "@repo/commerce-core/store";
+import { loadCatalog } from "@repo/commerce-data/catalog/files";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 

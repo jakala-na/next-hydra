@@ -2,7 +2,7 @@ import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { makeJsonMigration } from "@repo/cli-core/json-migrations";
 import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
-import { readShippingSetup } from "@repo/commerce-core/provisioning/shipping";
+import { readShippingSetup } from "@repo/commerce-data/shipping";
 import { Deferred, Effect, Fiber, FileSystem, Layer, Schema } from "effect";
 import {
   DestinationChangeDescriptor,
@@ -18,7 +18,7 @@ import { FileMigrationStore } from "migrate-sdk/stores/file";
 import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";
 import { vi } from "vitest";
 
-import { makeCatalogAdmin } from "./admin";
+import { makeCatalogAdmin } from "../admin/client";
 import { defineCatalogMigrationConfig } from "./migration-config";
 import { makeShippingMigrations } from "./shipping-migrations";
 
@@ -30,7 +30,7 @@ const profileInput = {
 const profileId = "gid://shopify/DeliveryProfile/81";
 const locationGroupId = "gid://shopify/DeliveryLocationGroup/92";
 const file = new URL(
-  "../../commerce-core/provisioning/shipping.example.json",
+  "../../commerce-data/shipping.example.json",
   import.meta.url
 );
 const settings = { domain: "fixture.myshopify.com", token: "fixture" };

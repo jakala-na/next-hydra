@@ -1,14 +1,14 @@
+import { ProductTypeKey } from "@repo/commerce-core/product/generated/attributes";
 import {
   attributesSchema,
   productModel,
   productTypeDefinition,
   modelLabel,
-} from "@repo/commerce-core/catalog/product-model";
+} from "@repo/commerce-core/product/product-model";
 import type {
   ProductAttributeDefinition,
   ProductModel,
-} from "@repo/commerce-core/catalog/product-model";
-import { ProductTypeKey } from "@repo/commerce-core/product/generated/attributes";
+} from "@repo/commerce-core/product/product-model";
 import { Schema } from "effect";
 
 import { attributeField } from "./model";

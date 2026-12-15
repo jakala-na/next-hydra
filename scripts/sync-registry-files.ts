@@ -56,6 +56,11 @@ const manifests = [
     sourceRoot: "packages/commerce-core",
   },
   {
+    item: "commerce-data",
+    manifest: "packages/commerce-data/registry.json",
+    sourceRoot: "packages/commerce-data",
+  },
+  {
     item: "application-lint",
     manifest: "tools/oxlint/registry.json",
     sourceRoot: "tools/oxlint",
@@ -141,6 +146,40 @@ const manifests = [
     sourceRoot: "apps/drupal",
   },
 ];
+
+// The starter data add-on owns every data import source of a package. Listing
+// folders, not files, keeps a new import file out of the always-installed item.
+const sourceOwners = new Map<string, readonly string[]>([
+  ["commerce-b2b-data", ["catalog/", "provisioning/"]],
+  ["commerce-b2c-data", ["provisioning/"]],
+  [
+    "commerce-commercetools-data",
+    ["catalog/", "provisioning/", "cli/commands/data.ts"],
+  ],
+  [
+    "commerce-shopify-data",
+    [
+      "catalog/",
+      "provisioning/",
+      "cli/data.ts",
+      // These tests check storefront reads against the starter catalogs.
+      "product/attributes.test.ts",
+      "product/model.test.ts",
+      "product/product.test.ts",
+      "testing/options.ts",
+    ],
+  ],
+]);
+const ownerOf = (relativePath: string, items: readonly string[]) =>
+  items.find((item) =>
+    sourceOwners
+      .get(item)
+      ?.some((source) =>
+        source.endsWith("/")
+          ? relativePath.startsWith(source)
+          : relativePath === source
+      )
+  );
 
 const binaryExtensions = new Set([
   ".avif",
@@ -244,7 +283,9 @@ function sourceFiles(
   );
   const secondaryItemSources = new Set(
     registry.items
-      .filter((item) => item.name !== baseItemName)
+      .filter(
+        (item) => item.name !== baseItemName && !sourceOwners.has(item.name)
+      )
       .flatMap((item) =>
         (item.files ?? []).map((file) => path.posix.join(sourceRoot, file.path))
       )
@@ -412,7 +453,7 @@ const generatedManifests = await Promise.all(
       );
     }
 
-    item.files = sourceFiles(
+    const entries = sourceFiles(
       definition.sourceRoot,
       registry,
       definition.item
@@ -428,6 +469,18 @@ const generatedManifests = await Promise.all(
         type: "registry:file",
       };
     });
+    const owners = registry.items.filter((candidate) =>
+      sourceOwners.has(candidate.name)
+    );
+    const ownerNames = owners.map((owner) => owner.name);
+    for (const owner of owners) {
+      owner.files = entries.filter(
+        (file) => ownerOf(file.path, ownerNames) === owner.name
+      );
+    }
+    item.files = entries.filter(
+      (file) => ownerOf(file.path, ownerNames) === undefined
+    );
 
     return {
       current: readFileSync(manifestPath, "utf-8"),

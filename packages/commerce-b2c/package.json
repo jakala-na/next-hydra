@@ -58,7 +58,8 @@
     "@effect/platform-node": "catalog:",
     "migrate-sdk": "0.17.1",
     "@repo/cli-core": "workspace:*",
-    "@repo/commerce-checkout": "workspace:*"
+    "@repo/commerce-checkout": "workspace:*",
+    "@repo/commerce-data": "workspace:*"
   },
   "peerDependencies": {
     "effect": "catalog:"

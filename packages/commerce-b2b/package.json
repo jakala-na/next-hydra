@@ -52,6 +52,7 @@
     "react": "catalog:",
     "server-only": "catalog:",
     "@repo/commerce-core": "workspace:*",
+    "@repo/commerce-data": "workspace:*",
     "migrate-sdk": "0.17.1"
   },
   "devDependencies": {

@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import type { Catalog } from "./model";
+import type { Catalog } from "./catalog/model";
 
 /** A merchant-owned classification, independent of a provider's rate engine. */
 export const TaxClassKey = Schema.NonEmptyString.pipe(

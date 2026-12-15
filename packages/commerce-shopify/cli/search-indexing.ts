@@ -3,10 +3,10 @@ import { storeConfiguration } from "@repo/commerce-core/store";
 import { Config, ConfigProvider, Effect, Schema } from "effect";
 import type { DestinationError } from "migrate-sdk";
 
-import { prepareAdminSettings } from "../admin/provisioning";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Provider CLI composition reuses its existing Admin transport and token cache.
-import { makeCatalogAdmin } from "../catalog/admin";
-import { shopifyLocale } from "../catalog/mapping";
+import { makeCatalogAdmin } from "../admin/client";
+import { shopifyLocale } from "../admin/locale";
+import { prepareAdminSettings } from "../admin/provisioning";
 import { ShopifyPurchasingPolicyBindings } from "../company/purchasing-policy-bindings";
 import { shopifyConfiguration } from "../store";
 import {

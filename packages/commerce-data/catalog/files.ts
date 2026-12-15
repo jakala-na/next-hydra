@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
+import { productModelSignature } from "@repo/commerce-core/product/generated/attributes";
+import { productModel } from "@repo/commerce-core/product/product-model";
 import { Schema } from "effect";
 
-import { productModelSignature } from "../product/generated/attributes";
 import { CompanyCatalogAssignments, companyCatalogPlans } from "./company";
 import type { Catalog, CatalogSources } from "./model";
 import {
@@ -11,8 +12,7 @@ import {
   CatalogName,
   validateCatalog,
 } from "./model";
-import { productModel } from "./product-model";
-import { decodeSellingCatalog } from "./selling";
+import { decodeStoreSetup } from "./stores";
 
 /** Node-only starter source loader, shared by the selected provider's import CLI. */
 export const assertGeneratedModel = () => {
@@ -21,7 +21,7 @@ export const assertGeneratedModel = () => {
     productModelSignature
   ) {
     throw new Error(
-      "Product model changed; run pnpm --filter @repo/commerce-core catalog generate and rebuild before importing"
+      "Product model changed; run pnpm --filter @repo/commerce-core product-model generate and rebuild before importing"
     );
   }
 };
@@ -37,7 +37,9 @@ const readCatalog = (file: string | URL) => {
 };
 
 export const loadCatalog = (name: CatalogName) =>
-  readCatalog(new URL(`${CatalogName.make(name)}.json`, import.meta.url));
+  readCatalog(
+    new URL(`../demo/${CatalogName.make(name)}.json`, import.meta.url)
+  );
 
 /** Explicit custom input; relative paths resolve from the invoking process. */
 export const loadCatalogFile = (file: string | URL) => readCatalog(file);
@@ -46,7 +48,7 @@ export type CatalogReaders = Readonly<Record<string, () => Catalog>>;
 export type CatalogFiles = Readonly<Record<string, string | URL>>;
 export interface CompanyCatalogFiles {
   readonly assignmentsFile: string | URL;
-  readonly sellingFile?: string | URL;
+  readonly storesFile?: string | URL;
 }
 export interface CatalogMigrationOptions {
   readonly catalogs: CatalogFiles;
@@ -58,8 +60,8 @@ export interface CatalogMigrationOptions {
 }
 
 export const bundledCatalogFiles = {
-  b2b: new URL("b2b.json", import.meta.url),
-  b2c: new URL("b2c.json", import.meta.url),
+  b2b: new URL("../demo/b2b.json", import.meta.url),
+  b2c: new URL("../demo/b2c.json", import.meta.url),
 };
 
 export type { CatalogSources } from "./model";
@@ -91,28 +93,31 @@ export const catalogByName = <A>(
   return catalog;
 };
 
-export const loadSellingCatalog = (
+export const loadStoreSetup = (
   catalogs: CatalogSources,
   file?: string | URL
 ) => {
   const input = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))(
-    readFileSync(file ?? new URL("b2b-selling.json", import.meta.url), "utf-8")
+    readFileSync(
+      file ?? new URL("../demo/b2b-stores.json", import.meta.url),
+      "utf-8"
+    )
   );
-  return decodeSellingCatalog(input, catalogs);
+  return decodeStoreSetup(input, catalogs);
 };
 
 export const loadCompanyCatalogSetup = (
-  { assignmentsFile, sellingFile }: CompanyCatalogFiles,
+  { assignmentsFile, storesFile }: CompanyCatalogFiles,
   files?: CatalogFiles
 ) => {
   const catalogs = loadCatalogSources(files);
-  const selling = loadSellingCatalog(catalogs, sellingFile);
+  const storeSetup = loadStoreSetup(catalogs, storesFile);
   const assignments = Schema.decodeUnknownSync(
     Schema.fromJsonString(CompanyCatalogAssignments)
   )(readFileSync(assignmentsFile, "utf-8"), { onExcessProperty: "error" });
   return {
     catalogs,
-    plans: companyCatalogPlans(assignments, selling, catalogs),
-    selling,
+    plans: companyCatalogPlans(assignments, storeSetup, catalogs),
+    storeSetup,
   };
 };

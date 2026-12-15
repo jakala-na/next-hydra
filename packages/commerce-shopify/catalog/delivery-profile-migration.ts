@@ -1,5 +1,5 @@
 import { documentRows } from "@repo/cli-core/json-migrations";
-import type { ProvisioningStore } from "@repo/commerce-core/provisioning/pipeline";
+import type { ProvisioningStore } from "@repo/commerce-data/migrate";
 import { Effect, Schema } from "effect";
 import {
   DestinationError,
@@ -8,8 +8,11 @@ import {
   Tracking,
 } from "migrate-sdk";
 
-import { recordShopifyChange, ShopifyRequestRejectedError } from "./admin";
-import type { CatalogAdmin } from "./admin";
+import {
+  recordShopifyChange,
+  ShopifyRequestRejectedError,
+} from "../admin/client";
+import type { CatalogAdmin } from "../admin/client";
 
 export const DeliveryProfileInput = Schema.Struct({
   key: Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]{1,63}$/u)),

@@ -11,13 +11,6 @@
         "composition": {
           "slotBindings": [
             {
-              "target": "apps/cli/src/program.ts",
-              "slot": "inputModels",
-              "module": "@repo/commerce-b2b/provisioning/input-models",
-              "export": "b2bInputModels",
-              "order": 30
-            },
-            {
               "target": "apps/web/components/layout/customer-account-navigation.ts",
               "slot": "sections",
               "module": "@repo/commerce-b2b/customer-account/navigation",
@@ -51,6 +44,13 @@
               "alias": "@repo/commerce-b2b/bindings",
               "sourcePath": "apps/web/lib/commerce-runtime.ts"
             }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/commerce-data"],
+              "items": ["commerce-b2b-data"]
+            }
           ]
         },
         "setup": {
@@ -71,21 +71,6 @@
         {
           "path": "bindings.ts",
           "target": "~/packages/commerce-b2b/bindings.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/assignments.json",
-          "target": "~/packages/commerce-b2b/catalog/assignments.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/company.test.ts",
-          "target": "~/packages/commerce-b2b/catalog/company.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/README.md",
-          "target": "~/packages/commerce-b2b/catalog/README.md",
           "type": "registry:file"
         },
         {
@@ -319,71 +304,6 @@
           "type": "registry:file"
         },
         {
-          "path": "provisioning/auth-users.json",
-          "target": "~/packages/commerce-b2b/provisioning/auth-users.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/business-unit-memberships.json",
-          "target": "~/packages/commerce-b2b/provisioning/business-unit-memberships.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/business-units.json",
-          "target": "~/packages/commerce-b2b/provisioning/business-units.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/customer-identity-links.json",
-          "target": "~/packages/commerce-b2b/provisioning/customer-identity-links.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/customers.json",
-          "target": "~/packages/commerce-b2b/provisioning/customers.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/input-models.ts",
-          "target": "~/packages/commerce-b2b/provisioning/input-models.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/inputs.test.ts",
-          "target": "~/packages/commerce-b2b/provisioning/inputs.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/inputs.ts",
-          "target": "~/packages/commerce-b2b/provisioning/inputs.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/pipeline.test.ts",
-          "target": "~/packages/commerce-b2b/provisioning/pipeline.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/pipeline.ts",
-          "target": "~/packages/commerce-b2b/provisioning/pipeline.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/README.md",
-          "target": "~/packages/commerce-b2b/provisioning/README.md",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/setup.json",
-          "target": "~/packages/commerce-b2b/provisioning/setup.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/source-inputs.ts",
-          "target": "~/packages/commerce-b2b/provisioning/source-inputs.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "README.md",
           "target": "~/packages/commerce-b2b/README.md",
           "type": "registry:file"
@@ -464,6 +384,120 @@
         "commerce-core",
         "commerce-b2b-authorization",
         "commerce-company-form-fields"
+      ]
+    },
+    {
+      "name": "commerce-b2b-data",
+      "type": "registry:item",
+      "title": "Company starter data",
+      "description": "Example Business Units, members and catalog assignments with their import.",
+      "registryDependencies": ["workspace-cli"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2b/data",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/commerce-b2b",
+              "name": "@repo/commerce-data",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/cli/src/program.ts",
+              "slot": "inputModels",
+              "module": "@repo/commerce-b2b/provisioning/input-models",
+              "export": "b2bInputModels",
+              "order": 30
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "catalog/assignments.json",
+          "target": "~/packages/commerce-b2b/catalog/assignments.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/company.test.ts",
+          "target": "~/packages/commerce-b2b/catalog/company.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/README.md",
+          "target": "~/packages/commerce-b2b/catalog/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/auth-users.json",
+          "target": "~/packages/commerce-b2b/provisioning/auth-users.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/business-unit-memberships.json",
+          "target": "~/packages/commerce-b2b/provisioning/business-unit-memberships.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/business-units.json",
+          "target": "~/packages/commerce-b2b/provisioning/business-units.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/customer-identity-links.json",
+          "target": "~/packages/commerce-b2b/provisioning/customer-identity-links.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/customers.json",
+          "target": "~/packages/commerce-b2b/provisioning/customers.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/input-models.ts",
+          "target": "~/packages/commerce-b2b/provisioning/input-models.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/inputs.test.ts",
+          "target": "~/packages/commerce-b2b/provisioning/inputs.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/inputs.ts",
+          "target": "~/packages/commerce-b2b/provisioning/inputs.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/pipeline.test.ts",
+          "target": "~/packages/commerce-b2b/provisioning/pipeline.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/pipeline.ts",
+          "target": "~/packages/commerce-b2b/provisioning/pipeline.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/README.md",
+          "target": "~/packages/commerce-b2b/provisioning/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/setup.json",
+          "target": "~/packages/commerce-b2b/provisioning/setup.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/source-inputs.ts",
+          "target": "~/packages/commerce-b2b/provisioning/source-inputs.ts",
+          "type": "registry:file"
+        }
       ]
     },
     {

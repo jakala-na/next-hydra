@@ -73,6 +73,7 @@
     "@repo/cli-core": "workspace:*",
     "@repo/actions": "workspace:*",
     "@repo/commerce-core": "workspace:*",
+    "@repo/commerce-data": "workspace:*",
     "@repo/i18n": "workspace:*",
     "@shopify/hydrogen": "2026.10.2",
     "@t3-oss/env-nextjs": "catalog:",

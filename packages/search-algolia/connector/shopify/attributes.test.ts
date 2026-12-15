@@ -1,6 +1,6 @@
 import vm from "node:vm";
 
-import { decodeProductModel } from "@repo/commerce-core/catalog/product-model";
+import { decodeProductModel } from "@repo/commerce-core/product/product-model";
 import { describe, expect, it } from "vitest";
 
 import { projectShopifyRecord, projectShopifyRecords } from "./transform";

@@ -6,9 +6,9 @@ import {
   makeJsonMigration,
   ProvisionedResource,
 } from "@repo/cli-core/json-migrations";
-import type { CompanyCatalogPlan } from "@repo/commerce-core/catalog/company";
-import type { SellingCatalog } from "@repo/commerce-core/catalog/selling";
-import type { ProvisioningStore } from "@repo/commerce-core/provisioning/pipeline";
+import type { CompanyCatalogPlan } from "@repo/commerce-data/catalog/company";
+import type { CatalogStoreSetup } from "@repo/commerce-data/catalog/stores";
+import type { ProvisioningStore } from "@repo/commerce-data/migrate";
 import { Array as EffectArray, Effect, Order, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
@@ -104,7 +104,7 @@ export const makeProjectSetupMigrations = (options: {
   readonly readSetup: Effect.Effect<
     {
       readonly plans: readonly CompanyCatalogPlan[];
-      readonly stores: SellingCatalog["stores"];
+      readonly stores: CatalogStoreSetup["stores"];
     },
     DestinationError
   >;

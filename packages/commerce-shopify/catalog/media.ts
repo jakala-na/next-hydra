@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 
-import type { CatalogImage, CatalogProduct } from "@repo/commerce-core/catalog";
+import type { CatalogImage, CatalogProduct } from "@repo/commerce-data/catalog";
 
 /** Stable provider-local filenames let Shopify reject duplicate creates. */
 export const imageFilename = (

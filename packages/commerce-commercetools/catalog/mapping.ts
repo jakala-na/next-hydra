@@ -4,17 +4,17 @@ import type {
   ProductPriceDraftInput,
   ProductVariantDraftInput,
 } from "@migrate-sdk/commercetools/destination";
+import { ProductAttributeEnumValue } from "@repo/commerce-core/product/attributes";
+import {
+  productModel,
+  productTypeDefinition,
+} from "@repo/commerce-core/product/product-model";
 import type {
   Catalog,
   CatalogCategory,
   CatalogName,
   CatalogProductContent,
-} from "@repo/commerce-core/catalog";
-import {
-  productModel,
-  productTypeDefinition,
-} from "@repo/commerce-core/catalog/product-model";
-import { ProductAttributeEnumValue } from "@repo/commerce-core/product/attributes";
+} from "@repo/commerce-data/catalog";
 import { locales } from "@repo/i18n/config";
 import { Schema } from "effect";
 

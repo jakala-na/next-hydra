@@ -7,7 +7,7 @@ import {
 import { CustomerIdentityLink } from "@repo/commerce-core/domain/customer-identity-link";
 import { Effect, Schema } from "effect";
 
-import { journalCatalogAdmin, makeCatalogAdmin } from "../catalog/admin";
+import { journalCatalogAdmin, makeCatalogAdmin } from "../admin/client";
 import { testTracking } from "../catalog/tracking.test-fixture";
 import { makeBusinessUnitProvisioner } from "./business-units";
 import { makeIdentityLinkDestination } from "./identity-links";

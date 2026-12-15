@@ -2,7 +2,7 @@
 import type {
   ProductAttributeDefinition,
   ProductModel,
-} from "@repo/commerce-core/catalog/product-model";
+} from "@repo/commerce-core/product/product-model";
 
 export const objectValue = (value: unknown): Record<string, unknown> => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {

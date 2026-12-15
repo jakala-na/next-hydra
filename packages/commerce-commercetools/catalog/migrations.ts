@@ -1,5 +1,6 @@
 import { documentRows } from "@repo/cli-core/json-migrations";
 import type { DocumentRow } from "@repo/cli-core/json-migrations";
+import { productTypeDefinition } from "@repo/commerce-core/product/product-model";
 import {
   CatalogCategory,
   CatalogProductContent,
@@ -7,14 +8,13 @@ import {
   catalogReferenceKeys,
   catalogProductReferences,
   catalogProductContent,
-} from "@repo/commerce-core/catalog";
-import type { Catalog, CatalogName } from "@repo/commerce-core/catalog";
+} from "@repo/commerce-data/catalog";
+import type { Catalog, CatalogName } from "@repo/commerce-data/catalog";
 import {
   catalogReaders,
   catalogByName,
-} from "@repo/commerce-core/catalog/files";
-import type { CatalogReaders } from "@repo/commerce-core/catalog/files";
-import { productTypeDefinition } from "@repo/commerce-core/catalog/product-model";
+} from "@repo/commerce-data/catalog/files";
+import type { CatalogReaders } from "@repo/commerce-data/catalog/files";
 import { Effect, Schema } from "effect";
 import type { Layer } from "effect";
 import {

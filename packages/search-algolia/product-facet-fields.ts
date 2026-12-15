@@ -1,5 +1,5 @@
-import type { ProductModel } from "@repo/commerce-core/catalog/product-model";
 import type { FieldPath } from "@repo/commerce-core/product";
+import type { ProductModel } from "@repo/commerce-core/product/product-model";
 import { productAttributeFacets } from "@repo/search/product-attribute-discovery";
 import type { ProductFacetFieldMapping } from "@repo/search/product-contract";
 

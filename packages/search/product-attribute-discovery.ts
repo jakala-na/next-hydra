@@ -1,11 +1,11 @@
 import {
   modelLabel,
   productModel,
-} from "@repo/commerce-core/catalog/product-model";
+} from "@repo/commerce-core/product/product-model";
 import type {
   ProductAttributeDefinition,
   ProductModel,
-} from "@repo/commerce-core/catalog/product-model";
+} from "@repo/commerce-core/product/product-model";
 
 const mergeLabels = (
   key: string,

@@ -1,10 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
+import { CommerceCustomer } from "@repo/commerce-core/domain/commerce-account";
+import { Customer, CustomerInput } from "@repo/commerce-core/domain/customer";
+import {
+  CatalogPriceList,
+  CatalogPriceListInput,
+} from "@repo/commerce-core/domain/pricing";
 import { Redacted, Schema } from "effect";
 
-import { CatalogPriceList as CatalogPriceListJson } from "../catalog/selling";
-import { CommerceCustomer } from "./commerce-account";
-import { Customer, CustomerInput } from "./customer";
-import { CatalogPriceList, CatalogPriceListInput } from "./pricing";
+import { CatalogPriceList as CatalogPriceListJson } from "./catalog/stores";
 
 describe("Domain provisioning", () => {
   it("reuses Customer fields in JSON inputs and the existing authenticated runtime projection", () => {

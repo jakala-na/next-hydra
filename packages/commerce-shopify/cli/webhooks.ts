@@ -12,10 +12,10 @@ import { Config, ConfigProvider, Console, Effect, Schema } from "effect";
 import { CliError, Command, Flag } from "effect/cli";
 import { DestinationError } from "migrate-sdk";
 
-import { prepareAdminSettings } from "../admin/provisioning";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- The provider CLI composes its Admin client.
-import { makeCatalogAdmin } from "../catalog/admin";
-import type { CatalogAdmin } from "../catalog/admin";
+import { makeCatalogAdmin } from "../admin/client";
+import type { CatalogAdmin } from "../admin/client";
+import { prepareAdminSettings } from "../admin/provisioning";
 import { catalogWebhookTopics } from "../product/event";
 import { customerAccountOrigin } from "./customer-accounts";
 

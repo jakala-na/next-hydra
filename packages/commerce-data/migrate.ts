@@ -25,6 +25,7 @@ import {
 import {
   makeJsonMigration,
   readJsonInputs,
+  documentRows,
   readSourceFile,
 } from "@repo/cli-core/json-migrations";
 import type {
@@ -39,6 +40,21 @@ import {
   migrationPlanReport,
   migrationRunReport,
 } from "@repo/cli-core/provisioning-output";
+import type { Customer } from "@repo/commerce-core/domain/customer";
+import {
+  CustomerInput,
+  CommerceCustomerId,
+} from "@repo/commerce-core/domain/customer";
+import {
+  CustomerIdentityLink,
+  CustomerIdentityLinkInput,
+} from "@repo/commerce-core/domain/customer-identity-link";
+import {
+  AssortmentInput,
+  CatalogPriceListInput,
+  CompanyPricingGroupInput,
+} from "@repo/commerce-core/domain/pricing";
+import { productModel } from "@repo/commerce-core/product/product-model";
 import {
   Console,
   Context,
@@ -53,7 +69,10 @@ import { CliError, Command, Flag } from "effect/cli";
 import {
   DestinationChangeDescriptor,
   DestinationError,
+  MigrationDefinition,
   MigrationDefinitionRegistry,
+  MigrationReferenceLookup,
+  SourceIdentity,
   Tracking,
 } from "migrate-sdk";
 import type {
@@ -67,29 +86,18 @@ import { FileMigrationStore } from "migrate-sdk/stores/file";
 import {
   CompanyCatalogAssignments,
   companyCatalogPlans,
-} from "../catalog/company";
-import { assertGeneratedModel } from "../catalog/files";
-import { Catalog, CatalogName, validateCatalog } from "../catalog/model";
-import { productModel } from "../catalog/product-model";
-import { SellingCatalog, decodeSellingCatalog } from "../catalog/selling";
-import type { Customer } from "../domain/customer";
-import { CustomerInput, CommerceCustomerId } from "../domain/customer";
-import {
-  CustomerIdentityLink,
-  CustomerIdentityLinkInput,
-} from "../domain/customer-identity-link";
-import {
-  AssortmentInput,
-  CatalogPriceListInput,
-  CompanyPricingGroupInput,
-} from "../domain/pricing";
-import { loadCustomerProvisioningInputs } from "./inputs";
+} from "./catalog/company";
+import { assertGeneratedModel } from "./catalog/files";
+import { Catalog, CatalogName, validateCatalog } from "./catalog/model";
+import { CatalogStoreSetup, decodeStoreSetup } from "./catalog/stores";
+import { loadCustomerProvisioningInputs } from "./customers";
+import { CatalogTaxSetup, validateCatalogTaxSetup } from "./tax";
 
 export const ProfileFiles = Schema.Struct({
   assignmentsFile: Schema.optionalKey(Schema.NonEmptyString),
   catalogFile: Schema.NonEmptyString,
   catalogName: CatalogName,
-  sellingFile: Schema.optionalKey(Schema.NonEmptyString),
+  storesFile: Schema.optionalKey(Schema.NonEmptyString),
   priceListsFile: Schema.optionalKey(Schema.NonEmptyString),
   pricingGroupsFile: Schema.optionalKey(Schema.NonEmptyString),
   assortmentsFile: Schema.optionalKey(Schema.NonEmptyString),
@@ -114,7 +122,7 @@ export const loadProvisioningCatalog = (directory: string) =>
       catch: () =>
         new DestinationError({
           message:
-            "Generate the domain product model before provisioning: pnpm --filter @repo/commerce-core catalog generate",
+            "Generate the domain product model before provisioning: pnpm --filter @repo/commerce-core product-model generate",
         }),
     });
     const path = yield* Path.Path;
@@ -136,14 +144,14 @@ export const loadProvisioningCatalog = (directory: string) =>
       files.assortmentsFile,
     ];
     const separateCount = separate.filter((file) => file !== undefined).length;
-    if (separateCount > 0 && (separateCount !== 3 || !files.sellingFile)) {
+    if (separateCount > 0 && (separateCount !== 3 || !files.storesFile)) {
       return yield* new DestinationError({
         message:
-          "Separate pricing sources require sellingFile, priceListsFile, pricingGroupsFile and assortmentsFile together.",
+          "Separate pricing sources require storesFile, priceListsFile, pricingGroupsFile and assortmentsFile together.",
       });
     }
-    let sellingRaw: Schema.Json | undefined;
-    if (files.sellingFile) {
+    let storeSetupRaw: Schema.Json | undefined;
+    if (files.storesFile) {
       if (
         files.priceListsFile &&
         files.pricingGroupsFile &&
@@ -152,11 +160,11 @@ export const loadProvisioningCatalog = (directory: string) =>
         // A header contains no duplicate arrays; exactly one file owns each entity set.
         const header = yield* readProfileDocument(
           Schema.Struct({
-            key: SellingCatalog.fields.key,
-            sourceCatalog: SellingCatalog.fields.sourceCatalog,
-            stores: SellingCatalog.fields.stores,
+            key: CatalogStoreSetup.fields.key,
+            sourceCatalog: CatalogStoreSetup.fields.sourceCatalog,
+            stores: CatalogStoreSetup.fields.stores,
           }),
-          path.resolve(directory, files.sellingFile)
+          path.resolve(directory, files.storesFile)
         );
         const priceLists = yield* readJsonInputs(
           CatalogPriceListInput,
@@ -170,23 +178,23 @@ export const loadProvisioningCatalog = (directory: string) =>
           AssortmentInput,
           path.resolve(directory, files.assortmentsFile)
         );
-        sellingRaw = { ...header, priceLists, pricingGroups, assortments };
+        storeSetupRaw = { ...header, priceLists, pricingGroups, assortments };
       } else {
-        sellingRaw = yield* readProfileDocument(
+        storeSetupRaw = yield* readProfileDocument(
           Schema.Json,
-          path.resolve(directory, files.sellingFile)
+          path.resolve(directory, files.storesFile)
         );
       }
     }
-    const selling =
-      sellingRaw === undefined
+    const storeSetup =
+      storeSetupRaw === undefined
         ? undefined
         : yield* Effect.try({
             catch: () =>
               new DestinationError({
-                message: "Invalid profile selling catalog.",
+                message: "Invalid profile Store setup.",
               }),
-            try: () => decodeSellingCatalog(sellingRaw, catalogs),
+            try: () => decodeStoreSetup(storeSetupRaw, catalogs),
           });
     const assignments = files.assignmentsFile
       ? yield* readProfileDocument(
@@ -194,23 +202,23 @@ export const loadProvisioningCatalog = (directory: string) =>
           path.resolve(directory, files.assignmentsFile)
         )
       : undefined;
-    if (Boolean(selling) !== Boolean(assignments)) {
+    if (Boolean(storeSetup) !== Boolean(assignments)) {
       return yield* new DestinationError({
         message:
-          "Supply both sellingFile and assignmentsFile for company pricing.",
+          "Supply both storesFile and assignmentsFile for company pricing.",
       });
     }
     const plans =
-      selling && assignments
+      storeSetup && assignments
         ? yield* Effect.try({
             catch: () =>
               new DestinationError({
                 message: "Invalid company catalog assignments.",
               }),
-            try: () => companyCatalogPlans(assignments, selling, catalogs),
+            try: () => companyCatalogPlans(assignments, storeSetup, catalogs),
           })
         : [];
-    return { catalogFile, catalogs, files, plans, selling };
+    return { catalogFile, catalogs, files, plans, storeSetup };
   });
 export type ProvisioningCatalog = Effect.Success<
   ReturnType<typeof loadProvisioningCatalog>
@@ -467,7 +475,7 @@ export class CommerceProvisioningProfile extends Context.Service<
       FileSystem.FileSystem | Path.Path
     >;
   }
->()("@repo/commerce-core/CommerceProvisioningProfile") {}
+>()("@repo/commerce-data/CommerceProvisioningProfile") {}
 export const prepareCustomerProfile = (
   options: ProfilePreparation,
   targets: CustomerProvisioningTargets,
@@ -476,7 +484,7 @@ export const prepareCustomerProfile = (
   Effect.gen(function* () {
     const inputs = yield* loadCustomerProvisioningInputs(options.directory);
     const catalog = yield* loadProvisioningCatalog(options.directory);
-    if (catalog.selling) {
+    if (catalog.storeSetup) {
       return yield* new DestinationError({
         message: "Company setup requires the B2B provisioning recipe.",
       });
@@ -716,3 +724,142 @@ export const makeSetupCommand = <E, R>(
           )
       )
   );
+
+export const loadTaxSetup = (options: ProfilePreparation) =>
+  Effect.gen(function* () {
+    if (!options.taxesFile && !options.taxConfigFile) {
+      return undefined;
+    }
+    if (!options.taxesFile || !options.taxConfigFile) {
+      return yield* new DestinationError({
+        message:
+          "Supply both --taxes (shared classifications and assignments) and --tax-config (provider settings).",
+      });
+    }
+    const path = yield* Path.Path;
+    const catalog = yield* loadProvisioningCatalog(options.directory);
+    const read = readProfileDocument(
+      CatalogTaxSetup,
+      path.resolve(options.taxesFile)
+    );
+    const setup = yield* read;
+    yield* Effect.try({
+      catch: (cause) =>
+        new DestinationError({
+          cause,
+          message:
+            cause instanceof Error
+              ? cause.message
+              : "Invalid catalog tax assignments.",
+        }),
+      try: () => {
+        validateCatalogTaxSetup(setup, catalog.catalogs);
+      },
+    });
+    return {
+      catalog,
+      configFile: path.resolve(options.taxConfigFile),
+      read: readSourceFile(read),
+      setup,
+    };
+  }).pipe(
+    Effect.mapError((cause) =>
+      cause instanceof DestinationError
+        ? cause
+        : new DestinationError({
+            cause,
+            message:
+              "Could not read tax setup JSON. Check --taxes, --tax-config and the catalog profile.",
+          })
+    )
+  );
+
+interface ProductTaxSource {
+  readonly definition: AnySelfContainedMigrationDefinition;
+  readonly key: string;
+  readonly versionInputs?: Schema.Json;
+}
+
+const ProductTaxItem = Schema.Struct({ definitionId: Schema.NonEmptyString });
+
+/** Each Product assignment can fail and retry independently. */
+export const makeTaxDefinition = (options: {
+  readonly dependencies: readonly AnySelfContainedMigrationDefinition[];
+  readonly products?: readonly ProductTaxSource[];
+  readonly productDefinitions?: readonly AnySelfContainedMigrationDefinition[];
+  readonly readProducts?: Effect.Effect<readonly ProductTaxSource[], unknown>;
+  readonly revision: readonly Schema.Json[];
+  readonly apply: (
+    products: ReadonlyMap<string, string>
+  ) => Effect.Effect<
+    void,
+    DestinationError,
+    Tracking | MigrationReferenceLookup
+  >;
+  readonly store: ProvisioningStore;
+}) => {
+  const products = options.products ?? [];
+  const definitions =
+    options.productDefinitions ?? products.map(({ definition }) => definition);
+  return MigrationDefinition.make({
+    dependencies: {
+      required: [
+        ...new Set([
+          ...options.dependencies.map(({ id }) => id),
+          ...definitions.map(({ id }) => id),
+        ]),
+      ],
+    },
+    group: "provision",
+    id: "product-tax-assignments",
+    process: ({
+      item: {
+        item: {
+          key,
+          payload: { definitionId },
+        },
+      },
+    }) =>
+      Effect.gen(function* () {
+        const definition = definitions.find(({ id }) => id === definitionId);
+        if (!definition) {
+          return yield* new DestinationError({
+            message: `Unknown Product tax assignment: ${key}`,
+          });
+        }
+        const lookup = yield* MigrationReferenceLookup;
+        const reference = yield* lookup.lookup({
+          definition,
+          sourceIdentityKey: key,
+        });
+        if (
+          reference?.status !== "migrated" ||
+          !Schema.is(Schema.Struct({ id: Schema.NonEmptyString }))(
+            reference.trackingRecord
+          )
+        ) {
+          return yield* new DestinationError({
+            message: `Tax setup requires a successfully migrated Product: ${key}`,
+          });
+        }
+        yield* options.apply(new Map([[key, reference.trackingRecord.id]]));
+      }),
+    source: documentRows(
+      ProductTaxItem,
+      (options.readProducts ?? Effect.succeed(products)).pipe(
+        Effect.map((products) =>
+          products.map(({ key, definition, versionInputs }) => ({
+            key,
+            item: { definitionId: definition.id },
+            inputs: [options.revision, versionInputs ?? null],
+          }))
+        )
+      ),
+      SourceIdentity.make({
+        id: "product-tax-assignment@v1",
+        schema: SourceIdentity.key("key", Schema.NonEmptyString),
+      })
+    ),
+    store: options.store,
+  });
+};

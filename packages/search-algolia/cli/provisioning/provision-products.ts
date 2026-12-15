@@ -1,5 +1,5 @@
 import { note, phase } from "@repo/cli-core/command-output";
-import { productModel } from "@repo/commerce-core/catalog/product-model";
+import { productModel } from "@repo/commerce-core/product/product-model";
 import { productAttributeFacets } from "@repo/search/product-attribute-discovery";
 import { Effect } from "effect";
 

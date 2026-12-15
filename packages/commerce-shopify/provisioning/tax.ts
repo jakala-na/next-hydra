@@ -1,25 +1,23 @@
 import { readSourceFile } from "@repo/cli-core/json-migrations";
-import { validateTaxClassMappings } from "@repo/commerce-core/catalog/tax";
-import type { CatalogTaxSetup } from "@repo/commerce-core/catalog/tax";
 import {
   loadProvisioningCatalog,
+  loadTaxSetup,
+  makeTaxDefinition,
   readProfileDocument,
-} from "@repo/commerce-core/provisioning/pipeline";
+} from "@repo/commerce-data/migrate";
 import type {
   CustomerProvisioningTargets,
   ProfilePreparation,
   ProvisioningCatalog,
   ProvisioningStore,
-} from "@repo/commerce-core/provisioning/pipeline";
-import {
-  loadTaxSetup,
-  makeTaxDefinition,
-} from "@repo/commerce-core/provisioning/tax";
+} from "@repo/commerce-data/migrate";
+import { validateTaxClassMappings } from "@repo/commerce-data/tax";
+import type { CatalogTaxSetup } from "@repo/commerce-data/tax";
 import { Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 import type { Tracking } from "migrate-sdk";
 
-import type { CatalogAdmin } from "../catalog/admin";
+import type { CatalogAdmin } from "../admin/client";
 
 export const ShopifyTaxConfig = Schema.Struct({
   classes: Schema.NonEmptyArray(

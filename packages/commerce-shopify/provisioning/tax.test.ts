@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
-import { CatalogTaxSetup } from "@repo/commerce-core/catalog/tax";
+import { CatalogTaxSetup } from "@repo/commerce-data/tax";
 import { Effect, Schema } from "effect";
 
-import { makeCatalogAdmin } from "../catalog/admin";
+import { makeCatalogAdmin } from "../admin/client";
 import { applyTaxSetup, ShopifyTaxConfig, validateTaxConfig } from "./tax";
 
 const setup = Schema.decodeUnknownSync(CatalogTaxSetup)({

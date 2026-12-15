@@ -1,8 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from "@effect/vitest";
+import {
+  decodeProductModel,
+  productModelJsonSchema,
+} from "@repo/commerce-core/product/product-model";
 
 import { catalogJsonSchema, decodeCatalog } from "./model";
-import { decodeProductModel, productModelJsonSchema } from "./product-model";
 
 const inputModel = () => ({
   defaultLocale: "en-US",

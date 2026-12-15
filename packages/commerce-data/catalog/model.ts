@@ -1,8 +1,5 @@
-import { localeTagPattern, localization } from "@repo/site-config";
-import { Array as EffectArray, pipe, Schema } from "effect";
-
-import { Money } from "../domain/money";
-import { ProductImage } from "../product/image";
+import { Money } from "@repo/commerce-core/domain/money";
+import { ProductImage } from "@repo/commerce-core/product/image";
 import {
   // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Pure domain schema factory, not an Effect service constructor.
   makeProductDetailSchema,
@@ -11,15 +8,20 @@ import {
   hasCompleteProductOptionSelection,
   ProductOption,
   ProductPrice,
-} from "../product/model";
-import { productAttributeSelections } from "../product/selection";
+} from "@repo/commerce-core/product/model";
 import {
   attributesSchema,
   productModel,
   productTypeDefinition,
   modelLabel,
-} from "./product-model";
-import type { ProductModel, ProductTypeDefinition } from "./product-model";
+} from "@repo/commerce-core/product/product-model";
+import type {
+  ProductModel,
+  ProductTypeDefinition,
+} from "@repo/commerce-core/product/product-model";
+import { productAttributeSelections } from "@repo/commerce-core/product/selection";
+import { localeTagPattern, localization } from "@repo/site-config";
+import { Array as EffectArray, pipe, Schema } from "effect";
 
 const CatalogKey = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/u));
 export const CatalogLocale = Schema.String.check(

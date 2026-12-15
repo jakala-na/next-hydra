@@ -8,6 +8,7 @@ import {
   checkCommerceBoundaries,
   checkCommerceB2BDependencies,
   checkCommerceCoreDependencies,
+  checkCommerceDataImports,
   checkCommerceDomainImports,
   checkDesignSystemCommerceDependencies,
   checkProviderCoreImports,
@@ -73,8 +74,7 @@ describe("Commerce provider boundaries", () => {
       checkProviderCoreImports([
         "@repo/commerce-core/product",
         "@repo/commerce-core/product/selection",
-        "@repo/commerce-core/catalog",
-        "@repo/commerce-core/catalog/product-model",
+        "@repo/commerce-core/product/product-model",
         "@repo/commerce-core/domain/cart",
         "@repo/commerce-core/services/carts",
         "@repo/commerce-core/fulfillment/model",
@@ -90,42 +90,56 @@ describe("Commerce provider boundaries", () => {
     ).toHaveLength(2);
   });
 
-  it("keeps catalog file loading in provider tooling rather than runtime or domain modules", () => {
-    const imports = ["@repo/commerce-core/catalog/files"];
-    expect(checkProviderCoreImports(imports, "catalog/migrations.ts")).toEqual(
-      []
-    );
+  it("keeps catalog and provisioning tooling out of application code", () => {
+    const imports = ["@repo/commerce-data/catalog/files"];
+    for (const tooling of [
+      "packages/commerce-commercetools/catalog/migrations.ts",
+      "packages/commerce-shopify/provisioning/profile.ts",
+      "packages/commerce-shopify/cli/data.ts",
+      "packages/commerce-shopify/product/product.test.ts",
+      "packages/commerce-b2b/provisioning/pipeline.ts",
+      "apps/cli/program.ts",
+    ]) {
+      expect(checkCommerceDataImports(imports, tooling)).toEqual([]);
+    }
+    for (const application of [
+      "packages/commerce-shopify/product/mapping.ts",
+      "packages/commerce-core/product/selection.ts",
+      "apps/web/app/page.tsx",
+    ]) {
+      expect(checkCommerceDataImports(imports, application)).toHaveLength(1);
+    }
     expect(
-      checkProviderCoreImports(imports, "product/mapping.ts")
-    ).toHaveLength(1);
-    expect(
-      checkCommerceDomainImports(imports, "catalog/model.ts")
-    ).toHaveLength(1);
+      checkCommerceCoreDependencies(["@repo/commerce-data", "migrate-sdk"])
+    ).toHaveLength(2);
   });
 
-  it("keeps model generation in CLI tooling and model definitions in the domain", () => {
-    const generator = ["@repo/commerce-core/catalog/generate"];
+  it("keeps the Product Model in the product domain", () => {
+    expect(
+      checkCommerceDomainImports(
+        ["./product-model.json"],
+        "product/product-model.ts"
+      )
+    ).toEqual([]);
+    expect(
+      checkCommerceDomainImports(["./product-model"], "product/selection.ts")
+    ).toEqual([]);
+    expect(
+      checkProviderCoreImports(
+        ["@repo/commerce-core/product/product-model"],
+        "cart/carts.ts"
+      )
+    ).toEqual([]);
+  });
+
+  it("keeps Product Model generation in CLI tooling", () => {
+    const generator = ["@repo/commerce-core/product/generate"];
     expect(
       checkProviderCoreImports(generator, "cli/commands/types.ts")
     ).toEqual([]);
     expect(
       checkProviderCoreImports(generator, "product/mapping.ts")
     ).toHaveLength(1);
-    expect(
-      checkCommerceDomainImports(generator, "catalog/model.ts")
-    ).toHaveLength(1);
-    expect(
-      checkCommerceDomainImports(
-        ["./product-model.json"],
-        "catalog/product-model.ts"
-      )
-    ).toEqual([]);
-    expect(
-      checkCommerceDomainImports(
-        ["../catalog/product-model"],
-        "product/selection.ts"
-      )
-    ).toEqual([]);
   });
 
   it("allows provider checkout framework bindings while keeping provider cart adapters on domain entry points", () => {

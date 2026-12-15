@@ -1,7 +1,7 @@
 import { createApiBuilderFromCtpClient } from "@commercetools/platform-sdk";
 import { ClientBuilder } from "@commercetools/ts-client";
 import { expect, layer } from "@effect/vitest";
-import { CatalogTaxSetup } from "@repo/commerce-core/catalog/tax";
+import { CatalogTaxSetup } from "@repo/commerce-data/tax";
 import { Effect, Schema } from "effect";
 
 import { testTracking } from "../catalog/tracking.test-fixture";

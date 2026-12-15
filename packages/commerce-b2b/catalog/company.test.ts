@@ -3,9 +3,9 @@
 import {
   CompanyCatalogAssignments,
   companyCatalogPlans,
-} from "@repo/commerce-core/catalog/company";
-import { loadCompanyCatalogSetup } from "@repo/commerce-core/catalog/files";
-import { SellingCatalog } from "@repo/commerce-core/catalog/selling";
+} from "@repo/commerce-data/catalog/company";
+import { loadCompanyCatalogSetup } from "@repo/commerce-data/catalog/files";
+import { CatalogStoreSetup } from "@repo/commerce-data/catalog/stores";
 import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
@@ -17,7 +17,7 @@ const assignments = Schema.decodeUnknownSync(CompanyCatalogAssignments)({
 });
 
 describe("company catalog assignments", () => {
-  it("resolves companies and their child Business Units against shared product and selling sources", () => {
+  it("resolves companies and their child Business Units against shared product and store setup sources", () => {
     expect(
       setup.plans.map(({ assignment, products }) => [
         assignment.businessUnitKey,
@@ -75,7 +75,7 @@ describe("company catalog assignments", () => {
             pricingGroupKey: "gold-dealers",
           })),
       }),
-      setup.selling,
+      setup.storeSetup,
       setup.catalogs
     );
     expect(shared[0]?.priceList).toBe(shared[3]?.priceList);
@@ -86,9 +86,9 @@ describe("company catalog assignments", () => {
     expect(() =>
       companyCatalogPlans(
         assignments,
-        Schema.decodeUnknownSync(SellingCatalog)({
-          ...setup.selling,
-          priceLists: setup.selling.priceLists.map((list) => ({
+        Schema.decodeUnknownSync(CatalogStoreSetup)({
+          ...setup.storeSetup,
+          priceLists: setup.storeSetup.priceLists.map((list) => ({
             ...list,
             prices: list.prices.filter(({ sku }) => sku !== "ATTACH-STD"),
           })),
@@ -104,16 +104,16 @@ describe("company catalog assignments", () => {
         Schema.decodeUnknownSync(CompanyCatalogAssignments)({
           assignments: [...assignments.assignments, ...assignments.assignments],
         }),
-        setup.selling,
+        setup.storeSetup,
         setup.catalogs
       )
     ).toThrow("Ambiguous company catalog");
     expect(() =>
       companyCatalogPlans(
         assignments,
-        Schema.decodeUnknownSync(SellingCatalog)({
-          ...setup.selling,
-          stores: setup.selling.stores.map((store) => ({
+        Schema.decodeUnknownSync(CatalogStoreSetup)({
+          ...setup.storeSetup,
+          stores: setup.storeSetup.stores.map((store) => ({
             ...store,
             currency: "EUR",
           })),

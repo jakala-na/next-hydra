@@ -31,7 +31,7 @@ export const shopifyMarketsReport = (
             "pnpm --filter cli cli commerce data setup --directory <directory> --state-directory .migrate",
           ],
           detail:
-            "Use the B2C or B2B provisioning directory for this storefront.",
+            "Use the B2C or B2B provisioning directory for this storefront. This command comes with the starter data add-on.",
           id: "shopify.catalog",
           title: "Import the selected catalog and customer data",
           where: "Workspace CLI",

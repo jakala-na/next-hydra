@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 
-import { generateProductModel } from "@repo/commerce-core/catalog/generate";
-import { productModel } from "@repo/commerce-core/catalog/product-model";
+import { generateProductModel } from "@repo/commerce-core/product/generate";
+import { productModel } from "@repo/commerce-core/product/product-model";
 import chalk from "chalk";
 import { Console, Effect } from "effect";
 import { CliError, Command } from "effect/cli";

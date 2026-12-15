@@ -1,9 +1,8 @@
 import { AuthUserInput } from "@repo/auth-contract/user-input";
 import { readJsonInputs } from "@repo/cli-core/json-migrations";
+import { CustomerInput } from "@repo/commerce-core/domain/customer";
+import { CustomerIdentityLinkInput } from "@repo/commerce-core/domain/customer-identity-link";
 import { Effect, Path, Schema } from "effect";
-
-import { CustomerInput } from "../domain/customer";
-import { CustomerIdentityLinkInput } from "../domain/customer-identity-link";
 
 export interface CustomerProvisioningInputs {
   readonly authUsers: readonly AuthUserInput[];

@@ -2,8 +2,8 @@ import { readJsonInputs } from "@repo/cli-core/json-migrations";
 import {
   loadCustomerProvisioningInputs,
   validateCustomerProvisioningInputs,
-} from "@repo/commerce-core/provisioning/inputs";
-import type { CustomerProvisioningInputs } from "@repo/commerce-core/provisioning/inputs";
+} from "@repo/commerce-data/customers";
+import type { CustomerProvisioningInputs } from "@repo/commerce-data/customers";
 import { Effect, Path, Schema } from "effect";
 
 import {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { vi } from "vitest";
 
-import { makeCatalogAdmin } from "./admin";
+import { makeCatalogAdmin } from "./client";
 
 const settings = Effect.succeed({
   domain: "example.myshopify.com",

@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { describe, expect, it } from "@effect/vitest";
-import { catalogByName } from "@repo/commerce-core/catalog/files";
+import { catalogByName } from "@repo/commerce-data/catalog/files";
 import { Effect, Schema } from "effect";
 
-import { makeCatalogAdmin } from "./admin";
+import { makeCatalogAdmin } from "../admin/client";
 import { provisionCatalogLocales } from "./locales";
 import { shopifyCatalogReaders } from "./mapping";
 

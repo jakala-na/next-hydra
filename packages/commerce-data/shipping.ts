@@ -1,10 +1,9 @@
 import { readFileSync } from "node:fs";
 
+import { CountryCode } from "@repo/commerce-core/domain/address";
+import { Money } from "@repo/commerce-core/domain/money";
 import { Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
-
-import { CountryCode } from "../domain/address";
-import { Money } from "../domain/money";
 
 const ShippingKey = Schema.String.check(
   Schema.isPattern(/^[a-z][a-z0-9-]{1,63}$/u)

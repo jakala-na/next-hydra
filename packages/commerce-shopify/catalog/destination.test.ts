@@ -1,6 +1,6 @@
 import { expect, layer } from "@effect/vitest";
-import { CatalogProduct } from "@repo/commerce-core/catalog";
-import { catalogByName } from "@repo/commerce-core/catalog/files";
+import { CatalogProduct } from "@repo/commerce-data/catalog";
+import { catalogByName } from "@repo/commerce-data/catalog/files";
 import { Effect, Fiber, Schema } from "effect";
 import { TestClock } from "effect/testing";
 import { vi } from "vitest";

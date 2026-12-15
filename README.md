@@ -47,6 +47,7 @@ Shared platform capabilities are reusable concerns that support multiple domains
 - `@repo/rate-limit`: Upstash Redis ratelimit wrapper with sensible defaults.
 - `@repo/seo`: canonical and language links, the sitemap, `robots.txt`, and typed JSON-LD.
 - `@repo/email`: Resend + React Email setup for transactional email workflows.
+- `@repo/commerce-data`: demo catalogs and the `commerce data` import commands. Composition installs it, with each provider's import code, through the optional `commerce-data` add-on.
 - `@repo/testing`: shared testing utilities with Vitest in the workspace.
 
 ### App surfaces

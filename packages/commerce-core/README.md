@@ -8,6 +8,7 @@ The shared commerce domain and storefront: schemas, capability definitions, cata
 | `commerce-b2b` | Company buying context, member workflows, account UI and company selection |
 | `commerce-b2c` | B2C purchasing context, customer registration and account workflows |
 | `commerce-checkout` | Complete application-managed checkout, including UI, HTTP and order recovery |
+| `commerce-data` | Optional add-on. Starter catalogs and the tooling that imports them: input schemas and the setup migration. CLI and tests only |
 | `commerce-commercetools` | Commercetools capability implementations and administration tooling |
 | `commerce-shopify` | Shopify catalog, private cart persistence and hosted checkout |
 
@@ -29,7 +30,7 @@ There is no `commerce` umbrella, separate contracts package or compatibility ali
 
 Run `pnpm --filter @repo/commerce-core test` and `typecheck` for focused package verification. Repository-wide architecture checks belong to the maintainer tooling and run through `pnpm boundaries`; they are not installed into composed applications. Application checks require a current named workspace composition.
 
-The [shared domain catalogs](catalog/README.md) provide validated JSON sources and a JSON Schema for authoring/tool inputs. Provider-owned Migrate SDK definitions map these sources into Shopify or Commercetools.
+The [shared domain catalogs](../commerce-data/catalog/README.md) in Commerce Data provide validated JSON sources and a JSON Schema for authoring/tool inputs. Provider-owned Migrate SDK definitions map these sources into Shopify or Commercetools.
 
 ## Catalog caching
 
@@ -43,4 +44,4 @@ Configure a remote cache handler on the host. Vercel supplies platform integrati
 
 Search retains its short `minutes` lifetime, now using remote storage. A product webhook does not immediately expire Algolia responses: ingestion completes separately and immediate expiry could refill the cache from the old index. Native catalog invalidation does not reindex Algolia or push refreshed results into an already-open browser. Product Search and Storefront API reads retain their providers' consistency guarantees.
 
-Agent-authored Product Models and catalogs are JSON inputs owned by Core. See [catalog authoring and generation](catalog/README.md#agent-authored-product-models-and-catalogs) for validation, generated application types and provider import commands.
+The Product Model is a JSON input owned by Core under `product/`; catalogs are JSON inputs validated by Commerce Data. See [catalog authoring and generation](../commerce-data/catalog/README.md#agent-authored-product-models-and-catalogs) for validation, generated application types and provider import commands.

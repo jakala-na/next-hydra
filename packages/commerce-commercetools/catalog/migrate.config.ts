@@ -1,4 +1,4 @@
-import { bundledCatalogFiles } from "@repo/commerce-core/catalog/files";
+import { bundledCatalogFiles } from "@repo/commerce-data/catalog/files";
 
 import { defineCatalogMigrationConfig } from "./migration-config";
 

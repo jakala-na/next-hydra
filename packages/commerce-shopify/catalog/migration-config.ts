@@ -4,9 +4,9 @@ import path from "node:path";
 import { loadEnvFile } from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { loadCompanyCatalogSetup } from "@repo/commerce-core/catalog/files";
-import type { CatalogMigrationOptions } from "@repo/commerce-core/catalog/files";
-import { readShippingSetup } from "@repo/commerce-core/provisioning/shipping";
+import { loadCompanyCatalogSetup } from "@repo/commerce-data/catalog/files";
+import type { CatalogMigrationOptions } from "@repo/commerce-data/catalog/files";
+import { readShippingSetup } from "@repo/commerce-data/shipping";
 import { ConfigProvider, Effect, Schema } from "effect";
 import {
   DestinationError,
@@ -16,9 +16,9 @@ import {
 import { defineMigrationCliConfig } from "migrate-sdk/cli";
 import { FileMigrationStore } from "migrate-sdk/stores/file";
 
-import { prepareAdminSettings } from "../admin/provisioning";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- CLI registry assembly.
-import { makeCatalogAdmin } from "./admin";
+import { makeCatalogAdmin } from "../admin/client";
+import { prepareAdminSettings } from "../admin/provisioning";
 import {
   CompanyCatalogBindings,
   // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Provider-owned migration composition root.
@@ -115,7 +115,7 @@ export const defineCatalogMigrationConfig = async (
   validateCompanyCatalogBindings(bindings, setup.plans);
   const companyGroup = toMigrationDefinitionGroupId("b2b-companies");
   const products = baseDefinitions.find(
-    ({ id }) => id === `${setup.selling.sourceCatalog}-products`
+    ({ id }) => id === `${setup.storeSetup.sourceCatalog}-products`
   );
   if (!products) {
     throw new Error("Missing Shopify source Product definition");
@@ -124,8 +124,8 @@ export const defineCatalogMigrationConfig = async (
     destination: makeCompanyCatalogDestination(
       catalogSettings,
       bindings,
-      setup.selling.sourceCatalog,
-      setup.selling.key
+      setup.storeSetup.sourceCatalog,
+      setup.storeSetup.key
     ),
     group: companyGroup,
     readPlans: readSetup.pipe(Effect.map(({ plans }) => plans)),
@@ -147,7 +147,7 @@ export const defineCatalogMigrationConfig = async (
       bindings.companies.find(
         ({ businessUnitKey }) => businessUnitKey === key
       ) ?? null,
-    sellingKey: setup.selling.key,
+    storeSetupKey: setup.storeSetup.key,
     store: catalogMigrationStore,
   });
   return defineMigrationCliConfig({

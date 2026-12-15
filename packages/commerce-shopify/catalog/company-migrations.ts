@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { documentRows } from "@repo/cli-core/json-migrations";
 import type { DocumentRow } from "@repo/cli-core/json-migrations";
-import type { CompanyCatalogPlan } from "@repo/commerce-core/catalog/company";
+import type { CompanyCatalogPlan } from "@repo/commerce-data/catalog/company";
 import { Array as EffectArray, Effect, Order, Schema } from "effect";
 import type { Layer } from "effect";
 import {
@@ -92,7 +92,7 @@ export const makeCompanyCatalogMigrations = (options: {
   >;
   readonly policies: readonly PricingGroupBinding[];
   readonly locationInput: (businessUnitKey: string) => Schema.Json;
-  readonly sellingKey: string;
+  readonly storeSetupKey: string;
   readonly destination: CompanyCatalogDestination;
   readonly resolveBinding: (
     businessUnitKey: string
@@ -134,7 +134,7 @@ export const makeCompanyCatalogMigrations = (options: {
       );
       // Drafting and activation coordinate location moves. Prices alone do not change this revision.
       const topology = fingerprint([
-        options.sellingKey,
+        options.storeSetupKey,
         [...scopes].map(([key, { binding, plans: members }]) => [
           key,
           binding,
@@ -316,7 +316,7 @@ export const makeCompanyCatalogMigrations = (options: {
     dependencies: { required: [locations.id] },
     execution: { process: { concurrency: 1 } },
     group,
-    source: source(Schema.String, () => sourceKeys([options.sellingKey])),
+    source: source(Schema.String, () => sourceKeys([options.storeSetupKey])),
     store,
     tracking: versionedTracking("pricing-preflight", Resource),
     process: Effect.fn("ShopifyCompanyCatalog.pricingPreflight")(function* ({
@@ -366,7 +366,7 @@ export const makeCompanyCatalogMigrations = (options: {
       { previousState }
     ) {
       const { topology, scopes, locationRevision } = yield* read;
-      yield* tracked(preflight, options.sellingKey, topology);
+      yield* tracked(preflight, options.storeSetupKey, topology);
       const { binding, plans } = yield* scope(key, scopes);
       const id = yield* destination.ensureMarket(
         binding,

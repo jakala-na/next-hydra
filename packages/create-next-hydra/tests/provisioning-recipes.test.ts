@@ -10,9 +10,13 @@ import { readTemplateDefinitions, renderTemplate } from "../src/templates.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
-for (const b2b of [false, true]) {
+for (const { b2b, data } of [
+  { b2b: false, data: true },
+  { b2b: true, data: true },
+  { b2b: true, data: false },
+]) {
   it.effect(
-    `composes ${b2b ? "B2B" : "B2C"} provisioning schemas through the CLI recipe`,
+    `composes ${b2b ? "B2B" : "B2C"} data import ${data ? "with" : "without"} the starter data add-on`,
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -21,7 +25,10 @@ for (const b2b of [false, true]) {
             await loadRegistry({ cwd: root, registryFile: "registry.json" })
         );
         const selected = yield* selectRegistryItems(registry, {
-          addOns: b2b ? ["commerce-shopify-b2b"] : [],
+          addOns: [
+            ...(b2b ? ["commerce-shopify-b2b"] : []),
+            ...(data ? ["commerce-data"] : []),
+          ],
           providers: {
             auth: "clerk",
             cms: "contentstack",
@@ -52,7 +59,7 @@ for (const b2b of [false, true]) {
         );
         expect(
           output.includes("@repo/commerce-b2b/provisioning/input-models")
-        ).toBe(b2b);
+        ).toBe(b2b && data);
         expect(
           selected.requirements.some(
             (requirement) =>
@@ -62,7 +69,9 @@ for (const b2b of [false, true]) {
         ).toBe(b2b);
         expect(output).toContain("ProvisioningInputModels");
         expect(output).toContain("authDataProvisionerLayer");
-        expect(output.includes("b2bProvisioningProfileLayer")).toBe(b2b);
+        expect(output.includes("b2bProvisioningProfileLayer")).toBe(
+          b2b && data
+        );
       }).pipe(Effect.provide(NodeServices.layer))
   );
 }

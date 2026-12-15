@@ -4,8 +4,8 @@ import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
 import {
   CompanyCatalogAssignments,
   companyCatalogPlans,
-} from "@repo/commerce-core/catalog/company";
-import { loadCompanyCatalogSetup } from "@repo/commerce-core/catalog/files";
+} from "@repo/commerce-data/catalog/company";
+import { loadCompanyCatalogSetup } from "@repo/commerce-data/catalog/files";
 import { Array as EffectArray, Effect, pipe, Schema } from "effect";
 import {
   DestinationError,
@@ -375,7 +375,7 @@ const fixture = (
     }),
     bindings,
     "b2b",
-    setup.selling.key,
+    setup.storeSetup.key,
     fetchApi
   );
   return {
@@ -401,7 +401,7 @@ const fixture = (
                 );
           },
           locationInput: (key) => key,
-          sellingKey: setup.selling.key,
+          storeSetupKey: setup.storeSetup.key,
           store,
         });
         const registry = MigrationDefinitionRegistry.make({
@@ -440,7 +440,7 @@ const goldPlans = () =>
         pricingGroupKey: "gold-dealers",
       })),
     }),
-    setup.selling,
+    setup.storeSetup,
     setup.catalogs
   );
 

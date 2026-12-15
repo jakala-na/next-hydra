@@ -3,7 +3,6 @@ import type { ConfigProvider, Effect as EffectType } from "effect";
 import { Effect } from "effect";
 import { Command } from "effect/cli";
 
-import { createDataCommand } from "./commands/data";
 import { createMigrateCommand } from "./commands/migrate";
 import { createProjectCommand } from "./commands/project";
 import { createSchemaCommand } from "./commands/schema";
@@ -38,7 +37,9 @@ export const createCommerceCommand = <E, R>(
       /*{% if enabled.companyIdentities %}*/
       /*{% echo slots.companyIdentities | append: '(configProvider),' %}*/
       /*{% endif %}*/
-      createDataCommand(configProvider),
+      /*{% if enabled.data %}*/
+      /*{% echo slots.data | append: '(configProvider),' %}*/
+      /*{% endif %}*/
       createMigrateCommand().pipe(Command.provide(runtimeLayer)),
       createProjectCommand(configProvider),
       createSchemaCommand().pipe(Command.provide(runtimeLayer)),

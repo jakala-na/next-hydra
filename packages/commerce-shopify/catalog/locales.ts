@@ -1,9 +1,10 @@
-import type { Catalog } from "@repo/commerce-core/catalog";
+import type { Catalog } from "@repo/commerce-data/catalog";
 import { Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
-import type { CatalogAdmin } from "./admin";
-import { catalogTranslationLocales, shopifyLocale } from "./mapping";
+import type { CatalogAdmin } from "../admin/client";
+import { shopifyLocale } from "../admin/locale";
+import { catalogTranslationLocales } from "./mapping";
 
 const ShopLocale = Schema.Struct({
   locale: Schema.String,

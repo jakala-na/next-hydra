@@ -6,8 +6,7 @@ import {
   Tracking,
 } from "migrate-sdk";
 
-import { shopifyAdminHttpClientLayer } from "../admin/http-client";
-import type { CatalogSettings } from "./destination";
+import { shopifyAdminHttpClientLayer } from "./http-client";
 
 const fail = (message: string) => new DestinationError({ message });
 export class ShopifyCompanyCreateRejectedError extends Error {
@@ -21,7 +20,7 @@ export class ShopifyDeliveryProfileRejectedError extends Data.TaggedError(
 ) {}
 export const makeCatalogAdmin = (
   settingsSource: Effect.Effect<
-    Pick<CatalogSettings, "domain" | "token">,
+    { readonly domain: string; readonly token: string },
     DestinationError
   >,
   fetchApi: typeof fetch = globalThis.fetch

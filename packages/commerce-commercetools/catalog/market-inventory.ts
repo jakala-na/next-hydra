@@ -1,7 +1,7 @@
 import { documentRows } from "@repo/cli-core/json-migrations";
-import type { CatalogName } from "@repo/commerce-core/catalog";
-import type { CompanyCatalogPlan } from "@repo/commerce-core/catalog/company";
-import type { ProvisioningStore } from "@repo/commerce-core/provisioning/pipeline";
+import type { CatalogName } from "@repo/commerce-data/catalog";
+import type { CompanyCatalogPlan } from "@repo/commerce-data/catalog/company";
+import type { ProvisioningStore } from "@repo/commerce-data/migrate";
 import { Effect, Schema } from "effect";
 import {
   DestinationError,

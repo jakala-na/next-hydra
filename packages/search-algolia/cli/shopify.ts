@@ -1,7 +1,7 @@
 import { ingestionClient } from "@algolia/ingestion";
 import type { IngestionClient } from "@algolia/ingestion";
 /* oxlint-disable unicorn/no-array-method-this-argument -- Effect.forEach takes an iterable and callback, not an Array thisArg. */
-import { productModel } from "@repo/commerce-core/catalog/product-model";
+import { productModel } from "@repo/commerce-core/product/product-model";
 import {
   productAttributeFacets,
   productSearchFacets,

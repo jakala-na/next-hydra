@@ -2,9 +2,9 @@ import {
   makeJsonMigration,
   ProvisionedResource,
 } from "@repo/cli-core/json-migrations";
-import type { CatalogName } from "@repo/commerce-core/catalog";
-import type { CompanyCatalogPlan } from "@repo/commerce-core/catalog/company";
-import type { ProvisioningStore } from "@repo/commerce-core/provisioning/pipeline";
+import type { CatalogName } from "@repo/commerce-data/catalog";
+import type { CompanyCatalogPlan } from "@repo/commerce-data/catalog/company";
+import type { ProvisioningStore } from "@repo/commerce-data/migrate";
 import { Array as EffectArray, Effect, Order, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 import type { AnySelfContainedMigrationDefinition } from "migrate-sdk";
@@ -72,18 +72,18 @@ export const makeCompanyCatalogMigrations = (options: {
     DestinationError
   >;
   readonly products: AnySelfContainedMigrationDefinition;
-  readonly sellingKey: string;
+  readonly storeSetupKey: string;
   readonly sourceCatalog: CatalogName;
   readonly store: ProvisioningStore;
   readonly stores: AnySelfContainedMigrationDefinition;
   readonly units?: ReadonlyMap<string, AnySelfContainedMigrationDefinition>;
 }) =>
   Effect.gen(function* () {
-    const { group, sellingKey, store } = options;
+    const { group, storeSetupKey, store } = options;
     const destination = makeCompanyCatalogDestination(
       options.client,
       options.sourceCatalog,
-      sellingKey
+      storeSetupKey
     );
     const bindings = new Map(
       options.bindings.map((binding) => [binding.assignmentKey, binding])
@@ -108,7 +108,7 @@ export const makeCompanyCatalogMigrations = (options: {
               });
             }
             const { storeKey, locale } = plan.store;
-            const selectionKey = `company-catalog-${sellingKey}-${assortment.key}`;
+            const selectionKey = `company-catalog-${storeSetupKey}-${assortment.key}`;
             const companyKey = assignment.businessUnitKey;
             groups.set(binding.customerGroupKey, {
               key: binding.customerGroupKey,

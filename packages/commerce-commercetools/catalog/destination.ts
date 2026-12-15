@@ -7,18 +7,18 @@ import {
   nonEmptyUpdateActions,
 } from "@migrate-sdk/commercetools/destination";
 import type { ProductUpdateAction } from "@migrate-sdk/commercetools/destination";
+import { productTypeDefinition } from "@repo/commerce-core/product/product-model";
 import type {
   Catalog,
   CatalogCategory,
   CatalogName,
   CatalogProductContent,
   CatalogProductReferences,
-} from "@repo/commerce-core/catalog";
+} from "@repo/commerce-data/catalog";
 import {
   catalogReaders,
   catalogByName,
-} from "@repo/commerce-core/catalog/files";
-import { productTypeDefinition } from "@repo/commerce-core/catalog/product-model";
+} from "@repo/commerce-data/catalog/files";
 import { Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 

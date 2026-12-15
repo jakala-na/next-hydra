@@ -29,8 +29,8 @@ const hostedCheckout = (page: Page) =>
 
 async function openProduct(page: Page, name: string): Promise<void> {
   const file = new URL(
-    "b2c.json",
-    import.meta.resolve("@repo/commerce-core/catalog/files")
+    "../demo/b2c.json",
+    import.meta.resolve("@repo/commerce-data/catalog/files")
   );
   const catalog = Schema.decodeSync(seedCatalog)(readFileSync(file, "utf-8"));
   const product = catalog.products.find(({ title }) => title === name);

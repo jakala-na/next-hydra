@@ -10,7 +10,7 @@ import { Effect, Redacted, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- This is a plain provider HTTP client used by a migration destination.
-import { journalCatalogAdmin, makeCatalogAdmin } from "../catalog/admin";
+import { journalCatalogAdmin, makeCatalogAdmin } from "../admin/client";
 import type { CatalogSettings } from "../catalog/destination";
 
 const NativeCustomer = Schema.Struct({

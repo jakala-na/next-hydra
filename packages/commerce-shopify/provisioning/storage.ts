@@ -1,8 +1,8 @@
 import { Effect, Layer, Schema } from "effect";
 import { Tracking } from "migrate-sdk";
 
-import { recordShopifyChange } from "../catalog/admin";
-import type { CatalogAdmin } from "../catalog/admin";
+import { recordShopifyChange } from "../admin/client";
+import type { CatalogAdmin } from "../admin/client";
 import { companyStorageLayerWith } from "../company/storage-core";
 
 const AcknowledgedWrite = Schema.Struct({ userErrors: Schema.Tuple([]) });

@@ -5,7 +5,7 @@
     "commerce": "commercetools",
     "search": "algolia"
   },
-  "addOns": ["commerce-commercetools-catalog-events"],
+  "addOns": ["commerce-commercetools-catalog-events", "commerce-data"],
   "recipes": {
     "commerce.purchasing": ["b2c"],
     "commerce.checkout": ["hosted"]

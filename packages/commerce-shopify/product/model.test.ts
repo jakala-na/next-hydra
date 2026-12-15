@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "@effect/vitest";
-import { decodeProductModel } from "@repo/commerce-core/catalog/product-model";
+import { decodeProductModel } from "@repo/commerce-core/product/product-model";
 
 import { toMetafields } from "../catalog/mapping";
 import { readAttributes } from "./attributes";

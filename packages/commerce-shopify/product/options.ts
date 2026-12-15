@@ -1,8 +1,8 @@
 import {
   productModel,
   productTypeDefinition,
-} from "@repo/commerce-core/catalog/product-model";
-import type { ProductModel } from "@repo/commerce-core/catalog/product-model";
+} from "@repo/commerce-core/product/product-model";
+import type { ProductModel } from "@repo/commerce-core/product/product-model";
 import { Schema } from "effect";
 
 import { ShopifyImage } from "../client/schema";

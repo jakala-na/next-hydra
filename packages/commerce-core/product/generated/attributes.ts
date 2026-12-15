@@ -1,5 +1,5 @@
-// Generated from catalog/product-model.json. Do not edit manually.
-// Run pnpm --filter @repo/commerce-core catalog generate to regenerate.
+// Generated from product/product-model.json. Do not edit manually.
+// Run pnpm --filter @repo/commerce-core product-model generate to regenerate.
 import { Schema } from "effect";
 import { makeProductAttributeEnumValueSchema } from "../attributes";
 import { ProductId } from "../identity";

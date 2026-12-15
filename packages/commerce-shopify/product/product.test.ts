@@ -1,5 +1,4 @@
 import { describe, expect, it } from "@effect/vitest";
-import { loadCatalog } from "@repo/commerce-core/catalog/files";
 import { AnonymousCommerceContextRequest } from "@repo/commerce-core/domain/commerce-request-context";
 import {
   ProductId,
@@ -15,6 +14,7 @@ import {
   resolveStore,
   storeConfiguration,
 } from "@repo/commerce-core/store";
+import { loadCatalog } from "@repo/commerce-data/catalog/files";
 import { Effect, Layer, Option, Schema } from "effect";
 import { vi } from "vitest";
 

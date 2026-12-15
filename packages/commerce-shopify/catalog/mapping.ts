@@ -1,21 +1,21 @@
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { Catalog, CatalogProduct } from "@repo/commerce-core/catalog";
-import {
-  bundledCatalogFiles,
-  catalogReaders,
-} from "@repo/commerce-core/catalog/files";
-import type {
-  CatalogFiles,
-  CatalogReaders,
-} from "@repo/commerce-core/catalog/files";
-import type { ProductModel } from "@repo/commerce-core/catalog/product-model";
+import type { Money } from "@repo/commerce-core/domain/money";
+import type { ProductModel } from "@repo/commerce-core/product/product-model";
 import {
   productModel,
   productTypeDefinition,
-} from "@repo/commerce-core/catalog/product-model";
-import type { Money } from "@repo/commerce-core/domain/money";
+} from "@repo/commerce-core/product/product-model";
+import type { Catalog, CatalogProduct } from "@repo/commerce-data/catalog";
+import {
+  bundledCatalogFiles,
+  catalogReaders,
+} from "@repo/commerce-data/catalog/files";
+import type {
+  CatalogFiles,
+  CatalogReaders,
+} from "@repo/commerce-data/catalog/files";
 import { locales } from "@repo/i18n/config";
 import { Schema } from "effect";
 
@@ -213,16 +213,3 @@ export const htmlText = (value: string) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
-
-export const shopifyLocale = (locale: string, available: readonly string[]) => {
-  if (available.includes(locale)) {
-    return locale;
-  }
-  const [language] = locale.split("-");
-  if (language !== undefined && available.includes(language)) {
-    return language;
-  }
-  throw new Error(
-    `Enable and publish the Shopify locale for ${locale} before importing translations`
-  );
-};

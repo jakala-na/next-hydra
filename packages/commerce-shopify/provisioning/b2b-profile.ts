@@ -9,7 +9,7 @@ import {
   loadProvisioningCatalog,
   readProfileDocument,
   sourceRevision,
-} from "@repo/commerce-core/provisioning/pipeline";
+} from "@repo/commerce-data/migrate";
 import { Effect, Layer, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
@@ -78,14 +78,14 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
               store
             ) =>
               Effect.gen(function* () {
-                const { selling } = setup;
+                const { storeSetup } = setup;
                 const products = catalogDefinitions.find(
                   ({ id }) => id === `${setup.files.catalogName}-products`
                 );
-                if (!selling || !products) {
+                if (!storeSetup || !products) {
                   return yield* new DestinationError({
                     message:
-                      "Missing Shopify selling catalog or Product definition.",
+                      "Missing Shopify Store setup or Product definition.",
                   });
                 }
                 return makeCompanyCatalogMigrations({
@@ -94,7 +94,7 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
                     targets.settings,
                     bindings,
                     setup.files.catalogName,
-                    selling.key
+                    storeSetup.key
                   ),
                   group: "provision",
                   readPlans,
@@ -125,7 +125,7 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
                       } as const;
                     }),
                   locationInput: (key) => definitions.get(key)?.id ?? null,
-                  sellingKey: selling.key,
+                  storeSetupKey: storeSetup.key,
                   store,
                 });
               }),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 
-import { makeCatalogAdmin } from "../catalog/admin";
+import { makeCatalogAdmin } from "../admin/client";
 import { provisionStoreAttribution } from "./store-attribution";
 
 const nativeDefinition = (enabled = true, type = "single_line_text_field") => ({

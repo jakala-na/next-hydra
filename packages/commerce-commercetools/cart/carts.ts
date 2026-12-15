@@ -3,11 +3,6 @@ import type {
   ByProjectKeyRequestBuilder,
   CartUpdateAction,
 } from "@commercetools/platform-sdk";
-import {
-  productTypeDefinition,
-  productModel,
-  modelLabel,
-} from "@repo/commerce-core/catalog/product-model";
 import type { AddressBookReference } from "@repo/commerce-core/domain/address-book";
 import {
   CartId,
@@ -59,6 +54,11 @@ import type {
   SelectedDeliveryPlan,
 } from "@repo/commerce-core/domain/delivery-plan";
 import { CurrencyCode } from "@repo/commerce-core/domain/money";
+import {
+  productTypeDefinition,
+  productModel,
+  modelLabel,
+} from "@repo/commerce-core/product/product-model";
 import { Carts } from "@repo/commerce-core/services/carts";
 import type {
   AddCartItem,

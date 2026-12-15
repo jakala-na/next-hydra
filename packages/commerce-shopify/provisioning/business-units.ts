@@ -19,11 +19,11 @@ import { Effect, Option, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 import type { Tracking } from "migrate-sdk";
 
-import type { CatalogAdmin } from "../catalog/admin";
+import type { CatalogAdmin } from "../admin/client";
 import {
   ShopifyCompanyCreateRejectedError,
   ShopifyRequestRejectedError,
-} from "../catalog/admin";
+} from "../admin/client";
 import { RoleBinding, roleBindingKey } from "../company/role-binding";
 import { provisioningStorage } from "./storage";
 

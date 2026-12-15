@@ -10,7 +10,8 @@
     "commerce-shopify-api",
     "commerce-order-workflow",
     "customer-impersonation",
-    "commerce-shopping-lists"
+    "commerce-shopping-lists",
+    "commerce-data"
   ],
   "recipes": {
     "commerce.purchasing": ["b2b"],

@@ -1,4 +1,4 @@
-import { decodeProductModel } from "@repo/commerce-core/catalog/product-model";
+import { decodeProductModel } from "@repo/commerce-core/product/product-model";
 import { describe, expect, it } from "vitest";
 
 import { productSearchFacets } from "./product-attribute-discovery";

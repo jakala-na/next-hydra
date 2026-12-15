@@ -44,6 +44,11 @@
               "providers": ["commerce"],
               "legacy": true,
               "items": ["commerce-commercetools-catalog-cache-invalidation"]
+            },
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/commerce-data"],
+              "items": ["commerce-commercetools-data"]
             }
           ],
           "providerDependencies": [
@@ -107,13 +112,6 @@
               "module": "@repo/commerce-provider/cli",
               "export": "createCommerceCommand",
               "order": 20
-            },
-            {
-              "target": "apps/cli/src/program.ts",
-              "slot": "provisioningLayers",
-              "module": "@repo/commerce-provider/provisioning/cms-data",
-              "export": "cmsCommerceMigrationsLayer",
-              "order": 40
             }
           ],
           "templates": [
@@ -133,7 +131,8 @@
               "slots": {
                 "companyIdentities": "members",
                 "projectCleanup": "members",
-                "connect": "members"
+                "connect": "members",
+                "data": "members"
               }
             }
           ]
@@ -285,121 +284,6 @@
         {
           "path": "cart/shipping-options-actions.ts",
           "target": "~/packages/commerce-commercetools/cart/shipping-options-actions.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/.env.example",
-          "target": "~/packages/commerce-commercetools/catalog/.env.example",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/.gitignore",
-          "target": "~/packages/commerce-commercetools/catalog/.gitignore",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/b2b-bindings.example.json",
-          "target": "~/packages/commerce-commercetools/catalog/b2b-bindings.example.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/b2b.migrate.config.ts",
-          "target": "~/packages/commerce-commercetools/catalog/b2b.migrate.config.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/b2b.ts",
-          "target": "~/packages/commerce-commercetools/catalog/b2b.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/company-migrations.ts",
-          "target": "~/packages/commerce-commercetools/catalog/company-migrations.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/destination.test.ts",
-          "target": "~/packages/commerce-commercetools/catalog/destination.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/destination.ts",
-          "target": "~/packages/commerce-commercetools/catalog/destination.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/journal.ts",
-          "target": "~/packages/commerce-commercetools/catalog/journal.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/mapping.test.ts",
-          "target": "~/packages/commerce-commercetools/catalog/mapping.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/mapping.ts",
-          "target": "~/packages/commerce-commercetools/catalog/mapping.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/market-inventory.ts",
-          "target": "~/packages/commerce-commercetools/catalog/market-inventory.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/migrate.config.ts",
-          "target": "~/packages/commerce-commercetools/catalog/migrate.config.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/migration-config.ts",
-          "target": "~/packages/commerce-commercetools/catalog/migration-config.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/migrations.test.ts",
-          "target": "~/packages/commerce-commercetools/catalog/migrations.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/migrations.ts",
-          "target": "~/packages/commerce-commercetools/catalog/migrations.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/project-setup.ts",
-          "target": "~/packages/commerce-commercetools/catalog/project-setup.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/README.md",
-          "target": "~/packages/commerce-commercetools/catalog/README.md",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/schema.test.ts",
-          "target": "~/packages/commerce-commercetools/catalog/schema.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/schema.ts",
-          "target": "~/packages/commerce-commercetools/catalog/schema.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/shipping-migrations.ts",
-          "target": "~/packages/commerce-commercetools/catalog/shipping-migrations.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "catalog/tracking.test-fixture.ts",
-          "target": "~/packages/commerce-commercetools/catalog/tracking.test-fixture.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "cli/commands/data.ts",
-          "target": "~/packages/commerce-commercetools/cli/commands/data.ts",
           "type": "registry:file"
         },
         {
@@ -1003,51 +887,6 @@
           "type": "registry:file"
         },
         {
-          "path": "provisioning/catalog-bindings.example.json",
-          "target": "~/packages/commerce-commercetools/provisioning/catalog-bindings.example.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/cms-data.ts",
-          "target": "~/packages/commerce-commercetools/provisioning/cms-data.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/customers.test.ts",
-          "target": "~/packages/commerce-commercetools/provisioning/customers.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/customers.ts",
-          "target": "~/packages/commerce-commercetools/provisioning/customers.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/identity-links.ts",
-          "target": "~/packages/commerce-commercetools/provisioning/identity-links.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/profile.ts",
-          "target": "~/packages/commerce-commercetools/provisioning/profile.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/tax-config.example.json",
-          "target": "~/packages/commerce-commercetools/provisioning/tax-config.example.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/tax.test.ts",
-          "target": "~/packages/commerce-commercetools/provisioning/tax.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "provisioning/tax.ts",
-          "target": "~/packages/commerce-commercetools/provisioning/tax.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "README.md",
           "target": "~/packages/commerce-commercetools/README.md",
           "type": "registry:file"
@@ -1175,6 +1014,222 @@
         {
           "path": "vitest.live.config.ts",
           "target": "~/packages/commerce-commercetools/vitest.live.config.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-commercetools-data",
+      "type": "registry:item",
+      "title": "Commercetools data import",
+      "description": "Catalog, customer, tax and shipping import through commerce data commands.",
+      "registryDependencies": ["workspace-cli"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/commercetools/data",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/commerce-commercetools",
+              "name": "@repo/commerce-data",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · commercetools",
+          "order": 30,
+          "steps": [
+            {
+              "id": "commerce.data",
+              "title": "Import catalog and customer data",
+              "order": 30,
+              "detail": "Choose the B2C or B2B JSON provisioning directory. The import creates the Product Types, categories, products, prices and customers that the storefront reads. See packages/commerce-data/README.md.",
+              "commands": [
+                "pnpm --filter cli cli --env-file \"$PWD/.env.bootstrap.local\" commerce data setup --directory <provisioning-directory> --state-directory .migrate"
+              ]
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/commerce-commercetools/cli/index.ts",
+              "slot": "data",
+              "module": "./commands/data",
+              "export": "createDataCommand"
+            },
+            {
+              "target": "apps/cli/src/program.ts",
+              "slot": "provisioningLayers",
+              "module": "@repo/commerce-provider/provisioning/cms-data",
+              "export": "cmsCommerceMigrationsLayer",
+              "order": 40
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "catalog/.env.example",
+          "target": "~/packages/commerce-commercetools/catalog/.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/.gitignore",
+          "target": "~/packages/commerce-commercetools/catalog/.gitignore",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/b2b-bindings.example.json",
+          "target": "~/packages/commerce-commercetools/catalog/b2b-bindings.example.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/b2b.migrate.config.ts",
+          "target": "~/packages/commerce-commercetools/catalog/b2b.migrate.config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/b2b.ts",
+          "target": "~/packages/commerce-commercetools/catalog/b2b.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/company-migrations.ts",
+          "target": "~/packages/commerce-commercetools/catalog/company-migrations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/destination.test.ts",
+          "target": "~/packages/commerce-commercetools/catalog/destination.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/destination.ts",
+          "target": "~/packages/commerce-commercetools/catalog/destination.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/journal.ts",
+          "target": "~/packages/commerce-commercetools/catalog/journal.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/mapping.test.ts",
+          "target": "~/packages/commerce-commercetools/catalog/mapping.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/mapping.ts",
+          "target": "~/packages/commerce-commercetools/catalog/mapping.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/market-inventory.ts",
+          "target": "~/packages/commerce-commercetools/catalog/market-inventory.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/migrate.config.ts",
+          "target": "~/packages/commerce-commercetools/catalog/migrate.config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/migration-config.ts",
+          "target": "~/packages/commerce-commercetools/catalog/migration-config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/migrations.test.ts",
+          "target": "~/packages/commerce-commercetools/catalog/migrations.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/migrations.ts",
+          "target": "~/packages/commerce-commercetools/catalog/migrations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/project-setup.ts",
+          "target": "~/packages/commerce-commercetools/catalog/project-setup.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/README.md",
+          "target": "~/packages/commerce-commercetools/catalog/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/schema.test.ts",
+          "target": "~/packages/commerce-commercetools/catalog/schema.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/schema.ts",
+          "target": "~/packages/commerce-commercetools/catalog/schema.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/shipping-migrations.ts",
+          "target": "~/packages/commerce-commercetools/catalog/shipping-migrations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/tracking.test-fixture.ts",
+          "target": "~/packages/commerce-commercetools/catalog/tracking.test-fixture.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/commands/data.ts",
+          "target": "~/packages/commerce-commercetools/cli/commands/data.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/catalog-bindings.example.json",
+          "target": "~/packages/commerce-commercetools/provisioning/catalog-bindings.example.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/cms-data.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/cms-data.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/customers.test.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/customers.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/customers.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/customers.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/identity-links.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/identity-links.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/profile.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/profile.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/tax-config.example.json",
+          "target": "~/packages/commerce-commercetools/provisioning/tax-config.example.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/tax.test.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/tax.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/tax.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/tax.ts",
           "type": "registry:file"
         }
       ]
@@ -1444,7 +1499,33 @@
               "specifier": "workspace:*",
               "section": "dependencies"
             }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/commerce-data"],
+              "items": ["commerce-commercetools-company-data"]
+            }
           ]
+        },
+        "composition": { "templates": [] }
+      },
+      "files": [
+        {
+          "path": "company/member-management.ts",
+          "target": "~/packages/commerce-commercetools/company/member-management.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-commercetools-company-data",
+      "type": "registry:item",
+      "title": "Commercetools company data import",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/commercetools/company/data",
+          "kind": "recipe"
         },
         "composition": {
           "slotBindings": [
@@ -1455,8 +1536,7 @@
               "export": "b2bProvisioningProfileLayer",
               "order": 30
             }
-          ],
-          "templates": []
+          ]
         }
       },
       "files": [
@@ -1478,11 +1558,6 @@
         {
           "path": "provisioning/business-units.test.ts",
           "target": "~/packages/commerce-commercetools/provisioning/business-units.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "company/member-management.ts",
-          "target": "~/packages/commerce-commercetools/company/member-management.ts",
           "type": "registry:file"
         }
       ]

@@ -6,7 +6,7 @@ import {
   loadProvisioningCatalog,
   readProfileDocument,
   sourceRevision,
-} from "@repo/commerce-core/provisioning/pipeline";
+} from "@repo/commerce-data/migrate";
 import { Effect, Layer } from "effect";
 import { DestinationError } from "migrate-sdk";
 
@@ -72,7 +72,7 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
                 const products = definitions.find(
                   ({ id }) => id === catalogProductsId(name)
                 );
-                if (!products || !setup.selling) {
+                if (!products || !setup.storeSetup) {
                   return yield* new DestinationError({
                     message: `Missing Product migration for ${name}`,
                   });
@@ -81,12 +81,12 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
                   bindings,
                   client: base.catalogClient,
                   readSetup: readCatalog.pipe(
-                    Effect.flatMap(({ selling, plans }) =>
-                      selling
-                        ? Effect.succeed({ stores: selling.stores, plans })
+                    Effect.flatMap(({ storeSetup, plans }) =>
+                      storeSetup
+                        ? Effect.succeed({ stores: storeSetup.stores, plans })
                         : Effect.fail(
                             new DestinationError({
-                              message: "Missing company selling catalog",
+                              message: "Missing company Store setup",
                             })
                           )
                     )
@@ -110,7 +110,7 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
               }),
             companyCatalogMigrations: (setup, units, definitions, store) =>
               Effect.gen(function* () {
-                const { selling } = setup;
+                const { storeSetup } = setup;
                 const name = setup.files.catalogName;
                 const products = definitions.find(
                   ({ id }) => id === catalogProductsId(name)
@@ -121,10 +121,10 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
                 const stores = definitions.find(
                   ({ id }) => id === "commercetools-stores"
                 );
-                if (!selling || !products || !channels || !stores) {
+                if (!storeSetup || !products || !channels || !stores) {
                   return yield* new DestinationError({
                     message:
-                      "Missing selling catalog, Product, Channel or Store migration.",
+                      "Missing Store setup, Product, Channel or Store migration.",
                   });
                 }
                 return yield* makeCompanyCatalogMigrations({
@@ -134,7 +134,7 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
                   group: "provision",
                   readPlans,
                   products,
-                  sellingKey: selling.key,
+                  storeSetupKey: storeSetup.key,
                   sourceCatalog: name,
                   store,
                   stores,

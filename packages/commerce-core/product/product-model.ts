@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { ProductOptionSwatch } from "../product/model";
+import { ProductOptionSwatch } from "./model";
 import input from "./product-model.json";
 
 const Key = Schema.String.check(Schema.isPattern(/^[a-z][a-zA-Z0-9-]*$/u));

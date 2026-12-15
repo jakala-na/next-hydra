@@ -1,4 +1,4 @@
-import { bundledCatalogFiles } from "@repo/commerce-core/catalog/files";
+import { bundledCatalogFiles } from "@repo/commerce-data/catalog/files";
 
 import { defineCatalogMigrationConfig } from "./migration-config";
 
@@ -10,8 +10,8 @@ export default await defineCatalogMigrationConfig({
       "../../commerce-b2b/catalog/assignments.json",
       import.meta.url
     ),
-    sellingFile: new URL(
-      "../../commerce-core/catalog/b2b-selling.json",
+    storesFile: new URL(
+      "../../commerce-data/demo/b2b-stores.json",
       import.meta.url
     ),
     bindingsFile: new URL("b2b-bindings.json", import.meta.url),

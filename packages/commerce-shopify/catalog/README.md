@@ -1,6 +1,6 @@
 # Initial catalogs
 
-These provider-owned Migrate SDK definitions read the shared domain JSON from `commerce-core/catalog/` and import two independent starter datasets into Shopify. Commercetools reads the same source files through its own mapping. Select a group explicitly:
+These provider-owned Migrate SDK definitions read the shared domain JSON from `commerce-data/demo/` and import two independent starter datasets into Shopify. Commercetools reads the same source files through its own mapping. Select a group explicitly:
 
 | Group | Products | Variants | Collection |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ For the equipment catalog, substitute `--group b2b`. The same commands work in a
 
 The shared `project-setup` group owns shop locales, metafield definitions, and Order attribution. Catalog groups include those prerequisites with `--with-dependencies`. Each catalog has separate migrations for Files, Products, category collections, and the grouping collection. Category membership, product references, translations, and grouping-collection membership have one item per owning Product. Inventory and variant galleries have one item per SKU. Product publication waits for its content, references, translations, galleries, and collection assignments. Inventory runs independently. Shopify's synchronous Product write includes native options and variants and attaches tracked Files.
 
-Declare `shipping.file` and `shipping.profile` in `migrate.config.ts` to add Delivery Profile, Zone, and Shipping Method migrations to `project-setup`. The Profile migration creates its initial fulfillment location group and records both native IDs. Zones and Methods consume those tracking records. See the [shipping config example](../../commerce-core/provisioning/README.md#shared-shipping-setup).
+Declare `shipping.file` and `shipping.profile` in `migrate.config.ts` to add Delivery Profile, Zone, and Shipping Method migrations to `project-setup`. The Profile migration creates its initial fulfillment location group and records both native IDs. Zones and Methods consume those tracking records. See the [shipping config example](../../commerce-data/README.md#shared-shipping-setup).
 
 Keep one migration state directory for the chosen setup entry point and shop. The standalone import scopes the store by shop domain. Publication and inventory location affect the versions of the items that write to those targets. Acknowledged mutations go into the issuing item's journal, including entries from attempts that later fail.
 
@@ -50,7 +50,7 @@ Normal runs skip unchanged successful items and retry eligible failures. Run the
 pnpm --filter @repo/commerce-shopify catalog run --group b2c --with-dependencies --failed
 ```
 
-Edit `commerce-core/catalog/b2b.json` or `commerce-core/catalog/b2c.json` to change the source data. See the [domain catalog format](../../commerce-core/catalog/README.md). Product handles and SKUs are stable source keys. The Product migration updates its tracked native ID and keeps the native variant IDs for existing SKUs. It preserves other metafields and tags. Existing untracked Products and Collections fail ownership validation. An interrupted collection assignment or stock write can be retried against the tracked IDs. Stock updates use Shopify's idempotency directive and compare-and-swap.
+Edit `commerce-data/demo/b2b.json` or `commerce-data/demo/b2c.json` to change the source data. See the [domain catalog format](../../commerce-data/catalog/README.md). Product handles and SKUs are stable source keys. The Product migration updates its tracked native ID and keeps the native variant IDs for existing SKUs. It preserves other metafields and tags. Existing untracked Products and Collections fail ownership validation. An interrupted collection assignment or stock write can be retried against the tracked IDs. Stock updates use Shopify's idempotency directive and compare-and-swap.
 
 The inventory item reconciles the fixture quantity for its SKU. A title, price or image edit leaves the inventory item unchanged. The first run after splitting the migration, an explicit inventory update, or a retry of a failed inventory item can reapply fixture stock quantities.
 
@@ -100,11 +100,11 @@ The starter Admin preservation read is bounded to 20 variants, 20 metafields per
 
 ## Custom models and sources
 
-See the [agent authoring workflow](../../commerce-core/catalog/README.md#agent-authored-product-models-and-catalogs) for model JSON, validation, code generation and declaring project-owned data in `migrate.config.ts`. Custom source groups use `catalog-NAME` as their grouping collection handle. Product Types and attributes are read from the installed model; attribute reads use typed GraphQL identifier variables instead of a fixed field list. Custom product-reference attributes resolve after all product imports.
+See the [agent authoring workflow](../../commerce-data/catalog/README.md#agent-authored-product-models-and-catalogs) for model JSON, validation, code generation and declaring project-owned data in `migrate.config.ts`. Custom source groups use `catalog-NAME` as their grouping collection handle. Product Types and attributes are read from the installed model; attribute reads use typed GraphQL identifier variables instead of a fixed field list. Custom product-reference attributes resolve after all product imports.
 
 ## Company assortments and fixed prices
 
-The [company import guide](../../commerce-b2b/catalog/README.md) describes Core products, selling configuration and Business Unit assignments. The starter `b2b.migrate.config.ts` declares those files and expects `b2b-bindings.json` beside it. Copy `b2b-bindings.example.json` there and replace its Company ID placeholders. Company locations and customer-contact memberships must already exist. The importer expands each bound Company into all its locations by default. Set `companyLocationIds` to restrict a binding to selected locations owned by that Company.
+The [company import guide](../../commerce-b2b/catalog/README.md) describes Core products, Store setup and Business Unit assignments. The starter `b2b.migrate.config.ts` declares those files and expects `b2b-bindings.json` beside it. Copy `b2b-bindings.example.json` there and replace its Company ID placeholders. Company locations and customer-contact memberships must already exist. The importer expands each bound Company into all its locations by default. Set `companyLocationIds` to restrict a binding to selected locations owned by that Company.
 
 ```sh
 pnpm --filter @repo/commerce-shopify catalog:b2b run --all --plan

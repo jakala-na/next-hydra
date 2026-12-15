@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 
-import type { CatalogAdmin } from "../catalog/admin";
+import type { CatalogAdmin } from "../admin/client";
 import { catalogWebhookTopics } from "../product/event";
 import { provisionCatalogWebhooks } from "./webhooks";
 

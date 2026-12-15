@@ -1,13 +1,13 @@
 import { Schema } from "effect";
 
+import { ProductAttributeEnumValue } from "./attributes";
+import type { ProductOptionSwatch } from "./model";
 import {
   modelLabel,
   productModel,
   productTypeDefinition,
-} from "../catalog/product-model";
-import type { ProductModel } from "../catalog/product-model";
-import { ProductAttributeEnumValue } from "./attributes";
-import type { ProductOptionSwatch } from "./model";
+} from "./product-model";
+import type { ProductModel } from "./product-model";
 
 /** Product Type-owned selection dimensions, independent of provider storage. */
 export const productAttributeSelections = (
