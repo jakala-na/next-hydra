@@ -66,7 +66,10 @@ export const safeReturnTo = (value: string | null, origin: string) => {
     return "/";
   }
   const url = new URL(value, origin);
-  return url.origin === origin ? `${url.pathname}${url.search}` : "/";
+  // Resolving dot segments can leave a path that starts with "//".
+  return url.origin === origin && !url.pathname.startsWith("//")
+    ? `${url.pathname}${url.search}`
+    : "/";
 };
 
 const authenticationPath = (

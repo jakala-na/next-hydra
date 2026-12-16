@@ -1129,6 +1129,7 @@ describe("Hydrogen customer sessions behind the provider", () => {
   it("limits return paths to this storefront", () => {
     for (const value of [
       "//evil.example",
+      "/.//evil.example",
       "/\\evil.example",
       "https://evil.example",
       "/".repeat(3000),
