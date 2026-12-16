@@ -476,8 +476,9 @@ it.effect(
         expect(root).toMatchObject({
           devDependencies: { oxlint: "1.78.0" },
           scripts: {
-            format: "effect-tsgo patch --typescript --oxlint && ultracite fix",
-            lint: "effect-tsgo patch --typescript --oxlint && ultracite check",
+            format:
+              "effect-tsgo patch --typescript --oxlint && pnpm --recursive --if-present run typegen && ultracite fix",
+            lint: "effect-tsgo patch --typescript --oxlint && pnpm --recursive --if-present run typegen && ultracite check",
           },
           type: "module",
         });

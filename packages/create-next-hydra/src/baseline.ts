@@ -170,12 +170,14 @@ export const applicationManifest = Effect.fn("Composition.applicationManifest")(
     // TypeScript and tsgolint builds; the patch is idempotent and runs with
     // each check instead of on install, because an install lifecycle script
     // would make every refresh reinstall.
-    const patch = "effect-tsgo patch --typescript --oxlint";
+    // Those rules also read files that packages and Next.js generate.
+    const prepareLint =
+      "effect-tsgo patch --typescript --oxlint && pnpm --recursive --if-present run typegen";
     const scripts = {
       build: "turbo run build",
       dev: "turbo run dev",
-      format: lint ? `${patch} && ultracite fix` : undefined,
-      lint: lint ? `${patch} && ultracite check` : undefined,
+      format: lint ? `${prepareLint} && ultracite fix` : undefined,
+      lint: lint ? `${prepareLint} && ultracite check` : undefined,
       test: "turbo run test",
       "test:e2e": browserTests ? "turbo run e2e" : undefined,
       "test:e2e:list": browserTests ? "turbo run e2e:list" : undefined,

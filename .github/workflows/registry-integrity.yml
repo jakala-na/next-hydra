@@ -167,13 +167,12 @@ jobs:
           node packages/create-next-hydra/dist/cli.js "$RUNNER_TEMP/application" --yes --preset standard --install \
             --repo-url "file://$GITHUB_WORKSPACE" --ref new-application-source
 
+      # First, because a new project has no generated files yet.
+      - name: Lint it
+        run: pnpm --dir "$RUNNER_TEMP/application" lint --quiet
+
       - name: Typecheck and test it
         run: pnpm --dir "$RUNNER_TEMP/application" exec turbo run typecheck test --concurrency=50% --continue=dependencies-successful
-
-      - name: Lint it
-        run: |
-          pnpm --dir "$RUNNER_TEMP/application" exec effect-tsgo patch --typescript --oxlint
-          pnpm --dir "$RUNNER_TEMP/application" exec oxlint --quiet
 
   validate:
     # Preserve the existing check name for branch protection.

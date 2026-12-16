@@ -59,3 +59,7 @@ export function eligiblePackageFile(file: string): boolean {
     !isEnvironmentFile(file)
   );
 }
+
+export function isCodeFile(target: string): boolean {
+  return /\.(?:tsx|jsx|ts|js|mts|cts|mjs|cjs)$/u.test(target);
+}

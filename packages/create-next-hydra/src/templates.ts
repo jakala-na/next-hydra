@@ -1,11 +1,11 @@
 import { Array as EffectArray, Effect, Order, Schema } from "effect";
 import type { PlatformError } from "effect";
-import { format } from "oxfmt";
 import type { RegistryItem } from "shadcn/schema";
 import ts from "typescript";
 
 import { InvalidComposition } from "./errors.ts";
 import { relativeFile } from "./files.ts";
+import { formatSource } from "./formatting.ts";
 import { mergeJsonObjects, parseJsonObject } from "./json-template.ts";
 import { readStringArray } from "./literal-definitions.ts";
 import { parseTemplate, renderParsedTemplate } from "./template-language.ts";
@@ -303,25 +303,9 @@ export const renderTemplate = Effect.fn("Composition.renderTemplate")(
     if (text) {
       return content;
     }
-    const formatted = yield* Effect.tryPromise({
-      catch: () =>
-        new InvalidComposition({ message: `Cannot format ${template.target}` }),
-      try: async () =>
-        await format(template.target, hoistImports(template.target, content), {
-          printWidth: 80,
-          sortImports: {
-            ignoreCase: true,
-            newlinesBetween: true,
-            order: "asc",
-          },
-          trailingComma: "es5",
-        }),
-    });
-    if (formatted.errors.length) {
-      return yield* new InvalidComposition({
-        message: `Invalid rendered source: ${template.target}`,
-      });
-    }
-    return formatted.code;
+    return yield* formatSource(
+      template.target,
+      hoistImports(template.target, content)
+    );
   }
 );

@@ -2,6 +2,7 @@ import { Console, Effect, FileSystem, Path, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
 import { InvalidComposition } from "./errors.ts";
+import { formatSource } from "./formatting.ts";
 import { Selection } from "./model.ts";
 import type { RegistryInstruction } from "./model.ts";
 import {
@@ -48,10 +49,13 @@ export const writeSetupReceipt = Effect.fn("CLI.writeSetupReceipt")(function* (
     dependencies,
     groups: groupSetupInstructions(instructions),
   };
-  const content = JSON.stringify(receipt);
+  const content = yield* formatSource(
+    setupReceiptFilename,
+    JSON.stringify(receipt)
+  );
   yield* fs.writeFileString(
     path.join(directory, setupReceiptFilename),
-    `${content}\n`,
+    content,
     { flag: "wx" }
   );
   return receipt;

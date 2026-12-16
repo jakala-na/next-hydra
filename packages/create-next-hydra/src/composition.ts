@@ -1,6 +1,5 @@
 import { Context, Effect, FileSystem, Layer, Path, Schema } from "effect";
 import type { PlatformError } from "effect";
-import { format } from "oxfmt";
 import type { RegistryItem } from "shadcn/schema";
 
 import {
@@ -27,8 +26,13 @@ import type {
   RegistryWorkerFailure,
   StagingRetained,
 } from "./errors.ts";
-import { isEnvironmentFile, eligiblePackageFile } from "./file-policy.ts";
+import {
+  eligiblePackageFile,
+  isCodeFile,
+  isEnvironmentFile,
+} from "./file-policy.ts";
 import { collectFiles, relativeFile, writeFile } from "./files.ts";
+import { formatSource } from "./formatting.ts";
 import { scopeApplicationHosts } from "./hosting.ts";
 import { initialLocalization, localizationPath } from "./localization.ts";
 import type {
@@ -569,7 +573,12 @@ export class Composition extends Context.Service<
                 ...file,
                 content:
                   request.initializeLocalization && target === localizationPath
-                    ? new TextEncoder().encode(initialLocalization(hasCommerce))
+                    ? new TextEncoder().encode(
+                        yield* formatSource(
+                          target,
+                          initialLocalization(hasCommerce)
+                        )
+                      )
                     : file.content,
               });
             }
@@ -694,20 +703,10 @@ export class Composition extends Context.Service<
             const tasksSource = yield* encodeJson(
               yield* applicationTasks(files)
             );
-            const tasks = yield* Effect.tryPromise({
-              catch: () =>
-                new InvalidComposition({ message: "Cannot format turbo.json" }),
-              try: async () =>
-                await format("turbo.json", tasksSource, { printWidth: 80 }),
-            });
-            if (tasks.errors.length) {
-              return yield* new InvalidComposition({
-                message: "Invalid generated turbo.json",
-              });
-            }
+            const tasks = yield* formatSource("turbo.json", tasksSource);
             files.push(
               {
-                content: new TextEncoder().encode(tasks.code),
+                content: new TextEncoder().encode(tasks),
                 mode: 0o644,
                 target: "turbo.json",
               },
@@ -751,7 +750,11 @@ export class Composition extends Context.Service<
                   output.push({
                     ...file,
                     ...claimed,
-                    content: new TextEncoder().encode(cleaned),
+                    content: new TextEncoder().encode(
+                      file.target.endsWith(".json")
+                        ? yield* formatSource(file.target, cleaned)
+                        : cleaned
+                    ),
                     origin: {
                       ...origin,
                       transforms: ["remove-demo-announcement"],
@@ -761,7 +764,7 @@ export class Composition extends Context.Service<
                 }
               }
               if (
-                /\.(?:tsx|jsx|ts|js|mts|cts|mjs|cjs)$/u.test(file.target) &&
+                isCodeFile(file.target) &&
                 !assets.some((asset) => asset.target === file.target)
               ) {
                 const source = new TextDecoder().decode(file.content);
@@ -783,7 +786,9 @@ export class Composition extends Context.Service<
                   output.push({
                     ...file,
                     ...claimed,
-                    content: new TextEncoder().encode(erased),
+                    content: new TextEncoder().encode(
+                      yield* formatSource(file.target, erased)
+                    ),
                     origin: {
                       ...origin,
                       transforms: ["remove-demo-architecture"],

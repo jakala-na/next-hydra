@@ -12,5 +12,5 @@ Compose commerce from explicit choices and provision more of the stack from the 
   - `auth claims provision` and `payments provision`.
   - commercetools: `commerce connect deploy`, `commerce company-identities sync` and `commerce cleanup`.
   - Shopify: `commerce webhooks provision`, `commerce customer-accounts` and `commerce redirect-theme prepare`.
-- **Optional add-ons:** Storybook, the email preview, and `commerce-data`, which adds the demo catalogs and the `commerce data` commands. Leave `commerce-data` out when the project brings its own catalog. Generated applications include lint tooling.
+- **Optional add-ons:** Storybook, the email preview, and `commerce-data`, which adds the demo catalogs and the `commerce data` commands. Leave `commerce-data` out when the project brings its own catalog. Generated applications include lint tooling and pass their own `pnpm lint`.
 - **Removed:** the `add` command (and its `--overwrite` flag). Choose add-ons when creating a project.
