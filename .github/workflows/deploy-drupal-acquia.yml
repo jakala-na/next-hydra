@@ -99,12 +99,12 @@ jobs:
       - name: Sync Drupal storefront
         if: github.event_name == 'workflow_dispatch' || steps.drupal.outputs.affected == 'true'
         run: |
-          pnpm --filter create-next-hydra compose commercetools-hosted --no-install
-          pnpm --filter create-next-hydra compose commercetools-hosted --check
+          pnpm --filter create-next-hydra compose commercetools-b2b-drupal --no-install
+          pnpm --filter create-next-hydra compose commercetools-b2b-drupal --check
 
       - name: Prepare Algolia Search dependencies
         if: github.event_name == 'workflow_dispatch' || steps.drupal.outputs.affected == 'true'
-        working-directory: workspaces/commercetools-hosted/apps/drupal
+        working-directory: workspaces/commercetools-b2b-drupal/apps/drupal
         env:
           COMPOSER_MEMORY_LIMIT: -1
         run: |
@@ -113,7 +113,7 @@ jobs:
 
       - name: Deploy composed Drupal storefront
         if: github.event_name == 'workflow_dispatch' || steps.drupal.outputs.affected == 'true'
-        working-directory: workspaces/commercetools-hosted
+        working-directory: workspaces/commercetools-b2b-drupal
         env:
           ACQUIA_ENVIRONMENT_ALIAS: ${{ vars.ACQUIA_ENVIRONMENT_ALIAS }}
           COMPOSER_MEMORY_LIMIT: -1
