@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, existsSync, writeFileSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import path from "node:path";
 
 import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
 import { failureMessage } from "@repo/cli-core/user-error";
@@ -11,6 +11,7 @@ import { FileMigrationStore } from "migrate-sdk/stores/file";
 
 import { CmsCommerceMigrations } from "./commerce";
 import { defaultContent } from "./default-content";
+// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Assembles migration definitions, not a service.
 import { contentMigrationNames, makeContentRegistry } from "./migrations";
 import type { ContentDestination } from "./migrations";
 import { ContentModel, profileSchema, jsonSchema } from "./model";
@@ -96,16 +97,16 @@ export function contentAuthoringCommands(installed: () => Model) {
             "navigation.json": profile.navigation,
           };
           for (const file of Object.keys(files)) {
-            if (existsSync(resolve(directory, file))) {
+            if (existsSync(path.resolve(directory, file))) {
               throw new Error(
-                `File already exists: ${resolve(directory, file)}`
+                `File already exists: ${path.resolve(directory, file)}`
               );
             }
           }
           mkdirSync(directory, { recursive: true });
           for (const [file, value] of Object.entries(files)) {
             writeFileSync(
-              resolve(directory, file),
+              path.resolve(directory, file),
               `${JSON.stringify(value, null, 2)}\n`,
               { flag: "wx" }
             );
@@ -205,9 +206,10 @@ export const setupContent = <E, R, E2, R2>(
           )
         );
       }
-      source = yield* service.source(commerceDirectory);
+      const commerceSource = yield* service.source(commerceDirectory);
+      source = commerceSource;
       yield* attempt(() => {
-        validateContentCategories(profile, source!.categoryKeys);
+        validateContentCategories(profile, commerceSource.categoryKeys);
       });
     }
     if (options.plan) {
@@ -240,7 +242,7 @@ export const setupContent = <E, R, E2, R2>(
             Option.getOrUndefined(options.bindingsFile)
           )
         : undefined;
-    const destination = yield* prepare(resolve(options.directory));
+    const destination = yield* prepare(path.resolve(options.directory));
     const namespace = createHash("sha256")
       .update(JSON.stringify([destination.target, commerce?.target]))
       .digest("hex");
@@ -261,7 +263,7 @@ export const setupContent = <E, R, E2, R2>(
       profile,
       destination,
       FileMigrationStore.layer({
-        directory: resolve(options.stateDirectory, namespace),
+        directory: path.resolve(options.stateDirectory, namespace),
       }),
       assetVersions,
       commerce

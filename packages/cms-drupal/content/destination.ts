@@ -6,16 +6,25 @@ import {
   writeFileSync,
   rmSync,
 } from "node:fs";
-import { resolve, join, basename } from "node:path";
+import path from "node:path";
+import { promisify } from "node:util";
 
 import { ContentResource, installedContentModel } from "@repo/cms-core";
 import type { ContentDestination } from "@repo/cms-core/migrations";
-import { assetPath } from "@repo/cms-core/profile";
+import { assetPath, requiredItem } from "@repo/cms-core/profile";
 import { Effect, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
 import { drupalLangcodeByLocale } from "../lib/locale";
 
+// oxlint-disable-next-line typescript/strict-void-return -- Node gives execFile its own promisified form, which keeps the child process.
+const execute = promisify(execFile);
+const decodeCommandFailure = Schema.decodeUnknownSync(
+  Schema.Struct({ stderr: Schema.String })
+);
+const decodeContentResult = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Struct({ cmsContent: ContentResource }))
+);
 export const drupalContentModel = () =>
   installedContentModel(
     existsSync(
@@ -36,8 +45,10 @@ async function drush(
   ).replace(/^<\?php\s*/u, "");
   // DDEV's noninteractive exec does not reliably forward stdin to Drush.
   // The app directory is shared with its container; keep content out of argv.
-  const temporary = mkdtempSync(join(resolve(appDirectory), ".cms-import-"));
-  const script = join(temporary, "write.php");
+  const temporary = mkdtempSync(
+    path.join(path.resolve(appDirectory), ".cms-import-")
+  );
+  const script = path.join(temporary, "write.php");
   try {
     const input = Buffer.from(JSON.stringify(payload)).toString("base64");
     writeFileSync(
@@ -48,53 +59,35 @@ async function drush(
       )}`,
       { mode: 0o600 }
     );
-    return await new Promise<typeof ContentResource.Type>(
-      (resolveResult, reject) => {
-        const child = execFile(
-          transport,
-          [
-            ...(transport === "ddev" ? ["exec", "--raw", "drush"] : []),
-            "php:script",
-            transport === "ddev" ? `${basename(temporary)}/write.php` : script,
-          ],
-          {
-            cwd: resolve(appDirectory),
-            maxBuffer: 2 * 1024 * 1024,
-            timeout: 120_000,
-          },
-          (cause, stdout, stderr) => {
-            if (cause) {
-              reject(
-                new Error(
-                  `Drupal content command failed: ${stderr.trim().slice(0, 4000)}`
-                )
-              );
-              return;
-            }
-            try {
-              const output = stdout
-                .trim()
-                .split("\n")
-                .reverse()
-                .find((line) => line.startsWith('{"cmsContent":'));
-              if (!output) {
-                throw new Error("Drupal returned no content result.");
-              }
-              resolveResult(
-                Schema.decodeUnknownSync(
-                  Schema.Struct({ cmsContent: ContentResource })
-                )(JSON.parse(output)).cmsContent
-              );
-            } catch (error) {
-              reject(
-                new Error("Invalid Drupal content result.", { cause: error })
-              );
-            }
-          }
-        );
-        child.stdin?.end();
+    const command = execute(
+      transport,
+      [
+        ...(transport === "ddev" ? ["exec", "--raw", "drush"] : []),
+        "php:script",
+        transport === "ddev" ? `${path.basename(temporary)}/write.php` : script,
+      ],
+      {
+        cwd: path.resolve(appDirectory),
+        maxBuffer: 2 * 1024 * 1024,
+        timeout: 120_000,
       }
     );
+    command.child.stdin?.end();
+    const { stdout } = await command.catch((error: unknown) => {
+      const { stderr } = decodeCommandFailure(error);
+      throw new Error(
+        `Drupal content command failed: ${stderr.trim().slice(0, 4000)}`
+      );
+    });
+    // Drush may print notices around the result line.
+    const [output] = stdout
+      .slice(stdout.lastIndexOf('{"cmsContent":'))
+      .split("\n");
+    try {
+      return decodeContentResult(output).cmsContent;
+    } catch (error) {
+      throw new Error("Invalid Drupal content result.", { cause: error });
+    }
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }
@@ -128,18 +121,15 @@ export const prepareDrupalContent = (options: {
     );
     const destination: ContentDestination = {
       target: `drupal:${site.id}`,
-      write: (
-        task,
-        profile,
-        previous,
-        dependencies = { assets: {}, categories: {} }
-      ) =>
+      write: (task, profile, previous, dependencies) =>
         Effect.gen(function* () {
           let upload: string | undefined;
           if (task.phase === "assets") {
-            const { source } = profile.assets.find(
-              (asset) => asset.key === task.sourceKey
-            )!;
+            const { source } = requiredItem(
+              profile.assets,
+              (asset) => asset.key === task.sourceKey,
+              `content asset ${task.sourceKey}`
+            );
             if (!/^https?:\/\//u.test(source)) {
               upload = yield* Effect.try({
                 catch: () =>
@@ -154,7 +144,7 @@ export const prepareDrupalContent = (options: {
             }
           }
           const value = yield* request({
-            dependencies,
+            dependencies: dependencies ?? { assets: {}, categories: {} },
             langcodes: drupalLangcodeByLocale,
             previous,
             profile,

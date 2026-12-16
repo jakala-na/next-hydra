@@ -3,11 +3,13 @@ import { cookies, draftMode } from "next/headers";
 import { redirect } from "next/navigation";
 
 export async function GET() {
-  (await draftMode()).disable();
+  const draft = await draftMode();
+  draft.disable();
   // Set __prerender_bypass expire date to past.
   if (process.env.NODE_ENV === "development") {
-    (await cookies()).set({
-      expires: new Date(0), // Set expiration date to the past
+    const cookieStore = await cookies();
+    cookieStore.set({
+      expires: new Date(0),
       httpOnly: true,
       name: "__prerender_bypass",
       path: "/",
@@ -17,5 +19,6 @@ export async function GET() {
     });
   }
 
+  // SAFETY: Every application has a home page.
   redirect("/" as Route);
 }

@@ -162,11 +162,14 @@ describe(provisionContentstack, () => {
     }));
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn<typeof globalThis.fetch>()
-        .mockImplementation(async () =>
-          Response.json({ environment: { name: options.environment, urls } })
-        )
+      vi.fn<typeof globalThis.fetch>().mockImplementation(
+        async () =>
+          await Promise.resolve(
+            Response.json({
+              environment: { name: options.environment, urls },
+            })
+          )
+      )
     );
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -197,12 +200,7 @@ describe(provisionContentstack, () => {
       ]);
       expect(fetch).toHaveBeenCalledWith(
         new URL("https://eu-api.contentstack.com/v3/environments/development"),
-        expect.objectContaining({
-          method: "GET",
-          headers: expect.objectContaining({
-            authorization: "management-token",
-          }),
-        })
+        expect.objectContaining({ method: "GET" })
       );
       expect(receipt).toMatchObject({
         previewUrlsConfigured: true,

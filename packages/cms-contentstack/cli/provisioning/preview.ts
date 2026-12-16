@@ -4,7 +4,12 @@ import { Effect, Redacted, Schema } from "effect";
 
 import type { ContentstackStack } from "./model";
 
-class ContentstackPreviewError extends Error {}
+class ContentstackPreviewError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ContentstackPreviewError";
+  }
+}
 
 const PreviewUrl = Schema.Struct({
   locale: Schema.NonEmptyString,
@@ -70,17 +75,19 @@ export const reconcileContentstackPreviewUrls = ({
         authorization: Redacted.value(stack.managementToken),
         "content-type": "application/json",
       };
-      const request = async (method: "GET" | "PUT", body?: string) => {
+      const request = async (init: {
+        method: "GET" | "PUT";
+        body?: string;
+      }) => {
         const response = await fetch(endpoint, {
-          method,
-          body,
+          ...init,
           headers,
           redirect: "error",
           signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
         });
         if (!response.ok) {
           throw new ContentstackPreviewError(
-            `Contentstack preview: ${method} environment returned HTTP ${response.status}.`
+            `Contentstack preview: ${init.method} environment returned HTTP ${response.status}.`
           );
         }
         const { environment: result } = decodeEnvironment(
@@ -110,12 +117,12 @@ export const reconcileContentstackPreviewUrls = ({
               row.url.replace(/\/$/u, "") === url
           )
         );
-      const existing = await request("GET");
+      const existing = await request({ method: "GET" });
       if (!matches(existing)) {
         const locales = new Set(desired.map(({ locale }) => locale));
-        await request(
-          "PUT",
-          JSON.stringify({
+        await request({
+          method: "PUT",
+          body: JSON.stringify({
             environment: {
               name: environment,
               urls: [
@@ -125,9 +132,9 @@ export const reconcileContentstackPreviewUrls = ({
                 ...desired,
               ],
             },
-          })
-        );
-        if (!matches(await request("GET"))) {
+          }),
+        });
+        if (!matches(await request({ method: "GET" }))) {
           throw new ContentstackPreviewError(
             "Could not verify the updated URLs."
           );

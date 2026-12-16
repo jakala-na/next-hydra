@@ -165,7 +165,7 @@ describe("Contentstack migrations", () => {
       );
       expect(test.records).toStrictEqual(migrationKeys);
       expect(test.events).toStrictEqual(
-        migrationKeys.flatMap((key) => [
+        migrationKeys.flatMap((key): unknown[] => [
           expect.stringMatching(new RegExp(`^run:.*${key}\\.js$`, "u")),
           `record:${key}`,
         ])

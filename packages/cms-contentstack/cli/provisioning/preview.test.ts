@@ -49,7 +49,10 @@ describe("Contentstack preview URLs", () => {
       Effect.runPromise(reconcileContentstackPreviewUrls(options))
     ).resolves.toEqual(expected);
     expect(
-      fetch.mock.calls.map(([url, init]) => [String(url), init?.method])
+      fetch.mock.calls.map(([url, init]) => [
+        new Request(url instanceof Request ? url : url.toString()).url,
+        init?.method,
+      ])
     ).toEqual(
       ["GET", "PUT", "GET"].map((method) => [
         "https://eu-api.contentstack.com/v3/environments/development",

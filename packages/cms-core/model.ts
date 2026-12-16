@@ -129,9 +129,8 @@ export const ContentProfile = Schema.Struct({
 export type ContentProfile = typeof ContentProfile.Type;
 export const ContentResource = Schema.Struct({ id: text, key: text });
 export type ContentResource = typeof ContentResource.Type;
-export const ContentPage = ContentEntry.members[0];
+export const [ContentPage, ContentArticle] = ContentEntry.members;
 export type ContentPage = typeof ContentPage.Type;
-export const ContentArticle = ContentEntry.members[1];
 export type ContentArticle = typeof ContentArticle.Type;
 export interface ContentDependencies {
   readonly assets: Readonly<Record<string, string>>;
@@ -198,9 +197,8 @@ export function richTextHtml(body: RichText): string {
 }
 /** Specialize generation to the selected model; decoding also checks relationships. */
 export function profileSchema(model: ContentModel) {
-  const blockNames = ["hero", "rich-text", "product-collection"] as const;
-  const blocks = ContentBlock.members.filter((_schema, index) =>
-    model.blockTypes.includes(blockNames[index]!)
+  const blocks = ContentBlock.members.filter((block) =>
+    model.blockTypes.includes(block.fields.type.literal)
   );
   const entries = [
     Schema.Struct({

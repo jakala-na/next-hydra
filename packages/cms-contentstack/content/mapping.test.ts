@@ -9,8 +9,8 @@ import { richTextContentstack } from "./rich-text";
 describe("Contentstack portable blocks", () => {
   it("maps links and rich text and leaves the Contentstack category field to editors", () => {
     const profile = defaultContent(installedContentModel(true));
-    const page = profile.entries.find((entry) => entry.type === "page")!;
-    if (page.type !== "page") {
+    const page = profile.entries.find((entry) => entry.type === "page");
+    if (!page) {
       throw new Error("Expected page");
     }
     const blocks = contentstackBlocks(

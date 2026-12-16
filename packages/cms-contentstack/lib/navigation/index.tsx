@@ -66,6 +66,11 @@ export const getMenuQuery = graphql(`
   }
 `);
 
+function toIcon(name: string) {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: The CMS field asks editors for a Lucide icon name.
+  return name as NavigationItemIcon;
+}
+
 async function loadNavigation(locale: Locale, livePreviewHash?: string) {
   const res = await graphqlClient(livePreviewHash).query(getMenuQuery, {
     locale: transformLocale(locale),
@@ -94,10 +99,7 @@ async function loadNavigation(locale: Locale, livePreviewHash?: string) {
                     {
                       description: child?.description ?? "",
                       href: childLink.url,
-                      // Assume the icon is a valid Lucide icon name.
-                      icon: child?.icon
-                        ? (child.icon as NavigationItemIcon)
-                        : undefined,
+                      icon: child?.icon ? toIcon(child.icon) : undefined,
                       title: childLink.label,
                     },
                   ]

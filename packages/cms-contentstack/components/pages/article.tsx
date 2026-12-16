@@ -55,9 +55,11 @@ async function cached(url: string, locale: Locale) {
 }
 export async function getArticle(url: string, locale: Locale) {
   const { isEnabled } = await draftMode();
-  return isEnabled
-    ? await load(url, locale, (await headers()).get("x-live-preview") ?? "")
-    : await cached(url, locale);
+  if (!isEnabled) {
+    return await cached(url, locale);
+  }
+  const requestHeaders = await headers();
+  return await load(url, locale, requestHeaders.get("x-live-preview") ?? "");
 }
 export async function ArticlePage({
   url,

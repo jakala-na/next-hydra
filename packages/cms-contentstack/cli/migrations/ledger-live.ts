@@ -39,7 +39,7 @@ function summarizeProviderFailure(cause: unknown): Error {
       ? (failure.value.response?.status ?? failure.value.status)
       : undefined;
   return new Error(
-    status && status >= 100 && status < 600
+    status !== undefined && status >= 100 && status < 600
       ? `Contentstack returned HTTP ${status}`
       : "Contentstack request failed"
   );

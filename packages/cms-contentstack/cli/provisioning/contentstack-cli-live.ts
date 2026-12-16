@@ -51,7 +51,7 @@ const runCommand = Effect.fn("ContentstackCli.runCommand")(function* (
   command: ChildProcess.Command,
   operation: ContentstackCliError["operation"],
   message: string,
-  readOutput = false
+  options: { readonly readOutput?: boolean } = {}
 ) {
   const result = yield* Effect.scoped(
     Effect.gen(function* () {
@@ -60,7 +60,7 @@ const runCommand = Effect.fn("ContentstackCli.runCommand")(function* (
         {
           exitCode: handle.exitCode,
           stderr: Stream.runDrain(handle.stderr),
-          stdout: readOutput
+          stdout: options.readOutput
             ? Stream.mkString(Stream.decodeText(handle.stdout))
             : Effect.as(Stream.runDrain(handle.stdout), ""),
         },
@@ -150,7 +150,7 @@ export const contentstackCliLayer = Layer.effect(
                 }),
                 operation,
                 message,
-                options?.readOutput
+                options
               )
             )
           )
@@ -204,14 +204,14 @@ export const contentstackCliLayer = Layer.effect(
               )
             );
             if (
-              !/^blt[A-Za-z0-9]+$/.test(apiKey) ||
+              !/^blt[A-Za-z0-9]+$/u.test(apiKey) ||
               managementTokenAlias !== `stack-${apiKey}`
             ) {
               return yield* aliasError(
                 "Use stack-<stack-api-key> as the alias when supplying a private Management Token"
               );
             }
-            const cliRegion = /^(NA|EU|AU)$/.test(region)
+            const cliRegion = ["AU", "EU", "NA"].includes(region)
               ? `AWS-${region}`
               : region;
             yield* invoke(

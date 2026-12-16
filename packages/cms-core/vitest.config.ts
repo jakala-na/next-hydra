@@ -1,3 +1,1 @@
-import config from "@repo/testing";
-
-export default config;
+export { default } from "@repo/testing";

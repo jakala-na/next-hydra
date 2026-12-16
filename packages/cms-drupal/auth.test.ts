@@ -19,11 +19,13 @@ describe("Drupal OAuth token provider", () => {
     const fetchImplementation: typeof fetch = async (_input, init) => {
       requestBodies.push(String(init?.body));
       requestCacheModes.push(init?.cache);
-      return Response.json({
-        access_token: `token-${requestBodies.length}`,
-        expires_in: 300,
-        token_type: "Bearer",
-      });
+      return await Promise.resolve(
+        Response.json({
+          access_token: `token-${requestBodies.length}`,
+          expires_in: 300,
+          token_type: "Bearer",
+        })
+      );
     };
     const token = createDrupalTokenProvider({
       authUri: "https://drupal.example/oauth/token",
@@ -46,11 +48,13 @@ describe("Drupal OAuth token provider", () => {
     let requestCount = 0;
     const fetchImplementation: typeof fetch = async () => {
       requestCount += 1;
-      return Response.json({
-        access_token: `token-${requestCount}`,
-        expires_in: 60,
-        token_type: "Bearer",
-      });
+      return await Promise.resolve(
+        Response.json({
+          access_token: `token-${requestCount}`,
+          expires_in: 60,
+          token_type: "Bearer",
+        })
+      );
     };
     const token = createDrupalTokenProvider({
       authUri: "https://drupal.example/oauth/token",
@@ -66,12 +70,14 @@ describe("Drupal OAuth token provider", () => {
 
   it("reports OAuth failures without exposing credentials", async () => {
     const fetchImplementation: typeof fetch = async () =>
-      Response.json(
-        {
-          error: "invalid_client",
-          error_description: "Client authentication failed",
-        },
-        { status: UNAUTHORIZED_STATUS }
+      await Promise.resolve(
+        Response.json(
+          {
+            error: "invalid_client",
+            error_description: "Client authentication failed",
+          },
+          { status: UNAUTHORIZED_STATUS }
+        )
       );
     const token = createDrupalTokenProvider({
       authUri: "https://drupal.example/oauth/token",

@@ -1,28 +1,27 @@
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import path from "node:path";
 
 import { NodeServices } from "@effect/platform-node";
-import { Cause, Effect, Exit } from "effect";
+import { ContentEntry } from "@repo/cms-core";
+import { Cause, Effect, Exit, Schema } from "effect";
 import { Command } from "effect/cli";
 import { describe, expect, it } from "vitest";
 
 import { createCmsCommand } from "../cli/index";
 
+const run = async (args: string[]) =>
+  await Command.runWith(createCmsCommand(Effect.die("No credentials needed")), {
+    version: "test",
+  })(["data", ...args]).pipe(
+    Effect.provide(NodeServices.layer),
+    Effect.exit,
+    Effect.runPromise
+  );
+
 describe("Contentstack content CLI", () => {
   it("initializes, validates, plans offline and rejects broken sources", async () => {
-    const directory = mkdtempSync(join(tmpdir(), "cms-contentstack-cli-"));
-    const run = async (args: string[]) =>
-      await Command.runWith(
-        createCmsCommand(Effect.die("No credentials needed")),
-        {
-          version: "test",
-        }
-      )(["data", ...args]).pipe(
-        Effect.provide(NodeServices.layer),
-        Effect.exit,
-        Effect.runPromise
-      );
+    const directory = mkdtempSync(path.join(tmpdir(), "cms-contentstack-cli-"));
     try {
       expect(
         Exit.isSuccess(await run(["init", "--directory", directory]))
@@ -40,13 +39,14 @@ describe("Contentstack content CLI", () => {
       expect(failure instanceof Error ? failure.message : "").toContain(
         "--management-token-alias"
       );
-      const navigation = JSON.parse(
-        readFileSync(join(directory, "navigation.json"), "utf-8")
-      );
-      navigation[0].items[0].link.entryKey = "absent";
+      const file = path.join(directory, "entries.json");
+      const entries = Schema.decodeUnknownSync(
+        Schema.fromJsonString(Schema.Array(ContentEntry))
+      )(readFileSync(file, "utf-8"));
+      // The default navigation links to this entry.
       writeFileSync(
-        join(directory, "navigation.json"),
-        JSON.stringify(navigation)
+        file,
+        JSON.stringify(entries.filter(({ key }) => key !== "maintenance-guide"))
       );
       expect(
         Exit.isFailure(await run(["setup", "--directory", directory, "--plan"]))

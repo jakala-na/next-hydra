@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 export const cmsProxy = (request: NextRequest): NextResponse | undefined => {
   // Identify if live_preview query param is present and redirect to /api/draft?originalUrl=<currentUrl>&[queryParams]
-  // TODO: There is no way to validate if live preview token was legit, so path with secret from Contentstack that we proxy to regular path is needed.
+  // Contentstack offers no way to check the live preview token here.
   const url = request.nextUrl;
   const { searchParams } = url;
   const originalPathname = url.pathname;

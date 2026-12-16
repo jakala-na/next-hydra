@@ -1,11 +1,30 @@
 import { readFileSync, existsSync } from "node:fs";
-import { resolve } from "node:path";
+import path from "node:path";
 
 import { Schema } from "effect";
 
 import { ContentProfile } from "./model";
 import type { ContentModel, ContentLink } from "./model";
 
+/** Finds an item that content validation or the migration source guarantees. */
+export function requiredItem<Item>(
+  items: readonly Item[],
+  matches: (item: Item) => boolean,
+  label: string
+): Item {
+  const item = items.find(matches);
+  if (item === undefined) {
+    throw new Error(`Missing ${label}.`);
+  }
+  return item;
+}
+export function imageAlt(profile: ContentProfile, key: string, locale: string) {
+  return requiredItem(
+    profile.assets,
+    (asset) => asset.key === key,
+    `content asset ${key}`
+  ).alt[locale];
+}
 export function entryIdentity(key: string, locale: string) {
   return `${key}/${locale}`;
 }
@@ -62,7 +81,7 @@ export function validateContentProfile(
     announcements.map((item) => item.locale),
     "Announcement locales"
   );
-  const assetKeys = new Set(assets.map((asset) => asset.key));
+  const altByAsset = new Map(assets.map((asset) => [asset.key, asset.alt]));
   const byIdentity = new Map(
     entries.map((entry) => [entryIdentity(entry.key, entry.locale), entry])
   );
@@ -72,11 +91,7 @@ export function validateContentProfile(
     }
   }
   const asset = (key: string | undefined, locale: string) => {
-    if (
-      key &&
-      (!assetKeys.has(key) ||
-        !Object.hasOwn(assets.find((asset) => asset.key === key)!.alt, locale))
-    ) {
+    if (key && altByAsset.get(key)?.[locale] === undefined) {
       throw new Error(`Missing asset or localized alt text: ${key}/${locale}`);
     }
   };
@@ -138,17 +153,26 @@ export function validateContentProfile(
   }
   return profile;
 }
+export function assetPath(directory: string, source: string) {
+  return /^https?:\/\//u.test(source)
+    ? source
+    : path.resolve(directory, source);
+}
 export function loadContentProfile(directory: string, installed: ContentModel) {
-  const read = (file: string) =>
-    JSON.parse(readFileSync(resolve(directory, file), "utf-8"));
+  const files = {
+    announcements: "announcements.json",
+    assets: "assets.json",
+    entries: "entries.json",
+    model: "content-model.json",
+    navigation: "navigation.json",
+  };
   const profile = validateContentProfile(
-    {
-      announcements: read("announcements.json"),
-      assets: read("assets.json"),
-      entries: read("entries.json"),
-      model: read("content-model.json"),
-      navigation: read("navigation.json"),
-    },
+    Object.fromEntries(
+      Object.entries(files).map(([name, file]): [string, unknown] => [
+        name,
+        JSON.parse(readFileSync(path.resolve(directory, file), "utf-8")),
+      ])
+    ),
     installed
   );
   for (const asset of profile.assets) {
@@ -192,10 +216,9 @@ export function linkPath(
 ) {
   return "url" in link
     ? link.url
-    : profile.entries.find(
-        (entry) => entry.key === link.entryKey && entry.locale === locale
-      )!.path;
-}
-export function assetPath(directory: string, source: string) {
-  return /^https?:\/\//u.test(source) ? source : resolve(directory, source);
+    : requiredItem(
+        profile.entries,
+        (entry) => entry.key === link.entryKey && entry.locale === locale,
+        `entry ${entryIdentity(link.entryKey, locale)}`
+      ).path;
 }

@@ -14,7 +14,7 @@ export function LivePreview({
 }) {
   useEffect(() => {
     if (isEnabled) {
-      ContentstackLivePreview.init({
+      void ContentstackLivePreview.init({
         clientUrlParams: { host: editorHost, protocol: "https" },
         editButton: {
           enable: true,

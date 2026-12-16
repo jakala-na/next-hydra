@@ -3,8 +3,9 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 export async function GET(req: NextRequest): Promise<NextResponse> {
-  // TODO: Validate live preview token if possible.
-  (await draftMode()).enable();
+  // Contentstack offers no way to check the live preview token here.
+  const draft = await draftMode();
+  draft.enable();
 
   // Set the __prerender_bypass as secure for local environment.
   // Will work only in next dev mode.
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (process.env.NODE_ENV === "development") {
     const cookieStore = await cookies();
     const cookie = cookieStore.get("__prerender_bypass");
-    (await cookies()).set({
+    cookieStore.set({
       httpOnly: true,
       name: "__prerender_bypass",
       path: "/",

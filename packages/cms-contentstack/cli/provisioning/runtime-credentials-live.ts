@@ -83,6 +83,36 @@ async function requestRuntimeFile(apiKey: string, environment: string) {
   }
 }
 
+const decodePageQuery = Schema.decodeUnknownSync(
+  Schema.Struct({
+    data: Schema.optional(
+      Schema.NullOr(
+        Schema.Struct({
+          all_landing_page: Schema.NullOr(
+            Schema.Struct({
+              items: Schema.NullOr(
+                Schema.Array(
+                  Schema.NullOr(
+                    Schema.Struct({ url: Schema.NullOr(Schema.String) })
+                  )
+                )
+              ),
+            })
+          ),
+        })
+      )
+    ),
+    errors: Schema.optional(Schema.Array(Schema.Unknown)),
+  })
+);
+
+const handoffError = () =>
+  new ContentstackCredentialInputError({
+    cause: new Error("The private runtime credential handoff failed"),
+    message:
+      "Could not load credentials for the target Contentstack stack and environment",
+  });
+
 export const createContentstackRuntimeCredentialInputLayer = <E, R>(
   configProvider: EffectType.Effect<ConfigProvider.ConfigProvider, E, R>
 ) =>
@@ -157,25 +187,32 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                     },
                   }),
                 };
-                for (let attempt = 0; attempt < 4; attempt++) {
-                  if (attempt > 0) {
-                    await delay(2000, undefined, { signal });
-                  }
+                const queryHomepage = async () => {
                   const response = await fetch(url, request);
                   if (!response.ok) {
                     return `Contentstack returned HTTP ${response.status} for PageQuery`;
                   }
-                  const body = await response.json();
-                  if (body.errors?.length) {
+                  const { data, errors = [] } = decodePageQuery(
+                    await response.json()
+                  );
+                  if (errors.length > 0) {
                     return "Contentstack rejected the composed PageQuery. Generate the live schema and check the query fields and fragments";
                   }
-                  if (
-                    body.data?.all_landing_page?.items?.some(
-                      (item: { url?: string } | null) =>
-                        item?.url === homepagePath
-                    )
-                  ) {
-                    return null;
+                  const pages = data?.all_landing_page?.items ?? [];
+                  return pages.some((page) => page?.url === homepagePath)
+                    ? null
+                    : undefined;
+                };
+                // Delivery can lag behind publishing.
+                for (let attempt = 0; attempt < 4; attempt += 1) {
+                  if (attempt > 0) {
+                    // oxlint-disable-next-line no-await-in-loop -- Attempts are spaced out.
+                    await delay(2000, undefined, { signal });
+                  }
+                  // oxlint-disable-next-line no-await-in-loop -- The next attempt depends on this result.
+                  const problem = await queryHomepage();
+                  if (problem !== undefined) {
+                    return problem;
                   }
                 }
                 return "PageQuery returned no published homepage in the selected environment";
@@ -240,22 +277,17 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
             }
 
             if (process.env.WORKSPACE_CONTENTSTACK_BRIDGE === "stdio-v1") {
-              const error = () =>
-                new ContentstackCredentialInputError({
-                  cause: new Error(
-                    "The private runtime credential handoff failed"
-                  ),
-                  message:
-                    "Could not load credentials for the target Contentstack stack and environment",
-                });
               const runtimeFile = yield* Effect.tryPromise({
                 try: async () => await requestRuntimeFile(apiKey, environment),
-                catch: error,
+                catch: handoffError,
               });
               const values = yield* fileSystem.readFileString(runtimeFile).pipe(
-                Effect.mapError(error),
+                Effect.mapError(handoffError),
                 Effect.flatMap((content) =>
-                  Effect.try({ try: () => parseEnv(content), catch: error })
+                  Effect.try({
+                    try: () => parseEnv(content),
+                    catch: handoffError,
+                  })
                 )
               );
               const deliveryToken = values.CONTENTSTACK_DELIVERY_TOKEN;
@@ -266,7 +298,7 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                 !deliveryToken?.startsWith("cs") ||
                 !previewToken?.startsWith("cs")
               ) {
-                return yield* error();
+                return yield* handoffError();
               }
               return credentials(
                 Redacted.make(deliveryToken),

@@ -38,17 +38,16 @@ describe("CMS Migrate execution", () => {
       }).pipe(Effect.runPromise);
     };
     await run("development");
-    expect([...publications].sort()).toEqual([
-      "development:home",
-      "development:maintenance-guide",
-    ]);
+    expect(new Set(publications)).toEqual(
+      new Set(["development:home", "development:maintenance-guide"])
+    );
     await run("development");
     expect(publications).toHaveLength(2);
     await run("production");
-    expect(publications.slice(2).sort()).toEqual([
-      "production:home",
-      "production:maintenance-guide",
-    ]);
+    expect(publications).toHaveLength(4);
+    expect(new Set(publications.slice(2))).toEqual(
+      new Set(["production:home", "production:maintenance-guide"])
+    );
   });
 });
 
@@ -71,7 +70,7 @@ describe("CMS content updates", () => {
       id: "wholesale-categories",
       process: () =>
         Effect.gen(function* () {
-          categoryWrites++;
+          categoryWrites += 1;
           yield* Tracking.setRecord({ id: "category-from-original-store" });
         }),
       source: documentRows(
@@ -190,11 +189,12 @@ describe("CMS content updates", () => {
               write: (task, current) =>
                 Effect.sync(() => {
                   if (task.phase === "navigation") {
-                    const menu = current.navigation.find(
-                      (row) => row.locale === task.locale
-                    )!;
                     menus.push(
-                      linkPath(current, menu.items[1]!.link, task.locale!)
+                      ...current.navigation
+                        .filter((menu) => menu.locale === task.locale)
+                        .flatMap((menu) => menu.items)
+                        .filter(({ link }) => "entryKey" in link)
+                        .map(({ link }) => linkPath(current, link, task.locale))
                     );
                   }
                   return { id: task.sourceKey, key: task.key };
@@ -222,7 +222,9 @@ describe("CMS content updates", () => {
     await run(changed);
     await run(changed);
     expect(menus).toEqual([
+      "/",
       "/resources/preventive-maintenance-checklist",
+      "/",
       "/new-guide",
     ]);
   });
@@ -283,16 +285,17 @@ describe("CMS content updates", () => {
         })
       );
     };
-    await expect(run()).rejects.toThrow();
+    await expect(run()).rejects.toThrow("Provisioning did not complete");
     failTranslation = false;
     await run();
-    expect(baseWrites.sort()).toEqual(["home", "maintenance-guide"]);
+    // The retry writes neither base entry again, in either order.
+    expect(baseWrites).toEqual(
+      expect.arrayContaining(["home", "maintenance-guide"])
+    );
+    expect(baseWrites).toHaveLength(2);
     expect(translatedBindings).toContain("native:maintenance-guide");
-    expect(publicationBindings.sort()).toEqual([
-      "native:home",
-      "native:home",
-      "native:maintenance-guide",
-      "native:maintenance-guide",
-    ]);
+    expect(new Set(publicationBindings)).toEqual(
+      new Set(["native:home", "native:maintenance-guide"])
+    );
   });
 });

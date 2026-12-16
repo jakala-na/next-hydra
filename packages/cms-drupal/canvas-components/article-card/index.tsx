@@ -12,7 +12,7 @@ import type { ReactElement } from "react";
 import type { CanvasComponentProps } from "../../generated/canvas-component-props";
 import { toContentRoute } from "../../lib/content-route";
 
-const DIGITS_ONLY = /^\d+$/;
+const DIGITS_ONLY = /^\d+$/u;
 const MILLISECONDS_PER_SECOND = 1000;
 
 export type CanvasArticleCardProps = CanvasComponentProps<"article-card"> & {

@@ -28,17 +28,18 @@ import type { ContentProfile, ContentDependencies } from "./model";
 import { entryIdentity } from "./profile";
 
 /** Private provider operations, not migration source records. */
-export interface ContentTask {
+interface AssetTask {
   readonly key: string;
-  readonly phase:
-    | "assets"
-    | "content"
-    | "navigation"
-    | "announcements"
-    | "publication";
+  readonly phase: "assets";
   readonly sourceKey: string;
-  readonly locale?: string;
 }
+interface LocalizedTask {
+  readonly key: string;
+  readonly locale: string;
+  readonly phase: "content" | "navigation" | "announcements" | "publication";
+  readonly sourceKey: string;
+}
+export type ContentTask = AssetTask | LocalizedTask;
 export interface ContentDestination {
   readonly target: string;
   readonly publicationTarget?: string;
@@ -106,17 +107,17 @@ export const makeContentRegistry = (
     const revision = `cms-content-v4:${hash(profile)}`;
     const prefix = `${profile.model.key}-cms-${hash(destination.target).slice(0, 10)}-`;
     const projectStore = commerce?.store ?? store;
-    const operation = (
-      phase: ContentTask["phase"],
-      key: string,
-      sourceKey: string,
-      locale?: string
-    ): ContentTask => ({
-      key,
-      phase,
-      sourceKey,
-      ...(locale ? { locale } : {}),
-    });
+    /** Translations need the identity of the default-locale record. */
+    const defaultLocaleFirst = <Item extends { readonly locale: string }>(
+      items: readonly Item[]
+    ) => {
+      const isDefault = (item: Item) =>
+        item.locale === profile.model.defaultLocale;
+      return [
+        ...items.filter(isDefault),
+        ...items.filter((item) => !isDefault(item)),
+      ];
+    };
     const AssetSource = Schema.Struct({
       ...ContentAsset.fields,
       sourceVersion: Schema.String,
@@ -127,7 +128,7 @@ export const makeContentRegistry = (
         reference: (resource) => resource,
         write: (asset, _lookup, previous) =>
           destination.write(
-            operation("assets", asset.key, asset.key),
+            { key: asset.key, phase: "assets", sourceKey: asset.key },
             profile,
             previous
           ),
@@ -152,11 +153,7 @@ export const makeContentRegistry = (
         );
         return Object.fromEntries(rows);
       });
-    const orderedEntries = [...profile.entries].sort(
-      (a, b) =>
-        Number(b.locale === profile.model.defaultLocale) -
-        Number(a.locale === profile.model.defaultLocale)
-    );
+    const orderedEntries = defaultLocaleFirst(profile.entries);
     const articles: AnySelfContainedMigrationDefinition =
       yield* makeJsonMigration({
         dependencies: [assets],
@@ -176,12 +173,12 @@ export const makeContentRegistry = (
                       entryIdentity(article.key, profile.model.defaultLocale)
                     );
               return yield* destination.write(
-                operation(
-                  "content",
-                  entryIdentity(article.key, article.locale),
-                  article.key,
-                  article.locale
-                ),
+                {
+                  key: entryIdentity(article.key, article.locale),
+                  locale: article.locale,
+                  phase: "content",
+                  sourceKey: article.key,
+                },
                 profile,
                 previous,
                 { assets: imageIds, categories: {}, entry: entryId }
@@ -243,12 +240,12 @@ export const makeContentRegistry = (
                       entryIdentity(page.key, profile.model.defaultLocale)
                     );
               return yield* destination.write(
-                operation(
-                  "content",
-                  entryIdentity(page.key, page.locale),
-                  page.key,
-                  page.locale
-                ),
+                {
+                  key: entryIdentity(page.key, page.locale),
+                  locale: page.locale,
+                  phase: "content",
+                  sourceKey: page.key,
+                },
                 profile,
                 previous,
                 { assets: imageIds, categories: categoryIds, entry: entryId }
@@ -268,11 +265,7 @@ export const makeContentRegistry = (
         store: projectStore,
       }
     );
-    const menus = [...profile.navigation].sort(
-      (a, b) =>
-        Number(b.locale === profile.model.defaultLocale) -
-        Number(a.locale === profile.model.defaultLocale)
-    );
+    const menus = defaultLocaleFirst(profile.navigation);
     const navigation = yield* makeJsonMigration({
       dependencies: [articles, pages],
       destination: {
@@ -280,12 +273,12 @@ export const makeContentRegistry = (
         reference: (resource) => resource,
         write: (menu, _lookup, previous) =>
           destination.write(
-            operation(
-              "navigation",
-              entryIdentity(menu.key, menu.locale),
-              menu.key,
-              menu.locale
-            ),
+            {
+              key: entryIdentity(menu.key, menu.locale),
+              locale: menu.locale,
+              phase: "navigation",
+              sourceKey: menu.key,
+            },
             profile,
             previous
           ),
@@ -307,12 +300,12 @@ export const makeContentRegistry = (
         reference: (resource) => resource,
         write: (item, _lookup, previous) =>
           destination.write(
-            operation(
-              "announcements",
-              entryIdentity(item.key, item.locale),
-              item.key,
-              item.locale
-            ),
+            {
+              key: entryIdentity(item.key, item.locale),
+              locale: item.locale,
+              phase: "announcements",
+              sourceKey: item.key,
+            },
             profile,
             previous
           ),
@@ -320,11 +313,7 @@ export const makeContentRegistry = (
       group: "cms-content",
       id: `${prefix}announcements`,
       input: {
-        items: [...profile.announcements].sort(
-          (a, b) =>
-            Number(b.locale === profile.model.defaultLocale) -
-            Number(a.locale === profile.model.defaultLocale)
-        ),
+        items: defaultLocaleFirst(profile.announcements),
         key: (item) => entryIdentity(item.key, item.locale),
         schema: ContentAnnouncement,
       },
@@ -354,7 +343,12 @@ export const makeContentRegistry = (
                 entryIdentity(item.sourceKey, item.locale)
               );
               return yield* destination.write(
-                operation("publication", item.key, item.sourceKey, item.locale),
+                {
+                  key: item.key,
+                  locale: item.locale,
+                  phase: "publication",
+                  sourceKey: item.sourceKey,
+                },
                 profile,
                 previous,
                 { assets: {}, categories: {}, entry }

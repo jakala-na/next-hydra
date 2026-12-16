@@ -137,8 +137,11 @@ describe("Contentstack provision command output", () => {
       "fetch",
       vi
         .fn<typeof globalThis.fetch>()
-        .mockImplementation(async () =>
-          Response.json({ environment: { name: "development", urls } })
+        .mockImplementation(
+          async () =>
+            await Promise.resolve(
+              Response.json({ environment: { name: "development", urls } })
+            )
         )
     );
   });

@@ -1,5 +1,5 @@
 import { readFileSync, existsSync } from "node:fs";
-import { basename } from "node:path";
+import path from "node:path";
 
 import { getContentstackEndpoint } from "@contentstack/utils";
 import { installedContentModel } from "@repo/cms-core";
@@ -7,10 +7,16 @@ import type {
   ContentProfile,
   ContentEntry,
   ContentLink,
+  ContentPage,
   ContentDependencies,
 } from "@repo/cms-core";
 import type { ContentDestination } from "@repo/cms-core/migrations";
-import { assetPath, linkPath } from "@repo/cms-core/profile";
+import {
+  assetPath,
+  imageAlt,
+  linkPath,
+  requiredItem,
+} from "@repo/cms-core/profile";
 import { Effect, Redacted, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
@@ -19,8 +25,14 @@ import { requireSupportedContentstackCliVersion } from "../cli/provisioning/requ
 import { localizedBlockMetadata } from "./localized-blocks";
 import { richTextContentstack } from "./rich-text";
 
-type Native = Record<string, unknown>;
+/** A Management API record; each caller decodes the fields it uses. */
 const UnknownObject = Schema.Record(Schema.String, Schema.Unknown);
+type Native = typeof UnknownObject.Type;
+const decodeEntries = Schema.decodeUnknownSync(Schema.Array(UnknownObject));
+const isErrorResult = Schema.is(
+  Schema.Struct({ error_message: Schema.String })
+);
+const locale = (value: string) => value.toLowerCase();
 const object = Schema.decodeUnknownSync(UnknownObject);
 const isObject = Schema.is(UnknownObject);
 const uid = (input: unknown) =>
@@ -33,7 +45,7 @@ export const contentstackContentModel = () =>
     )
   );
 export function contentstackBlocks(
-  entry: Extract<ContentEntry, { type: "page" }>,
+  entry: ContentPage,
   profile: ContentProfile,
   dependencies: ContentDependencies
 ) {
@@ -55,9 +67,7 @@ export function contentstackBlocks(
             ...(block.imageKey
               ? {
                   image: assets[block.imageKey],
-                  image_alt: profile.assets.find(
-                    (asset) => asset.key === block.imageKey
-                  )!.alt[entry.locale],
+                  image_alt: imageAlt(profile, block.imageKey, entry.locale),
                 }
               : {}),
           },
@@ -77,8 +87,89 @@ export function contentstackBlocks(
           },
         };
       }
+      default: {
+        return block satisfies never;
+      }
     }
   });
+}
+/** Contentstack links a translated block to its default-locale block by UID. */
+function localizedBlocks(
+  entry: ContentPage,
+  profile: ContentProfile,
+  blocks: ReturnType<typeof contentstackBlocks>,
+  existing?: Native
+) {
+  const master = profile.entries.find(
+    (item) =>
+      item.key === entry.key && item.locale === profile.model.defaultLocale
+  );
+  const remote = existing?.components;
+  if (
+    entry.locale === profile.model.defaultLocale ||
+    master?.type !== "page" ||
+    !Array.isArray(remote)
+  ) {
+    return blocks;
+  }
+  return blocks.map((block, index) => {
+    const masterIndex = master.blocks.findIndex(
+      (item) => item.key === entry.blocks[index]?.key
+    );
+    const remoteBlock: unknown = remote[masterIndex];
+    if (!isObject(remoteBlock)) {
+      return block;
+    }
+    return Object.fromEntries(
+      Object.entries(block).map(([name, fields]) => {
+        const { _metadata } = object(remoteBlock[name]);
+        return [
+          name,
+          _metadata === undefined
+            ? fields
+            : { ...fields, _metadata: localizedBlockMetadata(_metadata) },
+        ];
+      })
+    );
+  });
+}
+function navigationFields(profile: ContentProfile, language: string) {
+  const menu = requiredItem(
+    profile.navigation,
+    (item) => item.locale === language,
+    `${language} navigation`
+  );
+  const link = (value: ContentLink) => ({
+    external_url: linkPath(profile, value, language),
+    label: value.label,
+  });
+  const links = (items: typeof menu.items) =>
+    items.map((item) => ({
+      ...link(item.link),
+      children: (item.children ?? []).map(link),
+    }));
+  // The request leaves out fields the profile does not set.
+  return {
+    brand_name: menu.brandName,
+    footer_description: menu.footerDescription,
+    footer_links: menu.footerItems && links(menu.footerItems),
+    main_navigation: { items: links(menu.items) },
+    title: "Main navigation",
+  };
+}
+function announcementFields(profile: ContentProfile, language: string) {
+  const { enabled, key, link, message } = requiredItem(
+    profile.announcements,
+    (item) => item.locale === language,
+    `${language} announcement`
+  );
+  return {
+    enabled,
+    link_label: link.label,
+    link_url: linkPath(profile, link, language),
+    message,
+    title: key,
+  };
 }
 export const prepareContentstackContent = (options: {
   alias: string;
@@ -91,7 +182,7 @@ export const prepareContentstackContent = (options: {
     yield* requireSupportedContentstackCliVersion();
     const stack = yield* cli.resolveStack(options.alias);
     const endpoints = yield* cli.runtimeEndpoints();
-    const rawHost = String(
+    const rawHost = yield* Schema.decodeUnknownEffect(Schema.NonEmptyString)(
       getContentstackEndpoint(endpoints.region, "contentManagement", true)
     );
     const base = `${(rawHost.startsWith("http")
@@ -105,13 +196,9 @@ export const prepareContentstackContent = (options: {
       allowMissing = false
     ): Promise<Native> => {
       const multipart = data instanceof FormData;
+      // JSON.stringify leaves an absent body undefined.
       const response = await fetch(base + path, {
-        body:
-          data === undefined
-            ? undefined
-            : multipart
-              ? data
-              : JSON.stringify(data),
+        body: multipart ? data : JSON.stringify(data),
         headers: {
           api_key: stack.apiKey,
           authorization: Redacted.value(stack.managementToken),
@@ -128,14 +215,15 @@ export const prepareContentstackContent = (options: {
       const result = object(await response.json());
       if (!response.ok) {
         throw new Error(
-          `Contentstack HTTP ${response.status}: ${String(
-            result.error_message ?? "content operation failed"
-          )}`
+          `Contentstack HTTP ${response.status}: ${
+            isErrorResult(result)
+              ? result.error_message
+              : "content operation failed"
+          }`
         );
       }
       return result;
     };
-    const locale = (value: string) => value.toLowerCase();
     const list = async (type: string, query: Native, language: string) => {
       const result = await request(
         "GET",
@@ -143,9 +231,7 @@ export const prepareContentstackContent = (options: {
           language
         )}&query=${encodeURIComponent(JSON.stringify(query))}&limit=2`
       );
-      return Schema.decodeUnknownSync(
-        Schema.Array(Schema.Record(Schema.String, Schema.Unknown))
-      )(result.entries);
+      return decodeEntries(result.entries);
     };
     const find = async (
       type: string,
@@ -153,18 +239,24 @@ export const prepareContentstackContent = (options: {
       language: string,
       path?: string
     ) => {
-      const found = await list(type, { source_key: key }, language);
-      if (found.length > 1) {
+      const [found, duplicate] = await list(
+        type,
+        { source_key: key },
+        language
+      );
+      if (duplicate) {
         throw new Error(`Ambiguous Contentstack source key: ${key}`);
       }
-      if (found[0]) {
-        return found[0];
+      if (found) {
+        return found;
       }
       if (path !== undefined) {
-        return (await list(type, { url: path }, language))[0];
+        const [entryAtPath] = await list(type, { url: path }, language);
+        return entryAtPath;
       }
       if (type === "navigation" || type === "announcement") {
-        return (await list(type, {}, language))[0];
+        const [existing] = await list(type, {}, language);
+        return existing;
       }
       return undefined;
     };
@@ -192,10 +284,12 @@ export const prepareContentstackContent = (options: {
     };
     const getEntry = async (entry: ContentEntry, profile: ContentProfile) => {
       const type = entry.type === "page" ? "landing_page" : "article";
-      const base = profile.entries.find(
+      const base = requiredItem(
+        profile.entries,
         (row) =>
-          row.key === entry.key && row.locale === profile.model.defaultLocale
-      )!;
+          row.key === entry.key && row.locale === profile.model.defaultLocale,
+        `default-locale entry ${entry.key}`
+      );
       return {
         entry: await find(
           type,
@@ -228,12 +322,7 @@ export const prepareContentstackContent = (options: {
     const destination: ContentDestination = {
       publicationTarget: options.environment,
       target: `contentstack:${stack.apiKey}:${options.branch}`,
-      write: (
-        task,
-        profile,
-        _previous,
-        dependencies = { assets: {}, categories: {} }
-      ) =>
+      write: (task, profile, _previous, dependencies) =>
         Effect.tryPromise({
           catch: (cause) =>
             new DestinationError({
@@ -243,11 +332,17 @@ export const prepareContentstackContent = (options: {
                   : "Contentstack content operation failed.",
             }),
           try: async () => {
+            const contentDependencies = dependencies ?? {
+              assets: {},
+              categories: {},
+            };
             const key = `${profile.model.key}:${task.sourceKey}`;
             if (task.phase === "assets") {
-              const asset = profile.assets.find(
-                (item) => item.key === task.sourceKey
-              )!;
+              const asset = requiredItem(
+                profile.assets,
+                (item) => item.key === task.sourceKey,
+                `content asset ${task.sourceKey}`
+              );
               const title = `${profile.model.key}:${asset.key}`;
               const found = await request(
                 "GET",
@@ -255,9 +350,7 @@ export const prepareContentstackContent = (options: {
                   JSON.stringify({ title })
                 )}&limit=2`
               );
-              const existing = Schema.decodeUnknownSync(
-                Schema.Array(Schema.Record(Schema.String, Schema.Unknown))
-              )(found.assets);
+              const existing = decodeEntries(found.assets);
               if (existing.length > 1) {
                 throw new Error(`Ambiguous Contentstack asset: ${title}`);
               }
@@ -277,7 +370,7 @@ export const prepareContentstackContent = (options: {
               form.set(
                 "asset[upload]",
                 new Blob([bytes]),
-                basename(new URL(source, "file:///").pathname)
+                path.basename(new URL(source, "file:///").pathname)
               );
               form.set("asset[title]", title);
               const result = await request(
@@ -302,57 +395,26 @@ export const prepareContentstackContent = (options: {
                 key,
                 profile.model.defaultLocale
               );
-              const body: Native = {};
-              if (task.phase === "navigation") {
-                const menu = profile.navigation.find(
-                  (item) => item.locale === task.locale
-                )!;
-                const link = (value: ContentLink) => ({
-                  external_url: linkPath(profile, value, task.locale!),
-                  label: value.label,
-                });
-                const links = (items: typeof menu.items) =>
-                  items.map((item) => ({
-                    ...link(item.link),
-                    children: (item.children ?? []).map(link),
-                  }));
-                body.title = "Main navigation";
-                body.main_navigation = { items: links(menu.items) };
-                if (menu.brandName !== undefined) {
-                  body.brand_name = menu.brandName;
-                }
-                if (menu.footerDescription !== undefined) {
-                  body.footer_description = menu.footerDescription;
-                }
-                if (menu.footerItems !== undefined) {
-                  body.footer_links = links(menu.footerItems);
-                }
-              } else {
-                const item = profile.announcements.find(
-                  (item) => item.locale === task.locale
-                )!;
-                Object.assign(body, {
-                  enabled: item.enabled,
-                  link_label: item.link.label,
-                  link_url: linkPath(profile, item.link, item.locale),
-                  message: item.message,
-                  title: task.sourceKey,
-                });
-              }
+              const body =
+                task.phase === "navigation"
+                  ? navigationFields(profile, task.locale)
+                  : announcementFields(profile, task.locale);
               const result = await upsert(
                 type,
                 key,
-                task.locale!,
+                task.locale,
                 body,
                 existing
               );
-              await publish(type, uid(result), task.locale!, true);
+              await publish(type, uid(result), task.locale, true);
               return { id: uid(result), key: task.key };
             }
-            const entry = profile.entries.find(
+            const entry = requiredItem(
+              profile.entries,
               (item) =>
-                item.key === task.sourceKey && item.locale === task.locale
-            )!;
+                item.key === task.sourceKey && item.locale === task.locale,
+              `entry ${task.key}`
+            );
             const found = await getEntry(entry, profile);
             if (task.phase === "publication") {
               if (!found.entry) {
@@ -362,21 +424,18 @@ export const prepareContentstackContent = (options: {
               if (entry.published) {
                 await publish(found.type, uid(found.entry), entry.locale, true);
               } else {
-                const current = object(
-                  (
-                    await request(
-                      "GET",
-                      `/content_types/${found.type}/entries/${uid(
-                        found.entry
-                      )}?locale=${locale(
-                        entry.locale
-                      )}&include_publish_details=true`
-                    )
-                  ).entry
+                const details = await request(
+                  "GET",
+                  `/content_types/${found.type}/entries/${uid(
+                    found.entry
+                  )}?locale=${locale(
+                    entry.locale
+                  )}&include_publish_details=true`
                 );
+                const current = object(details.entry);
                 if (
                   Array.isArray(current.publish_details) &&
-                  current.publish_details.length
+                  current.publish_details.length > 0
                 ) {
                   await publish(
                     found.type,
@@ -389,77 +448,34 @@ export const prepareContentstackContent = (options: {
               return { id: uid(found.entry), key: task.key };
             }
             const heading = { title: entry.title, url: entry.path };
-            const body: Native = {};
-            if (entry.type === "article") {
-              Object.assign(body, {
-                ...heading,
-                body: richTextContentstack(entry.body, entry.key),
-                summary: entry.summary,
-              });
-            } else {
-              Object.assign(body, {
-                ...heading,
-                components: [],
-                display_title: "",
-                hide_display_title: true,
-              });
-            }
-            if (task.phase === "content") {
-              const { assets } = dependencies;
-              if (entry.type === "page") {
-                body.components = contentstackBlocks(
-                  entry,
-                  profile,
-                  dependencies
-                );
-                if (
-                  entry.locale !== profile.model.defaultLocale &&
-                  found.entry
-                ) {
-                  const master = profile.entries.find(
-                    (item) =>
-                      item.key === entry.key &&
-                      item.locale === profile.model.defaultLocale
-                  );
-                  const remote = found.entry.components;
-                  if (
-                    master?.type === "page" &&
-                    Array.isArray(remote) &&
-                    Array.isArray(body.components)
-                  ) {
-                    body.components = body.components.map(
-                      (raw: unknown, index: number) => {
-                        const block = object(raw),
-                          name = Object.keys(block)[0]!;
-                        const masterIndex = master.blocks.findIndex(
-                          (item) => item.key === entry.blocks[index]?.key
-                        );
-                        const remoteBlock: unknown = remote[masterIndex];
-                        if (!isObject(remoteBlock)) {
-                          return block;
+            const body =
+              entry.type === "article"
+                ? {
+                    ...heading,
+                    body: richTextContentstack(entry.body, entry.key),
+                    summary: entry.summary,
+                    ...(entry.imageKey
+                      ? {
+                          image: contentDependencies.assets[entry.imageKey],
+                          image_alt: imageAlt(
+                            profile,
+                            entry.imageKey,
+                            entry.locale
+                          ),
                         }
-                        const value = object(remoteBlock[name]);
-                        return value._metadata
-                          ? {
-                              [name]: {
-                                ...object(block[name]),
-                                _metadata: localizedBlockMetadata(
-                                  value._metadata
-                                ),
-                              },
-                            }
-                          : block;
-                      }
-                    );
+                      : {}),
                   }
-                }
-              } else if (entry.imageKey) {
-                body.image = assets[entry.imageKey];
-                body.image_alt = profile.assets.find(
-                  (asset) => asset.key === entry.imageKey
-                )!.alt[entry.locale];
-              }
-            }
+                : {
+                    ...heading,
+                    components: localizedBlocks(
+                      entry,
+                      profile,
+                      contentstackBlocks(entry, profile, contentDependencies),
+                      found.entry
+                    ),
+                    display_title: "",
+                    hide_display_title: true,
+                  };
             const result = await upsert(
               found.type,
               key,

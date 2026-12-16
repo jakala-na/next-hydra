@@ -46,11 +46,12 @@ describe("Portable CMS content", () => {
     const translated = {
       ...source,
       entries: source.entries.filter(
-        (entry) =>
-          !(entry.key === "maintenance-guide" && entry.locale === "en-US")
+        (entry) => !(entry.key === "home" && entry.locale === "en-US")
       ),
     };
-    expect(() => validateContentProfile(translated, model)).toThrow();
+    expect(() => validateContentProfile(translated, model)).toThrow(
+      "needs a default-locale entry"
+    );
   });
 
   it("validates footer links and keeps the authored brand and copy", () => {
