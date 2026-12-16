@@ -9,6 +9,7 @@ import {
   ProvisioningReceipt,
 } from "./model";
 import { commerceProvisioningReport } from "./output";
+import { commerceRuntimeApplications } from "./runtime-applications";
 
 const receiptData = {
   bootstrapClientRevoked: true,
@@ -44,7 +45,9 @@ describe(commerceProvisioningReport, () => {
       "runtime.apply-local",
       "commerce.verify",
     ]);
-    expect(report.tasks[0]?.where).toBe("apps/web, apps/api");
+    expect(report.tasks[0]?.where).toBe(
+      commerceRuntimeApplications.map((name) => `apps/${name}`).join(", ")
+    );
   });
 
   it("uses the receipt's revocation state and actual Vercel publication targets", () => {
