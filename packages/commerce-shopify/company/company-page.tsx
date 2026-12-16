@@ -6,6 +6,7 @@ import { Link } from "@repo/i18n/navigation";
 import type { Locale } from "@repo/i18n/types";
 import { Effect } from "effect";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import type { ReactNode } from "react";
 
 import { ShopifyCustomerAccounts } from "../customer-account/accounts";
@@ -17,6 +18,7 @@ export async function CompanyPage({
   readonly locale: Locale;
   readonly registrationLink?: ReactNode;
 }) {
+  await connection();
   const result = await NextCommerce.runPromise(
     Effect.gen(function* () {
       const accounts = yield* ShopifyCustomerAccounts;

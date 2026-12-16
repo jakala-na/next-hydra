@@ -4,6 +4,7 @@ import { CustomerAreaContent } from "@repo/design-system/components/layout/custo
 import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n/types";
 import { Effect } from "effect";
+import { connection } from "next/server";
 
 import { hasCompanyPermission } from "../permissions";
 import { saveCompanyProfileAction } from "./company-profile-actions";
@@ -15,6 +16,7 @@ export async function CompanyProfilePage({
 }: {
   readonly locale: Locale;
 }) {
+  await connection();
   const { profile, canEdit } = await NextCommerce.runPromise(
     Effect.gen(function* () {
       return {

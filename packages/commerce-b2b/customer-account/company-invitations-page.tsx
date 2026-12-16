@@ -5,6 +5,7 @@ import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n/types";
 import { Redacted } from "effect";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 import { CompanyMemberInvitationForm } from "./company-member-invitation-form";
 import { CompanyMembersManagement } from "./company-members-management";
@@ -22,6 +23,7 @@ export async function CompanyInvitationsPage({
 }: {
   readonly locale: Locale;
 }) {
+  await connection();
   const account = await NextCommerce.runPromise(
     getCustomerAccountOverview().pipe(NextCommerce.provide(locale))
   );
