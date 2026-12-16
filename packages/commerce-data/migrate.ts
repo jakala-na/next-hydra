@@ -242,7 +242,6 @@ export interface CustomerProvisioningTargets {
     store: ProvisioningStore
   ) => readonly AnySelfContainedMigrationDefinition[];
 }
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Fingerprints accept already-validated domain values; file decoding owns validation.
 export const sourceRevision = (value: unknown) =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const destinationFailure = (error: AuthDataProvisioningFailure) =>

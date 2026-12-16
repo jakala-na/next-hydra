@@ -11,7 +11,6 @@ import {
   CommerceCustomerId,
 } from "@repo/commerce-core/domain/commerce-account";
 import { CustomerIdentityLinkInput } from "@repo/commerce-core/domain/customer-identity-link";
-/* oxlint-disable anti-slop/no-conditional-empty-object-spread -- Schema.optionalKey fields must be omitted when absent, rather than supplied as undefined. */
 import {
   authProvisioningJournal,
   completeProfileRegistry,

@@ -1,4 +1,4 @@
-/* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unknown-parameters, anti-slop/no-unsafe-dictionary-type -- Self-contained transformation validates native connector JSON. */
+/* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unsafe-dictionary-type -- Self-contained transformation validates native connector JSON. */
 import type {
   ProductAttributeDefinition,
   ProductModel,

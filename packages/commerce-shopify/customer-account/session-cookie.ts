@@ -31,7 +31,6 @@ const MAX_AGE = 60 * 60 * 24 * 7;
 
 interface CookieSessionManager extends WritableCustomerSessionManager {
   readonly getSessionItem: (name: string) => Schema.Json | undefined;
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Hydrogen's SDK accepts unknown session values; the cookie adapter validates them with Schema.Json at this boundary.
   readonly setSessionItem: (name: string, value: unknown) => void;
   readonly removeSessionItem: (name: string) => void;
 }

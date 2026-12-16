@@ -41,7 +41,6 @@ export class AuthDataProvisioner extends Context.Service<
 >()("@repo/auth-contract/AuthDataProvisioner") {}
 /** Replace, initialize or remove one scope, preserving all others. Invalid documents fail closed. */
 export const mergePermissionGrant = (
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the native metadata decoding boundary; the shared schema validates the complete document.
   document: unknown,
   grant: PermissionGrant,
   mode: "replace" | "initialize" | "remove" = "replace"

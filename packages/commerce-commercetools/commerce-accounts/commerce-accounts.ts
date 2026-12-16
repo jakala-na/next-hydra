@@ -80,7 +80,6 @@ const CommercetoolsStatusCodeError = Schema.Struct({
   statusCode: Schema.Number,
 });
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- SDK rejections are untrusted transport data, decoded immediately below.
 const isNotFoundError = (error: unknown) =>
   Schema.decodeUnknownOption(CommercetoolsStatusCodeError)(
     commercetoolsFailureCause(error)

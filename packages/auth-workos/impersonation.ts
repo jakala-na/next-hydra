@@ -52,7 +52,6 @@ const read = <A>(request: () => Promise<A>) =>
     catch: () => new ImpersonationFailure({ reason: "unavailable" }),
     try: request,
   });
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Decode native SDK replies at their transport boundary.
 const decode = <A, I>(schema: Schema.Codec<A, I>, value: unknown) =>
   Schema.decodeUnknownEffect(schema)(value).pipe(
     Effect.mapError(() => new ImpersonationFailure({ reason: "invalidData" }))

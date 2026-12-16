@@ -73,7 +73,6 @@ export interface AccessTokenVerifierLayerOptions {
 const configKey = (prefix: string | undefined, key: string) =>
   prefix === undefined || prefix === "" ? key : `${prefix}_${key}`;
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This function is the Schema decoding boundary for the external verifier result.
 const decodeVerifiedPayload = (payload: unknown) =>
   Schema.decodeUnknownEffect(WorkosAccessTokenPayload)(payload).pipe(
     Effect.mapError(

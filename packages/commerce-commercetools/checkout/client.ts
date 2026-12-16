@@ -44,7 +44,6 @@ class CheckoutSessionInvalid extends Data.TaggedError(
   "CheckoutSessionInvalid"
 ) {}
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the SDK rejection boundary; decode status once and keep diagnostics private.
 const transportFailure = (cause: unknown) => {
   const status = Schema.decodeUnknownOption(Status)(cause);
   return new CheckoutTransportFailure({

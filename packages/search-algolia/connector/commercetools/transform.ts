@@ -1,4 +1,4 @@
-/* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unknown-parameters, anti-slop/no-unsafe-dictionary-type, eslint/require-await -- Algolia executes this generated transformation without imports, requires an async transform entry point, and supplies untyped connector records and JSON configuration. */
+/* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unsafe-dictionary-type, eslint/require-await -- Algolia executes this generated transformation without imports, requires an async transform entry point, and supplies untyped connector records and JSON configuration. */
 
 import type { ProductAttributeDefinition } from "@repo/commerce-core/product/product-model";
 

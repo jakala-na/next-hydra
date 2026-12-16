@@ -15,8 +15,6 @@ interface WorkosAuthSessionFields {
   user: AuthUser | null;
 }
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Decode the native AuthKit impersonator at the session boundary.
-/* oxlint-disable anti-slop/no-unknown-parameters -- Decode native AuthKit impersonator values and verified act claims at the provider boundary. */
 export const workosSessionActor = (
   value: unknown
 ): SessionActor | undefined => {
@@ -40,7 +38,6 @@ export const workosSessionActor = (
   };
 };
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Decode the act claim only after JWT verification.
 export const workosTokenActor = (value: unknown): SessionActor | undefined => {
   if (value === undefined || value === null) {
     return undefined;

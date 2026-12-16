@@ -92,7 +92,6 @@ const validateSearchFacets = (type: ProductTypeDefinition) => {
   }
 };
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- JSON authoring and tool input boundary.
 export const decodeProductModel = (value: unknown): ProductModel => {
   const model = Schema.decodeUnknownSync(ProductModel)(value, {
     onExcessProperty: "error",

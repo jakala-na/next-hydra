@@ -16,10 +16,8 @@ const container = "company-identity-sync";
 const Checkpoint = Schema.Struct({
   ids: Schema.Array(Schema.NonEmptyString).check(Schema.isUnique()),
 });
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Native SDK failures are decoded at the transport seam.
 const missing = (cause: unknown) =>
   Schema.is(Schema.Struct({ statusCode: Schema.Literal(404) }))(cause);
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Only the safe HTTP status is extracted from native SDK failures.
 const nativeFailure = (operation: string, cause: unknown) => {
   const status = Schema.decodeUnknownOption(
     Schema.Struct({ statusCode: Schema.Int })

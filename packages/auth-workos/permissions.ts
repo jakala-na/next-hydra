@@ -43,7 +43,6 @@ const invalidGrant = (message: string, cause?: unknown) =>
   new PermissionCheckFailure({ cause, message, reason: "invalidGrant" });
 
 /** Decode only after the calling session/token adapter has authenticated the claims. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the decoding seam for externally verified JWT claims.
 export const decodeWorkosPermissionClaims = (claims: unknown) =>
   Schema.decodeUnknownEffect(WorkosPermissionClaims)(claims).pipe(
     Effect.mapError((cause) =>

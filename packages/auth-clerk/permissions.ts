@@ -54,7 +54,6 @@ export class ClerkPermissionSession extends Context.Service<
 const invalidGrant = (message: string, cause?: unknown) =>
   new PermissionCheckFailure({ cause, message, reason: "invalidGrant" });
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- External verified session claims are decoded at this I/O boundary.
 export const decodeClerkPermissionClaims = (claims: unknown) =>
   Schema.decodeUnknownEffect(ClerkPermissionClaims)(claims).pipe(
     Effect.mapError((cause) =>

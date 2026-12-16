@@ -16,7 +16,6 @@ export const SearchFacetMetadata = Schema.Struct({
   ),
 });
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Decode the search engine's untyped userData at the UI boundary, ignoring unrelated metadata.
 export const searchFacetLabels = (userData: unknown) => {
   const entries = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown))(
     userData

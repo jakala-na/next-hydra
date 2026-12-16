@@ -6,7 +6,6 @@ const MAX_CAUSE_DEPTH = 4;
  * Provider errors keep the actionable reason in `cause`, which the CLI
  * formatter does not render. Causes must already be safe to print.
  */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Effect error channels and cause chains are untyped at the CLI boundary.
 export const failureMessage = (failure: unknown): string | undefined => {
   const lines: string[] = [];
   let current = failure;

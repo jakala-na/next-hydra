@@ -1,4 +1,3 @@
-/* oxlint-disable anti-slop/no-unknown-parameters -- These decoders accept native metadata and verified claim documents at the I/O seam. */
 import {
   Array as EffectArray,
   Order,

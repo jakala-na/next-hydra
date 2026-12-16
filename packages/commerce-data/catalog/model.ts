@@ -454,9 +454,7 @@ export const validateCatalog = (
 };
 
 /** Accepts a parsed tool input or JSON value. File loading belongs to the CLI entry point. */
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This public parser is the JSON/tool-input boundary; it immediately decodes Catalog.
 export const decodeCatalog = (
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Public JSON parser immediately decodes the input.
   input: unknown,
   model: ProductModel = productModel
 ): Catalog =>

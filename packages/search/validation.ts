@@ -143,10 +143,7 @@ export class InvalidSearchRequestError extends Error {
   }
 }
 
-export function validateSearchBatch(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the HTTP request-body boundary; Zod parses the value before use.
-  value: unknown
-): SearchBatch {
+export function validateSearchBatch(value: unknown): SearchBatch {
   const result = searchBatchSchema.safeParse(value);
   if (!result.success) {
     const message = result.error.issues

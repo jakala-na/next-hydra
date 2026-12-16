@@ -18,7 +18,6 @@ const Diagnostic = Schema.Struct({
   statusCode: Schema.optional(Schema.Finite),
   cause: Schema.optional(Schema.Unknown),
 });
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This logging boundary parses opaque provider exceptions and schema failures before projecting safe metadata.
 const privateDiagnostic = (error: unknown) => {
   const decoded = Schema.decodeUnknownOption(Diagnostic)(error);
   const { cause, ...metadata } = Option.getOrElse(decoded, () => ({
@@ -36,7 +35,6 @@ const privateDiagnostic = (error: unknown) => {
       : metadata,
   };
 };
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Effect failure causes are intentionally opaque and decoded by privateDiagnostic before logging.
 const privateDiagnostics = (error: unknown) => {
   const diagnostics: ReturnType<typeof privateDiagnostic>["metadata"][] = [];
   const seen = new Set<unknown>();

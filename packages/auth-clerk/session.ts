@@ -25,7 +25,6 @@ export interface ClerkUserSource {
 
 const domainPermission = /^(?<resource>[^.]+)\.(?<operation>[^.]+)$/u;
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- Clerk's signed actor payload is decoded at this provider boundary.
 export const clerkSessionActor = (value: unknown): SessionActor | undefined => {
   if (value === undefined || value === null) {
     return undefined;

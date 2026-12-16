@@ -1,4 +1,4 @@
-/* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unknown-parameters, anti-slop/no-unsafe-dictionary-type -- Algolia runs this self-contained mapper against external connector JSON without schema imports. */
+/* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unsafe-dictionary-type -- Algolia runs this self-contained mapper against external connector JSON without schema imports. */
 import type { ProductModel } from "@repo/commerce-core/product/product-model";
 
 import { objectValue, shopifySearchAttributes } from "./attributes";

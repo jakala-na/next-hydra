@@ -1,6 +1,5 @@
 /* oxlint-disable typescript/no-unsafe-assignment, typescript/no-unsafe-member-access -- These HTTP contract tests intentionally inspect the untyped JSON returned by the platform Response API. */
 /* oxlint-disable typescript/no-explicit-any -- The test Layer harness composes heterogeneous service and error channels that each scenario narrows through its supplied programs. */
-/* oxlint-disable anti-slop/no-unknown-parameters -- Request builders deliberately accept malformed unknown payloads to exercise the HTTP schema boundary. */
 /* oxlint-disable vitest/max-expects -- HTTP contract scenarios assert status, public shape, and absence of private fields together. */
 import {
   AuthUserId as AccessTokenAuthUserId,

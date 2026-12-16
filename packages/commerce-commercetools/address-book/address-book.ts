@@ -50,15 +50,12 @@ const CommercetoolsError = Schema.Struct({
   statusCode: Schema.optional(Schema.Number),
 });
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- SDK transport rejections are decoded by the status-code schema at this boundary.
 const decodeCommercetoolsError = (error: unknown) =>
   Option.getOrUndefined(Schema.decodeUnknownOption(CommercetoolsError)(error));
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- SDK transport rejections are decoded by the status-code schema at this boundary.
 const errorStatusCode = (error: unknown) =>
   decodeCommercetoolsError(error)?.statusCode;
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- SDK transport rejections are decoded by the status-code schema at this boundary.
 const isAccessDenied = (error: unknown) => {
   const statusCode = errorStatusCode(error);
   return (
@@ -67,7 +64,6 @@ const isAccessDenied = (error: unknown) => {
   );
 };
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- SDK transport rejections are decoded by the status-code schema at this boundary.
 const isAmbiguousWriteFailure = (error: unknown) => {
   const statusCode = errorStatusCode(error);
   return (
