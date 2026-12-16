@@ -33,9 +33,14 @@ export const categoriesQuery = graphql(`
   }
 `);
 
-const decodeCategory = (
-  category: ResultOf<typeof categoriesQuery>["categories"]["results"][number]
-) =>
+type CategoryResult = ResultOf<
+  typeof categoriesQuery
+>["categories"]["results"][number];
+
+// A Category without a name or slug has no page in this language.
+const hasPage = ({ name, slug }: CategoryResult) => Boolean(name && slug);
+
+const decodeCategory = (category: CategoryResult) =>
   Schema.decodeUnknownEffect(ProductCategoryDetail)({
     ...category,
     description: category.description ?? undefined,
@@ -44,7 +49,7 @@ const decodeCategory = (
       (cause) =>
         new CommercetoolsProductRequestFailure({
           cause,
-          message: `Category ${category.id} requires a key, name and slug for the selected locale`,
+          message: `Category ${category.id} requires a key`,
         })
     )
   );
@@ -90,7 +95,7 @@ export const categoryClientMethods = (
           1,
           `slug(${locale}=${JSON.stringify(slug)})`
         );
-        const [category] = results;
+        const category = results.find(hasPage);
         return category === undefined ? null : yield* decodeCategory(category);
       }
     ),
@@ -101,7 +106,9 @@ export const categoryClientMethods = (
       let offset = 0;
       while (true) {
         const { results, total } = yield* page(locale, offset, 500);
-        categories.push(...(yield* Effect.forEach(decodeCategory)(results)));
+        categories.push(
+          ...(yield* Effect.forEach(results.filter(hasPage), decodeCategory))
+        );
         offset += results.length;
         if (offset >= total) {
           return categories;

@@ -26,10 +26,9 @@ const categoryClient = (fetch: typeof globalThis.fetch) =>
     })
   );
 const response = (
-  results: readonly (
-    | typeof category
-    | (Omit<typeof category, "key"> & { readonly key: null })
-  )[],
+  results: readonly {
+    readonly [Field in keyof typeof category]: string | null;
+  }[],
   total: number
 ) => Response.json({ data: { categories: { results, total } } });
 
@@ -96,6 +95,26 @@ describe("Commercetools categories", () => {
     })
   );
 
+  it.effect("lists only categories translated into the language", () =>
+    Effect.gen(function* () {
+      const fetch = vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValue(
+          response(
+            [
+              { ...category, id: "unnamed", name: null },
+              { ...category, id: "unaddressed", slug: null },
+              category,
+            ],
+            3
+          )
+        );
+      expect(yield* categoryClient(fetch).listCategories(locale)).toEqual([
+        category,
+      ]);
+    })
+  );
+
   it.effect(
     "reports a category without an indexable key as a configuration failure",
     () =>
@@ -108,9 +127,7 @@ describe("Commercetools categories", () => {
           .pipe(Effect.result);
         expect(result._tag).toBe("Failure");
         if (result._tag === "Failure") {
-          expect(result.failure.message).toContain(
-            "requires a key, name and slug"
-          );
+          expect(result.failure.message).toContain("requires a key");
         }
       })
   );
