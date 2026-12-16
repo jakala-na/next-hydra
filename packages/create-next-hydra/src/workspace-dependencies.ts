@@ -35,6 +35,56 @@ import type {
   WorkspaceObservation,
 } from "./workspace-state.ts";
 
+/** Whether a setting is one Check can compare without running pnpm. */
+const isBoundedSetting = (name: string, value: string): boolean => {
+  if (/[\r\n$]/u.test(value)) {
+    return false;
+  }
+  if (["allow-scripts", "store-dir"].includes(name)) {
+    return true;
+  }
+  if (!["registry", "-jsr-registry"].includes(name)) {
+    return false;
+  }
+  const url = URL.parse(value);
+  return (
+    url !== null &&
+    ["https:", "http:"].includes(url.protocol) &&
+    [url.username, url.password, url.search, url.hash].every(
+      (part) => part === ""
+    )
+  );
+};
+
+/**
+ * The settings in an .npmrc, or nothing when a line has unknown INI syntax.
+ * Login credentials do not change an installed graph, so their values are
+ * never hashed or retained.
+ */
+const npmrcAssignments = (content: string) => {
+  const assignments: (readonly [name: string, value: string])[] = [];
+  for (const line of content.split(/\r?\n/u)) {
+    const setting = line.trim();
+    if (
+      setting === "" ||
+      /^[#;]/u.test(setting) ||
+      /^(?:\/\/[^\s=]+:)?(?:_authToken|_auth|username|_password)\s*=/u.test(
+        setting
+      )
+    ) {
+      continue;
+    }
+    const assignment = /^(?<name>[\w-]+)\s*=\s*(?<value>.*)$/u.exec(
+      setting
+    )?.groups;
+    if (!assignment) {
+      return;
+    }
+    assignments.push([assignment.name ?? "", assignment.value ?? ""]);
+  }
+  return assignments;
+};
+
 export interface DependencyOptions {
   readonly install?: "install" | "skip";
   readonly offline?: boolean;
@@ -414,28 +464,11 @@ export class WorkspaceDependencies extends Context.Service<
           // Only these literal, non-credential settings have bounded inputs.
           // Hooks, unknown settings and environment substitutions still require pnpm.
           const track = (source: string, name: string, value: string) => {
-            const registry = ["registry", "-jsr-registry"].includes(name);
-            if (
-              (!registry && !["allow-scripts", "store-dir"].includes(name)) ||
-              /[\r\n$]/u.test(value)
-            ) {
-              return false;
+            const bounded = isBoundedSetting(name, value);
+            if (bounded) {
+              settings.push(JSON.stringify([source, name, value]));
             }
-            if (registry) {
-              const url = URL.parse(value);
-              if (
-                !url ||
-                !["https:", "http:"].includes(url.protocol) ||
-                url.username ||
-                url.password ||
-                url.search ||
-                url.hash
-              ) {
-                return false;
-              }
-            }
-            settings.push(JSON.stringify([source, name, value]));
-            return true;
+            return bounded;
           };
           const roots = new Set([homedir()]);
           let parent = directory;
@@ -490,33 +523,15 @@ export class WorkspaceDependencies extends Context.Service<
             }
             const npmrc = path.join(root, ".npmrc");
             if (yield* fs.exists(npmrc)) {
-              // Login credentials do not change an installed graph. Never hash or
-              // retain their values; unknown INI syntax still requires pnpm.
-              const content = yield* fs.readFileString(npmrc);
-              for (const line of content.split(/\r?\n/u)) {
-                const setting = line.trim();
-                if (
-                  setting === "" ||
-                  /^[#;]/u.test(setting) ||
-                  /^(?:\/\/[^\s=]+:)?(?:_authToken|_auth|username|_password)\s*=/u.test(
-                    setting
-                  )
-                ) {
-                  continue;
-                }
-                const assignment = /^(?<name>[\w-]+)\s*=\s*(?<value>.*)$/u.exec(
-                  setting
-                );
-                if (
-                  !assignment ||
-                  !track(
-                    npmrc,
-                    assignment.groups?.name ?? "",
-                    assignment.groups?.value ?? ""
-                  )
-                ) {
-                  return { key: "", unbounded: true };
-                }
+              const assignments = npmrcAssignments(
+                yield* fs.readFileString(npmrc)
+              );
+              if (
+                !assignments?.every(([name, value]) =>
+                  track(npmrc, name, value)
+                )
+              ) {
+                return { key: "", unbounded: true };
               }
             }
           }
@@ -559,11 +574,7 @@ export class WorkspaceDependencies extends Context.Service<
             ) {
               continue;
             }
-            const prefix = key.startsWith("npm_config_")
-              ? "npm_config_"
-              : key.startsWith("pnpm_config_")
-                ? "pnpm_config_"
-                : undefined;
+            const prefix = /^p?npm_config_/u.exec(key)?.[0];
             if (prefix && !metadata.has(key)) {
               if (
                 !track(

@@ -1,4 +1,4 @@
-export const workspaceEnvironment = (nodeEnv: "test" | "production") => ({
+export const workspaceEnvironment = {
   // Preserve process essentials, not live provider credentials or test-runner NODE_ENV.
   ...Object.fromEntries(
     Object.entries(process.env).filter(([name]) =>
@@ -55,7 +55,7 @@ export const workspaceEnvironment = (nodeEnv: "test" | "production") => ({
   NEXT_PUBLIC_WORKOS_REDIRECT_URI:
     "https://web.customer-project.localhost/api/auth/callback",
   NEXT_TELEMETRY_DISABLED: "1",
-  NODE_ENV: nodeEnv,
+  NODE_ENV: "test",
   REGISTRATION_APPROVER_EMAIL: "approver@example.com",
   RESEND_FROM: "test@example.com",
   RESEND_TOKEN: "re_test",
@@ -66,4 +66,4 @@ export const workspaceEnvironment = (nodeEnv: "test" | "production") => ({
   WORKOS_CLIENT_ID: "client_test",
   WORKOS_COOKIE_PASSWORD: "test-cookie-password-at-least-32-characters",
   WORKOS_WEBHOOK_SECRET: "whsec_test",
-});
+};

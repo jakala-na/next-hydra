@@ -61,11 +61,10 @@ export function removeDemoAnnouncement(target: string, source: string): string {
     return removeWorkbenchAnnouncement(source);
   }
   if (target !== drupalSiteVariant) {
-    const entries = parseJsonObject(source, target);
-    if (!Object.hasOwn(entries, "bltdemoannouncement")) {
+    const { bltdemoannouncement, ...entries } = parseJsonObject(source, target);
+    if (bltdemoannouncement === undefined) {
       return source;
     }
-    delete entries.bltdemoannouncement;
     return `${JSON.stringify(entries, null, 2)}\n`;
   }
 

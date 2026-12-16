@@ -5,13 +5,22 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { Schema } from "effect";
+
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
-const manifest = JSON.parse(
-  await readFile(new URL("../package.json", import.meta.url), "utf-8")
-);
+const manifest = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Struct({ name: Schema.String, version: Schema.String })
+  )
+)(await readFile(new URL("../package.json", import.meta.url), "utf-8"));
 
 // Resolve dependencies outside the monorepo: its lockfile can conceal a broken
 // published dependency range even when source tests and builds pass.
+/**
+ * @param {string} command Executable to start.
+ * @param {string[]} args Its arguments.
+ * @param {string} cwd Directory to run it in.
+ */
 const run = (command, args, cwd) => {
   const result = spawnSync(command, args, {
     cwd,

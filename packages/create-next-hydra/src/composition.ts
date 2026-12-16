@@ -276,114 +276,133 @@ export class Composition extends Context.Service<
           policy: "application-manifest",
           sources: ["package.json", "registry.json"],
         });
-        for (const item of selectedItems) {
-          const remote = acquired.external.has(item.name);
-          const inputs = new Map<string, string>();
-          if (remote) {
-            artifactInputs.set(item.name, inputs);
-          }
-
-          for (const file of item.files ?? []) {
+        const claimItemFiles = Effect.fn("Composition.claimItemFiles")(
+          function* (item: (typeof selectedItems)[number]) {
+            const remote = acquired.external.has(item.name);
+            const inputs = new Map<string, string>();
             if (remote) {
-              const { content } = file;
-              if (content === undefined) {
-                return yield* new InvalidComposition({
-                  message: `Published artifact has no file content: ${item.name}/${file.path}`,
-                });
-              }
-              if (file.type === "registry:item" && file.target === undefined) {
-                const source = yield* relativeFile(file.path);
-                if (inputs.has(source)) {
+              artifactInputs.set(item.name, inputs);
+            }
+
+            for (const file of item.files ?? []) {
+              if (remote) {
+                const { content } = file;
+                if (content === undefined) {
                   return yield* new InvalidComposition({
-                    message: `Duplicate bundled input: ${item.name}/${source}`,
+                    message: `Published artifact has no file content: ${item.name}/${file.path}`,
                   });
                 }
-                inputs.set(source, content);
-                continue;
-              }
-            }
-            if (
-              !file.target ||
-              !["registry:file", "registry:page"].includes(file.type)
-            ) {
-              return yield* new InvalidComposition({
-                message: `Registry file needs an exact target: ${file.path}`,
-              });
-            }
-            const captured = remote
-              ? { content: new TextEncoder().encode(file.content), mode: 0o644 }
-              : yield* capture(file.path);
-            yield* claim(
-              file.target,
-              captured.mode,
-              remote
-                ? { kind: "registry", owner: item.name }
-                : {
-                    kind: "source",
-                    owner: item.name,
-                    source: yield* relativeFile(file.path),
+                if (
+                  file.type === "registry:item" &&
+                  file.target === undefined
+                ) {
+                  const source = yield* relativeFile(file.path);
+                  if (inputs.has(source)) {
+                    return yield* new InvalidComposition({
+                      message: `Duplicate bundled input: ${item.name}/${source}`,
+                    });
                   }
-            );
-            selectedFileContents.set(
-              yield* relativeFile(file.target),
-              captured.content
-            );
-            if (file.target.endsWith("/package.json")) {
-              selectedManifests.set(yield* relativeFile(file.target), captured);
-            }
-          }
-        }
-        for (const template of templates) {
-          const external = acquired.external.has(template.owner);
-          const input = artifactInputs
-            .get(template.owner)
-            ?.get(template.source);
-          if (external && input === undefined) {
-            return yield* new InvalidComposition({
-              message: `Published template ${template.owner} requires a bundled input: ${template.source}`,
-            });
-          }
-          const source =
-            input === undefined
-              ? yield* capture(template.source).pipe(
-                  Effect.map(({ content, mode }) => ({
-                    content: new TextDecoder().decode(content),
-                    mode,
-                  }))
-                )
-              : { content: input, mode: 0o644 };
-          const templateBindings = bindings.filter(
-            (binding) => binding.target === template.target
-          );
-          for (const binding of templateBindings) {
-            if (!isLiteralSlot(template.slots[binding.slot])) {
-              continue;
-            }
-            const definition = yield* relativeFile(binding.module);
-            if (
-              !artifactInputs.get(binding.owner)?.has(definition) &&
-              !selectedFileContents.has(definition)
-            ) {
-              if (acquired.external.has(binding.owner)) {
+                  inputs.set(source, content);
+                  continue;
+                }
+              }
+              if (
+                !file.target ||
+                !["registry:file", "registry:page"].includes(file.type)
+              ) {
                 return yield* new InvalidComposition({
-                  message: `Published literal binding ${binding.owner} must reference a selected registry file or bundled input: ${definition}`,
+                  message: `Registry file needs an exact target: ${file.path}`,
                 });
               }
-              yield* capture(definition);
+              const captured = remote
+                ? {
+                    content: new TextEncoder().encode(file.content),
+                    mode: 0o644,
+                  }
+                : yield* capture(file.path);
+              yield* claim(
+                file.target,
+                captured.mode,
+                remote
+                  ? { kind: "registry", owner: item.name }
+                  : {
+                      kind: "source",
+                      owner: item.name,
+                      source: yield* relativeFile(file.path),
+                    }
+              );
+              selectedFileContents.set(
+                yield* relativeFile(file.target),
+                captured.content
+              );
+              if (file.target.endsWith("/package.json")) {
+                selectedManifests.set(
+                  yield* relativeFile(file.target),
+                  captured
+                );
+              }
             }
           }
-          yield* claim(template.target, source.mode, {
-            bindings: orderBindings(templateBindings),
-            kind: "template",
-            ...(external ? { external: true } : {}),
-            owner: template.owner,
-            source: template.source,
-          });
-          preparedTemplates.push({
-            template,
-            bindings: templateBindings,
-            ...source,
-          });
+        );
+        const prepareTemplate = Effect.fn("Composition.prepareTemplate")(
+          function* (template: (typeof templates)[number]) {
+            const external = acquired.external.has(template.owner);
+            const input = artifactInputs
+              .get(template.owner)
+              ?.get(template.source);
+            if (external && input === undefined) {
+              return yield* new InvalidComposition({
+                message: `Published template ${template.owner} requires a bundled input: ${template.source}`,
+              });
+            }
+            const source =
+              input === undefined
+                ? yield* capture(template.source).pipe(
+                    Effect.map(({ content, mode }) => ({
+                      content: new TextDecoder().decode(content),
+                      mode,
+                    }))
+                  )
+                : { content: input, mode: 0o644 };
+            const templateBindings = bindings.filter(
+              (binding) => binding.target === template.target
+            );
+            for (const binding of templateBindings) {
+              if (!isLiteralSlot(template.slots[binding.slot])) {
+                continue;
+              }
+              const definition = yield* relativeFile(binding.module);
+              if (
+                !artifactInputs.get(binding.owner)?.has(definition) &&
+                !selectedFileContents.has(definition)
+              ) {
+                if (acquired.external.has(binding.owner)) {
+                  return yield* new InvalidComposition({
+                    message: `Published literal binding ${binding.owner} must reference a selected registry file or bundled input: ${definition}`,
+                  });
+                }
+                yield* capture(definition);
+              }
+            }
+            yield* claim(template.target, source.mode, {
+              bindings: orderBindings(templateBindings),
+              kind: "template",
+              ...(external ? { external: true } : {}),
+              owner: template.owner,
+              source: template.source,
+            });
+            preparedTemplates.push({
+              template,
+              bindings: templateBindings,
+              ...source,
+            });
+          }
+        );
+        for (const item of selectedItems) {
+          yield* claimItemFiles(item);
+        }
+        for (const template of templates) {
+          yield* prepareTemplate(template);
         }
         for (const asset of assets) {
           yield* claim(asset.target, (yield* capture(asset.source)).mode, {
@@ -481,6 +500,54 @@ export class Composition extends Context.Service<
                   file.startsWith(`${directory}/`) && eligiblePackageFile(file)
               )
           );
+
+        /** Source files that changed since this composition read them. */
+        const changedInputs = Effect.fn("Composition.changedInputs")(
+          function* () {
+            const changed: string[] = [];
+            for (const [relative, captured] of captures) {
+              const absolute = path.join(request.source.root, relative);
+              const bytes = yield* fs.readFile(absolute);
+              const stat = yield* fs.stat(absolute);
+              if (
+                stat.mode % 0o1000 !== captured.mode ||
+                bytes.length !== captured.content.length ||
+                bytes.some((byte, index) => byte !== captured.content[index])
+              ) {
+                changed.push(relative);
+              }
+            }
+            if (
+              (yield* encodeJson(yield* shadcn.loadRegistry(options))) !==
+              (yield* encodeJson(sourceRegistry))
+            ) {
+              changed.push("registry.json");
+            }
+            for (const [file, content] of acquired.observed) {
+              if ((yield* fs.readFileString(file)) !== content) {
+                changed.push(file);
+              }
+            }
+            const currentInventory = observedInventory(
+              yield* inventory.list(request.source.root)
+            );
+            const capturedInventory = observedInventory(sourceFiles);
+            if (
+              currentInventory.length !== capturedInventory.length ||
+              currentInventory.some(
+                (file, index) => file !== capturedInventory[index]
+              )
+            ) {
+              const before = new Set(capturedInventory);
+              const after = new Set(currentInventory);
+              changed.push(
+                ...currentInventory.filter((file) => !before.has(file)),
+                ...capturedInventory.filter((file) => !after.has(file))
+              );
+            }
+            return changed;
+          }
+        );
 
         return yield* withStaging((staging) =>
           Effect.gen(function* () {
@@ -650,47 +717,7 @@ export class Composition extends Context.Service<
                 target: ".gitignore",
               }
             );
-            const changed: string[] = [];
-            for (const [relative, captured] of captures) {
-              const absolute = path.join(request.source.root, relative);
-              const bytes = yield* fs.readFile(absolute);
-              const stat = yield* fs.stat(absolute);
-              if (
-                stat.mode % 0o1000 !== captured.mode ||
-                bytes.length !== captured.content.length ||
-                bytes.some((byte, index) => byte !== captured.content[index])
-              ) {
-                changed.push(relative);
-              }
-            }
-            if (
-              (yield* encodeJson(yield* shadcn.loadRegistry(options))) !==
-              (yield* encodeJson(sourceRegistry))
-            ) {
-              changed.push("registry.json");
-            }
-            for (const [file, content] of acquired.observed) {
-              if ((yield* fs.readFileString(file)) !== content) {
-                changed.push(file);
-              }
-            }
-            const currentInventory = observedInventory(
-              yield* inventory.list(request.source.root)
-            );
-            const capturedInventory = observedInventory(sourceFiles);
-            if (
-              currentInventory.length !== capturedInventory.length ||
-              currentInventory.some(
-                (file, index) => file !== capturedInventory[index]
-              )
-            ) {
-              const before = new Set(capturedInventory);
-              const after = new Set(currentInventory);
-              changed.push(
-                ...currentInventory.filter((file) => !before.has(file)),
-                ...capturedInventory.filter((file) => !after.has(file))
-              );
-            }
+            const changed = yield* changedInputs();
             if (changed.length) {
               return yield* new SourceChanged({ paths: changed });
             }

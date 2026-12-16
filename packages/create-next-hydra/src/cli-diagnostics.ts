@@ -1,9 +1,11 @@
 import { Console, Effect, Option, Schema } from "effect";
 
+const Details = Schema.Record(Schema.String, Schema.Unknown);
+
 export interface CliDiagnostic {
   readonly code: string;
   readonly message: string;
-  readonly details: Readonly<Record<string, unknown>>;
+  readonly details: typeof Details.Type;
   readonly recovery: readonly string[];
 }
 
@@ -45,16 +47,15 @@ export function cliDiagnostic(error: unknown): CliDiagnostic {
   }
   if (tag === "UserError") {
     const cause = readField(error, "cause", Schema.Unknown);
-    if (cause) {
+    if (cause !== undefined && cause !== null) {
       return cliDiagnostic(cause);
     }
   }
   const code =
     readField(error, "code", Schema.String) ??
-    tag.replaceAll(/([a-z0-9])([A-Z])/gu, "$1_$2").toUpperCase();
+    tag.replaceAll(/(?<=[a-z0-9])(?=[A-Z])/gu, "_").toUpperCase();
   const message = readField(error, "message", Schema.String);
-  const details: Record<string, unknown> = {};
-  for (const field of [
+  const fields = [
     "operation",
     "selection",
     "missing",
@@ -70,22 +71,19 @@ export function cliDiagnostic(error: unknown): CliDiagnostic {
     "completedFiles",
     "paths",
     "names",
-  ]) {
+  ].flatMap((field) => {
     const value = readField(error, field, DetailValue);
-    if (value !== undefined) {
-      details[field] = value;
-    }
-  }
-  Object.assign(
-    details,
-    readField(error, "details", Schema.Record(Schema.String, Schema.Unknown))
-  );
+    return value === undefined ? [] : [[field, value] as const];
+  });
   return {
     code,
     message: message?.trim()
       ? message
       : `${tag} prevented the command from completing. Inspect the reported operation and retry with the same source.`,
-    details,
+    details: {
+      ...Object.fromEntries(fields),
+      ...readField(error, "details", Details),
+    },
     recovery:
       readField(error, "recovery", Schema.Array(Schema.String)) ??
       defaultRecovery,

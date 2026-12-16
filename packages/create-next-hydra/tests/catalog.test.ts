@@ -14,11 +14,7 @@ import {
   SourceAcquisitionFailed,
 } from "../src/errors.ts";
 import type { Selection } from "../src/model.ts";
-import {
-  recipeReferences,
-  registryIndex,
-  selectRegistryItems,
-} from "../src/selection.ts";
+import { recipeReferences, selectRegistryItems } from "../src/selection.ts";
 import { readSetupReceipt, writeSetupReceipt } from "../src/setup-receipt.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -286,7 +282,7 @@ describe("Composition catalog", () => {
       },
     });
     expect(
-      partial.recovery.some((step) => /preserve/i.test(step))
+      partial.recovery.some((step) => /preserve/iu.test(step))
     ).toBeTruthy();
     const install = cliDiagnostic(
       new DependencyInstallationFailed({

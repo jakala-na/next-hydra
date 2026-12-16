@@ -109,8 +109,15 @@ export const createCommand = (cwd: string, version = "unknown") =>
               // Keep stdout machine-readable while preserving native prompts and
               // selection explanations on stderr for JSON previews.
               const console = yield* Console.Console;
-              const selectionOutput = { ...console, log: console.error };
-              const selectionConsole = options.json ? selectionOutput : console;
+              const selectionConsole: Console.Console = options.json
+                ? {
+                    // oxlint-disable-next-line typescript/no-misused-spread -- A console keeps its methods as own properties.
+                    ...console,
+                    log: (...values: readonly unknown[]) => {
+                      console.error(...values);
+                    },
+                  }
+                : console;
               const request: SelectionRequest =
                 "preset" in explicit
                   ? explicit
@@ -183,6 +190,7 @@ export const createCommand = (cwd: string, version = "unknown") =>
                     ? selected.recipeGroups
                     : undefined
                 );
+                const initialization = options.commit ? "commit" : "initialize";
                 const report = {
                   format: "workspace-creation-preview",
                   version: 1,
@@ -197,11 +205,7 @@ export const createCommand = (cwd: string, version = "unknown") =>
                   groups: groupSetupInstructions(instructions),
                   actions: {
                     install: options.install,
-                    git: options.skipGit
-                      ? "skip"
-                      : options.commit
-                        ? "commit"
-                        : "initialize",
+                    git: options.skipGit ? "skip" : initialization,
                   },
                 };
                 if (options.json) {

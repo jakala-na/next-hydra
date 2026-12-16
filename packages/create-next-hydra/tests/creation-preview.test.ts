@@ -137,8 +137,9 @@ it.live(
         id: "example/preset/site",
       });
       expect(basic.catalog.nodes).toBeUndefined();
-      expect(detailed.catalog.nodes).toBeDefined();
-      expect(detailed.catalog.edges).toBeDefined();
+      expect(Object.keys(detailed.catalog)).toEqual(
+        expect.arrayContaining(["nodes", "edges"])
+      );
       expect(output[2]).toContain("Workspace catalog");
       expect(yield* fs.exists(destination)).toBeFalsy();
     }).pipe(Effect.provide([platform, TestConsole.layer]))

@@ -27,12 +27,7 @@ export const content = <main>{ /*{% if enabled.account %}*/
   /*{% endif %}*/ }</main>;`;
 
 function sourceStructure(file: string, code: string) {
-  const parsed = ts.createSourceFile(
-    file,
-    source,
-    ts.ScriptTarget.Latest,
-    true
-  );
+  const parsed = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
   const structure: (string | number)[] = [];
   const visit = (node: ts.Node) => {
     structure.push(node.kind);

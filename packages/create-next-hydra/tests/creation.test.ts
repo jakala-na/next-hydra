@@ -80,7 +80,7 @@ it.live(
         "apps/web/public/brand.svg",
         "apps/web/node_modules/next/package.json",
       ]);
-      const setup = JSON.parse(
+      const setup: unknown = JSON.parse(
         yield* fs.readFileString(`${destination}/setup-steps.json`)
       );
       expect(setup).toMatchObject({
@@ -89,7 +89,7 @@ it.live(
         cliVersion: "0.3.0",
         dependencies: "current",
       });
-      expect(setup.groups.length).toBeGreaterThan(0);
+      expect(setup).toHaveProperty("groups[0]");
       const output = (yield* TestConsole.logLines).join("\n");
       const missing = [
         "┌─ branding",

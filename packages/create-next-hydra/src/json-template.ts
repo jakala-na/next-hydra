@@ -1,10 +1,9 @@
 import { Schema } from "effect";
 
-type JsonObject = Record<string, unknown>;
+const JsonObject = Schema.Record(Schema.String, Schema.Unknown);
+type JsonObject = typeof JsonObject.Type;
 
-const isObject: (value: unknown) => value is JsonObject = Schema.is(
-  Schema.Record(Schema.String, Schema.Unknown)
-);
+const isObject = Schema.is(JsonObject);
 const isText = Schema.is(Schema.String);
 
 export function parseJsonObject(source: string, file: string): JsonObject {

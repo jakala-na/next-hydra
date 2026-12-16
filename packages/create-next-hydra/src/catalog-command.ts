@@ -30,7 +30,7 @@ const byId = <T extends { readonly id: string }>(values: readonly T[]): T[] =>
 export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
   registry: RegistryCatalog,
   request?: SelectionRequest,
-  details = false,
+  details?: boolean,
   references: ReadonlyMap<string, string> = new Map()
 ) {
   const index: Index = yield* registryIndex(registry, references);
@@ -38,7 +38,7 @@ export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
     index.metadataByName.get(index.references.get(reference) ?? "")?.id ??
     reference;
   const groups = new Map<string, { group: RecipeGroup; owners: string[] }>();
-  const nodes = [...index.metadataByName].map(([name, metadata]) => {
+  const nodes = [...index.metadataByName].flatMap(([name, metadata]) => {
     for (const group of metadata.recipeGroups ?? []) {
       const key = `${group.id}:${JSON.stringify(group)}`;
       const previous = groups.get(key);
@@ -48,25 +48,30 @@ export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
         groups.set(key, { group, owners: [metadata.id] });
       }
     }
-    const item = index.items.get(name)!;
-    return {
-      id: metadata.id,
-      name,
-      kind: metadata.kind,
-      title: item.title ?? name,
-      ...(item.description ? { description: item.description } : {}),
-      ...(metadata.slot ? { slot: metadata.slot } : {}),
-      ...(metadata.deprecated ? { deprecated: metadata.deprecated } : {}),
-      ...(metadata.selections ? { selections: metadata.selections } : {}),
-      ...(details
-        ? {
-            providerSlots: metadata.providerSlots ?? {},
-            compatibility: metadata.compatibility ?? {},
-            dependencies: item.registryDependencies ?? [],
-            conditionalDependencies: metadata.conditionalDependencies ?? [],
-          }
-        : {}),
-    };
+    const item = index.items.get(name);
+    if (!item) {
+      return [];
+    }
+    return [
+      {
+        id: metadata.id,
+        name,
+        kind: metadata.kind,
+        title: item.title ?? name,
+        ...(item.description ? { description: item.description } : {}),
+        ...(metadata.slot ? { slot: metadata.slot } : {}),
+        ...(metadata.deprecated ? { deprecated: metadata.deprecated } : {}),
+        ...(metadata.selections ? { selections: metadata.selections } : {}),
+        ...(details === true
+          ? {
+              providerSlots: metadata.providerSlots ?? {},
+              compatibility: metadata.compatibility ?? {},
+              dependencies: item.registryDependencies ?? [],
+              conditionalDependencies: metadata.conditionalDependencies ?? [],
+            }
+          : {}),
+      },
+    ];
   });
   const catalog = {
     providers: byId(nodes.filter((node) => node.kind === "provider")),
@@ -82,7 +87,7 @@ export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
           );
           return {
             ...choice,
-            ...(details
+            ...(details === true
               ? {
                   compatibility: metadata?.compatibility ?? {},
                   providerSlots: metadata?.providerSlots ?? {},
@@ -92,7 +97,7 @@ export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
         }),
       }))
     ),
-    ...(details
+    ...(details === true
       ? {
           nodes: byId(nodes),
           edges: [...index.metadataByName].flatMap(([name, metadata]) => [

@@ -1,4 +1,5 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Exercise the live HTTP registry transport with a local server.
+import { once } from "node:events";
 import { createServer } from "node:http";
 
 import { NodeServices } from "@effect/platform-node";
@@ -54,19 +55,14 @@ it.live(
         response.end(body);
       });
       yield* Effect.acquireRelease(
-        Effect.callback<void, Error>((resume) => {
-          server.once("error", (error) => {
-            resume(Effect.fail(error));
-          });
-          server.listen(0, "127.0.0.1", () => {
-            resume(Effect.void);
-          });
+        Effect.promise(async () => {
+          server.listen(0, "127.0.0.1");
+          await once(server, "listening");
         }),
         () =>
-          Effect.callback<void>((resume) => {
-            server.close(() => {
-              resume(Effect.void);
-            });
+          Effect.promise(async () => {
+            server.close();
+            await once(server, "close");
           })
       );
       const address = yield* Schema.decodeUnknownEffect(

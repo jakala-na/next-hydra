@@ -1,4 +1,4 @@
-import { posix } from "node:path";
+import path from "node:path";
 
 import { Array as EffectArray, Effect, Order, Schema } from "effect";
 import type { PlatformError } from "effect";
@@ -155,33 +155,37 @@ export function internalDependencies(manifest: typeof Manifest.Type): string[] {
   );
 }
 
-/* oxlint-disable anti-slop/no-runtime-typeof -- Walks `exports` from package.json: text, or lists and objects of more exports. */
+const isPath = Schema.is(Schema.String);
+const isList = Schema.is(Schema.Array(Schema.Json));
+const isConditions = Schema.is(Schema.JsonObject);
+
+/** Walks `exports` from package.json: a path, or lists and conditions of more exports. */
 function filterExports(
-  value: unknown,
+  value: Schema.Json,
   omits: (path: string) => boolean
-): unknown {
-  if (typeof value === "string") {
+): Schema.Json | undefined {
+  if (isPath(value)) {
     return omits(value) ? undefined : value;
   }
-  if (Array.isArray(value)) {
-    const entries = value.map((entry: unknown) => filterExports(entry, omits));
-    const retained = entries.filter((entry) => entry !== undefined);
+  if (isList(value)) {
+    const retained = value.flatMap((entry) => {
+      const kept = filterExports(entry, omits);
+      return kept === undefined ? [] : [kept];
+    });
     return value.length > 0 && retained.length === 0 ? undefined : retained;
   }
-  if (value === null || typeof value !== "object") {
+  if (!isConditions(value)) {
     return value;
   }
-  const entries = Object.entries(value).flatMap(
-    ([key, entry]: [string, unknown]) => {
-      const retained = filterExports(entry, omits);
-      return retained === undefined ? [] : [[key, retained]];
-    }
-  );
-  return Object.keys(value).length > 0 && entries.length === 0
+  const entries = Object.entries(value);
+  const retained = entries.flatMap(([condition, entry]) => {
+    const kept = filterExports(entry, omits);
+    return kept === undefined ? [] : [[condition, kept] as const];
+  });
+  return entries.length > 0 && retained.length === 0
     ? undefined
-    : Object.fromEntries(entries);
+    : Object.fromEntries(retained);
 }
-/* oxlint-enable anti-slop/no-runtime-typeof */
 
 interface PackageInputs {
   readonly omittedDependencies?: ReadonlySet<string>;
@@ -243,12 +247,15 @@ export const completePackages = Effect.fn("Composition.completePackages")(
       );
       let manifest = { ...decoded };
       if (Object.hasOwn(manifest, "exports")) {
+        const exports = yield* Schema.decodeUnknownEffect(Schema.Json)(
+          manifest.exports
+        );
         manifest.exports =
-          filterExports(manifest.exports, (entry) => {
+          filterExports(exports, (entry) => {
             if (!entry.startsWith("./") || entry.includes("*")) {
               return false;
             }
-            const file = posix.join(posix.dirname(target), entry);
+            const file = path.posix.join(path.posix.dirname(target), entry);
             return governed.has(file) && !selectedTargets.has(file);
           }) ?? {};
       }
