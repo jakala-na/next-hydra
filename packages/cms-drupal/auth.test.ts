@@ -68,6 +68,29 @@ describe("Drupal OAuth token provider", () => {
     await expect(token("viewer")).resolves.toBe("Bearer token-2");
   });
 
+  it("never repeats a token request, which Next.js would replay", async () => {
+    let currentTime = 0;
+    const requests: string[] = [];
+    const fetchImplementation: typeof fetch = async (input, init) => {
+      const request = new Request(input, init);
+      requests.push(JSON.stringify([...request.headers, await request.text()]));
+      return Response.json({ access_token: "token", expires_in: 60 });
+    };
+    const token = createDrupalTokenProvider({
+      authUri: "https://drupal.example/oauth/token",
+      credentials,
+      fetchImplementation,
+      now: () => currentTime,
+    });
+
+    await token("viewer");
+    currentTime = TOKEN_REFRESH_TIME_MS;
+    await token("viewer");
+
+    expect(requests).toHaveLength(2);
+    expect(requests[0]).not.toBe(requests[1]);
+  });
+
   it("reports OAuth failures without exposing credentials", async () => {
     const fetchImplementation: typeof fetch = async () =>
       await Promise.resolve(

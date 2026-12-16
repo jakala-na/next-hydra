@@ -93,6 +93,9 @@ export function createDrupalTokenProvider<Mode extends DrupalAccessMode>({
       cache: "no-store",
       headers: {
         "content-type": "application/x-www-form-urlencoded",
+        // During a hot reload, Next.js replays the response to an identical
+        // request, even with "no-store". A replayed token may have expired.
+        "x-token-requested-at": String(now()),
       },
       method: "POST",
     });
