@@ -30,14 +30,17 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     // Redirect to original path redirected=true to prevent infinite redirects.
     url.searchParams.set("redirected", "true");
     url.searchParams.delete("originalPathname");
-    return NextResponse.redirect(
-      new URL(`${pathname}?${url.searchParams.toString()}`, url)
+    const destination = new URL(
+      `${pathname}?${url.searchParams.toString()}`,
+      url
     );
+    if (destination.origin === url.origin) {
+      return NextResponse.redirect(destination);
+    }
   }
 
-  // Error if no live preview token or pathname
   return NextResponse.json(
-    { error: "No live preview token or pathname" },
+    { error: "A live preview token and a path on this site are required" },
     { status: 400 }
   );
 }
