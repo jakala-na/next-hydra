@@ -59,7 +59,9 @@ export function ShoppingListSettings({
     <div className="flex items-center gap-2">
       <Dialog
         open={open === "rename"}
-        onOpenChange={(value) => setOpen(value ? "rename" : null)}
+        onOpenChange={(value) => {
+          setOpen(value ? "rename" : null);
+        }}
       >
         <DialogTrigger asChild>
           <Button variant="outline">{labels.rename}</Button>
@@ -73,7 +75,9 @@ export function ShoppingListSettings({
             action={action}
             fields={{ ...fields, _tag: "Rename" }}
             label={labels.save}
-            onSaved={() => setOpen(null)}
+            onSaved={() => {
+              setOpen(null);
+            }}
             {...feedback}
           >
             <div className="grid gap-2">
@@ -91,7 +95,9 @@ export function ShoppingListSettings({
       </Dialog>
       <AlertDialog
         open={open === "delete"}
-        onOpenChange={(value) => setOpen(value ? "delete" : null)}
+        onOpenChange={(value) => {
+          setOpen(value ? "delete" : null);
+        }}
       >
         <AlertDialogTrigger asChild>
           <Button variant="ghost" className="text-muted-foreground">
@@ -111,7 +117,9 @@ export function ShoppingListSettings({
               action={action}
               fields={{ ...fields, _tag: "Delete" }}
               label={labels.confirmDelete}
-              onSaved={() => setOpen(null)}
+              onSaved={() => {
+                setOpen(null);
+              }}
               destructive
               {...feedback}
             />

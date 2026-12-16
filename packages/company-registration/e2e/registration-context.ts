@@ -319,7 +319,9 @@ export class RegistrationContext {
             ? await this.#options.findRegistrationIds(submission)
             : [registrationId];
         const deletions = await Promise.allSettled(
-          ids.map(async (id) => await this.#options.deleteRegistration(id))
+          ids.map(async (id) => {
+            await this.#options.deleteRegistration(id);
+          })
         );
         for (const deletion of deletions) {
           if (deletion.status === "rejected") {

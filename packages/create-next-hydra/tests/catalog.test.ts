@@ -13,7 +13,7 @@ import {
   MaterializationFailed,
   SourceAcquisitionFailed,
 } from "../src/errors.ts";
-import { Selection } from "../src/model.ts";
+import type { Selection } from "../src/model.ts";
 import {
   recipeReferences,
   registryIndex,
@@ -23,8 +23,8 @@ import { readSetupReceipt, writeSetupReceipt } from "../src/setup-receipt.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const registry = () =>
-  Effect.promise(() =>
-    loadRegistry({ cwd: root, registryFile: "registry.json" })
+  Effect.promise(
+    async () => await loadRegistry({ cwd: root, registryFile: "registry.json" })
   );
 
 const compatibility = (group?: {
@@ -64,10 +64,10 @@ describe("Composition catalog", () => {
               group.min === 1 &&
               group.max === 1
           )
-        ).toBe(true);
+        ).toBeTruthy();
         expect(
           report.catalog.edges?.some((edge) => edge.kind === "requires")
-        ).toBe(true);
+        ).toBeTruthy();
         expect(renderCatalog(report, true)).toContain("--without <slot>");
         expect(renderCatalog(report, false)).toContain(
           "--recipe commerce.purchasing=b2b"
@@ -110,7 +110,7 @@ describe("Composition catalog", () => {
               !group.owners.includes("next-hydra/commerce/shopify") &&
               group.choices.some((choice) => choice.value === "custom")
           )
-        ).toBe(true);
+        ).toBeTruthy();
         expect(report.context?.validation).toMatchObject({
           valid: false,
           error: {
@@ -238,7 +238,7 @@ describe("Composition catalog", () => {
           "first",
           "later",
         ]);
-        expect(receipt.groups[1]?.steps[0]?.optional).toBe(true);
+        expect(receipt.groups[1]?.steps[0]?.optional).toBeTruthy();
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
   );
 
@@ -285,7 +285,9 @@ describe("Composition catalog", () => {
         failedFile: "apps/web/layout.tsx",
       },
     });
-    expect(partial.recovery.some((step) => /preserve/i.test(step))).toBe(true);
+    expect(
+      partial.recovery.some((step) => /preserve/i.test(step))
+    ).toBeTruthy();
     const install = cliDiagnostic(
       new DependencyInstallationFailed({
         directory: "/example/project",
@@ -298,7 +300,7 @@ describe("Composition catalog", () => {
     });
     expect(
       install.recovery.some((step) => step.includes("existing project"))
-    ).toBe(true);
+    ).toBeTruthy();
     expect(JSON.stringify(partial)).not.toContain("private cause");
   });
 });

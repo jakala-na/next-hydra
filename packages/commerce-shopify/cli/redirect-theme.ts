@@ -30,11 +30,16 @@ const directories = [
   "templates",
 ];
 const receiptName = ".redirect-theme-receipt.json";
+const isMissingFile = Schema.is(
+  Schema.Struct({ code: Schema.Literal("ENOENT") })
+);
 const exists = async (file: string) =>
-  lstat(file).then(
+  await lstat(file).then(
     () => true,
-    (error: NodeJS.ErrnoException) => {
-      if (error.code === "ENOENT") return false;
+    (error: unknown) => {
+      if (isMissingFile(error)) {
+        return false;
+      }
       throw error;
     }
   );
@@ -44,30 +49,64 @@ const isThemeSettings = Schema.is(
 const inside = (parent: string, child: string) =>
   child === parent || child.startsWith(parent + path.sep);
 
-async function digest(directory: string): Promise<string> {
-  const entries: string[] = [];
-  const visit = async (relative: string) => {
-    for (const entry of await readdir(path.join(directory, relative), {
-      withFileTypes: true,
-    })) {
-      const file = path.join(relative, entry.name);
-      if (entry.isSymbolicLink())
+const ThemeReceipt = Schema.Struct({
+  source: Schema.String,
+  sourceDigest: Schema.String,
+  origin: Schema.String,
+  output: Schema.String,
+  outputDigest: Schema.String,
+});
+const hasSettings = Schema.is(
+  Schema.Struct({
+    settings: Schema.Array(
+      Schema.Struct({ id: Schema.optionalKey(Schema.Unknown) })
+    ),
+  })
+);
+
+async function themeDirectories(theme: string): Promise<string[]> {
+  const present = await Promise.all(
+    directories.map(async (name) => await exists(path.join(theme, name)))
+  );
+  return directories.filter((_, index) => present[index]);
+}
+
+async function listFiles(theme: string, directory: string): Promise<string[]> {
+  const entries = await readdir(path.join(theme, directory), {
+    withFileTypes: true,
+  });
+  const files = await Promise.all(
+    entries.map(async (entry) => {
+      const file = path.join(directory, entry.name);
+      if (entry.isSymbolicLink()) {
         throw new Error("Theme sources must not contain symbolic links.");
-      if (entry.isDirectory()) await visit(file);
-      else if (entry.isFile()) entries.push(file);
-    }
-  };
-  for (const name of directories)
-    if (await exists(path.join(directory, name))) await visit(name);
+      }
+      if (entry.isDirectory()) {
+        return await listFiles(theme, file);
+      }
+      return entry.isFile() ? [file] : [];
+    })
+  );
+  return files.flat();
+}
+
+async function digest(theme: string): Promise<string> {
+  const names = await themeDirectories(theme);
+  const files = await Promise.all(
+    names.map(async (name) => await listFiles(theme, name))
+  );
+  const contents = await Promise.all(
+    files
+      .flat()
+      // eslint-disable-next-line unicorn/no-array-sort -- This sorts a fresh copy, and packages target ES2022.
+      .sort()
+      .map(
+        async (file) => [file, await readFile(path.join(theme, file))] as const
+      )
+  );
   const hash = createHash("sha256");
-  // Sort the freshly built file list; the workspace targets ES2022.
-  // eslint-disable-next-line unicorn/no-array-sort -- deterministic manifest over a local list.
-  for (const file of entries.sort()) {
-    hash
-      .update(file)
-      .update("\0")
-      .update(await readFile(path.join(directory, file)))
-      .update("\0");
+  for (const [file, content] of contents) {
+    hash.update(file).update("\0").update(content).update("\0");
   }
   return hash.digest("hex");
 }
@@ -97,19 +136,21 @@ export const prepareRedirectTheme = (options: {
       }
       const source = path.resolve(options.source);
       const output = path.resolve(options.output);
-      if (inside(source, output) || inside(output, source))
+      if (inside(source, output) || inside(output, source)) {
         throw new Error("Use separate source and output theme directories.");
+      }
       const schema: unknown = JSON.parse(
-        await readFile(path.join(source, "config/settings_schema.json"), "utf8")
+        await readFile(
+          path.join(source, "config/settings_schema.json"),
+          "utf-8"
+        )
       );
       if (
         !Array.isArray(schema) ||
         !schema.some(
-          (group) =>
-            Array.isArray(group.settings) &&
-            group.settings.some(
-              (setting: { id?: string }) => setting.id === "storefront_hostname"
-            )
+          (group: unknown) =>
+            hasSettings(group) &&
+            group.settings.some(({ id }) => id === "storefront_hostname")
         )
       ) {
         throw new Error(
@@ -120,9 +161,9 @@ export const prepareRedirectTheme = (options: {
       const sourceDigest = await digest(source);
       const identity = { source, sourceDigest, origin: origin.origin, output };
       if (await exists(output)) {
-        const saved = JSON.parse(
-          await readFile(path.join(output, receiptName), "utf8")
-        );
+        const saved = Schema.decodeUnknownSync(
+          Schema.fromJsonString(ThemeReceipt)
+        )(await readFile(path.join(output, receiptName), "utf-8"));
         if (
           saved.source !== source ||
           saved.sourceDigest !== sourceDigest ||
@@ -136,24 +177,27 @@ export const prepareRedirectTheme = (options: {
         }
         return { ...saved, idempotent: true, dryRun: options.dryRun };
       }
-      if (options.dryRun) return { ...identity, dryRun: true };
+      if (options.dryRun) {
+        return { ...identity, dryRun: true };
+      }
       await mkdir(path.dirname(output), { recursive: true });
       const staging = await mkdtemp(
         path.join(path.dirname(output), ".redirect-theme-")
       );
       try {
-        for (const name of directories) {
-          const entry = path.join(source, name);
-          if (await exists(entry))
-            await cp(entry, path.join(staging, name), {
+        const names = await themeDirectories(source);
+        await Promise.all(
+          names.map(async (name) => {
+            await cp(path.join(source, name), path.join(staging, name), {
               recursive: true,
               errorOnExist: true,
               force: false,
             });
-        }
+          })
+        );
         const settingsFile = path.join(staging, "config/settings_data.json");
         const settings: unknown = (await exists(settingsFile))
-          ? JSON.parse(await readFile(settingsFile, "utf8"))
+          ? JSON.parse(await readFile(settingsFile, "utf-8"))
           : { current: {} };
         if (!isThemeSettings(settings)) {
           throw new Error("Theme current settings must be an object.");
@@ -169,7 +213,7 @@ export const prepareRedirectTheme = (options: {
         const receipt = { ...identity, outputDigest: await digest(staging) };
         await writeFile(
           path.join(staging, receiptName),
-          JSON.stringify(receipt, null, 2) + "\n"
+          `${JSON.stringify(receipt, null, 2)}\n`
         );
         await rename(staging, output);
         return { ...receipt, dryRun: false };

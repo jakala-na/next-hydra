@@ -27,8 +27,10 @@ import type {
   Registration,
   RegistrationOnboardingStatus,
 } from "../domain/registration";
-import { registrationQueriesFrom } from "./registration-queries";
-import { RegistrationQueryInvalidCursor } from "./registration-queries";
+import {
+  registrationQueriesFrom,
+  RegistrationQueryInvalidCursor,
+} from "./registration-queries";
 import type { RegistrationQueryRecord } from "./registration-queries";
 
 const reviewer = new RegistrationReviewerActor({

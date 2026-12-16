@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pageAlternates } from "./alternates";
 import { buildSitemap } from "./sitemap";
 
-// The site's own languages can be a single one.
+// oxlint-disable-next-line anti-slop/no-module-mocking, vitest/prefer-import-in-mock -- The site's own languages can be a single one, and their type lists only those.
 vi.mock("@repo/i18n/config", () => ({
   defaultLocale: "en-US",
   locales: ["en-US", "it-IT"],

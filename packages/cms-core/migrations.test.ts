@@ -238,8 +238,8 @@ describe("CMS content updates", () => {
     const translatedBindings: string[] = [];
     const publicationBindings: string[] = [];
     let failTranslation = true;
-    const run = async () =>
-      Effect.runPromise(
+    const run = async () => {
+      await Effect.runPromise(
         Effect.gen(function* () {
           const registry = yield* makeContentRegistry(
             profile,
@@ -247,25 +247,30 @@ describe("CMS content updates", () => {
               target: "adopted-native-site",
               write: (task, _profile, _previous, dependencies) =>
                 Effect.gen(function* () {
-                  const id = "native:" + task.sourceKey;
+                  const id = `native:${task.sourceKey}`;
                   if (task.phase === "content") {
                     if (task.locale === "de-DE") {
-                      if (dependencies?.entry !== id)
+                      if (dependencies?.entry !== id) {
                         return yield* new DestinationError({
                           message: "Translation lost its adopted base identity",
                         });
+                      }
                       translatedBindings.push(dependencies.entry);
-                      if (failTranslation)
+                      if (failTranslation) {
                         return yield* new DestinationError({
                           message: "Temporary native write failure",
                         });
-                    } else baseWrites.push(task.sourceKey);
+                      }
+                    } else {
+                      baseWrites.push(task.sourceKey);
+                    }
                   }
                   if (task.phase === "publication") {
-                    if (dependencies?.entry !== id)
+                    if (dependencies?.entry !== id) {
                       return yield* new DestinationError({
                         message: "Publication lost its content identity",
                       });
+                    }
                     publicationBindings.push(dependencies.entry);
                   }
                   return { id, key: task.key };
@@ -277,6 +282,7 @@ describe("CMS content updates", () => {
           yield* provisionMigrationGroup(registry, "cms-content");
         })
       );
+    };
     await expect(run()).rejects.toThrow();
     failTranslation = false;
     await run();

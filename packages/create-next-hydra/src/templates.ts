@@ -170,8 +170,9 @@ const renderJsonTemplate = Effect.fn("Composition.renderJsonTemplate")(
       const file = yield* relativeFile(binding.module);
       const content = yield* readSource(file, binding.owner);
       yield* Effect.try({
-        try: () =>
-          mergeJsonObjects(catalog, parseJsonObject(content, file), file),
+        try: () => {
+          mergeJsonObjects(catalog, parseJsonObject(content, file), file);
+        },
         catch: (error) => new InvalidComposition({ message: String(error) }),
       });
     }

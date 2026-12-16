@@ -16,8 +16,12 @@ for (const commerce of ["shopify", "commercetools"] as const) {
           `resolves the standard stack as ${commerce}/${auth}/${purchasing}/search=${withSearch}`,
           () =>
             Effect.gen(function* () {
-              const registry = yield* Effect.promise(() =>
-                loadRegistry({ cwd: root, registryFile: "registry.json" })
+              const registry = yield* Effect.promise(
+                async () =>
+                  await loadRegistry({
+                    cwd: root,
+                    registryFile: "registry.json",
+                  })
               );
               const selected = yield* selectRegistryItems(registry, {
                 providers: {
@@ -67,8 +71,9 @@ for (const commerce of ["shopify", "commercetools"] as const) {
 
 it.effect("selects one checkout HTTP contribution for either route mount", () =>
   Effect.gen(function* () {
-    const registry = yield* Effect.promise(() =>
-      loadRegistry({ cwd: root, registryFile: "registry.json" })
+    const registry = yield* Effect.promise(
+      async () =>
+        await loadRegistry({ cwd: root, registryFile: "registry.json" })
     );
     const providers = {
       auth: "workos",

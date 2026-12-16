@@ -3,6 +3,7 @@ import type { DataTable } from "@repo/e2e-testing";
 
 import { parseCompanyMemberName } from "../company-member-name";
 import { companyRoleLabelsFrom } from "../company-roles";
+// oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- Adds these fixtures to the step types.
 import type {} from "../fixtures";
 import type {
   CompanyMemberInvitationReference,

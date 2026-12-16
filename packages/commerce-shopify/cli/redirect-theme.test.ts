@@ -43,23 +43,23 @@ describe("redirect theme preparation", () => {
         readFile(path.join(options.output, "config/settings_data.json"))
       ).rejects.toMatchObject({ code: "ENOENT" });
       await Effect.runPromise(prepareRedirectTheme(options));
-      expect(
-        await readFile(path.join(source, "config/settings_data.json"), "utf8")
-      ).toBe(settings);
-      const configured = JSON.parse(
-        await readFile(
-          path.join(options.output, "config/settings_data.json"),
-          "utf8"
-        )
+      await expect(
+        readFile(path.join(source, "config/settings_data.json"), "utf-8")
+      ).resolves.toBe(settings);
+      const configured = await readFile(
+        path.join(options.output, "config/settings_data.json"),
+        "utf-8"
       );
-      expect(configured.current).toEqual({
-        storefront_hostname: "frontend.example.com",
-        custom_redirects: "/old > /new",
-        integrate_with_customer_accounts: true,
+      expect(JSON.parse(configured)).toEqual({
+        current: {
+          storefront_hostname: "frontend.example.com",
+          custom_redirects: "/old > /new",
+          integrate_with_customer_accounts: true,
+        },
       });
-      expect(
-        (await Effect.runPromise(prepareRedirectTheme(options))).idempotent
-      ).toBe(true);
+      await expect(
+        Effect.runPromise(prepareRedirectTheme(options))
+      ).resolves.toMatchObject({ idempotent: true });
       await writeFile(
         path.join(options.output, "layout/theme.liquid"),
         "changed"
@@ -71,23 +71,22 @@ describe("redirect theme preparation", () => {
       await rm(root, { recursive: true, force: true });
     }
   });
-  it("rejects unsupported redirect origins before writing", async () => {
-    for (const origin of [
-      "http://example.com",
-      "https://user:pass@example.com",
-      "https://example.com/path",
-      "https://example.com:444",
-    ]) {
-      await expect(
-        Effect.runPromise(
-          prepareRedirectTheme({
-            source: "/unused",
-            output: "/unused-output",
-            origin,
-            dryRun: false,
-          })
-        )
-      ).rejects.toThrow(/HTTPS origin/);
-    }
+
+  it.each([
+    "http://example.com",
+    "https://user:pass@example.com",
+    "https://example.com/path",
+    "https://example.com:444",
+  ])("rejects the origin %s before writing", async (origin) => {
+    await expect(
+      Effect.runPromise(
+        prepareRedirectTheme({
+          source: "/unused",
+          output: "/unused-output",
+          origin,
+          dryRun: false,
+        })
+      )
+    ).rejects.toThrow(/HTTPS origin/);
   });
 });

@@ -13,6 +13,7 @@ import {
 
 const API_BASE_URL = "http://registration.test";
 
+// oxlint-disable-next-line anti-slop/no-module-mocking, vitest/prefer-import-in-mock -- The application's environment is validated on import; this test needs one value from it.
 vi.mock("@/env", () => ({
   env: { NEXT_PUBLIC_API_URL: "https://public-api.test" },
 }));

@@ -18,7 +18,9 @@ export const PostHogProvider = (
   const { NEXT_PUBLIC_POSTHOG_HOST: host, NEXT_PUBLIC_POSTHOG_KEY: key } =
     keys();
   useEffect(() => {
-    if (!key || !host) return;
+    if (!key || !host) {
+      return;
+    }
     posthog.init(key, {
       api_host: "/ingest",
       capture_pageleave: true, // Overrides the `capture_pageview` setting
@@ -28,7 +30,9 @@ export const PostHogProvider = (
     });
   }, [host, key]);
 
-  if (!key || !host) return properties.children;
+  if (!key || !host) {
+    return properties.children;
+  }
 
   return <PostHogProviderRaw client={posthog} {...properties} />;
 };

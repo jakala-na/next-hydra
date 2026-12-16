@@ -77,6 +77,6 @@ describe("Contentstack preview URLs", () => {
     await expect(
       Effect.runPromise(reconcileContentstackPreviewUrls(options))
     ).resolves.toEqual(expected);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledOnce();
   });
 });

@@ -1,16 +1,13 @@
 import type { AuthUserId } from "@repo/auth-contract/access-token";
 import { Effect, Schema } from "effect";
 
-import {
-  ShoppingListAction,
-  ShoppingListFailure,
-  ShoppingListLineItemId,
-} from "./shopping-list";
+import { ShoppingListFailure, ShoppingListLineItemId } from "./shopping-list";
 import type {
   ShoppingListBuyer,
   ShoppingList,
   ShoppingListOwnership,
   ShoppingListTarget,
+  ShoppingListAction,
 } from "./shopping-list";
 
 export const shoppingListOwnership = (
@@ -50,16 +47,20 @@ export const changeShoppingList = Effect.fn("ShoppingLists.change")(function* (
   };
   for (const action of actions) {
     switch (action._tag) {
-      case "SetName":
+      case "SetName": {
         next = {
           ...next,
           name: { ...next.name, [action.locale]: action.value },
         };
         break;
+      }
       case "SetDescription": {
         const description = { ...next.description };
-        if (action.value === null) delete description[action.locale];
-        else description[action.locale] = action.value;
+        if (action.value === null) {
+          delete description[action.locale];
+        } else {
+          description[action.locale] = action.value;
+        }
         const { description: _, ...rest } = next;
         next = Object.keys(description).length
           ? { ...rest, description }
@@ -99,7 +100,7 @@ export const changeShoppingList = Effect.fn("ShoppingLists.change")(function* (
         break;
       }
       case "SetQuantity":
-      case "RemoveItem":
+      case "RemoveItem": {
         if (!next.items.some((item) => item.id === action.lineItemId)) {
           return yield* new ShoppingListFailure({
             operation: "update",
@@ -119,6 +120,7 @@ export const changeShoppingList = Effect.fn("ShoppingLists.change")(function* (
                 ),
         };
         break;
+      }
     }
   }
   return next;

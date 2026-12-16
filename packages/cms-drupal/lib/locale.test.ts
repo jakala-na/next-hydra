@@ -21,11 +21,12 @@ describe("Drupal locale mapping", () => {
       "/resources"
     );
     for (const locale of routing.locales) {
-      if (locale !== routing.defaultLocale)
+      if (locale !== routing.defaultLocale) {
         expect(toDrupalPath("/", locale)).toBe(`/${locale}`);
-      expect(isDrupalLangcode(toDrupalLangcode(locale))).toBe(true);
+      }
+      expect(isDrupalLangcode(toDrupalLangcode(locale))).toBeTruthy();
     }
-    expect(isDrupalLangcode(undefined)).toBe(false);
+    expect(isDrupalLangcode(undefined)).toBeFalsy();
   });
 });
 

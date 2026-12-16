@@ -76,8 +76,8 @@ const stores = localization.storefronts.map((store): ShopifyStoreMapping => {
       starter?.handle ??
       name
         .toLowerCase()
-        .replace(/[^a-z0-9]+/gu, "-")
-        .replace(/^-|-$/gu, ""),
+        .replaceAll(/[^a-z0-9]+/gu, "-")
+        .replaceAll(/^-|-$/gu, ""),
     key: marketKey,
     name,
   });

@@ -18,7 +18,9 @@ async function Screen({
 }) {
   await connection();
   const [{ locale, id }, query] = await Promise.all([params, searchParams]);
-  if (!hasLocale(routing.locales, locale)) notFound();
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
   // oxlint-disable-next-line typescript/no-deprecated -- Uses the current locale route contract.
   setRequestLocale(locale);
   const auth = { readSession: withAuth, routes: getAuthRoutes };

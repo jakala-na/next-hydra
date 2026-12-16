@@ -204,8 +204,9 @@ export const contentstackRecipeLayer = Layer.effect(
                 if (
                   locale !== target.entryLocale &&
                   !(yield* fileSystem.exists(entriesPath))
-                )
+                ) {
                   continue;
+                }
                 const entries = yield* fileSystem.readFileString(entriesPath);
                 const materialized = yield* Effect.try({
                   try: () =>
@@ -304,12 +305,14 @@ export const contentstackRecipeLayer = Layer.effect(
         const additionalLocales = new Map<string, string>();
         for (const locale of locales) {
           const code = locale.toLowerCase();
-          if (code !== normalizedMasterLocale)
+          if (code !== normalizedMasterLocale) {
             additionalLocales.set(code, locale);
+          }
         }
         // The native starter content always includes English (US).
-        if (normalizedMasterLocale !== "en-us")
+        if (normalizedMasterLocale !== "en-us") {
           additionalLocales.set("en-us", "en-US");
+        }
         if (additionalLocales.size > 0) {
           const names = new Intl.DisplayNames(["en"], { type: "language" });
           const records = Object.fromEntries(

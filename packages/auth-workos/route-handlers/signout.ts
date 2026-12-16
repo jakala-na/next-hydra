@@ -10,4 +10,4 @@ export const createSignOutHandlers = (
 ) => makeSignOutHandlers(prepare, signOut);
 
 /** Admin and ordinary storefronts keep the native provider sign-out. */
-export const GET = createSignOutHandlers().GET;
+export const { GET } = createSignOutHandlers();

@@ -21,7 +21,9 @@ async function OrderPage({
 }) {
   const { locale, id } = await params;
   const orderId = orderIdFromRoute(id);
-  if (!hasLocale(routing.locales, locale) || !orderId) notFound();
+  if (!hasLocale(routing.locales, locale) || !orderId) {
+    notFound();
+  }
   // oxlint-disable-next-line typescript/no-deprecated -- Uses the current locale route contract.
   setRequestLocale(locale);
   return (

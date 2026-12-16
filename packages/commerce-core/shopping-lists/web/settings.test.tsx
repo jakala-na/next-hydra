@@ -14,6 +14,7 @@ import type { ShoppingListAction } from "./action-contract";
 import { ShoppingListSettings } from "./settings";
 
 const refresh = vi.hoisted(() => vi.fn());
+// oxlint-disable-next-line anti-slop/no-module-mocking, vitest/prefer-import-in-mock -- The router exists only inside a running application, and the stub has the two methods used here.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh, push: vi.fn() }),
 }));
@@ -26,6 +27,7 @@ describe("Shopping list settings", () => {
     document.body.replaceChildren();
     vi.clearAllMocks();
   });
+
   afterAll(() => vi.unstubAllGlobals());
 
   it("saves a name from its labeled dialog and returns to the list", async () => {
@@ -59,20 +61,28 @@ describe("Shopping list settings", () => {
       )
     );
     const trigger = container.querySelector("button");
-    if (!trigger) throw new Error("Expected the rename control");
-    act(() => trigger.click());
+    if (!trigger) {
+      throw new Error("Expected the rename control");
+    }
+    act(() => {
+      trigger.click();
+    });
     const dialog = document.querySelector('[role="dialog"]');
     const input = dialog?.querySelector<HTMLInputElement>('input[name="name"]');
     const label = dialog?.querySelector("label");
     expect(input?.value).toBe("Weekly");
     expect(label?.htmlFor).toBe(input?.id);
     const form = dialog?.querySelector("form");
-    if (!form || !input) throw new Error("Expected the name form");
+    if (!form || !input) {
+      throw new Error("Expected the name form");
+    }
     input.value = "Monthly";
-    await act(async () => form.requestSubmit());
-    await vi.waitFor(() =>
-      expect(document.querySelector('[role="dialog"]')).toBeNull()
-    );
+    await act(async () => {
+      form.requestSubmit();
+    });
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+    });
     expect(action.mock.calls[0]?.[0].get("name")).toBe("Monthly");
     expect(refresh).toHaveBeenCalledOnce();
   });

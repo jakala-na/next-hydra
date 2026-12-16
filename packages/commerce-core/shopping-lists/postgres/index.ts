@@ -2,8 +2,11 @@ import { Database } from "@repo/db";
 import { and, desc, eq, isNull, lt, ne, or, sql } from "@repo/db/orm";
 import { Clock, DateTime, Effect, Layer, Option, Schema } from "effect";
 
-import {
+import type {
   ShoppingListBuyer,
+  ShoppingListReadInput,
+} from "../../domain/shopping-list";
+import {
   DeleteShoppingListInput,
   ListShoppingListsInput,
   ShoppingList,
@@ -12,7 +15,6 @@ import {
   ShoppingListId,
   ShoppingListRevision,
   ShoppingListSummary,
-  ShoppingListReadInput,
   UpdateShoppingListInput,
 } from "../../domain/shopping-list";
 import {
@@ -92,7 +94,9 @@ export const shoppingListsPostgresLayer = Layer.effect(
           )
         )
         .limit(1);
-      if (!row) return Option.none<ShoppingList>();
+      if (!row) {
+        return Option.none<ShoppingList>();
+      }
       const lines = yield* db
         .select()
         .from(items)
@@ -112,18 +116,20 @@ export const shoppingListsPostgresLayer = Layer.effect(
         operation: "update" | "delete"
       ) {
         const found = yield* read(principal, input);
-        if (Option.isNone(found))
+        if (Option.isNone(found)) {
           return yield* new ShoppingListFailure({
             operation,
             reason: "notFound",
             message: "The shopping list was not found.",
           });
-        if (found.value.revision !== input.expectedRevision)
+        }
+        if (found.value.revision !== input.expectedRevision) {
           return yield* new ShoppingListFailure({
             operation,
             reason: "conflict",
             message: "The shopping list changed. Reload it before saving.",
           });
+        }
         return found.value;
       }
     );
@@ -262,12 +268,13 @@ export const shoppingListsPostgresLayer = Layer.effect(
                   message: "A list already exists for this purpose and owner.",
                 });
               }
-              if (next.items.length)
+              if (next.items.length) {
                 yield* db
                   .insert(items)
                   .values(
                     next.items.map((item) => ({ ...item, listId: next.id }))
                   );
+              }
               return next;
             })
           );
@@ -318,20 +325,22 @@ export const shoppingListsPostgresLayer = Layer.effect(
                   )
                 )
                 .returning({ id: lists.id });
-              if (!changed.length)
+              if (!changed.length) {
                 return yield* new ShoppingListFailure({
                   operation: "update",
                   reason: "conflict",
                   message:
                     "The shopping list changed. Reload it before saving.",
                 });
+              }
               yield* db.delete(items).where(eq(items.listId, input.id));
-              if (next.items.length)
+              if (next.items.length) {
                 yield* db
                   .insert(items)
                   .values(
                     next.items.map((item) => ({ ...item, listId: input.id }))
                   );
+              }
               return { ...next, revision };
             })
           );
@@ -366,13 +375,14 @@ export const shoppingListsPostgresLayer = Layer.effect(
                   )
                 )
                 .returning({ id: lists.id });
-              if (!changed.length)
+              if (!changed.length) {
                 return yield* new ShoppingListFailure({
                   operation: "delete",
                   reason: "conflict",
                   message:
                     "The shopping list changed. Reload it before deleting.",
                 });
+              }
             })
           );
         },

@@ -54,8 +54,9 @@ export function validateLocalization(config: LocalizationConfig): void {
   }
   if (config.storefronts.length > 0) {
     for (const locale of locales) {
-      if (!defaults.has(locale))
+      if (!defaults.has(locale)) {
         throw new Error(`Missing default Store for ${locale}.`);
+      }
     }
   }
 }

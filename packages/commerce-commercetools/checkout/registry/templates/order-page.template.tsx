@@ -13,7 +13,9 @@ export default async function Order({
   }>;
 }) {
   const { locale, orderId } = await params;
-  if (!hasLocale(routing.locales, locale)) notFound();
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
   setRequestLocale(locale);
   return <OrderConfirmationPage locale={locale} orderId={orderId} />;
 }

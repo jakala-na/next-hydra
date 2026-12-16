@@ -1,11 +1,12 @@
 import { describe, expect, it } from "@effect/vitest";
 import { CompanyPurchasingPolicyKey } from "@repo/commerce-core/domain/company-purchasing-policy";
-import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
-import { CommerceAccountUnavailable } from "@repo/commerce-core/services/commerce-accounts";
+import {
+  CommerceAccounts,
+  CommerceAccountUnavailable,
+} from "@repo/commerce-core/services/commerce-accounts";
 import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
 import { CompanyRegistrationEligibility } from "@repo/commerce-core/services/company-registration-eligibility";
-import { CommerceLocale } from "@repo/commerce-core/store";
-import { StoreKey } from "@repo/commerce-core/store";
+import { CommerceLocale, StoreKey } from "@repo/commerce-core/store";
 import { RegistrationReviewerActor } from "@repo/company-registration/domain/actors";
 import {
   AuthUserId,

@@ -34,7 +34,9 @@ const productDiscoveryImplementationLayer = Layer.effect(
     return ProductDiscovery.of({
       findVariantCards: Effect.fn("ProductDiscovery.findVariantCards")(
         function* (ids) {
-          if (ids.length === 0) return [];
+          if (ids.length === 0) {
+            return [];
+          }
           const requested = new Set(ids);
           const productIds = [
             ...new Set(
@@ -46,7 +48,9 @@ const productDiscoveryImplementationLayer = Layer.effect(
               })
             ),
           ];
-          if (productIds.length === 0) return [];
+          if (productIds.length === 0) {
+            return [];
+          }
           const context = yield* resolveProductContext;
           const products = yield* client.listProductProjections({
             context,

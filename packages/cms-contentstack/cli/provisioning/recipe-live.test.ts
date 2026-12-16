@@ -41,7 +41,7 @@ describe(ContentstackRecipe, () => {
           yield* fileSystem.exists(
             path.join(receipt.directory, "entries", "landing_page", "fr-ca")
           )
-        ).toBe(false);
+        ).toBeFalsy();
         expect(receipt.environments).toStrictEqual([
           "development",
           "production",

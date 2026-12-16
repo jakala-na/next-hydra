@@ -148,12 +148,15 @@ export const projectAdministrationLayer = Layer.effect(
             ...localization.storefronts.map(({ currency }) => currency),
           ]),
         ];
-        if (languages.length > project.languages.length)
+        if (languages.length > project.languages.length) {
           actions.push({ action: "changeLanguages", languages });
-        if (countries.length > project.countries.length)
+        }
+        if (countries.length > project.countries.length) {
           actions.push({ action: "changeCountries", countries });
-        if (currencies.length > project.currencies.length)
+        }
+        if (currencies.length > project.currencies.length) {
           actions.push({ action: "changeCurrencies", currencies });
+        }
         if (status !== "Activated" && status !== "Indexing") {
           actions.push({
             action: "changeProductSearchIndexingEnabled",

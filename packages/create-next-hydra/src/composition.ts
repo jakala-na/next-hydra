@@ -279,7 +279,9 @@ export class Composition extends Context.Service<
         for (const item of selectedItems) {
           const remote = acquired.external.has(item.name);
           const inputs = new Map<string, string>();
-          if (remote) artifactInputs.set(item.name, inputs);
+          if (remote) {
+            artifactInputs.set(item.name, inputs);
+          }
 
           for (const file of item.files ?? []) {
             if (remote) {
@@ -354,7 +356,9 @@ export class Composition extends Context.Service<
             (binding) => binding.target === template.target
           );
           for (const binding of templateBindings) {
-            if (!isLiteralSlot(template.slots[binding.slot])) continue;
+            if (!isLiteralSlot(template.slots[binding.slot])) {
+              continue;
+            }
             const definition = yield* relativeFile(binding.module);
             if (
               !artifactInputs.get(binding.owner)?.has(definition) &&
@@ -589,7 +593,9 @@ export class Composition extends Context.Service<
                 prepared.content,
                 (input, owner) => {
                   const bundled = artifactInputs.get(owner)?.get(input);
-                  if (bundled !== undefined) return Effect.succeed(bundled);
+                  if (bundled !== undefined) {
+                    return Effect.succeed(bundled);
+                  }
 
                   const selectedContent = selectedFileContents.get(input);
                   return selectedContent === undefined

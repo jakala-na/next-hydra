@@ -76,7 +76,7 @@ export const reconcileContentstackPreviewUrls = ({
           body,
           headers,
           redirect: "error",
-          signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
         });
         if (!response.ok) {
           throw new ContentstackPreviewError(

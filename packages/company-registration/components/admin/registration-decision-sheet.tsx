@@ -236,8 +236,9 @@ export function RegistrationDecisionSheet({
       }
     };
 
-  const submitDecision = async (decision: "approved" | "rejected") =>
-    form.handleSubmit(handleSubmitDecision(decision))();
+  const submitDecision = async (decision: "approved" | "rejected") => {
+    await form.handleSubmit(handleSubmitDecision(decision))();
+  };
 
   const reviewer =
     registration.actorName || registration.actorEmail || "Unknown reviewer";
@@ -436,7 +437,9 @@ export function RegistrationDecisionSheet({
                 <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                   <Button
                     disabled={!canSubmitDecision || isSubmitting}
-                    onClick={async () => submitDecision("rejected")}
+                    onClick={async () => {
+                      await submitDecision("rejected");
+                    }}
                     type="button"
                     variant="outline"
                   >
@@ -444,7 +447,9 @@ export function RegistrationDecisionSheet({
                   </Button>
                   <Button
                     disabled={!canSubmitDecision || isSubmitting}
-                    onClick={async () => submitDecision("approved")}
+                    onClick={async () => {
+                      await submitDecision("approved");
+                    }}
                     type="button"
                   >
                     {isSubmitting ? "Saving..." : "Approve registration"}

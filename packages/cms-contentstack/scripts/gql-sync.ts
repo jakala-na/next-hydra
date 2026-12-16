@@ -43,11 +43,11 @@ export async function generateContentstackGraphql(
   });
   ensureStageSucceeded("Contentstack schema generation");
   await generateOutput({
-    output: fileURLToPath(new URL("./graphql-env.d.ts", schemaUrl)),
+    output: fileURLToPath(new URL("graphql-env.d.ts", schemaUrl)),
     tsconfig,
   });
   ensureStageSucceeded("gql.tada introspection generation");
-  const cacheUrl = new URL("./graphql-cache.d.ts", schemaUrl);
+  const cacheUrl = new URL("graphql-cache.d.ts", schemaUrl);
   await rm(cacheUrl, { force: true });
   await generateTurbo({
     failOnWarn: true,

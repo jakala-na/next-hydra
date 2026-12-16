@@ -5,6 +5,7 @@ import type { ShippingOptionExpectation } from "@repo/commerce-core/e2e/shipping
 import { Given, Then, When } from "@repo/e2e-testing";
 import type { DataTable } from "@repo/e2e-testing";
 
+// oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- Adds these fixtures to the step types.
 import type {} from "../drivers/checkout.driver";
 
 const keyValueTable = (

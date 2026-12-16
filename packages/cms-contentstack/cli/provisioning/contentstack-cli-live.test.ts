@@ -1,7 +1,8 @@
 import { NodeFileSystem, NodePath } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { ConfigProvider, Effect, Layer, Redacted, Sink, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import type { ChildProcess } from "effect/process";
+import { ChildProcessSpawner } from "effect/process";
 
 import { ContentstackCli } from "./contentstack-cli";
 import { contentstackCliLayer } from "./contentstack-cli-live";
@@ -80,8 +81,9 @@ describe("Contentstack CLI diagnostics", () => {
       const token = "test-management-token";
       const commands: string[] = [];
       const layer = commandLayer((command) => {
-        if (command._tag !== "StandardCommand")
+        if (command._tag !== "StandardCommand") {
           throw new Error("Expected a CSDX command");
+        }
         const name = command.args[1] ?? "";
         commands.push(name);
         if (name === "auth:tokens:add") {

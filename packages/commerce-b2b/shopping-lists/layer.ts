@@ -21,15 +21,15 @@ const buyer = (
   principal: ShoppingListBuyer,
   operation: ShoppingListFailure["operation"]
 ) =>
-  principal.businessUnit !== undefined
-    ? Effect.succeed({ ...principal, businessUnit: principal.businessUnit })
-    : Effect.fail(
+  principal.businessUnit === undefined
+    ? Effect.fail(
         new ShoppingListFailure({
           operation,
           reason: "accessDenied",
           message: "Company shopping lists require a selected Business Unit.",
         })
-      );
+      )
+    : Effect.succeed({ ...principal, businessUnit: principal.businessUnit });
 
 /** Captures dependencies, never a selected buyer, company or Store. */
 export const shoppingListsAuthorizationLayer = Layer.effect(
@@ -66,12 +66,13 @@ export const shoppingListsAuthorizationLayer = Layer.effect(
               })
           )
         );
-        if (!allowed)
+        if (!allowed) {
           return yield* new ShoppingListFailure({
             operation,
             reason: "accessDenied",
             message: "This shopping list action has not been granted.",
           });
+        }
       });
     const accessible = (
       principal: ShoppingListBuyer,
@@ -106,10 +107,12 @@ export const shoppingListsAuthorizationLayer = Layer.effect(
       list: Effect.fn("CompanyShoppingLists.list")(
         function* (principal, input) {
           const actor = yield* buyer(principal, "list");
-          if (input.ownership !== "others")
+          if (input.ownership !== "others") {
             yield* authorize(actor, "company.shoppingLists.readOwn", "list");
-          if (input.ownership !== "mine")
+          }
+          if (input.ownership !== "mine") {
             yield* authorize(actor, "company.shoppingLists.readOthers", "list");
+          }
           return yield* lists.list(actor, input);
         }
       ),
@@ -130,18 +133,20 @@ export const shoppingListsAuthorizationLayer = Layer.effect(
             input,
             "update"
           );
-          if (Option.isNone(found))
+          if (Option.isNone(found)) {
             return yield* new ShoppingListFailure({
               operation: "update",
               reason: "notFound",
               message: "The shopping list was not found.",
             });
-          if (found.value.revision !== input.expectedRevision)
+          }
+          if (found.value.revision !== input.expectedRevision) {
             return yield* new ShoppingListFailure({
               operation: "update",
               reason: "conflict",
               message: "The shopping list changed. Reload it before saving.",
             });
+          }
           return yield* lists.update(actor, input);
         }
       ),
@@ -152,18 +157,20 @@ export const shoppingListsAuthorizationLayer = Layer.effect(
             input,
             "delete"
           );
-          if (Option.isNone(found))
+          if (Option.isNone(found)) {
             return yield* new ShoppingListFailure({
               operation: "delete",
               reason: "notFound",
               message: "The shopping list was not found.",
             });
-          if (found.value.revision !== input.expectedRevision)
+          }
+          if (found.value.revision !== input.expectedRevision) {
             return yield* new ShoppingListFailure({
               operation: "delete",
               reason: "conflict",
               message: "The shopping list changed. Reload it before deleting.",
             });
+          }
           return yield* lists.delete(actor, input);
         }
       ),

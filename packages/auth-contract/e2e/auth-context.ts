@@ -151,11 +151,11 @@ export class AuthContext {
 
     const failures: unknown[] = [];
     const invitations = await Promise.allSettled(
-      [...this.#pendingInvitations].map((email) =>
-        Effect.runPromise(
+      [...this.#pendingInvitations].map(async (email) => {
+        await Effect.runPromise(
           this.#application("web").auth.revokePendingInvitationsFor(email)
-        )
-      )
+        );
+      })
     );
     for (const invitation of invitations) {
       if (invitation.status === "rejected") {

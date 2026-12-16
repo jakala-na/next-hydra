@@ -334,9 +334,12 @@ describe("commercetools cleanup CLI", () => {
       (_request, url) => {
         const cursor = url.searchParams.get("where");
         predicates.push(cursor);
-        if (cursor === null) return list([{ id: first, version: 1 }]);
-        if (cursor === `id > "${first}"`)
+        if (cursor === null) {
+          return list([{ id: first, version: 1 }]);
+        }
+        if (cursor === `id > "${first}"`) {
           return list([{ id: second, version: 1 }]);
+        }
         return list([]);
       }
     );

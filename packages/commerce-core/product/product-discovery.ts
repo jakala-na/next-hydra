@@ -2,8 +2,8 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import type { ProductCategoryDetail } from "./category";
 import type { ProductDetail } from "./generated/attributes";
-import { CategoryId, ProductId, ProductSlug, VariantId } from "./identity";
-import type { CategorySlug } from "./identity";
+import { CategoryId, ProductId, ProductSlug } from "./identity";
+import type { CategorySlug, VariantId } from "./identity";
 import type { ProductCard, ProductVariantCard } from "./model";
 
 export class ListProductCardsInput extends Schema.Class<ListProductCardsInput>(

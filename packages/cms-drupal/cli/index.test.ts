@@ -14,7 +14,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateDrupalGraphql } from "../scripts/gql-sync";
 import { createCmsCommand } from "./index";
 
-vi.mock("../scripts/gql-sync", () => ({ generateDrupalGraphql: vi.fn() }));
+// oxlint-disable-next-line anti-slop/no-module-mocking -- The command calls the GraphQL generator directly, which needs a live site.
+vi.mock(import("../scripts/gql-sync"), () => ({
+  generateDrupalGraphql: vi.fn(),
+}));
 
 const installedRuntime = {
   DRUPAL_BASE_URL: "https://drupal.example.test",

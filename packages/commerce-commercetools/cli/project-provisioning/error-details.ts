@@ -33,7 +33,7 @@ export const decodeResourceError = (cause: unknown) => {
   const message = (
     error?.detailedErrorMessage?.trim() || error?.message?.trim()
   )
-    ?.replace(/\s+/g, " ")
+    ?.replaceAll(/\s+/g, " ")
     .slice(0, 400);
   return {
     status: details?.statusCode ?? details?.status,

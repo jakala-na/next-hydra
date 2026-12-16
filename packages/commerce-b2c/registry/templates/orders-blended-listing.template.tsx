@@ -15,7 +15,9 @@ async function OrderPage({
   readonly searchParams: Promise<OrderSearchParams>;
 }) {
   const { locale } = await params;
-  if (!hasLocale(routing.locales, locale)) notFound();
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
   // oxlint-disable-next-line typescript/no-deprecated -- Uses the current locale route contract.
   setRequestLocale(locale);
   return <OrderListingPage locale={locale} searchParams={await searchParams} />;

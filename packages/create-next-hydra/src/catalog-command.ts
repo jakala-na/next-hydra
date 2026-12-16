@@ -42,8 +42,11 @@ export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
     for (const group of metadata.recipeGroups ?? []) {
       const key = `${group.id}:${JSON.stringify(group)}`;
       const previous = groups.get(key);
-      if (previous) previous.owners.push(metadata.id);
-      else groups.set(key, { group, owners: [metadata.id] });
+      if (previous) {
+        previous.owners.push(metadata.id);
+      } else {
+        groups.set(key, { group, owners: [metadata.id] });
+      }
     }
     const item = index.items.get(name)!;
     return {
@@ -126,7 +129,9 @@ export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
         }
       : {}),
   };
-  if (!request) return { catalog };
+  if (!request) {
+    return { catalog };
+  }
   const selection = yield* resolveSelection(index, request);
   const recipeGroups = yield* recipeChoiceGroups(
     registry,
@@ -196,23 +201,26 @@ export function renderCatalog(
     "  Use --without <slot> to omit a slot when the selected graph permits it.",
     "Presets:"
   );
-  for (const preset of report.catalog.presets)
+  for (const preset of report.catalog.presets) {
     lines.push(`  --preset ${preset.name}: ${preset.title}`);
+  }
   lines.push("Recipe groups (active groups depend on the selected graph):");
   for (const group of report.catalog.recipeGroups) {
     lines.push(
       `  ${group.id}: ${group.min}..${group.max} choices${details ? `; declared by ${group.owners.join(", ")}` : ""}${group.autoSelectSingle ? "; auto-selects a sole compatible choice" : ""}`
     );
-    for (const choice of group.choices)
+    for (const choice of group.choices) {
       lines.push(
         `    --recipe ${group.id}=${choice.value}: ${choice.title}${details && choice.description ? ` — ${choice.description}` : ""}`
       );
+    }
   }
   lines.push("Add-ons:");
-  for (const addOn of report.catalog.addOns)
+  for (const addOn of report.catalog.addOns) {
     lines.push(
       `  --add-on ${addOn.name}: ${addOn.title}${addOn.deprecated ? ` (deprecated: ${addOn.deprecated})` : ""}${details && addOn.description ? ` — ${addOn.description}` : ""}`
     );
+  }
   if (report.context) {
     lines.push(
       "Evaluated selection:",
@@ -221,15 +229,17 @@ export function renderCatalog(
     );
     for (const group of report.context.recipeGroups) {
       lines.push(`  ${group.id}: select ${group.min}..${group.max}`);
-      for (const choice of group.choices)
+      for (const choice of group.choices) {
         lines.push(
           `    ${choice.value}: ${choice.compatible ? "compatible with the current selection" : choice.disabledReason}`
         );
+      }
     }
     for (const addOn of report.context.addOns.filter(
       (addOn) => !addOn.compatible
-    ))
+    )) {
       lines.push(`  ${addOn.id}: ${addOn.error?.message}`);
+    }
     lines.push(
       report.context.validation.valid
         ? "Selection is valid."
@@ -238,10 +248,11 @@ export function renderCatalog(
   }
   if (details && "edges" in report.catalog) {
     lines.push("Graph edges:");
-    for (const edge of report.catalog.edges ?? [])
+    for (const edge of report.catalog.edges ?? []) {
       lines.push(
         `  ${edge.from} --${edge.kind}--> ${edge.to}${"when" in edge ? ` ${JSON.stringify(edge.when)}` : ""}`
       );
+    }
   }
   lines.push(
     "JSON is the default; use --no-json for this summary. --details includes requirements, conflicts and dependency edges.",

@@ -10,7 +10,7 @@ import { Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 const setup = loadCompanyCatalogSetup({
-  assignmentsFile: new URL("./assignments.json", import.meta.url),
+  assignmentsFile: new URL("assignments.json", import.meta.url),
 });
 const assignments = Schema.decodeUnknownSync(CompanyCatalogAssignments)({
   assignments: setup.plans.map(({ assignment }) => assignment),

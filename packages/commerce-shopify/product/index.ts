@@ -148,7 +148,9 @@ export const productDiscoveryLayerWith = <R>(
                   )
                 );
               for (const node of response.nodes) {
-                if (!node || !requested.includes(node.id)) continue;
+                if (!node || !requested.includes(node.id)) {
+                  continue;
+                }
                 const image = node.image ?? node.product.featuredImage;
                 const effective = mapMoney(node.price, store);
                 const compareAt = node.compareAtPrice

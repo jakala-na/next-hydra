@@ -125,12 +125,8 @@ export class NetTermsPaymentMethod extends Context.Service<
           NetTermsPaymentMethodEligibility,
           PaymentProviderFailure
         > =>
-          input.buyer.type !== "company"
-            ? Effect.succeed({
-                _tag: "Ineligible" as const,
-                reason: "notApplicable" as const,
-              })
-            : accountCredit.find(input.buyer.accountReference).pipe(
+          input.buyer.type === "company"
+            ? accountCredit.find(input.buyer.accountReference).pipe(
                 Effect.map((profile) =>
                   Option.match(profile, {
                     onNone: () => ({
@@ -149,6 +145,10 @@ export class NetTermsPaymentMethod extends Context.Service<
                   })
                 )
               )
+            : Effect.succeed({
+                _tag: "Ineligible" as const,
+                reason: "notApplicable" as const,
+              })
       );
 
       const save = Effect.fn("NetTermsPaymentMethod.save")(

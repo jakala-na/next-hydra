@@ -14,7 +14,9 @@ export default async function Checkout({
   }>;
 }) {
   const { locale } = await params;
-  if (!hasLocale(routing.locales, locale)) notFound();
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
   setRequestLocale(locale);
   return <CheckoutPage locale={locale} searchParams={searchParams} />;
 }

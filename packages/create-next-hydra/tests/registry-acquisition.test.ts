@@ -55,12 +55,18 @@ it.live(
       });
       yield* Effect.acquireRelease(
         Effect.callback<void, Error>((resume) => {
-          server.once("error", (error) => resume(Effect.fail(error)));
-          server.listen(0, "127.0.0.1", () => resume(Effect.void));
+          server.once("error", (error) => {
+            resume(Effect.fail(error));
+          });
+          server.listen(0, "127.0.0.1", () => {
+            resume(Effect.void);
+          });
         }),
         () =>
           Effect.callback<void>((resume) => {
-            server.close(() => resume(Effect.void));
+            server.close(() => {
+              resume(Effect.void);
+            });
           })
       );
       const address = yield* Schema.decodeUnknownEffect(

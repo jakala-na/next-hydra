@@ -7,8 +7,8 @@ import { createJiti } from "jiti";
 
 import type * as Cleanup from "../../packages/commerce-shopify/e2e/@shopify-company/cleanup";
 import { CompanyMemberInvitationsDriver } from "../../packages/company-registration/e2e/drivers/company-member-invitations.driver";
+// oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- Adds these fixtures to the step types.
 import type {} from "../../packages/company-registration/e2e/fixtures";
-
 const shopifyRequire = createRequire(
   new URL("../../packages/commerce-shopify/package.json", import.meta.url)
 );

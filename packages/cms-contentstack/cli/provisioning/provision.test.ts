@@ -226,7 +226,7 @@ describe(provisionContentstack, () => {
           ...options,
           skipBaseline: true,
         }).pipe(Effect.provide(layersFor(events)));
-        expect(receipt.imported).toBe(false);
+        expect(receipt.imported).toBeFalsy();
         expect(events).not.toContain("import:/tmp/recipe");
         expect(events.slice(-3)).toEqual([
           "credentials:development",
@@ -243,7 +243,7 @@ describe(provisionContentstack, () => {
         ...options,
         productionUrl: undefined,
       }).pipe(Effect.provide(layersFor([])));
-      expect(receipt.previewUrlsConfigured).toBe(false);
+      expect(receipt.previewUrlsConfigured).toBeFalsy();
       expect(fetch).not.toHaveBeenCalled();
     })
   );

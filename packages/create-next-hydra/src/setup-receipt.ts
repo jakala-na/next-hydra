@@ -51,7 +51,7 @@ export const writeSetupReceipt = Effect.fn("CLI.writeSetupReceipt")(function* (
   const content = JSON.stringify(receipt);
   yield* fs.writeFileString(
     path.join(directory, setupReceiptFilename),
-    content + "\n",
+    `${content}\n`,
     { flag: "wx" }
   );
   return receipt;
@@ -67,7 +67,7 @@ export const readSetupReceipt = Effect.fn("CLI.readSetupReceipt")(function* (
     .pipe(
       Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(SetupReceipt)))
     );
-  if (receipt.stale)
+  if (receipt.stale) {
     return yield* new InvalidComposition({
       code: "SETUP_GUIDE_STALE",
       message:
@@ -78,6 +78,7 @@ export const readSetupReceipt = Effect.fn("CLI.readSetupReceipt")(function* (
         "Preserve existing application files while refreshing guidance.",
       ],
     });
+  }
   return receipt;
 });
 
@@ -94,7 +95,9 @@ export const setupCommand = (cwd: string) =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const receipt = yield* readSetupReceipt(path.resolve(cwd, directory));
-        if (json) return yield* Console.log(JSON.stringify(receipt));
+        if (json) {
+          return yield* Console.log(JSON.stringify(receipt));
+        }
         yield* Console.log(
           `Dependencies recorded at composition: ${receipt.dependencies}. These steps describe external setup; they have not been executed.`
         );

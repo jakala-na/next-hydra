@@ -1,6 +1,7 @@
 import { expect, Given, Then, When } from "@repo/e2e-testing";
 import type { Page } from "@repo/e2e-testing";
 
+// oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- Adds these fixtures to the step types.
 import type {} from "../../../../packages/company-registration/e2e/fixtures";
 
 const registrations = new WeakMap<

@@ -42,11 +42,12 @@ export const runContentstackGraphqlGeneration = ({
   host: string;
 }) =>
   Effect.tryPromise({
-    try: () =>
-      generateContentstackGraphql(
+    try: async () => {
+      await generateContentstackGraphql(
         deliveryGraphqlUrl(host, apiKey, environment),
         deliveryToken
-      ),
+      );
+    },
     catch: () =>
       new ContentstackCredentialInputError({
         cause: new Error(
@@ -113,7 +114,7 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
       const homepageSlug = yield* Config.String("CMS_HOMEPAGE_SLUG").pipe(
         Config.withDefault("/")
       );
-      const homepagePath = `/${homepageSlug.trim().replace(/^\/+|\/+$/gu, "")}`;
+      const homepagePath = `/${homepageSlug.trim().replaceAll(/^\/+|\/+$/gu, "")}`;
 
       return ContentstackRuntimeCredentialInput.of({
         verify: Effect.fn("ContentstackRuntimeCredentialInput.verify")(
@@ -157,20 +158,25 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                   }),
                 };
                 for (let attempt = 0; attempt < 4; attempt++) {
-                  if (attempt > 0) await delay(2_000, undefined, { signal });
+                  if (attempt > 0) {
+                    await delay(2000, undefined, { signal });
+                  }
                   const response = await fetch(url, request);
-                  if (!response.ok)
+                  if (!response.ok) {
                     return `Contentstack returned HTTP ${response.status} for PageQuery`;
+                  }
                   const body = await response.json();
-                  if (body.errors?.length)
+                  if (body.errors?.length) {
                     return "Contentstack rejected the composed PageQuery. Generate the live schema and check the query fields and fragments";
+                  }
                   if (
                     body.data?.all_landing_page?.items?.some(
                       (item: { url?: string } | null) =>
                         item?.url === homepagePath
                     )
-                  )
+                  ) {
                     return null;
+                  }
                 }
                 return "PageQuery returned no published homepage in the selected environment";
               },
@@ -196,8 +202,8 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
         acquire: Effect.fn("ContentstackRuntimeCredentialInput.acquire")(
           function* (apiKey, environment, endpoints) {
             const credentials = (
-              deliveryToken: Redacted.Redacted<string>,
-              previewToken: Redacted.Redacted<string>
+              deliveryToken: Redacted.Redacted,
+              previewToken: Redacted.Redacted
             ) =>
               new ContentstackRuntimeCredentials({
                 apiKey,
@@ -243,7 +249,7 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                     "Could not load credentials for the target Contentstack stack and environment",
                 });
               const runtimeFile = yield* Effect.tryPromise({
-                try: () => requestRuntimeFile(apiKey, environment),
+                try: async () => await requestRuntimeFile(apiKey, environment),
                 catch: error,
               });
               const values = yield* fileSystem.readFileString(runtimeFile).pipe(

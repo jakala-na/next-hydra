@@ -3,8 +3,11 @@ import type {
   ShoppingList as NativeList,
   ShoppingListUpdateAction,
 } from "@commercetools/platform-sdk";
-import {
+import type {
   ShoppingListBuyer,
+  ShoppingListReadInput,
+} from "@repo/commerce-core/domain/shopping-list";
+import {
   DeleteShoppingListInput,
   ListShoppingListsInput,
   ShoppingList,
@@ -13,7 +16,6 @@ import {
   ShoppingListId,
   ShoppingListRevision,
   ShoppingListSummary,
-  ShoppingListReadInput,
   UpdateShoppingListInput,
 } from "@repo/commerce-core/domain/shopping-list";
 import {
@@ -86,9 +88,9 @@ const favoritesKey = (
   storeKey: string,
   customerId: string = principal.customerId
 ) =>
-  principal.businessUnit !== undefined
-    ? `favorites_company_${storeKey}_${principal.businessUnit.id}_${customerId}`
-    : `favorites_customer_${storeKey}_${customerId}`;
+  principal.businessUnit === undefined
+    ? `favorites_customer_${storeKey}_${customerId}`
+    : `favorites_company_${storeKey}_${principal.businessUnit.id}_${customerId}`;
 const purpose = (principal: NativeBuyer, native: NativeList) =>
   native.customer &&
   native.key ===
@@ -199,8 +201,8 @@ export const shoppingListsLayerWithClient = Layer.effect(
     const resolveBuyer = Effect.fn("CommercetoolsShoppingLists.resolveBuyer")(
       function* (buyer: ShoppingListBuyer) {
         const response = yield* Effect.tryPromise({
-          try: () =>
-            apiRoot
+          try: async () =>
+            await apiRoot
               .customers()
               .get({
                 queryArgs: {
@@ -243,12 +245,14 @@ export const shoppingListsLayerWithClient = Layer.effect(
                 lookup,
                 `store(key=${quote(input.storeKey)})`,
               ];
-              if (principal.businessUnit !== undefined)
+              if (principal.businessUnit !== undefined) {
                 predicates.push(
                   `businessUnit(key=${quote(principal.businessUnit.key)})`
                 );
-              if (!("id" in input))
+              }
+              if (!("id" in input)) {
                 predicates.push(`customer(id=${quote(principal.customerId)})`);
+              }
               const response = await endpoint
                 .get({
                   queryArgs: {
@@ -276,7 +280,9 @@ export const shoppingListsLayerWithClient = Layer.effect(
               : Effect.fail(error)
           )
         );
-        if (Option.isNone(native)) return Option.none<ShoppingList>();
+        if (Option.isNone(native)) {
+          return Option.none<ShoppingList>();
+        }
         // Check native scope before projecting provider Business Unit identity.
         const row = native.value;
         if (
@@ -285,8 +291,9 @@ export const shoppingListsLayerWithClient = Layer.effect(
             ? row.businessUnit !== undefined ||
               row.customer?.id !== principal.customerId
             : row.businessUnit?.key !== principal.businessUnit.key)
-        )
+        ) {
           return Option.none<ShoppingList>();
+        }
         const list = yield* fromNative(principal, row);
         return ownsShoppingList(principal, input, list)
           ? Option.some(list)
@@ -302,18 +309,20 @@ export const shoppingListsLayerWithClient = Layer.effect(
       operation: "update" | "delete"
     ) {
       const found = yield* get(principal, input);
-      if (Option.isNone(found))
+      if (Option.isNone(found)) {
         return yield* new ShoppingListFailure({
           operation,
           reason: "notFound",
           message: "The shopping list was not found.",
         });
-      if (found.value.revision !== input.expectedRevision)
+      }
+      if (found.value.revision !== input.expectedRevision) {
         return yield* new ShoppingListFailure({
           operation,
           reason: "conflict",
           message: "The shopping list changed. Reload it before saving.",
         });
+      }
       return found.value;
     });
     return ShoppingLists.of({
@@ -345,12 +354,14 @@ export const shoppingListsLayerWithClient = Layer.effect(
               ? `customer(id=${quote(principal.customerId)}) and businessUnit is not defined`
               : `businessUnit(key=${quote(principal.businessUnit.key)})`,
           ];
-          if (input.ownership === "mine")
+          if (input.ownership === "mine") {
             predicates.push(`customer(id=${quote(principal.customerId)})`);
-          if (input.ownership === "others")
+          }
+          if (input.ownership === "others") {
             predicates.push(
               `(customer is not defined or customer(id!=${quote(principal.customerId)}))`
             );
+          }
           if (cursor) {
             const date = quote(DateTime.formatIso(cursor.createdAt));
             predicates.push(
@@ -358,8 +369,8 @@ export const shoppingListsLayerWithClient = Layer.effect(
             );
           }
           const response = yield* Effect.tryPromise({
-            try: () =>
-              request(apiRoot, principal, input.storeKey)
+            try: async () =>
+              await request(apiRoot, principal, input.storeKey)
                 .get({
                   queryArgs: {
                     where: predicates,
@@ -459,8 +470,8 @@ export const shoppingListsLayerWithClient = Layer.effect(
             )
           );
           const response = yield* Effect.tryPromise({
-            try: () =>
-              request(apiRoot, principal, draft.storeKey)
+            try: async () =>
+              await request(apiRoot, principal, draft.storeKey)
                 .post({
                   body: {
                     key:
@@ -473,14 +484,14 @@ export const shoppingListsLayerWithClient = Layer.effect(
                       : {}),
                     store: { typeId: "store", key: draft.storeKey },
                     customer: { typeId: "customer", id: principal.customerId },
-                    ...(principal.businessUnit !== undefined
-                      ? {
+                    ...(principal.businessUnit === undefined
+                      ? {}
+                      : {
                           businessUnit: {
                             typeId: "business-unit",
                             key: principal.businessUnit.key,
                           },
-                        }
-                      : {}),
+                        }),
                     lineItems,
                   },
                 })
@@ -527,25 +538,30 @@ export const shoppingListsLayerWithClient = Layer.effect(
           );
           yield* guardLimit(next, "update");
           const actions: ShoppingListUpdateAction[] = [];
-          if (input.actions.some((action) => action._tag === "SetName"))
+          if (input.actions.some((action) => action._tag === "SetName")) {
             actions.push({ action: "changeName", name: next.name });
-          if (input.actions.some((action) => action._tag === "SetDescription"))
+          }
+          if (
+            input.actions.some((action) => action._tag === "SetDescription")
+          ) {
             actions.push({
               action: "setDescription",
               ...(next.description ? { description: next.description } : {}),
             });
+          }
           for (const line of current.items) {
             const saved = next.items.find((item) => item.id === line.id);
-            if (!saved)
+            if (!saved) {
               actions.push({ action: "removeLineItem", lineItemId: line.id });
-            else if (saved.quantity !== line.quantity)
+            } else if (saved.quantity !== line.quantity) {
               actions.push({
                 action: "changeLineItemQuantity",
                 lineItemId: line.id,
                 quantity: saved.quantity,
               });
+            }
           }
-          for (const line of next.items)
+          for (const line of next.items) {
             if (!current.items.some((item) => item.id === line.id)) {
               actions.push({
                 action: "addLineItem",
@@ -553,15 +569,17 @@ export const shoppingListsLayerWithClient = Layer.effect(
                 quantity: line.quantity,
               });
             }
-          if (!actions.length)
+          }
+          if (!actions.length) {
             actions.push({ action: "changeName", name: current.name });
+          }
           const version = yield* nativeVersion(
             input.expectedRevision,
             "update"
           );
           const response = yield* Effect.tryPromise({
-            try: () =>
-              request(apiRoot, principal, input.storeKey)
+            try: async () =>
+              await request(apiRoot, principal, input.storeKey)
                 .withId({ ID: input.id })
                 .post({ body: { version, actions } })
                 .execute(),
@@ -604,8 +622,8 @@ export const shoppingListsLayerWithClient = Layer.effect(
             "delete"
           );
           yield* Effect.tryPromise({
-            try: () =>
-              request(apiRoot, principal, input.storeKey)
+            try: async () =>
+              await request(apiRoot, principal, input.storeKey)
                 .withId({ ID: input.id })
                 .delete({ queryArgs: { version } })
                 .execute(),

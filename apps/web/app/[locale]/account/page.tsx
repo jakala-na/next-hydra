@@ -12,7 +12,9 @@ export default async function Account({
   readonly params: Promise<{ readonly locale: string }>;
 }) {
   const { locale } = await params;
-  if (!hasLocale(routing.locales, locale)) notFound();
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
   // oxlint-disable-next-line typescript/no-deprecated -- Match the application's locale route contract.
   setRequestLocale(locale);
   const auth = { readSession: withAuth, routes: getAuthRoutes };

@@ -122,6 +122,7 @@ describe("Shopify product discovery", () => {
       );
     }
   );
+
   it("maps native option references and image/color swatches into shared options", () => {
     const variants = [variant("v1", "Rouge")];
     const detail = mapProductDetail(

@@ -10,8 +10,9 @@ NodeRuntime.runMain(
   cliProgram().pipe(
     Effect.provide(runtime),
     Effect.catch((error) => {
-      if (error._tag === "ShowHelp" && error.errors.length === 0)
+      if (error._tag === "ShowHelp" && error.errors.length === 0) {
         return Effect.void;
+      }
       return reportCliFailure(
         error,
         (process.argv[2] === "catalog" &&

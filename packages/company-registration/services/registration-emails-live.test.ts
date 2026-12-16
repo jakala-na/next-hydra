@@ -13,6 +13,7 @@ describe(registrationApprovalUrl, () => {
       "https://admin.example.com/registration-approvals?registrationId=registration-1"
     );
   });
+
   it("links to the configured Merchant Center route and preserves its query", () => {
     expect(
       registrationApprovalUrl(

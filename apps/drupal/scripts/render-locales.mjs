@@ -9,8 +9,8 @@ const locales = localization.locales.map((locale) => ({
 }));
 
 process.stdout.write(
-  JSON.stringify({
+  `${JSON.stringify({
     defaultLangcode: drupalLangcode(localization.defaultLocale),
     locales,
-  }) + "\n"
+  })}\n`
 );

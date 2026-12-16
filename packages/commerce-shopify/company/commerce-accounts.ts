@@ -479,10 +479,11 @@ export const commerceAccountsLayerWith = (
             )
           ) {
             const adminRoleId = binding.adminRoleIds[0];
-            if (!adminRoleId)
+            if (!adminRoleId) {
               return yield* unavailable(
                 "Configure a native Shopify administrator role before provisioning registration administrators"
               );
+            }
             const assigned = yield* admin.request(
               `mutation RegistrationAdministratorAssign($contactId:ID!,$locationId:ID!,$roleId:ID!) { companyContactAssignRole(companyContactId:$contactId,companyLocationId:$locationId,companyContactRoleId:$roleId) { companyContactRoleAssignment { id } userErrors { message } } }`,
               {

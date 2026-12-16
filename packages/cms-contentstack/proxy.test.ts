@@ -13,6 +13,6 @@ describe("Contentstack preview proxy", () => {
     expect(response?.headers.get("x-middleware-request-x-live-preview")).toBe(
       "preview-hash"
     );
-    expect(response?.headers.has("x-live-preview")).toBe(false);
+    expect(response?.headers.has("x-live-preview")).toBeFalsy();
   });
 });

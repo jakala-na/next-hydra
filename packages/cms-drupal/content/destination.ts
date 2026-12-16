@@ -42,8 +42,10 @@ async function drush(
     const input = Buffer.from(JSON.stringify(payload)).toString("base64");
     writeFileSync(
       script,
-      "<?php\n" +
-        code.replace("stream_get_contents(STDIN)", `base64_decode('${input}')`),
+      `<?php\n${code.replace(
+        "stream_get_contents(STDIN)",
+        `base64_decode('${input}')`
+      )}`,
       { mode: 0o600 }
     );
     return await new Promise<typeof ContentResource.Type>(
@@ -75,8 +77,9 @@ async function drush(
                 .split("\n")
                 .reverse()
                 .find((line) => line.startsWith('{"cmsContent":'));
-              if (!output)
+              if (!output) {
                 throw new Error("Drupal returned no content result.");
+              }
               resolveResult(
                 Schema.decodeUnknownSync(
                   Schema.Struct({ cmsContent: ContentResource })

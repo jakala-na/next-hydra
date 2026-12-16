@@ -44,12 +44,14 @@ async function load(url: string, locale: Locale, preview?: string) {
     url,
     locale: transformLocale(locale),
   });
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
   return result.data?.all_article?.items?.[0];
 }
 async function cached(url: string, locale: Locale) {
   "use cache";
-  return load(url, locale);
+  return await load(url, locale);
 }
 export async function getArticle(url: string, locale: Locale) {
   const { isEnabled } = await draftMode();
@@ -65,7 +67,9 @@ export async function ArticlePage({
   locale: Locale;
 }) {
   const article = await getArticle(url, locale);
-  if (!article) notFound();
+  if (!article) {
+    notFound();
+  }
   const image = article.imageConnection?.edges?.[0]?.node?.url;
   return (
     <ArticlePageView

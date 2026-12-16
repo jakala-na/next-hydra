@@ -47,7 +47,9 @@ export function relatedPreviewOrigin(
   environment: Readonly<Record<string, string | undefined>> = process.env
 ): string | undefined {
   const id = environment[projectIdKey];
-  if (environment.VERCEL_ENV !== "preview" || !id) return undefined;
+  if (environment.VERCEL_ENV !== "preview" || !id) {
+    return undefined;
+  }
 
   let projects: unknown;
   try {

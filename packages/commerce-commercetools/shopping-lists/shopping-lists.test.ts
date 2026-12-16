@@ -302,7 +302,9 @@ describe("native commercetools ShoppingLists", () => {
       }).pipe(
         Effect.provide(
           fixture(({ body, method }) => {
-            if (method === "GET") return row();
+            if (method === "GET") {
+              return row();
+            }
             expect(body).toEqual({
               version: 1,
               actions: [
@@ -364,7 +366,7 @@ describe("native commercetools ShoppingLists", () => {
             expect(predicates).toContain('store(key="store")');
             expect(predicates).toContain('customer(id!="buyer")');
             expect(predicates).toContain('id < "cursor-list"');
-            expect(query.has("offset")).toBe(false);
+            expect(query.has("offset")).toBeFalsy();
             return { results: [] };
           })
         )

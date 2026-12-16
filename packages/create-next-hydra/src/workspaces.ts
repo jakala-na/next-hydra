@@ -57,7 +57,8 @@ import type {
   SourceInputs,
 } from "./model.ts";
 import type { RegistryInspection } from "./registry.ts";
-import { writeSetupReceipt, type SetupReceiptInput } from "./setup-receipt.ts";
+import { writeSetupReceipt } from "./setup-receipt.ts";
+import type { SetupReceiptInput } from "./setup-receipt.ts";
 import { Shadcn } from "./shadcn.ts";
 import type { RegistryCatalog } from "./shadcn.ts";
 import { SourceChanges, SourceWatchFailure } from "./source-changes.ts";

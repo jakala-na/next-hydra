@@ -3,7 +3,7 @@ import type { CompanyMemberProvisioning } from "@repo/commerce-core/services/com
 import { Layer } from "effect";
 
 import { CompanyInvitationPolicy } from "./services/company-invitation-policy";
-import { Invitations } from "./services/company-invitations";
+import type { Invitations } from "./services/company-invitations";
 import type { CompanyMemberIdentityProjection } from "./services/company-member-identity-projection";
 import { customerAccountMembersLayer } from "./services/customer-account-members";
 import type { IdentityUsers } from "./services/identity-users";

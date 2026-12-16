@@ -25,7 +25,9 @@ async function OrderPage({
   }
   // oxlint-disable-next-line typescript/no-deprecated -- Uses the current locale route contract.
   setRequestLocale(locale);
-  if (!orderId) notFound();
+  if (!orderId) {
+    notFound();
+  }
   return (
     <CustomerOrderDetailPage
       auth={auth}

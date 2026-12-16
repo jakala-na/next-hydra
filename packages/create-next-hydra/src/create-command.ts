@@ -204,8 +204,9 @@ export const createCommand = (cwd: string, version = "unknown") =>
                         : "initialize",
                   },
                 };
-                if (options.json)
+                if (options.json) {
                   return yield* Console.log(JSON.stringify(report));
+                }
                 yield* Console.log(
                   `Dry run for ${destination}. No project files, dependency installation or Git initialization performed.`
                 );

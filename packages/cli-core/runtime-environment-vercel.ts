@@ -107,7 +107,9 @@ async function requestThroughBridge(endpoint: string, body?: string) {
       `\n${bridgePrefix}${JSON.stringify({ endpoint, body })}\n`
     );
     const { done, value } = await reply;
-    if (done) throw new Error("The Vercel publisher closed before replying");
+    if (done) {
+      throw new Error("The Vercel publisher closed before replying");
+    }
     return Schema.decodeUnknownSync(
       Schema.fromJsonString(
         Schema.Struct({
@@ -133,7 +135,7 @@ const collectVercelApi = (
 > =>
   bridgeEnabled()
     ? Effect.tryPromise({
-        try: () => requestThroughBridge(endpoint),
+        try: async () => await requestThroughBridge(endpoint),
         catch: () =>
           new Error("Could not read from the trusted Vercel publisher"),
       })
@@ -631,7 +633,7 @@ const publishVercelProject = Effect.fn("VercelEnvironment.publishProject")(
     );
     const result = yield* bridgeEnabled()
       ? Effect.tryPromise({
-          try: () => requestThroughBridge(endpoint, body),
+          try: async () => await requestThroughBridge(endpoint, body),
           catch: () =>
             new RuntimeEnvironmentPublicationOutcomeUnknown({
               cause: new Error(
@@ -765,7 +767,9 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
               ? yield* discoverWorkspaceRoot(fileSystem, path)
               : path.resolve(destination.workspaceRoot);
 
-          if (!bridgeEnabled()) yield* requireVercelVersion(spawner);
+          if (!bridgeEnabled()) {
+            yield* requireVercelVersion(spawner);
+          }
           const applications = [
             ...new Set(
               manifest.flatMap(({ applications: variableApplications }) => [
@@ -839,8 +843,11 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
                   );
             const key = JSON.stringify([link.orgId, link.projectId]);
             const group = groups.get(key);
-            if (group) group.applications.push(application);
-            else groups.set(key, { link, applications: [application] });
+            if (group) {
+              group.applications.push(application);
+            } else {
+              groups.set(key, { link, applications: [application] });
+            }
           }
           const projects = yield* Effect.forEach(groups.values(), (group) =>
             prepareVercelProject(

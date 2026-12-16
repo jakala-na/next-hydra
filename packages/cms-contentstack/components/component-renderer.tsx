@@ -69,7 +69,9 @@ function flattenFields(
   livePreviewHelper?: LivePreviewHelper
 ) {
   return Object.entries(fields).flatMap(([name, data]) => {
-    if (!data || !Object.hasOwn(componentMap, name)) return [];
+    if (!data || !Object.hasOwn(componentMap, name)) {
+      return [];
+    }
     const component = componentMap[name as ComponentKey];
     // The GraphQL aliases match the keys in the composed component registry.
     return [

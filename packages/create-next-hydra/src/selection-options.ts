@@ -53,7 +53,7 @@ export const selectionRequestFromOptions = Effect.fn(
   const collisions = options.without.filter(
     (slot) => providers[slot] !== undefined
   );
-  if (collisions.length)
+  if (collisions.length) {
     return yield* new InvalidComposition({
       code: "PROVIDER_SELECTED_AND_EXCLUDED",
       message: `Provider slots cannot be selected and excluded together: ${collisions.join(", ")}.`,
@@ -62,10 +62,11 @@ export const selectionRequestFromOptions = Effect.fn(
         "Keep either the provider flag or --without for each reported slot, then retry.",
       ],
     });
+  }
   if (
     Option.isSome(options.preset) &&
     (options.without.length || Object.keys(providers).length)
-  )
+  ) {
     return yield* new InvalidComposition({
       code: "PRESET_PROVIDER_CONFLICT",
       message: "--preset cannot be combined with provider or --without flags.",
@@ -73,6 +74,7 @@ export const selectionRequestFromOptions = Effect.fn(
         "Use the preset by itself, or replace it with explicit provider flags and --without choices.",
       ],
     });
+  }
   const recipes = yield* parseRecipeFlags(options.recipes);
   const request: SelectionRequest = Option.isSome(options.preset)
     ? {

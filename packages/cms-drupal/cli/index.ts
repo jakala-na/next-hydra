@@ -62,8 +62,8 @@ const generateFromConfig = Effect.gen(function* () {
   const graphqlUri = yield* Config.option(Config.String("DRUPAL_GRAPHQL_URI"));
 
   yield* Effect.tryPromise({
-    try: () =>
-      generateDrupalGraphql({
+    try: async () => {
+      await generateDrupalGraphql({
         authUri: getDrupalAuthUri({
           DRUPAL_BASE_URL: baseUrl,
           DRUPAL_AUTH_URI: Option.getOrUndefined(authUri) || undefined,
@@ -74,7 +74,8 @@ const generateFromConfig = Effect.gen(function* () {
         }),
         clientId,
         clientSecret: Redacted.value(clientSecret),
-      }),
+      });
+    },
     catch: () =>
       new DrupalProvisioningError({
         cause: new Error(

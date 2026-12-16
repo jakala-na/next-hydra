@@ -1,3 +1,4 @@
+// oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- Adds these fixtures to the step types.
 import type {} from "@repo/e2e-testing";
 
 export interface BusinessUnitLookup {

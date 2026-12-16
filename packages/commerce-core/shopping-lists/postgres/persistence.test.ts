@@ -105,8 +105,9 @@ const draft = {
         )
       )
     );
-    expect(Option.isNone(hidden)).toBe(true);
+    expect(Option.isNone(hidden)).toBeTruthy();
   });
+
   it("separates Favorites by Store and the selected company for the same buyer", async () => {
     await runtime.runPromise(
       Effect.gen(function* () {
@@ -120,7 +121,7 @@ const draft = {
           variantId,
           saved: true,
         });
-        expect(Option.isSome(created)).toBe(true);
+        expect(Option.isSome(created)).toBeTruthy();
         const lists = yield* ShoppingLists;
         expect(
           yield* lists.get(
@@ -149,6 +150,7 @@ const draft = {
       })
     );
   });
+
   afterAll(async () => {
     try {
       await runtime.runPromise(
@@ -161,13 +163,14 @@ const draft = {
       await runtime.dispose();
     }
   });
+
   it("creates a customer list and hides it from other buyers, companies and Stores", async () => {
     await runtime.runPromise(
       Effect.gen(function* () {
         const lists = yield* ShoppingLists;
         const created = yield* lists.create(buyer, draft);
         expect(created.items[0]?.quantity).toBe(2);
-        expect(Option.isSome(yield* lists.get(buyer, created))).toBe(true);
+        expect(Option.isSome(yield* lists.get(buyer, created))).toBeTruthy();
         expect(yield* lists.get(other, created)).toEqual(Option.none());
         expect(yield* lists.get(companyBuyer(), created)).toEqual(
           Option.none()
@@ -181,6 +184,7 @@ const draft = {
       })
     );
   });
+
   it("increments matching variants, keeps line identity and preserves other translations", async () => {
     await runtime.runPromise(
       Effect.gen(function* () {
@@ -203,7 +207,9 @@ const draft = {
         expect(updated.description).toEqual({ fr: "Chaque semaine" });
         expect(updated.revision).not.toBe(created.revision);
         const line = updated.items[0];
-        if (!line) throw new Error("Expected saved line");
+        if (!line) {
+          throw new Error("Expected saved line");
+        }
         const changed = yield* lists.update(buyer, {
           ...updated,
           expectedRevision: updated.revision,
@@ -213,6 +219,7 @@ const draft = {
       })
     );
   });
+
   it("rejects stale updates and rolls back a rejected action batch", async () => {
     await runtime.runPromise(
       Effect.gen(function* () {
@@ -231,8 +238,9 @@ const draft = {
           })
         );
         expect(stale._tag).toBe("Failure");
-        if (stale._tag === "Failure")
+        if (stale._tag === "Failure") {
           expect(stale.failure.reason).toBe("conflict");
+        }
         const rejected = yield* Effect.result(
           lists.update(buyer, {
             ...updated,
@@ -253,13 +261,16 @@ const draft = {
       })
     );
   });
+
   it("shares company lists within the selected Business Unit and separates own/other lists", async () => {
     await runtime.runPromise(
       Effect.gen(function* () {
         const lists = yield* ShoppingLists;
         const created = yield* lists.create(companyBuyer(), draft);
         const colleague = companyBuyer("colleague");
-        expect(Option.isSome(yield* lists.get(colleague, created))).toBe(true);
+        expect(
+          Option.isSome(yield* lists.get(colleague, created))
+        ).toBeTruthy();
         expect(
           yield* lists.get(
             companyBuyer("colleague", "different-company"),
@@ -283,6 +294,7 @@ const draft = {
       })
     );
   });
+
   it("allows only one concurrent writer for the same revision", async () => {
     const created = await runtime.runPromise(
       Effect.gen(function* () {
@@ -290,28 +302,31 @@ const draft = {
       })
     );
     const results = await Promise.all(
-      ["First", "Second"].map((value) =>
-        runtime.runPromiseExit(
-          Effect.gen(function* () {
-            return yield* (yield* ShoppingLists).update(buyer, {
-              ...created,
-              expectedRevision: created.revision,
-              actions: [{ _tag: "SetName", locale: "en", value }],
-            });
-          })
-        )
+      ["First", "Second"].map(
+        async (value) =>
+          await runtime.runPromiseExit(
+            Effect.gen(function* () {
+              return yield* (yield* ShoppingLists).update(buyer, {
+                ...created,
+                expectedRevision: created.revision,
+                actions: [{ _tag: "SetName", locale: "en", value }],
+              });
+            })
+          )
       )
     );
     expect(results.filter(Exit.isSuccess)).toHaveLength(1);
     expect(results.filter(Exit.isFailure)).toHaveLength(1);
   });
+
   it("paginates scoped summaries and deletes using the expected revision", async () => {
     await runtime.runPromise(
       Effect.gen(function* () {
         const lists = yield* ShoppingLists;
         const principal = companyBuyer("pagination", "pagination-company");
-        for (let index = 0; index < 3; index++)
+        for (let index = 0; index < 3; index++) {
           yield* lists.create(principal, draft);
+        }
         const first = yield* lists.list(principal, {
           storeKey,
           ownership: "all",
@@ -329,7 +344,9 @@ const draft = {
           new Set([...first.items, ...second.items].map((item) => item.id)).size
         ).toBe(3);
         const entry = first.items[0];
-        if (!entry) throw new Error("Expected saved list");
+        if (!entry) {
+          throw new Error("Expected saved list");
+        }
         yield* lists.delete(principal, {
           ...entry,
           expectedRevision: entry.revision,

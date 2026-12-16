@@ -1,6 +1,7 @@
 import { defineAuthorization } from "@repo/auth-contract/permissions";
 
 import { registrationPermissions } from "./permission-definitions";
+
 export {
   REGISTRATION_READ_PERMISSION,
   REGISTRATION_DECIDE_PERMISSION,

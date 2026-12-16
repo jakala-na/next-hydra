@@ -1,8 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { CompanyPurchasingPolicyKey } from "@repo/commerce-core/domain/company-purchasing-policy";
 import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
-import { StoreKey } from "@repo/commerce-core/store";
-import { CommerceLocale } from "@repo/commerce-core/store";
+import { StoreKey, CommerceLocale } from "@repo/commerce-core/store";
 import { Effect, Exit, Layer, Redacted } from "effect";
 
 import { RegistrationReviewerActor } from "../domain/actors";

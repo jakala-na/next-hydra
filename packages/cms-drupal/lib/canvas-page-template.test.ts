@@ -62,7 +62,7 @@ describe("native Canvas page templates", () => {
 
   it("keeps routed content separate from shared chrome", () => {
     const result = getPageContent(page);
-    expect(result && "elements" in result).toBe(true);
+    expect(result && "elements" in result).toBeTruthy();
     if (!(result && "elements" in result)) {
       return;
     }

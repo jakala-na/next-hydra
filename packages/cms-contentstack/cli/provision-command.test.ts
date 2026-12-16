@@ -143,6 +143,7 @@ describe("Contentstack provision command output", () => {
     );
   });
   afterEach(() => vi.unstubAllGlobals());
+
   it("prints one framed result using explicit command inputs and the provisioning receipt", async () => {
     const output = await run();
     expect(Exit.isSuccess(output.exit)).toBeTruthy();

@@ -19,9 +19,14 @@ const catalog = vi.hoisted(
     products: [],
   })
 );
-vi.mock("@repo/i18n", () => ({ getTranslations: () => (key: string) => key }));
-vi.mock("./actions", () => ({ saveShoppingList: vi.fn() }));
-vi.mock("./form", () => ({
+// oxlint-disable-next-line anti-slop/no-module-mocking, vitest/prefer-import-in-mock -- The component reads translations from the request; keys stand in for text, so the stub is not a full translator.
+vi.mock("@repo/i18n", () => ({
+  getTranslations: () => (key: string) => key,
+}));
+// oxlint-disable-next-line anti-slop/no-module-mocking -- Server actions need a running server.
+vi.mock(import("./actions"), () => ({ saveShoppingList: vi.fn() }));
+// oxlint-disable-next-line anti-slop/no-module-mocking -- The form has its own tests; here only its place in the list matters.
+vi.mock(import("./form"), () => ({
   ConnectedShoppingListForm: ({
     label,
     children,
@@ -35,13 +40,16 @@ vi.mock("./form", () => ({
     </form>
   ),
 }));
+// oxlint-disable-next-line anti-slop/no-module-mocking, vitest/prefer-import-in-mock -- A server component cannot receive its runtime, and the stub provides only the catalog service.
 vi.mock("../../product/catalog-runtime", () => ({
   CatalogRuntime: {
     run: async (
       _locale: string,
       effect: Effect.Effect<unknown, unknown, ProductDiscovery>
     ) => {
-      if (catalog.unavailable) throw new Error("Catalog context unavailable");
+      if (catalog.unavailable) {
+        throw new Error("Catalog context unavailable");
+      }
       return await Effect.runPromise(
         effect.pipe(
           Effect.provide(

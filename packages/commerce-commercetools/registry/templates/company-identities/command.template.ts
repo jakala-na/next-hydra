@@ -1,6 +1,6 @@
 /*{% echo imports %}*/
 import { identityRoleAssignmentsLayer } from "@repo/auth/identity-roles";
-import { ConfigProvider, Effect } from "effect";
+import type { ConfigProvider, Effect } from "effect";
 
 import { createCompanyIdentitiesCommand } from "./commands/company-identities";
 

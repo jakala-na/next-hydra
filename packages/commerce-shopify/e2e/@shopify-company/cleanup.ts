@@ -6,8 +6,8 @@ import { ShopifyCompanyAdmin } from "../../company/admin";
 import { companyMembershipsLayer } from "../../company/memberships";
 import { findCustomer } from "../../company/resources";
 
-export const removeTestBuyerMemberships = (email: string) =>
-  Effect.runPromise(
+export const removeTestBuyerMemberships = async (email: string) => {
+  await Effect.runPromise(
     Effect.gen(function* () {
       const customer = yield* findCustomer(email);
       if (!customer) {
@@ -44,3 +44,4 @@ export const removeTestBuyerMemberships = (email: string) =>
       )
     )
   );
+};

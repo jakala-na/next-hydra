@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
 const manifest = JSON.parse(
-  await readFile(new URL("../package.json", import.meta.url), "utf8")
+  await readFile(new URL("../package.json", import.meta.url), "utf-8")
 );
 
 // Resolve dependencies outside the monorepo: its lockfile can conceal a broken
@@ -15,7 +15,7 @@ const manifest = JSON.parse(
 const run = (command, args, cwd) => {
   const result = spawnSync(command, args, {
     cwd,
-    encoding: "utf8",
+    encoding: "utf-8",
     env: { ...process.env, NODE_ENV: "production" },
     timeout: 180_000,
   });
@@ -80,7 +80,7 @@ try {
   assert.match(
     await readFile(
       path.join(source, "workspaces/example-site/apps/web/article.ts"),
-      "utf8"
+      "utf-8"
     ),
     /An authored article/u
   );

@@ -3,8 +3,10 @@ import { randomUUID } from "node:crypto";
 import { Given, Then, When } from "@repo/e2e-testing";
 import type { Page } from "@repo/e2e-testing";
 
+// oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- Adds these fixtures to the step types.
 import type {} from "../../../auth-contract/e2e/auth-context";
 import { parseCompanyMemberName } from "../../../company-registration/e2e/company-member-name";
+// oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- Adds these fixtures to the step types.
 import type {} from "../../../company-registration/e2e/fixtures";
 import type { CompanyMemberInviteeReference } from "../../../company-registration/e2e/registration-scenario";
 import { purchasingLocation, shopifyFixture } from "./company-fixtures";

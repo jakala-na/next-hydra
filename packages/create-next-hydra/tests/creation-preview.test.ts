@@ -62,8 +62,9 @@ const commit = (source: string) =>
         (yield* processes.exitCode(
           ChildProcess.make("git", args, { cwd: source })
         )) !== 0
-      )
+      ) {
         return yield* Effect.die("Cannot commit preview source");
+      }
     }
   });
 
@@ -101,7 +102,7 @@ it.live(
         actions: { install: false, git: "skip" },
       });
       expect(preview.items).toContain("app-web");
-      expect(yield* fs.exists(destination)).toBe(false);
+      expect(yield* fs.exists(destination)).toBeFalsy();
       yield* Command.runWith(command(source, "1.2.3"), { version: "1.2.3" })(
         args
       );
@@ -139,6 +140,6 @@ it.live(
       expect(detailed.catalog.nodes).toBeDefined();
       expect(detailed.catalog.edges).toBeDefined();
       expect(output[2]).toContain("Workspace catalog");
-      expect(yield* fs.exists(destination)).toBe(false);
+      expect(yield* fs.exists(destination)).toBeFalsy();
     }).pipe(Effect.provide([platform, TestConsole.layer]))
 );

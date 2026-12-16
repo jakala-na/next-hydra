@@ -113,5 +113,4 @@ export type InvitationLifecycleEventRequirements =
   | CompanyMemberIdentityProjection
   | Invitations
   | Registrations
-  | RegistrationWorkflow
-  | Registrations;
+  | RegistrationWorkflow;

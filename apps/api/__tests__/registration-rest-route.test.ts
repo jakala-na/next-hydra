@@ -1326,7 +1326,7 @@ describe("Registration REST API", () => {
         request("GET", `/registrations/${registration.id}`),
         emptyContext()
       );
-      expect(await detail.json()).toMatchObject({
+      await expect(detail.json()).resolves.toMatchObject({
         purchasingPolicies: [policy],
       });
 
@@ -1871,7 +1871,7 @@ describe("Registration REST API", () => {
         request("GET", `/registrations/${registration.id}`),
         emptyContext()
       );
-      expect(await detail.json()).toMatchObject({
+      await expect(detail.json()).resolves.toMatchObject({
         pendingDecision: "approved",
         status: "approval_processing",
       });
