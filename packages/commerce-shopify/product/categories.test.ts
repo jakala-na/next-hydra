@@ -4,17 +4,11 @@ import { CategorySlug } from "@repo/commerce-core/product/identity";
 import { ProductDiscovery } from "@repo/commerce-core/product/product-discovery";
 import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
 import { Effect, Layer, Option } from "effect";
-import { vi } from "vitest";
 
 import { guestCommerceContextLayer } from "../testing/commerce-context";
 import { storefrontFixture } from "../testing/storefront";
 import type { ShopifyRequest } from "../testing/storefront";
 import { productDiscoveryLayer } from "./index";
-
-vi.mock(
-  "@repo/site-config/localization",
-  () => import("@repo/site-config/test-localization")
-);
 
 const collection = {
   description: "Sacs pour la journée",

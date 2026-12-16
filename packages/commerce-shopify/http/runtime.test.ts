@@ -24,15 +24,9 @@ import { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import { VersionedKeyValueStore } from "@repo/versioned-store";
 import { Effect, Layer, Option, Schema } from "effect";
 import { describe, expect, it } from "vitest";
-import { vi } from "vitest";
 
 import { CART_SESSION_HEADER } from "./cart-session";
 import { makeShopifyHttpHandler } from "./runtime";
-
-vi.mock(
-  "@repo/site-config/localization",
-  () => import("@repo/site-config/test-localization")
-);
 
 const RawRequest = Schema.fromJsonString(
   Schema.Struct({

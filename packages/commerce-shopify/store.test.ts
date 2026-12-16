@@ -7,7 +7,6 @@ import {
 } from "@repo/commerce-core/store";
 import type { StoreConfiguration } from "@repo/commerce-core/store";
 import { describe, expect, it } from "vitest";
-import { vi } from "vitest";
 
 import {
   shopifyConfiguration,
@@ -15,11 +14,6 @@ import {
   validateShopifyConfiguration,
 } from "./store";
 import type { ShopifyConfiguration } from "./store";
-
-vi.mock(
-  "@repo/site-config/localization",
-  () => import("@repo/site-config/test-localization")
-);
 
 const stores: StoreConfiguration = [
   {

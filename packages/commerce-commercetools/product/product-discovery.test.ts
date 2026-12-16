@@ -19,7 +19,6 @@ import {
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
 import { Effect, Layer, Option } from "effect";
-import { vi } from "vitest";
 
 import {
   CommercetoolsProductDiscoveryClient,
@@ -34,11 +33,6 @@ import type {
 } from "./client";
 import { productDiscoveryLayerWithClient } from "./product-discovery";
 import { variantReference } from "./variant-reference";
-
-vi.mock(
-  "@repo/site-config/localization",
-  () => import("@repo/site-config/test-localization")
-);
 
 const store = resolveStore({ locale: CommerceLocale.make("en-US") });
 const productId = ProductId.make("product-1");

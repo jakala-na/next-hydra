@@ -16,11 +16,6 @@ import { shopifyCatalogReaders, catalogTranslationLocales } from "./mapping";
 import { productImages } from "./media";
 import { testTracking } from "./tracking.test-fixture";
 
-vi.mock(
-  "@repo/site-config/localization",
-  () => import("@repo/site-config/test-localization")
-);
-
 const settings = {
   domain: "example.myshopify.com",
   locationId: "gid://shopify/Location/1",

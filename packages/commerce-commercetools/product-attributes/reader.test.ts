@@ -1,13 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { vi } from "vitest";
 
 import { productAttributesReader } from "./reader";
-
-vi.mock(
-  "@repo/site-config/localization",
-  () => import("@repo/site-config/test-localization")
-);
 
 const attributesRaw = [
   { name: "capacity", value: 35 },

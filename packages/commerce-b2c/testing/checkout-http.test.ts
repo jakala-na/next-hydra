@@ -99,7 +99,6 @@ import { CurrentCart } from "@repo/commerce-core/services/current-cart";
 import { DeliveryPlanning } from "@repo/commerce-core/services/delivery-planning";
 import { Orders } from "@repo/commerce-core/services/orders";
 import { CommerceLocale, Store, StoreKey } from "@repo/commerce-core/store";
-import type { Locale } from "@repo/i18n/types";
 import {
   CardBrand,
   CardLastFour,
@@ -211,7 +210,7 @@ const anonymousCartCookieHeader = ({
 }: {
   readonly cartId?: string;
   readonly currency?: CurrencyCode;
-  readonly locale?: Locale;
+  readonly locale?: string;
   readonly storeKey?: string;
 } = {}) => {
   const cookie = makeAnonymousCartCookie({

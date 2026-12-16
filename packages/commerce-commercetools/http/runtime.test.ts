@@ -43,15 +43,9 @@ import { CurrentCart } from "@repo/commerce-core/services/current-cart";
 import { OrderQueries } from "@repo/commerce-core/services/order-queries";
 import { Effect, Layer, Option, Schema } from "effect";
 import { describe, expect, it } from "vitest";
-import { vi } from "vitest";
 
 import { accountContextLayerWith } from "./account-context";
 import { makeCommerceHttpHandler } from "./runtime";
-
-vi.mock(
-  "@repo/site-config/localization",
-  () => import("@repo/site-config/test-localization")
-);
 
 const profileUnavailable = () =>
   new CommerceRequestContextNotFound({

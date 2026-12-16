@@ -12,11 +12,6 @@ import { shopifyConfiguration } from "../store";
 import type { ShopifyConfiguration } from "../store";
 import { ShopifyMarkets } from "./markets";
 
-vi.mock(
-  "@repo/site-config/localization",
-  () => import("@repo/site-config/test-localization")
-);
-
 const domesticMarket = shopifyConfiguration.markets.find(
   ({ key }) => key === "north-america"
 );
