@@ -540,7 +540,7 @@
               "source": "packages/commerce-core/registry/templates/registration-page.template.tsx",
               "target": "apps/web/app/[locale]/register/page.tsx",
               "slots": {
-                "registration": "call",
+                "registration": "members",
                 "alternative": "element",
                 "submit": "members",
                 "readSession": "members",
