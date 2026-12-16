@@ -1,4 +1,5 @@
-import { appendFile, readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { appendFile, readFile, writeFile } from "node:fs/promises";
 
 import { Schema } from "effect";
 import { getStepMetadata, RetryableError } from "workflow";
@@ -17,8 +18,15 @@ export const StateFile = Schema.fromJsonString(
   })
 );
 
+// Kept apart from the Order file so a test update cannot overwrite a settlement.
+const settlementFile = (id: string) => `${id}.settled`;
+
 export async function readState(id: string) {
-  return Schema.decodeSync(StateFile)(await readFile(id, "utf-8"));
+  const order = Schema.decodeSync(StateFile)(await readFile(id, "utf-8"));
+  return {
+    ...order,
+    paymentSettled: order.paymentSettled || existsSync(settlementFile(id)),
+  };
 }
 
 async function readOrder(id: string) {
@@ -29,6 +37,9 @@ async function readOrder(id: string) {
 async function settleImmediatePayment(id: string) {
   "use step";
   const order = await readState(id);
+  if (order.settleImmediately) {
+    await writeFile(settlementFile(id), "");
+  }
   await appendFile(`${id}.trace`, "settle\n");
   return {
     ...order,

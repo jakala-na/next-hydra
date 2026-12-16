@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -43,7 +43,9 @@ const fixture = async (overrides: Partial<typeof StateFile.Type>) => {
     trace: async () => await readFile(`${id}.trace`, "utf-8"),
     update: async (changes: Partial<OrderLifecycleState>) => {
       state = { ...state, ...changes };
-      await writeFile(id, encodeState(state));
+      // Replace the file whole: a running step may be reading it.
+      await writeFile(`${id}.next`, encodeState(state));
+      await rename(`${id}.next`, id);
     },
   };
 };
@@ -62,6 +64,28 @@ it("admits one immediate order, buffers fulfillment, and retries close alone", a
     await dispatch(f.id, "created");
     const retained = await getHookByToken(orderWorkflowToken(f.id));
     expect(retained.runId).toBe(hook.runId);
+    expect(await f.trace()).toBe(
+      "confirmation\nsettle\nshipment\nclose\nclose\n"
+    );
+  } finally {
+    await f.clean();
+  }
+});
+
+it("completes an order shipped after its payment settles", async () => {
+  const f = await fixture({});
+  try {
+    await dispatch(f.id, "created");
+    const hook = await getHookByToken(orderWorkflowToken(f.id));
+    await expect
+      .poll(f.trace, { timeout: 10_000 })
+      .toBe("confirmation\nsettle\n");
+    await f.update({ fullyShipped: true });
+    await dispatch(f.id, "fulfillment");
+    await expect(getRun(hook.runId).returnValue).resolves.toEqual({
+      orderId: f.id,
+      stage: "completed",
+    });
     expect(await f.trace()).toBe(
       "confirmation\nsettle\nshipment\nclose\nclose\n"
     );
