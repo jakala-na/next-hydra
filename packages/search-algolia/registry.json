@@ -643,7 +643,7 @@
             {
               "target": "apps/cli/src/commerce-search.ts",
               "slot": "source",
-              "module": "@repo/commerce-provider/cli",
+              "module": "@repo/commerce-provider/cli/search-indexing",
               "export": "withCompanySearchIndexing"
             }
           ]

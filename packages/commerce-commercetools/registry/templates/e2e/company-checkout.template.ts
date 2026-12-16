@@ -200,11 +200,12 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
     testInfo
   ) => {
     const urls = e2eApplicationUrlsFromEnvironment();
-    const adminUrl = Option.getOrUndefined(
-      Schema.decodeUnknownOption(Schema.String)(
-        testInfo.config.metadata.applicationUrls?.admin
-      )
-    );
+    const metadata = Schema.decodeUnknownOption(
+      Schema.Struct({
+        applicationUrls: Schema.Struct({ admin: Schema.String }),
+      })
+    )(testInfo.config.metadata);
+    const adminUrl = Option.getOrUndefined(metadata)?.applicationUrls.admin;
     const adminAuth =
       adminUrl === undefined
         ? undefined
@@ -489,9 +490,9 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
   ],
   companyMemberInvitations: async ({ page, registration }, provide) => {
     await provide(
-      new CompanyMemberInvitationsDriver(page, (email) =>
-        registration.trackCompanyMemberInvitation(email)
-      )
+      new CompanyMemberInvitationsDriver(page, (email) => {
+        registration.trackCompanyMemberInvitation(email);
+      })
     );
   },
   registrationApi: async ({ apiRequest, registration }, provide) => {

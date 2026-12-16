@@ -25,6 +25,7 @@ import { toRegistrationDetailResponse } from "@repo/company-registration/http/re
 import type { RegistrationDetailResponse } from "@repo/company-registration/http/registration-api";
 import { registrationReviewerActorFromWorkflow } from "@repo/company-registration/programs/registration-review";
 import { Effect, Redacted, Schema } from "effect";
+import type { Layer } from "effect";
 import { defineHook, sleep } from "workflow";
 
 import { registrationLayer } from "@/lib/registration/runtime";
@@ -172,8 +173,8 @@ const toAcceptedAuthIdentity = (
     ),
   });
 
-const runWorkflowStep = async <A, R>(
-  effect: Effect.Effect<A, unknown, R>,
+const runWorkflowStep = async <A>(
+  effect: Effect.Effect<A, unknown, Layer.Success<typeof registrationLayer>>,
   input: RegistrationWorkflowInput,
   step: string,
   annotations: Record<string, string> = {}
@@ -201,7 +202,7 @@ const runWorkflowStep = async <A, R>(
     }),
     Effect.withSpan(`registration.workflow.${step}`),
     Effect.provide(registrationLayer)
-  ) as Effect.Effect<A, unknown>;
+  );
 
   return await Effect.runPromise(runnable);
 };

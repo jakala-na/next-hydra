@@ -254,11 +254,11 @@ These committed Vercel files are maintainer settings, not registry sources. Cust
 ```json
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "node scripts/skip-ci.js"
+  "ignoreCommand": "node scripts/skip-ci.mjs"
 }
 ```
 
-Admin uses the same configuration with `scripts/skip-ci.mjs`. Customers can continue configuring builds in the dashboard or customize their own files; composition adds no maintainer deployment instructions to them.
+Customers can continue configuring builds in the dashboard or customize their own files; composition adds no maintainer deployment instructions to them.
 
 ### Cache reuse and refresh safety
 

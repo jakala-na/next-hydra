@@ -20,10 +20,13 @@ describe("Drupal locale mapping", () => {
     expect(toDrupalPath("/resources", routing.defaultLocale)).toBe(
       "/resources"
     );
+    const prefixed = routing.locales.filter(
+      (locale) => locale !== routing.defaultLocale
+    );
+    expect(prefixed.map((locale) => toDrupalPath("/", locale))).toEqual(
+      prefixed.map((locale: string) => `/${locale}`)
+    );
     for (const locale of routing.locales) {
-      if (locale !== routing.defaultLocale) {
-        expect(toDrupalPath("/", locale)).toBe(`/${locale}`);
-      }
       expect(isDrupalLangcode(toDrupalLangcode(locale))).toBeTruthy();
     }
     expect(isDrupalLangcode(undefined)).toBeFalsy();

@@ -18,13 +18,13 @@ export function buildSitemap(
   for (const page of pages) {
     translations.set(page.id, [...(translations.get(page.id) ?? []), page]);
   }
-  return pages
-    .map((page) => ({
-      alternates: {
-        languages: languageUrls(translations.get(page.id) ?? [], homepagePath),
-      },
-      lastModified: page.lastModified,
-      url: pageUrl(page, homepagePath),
-    }))
-    .sort((first, second) => first.url.localeCompare(second.url));
+  const entries = pages.map((page) => ({
+    alternates: {
+      languages: languageUrls(translations.get(page.id) ?? [], homepagePath),
+    },
+    lastModified: page.lastModified,
+    url: pageUrl(page, homepagePath),
+  }));
+  // oxlint-disable-next-line unicorn/no-array-sort -- The array is new here, and packages target ES2022, which has no toSorted.
+  return entries.sort((first, second) => first.url.localeCompare(second.url));
 }

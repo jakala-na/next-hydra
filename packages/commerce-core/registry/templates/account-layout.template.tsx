@@ -1,7 +1,7 @@
 /*{% echo imports %}*/
 import { CustomerAccountLayout } from "@repo/commerce-core/customer-account/layout";
 import { CustomerAreaSkeleton } from "@repo/design-system/components/layout/customer-area";
-import { hasLocale, setRequestLocale } from "@repo/i18n";
+import { hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -18,8 +18,6 @@ async function AccountLayout({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-  // oxlint-disable-next-line typescript/no-deprecated -- Match the application's locale route contract.
-  setRequestLocale(locale);
   return (
     <CustomerAccountLayout locale={locale}>{children}</CustomerAccountLayout>
   );

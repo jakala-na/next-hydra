@@ -28,6 +28,7 @@ export const LocaleSelector = () => {
         const selected = locales.find((value) => value === id);
         if (selected) {
           router.push(
+            // SAFETY: The same page exists in every language.
             getPathname({ href: pathname, locale: selected }) as Route
           );
         }

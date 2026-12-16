@@ -2,7 +2,7 @@ import {
   CategoryPageSkeleton,
   generateCategoryMetadata,
 } from "@repo/commerce-core/product/category-pages";
-import { hasLocale, setRequestLocale } from "@repo/i18n";
+import { hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import { CategoryPage } from "@repo/search/category-page";
 import type { Metadata } from "next";
@@ -28,7 +28,6 @@ export default async function CategoryRoute({
     notFound();
   }
   // oxlint-disable-next-line typescript/no-deprecated -- Match the repository's next-intl request-locale contract.
-  setRequestLocale(locale);
   return (
     <Suspense fallback={<CategoryPageSkeleton />}>
       <CategoryPage locale={locale} slug={slug} searchParams={searchParams} />

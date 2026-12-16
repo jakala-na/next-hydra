@@ -2199,7 +2199,7 @@
             {
               "target": "packages/commerce-shopify/additional-services.ts",
               "slot": "layers",
-              "module": "@repo/commerce-shopify/shopping-lists",
+              "module": "./shopping-lists",
               "export": "shoppingListsLayer"
             }
           ],

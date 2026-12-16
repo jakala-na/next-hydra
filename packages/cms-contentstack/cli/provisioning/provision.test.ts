@@ -153,7 +153,7 @@ const layersFor = (events: string[], version = CONTENTSTACK_CLI_VERSION) =>
 
 describe(provisionContentstack, () => {
   beforeEach(() => {
-    const urls = localization.locales.map((locale) => ({
+    const urls = localization.locales.map((locale: string) => ({
       locale: locale.toLowerCase(),
       url:
         locale === localization.defaultLocale

@@ -1,6 +1,6 @@
 import { Page as CmsPage } from "@repo/cms/components/page";
 import { getPageMetadata } from "@repo/cms/lib/page-metadata";
-import { hasLocale, setRequestLocale } from "@repo/i18n";
+import { hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -31,7 +31,6 @@ export default async function Page({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-  setRequestLocale(locale);
   const urlStr = resolveCmsPagePath(url, env.CMS_HOMEPAGE_SLUG);
   return <CmsPage url={urlStr} locale={locale} />;
 }

@@ -3,7 +3,7 @@ import { validateLocalization } from "@repo/site-config/schema";
 
 validateLocalization(localization);
 
-export { localization };
+export { localization } from "@repo/site-config/localization";
 export { localeTagPattern } from "@repo/site-config/schema";
 export type {
   LocalizationConfig,

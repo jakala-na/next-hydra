@@ -64,21 +64,24 @@ function renderBlock<K extends ComponentKey>(
   });
 }
 
+function isComponentKey(name: string): name is ComponentKey {
+  return Object.hasOwn(componentMap, name);
+}
+
 function flattenFields(
   fields: ModularFields,
   livePreviewHelper?: LivePreviewHelper
 ) {
   return Object.entries(fields).flatMap(([name, data]) => {
-    if (!data || !Object.hasOwn(componentMap, name)) {
+    if (!data || !isComponentKey(name)) {
       return [];
     }
-    const component = componentMap[name as ComponentKey];
-    // The GraphQL aliases match the keys in the composed component registry.
     return [
       {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: The GraphQL aliases match the keys of the component map, so a field's name determines its data. Object.entries loses that link.
         data: { ...data, __typename: name } as Block,
         livePreviewHelper: livePreviewHelper?.getNestedHelper(
-          component.contentField
+          componentMap[name].contentField
         ),
       },
     ];

@@ -1,8 +1,8 @@
 import { ArticlePage } from "@repo/design-system/components/cms/pages/article";
 import type { Locale } from "@repo/i18n";
-import { Children } from "react";
 
 import type { CanvasComponentProps } from "../../generated/canvas-component-props";
+import { hasSlotContent } from "../../lib/slot-content";
 
 export type CanvasArticleProps = CanvasComponentProps<"article"> & {
   locale?: Locale;
@@ -18,7 +18,7 @@ export default function CanvasArticle({
   title,
 }: CanvasArticleProps) {
   const siteUrl = process.env.CANVAS_SITE_URL;
-  const hasAdditionalContent = Children.count(additionalContent) > 0;
+  const hasAdditionalContent = hasSlotContent(additionalContent);
   return (
     <ArticlePage
       additionalContent={hasAdditionalContent ? additionalContent : undefined}

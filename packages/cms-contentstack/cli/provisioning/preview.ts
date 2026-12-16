@@ -101,7 +101,7 @@ export const reconcileContentstackPreviewUrls = ({
         return result.urls ?? [];
       };
 
-      const desired = localization.locales.map((locale) => ({
+      const desired = localization.locales.map((locale: string) => ({
         locale: locale.toLowerCase(),
         // The default locale is unprefixed in the storefront's next-intl routing.
         url:

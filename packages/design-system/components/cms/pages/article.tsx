@@ -20,6 +20,7 @@ export function ArticlePage({
   summary,
   title,
 }: ArticlePageProps) {
+  const hasAdditionalContent = Boolean(additionalContent);
   return (
     <article className="py-16 lg:py-24">
       <header className="container max-w-4xl space-y-6 text-center">
@@ -51,7 +52,7 @@ export function ArticlePage({
 
       <div className="prose prose-lg container max-w-3xl">{body}</div>
 
-      {additionalContent ? (
+      {hasAdditionalContent ? (
         <div className="mt-16">{additionalContent}</div>
       ) : null}
     </article>

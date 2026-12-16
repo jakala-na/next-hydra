@@ -31,7 +31,7 @@ const removeMemberships = async (emails: ReadonlySet<string>) => {
   const results = await Promise.allSettled(
     [...emails].map(removeTestBuyerMemberships)
   );
-  const failures = results.flatMap((result) =>
+  const failures = results.flatMap((result): unknown[] =>
     result.status === "rejected" ? [result.reason] : []
   );
   if (failures.length > 0) {

@@ -17,6 +17,10 @@ export default defineConfig({
     "react/function-component-definition": "off",
     "sort-keys": "warn",
     "typescript/consistent-type-definitions": "off",
+    "typescript/prefer-nullish-coalescing": [
+      "error",
+      { ignorePrimitives: { string: true } },
+    ],
     "typescript/strict-boolean-expressions": [
       "error",
       { allowNullableBoolean: true, allowNullableString: true },

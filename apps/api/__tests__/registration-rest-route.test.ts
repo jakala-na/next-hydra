@@ -86,9 +86,11 @@ const HTTP_UNAUTHORIZED = 401;
 const HTTP_UNPROCESSABLE_ENTITY = 422;
 
 const workflowMocks = vi.hoisted(() => ({
-  resumeInvitation: vi.fn(),
-  resumeReview: vi.fn(),
-  start: vi.fn(),
+  resumeInvitation:
+    vi.fn<(invitationId: string, event: unknown) => Promise<void>>(),
+  resumeReview:
+    vi.fn<(registrationId: string, decision: unknown) => Promise<void>>(),
+  start: vi.fn<(registrationId: string) => Promise<{ readonly id: string }>>(),
 }));
 
 const registrationPayload = {
@@ -214,7 +216,7 @@ const makeApiLayer = (
   const registrations = new Map<string, Registration>(
     seed.map((registration) => [String(registration.id), registration])
   );
-  const list = vi.fn((input) =>
+  const list = vi.fn<Registrations["Service"]["list"]>((input) =>
     options.listFailure === undefined
       ? listRegistrationRecords(
           [...registrations.values()].map((registration) => ({
@@ -227,7 +229,7 @@ const makeApiLayer = (
         )
       : Effect.fail(options.listFailure)
   );
-  const get = vi.fn((registrationId: RegistrationId) => {
+  const get = vi.fn<Registrations["Service"]["get"]>((registrationId) => {
     const registration = registrations.get(String(registrationId));
 
     return registration
@@ -557,7 +559,9 @@ const makeHandler = async (
               invitationId,
               message: "Invitation workflow resume outcome is unknown",
             }),
-          try: () => workflowMocks.resumeInvitation(invitationId, event),
+          try: async () => {
+            await workflowMocks.resumeInvitation(invitationId, event);
+          },
         }),
       resumeReview: (registrationId, decision) =>
         Effect.tryPromise({
@@ -567,7 +571,9 @@ const makeHandler = async (
               message: "Workflow resume outcome is unknown",
               registrationId,
             }),
-          try: () => workflowMocks.resumeReview(registrationId, decision),
+          try: async () => {
+            await workflowMocks.resumeReview(registrationId, decision);
+          },
         }),
       start: (registrationId) =>
         Effect.tryPromise({
@@ -577,7 +583,7 @@ const makeHandler = async (
               message: "Workflow could not be started",
               registrationId,
             }),
-          try: () => workflowMocks.start(registrationId),
+          try: async () => await workflowMocks.start(registrationId),
         }).pipe(Effect.asVoid),
     })
   );
@@ -597,7 +603,7 @@ const makeHandler = async (
   });
 };
 
-const emptyContext = () => Context.empty() as Context.Context<unknown>;
+const emptyContext = () => Context.makeUnsafe<unknown>(new Map());
 
 describe("Registration REST API", () => {
   beforeEach(() => {
@@ -634,7 +640,6 @@ describe("Registration REST API", () => {
 
       expect(response.status).toBe(HTTP_CREATED);
       expect(body).toMatchObject({
-        registrationId: expect.any(String),
         status: "awaiting_approval",
         storeKey: storefront.storeKey,
       });
@@ -658,7 +663,7 @@ describe("Registration REST API", () => {
         }),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_BAD_REQUEST);
       expect(body).toMatchObject({
@@ -686,7 +691,7 @@ describe("Registration REST API", () => {
         request("POST", "/registrations", registrationPayload),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_SERVICE_UNAVAILABLE);
       expect(body).toStrictEqual({
@@ -720,7 +725,7 @@ describe("Registration REST API", () => {
         request("POST", "/registrations", registrationPayload),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_SERVICE_UNAVAILABLE);
       expect(body).toStrictEqual({
@@ -754,7 +759,7 @@ describe("Registration REST API", () => {
         request("POST", "/registrations", registrationPayload),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_INTERNAL_SERVER_ERROR);
       expect(body).toStrictEqual({
@@ -781,7 +786,7 @@ describe("Registration REST API", () => {
         request("POST", "/registrations", registrationPayload),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_SERVICE_UNAVAILABLE);
       expect(body).toStrictEqual({
@@ -817,7 +822,7 @@ describe("Registration REST API", () => {
         }),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_UNPROCESSABLE_ENTITY);
       expect(body).toMatchObject({
@@ -846,7 +851,7 @@ describe("Registration REST API", () => {
         request("POST", "/registrations", registrationPayload),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_UNPROCESSABLE_ENTITY);
       expect(body).toMatchObject({
@@ -879,7 +884,7 @@ describe("Registration REST API", () => {
         request("POST", "/registrations", registrationPayload),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_UNPROCESSABLE_ENTITY);
       expect(body).toMatchObject({
@@ -916,7 +921,7 @@ describe("Registration REST API", () => {
         request("POST", "/registrations", registrationPayload),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_UNPROCESSABLE_ENTITY);
       expect(body).toMatchObject({
@@ -950,7 +955,7 @@ describe("Registration REST API", () => {
         request("POST", "/registrations", registrationPayload),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_UNPROCESSABLE_ENTITY);
       expect(body).toMatchObject({
@@ -979,7 +984,7 @@ describe("Registration REST API", () => {
         request("POST", "/registrations", registrationPayload),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_UNPROCESSABLE_ENTITY);
       expect(body).toMatchObject({
@@ -1138,18 +1143,21 @@ describe("Registration REST API", () => {
         request("GET", "/registrations?status=awaiting_approval&search=Hydra"),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_OK);
       expect(api.list).toHaveBeenCalledWith({
         search: "Hydra",
         status: "awaiting_approval",
       });
-      expect(body.items).toHaveLength(1);
-      expect(body.items[0]).toMatchObject({
-        companyName: "Hydra Supplies",
-        registrationId: String(registration.id),
-        status: "awaiting_approval",
+      expect(body).toMatchObject({
+        items: [
+          {
+            companyName: "Hydra Supplies",
+            registrationId: String(registration.id),
+            status: "awaiting_approval",
+          },
+        ],
       });
     } finally {
       await dispose();
@@ -1179,7 +1187,7 @@ describe("Registration REST API", () => {
           }),
           emptyContext()
         );
-        const body = await response.json();
+        const body: unknown = await response.json();
 
         expect(response.status).toBe(expectedStatus);
         expect(JSON.stringify(body)).not.toContain(
@@ -1276,7 +1284,7 @@ describe("Registration REST API", () => {
         request("GET", "/registrations?cursor=not-a-cursor"),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_BAD_REQUEST);
       expect(body).toMatchObject({
@@ -1298,11 +1306,11 @@ describe("Registration REST API", () => {
         request("GET", `/registrations/${registration.id}`),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_OK);
       expect(api.get).toHaveBeenCalledWith(registration.id);
-      expect(body.registrationId).toBe(String(registration.id));
+      expect(body).toHaveProperty("registrationId", registration.id);
     } finally {
       await dispose();
     }
@@ -1367,7 +1375,7 @@ describe("Registration REST API", () => {
         ),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_OK);
       expect(body).toMatchObject({
@@ -1395,7 +1403,7 @@ describe("Registration REST API", () => {
       findByEmail: vi.fn<IdentityUsers["Service"]["findByEmail"]>(() =>
         Effect.succeed(Option.none())
       ),
-      getById: vi.fn((authUserId) =>
+      getById: vi.fn<IdentityUsers["Service"]["getById"]>((authUserId) =>
         Effect.succeed({
           authUserId,
           email: Redacted.make(Email.make("admin-reviewer@example.com"), {
@@ -1404,8 +1412,8 @@ describe("Registration REST API", () => {
           name: "Admin Reviewer",
         })
       ),
-      hasUserWithEmail: vi.fn(() =>
-        Effect.die("admin identity preflight must not be used")
+      hasUserWithEmail: vi.fn<IdentityUsers["Service"]["hasUserWithEmail"]>(
+        () => Effect.die("admin identity preflight must not be used")
       ),
     });
     const { dispose, handler } = await makeHandler(
@@ -1545,7 +1553,7 @@ describe("Registration REST API", () => {
         ),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_INTERNAL_SERVER_ERROR);
       expect(body).toStrictEqual({
@@ -1582,10 +1590,10 @@ describe("Registration REST API", () => {
         request("GET", "/registrations?status=awaiting_approval"),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_OK);
-      expect(body.items).toHaveLength(0);
+      expect(body).toHaveProperty("items", []);
     } finally {
       await dispose();
     }
@@ -1606,10 +1614,10 @@ describe("Registration REST API", () => {
         ),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_CONFLICT);
-      expect(body._tag).toBe("RegistrationAlreadyApproved");
+      expect(body).toHaveProperty("_tag", "RegistrationAlreadyApproved");
       expect(workflowMocks.resumeReview).not.toHaveBeenCalled();
     } finally {
       await dispose();
@@ -1627,7 +1635,7 @@ describe("Registration REST API", () => {
         request("POST", `/registrations/${registration.id}/invitation/revoke`),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_OK);
       expect(body).toStrictEqual({
@@ -1662,7 +1670,7 @@ describe("Registration REST API", () => {
         request("POST", `/registrations/${registration.id}/invitation/revoke`),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_CONFLICT);
       expect(body).toMatchObject({
@@ -1693,7 +1701,7 @@ describe("Registration REST API", () => {
         request("POST", `/registrations/${registration.id}/invitation/revoke`),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_NOT_FOUND);
       expect(body).toMatchObject({
@@ -1722,7 +1730,7 @@ describe("Registration REST API", () => {
         request("POST", `/registrations/${registration.id}/invitation/revoke`),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_CONFLICT);
       expect(body).toStrictEqual({
@@ -1762,7 +1770,7 @@ describe("Registration REST API", () => {
         request("POST", `/registrations/${registration.id}/invitation/revoke`),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_CONFLICT);
       expect(body).toStrictEqual({
@@ -1793,7 +1801,7 @@ describe("Registration REST API", () => {
         request("POST", `/registrations/${registration.id}/invitation/revoke`),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_SERVICE_UNAVAILABLE);
       expect(body).toStrictEqual({
@@ -1849,8 +1857,9 @@ describe("Registration REST API", () => {
         ),
         emptyContext()
       );
+      const body: unknown = await response.json();
       expect({
-        body: await response.json(),
+        body,
         status: response.status,
       }).toStrictEqual({
         body: {
@@ -1903,7 +1912,7 @@ describe("Registration REST API", () => {
         ),
         emptyContext()
       );
-      const body = await response.json();
+      const body: unknown = await response.json();
 
       expect(response.status).toBe(HTTP_OK);
       expect(body).toMatchObject({

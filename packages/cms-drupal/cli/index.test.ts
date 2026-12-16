@@ -16,7 +16,7 @@ import { createCmsCommand } from "./index";
 
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The command calls the GraphQL generator directly, which needs a live site.
 vi.mock(import("../scripts/gql-sync"), () => ({
-  generateDrupalGraphql: vi.fn(),
+  generateDrupalGraphql: vi.fn<() => Promise<void>>(),
 }));
 
 const installedRuntime = {

@@ -5,7 +5,7 @@ import {
 } from "@repo/commerce-core/product/product-detail";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import { ProductDetailSkeleton } from "@repo/design-system/components/commerce/blocks/product-detail-skeleton";
-import { hasLocale, setRequestLocale } from "@repo/i18n";
+import { hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -29,8 +29,6 @@ export default async function ProductDetail({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-  // oxlint-disable-next-line typescript/no-deprecated -- Migrate to root params later.
-  setRequestLocale(locale);
   return (
     <ArchitectureBoundary
       name="Product page"

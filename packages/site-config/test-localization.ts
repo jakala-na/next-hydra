@@ -11,6 +11,11 @@ const locales = [
   "nl-NL",
 ] as const;
 
+const currencies = new Map<string, string>([
+  ["en-US", "USD"],
+  ["en-GB", "GBP"],
+]);
+
 /** Store and language settings for commerce scenarios with US and European markets. */
 export const localization = {
   defaultLocale: "en-US",
@@ -18,7 +23,7 @@ export const localization = {
   storefronts: locales.map((locale) => ({
     locale,
     country: locale.slice(-2),
-    currency: locale === "en-US" ? "USD" : locale === "en-GB" ? "GBP" : "EUR",
+    currency: currencies.get(locale) ?? "EUR",
     storeKey: ["en-GB", "fr-FR", "de-DE"].includes(locale)
       ? "de-fr-uk"
       : "default-store",

@@ -2907,7 +2907,7 @@
             {
               "target": "packages/commerce-commercetools/additional-services.ts",
               "slot": "layers",
-              "module": "@repo/commerce-commercetools/shopping-lists",
+              "module": "./shopping-lists",
               "export": "shoppingListsLayer"
             }
           ],

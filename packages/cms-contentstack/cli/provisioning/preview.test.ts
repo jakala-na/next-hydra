@@ -14,7 +14,7 @@ const frontendOrigin = "https://store.example.test";
 const environment = "development";
 const options = { stack, region: "EU", environment, frontendOrigin };
 const other = { locale: "zz", url: "https://other.example.test" };
-const expected = localization.locales.map((locale) => ({
+const expected = localization.locales.map((locale: string) => ({
   locale: locale.toLowerCase(),
   url:
     locale === localization.defaultLocale

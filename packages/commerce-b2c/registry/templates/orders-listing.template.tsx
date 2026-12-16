@@ -2,7 +2,7 @@ import { OrderListingPage } from "@repo/commerce-b2c/orders/pages";
 /*{% echo imports %}*/
 import { OrderListingSkeleton } from "@repo/commerce-core/orders/loading";
 import type { OrderSearchParams } from "@repo/commerce-core/orders/pages";
-import { hasLocale, setRequestLocale } from "@repo/i18n";
+import { hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -18,8 +18,6 @@ async function OrderPage({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-  // oxlint-disable-next-line typescript/no-deprecated -- Uses the current locale route contract.
-  setRequestLocale(locale);
   return <OrderListingPage locale={locale} searchParams={await searchParams} />;
 }
 

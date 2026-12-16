@@ -1,4 +1,4 @@
-import { hasLocale, setRequestLocale } from "@repo/i18n";
+import { hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import { notFound } from "next/navigation";
 /*{% echo imports %}*/
@@ -12,8 +12,6 @@ export default async function RegistrationRoute({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-  // oxlint-disable-next-line typescript/no-deprecated -- Match the existing locale route contract.
-  setRequestLocale(locale);
   const [content] = [
     /*{% echo slots.registration.open %}*/ {
       locale,
@@ -29,5 +27,5 @@ export default async function RegistrationRoute({
       /*{% endif %}*/
     } /*{% echo slots.registration.close %}*/,
   ] as const;
-  return content;
+  return await content;
 }

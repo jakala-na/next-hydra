@@ -8,5 +8,12 @@
     "./localization": "./localization.ts",
     "./schema": "./schema.ts",
     "./test-localization": "./test-localization.ts"
+  },
+  "scripts": {
+    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/site-config/tsconfig.json"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "typescript": "catalog:"
   }
 }

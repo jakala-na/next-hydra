@@ -66,8 +66,8 @@
           "type": "registry:file"
         },
         {
-          "path": "scripts/skip-ci.js",
-          "target": "~/apps/storybook/scripts/skip-ci.js",
+          "path": "scripts/skip-ci.mjs",
+          "target": "~/apps/storybook/scripts/skip-ci.mjs",
           "type": "registry:file"
         },
         {

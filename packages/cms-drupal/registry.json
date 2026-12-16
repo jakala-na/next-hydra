@@ -571,6 +571,11 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/slot-content.ts",
+          "target": "~/packages/cms-drupal/lib/slot-content.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "next-config.ts",
           "target": "~/packages/cms-drupal/next-config.ts",
           "type": "registry:file"

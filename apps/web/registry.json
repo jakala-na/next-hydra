@@ -183,8 +183,8 @@
           "type": "registry:file"
         },
         {
-          "path": "scripts/skip-ci.js",
-          "target": "~/apps/web/scripts/skip-ci.js",
+          "path": "scripts/skip-ci.mjs",
+          "target": "~/apps/web/scripts/skip-ci.mjs",
           "type": "registry:file"
         },
         {

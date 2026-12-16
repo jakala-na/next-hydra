@@ -104,7 +104,7 @@ describe(createDrupalSearchProjection, () => {
       [`${prefix}?preview=0#intro`, `${prefix}?preview=0#intro`],
       [`${prefix}-guide`, `${prefix}${prefix}-guide`],
     ];
-    for (const [path, destination] of paths) {
+    const resolved = paths.map(([path]) => {
       const record = {
         content_type: "landing_page",
         id: "2f08ddbd-32d8-4097-8941-5691240bd36a",
@@ -113,10 +113,9 @@ describe(createDrupalSearchProjection, () => {
         title: "Accueil",
       };
       const hit = projection.toContentSearchHit(record, { locale });
+      return [path, getPathname({ href: hit.contentCard.path, locale })];
+    });
 
-      expect(getPathname({ href: hit.contentCard.path, locale }), path).toBe(
-        destination
-      );
-    }
+    expect(resolved).toEqual(paths);
   });
 });

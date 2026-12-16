@@ -12,9 +12,9 @@ function createAuthenticatedFetch(mode: DrupalAccessMode): typeof fetch {
     const headers = new Headers(
       input instanceof Request ? input.headers : undefined
     );
-    new Headers(init?.headers).forEach((value, name) => {
+    for (const [name, value] of new Headers(init?.headers)) {
       headers.set(name, value);
-    });
+    }
     headers.set("authorization", await getDrupalAccessToken(mode));
 
     return await globalThis.fetch(input, { ...init, headers });

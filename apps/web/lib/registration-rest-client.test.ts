@@ -87,7 +87,7 @@ describe("registration REST client", () => {
   ])(
     "routes to $expectedOrigin",
     async ({ baseUrl, expectedOrigin, internalUrl }) => {
-      const fetch = vi.fn(
+      const fetch = vi.fn<typeof globalThis.fetch>(
         fetchResponse(
           Response.json(
             {
@@ -112,9 +112,8 @@ describe("registration REST client", () => {
         )
       );
 
-      expect(String(fetch.mock.calls[0]?.[0])).toBe(
-        `${expectedOrigin}/registrations`
-      );
+      const [input = ""] = fetch.mock.calls[0] ?? [];
+      expect(new Request(input).url).toBe(`${expectedOrigin}/registrations`);
     }
   );
 

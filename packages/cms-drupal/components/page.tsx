@@ -25,7 +25,7 @@ import type {
 } from "../lib/preview-context";
 import { getDrupalPreviewContext } from "../lib/preview-session";
 import { CanvasComponentTree } from "./canvas-component-tree";
-import PageRenderer, { isPageKey } from "./page-renderer";
+import PageRenderer, { isSupportedPage } from "./page-renderer";
 import { articlePageFragment } from "./pages/article";
 import { landingPageFragment } from "./pages/landing-page-query";
 
@@ -105,7 +105,7 @@ async function getCachedRouteEntity(path: string, locale: Locale) {
   "use cache";
 
   const entity = await getRouteEntity(path, locale);
-  if (!(entity && isPageKey(entity.__typename))) {
+  if (!(entity && isSupportedPage(entity))) {
     cacheLife({ expire: 0, revalidate: 0, stale: 0 });
     return;
   }
@@ -132,7 +132,7 @@ async function getPagePreview(
   }
 
   const preview = response.data?.preview;
-  return preview && isPageKey(preview.__typename) ? preview : undefined;
+  return preview && isSupportedPage(preview) ? preview : undefined;
 }
 
 async function getPageForContext(
@@ -237,7 +237,7 @@ export async function Page(props: { url: string; locale: Locale }) {
     ? await getPageForContext(normalizedPath, previewContext, locale)
     : await getCachedRouteEntity(normalizedPath, locale);
 
-  if (!(entity && isPageKey(entity.__typename))) {
+  if (!(entity && isSupportedPage(entity))) {
     notFound();
   }
 

@@ -7,7 +7,8 @@ interface SignInPageProps {
   readonly params: Promise<{ readonly locale: SupportedLocale }>;
 }
 
-const [localSignUpPath]: readonly string[] = [/*{% echo slots.signUpPath %}*/];
+const signUpPaths: readonly string[] = [/*{% echo slots.signUpPath %}*/];
+const localSignUpPath = signUpPaths.at(0);
 
 const SignInPage = async ({ params }: SignInPageProps) => {
   const { locale } = await params;

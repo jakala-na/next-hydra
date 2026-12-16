@@ -28,16 +28,18 @@ export const sentryConfig: Parameters<typeof withSentryConfig>[1] = {
    */
   tunnelRoute: "/monitoring",
 
-  // Automatically tree-shake Sentry logger statements to reduce bundle size
-  disableLogger: true,
+  webpack: {
+    /*
+     * Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)
+     * See the following for more information:
+     * https://docs.sentry.io/product/crons/
+     * https://vercel.com/docs/cron-jobs
+     */
+    automaticVercelMonitors: true,
 
-  /*
-   * Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)
-   * See the following for more information:
-   * https://docs.sentry.io/product/crons/
-   * https://vercel.com/docs/cron-jobs
-   */
-  automaticVercelMonitors: true,
+    // Automatically tree-shake Sentry logger statements to reduce bundle size
+    treeshake: { removeDebugLogging: true },
+  },
 };
 
 /** Uploads source maps for Vercel deployments. */
@@ -57,4 +59,5 @@ export const withSentry = (sourceConfig: NextConfig): NextConfig => {
   return withSentryConfig(configWithTranspile, sentryConfig);
 };
 
-export const withLogging = (config: object): object => withLogtail(config);
+export const withLogging = (config: NextConfig): NextConfig =>
+  withLogtail(config);

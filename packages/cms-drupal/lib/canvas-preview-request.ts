@@ -10,7 +10,8 @@ export const CANVAS_PREVIEW_REQUEST_URL_HEADER = "x-canvas-preview-request-url";
  * page template or pattern an editor previews on its own.
  */
 export async function getRequestPreviewContext(): Promise<PreviewContext> {
-  const requestUrl = (await headers()).get(CANVAS_PREVIEW_REQUEST_URL_HEADER);
+  const requestHeaders = await headers();
+  const requestUrl = requestHeaders.get(CANVAS_PREVIEW_REQUEST_URL_HEADER);
   if (!requestUrl) {
     return {};
   }

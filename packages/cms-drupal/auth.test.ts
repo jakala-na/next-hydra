@@ -17,7 +17,7 @@ describe("Drupal OAuth token provider", () => {
     const requestBodies: string[] = [];
     const requestCacheModes: (RequestCache | undefined)[] = [];
     const fetchImplementation: typeof fetch = async (_input, init) => {
-      requestBodies.push(String(init?.body));
+      requestBodies.push(await new Response(init?.body).text());
       requestCacheModes.push(init?.cache);
       return await Promise.resolve(
         Response.json({

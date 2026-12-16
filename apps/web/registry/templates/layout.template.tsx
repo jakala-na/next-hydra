@@ -36,7 +36,7 @@ async function PageShell({ children }: { children: ReactNode }) {
     notFound();
   }
   const navigation = await getNavigation(locale);
-  // SAFETY: The localized home path is a route in this locale layout.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: getPathname returns a string; the localized home path is this layout's own route.
   const homeHref = getPathname({ href: "/", locale }) as Route;
   const localize = (href: string) => {
     const [, firstSegment] = href.split(/[/?#]/u);

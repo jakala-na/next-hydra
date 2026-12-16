@@ -14,10 +14,7 @@ import { shopifyMarketsReport } from "./output";
 import { createRedirectThemeCommand } from "./redirect-theme";
 import { createWebhooksCommand } from "./webhooks";
 
-export {
-  commerceSearchIndexingSource,
-  withCompanySearchIndexing,
-} from "./search-indexing";
+export { commerceSearchIndexingSource } from "./search-indexing";
 
 /** The selected commerce provider contributes this command to the workspace CLI. */
 export const createCommerceCommand = <E, R>(

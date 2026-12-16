@@ -21,6 +21,41 @@ const maintainerLintConfig = defineConfig({
   ],
   overrides: [
     {
+      // These files import modules that only composition creates, such as
+      // `@/env` and the component registries, or run only inside a composed
+      // application. Their types are unknown here, so the rules below would
+      // report every use. CI lints the same files with real types in a new
+      // application.
+      files: [
+        "apps/cli/src/index.ts",
+        "apps/ct-admin/registry/templates/**",
+        "apps/web/app/\\[locale\\]/\\[\\[...url\\]\\]/page.tsx",
+        "apps/web/app/api/revalidate/route.ts",
+        "apps/web/components/layout/account-menu-client.tsx",
+        "apps/web/i18n/request.ts",
+        "apps/web/lib/registration-rest-client.ts",
+        "packages/auth-clerk/registry/apps/**",
+        "packages/cms-contentstack/cli/provisioning/runtime-credentials-live.ts",
+        "packages/cms-contentstack/components/component-renderer.tsx",
+        "packages/cms-contentstack/components/pages/landing-page.tsx",
+        "packages/cms-contentstack/lib/page-metadata.ts",
+        "packages/cms-contentstack/registry/shopify/**",
+        "packages/cms-drupal/components/component-renderer.tsx",
+        "packages/cms-drupal/components/page-renderer.tsx",
+        "packages/cms-drupal/components/page.tsx",
+        "packages/cms-drupal/components/pages/landing-page.tsx",
+      ],
+      rules: {
+        "typescript/no-redundant-type-constituents": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off",
+        "typescript/strict-boolean-expressions": "off",
+      },
+    },
+    {
       files: ["oxlint.boundaries.config.ts"],
       rules: {
         "sort-keys": "off",

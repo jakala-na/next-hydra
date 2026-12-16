@@ -3,7 +3,7 @@ import {
   CategoryPageSkeleton,
 } from "@repo/commerce-core/product/category-pages";
 import { categoriesPath } from "@repo/commerce-core/product/paths";
-import { getTranslations, hasLocale, setRequestLocale } from "@repo/i18n";
+import { getTranslations, hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import { pageUrl } from "@repo/seo/alternates";
 import type { Metadata } from "next";
@@ -33,7 +33,6 @@ export default async function CategoriesPage({
     notFound();
   }
   // oxlint-disable-next-line typescript/no-deprecated -- Match the repository's next-intl request-locale contract.
-  setRequestLocale(locale);
   return (
     <Suspense fallback={<CategoryPageSkeleton />}>
       <CategoryIndexPage locale={locale} />

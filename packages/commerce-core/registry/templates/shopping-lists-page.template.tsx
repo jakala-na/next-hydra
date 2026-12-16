@@ -2,7 +2,7 @@
 import { getAuthRoutes, withAuth } from "@repo/auth/server";
 import { ShoppingListsPage } from "@repo/commerce-core/shopping-lists/web/pages";
 import type { ShoppingListSearch } from "@repo/commerce-core/shopping-lists/web/pages";
-import { hasLocale, setRequestLocale } from "@repo/i18n";
+import { hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import type { Route } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -21,13 +21,11 @@ async function Screen({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-  // oxlint-disable-next-line typescript/no-deprecated -- Uses the current locale route contract.
-  setRequestLocale(locale);
   const auth = { readSession: withAuth, routes: getAuthRoutes };
   const session = await auth.readSession();
   if (!session.user) {
     const routes = await auth.routes();
-    // SAFETY: The selected authentication provider owns its sign-in destination.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: The installed authentication provider supplies its own sign-in address, which typed routes can't know.
     redirect(routes.signInHref as Route);
   }
   return (

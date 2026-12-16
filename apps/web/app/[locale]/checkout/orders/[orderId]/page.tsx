@@ -8,7 +8,7 @@ import {
   decodeOrderPlacementRecoveryCookie,
 } from "@repo/commerce-checkout/lib/order/utils/order-placement-recovery-cookie";
 import { OrderId } from "@repo/commerce-core/domain/order";
-import { hasLocale, setRequestLocale } from "@repo/i18n";
+import { hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import { Option, Schema } from "effect";
 import { cookies } from "next/headers";
@@ -33,8 +33,6 @@ export default async function CheckoutOrder({
     notFound();
   }
 
-  // oxlint-disable-next-line typescript/no-deprecated -- The app-wide next/root-params migration is outside this Checkout composition slice.
-  setRequestLocale(route.locale);
   const cookieStore = await cookies();
   const savedAnonymousAccess = decodeAnonymousOrderAccessCookie(
     cookieStore.get(ANONYMOUS_ORDER_ACCESS_COOKIE_NAME)?.value

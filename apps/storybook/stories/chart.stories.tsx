@@ -5,7 +5,6 @@ import {
 } from "@repo/design-system/components/ui/chart";
 import type { ChartConfig } from "@repo/design-system/components/ui/chart";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useMemo } from "react";
 import {
   Area,
   AreaChart,
@@ -102,7 +101,7 @@ export const StackedAreaChart: Story = {
         <XAxis
           axisLine={false}
           dataKey="month"
-          tickFormatter={(value) => value.slice(0, 3)}
+          tickFormatter={(value: string) => value.slice(0, 3)}
           tickLine={false}
           tickMargin={8}
         />
@@ -145,7 +144,7 @@ export const StackedBarChart: Story = {
         <XAxis
           axisLine={false}
           dataKey="month"
-          tickFormatter={(value) => value.slice(0, 3)}
+          tickFormatter={(value: string) => value.slice(0, 3)}
           tickLine={false}
           tickMargin={10}
         />
@@ -181,7 +180,7 @@ export const MultiLineChart: Story = {
         <XAxis
           axisLine={false}
           dataKey="month"
-          tickFormatter={(value) => value.slice(0, 3)}
+          tickFormatter={(value: string) => value.slice(0, 3)}
           tickLine={false}
           tickMargin={8}
         />
@@ -216,9 +215,9 @@ export const DoughnutChart: Story = {
     config: singleSeriesConfig,
   },
   render: (args) => {
-    const totalVisitors = useMemo(
-      () => singleSeriesData.reduce((acc, curr) => acc + curr.visitors, 0),
-      []
+    const totalVisitors = singleSeriesData.reduce(
+      (total, { visitors }) => total + visitors,
+      0
     );
     return (
       <ChartContainer {...args}>
@@ -254,7 +253,7 @@ export const DoughnutChart: Story = {
                       <tspan
                         className="fill-muted-foreground"
                         x={viewBox.cx}
-                        y={(viewBox.cy || 0) + 24}
+                        y={(viewBox.cy ?? 0) + 24}
                       >
                         Visitors
                       </tspan>

@@ -69,11 +69,10 @@ function formatPublishedAt(
     return;
   }
 
-  const date =
-    // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The field is declared as a number or text.
-    typeof value === "number" || DIGITS_ONLY.test(value)
-      ? new Date(Number(value) * MILLISECONDS_PER_SECOND)
-      : new Date(value);
+  const text = value.toString();
+  const date = new Date(
+    DIGITS_ONLY.test(text) ? Number(text) * MILLISECONDS_PER_SECOND : text
+  );
   if (Number.isNaN(date.valueOf())) {
     return;
   }

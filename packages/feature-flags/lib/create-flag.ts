@@ -8,12 +8,12 @@ export const createFlag = (key: string) =>
       const user = await withAuth();
 
       if (!user.user) {
-        return this.defaultValue as boolean;
+        return false;
       }
 
       const isEnabled = await analytics?.isFeatureEnabled(key, user.user.id);
 
-      return isEnabled ?? (this.defaultValue as boolean);
+      return isEnabled ?? false;
     },
     defaultValue: false,
     key,

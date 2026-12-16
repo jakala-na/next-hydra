@@ -81,7 +81,7 @@ async function publishedPages(
   let hasNextPage = true;
   while (hasNextPage) {
     // oxlint-disable-next-line no-await-in-loop -- Each request starts where the last one ended.
-    const { data, error } = await graphqlClient().query(query, {
+    const { data, error } = await graphqlClient().query<unknown>(query, {
       after,
       langcode,
     });
@@ -111,8 +111,7 @@ async function publishedPages(
         });
       }
     }
-    after = pageInfo.endCursor;
-    hasNextPage = pageInfo.hasNextPage;
+    ({ endCursor: after, hasNextPage } = pageInfo);
   }
   return pages;
 }

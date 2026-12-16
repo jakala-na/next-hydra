@@ -11,7 +11,7 @@ vi.mock("@repo/i18n/config", () => ({
 }));
 
 const { defaultLocale } = routing;
-const otherLocale = routing.locales.find((locale) => locale !== defaultLocale);
+const otherLocale = routing.locales.at(1);
 if (!otherLocale) {
   throw new Error("The mocked site needs two languages.");
 }
@@ -27,11 +27,11 @@ describe("Sitemap", () => {
 
   describe(buildSitemap, () => {
     it("lists pages at their public URLs and links translations with their own paths", () => {
-      const languages = {
-        [defaultLocale]: "https://www.example.com/about",
-        [otherLocale]: `https://www.example.com/${otherLocale}/chi-siamo`,
-        "x-default": "https://www.example.com/about",
-      };
+      const languages = Object.fromEntries([
+        [defaultLocale, "https://www.example.com/about"],
+        [otherLocale, `https://www.example.com/${otherLocale}/chi-siamo`],
+        ["x-default", "https://www.example.com/about"],
+      ]);
       expect(
         buildSitemap(
           [

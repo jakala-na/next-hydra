@@ -9,6 +9,7 @@
     "./admin/access-token": "./admin/access-token.ts",
     "./admin/keys": "./admin/keys.ts",
     "./cli": "./cli/index.ts",
+    "./cli/search-indexing": "./cli/search-indexing.ts",
     "./provider": "./provider.ts",
     "./keys": "./keys.ts",
     "./next-config": "./next-config.ts",

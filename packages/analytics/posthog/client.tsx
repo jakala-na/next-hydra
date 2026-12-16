@@ -11,6 +11,7 @@ type PostHogProviderProps = {
   readonly children: ReactNode;
 };
 
+// oxlint-disable-next-line typescript/promise-function-async -- Children can be a promise, but a client component cannot be async.
 export const PostHogProvider = (
   properties: Omit<PostHogProviderProps, "client">
 ) => {
@@ -32,7 +33,7 @@ export const PostHogProvider = (
   }, [host, key]);
 
   if (!key || !host) {
-    return <>{properties.children}</>;
+    return properties.children;
   }
 
   return <PostHogProviderRaw client={posthog} {...properties} />;

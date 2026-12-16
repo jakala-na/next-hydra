@@ -128,7 +128,7 @@ async function run(version = CONTENTSTACK_CLI_VERSION) {
 describe("Contentstack provision command output", () => {
   beforeEach(() => {
     const origin = "https://shop.example.test";
-    const urls = localization.locales.map((locale) => ({
+    const urls = localization.locales.map((locale: string) => ({
       locale: locale.toLowerCase(),
       url:
         locale === localization.defaultLocale ? origin : `${origin}/${locale}`,

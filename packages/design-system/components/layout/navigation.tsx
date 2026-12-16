@@ -61,6 +61,7 @@ export function Navigation({ navigationItems }: NavigationProps) {
                       {item.children?.map((child, childIndex) => (
                         <NavigationMenuLink asChild key={childIndex}>
                           <Link
+                            // SAFETY: CMS navigation points to catch-all application routes or external URLs.
                             href={child.href as Route}
                             className="group flex select-none gap-4 rounded-md p-3 leading-none no-underline outline-none transition-all hover:bg-neutral-100"
                           >
