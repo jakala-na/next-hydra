@@ -86,5 +86,7 @@ export const config: NextConfig = {
   skipTrailingSlashRedirect: true,
 };
 
-export const withAnalyzer = (sourceConfig: NextConfig): NextConfig =>
-  withBundleAnalyzer()(sourceConfig);
+export const withAnalyzer = withBundleAnalyzer({
+  // oxlint-disable-next-line effecttsgo/process-env -- Next.js reads synchronous configuration before application services exist.
+  enabled: process.env.ANALYZE === "true",
+});

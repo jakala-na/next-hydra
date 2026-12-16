@@ -40,7 +40,12 @@ export const sentryConfig: Parameters<typeof withSentryConfig>[1] = {
   automaticVercelMonitors: true,
 };
 
+/** Uploads source maps for Vercel deployments. */
 export const withSentry = (sourceConfig: NextConfig): NextConfig => {
+  // oxlint-disable-next-line effecttsgo/process-env -- Next.js reads synchronous configuration before application services exist.
+  if (!process.env.VERCEL) {
+    return sourceConfig;
+  }
   const configWithTranspile = {
     ...sourceConfig,
     transpilePackages: [

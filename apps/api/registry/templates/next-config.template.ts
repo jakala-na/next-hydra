@@ -1,21 +1,12 @@
 /*{% echo imports %}*/
 import { baseConfig, withAnalyzer } from "@repo/next-config";
+import { configurePortlessEnvironment } from "@repo/next-config/portless";
 import { withLogging, withSentry } from "@repo/observability/next-config";
-import type { NextConfig } from "next";
 
-import { env } from "@/env";
-
+configurePortlessEnvironment("api");
 process.env.WORKFLOW_LOCAL_DATA_DIR ??= ".workflow-data";
 
-let nextConfig: NextConfig = withLogging(baseConfig);
-
-if (env.VERCEL) {
-  nextConfig = withSentry(nextConfig);
-}
-
-if (env.ANALYZE === "true") {
-  nextConfig = withAnalyzer(nextConfig);
-}
+const nextConfig = withAnalyzer(withSentry(withLogging(baseConfig)));
 
 const [configuration] = [
   /*{% echo slots.finalConfiguration.open %}*/

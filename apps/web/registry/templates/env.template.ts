@@ -1,5 +1,4 @@
 import { keys as cms } from "@repo/cms/keys";
-import { configurePortlessEnvironment } from "@repo/next-config/portless";
 import { keys as observability } from "@repo/observability/keys";
 import { keys as rateLimit } from "@repo/rate-limit/keys";
 import { keys as security } from "@repo/security/keys";
@@ -9,8 +8,6 @@ import { z } from "zod";
 import { webClientEnvFields, webServerEnvFields } from "./env-schema";
 
 /*{% echo imports %}*/
-
-configurePortlessEnvironment("web");
 
 export const env = createEnv({
   client: { ...webClientEnvFields, NEXT_PUBLIC_WEB_URL: z.string().url() },
@@ -24,15 +21,9 @@ export const env = createEnv({
     rateLimit(),
   ],
   runtimeEnv: {
-    ANALYZE: process.env.ANALYZE,
-    VERCEL: process.env.VERCEL,
     NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL,
     CMS_HOMEPAGE_SLUG: process.env.CMS_HOMEPAGE_SLUG,
     REVALIDATION_SECRET: process.env.REVALIDATION_SECRET,
   },
-  server: {
-    ...webServerEnvFields,
-    ANALYZE: z.string().optional(),
-    VERCEL: z.string().optional(),
-  },
+  server: webServerEnvFields,
 });

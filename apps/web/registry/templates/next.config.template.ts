@@ -2,20 +2,12 @@ import { withCMS } from "@repo/cms/next-config";
 /*{% echo imports %}*/
 import { withI18n } from "@repo/i18n/next-config";
 import { config, withAnalyzer } from "@repo/next-config";
+import { configurePortlessEnvironment } from "@repo/next-config/portless";
 import { withLogging, withSentry } from "@repo/observability/next-config";
-import type { NextConfig } from "next";
 
-import { env } from "@/env";
+configurePortlessEnvironment("web");
 
-let nextConfig: NextConfig = withLogging(config);
-
-if (env.VERCEL) {
-  nextConfig = withSentry(nextConfig);
-}
-
-if (env.ANALYZE === "true") {
-  nextConfig = withAnalyzer(nextConfig);
-}
+const nextConfig = withAnalyzer(withSentry(withLogging(config)));
 
 // Keep the final wrapper's closing template marker before the statement terminator.
 // oxfmt-ignore

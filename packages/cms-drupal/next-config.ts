@@ -3,12 +3,17 @@ import { resolveFrameAncestors } from "@drupal-canvas/headless/server";
 import type { NextConfig } from "next";
 
 import { canvasProjectRoot } from "./canvas-project";
-import { keys } from "./keys";
 
+/* oxlint-disable effecttsgo/process-env -- Next.js reads synchronous configuration before application services exist. */
 export function withCMS(config: NextConfig) {
-  const cmsKeys = keys();
-  const drupalUrl = new URL(cmsKeys.DRUPAL_BASE_URL);
-  const canvasSiteUrl = cmsKeys.CANVAS_SITE_URL ?? drupalUrl.origin;
+  // Type generation loads this file without a Drupal site. The application
+  // validates its environment when it builds and runs.
+  if (!process.env.DRUPAL_BASE_URL) {
+    return config;
+  }
+  const drupalUrl = new URL(process.env.DRUPAL_BASE_URL);
+  // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- An empty value means it is not set.
+  const canvasSiteUrl = process.env.CANVAS_SITE_URL || drupalUrl.origin;
   const allowLocalDrupalImages =
     process.env.NODE_ENV === "development" &&
     drupalUrl.hostname.endsWith(".ddev.site");

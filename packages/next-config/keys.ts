@@ -9,13 +9,10 @@ export const keys = () =>
     },
     extends: [vercel()],
     runtimeEnv: {
-      ANALYZE: process.env.ANALYZE,
       NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL,
       NEXT_RUNTIME: process.env.NEXT_RUNTIME,
     },
     server: {
-      ANALYZE: z.string().optional(),
-
       // Added by Vercel
       NEXT_RUNTIME: z.enum(["nodejs", "edge"]).optional(),
     },
