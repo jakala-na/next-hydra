@@ -9,7 +9,6 @@ import { log } from "@repo/observability/log";
 import { WorkOS } from "@workos-inc/node";
 import { DateTime, Schema } from "effect";
 
-import { getWorkosUser } from "../admin";
 import { keys, webhookKeys } from "../keys";
 
 export interface WorkosWebhookHandlerOptions {
@@ -81,73 +80,64 @@ export const makeWorkosWebhookHandler = (
     }
 
     try {
-      switch (payload.event) {
-        case "invitation.revoked": {
-          if (payload.data.revokedAt === null) {
-            return Response.json(
-              { error: "Invitation revoked event missing revocation time" },
-              { status: 400 }
-            );
-          }
-          await options.onInvitationEvent({
-            event: {
-              event: "revoked",
-              revokedAt: DateTime.toDateUtc(
-                DateTime.makeUnsafe(payload.data.revokedAt)
-              ),
-            },
-            invitationId: InvitationId.make(payload.data.id),
-          });
-          return Response.json({ ok: true });
+      if (payload.event === "invitation.revoked") {
+        if (payload.data.revokedAt === null) {
+          return Response.json(
+            { error: "Invitation revoked event missing revocation time" },
+            { status: 400 }
+          );
         }
-        case "invitation.accepted": {
-          const invitationEventData = payload.data as typeof payload.data & {
-            readonly accepted_user_id?: string | null;
-          };
-          const acceptedUserId =
-            invitationEventData.acceptedUserId ??
-            invitationEventData.accepted_user_id;
-
-          if (!acceptedUserId) {
-            return Response.json(
-              { error: "Invitation accepted event missing accepted user id" },
-              { status: 400 }
-            );
-          }
-          if (payload.data.acceptedAt === null) {
-            return Response.json(
-              { error: "Invitation accepted event missing acceptance time" },
-              { status: 400 }
-            );
-          }
-
-          const user = await getWorkosUser(acceptedUserId);
-          await options.onInvitationEvent({
-            event: {
-              acceptedAt: DateTime.toDateUtc(
-                DateTime.makeUnsafe(payload.data.acceptedAt)
-              ),
-              acceptedIdentity: {
-                authUserId: AuthUserId.make(user.id),
-                email: Email.make(user.email),
-                ...(user.firstName
-                  ? { firstName: PersonName.make(user.firstName) }
-                  : {}),
-                ...(user.lastName
-                  ? { lastName: PersonName.make(user.lastName) }
-                  : {}),
-              },
-              event: "accepted",
-            },
-            invitationId: InvitationId.make(payload.data.id),
-          });
-
-          return Response.json({ ok: true });
-        }
-        default: {
-          return Response.json({ ignored: true, ok: true });
-        }
+        await options.onInvitationEvent({
+          event: {
+            event: "revoked",
+            revokedAt: DateTime.toDateUtc(
+              DateTime.makeUnsafe(payload.data.revokedAt)
+            ),
+          },
+          invitationId: InvitationId.make(payload.data.id),
+        });
+        return Response.json({ ok: true });
       }
+      if (payload.event === "invitation.accepted") {
+        const { acceptedUserId } = payload.data;
+
+        if (!acceptedUserId) {
+          return Response.json(
+            { error: "Invitation accepted event missing accepted user id" },
+            { status: 400 }
+          );
+        }
+        if (payload.data.acceptedAt === null) {
+          return Response.json(
+            { error: "Invitation accepted event missing acceptance time" },
+            { status: 400 }
+          );
+        }
+
+        const user = await workos.userManagement.getUser(acceptedUserId);
+        await options.onInvitationEvent({
+          event: {
+            acceptedAt: DateTime.toDateUtc(
+              DateTime.makeUnsafe(payload.data.acceptedAt)
+            ),
+            acceptedIdentity: {
+              authUserId: AuthUserId.make(user.id),
+              email: Email.make(user.email),
+              ...(user.firstName
+                ? { firstName: PersonName.make(user.firstName) }
+                : {}),
+              ...(user.lastName
+                ? { lastName: PersonName.make(user.lastName) }
+                : {}),
+            },
+            event: "accepted",
+          },
+          invitationId: InvitationId.make(payload.data.id),
+        });
+
+        return Response.json({ ok: true });
+      }
+      return Response.json({ ignored: true, ok: true });
     } catch (error) {
       log.warn("WorkOS webhook processing failed", { error });
       throw error;

@@ -126,7 +126,7 @@ describe("Registrations over versioned storage", () => {
   it.effect(
     "retries generated registration ID conflicts before defecting",
     () => {
-      const insert = vi.fn((key: string) =>
+      const insert = vi.fn<VersionedKeyValueStore["Service"]["insert"]>((key) =>
         Effect.fail(
           new StoreConflict({
             key,

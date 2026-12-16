@@ -34,16 +34,24 @@ export const registrationFormInputToDetails = (
 ) => {
   const companyPhone = optionalRedacted(
     input.companyPhone,
-    PhoneNumber.make,
+    (value) => PhoneNumber.make(value),
     "companyPhone"
   );
-  const vatId = optionalRedacted(input.vatId, VatId.make, "vatId");
+  const vatId = optionalRedacted(
+    input.vatId,
+    (value) => VatId.make(value),
+    "vatId"
+  );
   const additionalStreetInfo = optionalRedacted(
     input.address.additionalStreetInfo,
-    AddressLine.make,
+    (value) => AddressLine.make(value),
     "addressLine"
   );
-  const region = optionalRedacted(input.address.region, Region.make, "region");
+  const region = optionalRedacted(
+    input.address.region,
+    (value) => Region.make(value),
+    "region"
+  );
 
   return new CompanyRegistrationDetails({
     companyName: CompanyName.make(input.companyName),

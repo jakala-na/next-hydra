@@ -791,7 +791,8 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
             if (
               !teamId ||
               !/^team_[a-z0-9]+$/iu.test(teamId) ||
-              !assignments?.length
+              !assignments ||
+              assignments.length === 0
             ) {
               return yield* runtimeEnvironmentPreflightError(
                 "vercel",
@@ -801,9 +802,10 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
               );
             }
             for (const entry of assignments) {
-              const match = /^([a-z][a-z0-9-]*)=(prj_[a-z0-9]+)$/iu.exec(entry);
-              const application = match?.[1];
-              const projectId = match?.[2];
+              const { application, projectId } =
+                /^(?<application>[a-z][a-z0-9-]*)=(?<projectId>prj_[a-z0-9]+)$/iu.exec(
+                  entry
+                )?.groups ?? {};
               if (!application || !projectId || explicit.has(application)) {
                 return yield* runtimeEnvironmentPreflightError(
                   "vercel",

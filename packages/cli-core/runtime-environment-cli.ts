@@ -68,7 +68,7 @@ export const runtimeEnvironmentDestinationFromFlags = (
     : {
         destination: "vercel",
         environments: flags.environment,
-        ...(flags.vercelProject?.length
+        ...(flags.vercelProject && flags.vercelProject.length > 0
           ? { projectAssignments: flags.vercelProject }
           : {}),
         ...(flags.vercelTeam === undefined

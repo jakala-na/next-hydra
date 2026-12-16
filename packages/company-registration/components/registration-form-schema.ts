@@ -5,7 +5,7 @@ import { Schema } from "effect";
 import { RegistrationId } from "../domain/identity";
 import { RegistrationSubmissionPublicError } from "../public-errors";
 
-export const REGION_REQUIRED_COUNTRY_CODES = ["US", "CA"] as const;
+export const REGION_REQUIRED_COUNTRY_CODES: readonly string[] = ["US", "CA"];
 
 export const REGISTRATION_FIELD_LIMITS = {
   actorName: 120,
@@ -17,7 +17,7 @@ export const REGISTRATION_FIELD_LIMITS = {
   vatId: 64,
 } as const;
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
 export const COUNTRY_CODES = ISO_COUNTRY_CODES;
 
@@ -50,19 +50,19 @@ export type RegistrationFormTranslator = (
 ) => string;
 
 export const requiresRegion = (country: string) =>
-  REGION_REQUIRED_COUNTRY_CODES.includes(
-    country.toUpperCase() as (typeof REGION_REQUIRED_COUNTRY_CODES)[number]
-  );
+  REGION_REQUIRED_COUNTRY_CODES.includes(country.toUpperCase());
 
 export const getCountryOptions = (locale: string) => {
   const countryDisplayNames = new Intl.DisplayNames([locale], {
     type: "region",
   });
 
-  return COUNTRY_CODES.map((value) => ({
+  const options = COUNTRY_CODES.map((value) => ({
     label: countryDisplayNames.of(value) ?? value,
     value,
-  })).sort((left, right) => left.label.localeCompare(right.label));
+  }));
+  // oxlint-disable-next-line unicorn/no-array-sort -- The array is new here, and packages target ES2022, which has no toSorted.
+  return options.sort((left, right) => left.label.localeCompare(right.label));
 };
 
 const stringWithLength = ({

@@ -1,7 +1,6 @@
 "use client";
 
 import posthog from "posthog-js";
-import type { PostHog } from "posthog-js";
 import { PostHogProvider as PostHogProviderRaw } from "posthog-js/react";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
@@ -23,15 +22,17 @@ export const PostHogProvider = (
     }
     posthog.init(key, {
       api_host: "/ingest",
-      capture_pageleave: true, // Overrides the `capture_pageview` setting
-      capture_pageview: false, // Disable automatic pageview capture, as we capture manually
+      // Overrides the `capture_pageview` setting.
+      capture_pageleave: true,
+      // Page views are captured manually.
+      capture_pageview: false,
       person_profiles: "identified_only",
       ui_host: host,
     });
   }, [host, key]);
 
   if (!key || !host) {
-    return properties.children;
+    return <>{properties.children}</>;
   }
 
   return <PostHogProviderRaw client={posthog} {...properties} />;

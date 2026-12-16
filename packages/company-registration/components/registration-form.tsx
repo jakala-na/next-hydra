@@ -36,6 +36,7 @@ import { useForm } from "react-hook-form";
 
 import {
   getCountryOptions,
+  // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Builds a form schema with translated messages, not a service.
   makeRegistrationFormInputSchema,
   RegistrationFormResultSchema,
   RegistrationFormIssuePath,
@@ -81,7 +82,7 @@ type RegistrationDisplayIssue = {
 
 function TranslatedFormMessage({ className }: { readonly className?: string }) {
   const { error, formMessageId } = useFormField();
-  const body = error?.message ? String(error.message) : null;
+  const body = error?.message;
 
   if (!body) {
     return null;
@@ -161,18 +162,19 @@ export function RegistrationForm({ submit }: RegistrationFormProps) {
     <Form {...form}>
       <form
         className="grid gap-6"
-        onSubmit={form.handleSubmit(async (values) => {
-          form.clearErrors("root");
-          const encodedResult = await submit(values);
-          const result = Schema.decodeUnknownSync(RegistrationFormResultSchema)(
-            encodedResult
-          );
+        onSubmit={(event) => {
+          void form.handleSubmit(async (values) => {
+            form.clearErrors("root");
+            const encodedResult = await submit(values);
+            const result = Schema.decodeUnknownSync(
+              RegistrationFormResultSchema
+            )(encodedResult);
 
-          Result.match(result, {
-            onFailure: applyRegistrationFailure,
-            onSuccess: () => {},
-          });
-        })}
+            if (Result.isFailure(result)) {
+              applyRegistrationFailure(result.failure);
+            }
+          })(event);
+        }}
       >
         {formError ? (
           <Alert variant="destructive">

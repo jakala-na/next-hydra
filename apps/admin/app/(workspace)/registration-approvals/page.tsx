@@ -30,6 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/design-system/components/ui/table";
+import type { Route } from "next";
 
 import {
   getAdminRegistration,
@@ -99,7 +100,7 @@ const buildAdminHref = ({
   cursor?: string;
   cursorStack?: string[];
   registrationId?: string;
-}) => {
+}): Route => {
   const params = getBaseParams({ search, status });
 
   if (cursor) {
@@ -341,6 +342,7 @@ export default async function AdminRegistrationsPage({
       </Card>
 
       <RegistrationDecisionSheet
+        key={selectedRegistration?.registrationId}
         approve={approveRegistration}
         canDecide={canDecide}
         closeHref={closeHref}

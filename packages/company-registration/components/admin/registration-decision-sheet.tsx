@@ -23,7 +23,7 @@ import { setReactHookFormRootError } from "@repo/form/react-hook-form";
 import { Schema } from "effect";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { SubmitHandler } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -49,7 +49,7 @@ type RegistrationDecisionSheetProps = {
     input: ApproveRegistrationInput
   ) => Promise<RegistrationDecisionResult>;
   readonly canDecide: boolean;
-  readonly closeHref: string;
+  readonly closeHref: Route;
   readonly registration: RegistrationDetailView | null;
   readonly reject?: (
     input: RejectRegistrationInput
@@ -128,10 +128,9 @@ export function RegistrationDecisionSheet({
   reject,
 }: RegistrationDecisionSheetProps) {
   const router = useRouter();
-  const [isOpen, setIsOpen] = useState(Boolean(registration));
-  const registrationId = registration?.registrationId;
+  const [isOpen, setIsOpen] = useState(true);
   const form = useForm<DecisionFormValues>({
-    defaultValues: {
+    values: {
       purchasingPolicyKey: registration?.purchasingPolicyKey ?? "",
       reason: registration?.approvalReason ?? "",
     },
@@ -141,20 +140,6 @@ export function RegistrationDecisionSheet({
   });
   const submitError = form.formState.errors.root?.serverError?.message;
   const { isSubmitting } = form.formState;
-  useEffect(() => {
-    setIsOpen(Boolean(registrationId));
-    form.clearErrors("root");
-    form.reset({
-      purchasingPolicyKey: registration?.purchasingPolicyKey ?? "",
-      reason: registration?.approvalReason ?? "",
-    });
-  }, [
-    form,
-    registration?.approvalReason,
-    registration?.purchasingPolicyKey,
-    registrationId,
-  ]);
-
   if (!registration) {
     return null;
   }
@@ -219,7 +204,7 @@ export function RegistrationDecisionSheet({
               result.success.registrationStatus
             ].toLowerCase()}.`
           );
-          router.replace(closeHref as Route);
+          router.replace(closeHref);
           router.refresh();
           return;
         }
@@ -257,7 +242,7 @@ export function RegistrationDecisionSheet({
         if (!open) {
           form.clearErrors("root");
           form.reset({ reason: "" });
-          router.replace(closeHref as Route);
+          router.replace(closeHref);
         }
       }}
       open={isOpen}
@@ -382,7 +367,8 @@ export function RegistrationDecisionSheet({
                   event.preventDefault();
                 }}
               >
-                {registration.purchasingPolicies?.length ? (
+                {registration.purchasingPolicies &&
+                registration.purchasingPolicies.length > 0 ? (
                   <FormField
                     control={form.control}
                     name="purchasingPolicyKey"
@@ -437,8 +423,8 @@ export function RegistrationDecisionSheet({
                 <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                   <Button
                     disabled={!canSubmitDecision || isSubmitting}
-                    onClick={async () => {
-                      await submitDecision("rejected");
+                    onClick={() => {
+                      void submitDecision("rejected");
                     }}
                     type="button"
                     variant="outline"
@@ -447,8 +433,8 @@ export function RegistrationDecisionSheet({
                   </Button>
                   <Button
                     disabled={!canSubmitDecision || isSubmitting}
-                    onClick={async () => {
-                      await submitDecision("approved");
+                    onClick={() => {
+                      void submitDecision("approved");
                     }}
                     type="button"
                   >

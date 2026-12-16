@@ -9,6 +9,7 @@ import {
   CompanyName,
   CountryCode,
   InvitationId,
+  // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Builds a schema, not a service.
   makePersistedRedacted,
   PhoneNumber,
   PostalCode,

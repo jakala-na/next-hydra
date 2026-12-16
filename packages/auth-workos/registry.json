@@ -59,11 +59,6 @@
           "type": "registry:file"
         },
         {
-          "path": "admin.ts",
-          "target": "~/packages/auth-workos/admin.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "capabilities.ts",
           "target": "~/packages/auth-workos/capabilities.ts",
           "type": "registry:file"

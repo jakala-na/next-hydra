@@ -8,7 +8,6 @@ import {
 import type { CommerceAccountRegistrationInput } from "@repo/commerce-core/services/commerce-accounts";
 import { CompanyRegistrationEligibility } from "@repo/commerce-core/services/company-registration-eligibility";
 import { StoreKey } from "@repo/commerce-core/store";
-import type { Context } from "effect";
 import { Effect, Exit, Layer, Redacted } from "effect";
 
 import { RegistrationReviewerActor } from "../domain/actors";
@@ -23,6 +22,7 @@ import {
   InvitationId,
   PersonName,
   PostalCode,
+  RegistrationId,
   VatId,
 } from "../domain/identity";
 import {
@@ -106,7 +106,7 @@ const makeAwaiting = (email: string, submittedByAuthUserId?: AuthUserId) =>
     _tag: "AwaitingApprovalRegistration",
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     details: details({ email }),
-    id: "registration-existing" as AwaitingApprovalRegistration["id"],
+    id: RegistrationId.make("registration-existing"),
     status: "awaiting_approval",
     storeKey: StoreKey.make("default-store"),
     ...(submittedByAuthUserId === undefined ? {} : { submittedByAuthUserId }),
@@ -205,7 +205,7 @@ const layerWithRecords = (
     readonly identityEmails?: readonly string[];
     readonly invalidVatIds?: readonly string[];
     readonly supportedCountries?: readonly string[];
-    readonly workflow?: Context.Service.Shape<typeof RegistrationWorkflow>;
+    readonly workflow?: RegistrationWorkflow["Service"];
   } = {}
 ) =>
   Layer.mergeAll(
@@ -255,8 +255,7 @@ describe(submitRegistrationForReview, () => {
       const workflowFailure = new RegistrationWorkflowStartUnavailable({
         cause: new Error("workflow queue unavailable"),
         message: "Registration workflow could not be started",
-        registrationId:
-          "registration-pending" as AwaitingApprovalRegistration["id"],
+        registrationId: RegistrationId.make("registration-pending"),
       });
       const workflow = RegistrationWorkflow.of({
         resumeInvitation: () => Effect.die("not used"),
