@@ -16,14 +16,13 @@ const config = {
     ],
   },
   reactStrictMode: true,
-  async rewrites() {
-    return [
+  rewrites: async () =>
+    await Promise.resolve([
       {
         destination: "/llms.mdx/docs/:path*",
         source: "/docs/:path*.mdx",
       },
-    ];
-  },
+    ]),
   typescript: {
     ignoreBuildErrors: true,
   },

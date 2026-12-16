@@ -31,14 +31,13 @@ interface LightRaysProps {
 const DEFAULT_COLOR = "#ffffff";
 
 const hexToRgb = (hex: string): [number, number, number] => {
-  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return m
-    ? [
-        Number.parseInt(m[1], 16) / 255,
-        Number.parseInt(m[2], 16) / 255,
-        Number.parseInt(m[3], 16) / 255,
-      ]
-    : [1, 1, 1];
+  const digits = hex.replace(/^#/u, "");
+  if (!/^[a-f\d]{6}$/iu.test(digits)) {
+    return [1, 1, 1];
+  }
+  const channel = (start: number) =>
+    Number.parseInt(digits.slice(start, start + 2), 16) / 255;
+  return [channel(0), channel(2), channel(4)];
 };
 
 interface RaysPlacement {
@@ -74,9 +73,11 @@ const getAnchorAndDir = (
     case "bottom-right": {
       return { anchor: [w, (1 + outside) * h], dir: [0, -1] };
     }
-    default: {
-      // "top-center"
+    case "top-center": {
       return { anchor: [0.5 * w, -outside * h], dir: [0, 1] };
+    }
+    default: {
+      return origin satisfies never;
     }
   }
 };
@@ -134,8 +135,7 @@ const LightRays: React.FC<LightRaysProps> = ({
     }
 
     observerRef.current = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
+      ([entry]) => {
         setIsVisible(entry.isIntersecting);
       },
       { threshold: 0.1 }
@@ -161,19 +161,8 @@ const LightRays: React.FC<LightRaysProps> = ({
       cleanupFunctionRef.current = null;
     }
 
-    const initializeWebGL = async () => {
+    const initializeWebGL = () => {
       if (!containerRef.current) {
-        return;
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 10));
-
-      // The check above narrowed `.current` to non-null, and TS keeps that
-      // narrowing across the await, so it reads this as a redundant check on a
-      // non-null value. At runtime it is not: the component can unmount during
-      // the delay and React sets `.current` back to null. Compared explicitly
-      // rather than with `!` so the narrowed type does not make it look dead.
-      if (containerRef.current === null) {
         return;
       }
 
@@ -187,10 +176,7 @@ const LightRays: React.FC<LightRaysProps> = ({
       gl.canvas.style.width = "100%";
       gl.canvas.style.height = "100%";
 
-      while (containerRef.current.firstChild) {
-        containerRef.current.removeChild(containerRef.current.firstChild);
-      }
-      containerRef.current.append(gl.canvas);
+      containerRef.current.replaceChildren(gl.canvas);
 
       const vert = `
 attribute vec2 position;
@@ -371,7 +357,6 @@ void main() {
           animationIdRef.current = requestAnimationFrame(loop);
         } catch (error) {
           console.warn("WebGL rendering error:", error);
-          return;
         }
       };
 
@@ -394,9 +379,7 @@ void main() {
             loseContextExt.loseContext();
           }
 
-          if (canvas.parentNode) {
-            canvas.parentNode.removeChild(canvas);
-          }
+          canvas.remove();
         } catch (error) {
           console.warn("Error during WebGL cleanup:", error);
         }
@@ -407,9 +390,11 @@ void main() {
       };
     };
 
-    initializeWebGL();
+    // Let the layout settle before measuring it.
+    const start = setTimeout(initializeWebGL, 10);
 
     return () => {
+      clearTimeout(start);
       if (cleanupFunctionRef.current) {
         cleanupFunctionRef.current();
         cleanupFunctionRef.current = null;

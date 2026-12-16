@@ -21,9 +21,9 @@ import { TurborepoIcon } from "@/components/assets/turborepo";
 import { Typescript } from "@/components/assets/typescript";
 import { Vercel } from "@/components/assets/vercel";
 import { WorkOS } from "@/components/assets/workos";
-import { default as LightRays } from "@/components/LightRays";
-import LogoLoop from "@/components/LogoLoop";
-import SpotlightCard from "@/components/SpotlightCard";
+import LightRays from "@/components/light-rays";
+import { LogoLoop } from "@/components/logo-loop";
+import SpotlightCard from "@/components/spotlight-card";
 import { TerminalCommand } from "@/components/terminal-command";
 
 const starterKitFeatures = [
@@ -186,7 +186,7 @@ export default function HomePage() {
               Included Features
             </span>
             <h2 className="max-w-2xl font-bold text-3xl tracking-tight md:text-5xl">
-              Chef's selection of features to help you ship faster.
+              Chef&apos;s selection of features to help you ship faster.
             </h2>
             <p className="max-w-2xl text-base text-fd-muted-foreground md:text-lg">
               The template is opinionated where enterprise commerce projects
