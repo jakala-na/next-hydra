@@ -4,15 +4,12 @@ export type RegistrationDetailStatus =
   | DomainRegistrationStatus
   | "approval_processing";
 
-export const registrationStatusLabels: Record<
-  RegistrationDetailStatus,
-  string
-> = {
+export const registrationStatusLabels = {
   approval_processing: "Approval processing",
   approved: "Approved",
   awaiting_approval: "Awaiting approval",
   rejected: "Rejected",
-};
+} satisfies Record<RegistrationDetailStatus, string>;
 
 export const registrationStatusFilters = [
   "awaiting_approval",

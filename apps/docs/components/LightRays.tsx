@@ -41,11 +41,16 @@ const hexToRgb = (hex: string): [number, number, number] => {
     : [1, 1, 1];
 };
 
+interface RaysPlacement {
+  anchor: [number, number];
+  dir: [number, number];
+}
+
 const getAnchorAndDir = (
   origin: RaysOrigin,
   w: number,
   h: number
-): { anchor: [number, number]; dir: [number, number] } => {
+): RaysPlacement => {
   const outside = 0.2;
   switch (origin) {
     case "top-left": {

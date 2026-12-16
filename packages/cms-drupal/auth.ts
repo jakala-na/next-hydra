@@ -51,9 +51,7 @@ export class DrupalAuthenticationError extends Error {
   }
 }
 
-function credentialsFromKeys(
-  config: DrupalKeys
-): Readonly<Record<DrupalAccessMode, DrupalCredentials>> {
+function credentialsFromKeys(config: DrupalKeys) {
   return {
     previewer: {
       clientId: config.DRUPAL_PREVIEWER_CLIENT_ID,
@@ -63,7 +61,7 @@ function credentialsFromKeys(
       clientId: config.DRUPAL_VIEWER_CLIENT_ID,
       clientSecret: config.DRUPAL_VIEWER_CLIENT_SECRET,
     },
-  };
+  } satisfies Record<DrupalAccessMode, DrupalCredentials>;
 }
 
 function errorMessage(payload: unknown): string {

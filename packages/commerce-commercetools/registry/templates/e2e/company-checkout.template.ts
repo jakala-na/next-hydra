@@ -411,13 +411,13 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
           deleteRegistration: janitor.deleteRegistration,
           findRegistrationIds: async ({ companyName, email }) => {
             const registrations = await runtime.runPromise(Registrations);
-            const query: { search: string; cursor?: string } = {
-              search: email,
-            };
             const ids: string[] = [];
+            let cursor: string | undefined;
             for (;;) {
               // oxlint-disable-next-line no-await-in-loop -- The next page needs the current cursor.
-              const page = await runtime.runPromise(registrations.list(query));
+              const page = await runtime.runPromise(
+                registrations.list({ cursor, search: email })
+              );
               for (const { registration } of page.items) {
                 if (
                   Redacted.value(registration.details.email) === email &&
@@ -429,7 +429,7 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
               if (page.nextCursor === undefined) {
                 return ids;
               }
-              query.cursor = page.nextCursor;
+              cursor = page.nextCursor;
             }
           },
           expectCardCaptured: async (

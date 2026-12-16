@@ -302,12 +302,7 @@ export const prepareContentstackContent = (options: {
                 key,
                 profile.model.defaultLocale
               );
-              const body: Native = {
-                title:
-                  task.phase === "navigation"
-                    ? "Main navigation"
-                    : task.sourceKey,
-              };
+              const body: Native = {};
               if (task.phase === "navigation") {
                 const menu = profile.navigation.find(
                   (item) => item.locale === task.locale
@@ -321,6 +316,7 @@ export const prepareContentstackContent = (options: {
                     ...link(item.link),
                     children: (item.children ?? []).map(link),
                   }));
+                body.title = "Main navigation";
                 body.main_navigation = { items: links(menu.items) };
                 if (menu.brandName !== undefined) {
                   body.brand_name = menu.brandName;
@@ -340,6 +336,7 @@ export const prepareContentstackContent = (options: {
                   link_label: item.link.label,
                   link_url: linkPath(profile, item.link, item.locale),
                   message: item.message,
+                  title: task.sourceKey,
                 });
               }
               const result = await upsert(
@@ -391,20 +388,21 @@ export const prepareContentstackContent = (options: {
               }
               return { id: uid(found.entry), key: task.key };
             }
-            let body: Native = { title: entry.title, url: entry.path };
+            const heading = { title: entry.title, url: entry.path };
+            const body: Native = {};
             if (entry.type === "article") {
-              body = {
-                ...body,
+              Object.assign(body, {
+                ...heading,
                 body: richTextContentstack(entry.body, entry.key),
                 summary: entry.summary,
-              };
+              });
             } else {
-              body = {
-                ...body,
+              Object.assign(body, {
+                ...heading,
                 components: [],
                 display_title: "",
                 hide_display_title: true,
-              };
+              });
             }
             if (task.phase === "content") {
               const { assets } = dependencies;

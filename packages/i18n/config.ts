@@ -8,10 +8,10 @@ export const resolveSupportedLocale = (
 ): SupportedLocale =>
   locales.find((locale) => locale === requestedLocale) ?? defaultLocale;
 
-const messageFallbacks: Readonly<Record<string, string>> = {
-  "en-CA": "en-US",
-  "fr-CA": "fr-FR",
-};
+const messageFallbacks = new Map([
+  ["en-CA", "en-US"],
+  ["fr-CA", "fr-FR"],
+]);
 
 export const messageLocale = (locale: string) =>
-  messageFallbacks[locale] ?? locale;
+  messageFallbacks.get(locale) ?? locale;

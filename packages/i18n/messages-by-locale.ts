@@ -20,8 +20,10 @@ const catalogs = {
 };
 
 export type CatalogLocale = keyof typeof catalogs;
-export const messagesByLocale: Readonly<Record<CatalogLocale, typeof enUS>> =
-  catalogs;
+export const messagesByLocale = catalogs satisfies Record<
+  CatalogLocale,
+  typeof enUS
+>;
 
 function isCatalogLocale(locale: string): locale is CatalogLocale {
   return Object.hasOwn(catalogs, locale);

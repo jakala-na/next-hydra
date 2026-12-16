@@ -65,18 +65,20 @@ export function entryLivePreview<
      * ```
      */
     getUIProps: (mapping) => {
-      const result: Record<string, Record<string, string>> = {
+      const fields = Object.entries(mapping).map(
+        ([fieldName, cmsFieldName]) => [
+          fieldName,
+          cmsFieldName
+            ? { "data-cslp": `${currentPrefix}.${cmsFieldName}` }
+            : {},
+        ]
+      );
+
+      // SAFETY: The entries are the mapping's own keys, plus the root.
+      return {
         root: { "data-cslp": currentPrefix },
-      };
-
-      for (const fieldName of Object.keys(mapping)) {
-        const cmsFieldName = mapping[fieldName as keyof typeof mapping];
-        result[fieldName] = cmsFieldName
-          ? { "data-cslp": `${currentPrefix}.${cmsFieldName}` }
-          : {};
-      }
-
-      return result as { root: Record<string, string> } & {
+        ...Object.fromEntries(fields),
+      } as { root: Record<string, string> } & {
         [K in keyof typeof mapping]: Record<string, string>;
       };
     },
