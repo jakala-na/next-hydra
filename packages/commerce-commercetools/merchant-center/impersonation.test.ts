@@ -139,8 +139,12 @@ describe("Merchant Center impersonation API", () => {
     const api = fixture();
     try {
       const credential = await token(["canManageAdmin"]);
-      expect((await api.handler(request(credential))).status).toBe(200);
-      expect((await api.handler(request(credential, true))).status).toBe(200);
+      await expect(api.handler(request(credential))).resolves.toMatchObject({
+        status: 200,
+      });
+      await expect(
+        api.handler(request(credential, true))
+      ).resolves.toMatchObject({ status: 200 });
       expect(api.launches).toHaveLength(1);
     } finally {
       await api.dispose();

@@ -24,6 +24,7 @@ const vitest = defineConfig({
           additionalTestBlockFunctions: [
             "effect",
             "it.effect",
+            "it.effect.each",
             "it.live",
             "live",
             "test.effect",
@@ -143,6 +144,13 @@ export const applicationLintConfig = defineConfig({
     // `.next/types` route declarations in scope, where the assertion is required.
     "typescript/no-unnecessary-type-assertion": "off",
     "typescript/prefer-optional-chain": "warn",
+    // `name || "Unknown"` replaces an empty string too, which is what an empty
+    // CMS field, form value or environment variable needs. `??` would show the
+    // blank. Other types still need `??`.
+    "typescript/prefer-nullish-coalescing": [
+      "error",
+      { ignorePrimitives: { string: true } },
+    ],
     // Keep the cases where implicit coercion hides a real bug, drop the ones
     // where it doesn't:
     //   - nullable number stays flagged (default): `if (count)` silently skips 0.

@@ -20,24 +20,21 @@ export const removeTestBuyerMemberships = async (email: string) => {
         )
       );
       const memberships = yield* CommerceCompanyMemberships;
-      yield* Effect.forEach(locations, (location) =>
-        Effect.gen(function* () {
-          const businessUnitId = CommerceBusinessUnitId.make(location);
-          const roster = yield* memberships.getRoster(businessUnitId);
-          const member = roster.members.find(
-            ({ customerId, email: memberEmail }) =>
-              customerId === customer.id &&
-              Redacted.value(memberEmail) === email
-          );
-          if (member) {
-            yield* memberships.removeMember({
-              businessUnitId,
-              customerId: member.customerId,
-              expectedRevision: roster.revision,
-            });
-          }
-        })
-      );
+      for (const location of locations) {
+        const businessUnitId = CommerceBusinessUnitId.make(location);
+        const roster = yield* memberships.getRoster(businessUnitId);
+        const member = roster.members.find(
+          ({ customerId, email: memberEmail }) =>
+            customerId === customer.id && Redacted.value(memberEmail) === email
+        );
+        if (member) {
+          yield* memberships.removeMember({
+            businessUnitId,
+            customerId: member.customerId,
+            expectedRevision: roster.revision,
+          });
+        }
+      }
     }).pipe(
       Effect.provide(
         Layer.merge(ShopifyCompanyAdmin.layer, companyMembershipsLayer)

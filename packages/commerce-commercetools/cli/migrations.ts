@@ -1,12 +1,12 @@
 import { readdir } from "node:fs/promises";
-import { join } from "node:path";
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import type { ByProjectKeyRequestBuilder } from "@commercetools/platform-sdk";
 import { Option, Predicate, Schema } from "effect";
 
 const MIGRATIONS_CONTAINER = "schema-migrations";
-const MIGRATION_EXTENSION = /\.ts$/;
+const MIGRATION_EXTENSION = /\.ts$/u;
 const PAGE_SIZE = 500;
 
 export type Migration = {
@@ -43,30 +43,33 @@ const MigrationModule = Schema.Struct({
 export const loadMigrations = async (
   migrationsDirectory: string
 ): Promise<Migration[]> => {
-  const files = (await readdir(migrationsDirectory))
-    .filter((file) => file.endsWith(".ts"))
-    .sort();
-  const migrations: Migration[] = [];
+  const files = await readdir(migrationsDirectory);
 
-  for (const fileName of files) {
-    const module = Schema.decodeUnknownOption(MigrationModule)(
-      await import(pathToFileURL(join(migrationsDirectory, fileName)).href)
-    );
+  return await Promise.all(
+    files
+      .filter((file) => file.endsWith(".ts"))
+      // oxlint-disable-next-line unicorn/no-array-sort -- This sorts a fresh list, and packages target ES2022.
+      .sort()
+      .map(async (fileName) => {
+        const definition = Schema.decodeUnknownOption(MigrationModule)(
+          await import(
+            pathToFileURL(path.join(migrationsDirectory, fileName)).href
+          )
+        );
 
-    if (Option.isNone(module)) {
-      throw new Error(
-        `Migration "${fileName}" must export a migration definition`
-      );
-    }
+        if (Option.isNone(definition)) {
+          throw new Error(
+            `Migration "${fileName}" must export a migration definition`
+          );
+        }
 
-    migrations.push({
-      ...module.value.migration,
-      fileName,
-      key: fileName.replace(MIGRATION_EXTENSION, ""),
-    });
-  }
-
-  return migrations;
+        return {
+          ...definition.value.migration,
+          fileName,
+          key: fileName.replace(MIGRATION_EXTENSION, ""),
+        };
+      })
+  );
 };
 
 export const getAppliedMigrations = async (
@@ -76,6 +79,7 @@ export const getAppliedMigrations = async (
   let offset = 0;
 
   while (true) {
+    // oxlint-disable-next-line no-await-in-loop -- The size of one page decides whether another follows.
     const response = await apiRoot
       .customObjects()
       .withContainer({ container: MIGRATIONS_CONTAINER })

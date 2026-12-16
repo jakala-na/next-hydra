@@ -95,7 +95,8 @@ export const appLayer = Layer.mergeAll(
   CommerceApp.layer,
   Layer.orDie(customerProfilesLayer),
   /*{% if enabled.company %}*/
-  /*{% echo 'companyServices, companyPermissions,' %}*/
+  companyServices,
+  companyPermissions,
   /*{% endif %}*/
   authSessionAdapterLayer,
   currentAuthLayer,

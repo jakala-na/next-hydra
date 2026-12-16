@@ -20,8 +20,8 @@ describe("Shopify option translation mapping", () => {
     if (product === undefined) {
       throw new Error("Missing fixture");
     }
-    const [french] = catalogTranslationLocales(catalog);
-    expect(french).toMatch(/^fr-(CA|FR)$/u);
+    const [french = ""] = catalogTranslationLocales(catalog);
+    expect(french).toMatch(/^fr-(?:CA|FR)$/u);
     expect(catalogTranslationLocales(catalog)).toEqual([french]);
     expect(
       productOptionTranslations(product, catalogTranslationLocales(catalog))
@@ -29,17 +29,17 @@ describe("Shopify option translation mapping", () => {
       {
         key: "color",
         name: "Color",
-        translations: { [french!]: { name: "Couleur" } },
+        translations: { [french]: { name: "Couleur" } },
         values: [
           {
             key: "RED",
             name: "Red",
-            translations: { [french!]: { name: "Rouge" } },
+            translations: { [french]: { name: "Rouge" } },
           },
           {
             key: "BLUE",
             name: "Blue",
-            translations: { [french!]: { name: "Bleu" } },
+            translations: { [french]: { name: "Bleu" } },
           },
         ],
       },

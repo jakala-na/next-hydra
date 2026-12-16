@@ -1,8 +1,6 @@
 import { AuthUserId } from "@repo/auth-contract/access-token";
 import { Schema } from "effect";
 
-export { AuthUserId } from "@repo/auth-contract/access-token";
-
 import { Store } from "../store";
 import { CartId } from "./cart";
 import {
@@ -11,6 +9,8 @@ import {
   CompanyRoles,
   CommerceCustomerId,
 } from "./commerce-account";
+
+export { AuthUserId } from "@repo/auth-contract/access-token";
 
 export class AnonymousCommerceContextRequest extends Schema.TaggedClass<AnonymousCommerceContextRequest>()(
   "AnonymousCommerceContextRequest",

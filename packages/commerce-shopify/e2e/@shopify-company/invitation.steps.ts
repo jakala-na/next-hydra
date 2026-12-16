@@ -40,7 +40,8 @@ When(
     };
     await page.goto("/en-US/account/members");
     await companyMemberInvitations.invite(invitee);
-    const records = invitees.get(page) ?? new Map();
+    const records =
+      invitees.get(page) ?? new Map<string, CompanyMemberInviteeReference>();
     records.set(name, invitee);
     invitees.set(page, records);
   }

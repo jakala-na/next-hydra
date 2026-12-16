@@ -158,9 +158,9 @@ describe(retryVersionedWrite, () => {
     const attempt = vi
       .fn<(input: { version: number }) => Effect.Effect<string, unknown>>()
       .mockReturnValueOnce(Effect.fail(failure));
-    const resolveConflict = vi.fn(() =>
-      Effect.succeed(new PreserveVersionedWriteConflict())
-    );
+    const resolveConflict = vi.fn<
+      () => Effect.Effect<PreserveVersionedWriteConflict>
+    >(() => Effect.succeed(new PreserveVersionedWriteConflict()));
 
     return Effect.gen(function* () {
       const error = yield* retryVersionedWrite({

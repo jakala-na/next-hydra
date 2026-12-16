@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import path from "node:path";
 
 import { CmsCommerceMigrations } from "@repo/cms-core/commerce";
+import { catalogByName } from "@repo/commerce-data/catalog/files";
 import {
   loadProvisioningCatalog,
   prepareDataRegistry,
@@ -15,7 +16,7 @@ export const cmsCommerceMigrationsLayer = Layer.succeed(CmsCommerceMigrations, {
   prepare: (config, directory, stateDirectory, bindingsFile) =>
     Effect.gen(function* () {
       const source = yield* loadProvisioningCatalog(directory);
-      const conventional = resolve(directory, "bindings.json");
+      const conventional = path.resolve(directory, "bindings.json");
       const result = yield* prepareDataRegistry(config, prepareB2CProfile, {
         bindingsFile:
           bindingsFile ?? (existsSync(conventional) ? conventional : undefined),
@@ -46,9 +47,10 @@ export const cmsCommerceMigrationsLayer = Layer.succeed(CmsCommerceMigrations, {
   source: (directory) =>
     loadProvisioningCatalog(directory).pipe(
       Effect.map((catalog) => ({
-        categoryKeys: catalog.catalogs[
+        categoryKeys: catalogByName(
+          catalog.catalogs,
           catalog.files.catalogName
-        ]!.categories.map((category) => category.key),
+        ).categories.map((category) => category.key),
         categoryMigrationId: `${catalog.files.catalogName}-categories`,
       })),
       Effect.mapError(

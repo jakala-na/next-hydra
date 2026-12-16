@@ -59,14 +59,16 @@ const productDiscoveryImplementationLayer = Layer.effect(
             limit: productIds.length,
             productIds,
           });
-          const cards = yield* Effect.forEach(products, (product) =>
-            product.allVariants.length === 0
-              ? Effect.succeed([])
-              : mapProductDetail(
-                  product,
-                  product.allVariants,
-                  commerceContext.store.locale
-                ).pipe(Effect.map(toProductVariantCards))
+          const cards = yield* Effect.all(
+            products.map((product) =>
+              product.allVariants.length === 0
+                ? Effect.succeed([])
+                : mapProductDetail(
+                    product,
+                    product.allVariants,
+                    commerceContext.store.locale
+                  ).pipe(Effect.map(toProductVariantCards))
+            )
           );
           return cards.flat().filter((card) => requested.has(card.id));
         },

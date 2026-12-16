@@ -13,7 +13,7 @@ const ResourceErrorBody = Schema.Struct({
   errors: Schema.Array(
     Schema.Struct({
       code: Schema.String.check(
-        Schema.isPattern(/^[A-Za-z][A-Za-z0-9_]{0,79}$/)
+        Schema.isPattern(/^[A-Za-z][A-Za-z0-9_]{0,79}$/u)
       ),
       message: Schema.optionalKey(Schema.String),
       detailedErrorMessage: Schema.optionalKey(Schema.String),
@@ -33,7 +33,7 @@ export const decodeResourceError = (cause: unknown) => {
   const message = (
     error?.detailedErrorMessage?.trim() || error?.message?.trim()
   )
-    ?.replaceAll(/\s+/g, " ")
+    ?.replaceAll(/\s+/gu, " ")
     .slice(0, 400);
   return {
     status: details?.statusCode ?? details?.status,

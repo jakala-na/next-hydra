@@ -63,12 +63,13 @@ const fixture = (read: (request: Request) => object) =>
     Layer.provide(
       CommercetoolsRestClient.testLayer(
         createApiBuilderFromCtpClient({
-          execute: async (request: Request) => ({
-            body: request.uri.includes("/customers?")
-              ? { results: [{ id: "buyer", externalId: buyer.authUserId }] }
-              : read(request),
-            statusCode: 200,
-          }),
+          execute: async (request: Request) =>
+            await Promise.resolve({
+              body: request.uri.includes("/customers?")
+                ? { results: [{ id: "buyer", externalId: buyer.authUserId }] }
+                : read(request),
+              statusCode: 200,
+            }),
         }).withProjectKey({ projectKey: "project" })
       )
     )
@@ -152,10 +153,10 @@ describe("native commercetools ShoppingLists", () => {
       }).pipe(
         Effect.provide(
           fixture(() => {
-            throw {
+            throw Object.assign(new Error("Permission refused"), {
               statusCode: 400,
               body: { errors: [{ code: "AssociateMissingPermission" }] },
-            };
+            });
           })
         )
       )

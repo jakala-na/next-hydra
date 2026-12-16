@@ -215,7 +215,9 @@ export const encodeRegistrationStorageValue = (registration: Registration) =>
     Effect.map(withoutTopLevelTag)
   );
 
-const decodeRegistrationValue = (value: unknown) => {
+const decodeRegistrationValue = (
+  value: unknown
+): Effect.Effect<Registration, Schema.SchemaError> => {
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Tells the two stored encodings apart; each branch decodes with the schema.
   if (typeof value === "string") {
     return decodeJsonString(RegistrationSchema, value);
@@ -297,7 +299,7 @@ const decodeCustomObject = (customObject: CommercetoolsCustomObject) =>
             reason: "invalidData",
           })
       )
-    ) as Effect.Effect<Registration, RegistrationQueryFailure>;
+    );
     const createdAt = new Date(customObject.createdAt);
     const lastModifiedAt = new Date(customObject.lastModifiedAt);
 
@@ -414,9 +416,8 @@ const makeRegistrationQueries = ({
         sort,
         status: input.status,
       });
-      const records = yield* Effect.forEach(
-        response.results,
-        decodeCustomObject
+      const records = yield* Effect.all(
+        response.results.map(decodeCustomObject)
       );
       const items = records.slice(0, limit);
 
@@ -444,9 +445,8 @@ const makeRegistrationQueries = ({
         sort,
         status: input.status,
       });
-      const records = yield* Effect.forEach(
-        response.results,
-        decodeCustomObject
+      const records = yield* Effect.all(
+        response.results.map(decodeCustomObject)
       );
 
       matched.push(

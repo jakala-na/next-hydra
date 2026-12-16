@@ -57,11 +57,13 @@ const starterMarkets: readonly ShopifyMarketConfiguration[] = [
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 const markets = new Map<string, ShopifyMarketConfiguration>();
 const stores = localization.storefronts.map((store): ShopifyStoreMapping => {
+  // SAFETY: The store configuration lists ISO country codes, as Shopify does.
   const country = store.country as I18nConfig["country"];
   const tag = new Intl.Locale(store.locale);
-  const language = (
-    tag.baseName === "pt-PT" ? "PT_PT" : tag.language.toUpperCase()
-  ) as I18nConfig["language"];
+  const languageCode =
+    tag.baseName === "pt-PT" ? "PT_PT" : tag.language.toUpperCase();
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: Shopify codes are the uppercase ISO codes, except the Portuguese variants.
+  const language = languageCode as I18nConfig["language"];
   const starter = starterMarkets.find(
     (market) =>
       market.currency === store.currency && market.countries.includes(country)

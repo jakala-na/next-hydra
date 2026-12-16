@@ -711,13 +711,18 @@ describe("commercetools commerce HTTP API", () => {
         statusOf(f.send("/cart/items", "POST", { ...item, quantity: 0 }))
       ).resolves.toBe(400);
       await expect(statusOf(f.send("/products?limit=1000"))).resolves.toBe(400);
-      for (const locale of ["invalid", "fr-CH"]) {
-        await expect(
-          statusOf(
-            f.send("/cart", "GET", undefined, { "x-context-locale": locale })
+      await expect(
+        Promise.all(
+          ["invalid", "fr-CH"].map(
+            async (locale) =>
+              await statusOf(
+                f.send("/cart", "GET", undefined, {
+                  "x-context-locale": locale,
+                })
+              )
           )
-        ).resolves.toBe(400);
-      }
+        )
+      ).resolves.toEqual([400, 400]);
       expect(f.cookie()).toBeUndefined();
     } finally {
       await f.transport.dispose();

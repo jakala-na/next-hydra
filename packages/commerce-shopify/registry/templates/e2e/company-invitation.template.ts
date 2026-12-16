@@ -13,6 +13,35 @@ const shopifyRequire = createRequire(
   new URL("../../packages/commerce-shopify/package.json", import.meta.url)
 );
 
+const removeMemberships = async (emails: ReadonlySet<string>) => {
+  if (emails.size === 0) {
+    return;
+  }
+  const serverOnly = shopifyRequire.resolve("server-only");
+  const loader = createJiti(import.meta.url, {
+    alias: {
+      "server-only": fileURLToPath(
+        new URL("empty.js", pathToFileURL(serverOnly))
+      ),
+    },
+  });
+  const { removeTestBuyerMemberships } = await loader.import<typeof Cleanup>(
+    "../../packages/commerce-shopify/e2e/@shopify-company/cleanup"
+  );
+  const results = await Promise.allSettled(
+    [...emails].map(removeTestBuyerMemberships)
+  );
+  const failures = results.flatMap((result) =>
+    result.status === "rejected" ? [result.reason] : []
+  );
+  if (failures.length > 0) {
+    throw new AggregateError(
+      failures,
+      "Failed to remove Shopify test memberships"
+    );
+  }
+};
+
 export const test = base.extend({
   companyMemberInvitations: async ({ auth, page }, provide) => {
     const emails = new Set<string>();
@@ -24,31 +53,7 @@ export const test = base.extend({
         })
       );
     } finally {
-      if (emails.size > 0) {
-        const serverOnly = shopifyRequire.resolve("server-only");
-        const loader = createJiti(import.meta.url, {
-          alias: {
-            "server-only": fileURLToPath(
-              new URL("empty.js", pathToFileURL(serverOnly))
-            ),
-          },
-        });
-        const { removeTestBuyerMemberships } = await loader.import<
-          typeof Cleanup
-        >("../../packages/commerce-shopify/e2e/@shopify-company/cleanup");
-        const results = await Promise.allSettled(
-          [...emails].map(removeTestBuyerMemberships)
-        );
-        const failures = results.flatMap((result) =>
-          result.status === "rejected" ? [result.reason] : []
-        );
-        if (failures.length > 0) {
-          throw new AggregateError(
-            failures,
-            "Failed to remove Shopify test memberships"
-          );
-        }
-      }
+      await removeMemberships(emails);
     }
   },
 });

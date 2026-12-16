@@ -170,8 +170,10 @@ describe("Shopify company administration", () => {
             registrationId: pending.id,
             purchasingPolicyKey: policy.key,
           });
-          expect(attempts).toBe(2);
-          expect(source.writes).toEqual(["company-create", "assign"]);
+          expect({ attempts, writes: source.writes }).toEqual({
+            attempts: 2,
+            writes: ["company-create", "assign"],
+          });
         }).pipe(Effect.provide(workflowLayer(source, purchasing)));
       })
   );

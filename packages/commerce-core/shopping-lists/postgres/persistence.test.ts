@@ -54,6 +54,32 @@ const draft = {
 };
 
 (url ? describe : describe.skip)("Postgres ShoppingLists capability", () => {
+  beforeAll(async () => {
+    await runtime.runPromise(
+      Effect.gen(function* () {
+        const db = yield* Database;
+        yield* db.execute(sql.raw(`CREATE SCHEMA "${schema}"`));
+        yield* migrateDatabase({
+          migrationsFolder: path.join(import.meta.dirname, "migrations"),
+          migrationsSchema: schema,
+        });
+      })
+    );
+  });
+
+  afterAll(async () => {
+    try {
+      await runtime.runPromise(
+        Effect.gen(function* () {
+          const db = yield* Database;
+          yield* db.execute(sql.raw(`DROP SCHEMA "${schema}" CASCADE`));
+        })
+      );
+    } finally {
+      await runtime.dispose();
+    }
+  });
+
   it("keeps one Favorites list during concurrent saves and makes saving a variant idempotent", async () => {
     const principal = {
       authUserId: AuthUserId.make("favorites-buyer"),
@@ -80,13 +106,13 @@ const draft = {
       )
     );
     expect(
-      Option.getOrThrow(current)
-        .items.map((item) => [item.variantId, item.quantity])
-        .sort()
-    ).toEqual([
-      ["blue-medium", 1],
-      ["green-large", 1],
-    ]);
+      Object.fromEntries(
+        Option.getOrThrow(current).items.map((item) => [
+          item.variantId,
+          item.quantity,
+        ])
+      )
+    ).toEqual({ "blue-medium": 1, "green-large": 1 });
     await runtime.runPromise(save("blue-medium", false));
     const remaining = await runtime.runPromise(
       ShoppingLists.pipe(
@@ -138,31 +164,6 @@ const draft = {
       })
     );
   });
-  beforeAll(async () => {
-    await runtime.runPromise(
-      Effect.gen(function* () {
-        const db = yield* Database;
-        yield* db.execute(sql.raw(`CREATE SCHEMA "${schema}"`));
-        yield* migrateDatabase({
-          migrationsFolder: path.join(import.meta.dirname, "migrations"),
-          migrationsSchema: schema,
-        });
-      })
-    );
-  });
-
-  afterAll(async () => {
-    try {
-      await runtime.runPromise(
-        Effect.gen(function* () {
-          const db = yield* Database;
-          yield* db.execute(sql.raw(`DROP SCHEMA "${schema}" CASCADE`));
-        })
-      );
-    } finally {
-      await runtime.dispose();
-    }
-  });
 
   it("creates a customer list and hides it from other buyers, companies and Stores", async () => {
     await runtime.runPromise(
@@ -206,7 +207,7 @@ const draft = {
         });
         expect(updated.description).toEqual({ fr: "Chaque semaine" });
         expect(updated.revision).not.toBe(created.revision);
-        const line = updated.items[0];
+        const [line] = updated.items;
         if (!line) {
           throw new Error("Expected saved line");
         }
@@ -324,7 +325,7 @@ const draft = {
       Effect.gen(function* () {
         const lists = yield* ShoppingLists;
         const principal = companyBuyer("pagination", "pagination-company");
-        for (let index = 0; index < 3; index++) {
+        for (let index = 0; index < 3; index += 1) {
           yield* lists.create(principal, draft);
         }
         const first = yield* lists.list(principal, {
@@ -343,7 +344,7 @@ const draft = {
         expect(
           new Set([...first.items, ...second.items].map((item) => item.id)).size
         ).toBe(3);
-        const entry = first.items[0];
+        const [entry] = first.items;
         if (!entry) {
           throw new Error("Expected saved list");
         }

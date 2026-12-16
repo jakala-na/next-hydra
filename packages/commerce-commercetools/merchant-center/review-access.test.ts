@@ -101,18 +101,18 @@ describe("Merchant Center Registration review access", () => {
     ).toBeTruthy();
   });
 
-  it("requires feature authority beyond shell View", async () => {
-    const permissions: readonly RegistrationPermission[] = [
-      REGISTRATION_READ_PERMISSION,
-      REGISTRATION_DECIDE_PERMISSION,
-    ];
-    for (const permission of permissions) {
+  it.each<RegistrationPermission>([
+    REGISTRATION_READ_PERMISSION,
+    REGISTRATION_DECIDE_PERMISSION,
+  ])(
+    "requires feature authority beyond shell View for %s",
+    async (permission) => {
       const denied = await authorize(await token(["canViewAdmin"]), permission);
       expect(Result.isFailure(denied) && denied.failure._tag).toBe(
         "RegistrationApiForbidden"
       );
     }
-  });
+  );
 
   it("keeps impersonation grants outside registration administration", async () => {
     const denied = await authorize(

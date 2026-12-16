@@ -41,6 +41,43 @@ import {
   variantReference,
 } from "../product/variant-reference";
 
+const failureReason = (
+  operation: ShoppingListFailure["operation"],
+  cause: unknown
+): ShoppingListFailure["reason"] => {
+  if (cause instanceof Schema.SchemaError) {
+    return "invalidData";
+  }
+  if (
+    isCommercetoolsAccessDenied(cause) ||
+    hasCommercetoolsErrorCode(
+      cause,
+      "AssociateMissingPermission",
+      "AssociateIsNotAssignedToBusinessUnit"
+    )
+  ) {
+    return "accessDenied";
+  }
+  if (
+    isConcurrentModification(cause) ||
+    hasCommercetoolsErrorCode(cause, "DuplicateField")
+  ) {
+    return "conflict";
+  }
+  if (
+    hasCommercetoolsErrorCode(cause, "ResourceNotFound") ||
+    Schema.is(Schema.Struct({ statusCode: Schema.Literal(404) }))(cause)
+  ) {
+    return "notFound";
+  }
+  if (isCommercetoolsClientFailure(cause)) {
+    return "invalidInput";
+  }
+  return operation === "get" || operation === "list"
+    ? "unavailable"
+    : "outcomeUnknown";
+};
+
 const failure =
   (operation: ShoppingListFailure["operation"]) => (cause: unknown) =>
     cause instanceof ShoppingListFailure
@@ -55,29 +92,7 @@ const failure =
           operation,
           message:
             "Shopping lists could not be read or changed in commercetools.",
-          reason:
-            cause instanceof Schema.SchemaError
-              ? "invalidData"
-              : isCommercetoolsAccessDenied(cause) ||
-                  hasCommercetoolsErrorCode(
-                    cause,
-                    "AssociateMissingPermission",
-                    "AssociateIsNotAssignedToBusinessUnit"
-                  )
-                ? "accessDenied"
-                : isConcurrentModification(cause) ||
-                    hasCommercetoolsErrorCode(cause, "DuplicateField")
-                  ? "conflict"
-                  : hasCommercetoolsErrorCode(cause, "ResourceNotFound") ||
-                      Schema.is(
-                        Schema.Struct({ statusCode: Schema.Literal(404) })
-                      )(cause)
-                    ? "notFound"
-                    : isCommercetoolsClientFailure(cause)
-                      ? "invalidInput"
-                      : operation === "get" || operation === "list"
-                        ? "unavailable"
-                        : "outcomeUnknown",
+          reason: failureReason(operation, cause),
         });
 type NativeBuyer = ShoppingListBuyer & { readonly customerId: string };
 
@@ -461,12 +476,14 @@ export const shoppingListsLayerWithClient = Layer.effect(
             now
           );
           yield* guardLimit(normalized, "create");
-          const lineItems = yield* Effect.forEach(normalized.items, (item) =>
-            nativeVariant(item.variantId).pipe(
-              Effect.map((reference) => ({
-                ...reference,
-                quantity: item.quantity,
-              }))
+          const lineItems = yield* Effect.all(
+            normalized.items.map((item) =>
+              nativeVariant(item.variantId).pipe(
+                Effect.map((reference) => ({
+                  ...reference,
+                  quantity: item.quantity,
+                }))
+              )
             )
           );
           const response = yield* Effect.tryPromise({

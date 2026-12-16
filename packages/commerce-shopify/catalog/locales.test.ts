@@ -1,6 +1,6 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import path from "node:path";
 
 import { describe, expect, it } from "@effect/vitest";
 import { catalogByName } from "@repo/commerce-data/catalog/files";
@@ -87,6 +87,20 @@ const fixture = (
   };
 };
 
+const localized = <
+  T extends
+    | (typeof catalog.categories)[number]
+    | (typeof catalog.products)[number],
+>(
+  record: T
+) => ({
+  ...record,
+  translations: {
+    "en-CA": { title: record.title, description: record.description },
+    "fr-CA": { title: "Titre", description: "Description" },
+  },
+});
+
 describe("Shopify catalog language provisioning", () => {
   it.effect(
     "enables and publishes French once, preserving unrelated languages and the primary locale",
@@ -129,22 +143,9 @@ describe("Shopify catalog language provisioning", () => {
     "imports a custom Canadian French catalog with shared English copy",
     () =>
       Effect.gen(function* () {
-        const directory = mkdtempSync(join(tmpdir(), "shopify-catalog-"));
+        const directory = mkdtempSync(path.join(tmpdir(), "shopify-catalog-"));
         try {
-          const file = join(directory, "catalog.json");
-          const localized = <
-            T extends
-              | (typeof catalog.categories)[number]
-              | (typeof catalog.products)[number],
-          >(
-            record: T
-          ) => ({
-            ...record,
-            translations: {
-              "en-CA": { title: record.title, description: record.description },
-              "fr-CA": { title: "Titre", description: "Description" },
-            },
-          });
+          const file = path.join(directory, "catalog.json");
           const custom = {
             ...catalog,
             categories: catalog.categories.map(localized),
@@ -193,7 +194,7 @@ describe("Shopify catalog language provisioning", () => {
         Effect.flip
       );
       expect(error.message).toMatch(
-        /does not support catalog locale fr-(CA|FR)/u
+        /does not support catalog locale fr-(?:CA|FR)/u
       );
       expect(target.writes).toEqual([]);
     })

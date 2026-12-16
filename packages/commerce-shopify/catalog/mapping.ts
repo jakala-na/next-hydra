@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { Money } from "@repo/commerce-core/domain/money";
@@ -125,7 +125,7 @@ export const shopifyCatalogReaders = (
         const bundled =
           file !== undefined &&
           bundledPaths.has(
-            file instanceof URL ? fileURLToPath(file) : resolve(file)
+            file instanceof URL ? fileURLToPath(file) : path.resolve(file)
           );
 
         // The shop's primary English copy already serves Canadian English.
@@ -138,19 +138,27 @@ export const shopifyCatalogReaders = (
         >(
           record: T
         ): T => {
-          const entries = { ...record.translations };
+          const entries = record.translations;
           const canadianEnglish = entries["en-CA"];
+          const redundant = new Set<string>();
           if (
             catalog.defaultLocale === "en-US" &&
             canadianEnglish?.title === record.title &&
             canadianEnglish.description === record.description
           ) {
-            delete entries["en-CA"];
+            redundant.add("en-CA");
           }
           if (bundled && entries["fr-CA"] && entries["fr-FR"]) {
-            delete entries[preferCanadianFrench ? "fr-FR" : "fr-CA"];
+            redundant.add(preferCanadianFrench ? "fr-FR" : "fr-CA");
           }
-          return { ...record, translations: entries };
+          return {
+            ...record,
+            translations: Object.fromEntries(
+              Object.entries(entries).filter(
+                ([locale]) => !redundant.has(locale)
+              )
+            ),
+          };
         };
         const [first, ...rest] = catalog.products;
         return {

@@ -34,6 +34,7 @@ export const StoreSelector = ({
         const selected = stores.find((store) => store.locale === id);
         if (selected && hasLocale(locales, selected.locale)) {
           router.push(
+            // SAFETY: The same page exists in every language.
             getPathname({ href: pathname, locale: selected.locale }) as Route
           );
         }

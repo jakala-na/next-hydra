@@ -30,7 +30,7 @@ describe("Shopify encrypted session storage", () => {
   it("chunks, authenticates and restores SDK session data without exposing tokens", async () => {
     const f = fixture();
     const storage = f.open();
-    await storage.manager.setSessionItem("customerAccount", {
+    storage.manager.setSessionItem("customerAccount", {
       tokens: { accessToken: "private-token".repeat(500) },
     });
     storage.commit();
@@ -58,7 +58,7 @@ describe("Shopify encrypted session storage", () => {
   it("rejects tampered or truncated ciphertext", async () => {
     const f = fixture();
     const storage = f.open();
-    await storage.manager.setSessionItem("customerAccount", {
+    storage.manager.setSessionItem("customerAccount", {
       tokens: "private-token",
     });
     storage.commit();

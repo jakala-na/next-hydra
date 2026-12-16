@@ -25,6 +25,12 @@ export const commerceSteps = {
 export function commerceProvisioningReport(
   receipt: ProvisioningReceipt
 ): CommandReport {
+  let bootstrapClient = "revocation required";
+  if (receipt.bootstrapClientRevoked) {
+    bootstrapClient = "revoked";
+  } else if (receipt.bootstrapClientRetained) {
+    bootstrapClient = "retained for provisioning";
+  }
   const tasks: NextTask[] = [
     ...runtimeEnvironmentNextTasks(
       receipt.credentials,
@@ -75,11 +81,7 @@ export function commerceProvisioningReport(
           },
           {
             label: "Bootstrap API Client",
-            value: receipt.bootstrapClientRevoked
-              ? "revoked"
-              : receipt.bootstrapClientRetained
-                ? "retained for provisioning"
-                : "revocation required",
+            value: bootstrapClient,
           },
         ],
       },

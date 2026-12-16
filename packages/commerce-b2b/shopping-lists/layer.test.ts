@@ -72,17 +72,17 @@ const fixture = (
         get: () => Effect.succeed(record),
         create: () =>
           Effect.sync(() => {
-            writes++;
+            writes += 1;
             return saved;
           }),
         update: () =>
           Effect.sync(() => {
-            writes++;
+            writes += 1;
             return saved;
           }),
         delete: () =>
           Effect.sync(() => {
-            writes++;
+            writes += 1;
           }),
       })
     )

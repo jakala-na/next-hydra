@@ -13,10 +13,10 @@ import {
 import type { ShoppingListAction } from "./action-contract";
 import { ShoppingListSettings } from "./settings";
 
-const refresh = vi.hoisted(() => vi.fn());
+const refresh = vi.hoisted(() => vi.fn<() => void>());
 // oxlint-disable-next-line anti-slop/no-module-mocking, vitest/prefer-import-in-mock -- The router exists only inside a running application, and the stub has the two methods used here.
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh, push: vi.fn() }),
+  useRouter: () => ({ refresh, push: vi.fn<(href: string) => void>() }),
 }));
 
 describe("Shopping list settings", () => {
@@ -31,10 +31,13 @@ describe("Shopping list settings", () => {
   afterAll(() => vi.unstubAllGlobals());
 
   it("saves a name from its labeled dialog and returns to the list", async () => {
-    const action = vi.fn<ShoppingListAction>(async () => ({
-      _tag: "Success",
-      success: { locale: "en-US" },
-    }));
+    const action = vi.fn<ShoppingListAction>(
+      async () =>
+        await Promise.resolve({
+          _tag: "Success",
+          success: { locale: "en-US" },
+        })
+    );
     const container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
@@ -77,7 +80,7 @@ describe("Shopping list settings", () => {
       throw new Error("Expected the name form");
     }
     input.value = "Monthly";
-    await act(async () => {
+    act(() => {
       form.requestSubmit();
     });
     await vi.waitFor(() => {

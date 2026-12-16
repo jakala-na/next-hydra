@@ -1,4 +1,2 @@
 /*{% echo imports %}*/
-import { handleCatalogEvent } from "@repo/commerce-provider/product/events";
-
-export const POST = handleCatalogEvent;
+export { handleCatalogEvent as POST } from "@repo/commerce-provider/product/events";

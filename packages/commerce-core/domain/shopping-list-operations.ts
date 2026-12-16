@@ -33,97 +33,96 @@ export const ownsShoppingList = (
     : list.ownership._tag === "BusinessUnit" &&
       list.ownership.businessUnitId === principal.businessUnit.id);
 
+const applyAction = Effect.fn("ShoppingLists.applyAction")(function* (
+  list: ShoppingList,
+  action: typeof ShoppingListAction.Type,
+  now: Date
+) {
+  switch (action._tag) {
+    case "SetName": {
+      return { ...list, name: { ...list.name, [action.locale]: action.value } };
+    }
+    case "SetDescription": {
+      const { description: current, ...rest } = list;
+      const translations = Object.entries({
+        ...current,
+        [action.locale]: action.value,
+      }).flatMap(([locale, value]) =>
+        value === null ? [] : [[locale, value] as const]
+      );
+      return translations.length > 0
+        ? { ...rest, description: Object.fromEntries(translations) }
+        : rest;
+    }
+    case "AddItem": {
+      const existing = list.items.find(
+        (item) => item.variantId === action.variantId
+      );
+      const quantity = (existing?.quantity ?? 0) + action.quantity;
+      if (!Number.isSafeInteger(quantity)) {
+        return yield* new ShoppingListFailure({
+          operation: "update",
+          reason: "invalidInput",
+          message: "The requested quantity is too large.",
+        });
+      }
+      if (existing) {
+        return {
+          ...list,
+          items: list.items.map((item) =>
+            item.id === existing.id ? { ...item, quantity } : item
+          ),
+        };
+      }
+      const id = ShoppingListLineItemId.make(
+        yield* Effect.sync(() => crypto.randomUUID())
+      );
+      return {
+        ...list,
+        items: [
+          ...list.items,
+          { id, variantId: action.variantId, quantity, addedAt: now },
+        ],
+      };
+    }
+    case "SetQuantity":
+    case "RemoveItem": {
+      if (!list.items.some((item) => item.id === action.lineItemId)) {
+        return yield* new ShoppingListFailure({
+          operation: "update",
+          reason: "notFound",
+          message: "The saved line no longer exists.",
+        });
+      }
+      return {
+        ...list,
+        items:
+          action._tag === "RemoveItem"
+            ? list.items.filter((item) => item.id !== action.lineItemId)
+            : list.items.map((item) =>
+                item.id === action.lineItemId
+                  ? { ...item, quantity: action.quantity }
+                  : item
+              ),
+      };
+    }
+    default: {
+      return action satisfies never;
+    }
+  }
+});
+
 export const changeShoppingList = Effect.fn("ShoppingLists.change")(function* (
   current: ShoppingList,
   actions: readonly (typeof ShoppingListAction.Type)[],
   actor: AuthUserId,
   now: Date
 ) {
-  let next: ShoppingList = {
-    ...current,
-    items: [...current.items],
-    updatedBy: actor,
-    updatedAt: now,
-  };
+  let list: ShoppingList = { ...current, updatedBy: actor, updatedAt: now };
   for (const action of actions) {
-    switch (action._tag) {
-      case "SetName": {
-        next = {
-          ...next,
-          name: { ...next.name, [action.locale]: action.value },
-        };
-        break;
-      }
-      case "SetDescription": {
-        const description = { ...next.description };
-        if (action.value === null) {
-          delete description[action.locale];
-        } else {
-          description[action.locale] = action.value;
-        }
-        const { description: _, ...rest } = next;
-        next = Object.keys(description).length
-          ? { ...rest, description }
-          : rest;
-        break;
-      }
-      case "AddItem": {
-        const existing = next.items.find(
-          (item) => item.variantId === action.variantId
-        );
-        const quantity = (existing?.quantity ?? 0) + action.quantity;
-        if (!Number.isSafeInteger(quantity)) {
-          return yield* new ShoppingListFailure({
-            operation: "update",
-            reason: "invalidInput",
-            message: "The requested quantity is too large.",
-          });
-        }
-        next = {
-          ...next,
-          items: existing
-            ? next.items.map((item) =>
-                item.id === existing.id ? { ...item, quantity } : item
-              )
-            : [
-                ...next.items,
-                {
-                  id: ShoppingListLineItemId.make(
-                    yield* Effect.sync(() => crypto.randomUUID())
-                  ),
-                  variantId: action.variantId,
-                  quantity,
-                  addedAt: now,
-                },
-              ],
-        };
-        break;
-      }
-      case "SetQuantity":
-      case "RemoveItem": {
-        if (!next.items.some((item) => item.id === action.lineItemId)) {
-          return yield* new ShoppingListFailure({
-            operation: "update",
-            reason: "notFound",
-            message: "The saved line no longer exists.",
-          });
-        }
-        next = {
-          ...next,
-          items:
-            action._tag === "RemoveItem"
-              ? next.items.filter((item) => item.id !== action.lineItemId)
-              : next.items.map((item) =>
-                  item.id === action.lineItemId
-                    ? { ...item, quantity: action.quantity }
-                    : item
-                ),
-        };
-        break;
-      }
-    }
+    list = yield* applyAction(list, action, now);
   }
-  return next;
+  return list;
 });
 
 const Cursor = Schema.Struct({

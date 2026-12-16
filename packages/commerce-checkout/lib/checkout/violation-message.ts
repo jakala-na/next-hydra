@@ -14,8 +14,7 @@ export function createCheckoutTranslator(requestedLocale: string) {
       ? requestedLocale
       : resolveSupportedLocale(requestedLocale);
   return createTranslator({
-    // A catalog can support a formatting locale that the storefront does not route.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: A catalog can support a formatting locale that the storefront does not route.
     locale: locale as Locale,
     messages: getMessageCatalog(requestedLocale).web.checkout,
   });

@@ -22,9 +22,11 @@ import {
   StoreKey,
   resolveStore,
 } from "@repo/commerce-core/store";
-import { createRequest, getOperationName } from "@urql/core";
+import { CombinedError, createClient, getOperationName } from "@urql/core";
+import type { Exchange, Operation } from "@urql/core";
 import { Effect, Layer } from "effect";
 import { beforeEach, vi } from "vitest";
+import { filter, fromPromise, mergeMap, pipe } from "wonka";
 
 import { CommercetoolsGraphQLClient } from "../client/graphql-client";
 import { CommercetoolsConfig } from "../config/config";
@@ -32,37 +34,65 @@ import { CommercetoolsProductDiscoveryClient } from "./client";
 import { commercetoolsProductDiscoveryClientLayer } from "./client-live";
 import { productDiscoveryLayerWithClient } from "./product-discovery";
 
-const query = vi.fn();
-const mutation = vi.fn();
+interface Response {
+  readonly data?: unknown;
+  readonly error?: CombinedError;
+}
+const query =
+  vi.fn<(document: unknown, variables: unknown) => Promise<Response>>();
 let businessUnitGroups: string[] | null = null;
-const queryWithCompanyAssignment: CommercetoolsGraphQLClient["Service"]["query"] =
-  (document, variables) => {
-    const name = getOperationName(createRequest(document, variables).query);
-    if (name === "BusinessUnitPricingGroups") {
-      return Promise.resolve({
-        data: {
-          businessUnit: {
-            id: variables?.id,
-            customerGroupAssignments:
-              businessUnitGroups === null
-                ? null
-                : businessUnitGroups.map((id) => ({ customerGroup: { id } })),
-          },
-        },
-      });
-    }
-    // oxlint-disable-next-line typescript/no-unsafe-return -- Preserve this file's existing scripted urql query fixture; only the new assignment operation is intercepted above.
-    return query(document, variables);
+const respond = async ({
+  query: document,
+  variables,
+}: Operation): Promise<Response> => {
+  if (getOperationName(document) !== "BusinessUnitPricingGroups") {
+    return await query(document, variables);
+  }
+  return {
+    data: {
+      businessUnit: {
+        ...variables,
+        customerGroupAssignments:
+          businessUnitGroups === null
+            ? null
+            : businessUnitGroups.map((id) => ({ customerGroup: { id } })),
+      },
+    },
   };
-const graphqlClientLayer = CommercetoolsGraphQLClient.testLayer({
-  mutation,
-  query: queryWithCompanyAssignment,
-});
+};
+const fixtureExchange: Exchange = () => (operations) =>
+  pipe(
+    operations,
+    filter((operation) => operation.kind === "query"),
+    mergeMap((operation) =>
+      fromPromise(
+        respond(operation).then(({ data, error }) => ({
+          data,
+          error,
+          hasNext: false,
+          operation,
+          stale: false,
+        }))
+      )
+    )
+  );
+const graphqlClientLayer = CommercetoolsGraphQLClient.testLayer(
+  createClient({
+    exchanges: [fixtureExchange],
+    requestPolicy: "network-only",
+    url: "https://commerce.example.test/graphql",
+  })
+);
 const productClientLayer = commercetoolsProductDiscoveryClientLayer.pipe(
   Layer.provide(Layer.merge(graphqlClientLayer, CommercetoolsConfig.testLayer))
 );
 
-let store = resolveStore({ locale: CommerceLocale.make("en-US") });
+const { currency, locale } = resolveStore({
+  locale: CommerceLocale.make("en-US"),
+});
+const storeWithKey = (storeKey: string) =>
+  new Store({ currency, locale, storeKey: StoreKey.make(storeKey) });
+let store = storeWithKey("catalog-test");
 
 const contextLayer = (authenticated: boolean) =>
   Layer.succeed(
@@ -109,12 +139,14 @@ const storeResponse = {
 };
 
 let storeSequence = 0;
+const hit = (id: string, slug: string | null) => ({
+  product: { id, masterData: { current: { slug } } },
+});
+
 describe("Commercetools Product Discovery", () => {
   beforeEach(() => {
-    store = new Store({
-      ...store,
-      storeKey: StoreKey.make(`catalog-test-${++storeSequence}`),
-    });
+    storeSequence += 1;
+    store = storeWithKey(`catalog-test-${storeSequence}`);
     query.mockReset();
     businessUnitGroups = null;
   });
@@ -129,7 +161,7 @@ describe("Commercetools Product Discovery", () => {
           });
 
           yield* run(
-            Effect.flatMap(ProductDiscovery, (service) =>
+            ProductDiscovery.use((service) =>
               service.findBySlug(ProductSlug.make("crawler-crane"))
             )
           );
@@ -174,7 +206,7 @@ describe("Commercetools Product Discovery", () => {
             },
           });
           const outcome = yield* run(
-            Effect.flatMap(ProductDiscovery, (service) =>
+            ProductDiscovery.use((service) =>
               service.findBySlug(ProductSlug.make("crawler-crane"))
             )
           ).pipe(Effect.exit);
@@ -197,7 +229,7 @@ describe("Commercetools Product Discovery", () => {
             });
 
           yield* run(
-            Effect.flatMap(ProductDiscovery, (service) =>
+            ProductDiscovery.use((service) =>
               service.findBySlug(ProductSlug.make("crawler-crane"))
             ),
             true
@@ -221,7 +253,7 @@ describe("Commercetools Product Discovery", () => {
           });
 
           yield* run(
-            Effect.flatMap(ProductDiscovery, (service) =>
+            ProductDiscovery.use((service) =>
               service.listCards(
                 new ListProductCardsInput({
                   categoryId: CategoryId.make("category-1"),
@@ -254,7 +286,7 @@ describe("Commercetools Product Discovery", () => {
         });
 
         yield* run(
-          Effect.flatMap(ProductDiscovery, (service) =>
+          ProductDiscovery.use((service) =>
             service.listCards(
               new ListProductCardsInput({
                 limit: 3,
@@ -274,9 +306,6 @@ describe("Commercetools Product Discovery", () => {
       "lists every Product page of the Store and skips Products without a slug",
       () =>
         Effect.gen(function* () {
-          const hit = (id: string, slug: string | null) => ({
-            product: { id, masterData: { current: { slug } } },
-          });
           query
             .mockResolvedValueOnce(storeResponse)
             .mockResolvedValueOnce({
@@ -297,7 +326,7 @@ describe("Commercetools Product Discovery", () => {
             });
 
           const pages = yield* run(
-            Effect.flatMap(ProductDiscovery, (service) => service.listPages())
+            ProductDiscovery.use((service) => service.listPages())
           );
 
           expect(pages).toEqual([
@@ -313,13 +342,15 @@ describe("Commercetools Product Discovery", () => {
 
     it.effect("maps a GraphQL response error to ProductDiscoveryFailure", () =>
       Effect.gen(function* () {
-        const graphqlFailure = new Error("GraphQL unavailable");
+        const graphqlFailure = new CombinedError({
+          graphQLErrors: ["GraphQL unavailable"],
+        });
         query
           .mockResolvedValueOnce(storeResponse)
           .mockResolvedValueOnce({ error: graphqlFailure });
 
         const failure = yield* run(
-          Effect.flatMap(ProductDiscovery, (service) =>
+          ProductDiscovery.use((service) =>
             service
               .findBySlug(ProductSlug.make("crawler-crane"))
               .pipe(Effect.flip)
@@ -375,7 +406,7 @@ describe("Commercetools Product Discovery", () => {
           .mockResolvedValueOnce(storeResponse)
           .mockResolvedValueOnce({ data: { productsSearch: { results: [] } } });
         yield* run(
-          Effect.flatMap(ProductDiscovery, (service) =>
+          ProductDiscovery.use((service) =>
             service.findBySlug(ProductSlug.make("machine"))
           ),
           true
@@ -397,7 +428,7 @@ describe("Commercetools Product Discovery", () => {
           .mockResolvedValueOnce(storeResponse)
           .mockResolvedValueOnce({ data: { productsSearch: { results: [] } } });
         yield* run(
-          Effect.flatMap(ProductDiscovery, (service) =>
+          ProductDiscovery.use((service) =>
             service.findBySlug(ProductSlug.make("machine"))
           ),
           true

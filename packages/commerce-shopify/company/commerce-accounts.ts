@@ -478,7 +478,7 @@ export const commerceAccountsLayerWith = (
                 binding.adminRoleIds.includes(assignment.role.id)
             )
           ) {
-            const adminRoleId = binding.adminRoleIds[0];
+            const [adminRoleId] = binding.adminRoleIds;
             if (!adminRoleId) {
               return yield* unavailable(
                 "Configure a native Shopify administrator role before provisioning registration administrators"

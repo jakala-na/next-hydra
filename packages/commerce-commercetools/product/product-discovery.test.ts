@@ -256,9 +256,7 @@ describe("Commercetools Product Discovery", () => {
     () =>
       Effect.gen(function* () {
         const company = yield* runWithClient(
-          Effect.flatMap(ProductDiscovery, (service) =>
-            service.searchAudience()
-          ),
+          ProductDiscovery.use((service) => service.searchAudience()),
           makeClientLayer({
             resolveProductContext: () =>
               Effect.succeed({
@@ -270,9 +268,7 @@ describe("Commercetools Product Discovery", () => {
           true
         );
         const customer = yield* runWithClient(
-          Effect.flatMap(ProductDiscovery, (service) =>
-            service.searchAudience()
-          ),
+          ProductDiscovery.use((service) => service.searchAudience()),
           makeClientLayer({
             resolveProductContext: () =>
               Effect.succeed({
@@ -294,9 +290,9 @@ describe("Commercetools Product Discovery", () => {
     () =>
       Effect.gen(function* () {
         const result = yield* runWithClient(
-          Effect.flatMap(ProductDiscovery, (service) =>
-            service.searchAudience()
-          ).pipe(Effect.flip),
+          ProductDiscovery.use((service) => service.searchAudience()).pipe(
+            Effect.flip
+          ),
           makeClientLayer({
             resolveProductContext: () =>
               Effect.succeed({

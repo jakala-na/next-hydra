@@ -205,13 +205,12 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
         testInfo.config.metadata.applicationUrls?.admin
       )
     );
-    const adminRuntime =
+    const adminAuth =
       adminUrl === undefined
         ? undefined
-        : ManagedRuntime.make(
-            (await importLiveModule<AuthTestingModule>("@repo/auth/testing"))
-              .adminAuthTestControlLayer
-          );
+        : await importLiveModule<AuthTestingModule>("@repo/auth/testing");
+    const adminRuntime =
+      adminAuth && ManagedRuntime.make(adminAuth.adminAuthTestControlLayer);
     let auth: AuthContext | undefined;
     try {
       auth = new AuthContext({

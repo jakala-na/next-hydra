@@ -1,3 +1,1 @@
-import subscription from "./subscription.json";
-
-export const catalogSubscription = subscription;
+export { default as catalogSubscription } from "./subscription.json";

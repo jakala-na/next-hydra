@@ -73,8 +73,8 @@ describe("catalog event handoff", () => {
           REVALIDATION_SECRET: configuration.REVALIDATION_SECRET,
         });
         expect(fetchApi).toHaveBeenCalledOnce();
-        expect(String(fetchApi.mock.calls[0]?.[0])).toBe(
-          "http://web.internal/api/revalidate"
+        expect(fetchApi.mock.calls[0]?.[0]).toEqual(
+          new URL("http://web.internal/api/revalidate")
         );
       })
   );
@@ -127,8 +127,8 @@ describe("catalog event handoff", () => {
           WEB_INTERNAL_URL: "http://web.internal/",
         }).pipe(Effect.flip);
         expect(fetchApi).toHaveBeenCalledOnce();
-        expect(String(fetchApi.mock.calls[0]?.[0])).toBe(
-          "http://web.internal/api/revalidate"
+        expect(fetchApi.mock.calls[0]?.[0]).toEqual(
+          new URL("http://web.internal/api/revalidate")
         );
         expect(error).toMatchObject({
           operation: "catalog.revalidation.send",

@@ -1,4 +1,2 @@
 /*{% echo imports %}*/
-import { handleEmailOrderAccess } from "@repo/commerce-core/orders/email-access";
-
-export const GET = handleEmailOrderAccess;
+export { handleEmailOrderAccess as GET } from "@repo/commerce-core/orders/email-access";

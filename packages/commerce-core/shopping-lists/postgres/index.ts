@@ -26,6 +26,18 @@ import {
 import { ShoppingLists } from "../../services/shopping-lists";
 import { shoppingListItems as items, shoppingLists as lists } from "./schema";
 
+const failureReason = (
+  operation: ShoppingListFailure["operation"],
+  cause: unknown
+): ShoppingListFailure["reason"] => {
+  if (cause instanceof Schema.SchemaError) {
+    return "invalidData";
+  }
+  return operation === "list" || operation === "get"
+    ? "unavailable"
+    : "outcomeUnknown";
+};
+
 const failure =
   (operation: ShoppingListFailure["operation"]) => (cause: unknown) =>
     cause instanceof ShoppingListFailure
@@ -38,14 +50,31 @@ const failure =
       : new ShoppingListFailure({
           cause,
           operation,
-          reason:
-            cause instanceof Schema.SchemaError
-              ? "invalidData"
-              : operation === "list" || operation === "get"
-                ? "unavailable"
-                : "outcomeUnknown",
+          reason: failureReason(operation, cause),
           message: "Shopping lists could not be stored or read.",
         });
+const ownership = (
+  principal: ShoppingListBuyer,
+  filter: (typeof ListShoppingListsInput.Type)["ownership"]
+) => {
+  switch (filter) {
+    case "mine": {
+      return eq(lists.authUserId, principal.authUserId);
+    }
+    case "others": {
+      return or(
+        isNull(lists.authUserId),
+        ne(lists.authUserId, principal.authUserId)
+      );
+    }
+    case "all": {
+      return undefined;
+    }
+    default: {
+      return filter satisfies never;
+    }
+  }
+};
 const scope = (principal: ShoppingListBuyer, storeKey: string) =>
   and(
     eq(lists.storeKey, storeKey),
@@ -159,14 +188,7 @@ export const shoppingListsPostgresLayer = Layer.effect(
             .where(
               and(
                 scope(principal, input.storeKey),
-                input.ownership === "mine"
-                  ? eq(lists.authUserId, principal.authUserId)
-                  : input.ownership === "others"
-                    ? or(
-                        isNull(lists.authUserId),
-                        ne(lists.authUserId, principal.authUserId)
-                      )
-                    : undefined,
+                ownership(principal, input.ownership),
                 cursor
                   ? or(
                       lt(lists.createdAt, DateTime.toDateUtc(cursor.createdAt)),

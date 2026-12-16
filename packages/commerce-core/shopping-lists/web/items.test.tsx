@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ShoppingList } from "../../domain/shopping-list";
 import { ProductVariantCard } from "../../product/model";
 import { ProductDiscovery } from "../../product/product-discovery";
+import type { ShoppingListAction } from "./action-contract";
 import { ShoppingListItems } from "./items";
 
 interface CatalogStub {
@@ -24,7 +25,9 @@ vi.mock("@repo/i18n", () => ({
   getTranslations: () => (key: string) => key,
 }));
 // oxlint-disable-next-line anti-slop/no-module-mocking -- Server actions need a running server.
-vi.mock(import("./actions"), () => ({ saveShoppingList: vi.fn() }));
+vi.mock(import("./actions"), () => ({
+  saveShoppingList: vi.fn<ShoppingListAction>(),
+}));
 // oxlint-disable-next-line anti-slop/no-module-mocking -- The form has its own tests; here only its place in the list matters.
 vi.mock(import("./form"), () => ({
   ConnectedShoppingListForm: ({
@@ -36,7 +39,7 @@ vi.mock(import("./form"), () => ({
   }) => (
     <form>
       {children}
-      <button>{label}</button>
+      <button type="submit">{label}</button>
     </form>
   ),
 }));

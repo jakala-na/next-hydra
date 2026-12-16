@@ -13,38 +13,43 @@ import { testTracking } from "../catalog/tracking.test-fixture";
 import { makeBusinessUnitProvisioner } from "./business-units";
 import { makeIdentityLinkDestination } from "./identity-links";
 
+const rejectWrites: typeof fetch = async (request, init) => {
+  const native = new Request(request, init);
+  if (native.method === "GET") {
+    return await Promise.resolve(
+      Response.json({
+        results: native.url.includes("/stores") ? [{ key: "trade" }] : [],
+      })
+    );
+  }
+  return await Promise.resolve(
+    Response.json(
+      {
+        message: "Request body does not contain valid JSON.",
+        errors: [
+          {
+            code: "InvalidJsonInput",
+            message: "Request body does not contain valid JSON.",
+            detailedErrorMessage:
+              "field 'storeMode' needs to be present once stores are set",
+          },
+        ],
+      },
+      { status: 400 }
+    )
+  );
+};
+
 layer(testTracking)(
   "Commercetools setup destinations through the native SDK",
   (it) => {
     it.effect("reports the provider's invalid draft detail", () =>
       Effect.gen(function* () {
-        const fetcher: typeof fetch = async (request, init) => {
-          const native = new Request(request, init);
-          if (native.method === "GET") {
-            return Response.json({
-              results: native.url.includes("/stores") ? [{ key: "trade" }] : [],
-            });
-          }
-          return Response.json(
-            {
-              message: "Request body does not contain valid JSON.",
-              errors: [
-                {
-                  code: "InvalidJsonInput",
-                  message: "Request body does not contain valid JSON.",
-                  detailedErrorMessage:
-                    "field 'storeMode' needs to be present once stores are set",
-                },
-              ],
-            },
-            { status: 400 }
-          );
-        };
         const sdk = new ClientBuilder()
           .withHttpMiddleware({
             enableRetry: false,
             host: "https://example.test",
-            httpClient: fetcher,
+            httpClient: rejectWrites,
           })
           .build();
         const api = createApiBuilderFromCtpClient(sdk).withProjectKey({
