@@ -155,6 +155,7 @@ export function internalDependencies(manifest: typeof Manifest.Type): string[] {
   );
 }
 
+/* oxlint-disable anti-slop/no-runtime-typeof -- Walks `exports` from package.json: text, or lists and objects of more exports. */
 function filterExports(
   value: unknown,
   omits: (path: string) => boolean
@@ -180,6 +181,7 @@ function filterExports(
     ? undefined
     : Object.fromEntries(entries);
 }
+/* oxlint-enable anti-slop/no-runtime-typeof */
 
 interface PackageInputs {
   readonly omittedDependencies?: ReadonlySet<string>;

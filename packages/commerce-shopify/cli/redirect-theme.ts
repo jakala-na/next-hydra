@@ -38,6 +38,9 @@ const exists = async (file: string) =>
       throw error;
     }
   );
+const isThemeSettings = Schema.is(
+  Schema.Struct({ current: Schema.Record(Schema.String, Schema.Unknown) })
+);
 const inside = (parent: string, child: string) =>
   child === parent || child.startsWith(parent + path.sep);
 
@@ -149,17 +152,20 @@ export const prepareRedirectTheme = (options: {
             });
         }
         const settingsFile = path.join(staging, "config/settings_data.json");
-        const settings = (await exists(settingsFile))
+        const settings: unknown = (await exists(settingsFile))
           ? JSON.parse(await readFile(settingsFile, "utf8"))
           : { current: {} };
-        if (
-          typeof settings.current !== "object" ||
-          settings.current === null ||
-          Array.isArray(settings.current)
-        )
+        if (!isThemeSettings(settings)) {
           throw new Error("Theme current settings must be an object.");
-        settings.current.storefront_hostname = origin.hostname;
-        await writeFile(settingsFile, JSON.stringify(settings, null, 2) + "\n");
+        }
+        const updated = {
+          ...settings,
+          current: {
+            ...settings.current,
+            storefront_hostname: origin.hostname,
+          },
+        };
+        await writeFile(settingsFile, `${JSON.stringify(updated, null, 2)}\n`);
         const receipt = { ...identity, outputDigest: await digest(staging) };
         await writeFile(
           path.join(staging, receiptName),

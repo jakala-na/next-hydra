@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import type { ByProjectKeyRequestBuilder } from "@commercetools/platform-sdk";
+import { Option, Predicate, Schema } from "effect";
 
 const MIGRATIONS_CONTAINER = "schema-migrations";
 const MIGRATION_EXTENSION = /\.ts$/;
@@ -16,6 +17,12 @@ export type Migration = {
   readonly up: (apiRoot: ByProjectKeyRequestBuilder) => Promise<void>;
 };
 
+const MigrationRecord = Schema.Struct({
+  appliedAt: Schema.String,
+  appliedBy: Schema.optional(Schema.String),
+  version: Schema.optional(Schema.Number),
+});
+
 export type AppliedMigration = {
   readonly appliedAt: string;
   readonly appliedBy?: string;
@@ -23,19 +30,15 @@ export type AppliedMigration = {
   readonly version: number;
 };
 
-type LoadedMigrationDefinition = Omit<Migration, "fileName" | "key">;
-
-const isLoadedMigrationDefinition = (
-  value: unknown
-): value is LoadedMigrationDefinition =>
-  typeof value === "object" &&
-  value !== null &&
-  "name" in value &&
-  typeof value.name === "string" &&
-  "description" in value &&
-  typeof value.description === "string" &&
-  "up" in value &&
-  typeof value.up === "function";
+const MigrationModule = Schema.Struct({
+  migration: Schema.Struct({
+    description: Schema.String,
+    name: Schema.String,
+    up: Schema.declare((value): value is Migration["up"] =>
+      Predicate.isFunction(value)
+    ),
+  }),
+});
 
 export const loadMigrations = async (
   migrationsDirectory: string
@@ -46,18 +49,18 @@ export const loadMigrations = async (
   const migrations: Migration[] = [];
 
   for (const fileName of files) {
-    const module = (await import(
-      pathToFileURL(join(migrationsDirectory, fileName)).href
-    )) as { readonly migration?: unknown };
+    const module = Schema.decodeUnknownOption(MigrationModule)(
+      await import(pathToFileURL(join(migrationsDirectory, fileName)).href)
+    );
 
-    if (!isLoadedMigrationDefinition(module.migration)) {
+    if (Option.isNone(module)) {
       throw new Error(
         `Migration "${fileName}" must export a migration definition`
       );
     }
 
     migrations.push({
-      ...module.migration,
+      ...module.value.migration,
       fileName,
       key: fileName.replace(MIGRATION_EXTENSION, ""),
     });
@@ -86,25 +89,20 @@ export const getAppliedMigrations = async (
       .execute();
 
     for (const customObject of response.body.results) {
-      const value = customObject.value as {
-        readonly appliedAt?: unknown;
-        readonly appliedBy?: unknown;
-        readonly version?: unknown;
-      };
+      const record = Schema.decodeUnknownOption(MigrationRecord)(
+        customObject.value
+      );
 
-      if (typeof value.appliedAt !== "string") {
+      if (Option.isNone(record)) {
         throw new TypeError(
-          `Migration record "${customObject.key}" has no appliedAt timestamp`
+          `Migration record "${customObject.key}" is invalid. It needs an appliedAt timestamp; appliedBy must be text and version a number.`
         );
       }
 
       applied.push({
+        version: 1,
+        ...record.value,
         key: customObject.key,
-        appliedAt: value.appliedAt,
-        ...(typeof value.appliedBy === "string"
-          ? { appliedBy: value.appliedBy }
-          : {}),
-        version: typeof value.version === "number" ? value.version : 1,
       });
     }
 

@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
-import { Effect, FileSystem, Layer, Path } from "effect";
+import { Effect, FileSystem, Layer, Path, Schema } from "effect";
 
 import { Workspaces } from "../src/workspaces.ts";
 import { liveWorkspace } from "./fixtures/live-workspace.ts";
@@ -63,10 +63,9 @@ it.live(
             server.close(() => resume(Effect.void));
           })
       );
-      const address = server.address();
-      if (!address || typeof address === "string") {
-        return yield* Effect.die(new Error("Expected a TCP registry address"));
-      }
+      const address = yield* Schema.decodeUnknownEffect(
+        Schema.Struct({ port: Schema.Number })
+      )(server.address());
       const origin = `http://127.0.0.1:${address.port}`;
       responses.set(
         "/campaign.json",

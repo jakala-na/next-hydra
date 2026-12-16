@@ -11,6 +11,7 @@ export function resolveCmsPagePath(
   url: string | readonly string[] | undefined,
   homepageSlug: string
 ): string {
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The route parameter is declared as text or a list of segments.
   const requestedPath = typeof url === "string" ? url : url?.join("/");
 
   return requestedPath && !NEXT_DYNAMIC_ROUTE_PLACEHOLDER.test(requestedPath)

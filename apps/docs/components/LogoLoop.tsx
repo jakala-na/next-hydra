@@ -51,7 +51,7 @@ const ANIMATION_CONFIG = {
 } as const;
 
 const toCssLength = (value?: number | string): string | undefined =>
-  typeof value === "number" ? `${value}px` : (value ?? undefined);
+  Number.isFinite(value) ? `${value}px` : value?.toString();
 
 const cx = (...parts: (string | false | null | undefined)[]) =>
   parts.filter(Boolean).join(" ");
@@ -62,7 +62,7 @@ const useResizeObserver = (
   dependencies: React.DependencyList
 ) => {
   useEffect(() => {
-    if (typeof window.ResizeObserver === "undefined") {
+    if (!("ResizeObserver" in globalThis)) {
       const handleResize = () => {
         callback();
       };
@@ -150,10 +150,9 @@ const useAnimationLoop = (
       return;
     }
 
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
 
     const seqSize = isVertical ? seqHeight : seqWidth;
 
@@ -484,18 +483,14 @@ export const LogoLoop = React.memo<LogoLoopProps>(
       [copyCount, logos, renderLogoItem, isVertical]
     );
 
-    const containerStyle = useMemo(
-      (): React.CSSProperties => ({
-        width: isVertical
-          ? (toCssLength(width) === "100%"
-            ? undefined
-            : toCssLength(width))
-          : (toCssLength(width) ?? "100%"),
+    const containerStyle = useMemo((): React.CSSProperties => {
+      const cssWidth = toCssLength(width) ?? "100%";
+      return {
+        width: isVertical && cssWidth === "100%" ? undefined : cssWidth,
         ...cssVariables,
         ...style,
-      }),
-      [width, cssVariables, style, isVertical]
-    );
+      };
+    }, [width, cssVariables, style, isVertical]);
 
     return (
       <div

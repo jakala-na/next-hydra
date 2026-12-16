@@ -82,8 +82,9 @@ const headerValue = (
   const entry = Object.entries(headers ?? {}).find(
     ([headerName]) => headerName.toLowerCase() === name.toLowerCase()
   );
-  const value: unknown = entry?.[1];
-  return typeof value === "string" ? value : undefined;
+  return Option.getOrUndefined(
+    Schema.decodeUnknownOption(Schema.String)(entry?.[1])
+  );
 };
 
 const providerErrors = (

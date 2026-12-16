@@ -16,11 +16,12 @@ export const decodeCommerceCategoryId = (
   if (value === null || value === undefined || value === "") {
     return Option.some(undefined);
   }
-  if (typeof value === "string") {
-    return Schema.decodeUnknownOption(CategoryId)(value);
-  }
 
-  return Schema.decodeUnknownOption(CommerceCategoryField)(value).pipe(
-    Option.map((field) => field.data[0]?.id)
+  return Schema.decodeUnknownOption(CategoryId)(value).pipe(
+    Option.orElse(() =>
+      Schema.decodeUnknownOption(CommerceCategoryField)(value).pipe(
+        Option.map((field) => field.data[0]?.id)
+      )
+    )
   );
 };

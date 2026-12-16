@@ -216,6 +216,7 @@ export const encodeRegistrationStorageValue = (registration: Registration) =>
   );
 
 const decodeRegistrationValue = (value: unknown) => {
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Tells the two stored encodings apart; each branch decodes with the schema.
   if (typeof value === "string") {
     return decodeJsonString(RegistrationSchema, value);
   }

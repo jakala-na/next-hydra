@@ -1,6 +1,7 @@
 import type { ArticleTeaser } from "@repo/design-system/components/cms/article-card";
 import { ArticlePage as ArticlePageView } from "@repo/design-system/components/cms/pages/article";
 import type { Locale } from "@repo/i18n";
+import { Option, Schema } from "effect";
 
 import { graphql, readFragment } from "../../graphql";
 import type { FragmentOf } from "../../graphql";
@@ -44,14 +45,18 @@ export const articlePageFragment = graphql(
   [articleTeaserFragment]
 );
 
-function formatPublishedAt(value: unknown, locale: Locale) {
-  if (typeof value !== "string") {
-    return;
-  }
+// The schema types Drupal's date and HTML scalars as unknown.
+const decodeText = Schema.decodeUnknownOption(Schema.String);
 
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: "long",
-  }).format(new Date(value));
+function formatPublishedAt(value: unknown, locale: Locale) {
+  return decodeText(value).pipe(
+    Option.map((date) =>
+      new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(
+        new Date(date)
+      )
+    ),
+    Option.getOrUndefined
+  );
 }
 
 export function toArticleTeaser(
@@ -95,8 +100,10 @@ export function ArticlePage({ data, locale }: ArticlePageProps) {
     return null;
   }
 
-  const bodyHtml =
-    typeof article.body.processed === "string" ? article.body.processed : "";
+  const bodyHtml = Option.getOrElse(
+    decodeText(article.body.processed),
+    () => ""
+  );
 
   return (
     <ArticlePageView

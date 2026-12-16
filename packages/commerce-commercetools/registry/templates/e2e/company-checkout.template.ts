@@ -51,7 +51,14 @@ import type {
   makeStripeCardPaymentsTestControl as MakeStripeCardPaymentsTestControl,
   StripeCardPaymentEntryDriver as StripeCardPaymentEntryDriverType,
 } from "@repo/payments-stripe/testing";
-import { Effect, Layer, ManagedRuntime, Redacted } from "effect";
+import {
+  Effect,
+  Layer,
+  ManagedRuntime,
+  Option,
+  Redacted,
+  Schema,
+} from "effect";
 import { createJiti } from "jiti";
 
 interface AuthInvitationsModule {
@@ -193,19 +200,23 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
     testInfo
   ) => {
     const urls = e2eApplicationUrlsFromEnvironment();
-    const adminUrl: unknown = testInfo.config.metadata.applicationUrls?.admin;
+    const adminUrl = Option.getOrUndefined(
+      Schema.decodeUnknownOption(Schema.String)(
+        testInfo.config.metadata.applicationUrls?.admin
+      )
+    );
     const adminRuntime =
-      typeof adminUrl === "string"
-        ? ManagedRuntime.make(
+      adminUrl === undefined
+        ? undefined
+        : ManagedRuntime.make(
             (await importLiveModule<AuthTestingModule>("@repo/auth/testing"))
               .adminAuthTestControlLayer
-          )
-        : undefined;
+          );
     let auth: AuthContext | undefined;
     try {
       auth = new AuthContext({
         applications: {
-          ...(adminRuntime && typeof adminUrl === "string"
+          ...(adminRuntime && adminUrl !== undefined
             ? {
                 admin: {
                   auth: await adminRuntime.runPromise(AuthTestControl),

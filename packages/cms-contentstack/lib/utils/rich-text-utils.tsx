@@ -1,5 +1,6 @@
 import { jsonToHtml } from "@contentstack/json-rte-serializer";
 import type { IJsonToHtmlOptions } from "@contentstack/json-rte-serializer";
+import { Option, Schema } from "effect";
 import parse, { domToReact, Element } from "html-react-parser";
 import type { DOMNode, HTMLReactParserOptions } from "html-react-parser";
 import type { Route } from "next";
@@ -46,11 +47,11 @@ export function renderRichText(
       reference: (_attrs, child, jsonBlock) => {
         // Check if this is an embedded entry (not an asset)
         if (jsonBlock?.attrs?.type === "entry") {
-          const rawHref: unknown = jsonBlock.attrs?.href;
-          const href =
-            typeof rawHref === "string" && rawHref !== ""
-              ? rawHref
-              : undefined;
+          const href = Option.getOrUndefined(
+            Schema.decodeUnknownOption(Schema.NonEmptyString)(
+              jsonBlock.attrs?.href
+            )
+          );
 
           // Try to get embedded item data from GraphQL
           const embeddedItem = embeddedItemsArray[embeddedItemIndex];
@@ -95,9 +96,7 @@ export function renderRichText(
       ) {
         const rawLinkHref = domNode.attribs.href;
         const href =
-          rawLinkHref !== undefined && rawLinkHref !== ""
-            ? rawLinkHref
-            : "#";
+          rawLinkHref !== undefined && rawLinkHref !== "" ? rawLinkHref : "#";
         const children = domNode.children as DOMNode[];
 
         return (

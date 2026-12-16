@@ -1,7 +1,11 @@
+import { Schema } from "effect";
+
 type JsonObject = Record<string, unknown>;
 
-const isObject = (value: unknown): value is JsonObject =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+const isObject: (value: unknown) => value is JsonObject = Schema.is(
+  Schema.Record(Schema.String, Schema.Unknown)
+);
+const isText = Schema.is(Schema.String);
 
 export function parseJsonObject(source: string, file: string): JsonObject {
   let value: unknown;
@@ -32,8 +36,8 @@ export function mergeJsonObjects<
       const current = target[key];
       if (
         duplicateStrings === "keep-first" &&
-        typeof current === "string" &&
-        typeof value === "string"
+        isText(current) &&
+        isText(value)
       ) {
         continue;
       }

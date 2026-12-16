@@ -125,7 +125,7 @@ export const shopifyCatalogReaders = (
         const bundled =
           file !== undefined &&
           bundledPaths.has(
-            typeof file === "string" ? resolve(file) : fileURLToPath(file)
+            file instanceof URL ? fileURLToPath(file) : resolve(file)
           );
 
         // The shop's primary English copy already serves Canadian English.

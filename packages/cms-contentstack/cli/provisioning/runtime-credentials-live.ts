@@ -14,6 +14,7 @@ import {
   Option,
   Path,
   Redacted,
+  Schema,
   Terminal,
 } from "effect";
 import type { Effect as EffectType } from "effect";
@@ -56,6 +57,12 @@ export const runContentstackGraphqlGeneration = ({
       }),
   });
 
+const decodeRuntimeFileReply = Schema.decodeUnknownOption(
+  Schema.fromJsonString(
+    Schema.Struct({ path: Schema.String.check(Schema.isStartingWith("/")) })
+  )
+);
+
 async function requestRuntimeFile(apiKey: string, environment: string) {
   const input = createInterface({ input: process.stdin, terminal: false });
   try {
@@ -64,11 +71,11 @@ async function requestRuntimeFile(apiKey: string, environment: string) {
       `\nworkspace-contentstack-v1 ${JSON.stringify({ apiKey, environment })}\n`
     );
     const { value } = await reply;
-    const result: { path?: unknown } = JSON.parse(value ?? "{}");
-    if (typeof result.path !== "string" || !result.path.startsWith("/")) {
+    const result = decodeRuntimeFileReply(value);
+    if (Option.isNone(result)) {
       throw new Error("The trusted host did not return a credential file");
     }
-    return result.path;
+    return result.value.path;
   } finally {
     input.close();
     process.stdin.pause();

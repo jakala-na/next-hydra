@@ -5,6 +5,7 @@ export const withCMS = (config: NextConfig): NextConfig => {
   const region = process.env.CONTENTSTACK_REGION ?? "NA";
   const regionalImageEndpoint = getContentstackEndpoint(region, "images");
   const imageHosts = new Set(["images.contentstack.io"]);
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The SDK returns one endpoint as text, or a map of them.
   if (typeof regionalImageEndpoint === "string") {
     imageHosts.add(new URL(regionalImageEndpoint).hostname);
   }

@@ -22,14 +22,21 @@ import {
   assetPath,
 } from "./profile";
 
+const decodeMessage = Schema.decodeUnknownOption(
+  Schema.Struct({ message: Schema.String })
+);
+const decodeFailures = Schema.decodeUnknownOption(
+  Schema.Struct({ failures: Schema.Unknown })
+);
 const error = (cause: unknown) =>
   new CliError.UserError({
     cause: undefined,
     userMessage:
       failureMessage(cause) ??
-      (typeof cause === "object" && cause && "message" in cause
-        ? String(cause.message)
-        : "CMS content command failed."),
+      Option.match(decodeMessage(cause), {
+        onNone: () => "CMS content command failed.",
+        onSome: ({ message }) => message,
+      }),
   });
 const attempt = <A>(fn: () => A) => Effect.try({ catch: error, try: fn });
 const outputFlag = Flag.String("output").pipe(Flag.optional);
@@ -280,9 +287,10 @@ export const setupContent = <E, R, E2, R2>(
   }).pipe(
     Effect.mapError((cause) =>
       error(
-        typeof cause === "object" && cause && "failures" in cause
-          ? new Error(JSON.stringify(cause.failures))
-          : cause
+        Option.match(decodeFailures(cause), {
+          onNone: () => cause,
+          onSome: ({ failures }) => new Error(JSON.stringify(failures)),
+        })
       )
     )
   );

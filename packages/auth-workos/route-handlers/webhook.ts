@@ -7,7 +7,7 @@ import {
 import type { InvitationLifecycleEvent } from "@repo/company-registration/domain/invitations";
 import { log } from "@repo/observability/log";
 import { WorkOS } from "@workos-inc/node";
-import { DateTime } from "effect";
+import { DateTime, Schema } from "effect";
 
 import { getWorkosUser } from "../admin";
 import { keys, webhookKeys } from "../keys";
@@ -19,8 +19,7 @@ export interface WorkosWebhookHandlerOptions {
   }) => Promise<void>;
 }
 
-const isJsonObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+const isJsonObject = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
 
 export const makeWorkosWebhookHandler = (
   options: WorkosWebhookHandlerOptions

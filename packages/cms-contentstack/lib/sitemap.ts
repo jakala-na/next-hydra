@@ -2,6 +2,7 @@ import type { Locale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import type { SitemapPage } from "@repo/seo/sitemap";
 import type { CombinedError } from "@urql/core";
+import { Option, Schema } from "effect";
 
 import { graphqlClient } from "../client";
 import { graphql } from "../graphql";
@@ -72,10 +73,9 @@ async function localePages(locale: Locale): Promise<SitemapPage[]> {
       if (url && system?.uid && system.locale === cmsLocale) {
         pages.push({
           id: system.uid,
-          lastModified:
-            typeof system.updated_at === "string"
-              ? system.updated_at
-              : undefined,
+          lastModified: Option.getOrUndefined(
+            Schema.decodeUnknownOption(Schema.String)(system.updated_at)
+          ),
           locale,
           path: url,
         });

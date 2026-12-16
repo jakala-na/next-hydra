@@ -10,6 +10,9 @@ const PreviewUrl = Schema.Struct({
   locale: Schema.NonEmptyString,
   url: Schema.String,
 });
+const isHost = Schema.is(
+  Schema.String.check(Schema.isPattern(/^[a-z0-9.-]+$/iu))
+);
 const decodeEnvironment = Schema.decodeUnknownSync(
   Schema.Struct({
     environment: Schema.Struct({
@@ -55,7 +58,7 @@ export const reconcileContentstackPreviewUrls = ({
         );
       }
       const host = getContentstackEndpoint(region, "contentManagement", true);
-      if (typeof host !== "string" || !host || !/^[a-z0-9.-]+$/iu.test(host)) {
+      if (!isHost(host)) {
         throw new ContentstackPreviewError("Unsupported stack region.");
       }
       const endpoint = new URL(

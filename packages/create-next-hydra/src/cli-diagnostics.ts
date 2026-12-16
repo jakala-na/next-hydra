@@ -1,4 +1,4 @@
-import { Console, Effect } from "effect";
+import { Console, Effect, Option, Schema } from "effect";
 
 export interface CliDiagnostic {
   readonly code: string;
@@ -13,32 +13,46 @@ const defaultRecovery = [
   "Preserve existing files and reconcile the reported phase before retrying. Confirm the intended outcome before choosing a different valid composition.",
 ];
 
-const record = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null
-    ? (value as Record<string, unknown>)
-    : {};
+const DetailValue = Schema.Union([
+  Schema.String,
+  Schema.Number,
+  Schema.Array(Schema.String),
+]);
+
+/** Reads one field of a caught error, or nothing when its type differs. */
+const readField = <Value>(
+  error: unknown,
+  name: string,
+  schema: Schema.Codec<Value, unknown>
+): Value | undefined =>
+  Schema.decodeUnknownOption(Schema.Struct({ [name]: schema }))(error).pipe(
+    Option.map((fields) => fields[name]),
+    Option.getOrUndefined
+  );
 
 /** Project only public diagnostic fields; never serialize acquisition causes. */
 export function cliDiagnostic(error: unknown): CliDiagnostic {
-  const value = record(error);
-  if (
-    value._tag === "ShowHelp" &&
-    Array.isArray(value.errors) &&
-    value.errors.length
-  ) {
-    const diagnostics = value.errors.map(cliDiagnostic);
-    const first = diagnostics[0]!;
-    return diagnostics.length === 1
-      ? first
-      : { ...first, details: { errors: diagnostics } };
+  const tag = readField(error, "_tag", Schema.String) ?? "CommandFailed";
+  if (tag === "ShowHelp") {
+    const [first, ...others] = (
+      readField(error, "errors", Schema.Array(Schema.Unknown)) ?? []
+    ).map(cliDiagnostic);
+    if (first) {
+      return others.length === 0
+        ? first
+        : { ...first, details: { errors: [first, ...others] } };
+    }
   }
-  if (value._tag === "UserError" && value.cause)
-    return cliDiagnostic(value.cause);
-  const tag = typeof value._tag === "string" ? value._tag : "CommandFailed";
+  if (tag === "UserError") {
+    const cause = readField(error, "cause", Schema.Unknown);
+    if (cause) {
+      return cliDiagnostic(cause);
+    }
+  }
   const code =
-    typeof value.code === "string"
-      ? value.code
-      : tag.replace(/([a-z0-9])([A-Z])/gu, "$1_$2").toUpperCase();
+    readField(error, "code", Schema.String) ??
+    tag.replaceAll(/([a-z0-9])([A-Z])/gu, "$1_$2").toUpperCase();
+  const message = readField(error, "message", Schema.String);
   const details: Record<string, unknown> = {};
   for (const field of [
     "operation",
@@ -57,30 +71,24 @@ export function cliDiagnostic(error: unknown): CliDiagnostic {
     "paths",
     "names",
   ]) {
-    const fieldValue = value[field];
-    if (
-      typeof fieldValue === "string" ||
-      typeof fieldValue === "number" ||
-      (Array.isArray(fieldValue) &&
-        fieldValue.every((item) => typeof item === "string"))
-    )
-      details[field] = fieldValue;
+    const value = readField(error, field, DetailValue);
+    if (value !== undefined) {
+      details[field] = value;
+    }
   }
-  if (typeof value.details === "object" && value.details !== null)
-    Object.assign(details, value.details);
-  const recovery =
-    Array.isArray(value.recovery) &&
-    value.recovery.every((item) => typeof item === "string")
-      ? value.recovery
-      : defaultRecovery;
+  Object.assign(
+    details,
+    readField(error, "details", Schema.Record(Schema.String, Schema.Unknown))
+  );
   return {
     code,
-    message:
-      typeof value.message === "string" && value.message.trim()
-        ? value.message
-        : `${tag} prevented the command from completing. Inspect the reported operation and retry with the same source.`,
+    message: message?.trim()
+      ? message
+      : `${tag} prevented the command from completing. Inspect the reported operation and retry with the same source.`,
     details,
-    recovery,
+    recovery:
+      readField(error, "recovery", Schema.Array(Schema.String)) ??
+      defaultRecovery,
   };
 }
 
@@ -99,9 +107,8 @@ export function reportCliFailure(error: unknown, json: boolean) {
   return Console.error(rendered).pipe(
     Effect.andThen(
       Effect.sync(() => {
-        const value = record(error);
-        process.exitCode =
-          typeof value.code === "number" && value.code > 0 ? value.code : 1;
+        const exitCode = readField(error, "code", Schema.Number) ?? 1;
+        process.exitCode = exitCode > 0 ? exitCode : 1;
       })
     )
   );

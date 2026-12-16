@@ -20,8 +20,9 @@ import { localizedBlockMetadata } from "./localized-blocks";
 import { richTextContentstack } from "./rich-text";
 
 type Native = Record<string, unknown>;
-const object = (input: unknown) =>
-  Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown))(input);
+const UnknownObject = Schema.Record(Schema.String, Schema.Unknown);
+const object = Schema.decodeUnknownSync(UnknownObject);
+const isObject = Schema.is(UnknownObject);
 const uid = (input: unknown) =>
   Schema.decodeUnknownSync(Schema.Struct({ uid: Schema.NonEmptyString }))(input)
     .uid;
@@ -435,11 +436,11 @@ export const prepareContentstackContent = (options: {
                         const masterIndex = master.blocks.findIndex(
                           (item) => item.key === entry.blocks[index]?.key
                         );
-                        const remoteBlock = remote[masterIndex];
-                        if (!remoteBlock || typeof remoteBlock !== "object") {
+                        const remoteBlock: unknown = remote[masterIndex];
+                        if (!isObject(remoteBlock)) {
                           return block;
                         }
-                        const value = object(object(remoteBlock)[name]);
+                        const value = object(remoteBlock[name]);
                         return value._metadata
                           ? {
                               [name]: {
