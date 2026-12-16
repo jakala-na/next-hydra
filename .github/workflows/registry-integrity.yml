@@ -64,7 +64,9 @@ jobs:
           git diff --exit-code -- 'workspaces/*/turbo.json'
 
       - name: Prepare typed lint tooling
-        run: pnpm exec effect-tsgo patch --typescript --oxlint
+        run: |
+          pnpm exec effect-tsgo patch --typescript --oxlint
+          pnpm --filter docs exec fumadocs-mdx
 
       - name: Lint source and templates
         run: pnpm lint
