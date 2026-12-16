@@ -122,7 +122,7 @@ jobs:
 
       - name: Typecheck and test the composed application
         working-directory: workspaces/${{ matrix.workspace }}
-        run: pnpm exec turbo run typecheck test --continue=dependencies-successful
+        run: pnpm exec turbo run typecheck test --concurrency=50% --continue=dependencies-successful
 
       - name: Lint the composed application
         working-directory: workspaces/${{ matrix.workspace }}
@@ -168,7 +168,7 @@ jobs:
             --repo-url "file://$GITHUB_WORKSPACE" --ref new-application-source
 
       - name: Typecheck and test it
-        run: pnpm --dir "$RUNNER_TEMP/application" exec turbo run typecheck test --continue=dependencies-successful
+        run: pnpm --dir "$RUNNER_TEMP/application" exec turbo run typecheck test --concurrency=50% --continue=dependencies-successful
 
       - name: Lint it
         run: |
