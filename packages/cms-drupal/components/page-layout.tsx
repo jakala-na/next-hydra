@@ -1,4 +1,4 @@
-import { isPageRedirect } from "@drupal-canvas/headless";
+import { getDraftData, isPageRedirect } from "@drupal-canvas/headless-next";
 import type { Locale } from "@repo/i18n";
 import type { ReactNode } from "react";
 
@@ -31,16 +31,15 @@ export async function CmsPageLayout({
   // The published empty page exposes the shared native template through the
   // standard content API, including staged template edits during preview.
   const page = await getCanvasPage(toDrupalPath(SITE_SHELL_PATH, locale));
-  // Template and pattern previews carry the edited variant or pattern in the
-  // request URL, and every content request inherits it, so this request
-  // returns that variant or pattern instead of the shell; render it on its own.
-  const detachedPreview = await isDetachedPreview();
   if (!page || isPageRedirect(page) || !page.content) {
     throw new Error(
       "The Canvas site page template is missing. Install the base recipe."
     );
   }
-  if (detachedPreview) {
+  // Template and pattern previews carry the edited variant or pattern in the
+  // request URL, and every content request inherits it, so this request
+  // returns that variant or pattern instead of the shell; render it on its own.
+  if ((await getDraftData()) && (await isDetachedPreview())) {
     return (
       <CanvasComponentTree
         context={page.context}
