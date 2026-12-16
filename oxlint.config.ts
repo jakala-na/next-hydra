@@ -21,11 +21,11 @@ const maintainerLintConfig = defineConfig({
   ],
   overrides: [
     {
-      // These files import modules that only composition creates, such as
-      // `@/env` and the component registries, or run only inside a composed
-      // application. Their types are unknown here, so the rules below would
-      // report every use. CI lints the same files with real types in a new
-      // application.
+      // These files import modules that only composition or the Canvas build
+      // creates, such as `@/env` and the component registries, or run only
+      // inside a composed application. Their types are unknown here, so the
+      // rules below would report every use. Linting a composed application
+      // checks the same files with real types.
       files: [
         "apps/cli/src/index.ts",
         "apps/ct-admin/registry/templates/**",
@@ -40,6 +40,7 @@ const maintainerLintConfig = defineConfig({
         "packages/cms-contentstack/components/pages/landing-page.tsx",
         "packages/cms-contentstack/lib/page-metadata.ts",
         "packages/cms-contentstack/registry/shopify/**",
+        "packages/cms-drupal/components/canvas-component-tree.tsx",
         "packages/cms-drupal/components/component-renderer.tsx",
         "packages/cms-drupal/components/page-renderer.tsx",
         "packages/cms-drupal/components/page.tsx",
