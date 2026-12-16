@@ -2,7 +2,7 @@
   "name": "api",
   "private": true,
   "portless": {
-    "name": "api.storefront",
+    "name": "api.next-hydra",
     "script": "dev:app"
   },
   "scripts": {
