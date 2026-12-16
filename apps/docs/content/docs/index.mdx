@@ -57,15 +57,11 @@ You will need these values from commercetools:
 
 Create a Contentstack trial account here: [Contentstack free trial](https://www.contentstack.com/try-for-free). Contentstack powers the default CMS integration, content blocks, draft mode, and live preview flow in the repo.
 
-This part of the setup is still a work in progress in the docs. For now, create the minimum content model needed by the starter:
+Create a new, empty Contentstack stack, then follow the **CMS · Contentstack** steps in the setup guide that `create-next-hydra` printed. They import the content model and write the values below. To see the guide again, run this from the project directory:
 
-1. Create a new Contentstack stack.
-2. Create a `Landing Page` content type.
-3. Create a `Navigation` content type.
-4. Create an environment for local development.
-5. Generate delivery and preview tokens for that environment.
-
-The schema export and a fuller Contentstack bootstrap flow will be documented separately.
+```bash
+pnpm dlx create-next-hydra@latest setup .
+```
 
 You will need these values from Contentstack:
 
@@ -115,7 +111,7 @@ pnpm turbo dev --filter=web
 
 This starts only the web app, which is the fastest way to verify the demo locally.
 
-Open `https://web.next-hydra.localhost` to verify the storefront boots with your configured providers.
+Open `https://web.<project>.localhost`, where `<project>` is your project's name, to verify the storefront boots with your configured providers.
 
 ## What next?
 

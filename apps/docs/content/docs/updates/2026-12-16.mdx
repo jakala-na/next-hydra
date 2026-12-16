@@ -1,0 +1,37 @@
+---
+title: December 16, 2026
+description: Choose how customers buy and check out, build on Shopify, and provision more services from the project's own CLI.
+---
+
+New projects can now use Shopify as well as commercetools, and you choose purchasing and checkout separately from the provider.
+
+## What's new
+
+- **Shopify.** Choose `--commerce shopify` for B2C or B2B, with Shopify's hosted checkout.
+- **Purchasing and checkout.** commercetools supports B2C with custom or hosted checkout, and B2B with custom checkout.
+- **Search.** Algolia searches products and content together.
+- **Guided setup.** Creation prints ordered steps for every selected service. Run `create-next-hydra setup <directory>` to see them again.
+- **Demo data you can leave out.** The `commerce-data` add-on brings the demo catalogs and the commands that import them.
+- **Lint from day one.** New projects include lint tooling and pass their own `pnpm lint`.
+
+## Choose purchasing and checkout
+
+```bash
+pnpm dlx create-next-hydra@latest my-project --yes \
+  --auth workos --cms contentstack --commerce commercetools --search algolia \
+  --recipe commerce.purchasing=b2b \
+  --recipe commerce.checkout=custom \
+  --recipe administration.host=admin
+```
+
+Run `create-next-hydra catalog --details` to see every choice, or add `--dry-run` to preview a project without writing files.
+
+## Removed
+
+`create-next-hydra add` is gone. Choose add-ons when you create the project.
+
+## If you bring these changes into an existing project
+
+- Rename `CMS_REVALIDATION_SECRET` to `REVALIDATION_SECRET`, and use at least 32 characters. Without it, published edits do not reach the site.
+- **Drupal:** reinstall the site from the current recipe. The storefront reads its name, slogan and footer menu from Drupal, which earlier recipes did not provide.
+- **Contentstack:** run `cms migrate`, then create the `article` content type and the other fields listed in the package README.

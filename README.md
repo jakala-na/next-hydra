@@ -65,7 +65,7 @@ The README calls this out explicitly because swappability is a core product prom
 
 | Domain | Shipped in repo today | Also present | Worth prioritizing next |
 | --- | --- | --- | --- |
-| Commerce | Commercetools | - | Shopify, Medusa, BigCommerce/Saleor adapters |
+| Commerce | commercetools or Shopify | - | Medusa, BigCommerce/Saleor adapters |
 | CMS | Contentstack or Drupal through the `@repo/cms` alias | Hydra-owned Drupal recipe and demo content | Contentful, Sanity, Hygraph adapters |
 | Auth | WorkOS (wired in `apps/web`) | Clerk package adapter | Better Auth, Auth0/Okta adapters |
 | Email | Resend | - | Postmark/SES adapters |
@@ -87,7 +87,7 @@ apps/
   docs        Product/documentation app
   drupal      Drupal 11 CMS backend
 packages/
-  cms-*, commerce, auth-*, analytics, observability, feature-flags,
+  cms-*, commerce-*, auth-*, analytics, observability, feature-flags,
   security, rate-limit, i18n, seo, email, design-system, testing
 ```
 
@@ -104,6 +104,6 @@ pnpm --dir workspaces/commercetools-b2b dev
 
 The checkout is canonical source, not a preassembled storefront. **Compose** reads a named workspace's `next-hydra.json`, selects its packages and recipes, and materializes a runnable application in that workspace's folder. Rerunning it safely refreshes the output; all application files are physical copies, with the same imports and aliases used in scaffolded projects. Use `--explain` to find canonical sources and `--diff` to inspect workspace-local changes.
 
-The commands above are for local development; `--copy-env` copies only missing local env files. Eight committed definitions cover minimal CMS, content search, Shopify and Commercetools B2C/B2B, hosted/custom checkout, and Merchant Center administration. Compose the definition you want, then use its ordinary application commands. See [Named workspaces](workspaces/README.md) for template refresh and committed settings, and [Vercel Git deployments](workspaces/README.md#vercel-git-deployments) for hosted installation and selected-app builds.
+The commands above are for local development; `--copy-env` copies only missing local env files. Nine committed definitions cover minimal CMS, content search, Shopify and Commercetools B2C/B2B, hosted/custom checkout, and Merchant Center administration. Compose the definition you want, then use its ordinary application commands. See [Named workspaces](workspaces/README.md) for template refresh and committed settings, and [Vercel Git deployments](workspaces/README.md#vercel-git-deployments) for hosted installation and selected-app builds.
 
 Root `pnpm test` runs package/provider suites and composition checks from source, and common application tests once in `commercetools-b2b` (WorkOS, Contentstack, commercetools). Root `pnpm typecheck` and `pnpm build` check and build the composition CLI. Run application tasks inside a composed workspace, just as in a scaffolded project. Local HTTP applications use stable Portless origins and worktree-aware routing; see [Portless local development](docs/development/portless.md) for certificate setup and local routing.

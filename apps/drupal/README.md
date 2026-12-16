@@ -257,7 +257,7 @@ They are the `metatag.metatag_defaults.*` files in `recipes/next-hydra-base/conf
 
 To hide an article or landing page from search engines, open **Advanced** under **SEO and search** on its **Edit** form and select the `noindex` robots option. The page also leaves the sitemap. The Canvas editor does not offer this option on Canvas pages and cannot save it on articles.
 
-A site installed before this was part of the recipe needs the new modules and GraphQL lists, or its sitemap fails. Back up the database, then run:
+Reinstall a site that was installed from an earlier version of the recipe. Without the site name, slogan and footer menu in its GraphQL schema, every storefront page fails. If such a site already has those, it still needs the metatag modules and GraphQL lists, or its sitemap fails. Back up the database, then run:
 
 ```bash
 ddev composer install
@@ -286,7 +286,7 @@ After changing the Drupal content model:
 
 ## Canvas development revision
 
-Canvas is pinned to `dev-1.x#9211e2e8109501ceeb2d7f1a3a8ef3c913432a67` to match the latest Headless SDK protocol (Headless 0.9, Next 0.6, React 0.4). Composer records the exact source revision. Development revisions do not receive Drupal release security coverage; move back to a compatible tagged release when available.
+Canvas is pinned in `composer.json` to a `dev-1.x` commit that matches the Headless SDK versions in `packages/cms-drupal/package.json`. Composer records the exact source revision. Development revisions do not receive Drupal release security coverage; move back to a compatible tagged release when available.
 
 Unlike release archives, this development checkout does not include compiled editor assets. Composer's post-install and post-update hooks run `scripts/build-canvas.sh`, using the upstream npm lockfile to build missing assets. Node 24.5+ (or 22.19–22.x), npm, and network access are required on the build machine. DDEV's Node 24 runtime is suitable. To rebuild manually, remove the generated `docroot/modules/contrib/canvas/ui/dist` directory and run `ddev exec bash scripts/build-canvas.sh`.
 

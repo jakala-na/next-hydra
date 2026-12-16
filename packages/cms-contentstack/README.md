@@ -36,7 +36,7 @@ Existing stacks need the `announcement` content type and an entry from the recip
 
 The sitemap lists every published landing page and article. See [`@repo/seo`](../seo/README.md) for canonical and language links.
 
-Existing stacks need the `seo_title` and `seo_description` fields before deploying this version. [`cms migrate`](#migrate-an-existing-stack) adds them.
+Existing stacks need the `seo_title` and `seo_description` fields before deploying this version. [`cms migrate`](#migrate-an-existing-stack) adds them. They also need the `article` content type, the `rich_text` block on `landing_page` and `limit` on `dynamic_product_collection`, which no migration adds: create them in Contentstack to match the files in `recipe/content_types`, or pages and the sitemap fail.
 
 ## Provision a stack
 

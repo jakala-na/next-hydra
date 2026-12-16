@@ -4,12 +4,13 @@ The workspace uses Portless to give each HTTP development server a stable HTTPS 
 
 ## First-time setup
 
-Install dependencies, create and trust the local Portless certificate authority, then start the workspace:
+Install dependencies, create and trust the local Portless certificate authority, then compose and start a workspace:
 
 ```bash
 pnpm install
 pnpm exec portless trust
-pnpm dev
+pnpm --filter create-next-hydra compose <name> --copy-env
+pnpm --dir workspaces/<name> dev
 ```
 
 Trusting the certificate authority is a machine-level operation and may ask for administrator approval. Installing the optional startup service keeps the HTTPS proxy available after reboot:
