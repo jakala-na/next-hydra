@@ -52,239 +52,241 @@ describe("CMS Migrate execution", () => {
   });
 });
 
-it("pages resolve assets and the existing category migration's tracking in the shared project store", async () => {
-  const { Schema } = await import("effect");
-  const {
-    MigrationDefinition,
-    MigrationDefinitionRegistry,
-    MigrationExecution,
-    Tracking,
-  } = await import("migrate-sdk");
-  const { documentRows } = await import("@repo/cli-core/json-migrations");
-  const categoryStore = InMemoryMigrationStore.layer();
-  const cmsStore = InMemoryMigrationStore.layer();
-  let categoryWrites = 0;
-  const categorySchema = Schema.Struct({ key: Schema.String });
-  const categories = MigrationDefinition.make({
-    group: "wholesale",
-    id: "wholesale-categories",
-    process: () =>
-      Effect.gen(function* () {
-        categoryWrites++;
-        yield* Tracking.setRecord({ id: "category-from-original-store" });
+describe("CMS content updates", () => {
+  it("pages resolve assets and the existing category migration's tracking in the shared project store", async () => {
+    const { Schema } = await import("effect");
+    const {
+      MigrationDefinition,
+      MigrationDefinitionRegistry,
+      MigrationExecution,
+      Tracking,
+    } = await import("migrate-sdk");
+    const { documentRows } = await import("@repo/cli-core/json-migrations");
+    const categoryStore = InMemoryMigrationStore.layer();
+    const cmsStore = InMemoryMigrationStore.layer();
+    let categoryWrites = 0;
+    const categorySchema = Schema.Struct({ key: Schema.String });
+    const categories = MigrationDefinition.make({
+      group: "wholesale",
+      id: "wholesale-categories",
+      process: () =>
+        Effect.gen(function* () {
+          categoryWrites++;
+          yield* Tracking.setRecord({ id: "category-from-original-store" });
+        }),
+      source: documentRows(
+        categorySchema,
+        Effect.succeed([{ item: { key: "drinks" }, key: "drinks" }])
+      ),
+      store: categoryStore,
+      tracking: Tracking.record({
+        id: "native-category@v1",
+        schema: Schema.Struct({ id: Schema.String }),
       }),
-    source: documentRows(
-      categorySchema,
-      Effect.succeed([{ item: { key: "drinks" }, key: "drinks" }])
-    ),
-    store: categoryStore,
-    tracking: Tracking.record({
-      id: "native-category@v1",
-      schema: Schema.Struct({ id: Schema.String }),
-    }),
-  });
-  await Effect.runPromise(
-    Effect.scoped(
-      Effect.gen(function* () {
-        const started = yield* MigrationExecution.make({
-          registry: MigrationDefinitionRegistry.make({
-            definitions: [categories],
-          }),
-        }).run({ group: "wholesale", withDependencies: true });
-        if (started.kind !== "completed" && started.handle) {
-          yield* started.handle.wait;
-        }
-      })
-    )
-  );
-
-  const base = defaultContent({
-    ...installedContentModel(true),
-    defaultLocale: "en-US",
-    locales: ["en-US"],
-  });
-  const profile = {
-    ...base,
-    assets: [
-      {
-        alt: { "en-US": "A beverage case" },
-        key: "hero-image",
-        source: "image.png",
-      },
-    ],
-    entries: base.entries.map((entry) =>
-      entry.type === "page"
-        ? {
-            ...entry,
-            blocks: [
-              {
-                imageKey: "hero-image",
-                key: "hero",
-                title: "Beverages",
-                type: "hero" as const,
-              },
-              {
-                categoryKey: "drinks",
-                key: "drinks",
-                limit: 3 as const,
-                title: "Drinks",
-                type: "product-collection" as const,
-              },
-            ],
-          }
-        : entry
-    ),
-  };
-  let resolved: unknown;
-  await Effect.runPromise(
-    Effect.gen(function* () {
-      const registry = yield* makeContentRegistry(
-        profile,
-        {
-          target: "cms-site",
-          write: (task, _profile, _previous, dependencies) =>
-            Effect.sync(() => {
-              if (task.phase === "content" && task.sourceKey === "home") {
-                resolved = dependencies;
-              }
-              return {
-                id:
-                  task.phase === "assets"
-                    ? "asset-from-sdk-store"
-                    : task.sourceKey,
-                key: task.key,
-              };
+    });
+    await Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const started = yield* MigrationExecution.make({
+            registry: MigrationDefinitionRegistry.make({
+              definitions: [categories],
             }),
-        },
-        cmsStore,
-        { "hero-image": "image-version" },
-        {
-          categories,
-          definitions: [categories],
-          store: categoryStore,
-          target: "commerce-target",
-        }
-      );
-      yield* provisionMigrationGroup(registry, "cms-content");
-    })
-  );
-  expect(categoryWrites).toBe(1);
-  expect(resolved).toEqual({
-    assets: { "hero-image": "asset-from-sdk-store" },
-    categories: { drinks: "category-from-original-store" },
-  });
-});
+          }).run({ group: "wholesale", withDependencies: true });
+          if (started.kind !== "completed" && started.handle) {
+            yield* started.handle.wait;
+          }
+        })
+      )
+    );
 
-it("refreshes rendered links when a referenced entry route changes", async () => {
-  const { linkPath } = await import("./profile");
-  const store = InMemoryMigrationStore.layer();
-  const menus: string[] = [];
-  const run = async (profile: ReturnType<typeof defaultContent>) => {
+    const base = defaultContent({
+      ...installedContentModel(true),
+      defaultLocale: "en-US",
+      locales: ["en-US"],
+    });
+    const profile = {
+      ...base,
+      assets: [
+        {
+          alt: { "en-US": "A beverage case" },
+          key: "hero-image",
+          source: "image.png",
+        },
+      ],
+      entries: base.entries.map((entry) =>
+        entry.type === "page"
+          ? {
+              ...entry,
+              blocks: [
+                {
+                  imageKey: "hero-image",
+                  key: "hero",
+                  title: "Beverages",
+                  type: "hero" as const,
+                },
+                {
+                  categoryKey: "drinks",
+                  key: "drinks",
+                  limit: 3 as const,
+                  title: "Drinks",
+                  type: "product-collection" as const,
+                },
+              ],
+            }
+          : entry
+      ),
+    };
+    let resolved: unknown;
     await Effect.runPromise(
       Effect.gen(function* () {
         const registry = yield* makeContentRegistry(
           profile,
           {
-            target: "site-with-links",
-            write: (task, current) =>
+            target: "cms-site",
+            write: (task, _profile, _previous, dependencies) =>
               Effect.sync(() => {
-                if (task.phase === "navigation") {
-                  const menu = current.navigation.find(
-                    (row) => row.locale === task.locale
-                  )!;
-                  menus.push(
-                    linkPath(current, menu.items[1]!.link, task.locale!)
-                  );
+                if (task.phase === "content" && task.sourceKey === "home") {
+                  resolved = dependencies;
                 }
-                return { id: task.sourceKey, key: task.key };
+                return {
+                  id:
+                    task.phase === "assets"
+                      ? "asset-from-sdk-store"
+                      : task.sourceKey,
+                  key: task.key,
+                };
               }),
           },
-          store,
-          {}
+          cmsStore,
+          { "hero-image": "image-version" },
+          {
+            categories,
+            definitions: [categories],
+            store: categoryStore,
+            target: "commerce-target",
+          }
         );
         yield* provisionMigrationGroup(registry, "cms-content");
       })
     );
-  };
-  const profile = defaultContent({
-    ...installedContentModel(false),
-    defaultLocale: "en-US",
-    locales: ["en-US"],
+    expect(categoryWrites).toBe(1);
+    expect(resolved).toEqual({
+      assets: { "hero-image": "asset-from-sdk-store" },
+      categories: { drinks: "category-from-original-store" },
+    });
   });
-  await run(profile);
-  const changed = {
-    ...profile,
-    entries: profile.entries.map((entry) =>
-      entry.type === "article" ? { ...entry, path: "/new-guide" } : entry
-    ),
-  };
-  await run(changed);
-  await run(changed);
-  expect(menus).toEqual([
-    "/resources/preventive-maintenance-checklist",
-    "/new-guide",
-  ]);
-});
 
-it("reuses tracked native identities when retrying a failed first translation", async () => {
-  const { DestinationError } = await import("migrate-sdk");
-  const profile = defaultContent({
-    ...installedContentModel(false),
-    locales: ["en-US", "de-DE"],
+  it("refreshes rendered links when a referenced entry route changes", async () => {
+    const { linkPath } = await import("./profile");
+    const store = InMemoryMigrationStore.layer();
+    const menus: string[] = [];
+    const run = async (profile: ReturnType<typeof defaultContent>) => {
+      await Effect.runPromise(
+        Effect.gen(function* () {
+          const registry = yield* makeContentRegistry(
+            profile,
+            {
+              target: "site-with-links",
+              write: (task, current) =>
+                Effect.sync(() => {
+                  if (task.phase === "navigation") {
+                    const menu = current.navigation.find(
+                      (row) => row.locale === task.locale
+                    )!;
+                    menus.push(
+                      linkPath(current, menu.items[1]!.link, task.locale!)
+                    );
+                  }
+                  return { id: task.sourceKey, key: task.key };
+                }),
+            },
+            store,
+            {}
+          );
+          yield* provisionMigrationGroup(registry, "cms-content");
+        })
+      );
+    };
+    const profile = defaultContent({
+      ...installedContentModel(false),
+      defaultLocale: "en-US",
+      locales: ["en-US"],
+    });
+    await run(profile);
+    const changed = {
+      ...profile,
+      entries: profile.entries.map((entry) =>
+        entry.type === "article" ? { ...entry, path: "/new-guide" } : entry
+      ),
+    };
+    await run(changed);
+    await run(changed);
+    expect(menus).toEqual([
+      "/resources/preventive-maintenance-checklist",
+      "/new-guide",
+    ]);
   });
-  const store = InMemoryMigrationStore.layer();
-  const baseWrites: string[] = [];
-  const translatedBindings: string[] = [];
-  const publicationBindings: string[] = [];
-  let failTranslation = true;
-  const run = async () =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        const registry = yield* makeContentRegistry(
-          profile,
-          {
-            target: "adopted-native-site",
-            write: (task, _profile, _previous, dependencies) =>
-              Effect.gen(function* () {
-                const id = "native:" + task.sourceKey;
-                if (task.phase === "content") {
-                  if (task.locale === "de-DE") {
+
+  it("reuses tracked native identities when retrying a failed first translation", async () => {
+    const { DestinationError } = await import("migrate-sdk");
+    const profile = defaultContent({
+      ...installedContentModel(false),
+      locales: ["en-US", "de-DE"],
+    });
+    const store = InMemoryMigrationStore.layer();
+    const baseWrites: string[] = [];
+    const translatedBindings: string[] = [];
+    const publicationBindings: string[] = [];
+    let failTranslation = true;
+    const run = async () =>
+      Effect.runPromise(
+        Effect.gen(function* () {
+          const registry = yield* makeContentRegistry(
+            profile,
+            {
+              target: "adopted-native-site",
+              write: (task, _profile, _previous, dependencies) =>
+                Effect.gen(function* () {
+                  const id = "native:" + task.sourceKey;
+                  if (task.phase === "content") {
+                    if (task.locale === "de-DE") {
+                      if (dependencies?.entry !== id)
+                        return yield* new DestinationError({
+                          message: "Translation lost its adopted base identity",
+                        });
+                      translatedBindings.push(dependencies.entry);
+                      if (failTranslation)
+                        return yield* new DestinationError({
+                          message: "Temporary native write failure",
+                        });
+                    } else baseWrites.push(task.sourceKey);
+                  }
+                  if (task.phase === "publication") {
                     if (dependencies?.entry !== id)
                       return yield* new DestinationError({
-                        message: "Translation lost its adopted base identity",
+                        message: "Publication lost its content identity",
                       });
-                    translatedBindings.push(dependencies.entry);
-                    if (failTranslation)
-                      return yield* new DestinationError({
-                        message: "Temporary native write failure",
-                      });
-                  } else baseWrites.push(task.sourceKey);
-                }
-                if (task.phase === "publication") {
-                  if (dependencies?.entry !== id)
-                    return yield* new DestinationError({
-                      message: "Publication lost its content identity",
-                    });
-                  publicationBindings.push(dependencies.entry);
-                }
-                return { id, key: task.key };
-              }),
-          },
-          store,
-          {}
-        );
-        yield* provisionMigrationGroup(registry, "cms-content");
-      })
-    );
-  await expect(run()).rejects.toThrow();
-  failTranslation = false;
-  await run();
-  expect(baseWrites.sort()).toEqual(["home", "maintenance-guide"]);
-  expect(translatedBindings).toContain("native:maintenance-guide");
-  expect(publicationBindings.sort()).toEqual([
-    "native:home",
-    "native:home",
-    "native:maintenance-guide",
-    "native:maintenance-guide",
-  ]);
+                    publicationBindings.push(dependencies.entry);
+                  }
+                  return { id, key: task.key };
+                }),
+            },
+            store,
+            {}
+          );
+          yield* provisionMigrationGroup(registry, "cms-content");
+        })
+      );
+    await expect(run()).rejects.toThrow();
+    failTranslation = false;
+    await run();
+    expect(baseWrites.sort()).toEqual(["home", "maintenance-guide"]);
+    expect(translatedBindings).toContain("native:maintenance-guide");
+    expect(publicationBindings.sort()).toEqual([
+      "native:home",
+      "native:home",
+      "native:maintenance-guide",
+      "native:maintenance-guide",
+    ]);
+  });
 });

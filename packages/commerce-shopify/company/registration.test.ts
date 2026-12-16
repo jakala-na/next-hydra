@@ -128,8 +128,10 @@ describe("Shopify company administration", () => {
           list: () => Effect.succeed([policy]),
           assign: ({ policy: approved }) =>
             Effect.gen(function* () {
-              expect(approved).toEqual(policy);
-              expect(source.writes).toEqual(["company-create"]);
+              expect({ approved, writes: source.writes }).toEqual({
+                approved: policy,
+                writes: ["company-create"],
+              });
               attempts += 1;
               if (attempts === 1) {
                 return yield* new CommerceAccountUnavailable({

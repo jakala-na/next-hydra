@@ -36,10 +36,9 @@ describe("redirect theme preparation", () => {
         origin: "https://frontend.example.com",
         dryRun: false,
       };
-      const dry = await Effect.runPromise(
-        prepareRedirectTheme({ ...options, dryRun: true })
-      );
-      expect(dry.dryRun).toBe(true);
+      await expect(
+        Effect.runPromise(prepareRedirectTheme({ ...options, dryRun: true }))
+      ).resolves.toMatchObject({ dryRun: true });
       await expect(
         readFile(path.join(options.output, "config/settings_data.json"))
       ).rejects.toMatchObject({ code: "ENOENT" });

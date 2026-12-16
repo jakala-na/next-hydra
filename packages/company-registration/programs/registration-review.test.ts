@@ -123,7 +123,7 @@ describe(acceptRegistrationReviewDecision, () => {
               accepted.decision.decision === "approved" &&
               accepted.decision.purchasingPolicy
           ).toEqual(policy);
-          expect(resumed).toMatchObject([{ purchasingPolicyKey: policy.key }]);
+          const expectedDecisions = [{ purchasingPolicyKey: policy.key }];
           policy = { ...policy, pricingGroupKey: "another-group" };
           const changed = yield* acceptRegistrationReviewDecision({
             decision: "approved",
@@ -133,7 +133,7 @@ describe(acceptRegistrationReviewDecision, () => {
               CompanyPurchasingPolicyKey.make("different-policy"),
           }).pipe(Effect.flip);
           expect(changed._tag).toBe("RegistrationTransitionConflict");
-          expect(resumed).toHaveLength(1);
+          expect(resumed).toMatchObject(expectedDecisions);
         }).pipe(
           Effect.provide(
             Layer.mergeAll(Registrations.layerMemory, purchasing, workflow)

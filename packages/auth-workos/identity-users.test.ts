@@ -131,14 +131,22 @@ describe(makeWorkosIdentityUsers, () => {
     );
 
     expect(requestedAuthUserId).toBe("user-1");
-    expect(profile.authUserId).toBe("user-1");
-    expect(Redacted.value(profile.email)).toBe("reviewer@example.com");
     if (profile.firstName === undefined || profile.lastName === undefined) {
       throw new Error("Expected WorkOS profile names");
     }
-    expect(Redacted.value(profile.firstName)).toBe("Grace");
-    expect(Redacted.value(profile.lastName)).toBe("Hopper");
-    expect(profile.name).toBe("Grace Hopper");
+    expect({
+      authUserId: profile.authUserId,
+      email: Redacted.value(profile.email),
+      firstName: Redacted.value(profile.firstName),
+      lastName: Redacted.value(profile.lastName),
+      name: profile.name,
+    }).toStrictEqual({
+      authUserId: "user-1",
+      email: "reviewer@example.com",
+      firstName: "Grace",
+      lastName: "Hopper",
+      name: "Grace Hopper",
+    });
   });
 
   it("maps coded WorkOS transport failures to unavailable identity lookups", async () => {

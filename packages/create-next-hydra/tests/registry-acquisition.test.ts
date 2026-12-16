@@ -167,8 +167,11 @@ it.live(
       expect(
         yield* fs.readFileString(`${destination}/apps/web/campaign-link.ts`)
       ).toContain("/campaign");
-      expect(yield* fs.exists(`${destination}/${templatePath}`)).toBe(false);
-      expect(yield* fs.exists(`${destination}/${messagePath}`)).toBe(false);
+      expect(
+        yield* Effect.filter([templatePath, messagePath], (file) =>
+          fs.exists(`${destination}/${file}`)
+        )
+      ).toStrictEqual([]);
     }).pipe(
       Effect.provide(liveWorkspace.pipe(Layer.provideMerge(NodeServices.layer)))
     )

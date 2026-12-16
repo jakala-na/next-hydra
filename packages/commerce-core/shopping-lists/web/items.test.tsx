@@ -8,8 +8,13 @@ import { ProductVariantCard } from "../../product/model";
 import { ProductDiscovery } from "../../product/product-discovery";
 import { ShoppingListItems } from "./items";
 
+interface CatalogStub {
+  products: unknown[];
+  unavailable: boolean;
+}
+
 const catalog = vi.hoisted(
-  (): { unavailable: boolean; products: unknown[] } => ({
+  (): CatalogStub => ({
     unavailable: false,
     products: [],
   })
@@ -109,16 +114,22 @@ describe("Saved product rows", () => {
       },
     ];
     const view = await render();
-    expect(view.querySelector("a")?.textContent).toBe("Trail jacket");
-    expect(view.querySelector("a")?.getAttribute("href")).toBe(
-      "/en-US/products/trail-jacket?variant=opaque-variant"
-    );
-    expect(view.querySelector("img")?.alt).toBe("Blue trail jacket");
-    expect(view.querySelector("dl")?.textContent).toContain("Color:Blue");
-    expect(view.querySelector("dl")?.textContent).toContain("Size:Large");
-    expect(
-      view.querySelector<HTMLInputElement>('input[name="quantity"]')?.value
-    ).toBe("2");
+    const link = view.querySelector("a");
+    expect({
+      href: link?.getAttribute("href"),
+      image: view.querySelector("img")?.alt,
+      quantity: view.querySelector<HTMLInputElement>('input[name="quantity"]')
+        ?.value,
+      title: link?.textContent,
+    }).toStrictEqual({
+      href: "/en-US/products/trail-jacket?variant=opaque-variant",
+      image: "Blue trail jacket",
+      quantity: "2",
+      title: "Trail jacket",
+    });
+    const options = view.querySelector("dl")?.textContent;
+    expect(options).toContain("Color:Blue");
+    expect(options).toContain("Size:Large");
   });
 
   it("keeps unavailable product lines removable", async () => {

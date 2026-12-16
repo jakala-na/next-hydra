@@ -46,10 +46,14 @@ describe("native Canvas page templates", () => {
   it("keeps global content and component identities when inserting an application route", () => {
     const result = withApplicationContent(page);
     const shell = findPageShell(result);
-    expect(shell?.props).toEqual(shellElement.props);
-    expect(shell?.slots?.preHeader).toEqual(["announcement"]);
-    expect(shell?.slots?.postFooter).toEqual(["footer-text"]);
-    expect(shell?.slots?.content).toEqual(["application-content"]);
+    expect(shell).toMatchObject({
+      props: shellElement.props,
+      slots: {
+        content: ["application-content"],
+        postFooter: ["footer-text"],
+        preHeader: ["announcement"],
+      },
+    });
     expect(result.elements["application-content"]?.type).toBe(
       "js.application-content"
     );

@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
-import { Effect, FileSystem, Layer } from "effect";
+import { Effect, FileSystem, Layer, Schema } from "effect";
 import { Command } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { TestConsole } from "effect/testing";
@@ -8,6 +8,35 @@ import { TestConsole } from "effect/testing";
 import { command } from "../src/commands.ts";
 import { liveWorkspace } from "./fixtures/live-workspace.ts";
 import { fixture } from "./fixtures/workspace.ts";
+
+const guideFields = {
+  groups: Schema.NonEmptyArray(Schema.Unknown),
+  selection: Schema.Unknown,
+  source: Schema.Unknown,
+};
+const SavedGuide = Schema.fromJsonString(Schema.Struct(guideFields));
+const CreationPreview = Schema.fromJsonString(
+  Schema.Struct({
+    ...guideFields,
+    actions: Schema.Unknown,
+    cliVersion: Schema.String,
+    destination: Schema.String,
+    format: Schema.Literal("workspace-creation-preview"),
+    items: Schema.Array(Schema.String),
+    version: Schema.Literal(1),
+  })
+);
+const CatalogReport = Schema.fromJsonString(
+  Schema.Struct({
+    catalog: Schema.Struct({
+      edges: Schema.optional(Schema.Array(Schema.Unknown)),
+      nodes: Schema.optional(Schema.NonEmptyArray(Schema.Unknown)),
+      presets: Schema.Array(Schema.Struct({ id: Schema.String })),
+    }),
+    format: Schema.Literal("workspace-catalog"),
+    version: Schema.Literal(1),
+  })
+);
 
 const platform = liveWorkspace.pipe(Layer.provideMerge(NodeServices.layer));
 const commit = (source: string) =>
@@ -62,27 +91,24 @@ it.live(
       ]);
       const output = (yield* TestConsole.logLines).map(String);
       expect(output).toHaveLength(1);
-      const preview = JSON.parse(output[0]!);
+      const preview = yield* Schema.decodeUnknownEffect(CreationPreview)(
+        output[0]
+      );
       expect(preview).toMatchObject({
-        format: "workspace-creation-preview",
-        version: 1,
         destination,
         cliVersion: "1.2.3",
         source: { kind: "repository" },
         actions: { install: false, git: "skip" },
       });
-      expect(preview.groups.length).toBeGreaterThan(0);
       expect(preview.items).toContain("app-web");
       expect(yield* fs.exists(destination)).toBe(false);
       yield* Command.runWith(command(source, "1.2.3"), { version: "1.2.3" })(
         args
       );
-      const saved = JSON.parse(
+      const saved = yield* Schema.decodeUnknownEffect(SavedGuide)(
         yield* fs.readFileString(`${destination}/setup-steps.json`)
       );
-      expect(preview.groups).toEqual(saved.groups);
-      expect(preview.selection).toEqual(saved.selection);
-      expect(preview.source).toEqual(saved.source);
+      expect(preview).toEqual({ ...preview, ...saved });
     }).pipe(Effect.provide([platform, TestConsole.layer]))
 );
 
@@ -102,16 +128,16 @@ it.live(
         ]);
       }
       const output = (yield* TestConsole.logLines).map(String);
-      expect(output).toHaveLength(3);
-      const basic = JSON.parse(output[0]!);
-      const detailed = JSON.parse(output[1]!);
-      expect(basic).toMatchObject({ format: "workspace-catalog", version: 1 });
-      expect(
-        basic.catalog.presets.map((preset: { id: string }) => preset.id)
-      ).toContain("example/preset/site");
+      const basic = yield* Schema.decodeUnknownEffect(CatalogReport)(output[0]);
+      const detailed = yield* Schema.decodeUnknownEffect(CatalogReport)(
+        output[1]
+      );
+      expect(basic.catalog.presets).toContainEqual({
+        id: "example/preset/site",
+      });
       expect(basic.catalog.nodes).toBeUndefined();
-      expect(detailed.catalog.nodes.length).toBeGreaterThan(0);
-      expect(Array.isArray(detailed.catalog.edges)).toBe(true);
+      expect(detailed.catalog.nodes).toBeDefined();
+      expect(detailed.catalog.edges).toBeDefined();
       expect(output[2]).toContain("Workspace catalog");
       expect(yield* fs.exists(destination)).toBe(false);
     }).pipe(Effect.provide([platform, TestConsole.layer]))

@@ -67,20 +67,22 @@ describe("Contentstack portable blocks", () => {
   });
 });
 
-it("keeps rich-text node IDs stable across updates and writes an empty paragraph when needed", () => {
-  const empty = richTextContentstack([], "page:hero");
-  const edited = richTextContentstack(
-    [{ type: "paragraph", children: [{ text: "New copy" }] }],
-    "page:hero"
-  );
-  expect(empty).toMatchObject({
-    attrs: {},
-    children: [{ attrs: {}, children: [{ text: "" }], type: "p" }],
-    type: "doc",
-    uid: edited.uid,
+describe("Contentstack rich text", () => {
+  it("keeps rich-text node IDs stable across updates and writes an empty paragraph when needed", () => {
+    const empty = richTextContentstack([], "page:hero");
+    const edited = richTextContentstack(
+      [{ type: "paragraph", children: [{ text: "New copy" }] }],
+      "page:hero"
+    );
+    expect(empty).toMatchObject({
+      attrs: {},
+      children: [{ attrs: {}, children: [{ text: "" }], type: "p" }],
+      type: "doc",
+      uid: edited.uid,
+    });
+    expect(empty.children[0]?.uid).toBe(edited.children[0]?.uid);
+    expect(richTextContentstack([], "page:other").uid).not.toBe(empty.uid);
   });
-  expect(empty.children[0]?.uid).toBe(edited.children[0]?.uid);
-  expect(richTextContentstack([], "page:other").uid).not.toBe(empty.uid);
 });
 
 describe("Localized modular-block contract", () => {

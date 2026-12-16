@@ -78,13 +78,11 @@ describe("Shopify customer-session configuration", () => {
         const result = yield* configureCustomerAccounts(options).pipe(
           Effect.provide(target.layer)
         );
-        expect(result.callback).toBe(`${options.origin}/account/authorize`);
-        expect(result.logoutCallback).toBe(
-          `${options.origin}/account/logout/complete`
-        );
-        expect(result.signOutContinuation).toBe(
-          `${options.origin}/account/logout/continue`
-        );
+        expect(result).toMatchObject({
+          callback: `${options.origin}/account/authorize`,
+          logoutCallback: `${options.origin}/account/logout/complete`,
+          signOutContinuation: `${options.origin}/account/logout/continue`,
+        });
         const [values] = target.published;
         expect(values).toMatchObject({
           SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID: "headless-client",
@@ -92,10 +90,10 @@ describe("Shopify customer-session configuration", () => {
           SHOPIFY_STOREFRONT_ORIGIN: options.origin,
         });
         const secret = values?.SHOPIFY_CUSTOMER_SESSION_SECRET;
-        expect(Redacted.isRedacted(secret)).toBeTruthy();
-        if (Redacted.isRedacted(secret)) {
-          expect(Redacted.value(secret)).toHaveLength(43);
+        if (!Redacted.isRedacted(secret)) {
+          throw new Error("Expected a redacted session secret");
         }
+        expect(Redacted.value(secret)).toHaveLength(43);
         expect(values).not.toHaveProperty("SHOPIFY_ADMIN_CLIENT_ID");
         expect(
           yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(

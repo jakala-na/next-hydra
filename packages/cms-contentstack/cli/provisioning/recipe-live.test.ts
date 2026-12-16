@@ -28,8 +28,13 @@ describe(ContentstackRecipe, () => {
         const locales = yield* fileSystem.readFileString(
           path.join(receipt.directory, "locales", "locales.json")
         );
-        expect(environments).toContain("https://web.next-hydra.localhost");
-        expect(environments).toContain("https://store.example.com");
+        const urls = [
+          "https://web.next-hydra.localhost",
+          "https://store.example.com",
+        ];
+        expect(urls.filter((url) => !environments.includes(url))).toStrictEqual(
+          []
+        );
         expect(environments).not.toContain("__NEXT_HYDRA_");
         expect(locales).toBe("{}\n");
         expect(

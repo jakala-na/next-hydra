@@ -175,17 +175,17 @@ describe("Effect recipe prompts", () => {
                   registryFile: "registry.json",
                 })
             );
-            const recipes: Record<string, string[]> = {
+            const recipes = {
               "commerce.purchasing": [purchasing],
               "commerce.checkout": [
                 commerce === "commercetools" && purchasing === "b2b"
                   ? "custom"
                   : "hosted",
               ],
+              ...(purchasing === "b2b"
+                ? { "administration.host": ["admin"] }
+                : {}),
             };
-            if (purchasing === "b2b") {
-              recipes["administration.host"] = ["admin"];
-            }
             yield* promptRecipes(
               catalog,
               {

@@ -68,14 +68,18 @@ it.live(
         "--skip-git",
       ]);
       expect(
-        yield* fs.exists(`${destination}/apps/web/public/brand.svg`)
-      ).toBeTruthy();
-      expect(
-        yield* fs.exists(
-          `${destination}/apps/web/node_modules/next/package.json`
+        yield* Effect.filter(
+          [
+            "apps/web/public/brand.svg",
+            "apps/web/node_modules/next/package.json",
+            ".git",
+          ],
+          (file) => fs.exists(`${destination}/${file}`)
         )
-      ).toBeTruthy();
-      expect(yield* fs.exists(`${destination}/.git`)).toBe(false);
+      ).toStrictEqual([
+        "apps/web/public/brand.svg",
+        "apps/web/node_modules/next/package.json",
+      ]);
       const setup = JSON.parse(
         yield* fs.readFileString(`${destination}/setup-steps.json`)
       );
@@ -87,14 +91,13 @@ it.live(
       });
       expect(setup.groups.length).toBeGreaterThan(0);
       const output = (yield* TestConsole.logLines).join("\n");
-      for (const fragment of [
+      const missing = [
         "┌─ branding",
         "Upload the brand assets before publishing.",
         "┌─ app-web",
         "Configure the site URL before starting the application.",
-      ]) {
-        expect(output).toContain(fragment);
-      }
+      ].filter((fragment) => !output.includes(fragment));
+      expect(missing).toStrictEqual([]);
       expect(output).not.toContain(
         "Configure the privacy policy before publishing."
       );

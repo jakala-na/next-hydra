@@ -30,36 +30,38 @@ describe("application environment requirements", () => {
   });
 });
 
-it("resolves a selected Git preview and fails closed when only a production alias is available", () => {
-  const preview = {
-    VERCEL_ENV: "preview",
-    RELATED_API_PROJECT_ID: "prj_api",
-    VERCEL_RELATED_PROJECTS: JSON.stringify([
-      {
-        project: { id: "prj_api" },
-        preview: { branch: "api-preview.vercel.app" },
-        production: { alias: "api.example.com" },
-      },
-    ]),
-  };
-  expect(relatedPreviewOrigin("RELATED_API_PROJECT_ID", preview)).toBe(
-    "https://api-preview.vercel.app"
-  );
-  expect(
-    relatedPreviewOrigin("RELATED_API_PROJECT_ID", {
-      ...preview,
-      VERCEL_ENV: "production",
-    })
-  ).toBeUndefined();
-  expect(() =>
-    relatedPreviewOrigin("RELATED_API_PROJECT_ID", {
-      ...preview,
+describe("application URL resolution", () => {
+  it("resolves a selected Git preview and fails closed when only a production alias is available", () => {
+    const preview = {
+      VERCEL_ENV: "preview",
+      RELATED_API_PROJECT_ID: "prj_api",
       VERCEL_RELATED_PROJECTS: JSON.stringify([
         {
           project: { id: "prj_api" },
+          preview: { branch: "api-preview.vercel.app" },
           production: { alias: "api.example.com" },
         },
       ]),
-    })
-  ).toThrow("No matching Vercel preview host");
+    };
+    expect(relatedPreviewOrigin("RELATED_API_PROJECT_ID", preview)).toBe(
+      "https://api-preview.vercel.app"
+    );
+    expect(
+      relatedPreviewOrigin("RELATED_API_PROJECT_ID", {
+        ...preview,
+        VERCEL_ENV: "production",
+      })
+    ).toBeUndefined();
+    expect(() =>
+      relatedPreviewOrigin("RELATED_API_PROJECT_ID", {
+        ...preview,
+        VERCEL_RELATED_PROJECTS: JSON.stringify([
+          {
+            project: { id: "prj_api" },
+            production: { alias: "api.example.com" },
+          },
+        ]),
+      })
+    ).toThrow("No matching Vercel preview host");
+  });
 });

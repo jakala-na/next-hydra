@@ -35,14 +35,10 @@ describe("Drupal OAuth token provider", () => {
     await expect(token("viewer")).resolves.toBe("Bearer token-1");
     await expect(token("previewer")).resolves.toBe("Bearer token-2");
 
-    expect(requestBodies).toHaveLength(2);
     expect(requestCacheModes).toStrictEqual(["no-store", "no-store"]);
-    expect(new URLSearchParams(requestBodies[0]).get("client_id")).toBe(
-      "viewer-id"
-    );
-    expect(new URLSearchParams(requestBodies[1]).get("client_id")).toBe(
-      "preview-id"
-    );
+    expect(
+      requestBodies.map((body) => new URLSearchParams(body).get("client_id"))
+    ).toStrictEqual(["viewer-id", "preview-id"]);
   });
 
   it("refreshes tokens before they expire", async () => {
