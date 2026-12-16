@@ -244,7 +244,7 @@ The renderer supplies `imports`, `enabled.<slot>` booleans, and `slots.<slot>` s
 
 Composition validates native syntax, every template variable (including inactive branches), and exactly one output for each declared slot. Only the primary output path counts toward that requirement; referencing a slot in a filter argument does not emit it. Paths preserve property boundaries: `slots["commerce.open"]` differs from `slots.commerce.open`. The supported Liquid tags are `if`, `unless`, and `echo`; locals, partials, loops and dynamic paths are rejected so static validation remains complete. Rendering moves imports to the top, so a template can keep an import beside the code in the same condition. Formatting must preserve rendering; tests cover each production template with inputs of its declared type and every optional layout combination. GraphQL directives inside template strings remain opaque to TypeScript until rendered.
 
-Raw templates are linted as TypeScript, but excluded from type checks and package copying. Normal code completion and formatting work for the visible source, but comment contents have no TypeScript completion or diagnostics. CI composes each affected workspace and runs the application's own `typecheck` and `test` tasks, which is also how to check one locally:
+Raw templates are linted as TypeScript, but excluded from type checks and package copying. Normal code completion and formatting work for the visible source, but comment contents have no TypeScript completion or diagnostics. CI composes each affected workspace and runs the application's own `typecheck` and `test` tasks before linting it. To typecheck and test one locally:
 
 ```sh
 pnpm --filter create-next-hydra compose commercetools-hosted

@@ -19,7 +19,7 @@
     "cli:output-preview": "node packages/cli-core/prototypes/output-preview.ts",
     "e2e:env:split": "node scripts/split-e2e-github-env.ts",
     "format": "ultracite fix",
-    "lint": "node scripts/lint.ts",
+    "lint": "oxlint --quiet --config oxlint.config.ts && oxlint --quiet --config oxlint.templates.config.ts",
     "prepare": "husky && effect-tsgo patch --typescript --oxlint",
     "publish:cli": "changeset publish",
     "registry:check": "node scripts/sync-registry-files.ts --check",

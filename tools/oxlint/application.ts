@@ -56,6 +56,9 @@ export const applicationLintConfig = defineConfig({
   ignorePatterns: [
     ...(core.ignorePatterns ?? []),
     ...applicationIgnorePatterns,
+    // shadcn components follow their own style, and adding them again overwrites
+    // any fixes. Remove this line to lint them like the rest of the application.
+    "packages/design-system/components/ui/**",
     ".agent/**",
     ".agents/**",
     ".claude/**",
@@ -192,15 +195,6 @@ export const applicationLintConfig = defineConfig({
       files: ["apps/web/**", "apps/api/**"],
       rules: {
         "typescript/no-unnecessary-type-assertion": "error",
-      },
-    },
-    {
-      // shadcn components are overwritten wholesale by
-      // `shadcn add --all --overwrite`; fixes here would be silently discarded
-      // on the next update.
-      files: ["packages/design-system/components/ui/**"],
-      rules: {
-        "typescript/strict-boolean-expressions": "off",
       },
     },
   ],

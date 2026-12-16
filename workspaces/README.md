@@ -163,9 +163,9 @@ When a recipe changes the shipped model, provision a site from it, generate, and
 
 Named workspaces contain copies of the source, so `pnpm lint` lints the source once and never composes an application. Templates are linted too: their Liquid directives are comments, and `oxlint.templates.config.ts` leaves out rules that only make sense after rendering, including every rule that needs types.
 
-`lint-baseline.json` lists known errors by file and rule. `pnpm lint` fails only on errors missing from it. After fixing some, run `pnpm lint --update` and commit the smaller file; do not use it to accept new errors. Update it in a fresh clone prepared like the CI source job: generated files that stay local can hide errors that CI reports. To see every finding in a file, known ones included, run `pnpm exec oxlint <file>`.
+`pnpm lint` reports errors only; run `pnpm exec oxlint <file>` to see warnings too. shadcn components in `packages/design-system/components/ui/` are not linted, here or in new applications. Customers who want to lint them remove that pattern from `tools/oxlint/application.ts`.
 
-Types depend on the selected providers and rendered templates, so CI composes each affected workspace and runs its `typecheck` and `test` tasks, exactly as in a new application. The CMS package's typecheck also validates every GraphQL document against its schema.
+Types depend on the selected providers and rendered templates, so CI composes each affected workspace, runs its `typecheck` and `test` tasks, and lints the result with the customer's own rules. It does the same for a new application. The CMS package's typecheck also validates every GraphQL document against its schema.
 
 Composed applications receive the same lint rules and their own `lint` script; see the [lint tooling](../packages/create-next-hydra/src/README.md). The commit hook validates test-environment scripts and formats staged files.
 
