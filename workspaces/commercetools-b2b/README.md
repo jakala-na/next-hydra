@@ -7,7 +7,7 @@ From the canonical repository root:
 ```sh
 pnpm --filter create-next-hydra compose commercetools-b2b
 pnpm --filter create-next-hydra compose commercetools-b2b --check
-pnpm --filter create-next-hydra workspace:check commercetools-b2b
+pnpm --dir workspaces/commercetools-b2b exec turbo run typecheck test
 ```
 
 Configure package-owned environment settings before starting the application. Composition does not provision provider services.

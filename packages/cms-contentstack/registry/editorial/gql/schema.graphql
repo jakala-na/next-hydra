@@ -465,7 +465,7 @@ type LandingPage {
   system: EntrySystemField
 }
 
-union LandingPageComponents = LandingPageComponentsHeroSection | LandingPageComponentsRichText | LandingPageComponentsDynamicProductCollection
+union LandingPageComponents = LandingPageComponentsHeroSection | LandingPageComponentsRichText
 
 type LandingPageComponentsHeroSection {
   hero_section: LandingPageComponentsHeroSectionBlock
@@ -551,33 +551,6 @@ type LandingPageComponentsRichTextBlockBodyEmbeddedItemsEdge {
 }
 
 union LandingPageComponentsRichTextBlockBodyEmbeddedItemsNode = SysAsset
-
-type LandingPageComponentsDynamicProductCollection {
-  dynamic_product_collection: LandingPageComponentsDynamicProductCollectionBlock
-}
-
-type LandingPageComponentsDynamicProductCollectionBlock {
-  heading: String
-  description: LandingPageComponentsDynamicProductCollectionBlockDescription
-  limit: Float
-  _metadata: SysModularBlockMetadata
-}
-
-type LandingPageComponentsDynamicProductCollectionBlockDescription {
-  json: JSON
-  embedded_itemsConnection(skip: Int = 0, limit: Int = 100): LandingPageComponentsDynamicProductCollectionBlockDescriptionEmbeddedItemsConnection
-}
-
-type LandingPageComponentsDynamicProductCollectionBlockDescriptionEmbeddedItemsConnection {
-  totalCount: Int
-  edges: [LandingPageComponentsDynamicProductCollectionBlockDescriptionEmbeddedItemsEdge]
-}
-
-type LandingPageComponentsDynamicProductCollectionBlockDescriptionEmbeddedItemsEdge {
-  node: LandingPageComponentsDynamicProductCollectionBlockDescriptionEmbeddedItemsNode
-}
-
-union LandingPageComponentsDynamicProductCollectionBlockDescriptionEmbeddedItemsNode = SysAsset
 
 type EntrySystemField {
   branch: String
@@ -689,8 +662,6 @@ input LandingPageComponentsWhere {
   hero_section_exists: Boolean
   rich_text: LandingPageComponentsRichTextBlockWhere
   rich_text_exists: Boolean
-  dynamic_product_collection: LandingPageComponentsDynamicProductCollectionBlockWhere
-  dynamic_product_collection_exists: Boolean
 }
 
 input LandingPageComponentsHeroSectionBlockWhere {
@@ -745,25 +716,6 @@ enum EvalReferenceEnum {
 input LandingPageComponentsRichTextBlockWhere {
   body: JSON
   body_exists: Boolean
-}
-
-input LandingPageComponentsDynamicProductCollectionBlockWhere {
-  heading: String
-  heading_ne: String
-  heading_in: [String]
-  heading_nin: [String]
-  heading_exists: Boolean
-  description: JSON
-  description_exists: Boolean
-  limit: Float
-  limit_in: [Float]
-  limit_nin: [Float]
-  limit_exists: Boolean
-  limit_ne: Float
-  limit_lt: Float
-  limit_lte: Float
-  limit_gt: Float
-  limit_gte: Float
 }
 
 input SystemPublishDetailsWhere {

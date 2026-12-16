@@ -12,6 +12,9 @@ export const applicationIgnoreRules = `node_modules/
 .env.*
 !.env.example
 *.tsbuildinfo
+next-env.d.ts
+.canvas/
+packages/cms-*/gql/graphql-cache.d.ts
 `;
 
 // The registry item that brings an application its lint and format

@@ -148,30 +148,24 @@ pnpm --dir workspaces/commercetools-b2b --filter web test
 pnpm --dir workspaces/commercetools-b2b --filter cli cli --help
 ```
 
-Compose materializes and installs the selected application; it does not run application tasks or remote provisioning. Run `dev`, `build`, `typecheck` and browser tests inside that application's own dependency graph, just as in a scaffolded project. For a single app, use `pnpm exec turbo run build --filter=<app>` from the composed root. Build/type checks still require valid credentials and provider schemas; composition does not regenerate remote schemas or fix domain-code failures.
+Compose materializes and installs the selected application; it does not run application tasks or remote provisioning. Run `dev`, `build`, `typecheck` and browser tests inside that application's own dependency graph, just as in a scaffolded project. For a single app, use `pnpm exec turbo run build --filter=<app>` from the composed root. Typecheck and tests need no credentials. Builds do, because they validate the environment and prerender pages from the configured services.
 
-Generate CMS GraphQL files from the composed workspace's configured site before running a build or typecheck. CMS provisioning already generates them. After manual setup or a model change, run:
+Every application includes the GraphQL schema and types of the content model its code queries, so it typechecks before a CMS is connected. One schema covers all Commerce selections of a CMS; CMS-only applications get the model without product collections. CMS provisioning regenerates both files from the new site. After a later model change, run:
 
 ```sh
 pnpm --dir workspaces/cms-contentstack --filter cli cli \
   --env-file /absolute/path/to/cms-runtime.env cms generate
 ```
 
-Consumer projects can commit the files generated from their own site. In a named reference workspace, commit each workspace-owned `schema.graphql` directly in the provider package's `gql/` directory. Contentstack and Drupal generate the SDL at `packages/cms-contentstack/gql/schema.graphql` and `packages/cms-drupal/gql/schema.graphql`, respectively. The Shopify package uses the same ownership rule for workspace exports. The commercetools registry supplies its shared schema and generated types.
-
-Run provisioning and generation again when a recipe changes the installed model. Workspace-generated declarations and query caches stay local.
-
-Run provider administration or specialized app tasks explicitly from a named workspace. Do not run app-local scripts against the root authoring directories.
-
-Development, deployment and scaffolded workspaces use the same Turbo task configuration. Explicit source inputs include physical files below ignored workspace folders; caches and build outputs are excluded. Refresh after canonical source edits, or keep `compose <name> --watch` running, before invoking application tasks. Environment-variable names come from selected environment examples; keep these or explicit task declarations current as build inputs evolve.
+When a recipe changes the shipped model, provision a site from it, generate, and copy `schema.graphql` and `graphql-env.d.ts` back to the canonical source that `compose <name> --explain` reports: `packages/cms-<provider>/gql/` for Commerce or `packages/cms-<provider>/registry/editorial/gql/` for CMS-only. The query cache depends on the selected providers and stays local.
 
 ## Lint and type verification
 
 Named workspaces contain copies of the source, so `pnpm lint` lints the source once and never composes an application. Templates are linted too: their Liquid directives are comments, and `oxlint.templates.config.ts` leaves out rules that only make sense after rendering, including every rule that needs types.
 
-`lint-baseline.json` lists known errors by file and rule. `pnpm lint` fails only on errors missing from it. After fixing some, run `pnpm lint --update` and commit the smaller file; do not use it to accept new errors. Update it in a fresh clone prepared like the CI source job: generated types that stay local, such as GraphQL declarations, hide errors that CI reports. To see every finding in a file, known ones included, run `pnpm exec oxlint <file>`.
+`lint-baseline.json` lists known errors by file and rule. `pnpm lint` fails only on errors missing from it. After fixing some, run `pnpm lint --update` and commit the smaller file; do not use it to accept new errors. Update it in a fresh clone prepared like the CI source job: generated files that stay local can hide errors that CI reports. To see every finding in a file, known ones included, run `pnpm exec oxlint <file>`.
 
-Types depend on the selected providers and rendered templates, so CI composes each affected workspace and runs `workspace:check`. It validates GraphQL operations against the schema that the workspace commits at the provider package's `gql/schema.graphql`, then generates temporary declarations for TypeScript. Without that schema it uses declarations already generated in the workspace. When both are absent, it reports projects that import the provider's GraphQL module as pending, checks only their syntax, and fully checks the others.
+Types depend on the selected providers and rendered templates, so CI composes each affected workspace and runs its `typecheck` and `test` tasks, exactly as in a new application. The CMS package's typecheck also validates every GraphQL document against its schema.
 
 Composed applications receive the same lint rules and their own `lint` script; see the [lint tooling](../packages/create-next-hydra/src/README.md). The commit hook validates test-environment scripts and formats staged files.
 
@@ -228,7 +222,7 @@ Move the previous Contentstack storefront projects to `commercetools-b2b`. Move 
 The app's committed configuration explicitly selects Next.js and provides:
 
 1. **Install Command:** from the repository root, run `scripts/install-composition-tooling.ts`, compose that workspace, and install its selected dependency graph. The helper normally installs only the `next-hydra...` and `create-next-hydra...` dependency closures with a frozen lockfile. If pnpm reports `ERR_PNPM_UNEXPECTED_STORE` for restored dependencies, it retries a full frozen source install so pnpm can rebuild the dependency links. Other failures stop the deployment.
-2. **Build Command:** run `turbo run build --filter=<app>` from the composed workspace, using Turbo's default cache behavior. The web app first runs the CMS package's `generate` script, which reads the GraphQL schema from the CMS configured in the Vercel project. The build fails if that site cannot be reached or its model does not match the composed queries.
+2. **Build Command:** run `turbo run build --filter=<app>` from the composed workspace, using Turbo's default cache behavior.
 3. **Output Directory:** `.next`, directly beneath this app. No parent-relative output redirection or canonical-app stand-in is needed.
 
 Composition itself does not require Next.js. Vercel's builder resolves Next after its Install Command but before its Build Command, so composition and dependency installation belong in the Install Command. The actual composed app supplies Next at that point. See the [builder's installation order](https://github.com/vercel/vercel/blob/c628be7835e03a965b93e9cf9e2bd5ac2acbf5eb/packages/next/src/index.ts). The source root's build command builds the CLI; the hosted project builds only its selected app and required task dependencies.

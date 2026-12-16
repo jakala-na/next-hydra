@@ -304,3 +304,53 @@ it.effect(
       }).pipe(Effect.provide(layer));
     })
 );
+
+it.effect(
+  "adds excludeProviders dependencies only without the excluded provider",
+  () =>
+    Effect.gen(function* () {
+      const layer = yield* memoryWorkspace("conditional");
+      yield* Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const registry = yield* fs.readFileString("/source/registry.json");
+        yield* fs.writeFileString(
+          "/source/registry.json",
+          applyEdits(
+            registry,
+            modify(
+              registry,
+              ["items", 0, "meta", "nextHydra", "conditionalDependencies", 0],
+              {
+                excludeProviders: ["commerce"],
+                items: ["example/recipes/cms-commerce"],
+                providers: ["cms"],
+              },
+              {}
+            )
+          )
+        );
+        const compose = Effect.fn(function* (
+          name: string,
+          providers: Readonly<Record<string, string>>
+        ) {
+          const workspace = yield* (yield* Workspaces).fresh({
+            destination: `/${name}`,
+            name,
+            selection: { addOns: [], providers },
+            source: { kind: "working-tree", root: "/source" },
+          });
+          yield* workspace.materialize({ install: "skip" });
+          return yield* fs.exists(`/${name}/apps/web/product-collection.ts`);
+        });
+        const cms = "example/cms/editorial";
+        expect(yield* compose("without-commerce", { cms })).toBeTruthy();
+        expect(
+          yield* compose("with-commerce", {
+            auth: "example/auth/identity",
+            cms,
+            commerce: "example/commerce/shop",
+          })
+        ).toBeFalsy();
+      }).pipe(Effect.provide(layer));
+    })
+);

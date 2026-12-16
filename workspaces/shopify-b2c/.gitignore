@@ -11,16 +11,6 @@
 !/apps/*/vercel.json
 !/packages/
 /packages/*
-!/packages/cms-contentstack/
-/packages/cms-contentstack/*
-!/packages/cms-contentstack/gql/
-/packages/cms-contentstack/gql/*
-!/packages/cms-contentstack/gql/schema.graphql
-!/packages/commerce-shopify/
-/packages/commerce-shopify/*
-!/packages/commerce-shopify/gql/
-/packages/commerce-shopify/gql/*
-!/packages/commerce-shopify/gql/schema.graphql
 !/packages/site-config/
 /packages/site-config/*
 !/packages/site-config/localization.ts

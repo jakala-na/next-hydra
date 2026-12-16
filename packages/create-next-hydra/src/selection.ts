@@ -71,6 +71,7 @@ const Metadata = Schema.Struct({
       Schema.Struct({
         providerIds: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
         excludeAddOns: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
+        excludeProviders: Schema.optionalKey(Schema.Array(ProviderSlot)),
         recipeIds: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
         addOnIds: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
         legacy: Schema.optionalKey(Schema.Boolean),
@@ -530,6 +531,9 @@ export const selectedConditionalDependencies = (
     (dependency.recipeIds ?? []).every((id) => selectedRecipeIds.has(id)) &&
     (dependency.addOnIds ?? []).every((id) => selectedAddOnIds.has(id)) &&
     dependency.providers.every(
+      (slot) => selection.providers[slot] !== undefined
+    ) &&
+    !(dependency.excludeProviders ?? []).some(
       (slot) => selection.providers[slot] !== undefined
     ) &&
     (dependency.providerIds ?? []).every((id) => selectedProviderIds.has(id)) &&

@@ -15,6 +15,30 @@ type Query {
   """Schema information."""
   info: SchemaInformation!
 
+  """List of all CanvasPage on the platform."""
+  canvasPages(
+    """Returns the elements that come after the specified cursor."""
+    after: Cursor
+
+    """Returns the elements that come before the specified cursor."""
+    before: Cursor
+
+    """Returns up to the first n elements from the list."""
+    first: Int
+
+    """Returns up to the last n elements from the list."""
+    last: Int
+
+    """Reverse the order of the underlying list."""
+    reverse: Boolean = false
+
+    """Sort the underlying list by the given key."""
+    sortKey: ConnectionSortKeys
+
+    """Filter the results by language. Eg en, ja, fr."""
+    langcode: String
+  ): CanvasPageConnection!
+
   """List of all NodeArticle on the platform."""
   nodeArticles(
     """Returns the elements that come after the specified cursor."""
@@ -38,6 +62,30 @@ type Query {
     """Filter the results by language. Eg en, ja, fr."""
     langcode: String
   ): NodeArticleConnection!
+
+  """List of all NodeLandingPage on the platform."""
+  nodeLandingPages(
+    """Returns the elements that come after the specified cursor."""
+    after: Cursor
+
+    """Returns the elements that come before the specified cursor."""
+    before: Cursor
+
+    """Returns up to the first n elements from the list."""
+    first: Int
+
+    """Returns up to the last n elements from the list."""
+    last: Int
+
+    """Reverse the order of the underlying list."""
+    reverse: Boolean = false
+
+    """Sort the underlying list by the given key."""
+    sortKey: ConnectionSortKeys
+
+    """Filter the results by language. Eg en, ja, fr."""
+    langcode: String
+  ): NodeLandingPageConnection!
 
   """Load a content preview."""
   preview(
@@ -207,7 +255,7 @@ type Link {
 union RouteEntityUnion = NodeArticle | NodeLandingPage
 
 """Editorial equipment guides rendered by the Next Hydra frontend."""
-type NodeArticle implements NodeInterface & EdgeNode {
+type NodeArticle implements NodeInterface & MetaTagInterface & EdgeNode {
   """The entity ID."""
   id: ID!
 
@@ -228,6 +276,9 @@ type NodeArticle implements NodeInterface & EdgeNode {
 
   """Language"""
   langcode: Language!
+
+  """The computed meta tags for the entity."""
+  metatag: [MetaTagUnion!]!
 
   """URL alias"""
   path: String
@@ -267,6 +318,9 @@ interface NodeInterface {
 
   """Language"""
   langcode: Language!
+
+  """The computed meta tags for the entity."""
+  metatag: [MetaTagUnion!]!
 
   """URL alias"""
   path: String
@@ -315,6 +369,113 @@ scalar UtcOffset
 """RFC 3339 compliant time string."""
 scalar Time
 
+"""A meta tag element."""
+union MetaTagUnion = MetaTagLink | MetaTagValue | MetaTagProperty | MetaTagScript
+
+"""A meta link element."""
+type MetaTagLink implements MetaTag {
+  """The HTML tag for this meta element."""
+  tag: String!
+
+  """The meta tag element attributes."""
+  attributes: MetaTagLinkAttributes!
+}
+
+"""A meta tag element."""
+interface MetaTag {
+  """The HTML tag for this meta element."""
+  tag: String!
+}
+
+"""A meta link element's attributes."""
+type MetaTagLinkAttributes {
+  """Specifies the location of the linked document."""
+  href: String
+
+  """Specifies the location of the linked document."""
+  hreflang: String
+
+  """
+  Specifies the relationship between the current document and the linked document.
+  """
+  rel: String
+
+  """Specifies on what device the linked document will be displayed."""
+  media: String
+
+  """Specifies the size of the linked resource. Only for rel="icon"."""
+  sizes: String
+
+  """Specifies the media type of the linked document."""
+  type: String
+}
+
+"""A meta content element."""
+type MetaTagValue implements MetaTag {
+  """The HTML tag for this meta element."""
+  tag: String!
+
+  """The meta tag element attributes."""
+  attributes: MetaTagValueAttributes!
+}
+
+"""A meta content element's attributes."""
+type MetaTagValueAttributes {
+  """The name attribute of the meta tag."""
+  name: String
+
+  """The content attribute of the meta tag."""
+  content: String
+}
+
+"""A meta property element."""
+type MetaTagProperty implements MetaTag {
+  """The HTML tag for this meta element."""
+  tag: String!
+
+  """The meta tag element attributes."""
+  attributes: MetaTagPropertyAttributes!
+}
+
+"""A meta property element's attributes."""
+type MetaTagPropertyAttributes {
+  """The property attribute of the meta tag."""
+  property: String
+
+  """The content attribute of the meta tag."""
+  content: String
+}
+
+"""A meta script element."""
+type MetaTagScript implements MetaTag {
+  """The HTML tag for this meta element."""
+  tag: String!
+
+  """The meta tag element attributes."""
+  attributes: MetaTagScriptAttributes!
+
+  """The content of the script tag."""
+  content: String
+}
+
+"""A meta script element's attributes."""
+type MetaTagScriptAttributes {
+  """The type attribute of the script tag."""
+  type: String
+
+  """The src attribute of the script tag."""
+  src: String
+
+  """The integrity attribute of the script tag."""
+  integrity: String
+}
+
+"""This entity has meta tags enabled."""
+interface MetaTagInterface {
+  """The computed meta tags for the entity."""
+  metatag: [MetaTagUnion!]!
+}
+
 """This entity is accessible over an Edge connection."""
 interface EdgeNode {
   id: ID!
@@ -348,7 +509,7 @@ scalar Html
 union MediaUnion = MediaImage
 
 """A locally hosted image file."""
-type MediaImage implements MediaInterface {
+type MediaImage implements MediaInterface & MetaTagInterface {
   """The entity ID."""
   id: ID!
 
@@ -366,6 +527,9 @@ type MediaImage implements MediaInterface {
 
   """Image"""
   mediaImage: Image!
+
+  """The computed meta tags for the entity."""
+  metatag: [MetaTagUnion!]!
 
   """Name"""
   name: String!
@@ -396,6 +560,9 @@ interface MediaInterface {
 
   """Language"""
   langcode: Language!
+
+  """The computed meta tags for the entity."""
+  metatag: [MetaTagUnion!]!
 
   """Name"""
   name: String!
@@ -444,7 +611,7 @@ type Translation {
 }
 
 """Routeable pages composed from Hydra CMS blocks."""
-type NodeLandingPage implements NodeInterface {
+type NodeLandingPage implements NodeInterface & MetaTagInterface & EdgeNode {
   """The entity ID."""
   id: ID!
 
@@ -468,6 +635,9 @@ type NodeLandingPage implements NodeInterface {
 
   """Language"""
   langcode: Language!
+
+  """The computed meta tags for the entity."""
+  metatag: [MetaTagUnion!]!
 
   """URL alias"""
   path: String
@@ -655,10 +825,10 @@ enum ConnectionSortKeys {
   WEIGHT
 }
 
-"""A paginated set of results for NodeArticle."""
-type NodeArticleConnection implements Connection {
-  edges: [NodeArticleEdge!]!
-  nodes: [NodeArticle!]!
+"""A paginated set of results for CanvasPage."""
+type CanvasPageConnection implements Connection {
+  edges: [CanvasPageEdge!]!
+  nodes: [CanvasPage!]!
   pageInfo: ConnectionPageInfo!
 }
 
@@ -700,10 +870,99 @@ type ConnectionPageInfo {
   endCursor: Cursor
 }
 
+"""Edge for CanvasPage."""
+type CanvasPageEdge implements Edge {
+  cursor: Cursor!
+  node: CanvasPage!
+}
+
+"""Entity type canvas_page."""
+type CanvasPage implements CanvasPageInterface & MetaTagInterface & EdgeNode {
+  """The entity ID."""
+  id: ID!
+
+  """The Universally Unique IDentifier (UUID)."""
+  uuid: ID!
+
+  """The time the page was last edited."""
+  changed: DateTime!
+
+  """The time the page was created."""
+  created: DateTime!
+
+  """Language"""
+  langcode: Language!
+
+  """The computed meta tags for the entity."""
+  metatag: [MetaTagUnion!]!
+
+  """URL alias"""
+  path: String
+
+  """Published"""
+  status: Boolean!
+
+  """Title"""
+  title: String!
+
+  """Available translations for content."""
+  translations: [Translation!]!
+}
+
+"""Entity type canvas_page."""
+interface CanvasPageInterface {
+  """The entity ID."""
+  id: ID!
+
+  """The Universally Unique IDentifier (UUID)."""
+  uuid: ID!
+
+  """The time the page was last edited."""
+  changed: DateTime!
+
+  """The time the page was created."""
+  created: DateTime!
+
+  """Language"""
+  langcode: Language!
+
+  """The computed meta tags for the entity."""
+  metatag: [MetaTagUnion!]!
+
+  """URL alias"""
+  path: String
+
+  """Published"""
+  status: Boolean!
+
+  """Title"""
+  title: String!
+}
+
+"""A paginated set of results for NodeArticle."""
+type NodeArticleConnection implements Connection {
+  edges: [NodeArticleEdge!]!
+  nodes: [NodeArticle!]!
+  pageInfo: ConnectionPageInfo!
+}
+
 """Edge for NodeArticle."""
 type NodeArticleEdge implements Edge {
   cursor: Cursor!
   node: NodeArticle!
+}
+
+"""A paginated set of results for NodeLandingPage."""
+type NodeLandingPageConnection implements Connection {
+  edges: [NodeLandingPageEdge!]!
+  nodes: [NodeLandingPage!]!
+  pageInfo: ConnectionPageInfo!
+}
+
+"""Edge for NodeLandingPage."""
+type NodeLandingPageEdge implements Edge {
+  cursor: Cursor!
+  node: NodeLandingPage!
 }
 
 """The schema's entry-point for mutations."""
@@ -717,6 +976,9 @@ type Subscription {
   """Placeholder for subscription extension."""
   _: Boolean!
 }
+
+"""Entity type canvas_page."""
+union CanvasPageUnion = CanvasPage
 
 """An email address."""
 scalar Email

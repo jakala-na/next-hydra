@@ -7,8 +7,8 @@ import {
 import { commerceImportBoundaryConfig } from "./tools/oxlint/commerce-boundaries.ts";
 
 // Templates are TypeScript with Liquid directives in comments, so lint reads
-// every branch at once. Their types exist only after rendering, where
-// `workspace:check` verifies each composed application.
+// every branch at once. Their types exist only after rendering, where CI
+// typechecks each composed application.
 export default defineConfig({
   ...composeLintConfig(applicationLintConfig, [
     commerceImportBoundaryConfig,

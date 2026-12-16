@@ -6,8 +6,7 @@ import { ApplicationTaskFailed } from "./errors.ts";
 export const executeCommand = Effect.fn("Workspaces.executeCommand")(function* (
   cwd: string,
   executable: string,
-  args: readonly string[],
-  reportOutput = false
+  args: readonly string[]
 ) {
   const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
   return yield* Effect.scoped(
@@ -32,11 +31,7 @@ export const executeCommand = Effect.fn("Workspaces.executeCommand")(function* (
         { concurrency: "unbounded" }
       );
       if (code !== 0) {
-        return yield* new ApplicationTaskFailed({
-          code,
-          directory: cwd,
-          ...(reportOutput ? { output: output.trim() } : {}),
-        });
+        return yield* new ApplicationTaskFailed({ code, directory: cwd });
       }
       return output;
     })

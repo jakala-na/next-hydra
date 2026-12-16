@@ -40,6 +40,11 @@
           "packages": [],
           "conditionalDependencies": [
             {
+              "providers": ["cms"],
+              "excludeProviders": ["commerce"],
+              "items": ["cms-contentstack-editorial"]
+            },
+            {
               "providers": ["commerce"],
               "providerIds": ["next-hydra/commerce/shopify"],
               "items": ["cms-contentstack-shopify"]
@@ -661,6 +666,31 @@
       "registryDependencies": ["cms-core"]
     },
     {
+      "name": "cms-contentstack-editorial",
+      "type": "registry:item",
+      "title": "Contentstack Editorial schema",
+      "description": "GraphQL schema and types of the Contentstack model without Commerce. Installed automatically when Commerce is not selected.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms-contentstack-editorial",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/cms/contentstack"] }
+        }
+      },
+      "files": [
+        {
+          "path": "registry/editorial/gql/graphql-env.d.ts",
+          "target": "~/packages/cms-contentstack/gql/graphql-env.d.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/gql/schema.graphql",
+          "target": "~/packages/cms-contentstack/gql/schema.graphql",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "cms-contentstack-commerce",
       "type": "registry:item",
@@ -714,6 +744,16 @@
         {
           "path": "components/blocks/dynamic-product-collection.tsx",
           "target": "~/packages/cms-contentstack/components/blocks/dynamic-product-collection.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "gql/graphql-env.d.ts",
+          "target": "~/packages/cms-contentstack/gql/graphql-env.d.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "gql/schema.graphql",
+          "target": "~/packages/cms-contentstack/gql/schema.graphql",
           "type": "registry:file"
         },
         {

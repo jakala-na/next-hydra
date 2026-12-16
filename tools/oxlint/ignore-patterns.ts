@@ -1,9 +1,12 @@
 /**
  * Files neither linted nor formatted: generated GraphQL declarations in any
- * app or package, and the rule plugins, which are not held to their own rules.
+ * app or package, the untyped Canvas prop type generator, and the rule plugins,
+ * which are not held to their own rules.
  */
 export const applicationIgnorePatterns = [
   "packages/*/gql/*",
   "apps/*/gql/*",
+  "packages/*/registry/*/gql/*",
+  "packages/cms-drupal/scripts/generate-canvas-component-types.mjs",
   "tools/oxlint/anti-slop/**",
 ];

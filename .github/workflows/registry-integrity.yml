@@ -117,28 +117,63 @@ jobs:
       - name: Materialize application and install selected dependencies
         run: pnpm --filter create-next-hydra compose "${{ matrix.workspace }}"
 
-      - name: Check freshness and typecheck generated applications
-        run: pnpm --filter create-next-hydra workspace:check "${{ matrix.workspace }}"
+      - name: Typecheck and test the composed application
+        working-directory: workspaces/${{ matrix.workspace }}
+        run: pnpm exec turbo run typecheck test --continue=dependencies-successful
 
-      - name: Test the composed Shopify B2C storefront
-        if: ${{ matrix.workspace == 'shopify-b2c' }}
-        working-directory: workspaces/shopify-b2c
-        run: pnpm test
+  new-application:
+    name: New application
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v1
+        with:
+          install: false
+
+      - name: Setup Node.js and package cache
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install only composition tooling
+        run: pnpm --filter 'next-hydra...' --filter 'create-next-hydra...' install --frozen-lockfile --ignore-scripts
+
+      - name: Build composition tooling
+        run: pnpm --filter create-next-hydra build
+
+      - name: Create an application from the standard preset
+        run: |
+          git switch --create new-application-source
+          node packages/create-next-hydra/dist/cli.js "$RUNNER_TEMP/application" --yes --preset standard --install \
+            --repo-url "file://$GITHUB_WORKSPACE" --ref new-application-source
+
+      - name: Typecheck and test it
+        run: pnpm --dir "$RUNNER_TEMP/application" exec turbo run typecheck test --continue=dependencies-successful
 
   validate:
     # Preserve the existing check name for branch protection.
     name: Validate registry integrity
-    needs: [source, composed-applications]
+    needs: [source, composed-applications, new-application]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Require source and every composition to pass
         env:
           SOURCE_RESULT: ${{ needs.source.result }}
+          NEW_APPLICATION_RESULT: ${{ needs.new-application.result }}
           GENERATED_RESULT: ${{ needs.composed-applications.result }}
           WORKSPACES: ${{ needs.source.outputs.workspaces }}
         run: |
-          if [[ "$SOURCE_RESULT" != "success" ]]; then
+          if [[ "$SOURCE_RESULT" != "success" || "$NEW_APPLICATION_RESULT" != "success" ]]; then
             exit 1
           fi
           if [[ "$GENERATED_RESULT" != "success" && !( "$GENERATED_RESULT" == "skipped" && "$WORKSPACES" == "[]" ) ]]; then

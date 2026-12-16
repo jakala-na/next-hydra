@@ -9,18 +9,7 @@ import { cacheDirectories, isEnvironmentFile } from "./file-policy.ts";
 import { relativeFile } from "./files.ts";
 import type { PreparedWorkspace } from "./model.ts";
 
-type WorkspaceSettingKind =
-  | "definition"
-  | "readme"
-  | "ignore"
-  | "deployment"
-  | "graphql-schema";
-
-export const workspaceGraphqlPackages = [
-  "cms-contentstack",
-  "cms-drupal",
-  "commerce-shopify",
-] as const;
+type WorkspaceSettingKind = "definition" | "readme" | "ignore" | "deployment";
 
 // A wildcard represents exactly one directory, never a recursive file pattern.
 // Ownership and initial Git visibility are derived from the same declaration.
@@ -40,10 +29,6 @@ const settings: readonly {
     directory: ["apps", "*"],
     files: { ".gitignore": "ignore", "vercel.json": "deployment" },
   },
-  ...workspaceGraphqlPackages.map((provider) => ({
-    directory: ["packages", provider, "gql"],
-    files: { "schema.graphql": "graphql-schema" as const },
-  })),
 ];
 
 export function workspaceSetting(

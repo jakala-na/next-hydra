@@ -557,6 +557,7 @@ type LandingPageComponentsDynamicProductCollection {
 }
 
 type LandingPageComponentsDynamicProductCollectionBlock {
+  product_category: JSON
   heading: String
   description: LandingPageComponentsDynamicProductCollectionBlockDescription
   limit: Float
@@ -748,6 +749,8 @@ input LandingPageComponentsRichTextBlockWhere {
 }
 
 input LandingPageComponentsDynamicProductCollectionBlockWhere {
+  product_category: JSON
+  product_category_exists: Boolean
   heading: String
   heading_ne: String
   heading_in: [String]

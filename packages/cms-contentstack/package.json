@@ -27,7 +27,7 @@
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "generate": "node scripts/gql-sync.ts",
     "test": "NODE_ENV=test vitest run",
-    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cms-contentstack/tsconfig.json"
+    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cms-contentstack/tsconfig.json && gql.tada check --fail-on-warn"
   },
   "dependencies": {
     "@repo/site-config": "workspace:*",

@@ -3,6 +3,6 @@
   "framework": "nextjs",
   "ignoreCommand": "exit 1",
   "installCommand": "cd ../../../.. && node scripts/install-composition-tooling.ts && pnpm --filter create-next-hydra compose commercetools-b2b-drupal",
-  "buildCommand": "cd ../.. && pnpm --filter @repo/cms-drupal generate && pnpm exec turbo run build --filter=web",
+  "buildCommand": "cd ../.. && pnpm exec turbo run build --filter=web",
   "outputDirectory": ".next"
 }

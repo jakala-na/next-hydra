@@ -374,6 +374,14 @@
                   "minLength": 1
                 }
               },
+              "excludeProviders": {
+                "type": "array",
+                "items": {
+                  "enum": ["auth", "cms", "commerce", "search"]
+                },
+                "uniqueItems": true,
+                "description": "Apply only when none of these provider slots is selected."
+              },
               "providerIds": {
                 "type": "array",
                 "items": {
