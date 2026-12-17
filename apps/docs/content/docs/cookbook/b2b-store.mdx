@@ -3,19 +3,21 @@ title: B2B store
 description: Create a store where companies register, get approved, and buy at their own prices.
 ---
 
-This recipe builds a store for companies. It has the same parts as the [B2C store](/docs/cookbook/b2c-store), and adds registration, approval and an app for your staff. Read [Customers and companies](/docs/learn/customers) first to learn the words used here.
+You’ll try this store twice. First you’ll ask to open an account for your company. Then you’ll switch to the staff app, choose the company’s pricing group and approve the request. The test is complete when you can accept the invitation and place an order on the company’s behalf.
+
+We’re using Contentstack and WorkOS here to show how a hosted CMS and two sign-in environments fit together. You can also build a B2B store with Drupal or Clerk. For Shopify’s hosted checkout, [start with Shopify Plus](/docs/cookbook/shopify-store#selling-to-companies).
 
 ## Before you begin
 
 | Service | Used for |
 | --- | --- |
 | [commercetools](https://commercetools.com/free-trial) | Products, companies and orders |
-| [Contentstack](https://www.contentstack.com/try-for-free) or Drupal | Pages |
-| [WorkOS](https://workos.com) or Clerk | Sign-in |
+| [Contentstack](https://www.contentstack.com/try-for-free) | Pages |
+| [WorkOS](https://workos.com) | Sign-in |
 | [Stripe](https://stripe.com) | Card payments |
 | [Resend](https://resend.com) | Emails about registration |
 
-This recipe uses Contentstack and WorkOS. Start with an empty commercetools project and an empty Contentstack stack.
+Use Node.js 24 and pnpm. Start with an empty commercetools project and an empty Contentstack stack. You’ll also need a way for WorkOS to reach your local API, such as an ngrok tunnel.
 
 In WorkOS, use **two** separate environments: one for customers, and one for your staff. A customer account can then never open the staff app.
 
@@ -42,7 +44,7 @@ Selected Custom checkout (in your storefront) (required).
 
 </Terminal>
 
-The project has three applications that run together:
+Switch to the new project with `cd my-store`. Three applications work together to handle a company request.
 
 | Application  | Who uses it                            |
 | ------------ | -------------------------------------- |
@@ -52,17 +54,31 @@ The project has three applications that run together:
 
 ## 2. Set up the services
 
-Follow your [setup guide](/docs/operate/setup-guide). It lists the steps in order for each service. Keep these points in mind:
+Open your [setup guide](/docs/operate/setup-guide) and work through the service configuration. Save the customer webhook for step 4, when you have a public API address.
 
-- **Contentstack.** `cms provision` adds the content types and sample pages to your stack.
+- **Contentstack.** Run `cms provision` for the content model, then import the sample pages using the content step in your guide.
 - **commercetools.** Add `--keep-bootstrap-client` to `commerce project provision`, so you can use the same API client for the import.
-- **Demo catalog.** Import it from `packages/commerce-b2b/provisioning`. The import also creates sample companies with their own prices. It needs one more option, `--bindings`, which connects the pricing groups to commercetools. `packages/commerce-data/README.md` has the full command.
 - **WorkOS.** Add these redirect addresses, the first to the customer environment and the second to the staff environment:
 
 ```text
 https://web.my-store.localhost/api/auth/callback
 https://admin.my-store.localhost/api/auth/callback
 ```
+
+### Import the companies and their prices
+
+The sample data uses keys such as `gold-dealers` to link each company to a pricing group. Check `packages/commerce-commercetools/provisioning/catalog-bindings.example.json` against the channels and customer groups in your project. The sample memberships also need Associate Roles named `admin` and `buyer` in commercetools.
+
+Put the commercetools import credentials, store and channel settings, and customer WorkOS credentials in `.env.bootstrap.local`. See **Provider configuration and behavior** in `packages/commerce-data/README.md` for the full list. Preview the import first.
+
+```bash
+pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
+  commerce data setup --directory "$PWD/packages/commerce-b2b/provisioning" \
+  --bindings "$PWD/packages/commerce-commercetools/provisioning/catalog-bindings.example.json" \
+  --state-directory "$PWD/.migrate" --plan
+```
+
+Check the planned companies and assignments. Rerun without `--plan` to import them. Keep the same state directory if you need to retry. Complete the setup guide’s role claims, shipping, tax, payment and email steps before testing an order.
 
 ## 3. Add your settings
 
@@ -76,18 +92,19 @@ cp -n apps/admin/.env.example apps/admin/.env.local
 
 Fill in the values from the setup commands. [Environment variables](/docs/operate/environment-variables) explains which application needs which values.
 
-## 4. Run the project
+## 4. Let WorkOS reach your API
 
-```bash
-pnpm exec portless trust
-pnpm dev
-```
+When a new buyer accepts an invitation, WorkOS sends an event to the API. Set that up now so the buyer can finish registration on the first try.
 
-| Application | Address                            |
-| ----------- | ---------------------------------- |
-| Site        | `https://web.my-store.localhost`   |
-| Admin       | `https://admin.my-store.localhost` |
-| API         | `https://api.my-store.localhost`   |
+Reserve a stable HTTPS address for the API in your tunneling service. Register that address with the **customer** WorkOS environment using the **Register the customer webhook** step in your setup guide. Put the resulting `WORKOS_WEBHOOK_SECRET` in `apps/api/.env.local` before starting the API.
+
+Run `pnpm exec portless trust` once, then `pnpm dev`. Forward your reserved address to `https://api.my-store.localhost`. A local address works in your browser, but WorkOS needs a public address to deliver events. If the tunnel address changes, update the webhook destination too.
+
+| Application | Address                                      |
+| ----------- | -------------------------------------------- |
+| Site        | `https://web.my-store.localhost`             |
+| Admin       | `https://admin.my-store.localhost`           |
+| API         | The HTTPS address you registered with WorkOS |
 
 ## 5. Register a company
 
@@ -96,9 +113,7 @@ pnpm dev
 3. Open it, choose the prices for this company, and approve it.
 4. Open the invitation email and create the account.
 
-WorkOS needs to tell your project that the invitation was accepted. It cannot reach an address on your computer, so give the API a public address for this step. [Local development](/docs/operate/local-development#let-a-service-reach-your-computer) shows how.
-
-You now buy as that company. Its name is in the header.
+Back on the storefront, look for your company’s name in the header. If the invitation was accepted but the company never appears, check the webhook delivery in WorkOS and the API terminal before submitting a second registration.
 
 ## 6. Try the company features
 
@@ -108,7 +123,7 @@ You now buy as that company. Its name is in the header.
 
 ## Use Shopify instead
 
-Choose **Shopify** for the commerce platform. Checkout then runs on Shopify. You need a Shopify Plus store, and a Postgres database for registrations, which your setup guide explains.
+The [Shopify Plus guide](/docs/cookbook/shopify-store) explains hosted checkout and the Postgres setup for registrations.
 
 ## Use Merchant Center instead of the Admin app
 

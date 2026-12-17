@@ -1,21 +1,24 @@
 import {
   ArrowRight,
   ExternalLink,
-  Eye,
-  Globe,
   Layers3,
+  Plug,
   ShieldCheck,
   Sparkles,
+  Terminal,
 } from "lucide-react";
 import Link from "next/link";
 
+import { Algolia } from "@/components/assets/algolia";
 import { Arcjet } from "@/components/assets/arcjet";
 import { Clerk } from "@/components/assets/clerk";
 import { Commercetools } from "@/components/assets/commercetools";
 import { Contentstack } from "@/components/assets/contentstack";
+import { Drupal } from "@/components/assets/drupal";
 import { Nextjs } from "@/components/assets/nextjs";
 import { Resend } from "@/components/assets/resend";
 import { Sentry } from "@/components/assets/sentry";
+import { Shopify } from "@/components/assets/shopify";
 import { Stripe } from "@/components/assets/stripe";
 import { TurborepoIcon } from "@/components/assets/turborepo";
 import { Typescript } from "@/components/assets/typescript";
@@ -26,42 +29,46 @@ import { LogoLoop } from "@/components/logo-loop";
 import SpotlightCard from "@/components/spotlight-card";
 import { TerminalCommand } from "@/components/terminal-command";
 
+const punchline = "Compose your own stack.";
+const description =
+  "Choose your providers and own the code that connects them.";
+
+export const metadata = {
+  description: `${punchline} ${description}`,
+  title: "Next Hydra | Enterprise-grade Next.js monorepo template",
+};
+
 const starterKitFeatures = [
   {
-    description:
-      "End-to-end type-safety with GraphQL and gql.tada keeps queries, fragments, and UI contracts aligned across apps and packages.",
-    icon: Sparkles,
-    title: "Typed GraphQL by default",
+    description: "Run, test and build every app from one place.",
+    icon: Terminal,
+    title: "One workflow",
   },
   {
-    description:
-      "Visual Builder support for Contentstack enabled marketers to preview and iterate on their draft content without waiting for builds and deployments.",
-    icon: Eye,
-    title: "Contentstack Visual Builder",
-  },
-  {
-    description:
-      "A robust multi-region B2B commerce model covers regional product discovery, cart actions, and the primitives needed for further expansion.",
-    icon: Globe,
-    title: "Multi-region B2B commerce",
-  },
-  {
-    description:
-      "Security and observability are built in through layered protections, error capture, and operational tooling instead of being deferred to later hardening.",
-    icon: ShieldCheck,
-    title: "Security and observability",
-  },
-  {
-    description:
-      "The opinionated design system encourages clean separation between presentational components and data-fetching orchestration, which keeps teams fast as complexity grows.",
+    description: "Style a component once. Use it across every app.",
     icon: Layers3,
-    title: "Layered UI architecture",
+    title: "Shared design system",
+  },
+  {
+    description: "Catch mismatches from query to component as you type.",
+    icon: Sparkles,
+    title: "End-to-end type safety",
+  },
+  {
+    description: "Your pick of CMS, search, sign-in and commerce.",
+    icon: Plug,
+    title: "Modular integrations",
   },
   {
     description:
-      "Next.js App Router architecture enables streaming of personalized content and delivers dynamic content at the speed of static.",
+      "Security headers by default. Error tracking ready to connect.",
+    icon: ShieldCheck,
+    title: "Security & monitoring",
+  },
+  {
+    description: "Cache what’s shared. Stream what’s personal.",
     icon: ArrowRight,
-    title: "Modern App Router delivery",
+    title: "App Router",
   },
 ];
 
@@ -82,30 +89,35 @@ export default function HomePage() {
         <div className="container relative z-10 mx-auto flex min-h-[85vh] flex-col items-center justify-center px-4 py-20 md:py-32">
           <div className="mx-auto max-w-3xl text-center">
             <div className="mb-8 flex justify-center">
-              <div className="inline-flex items-center gap-4 rounded-full border border-fd-border bg-fd-card/70 px-5 py-2.5 shadow-sm backdrop-blur-md">
-                <span className="inline-flex items-center gap-2 font-medium text-sm">
+              <div className="inline-flex items-center gap-2 rounded-full border border-fd-border bg-fd-card/70 px-3 py-2.5 shadow-sm backdrop-blur-md sm:gap-4 sm:px-5">
+                <span className="inline-flex items-center gap-1 font-medium text-xs sm:gap-2 sm:text-sm">
                   <Nextjs className="h-4 w-4" />
                   Next.js
                 </span>
                 <span className="h-4 w-px bg-fd-border" />
-                <span className="inline-flex items-center gap-2 font-medium text-sm">
+                <span className="inline-flex items-center gap-1 font-medium text-xs sm:gap-2 sm:text-sm">
                   <Typescript className="h-4 w-4" />
                   TypeScript
                 </span>
                 <span className="h-4 w-px bg-fd-border" />
-                <span className="inline-flex items-center gap-2 font-medium text-sm">
+                <span className="inline-flex items-center gap-1 font-medium text-xs sm:gap-2 sm:text-sm">
                   <TurborepoIcon className="h-4 w-4" />
                   Turborepo
                 </span>
               </div>
             </div>
-            <h1 className="mb-6 font-bold text-4xl tracking-tight md:text-6xl">
-              Enterprise-ready monorepo template
-              <br />
-              for <span className="text-fd-primary">digital commerce</span>
+            <h1 className="mb-6 text-balance font-bold text-[clamp(1.6rem,8.8vw,2.75rem)] leading-tight tracking-tight md:text-6xl">
+              <span className="whitespace-nowrap">Enterprise-grade</span>{" "}
+              Next.js{" "}
+              <span className="text-fd-primary sm:block">
+                monorepo template
+              </span>
             </h1>
-            <p className="mx-auto mb-8 max-w-2xl text-fd-muted-foreground text-lg">
-              Ship your next digital commerce solution with confidence.
+            <p className="mx-auto mb-8 max-w-xl text-balance text-fd-muted-foreground text-lg">
+              <span className="block font-medium text-fd-foreground">
+                {punchline}
+              </span>{" "}
+              {description}
             </p>
             <div className="mb-8">
               <TerminalCommand command="pnpm create next-hydra@latest" />
@@ -143,7 +155,19 @@ export default function HomePage() {
               },
               {
                 node: <Commercetools key="commercetools" />,
-                title: "Commercetools",
+                title: "commercetools",
+              },
+              {
+                node: <Shopify key="shopify" />,
+                title: "Shopify",
+              },
+              {
+                node: <Drupal key="drupal" />,
+                title: "Drupal",
+              },
+              {
+                node: <Algolia key="algolia" />,
+                title: "Algolia",
               },
               {
                 node: <Contentstack key="contentstack" />,
@@ -181,18 +205,17 @@ export default function HomePage() {
       <section className="relative overflow-hidden border-fd-border border-b py-24">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,rgba(200,168,130,0.12),transparent_38%),linear-gradient(180deg,transparent,rgba(0,0,0,0.04))]" />
         <div className="container mx-auto px-4">
-          <div className="mb-12 flex max-w-3xl flex-col gap-4">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full border border-fd-border bg-fd-card/70 px-4 py-2 font-medium text-fd-muted-foreground text-xs uppercase tracking-[0.24em]">
-              Included Features
-            </span>
-            <h2 className="max-w-2xl font-bold text-3xl tracking-tight md:text-5xl">
-              Chef&apos;s selection of features to help you ship faster.
+          <div className="mb-10 flex flex-wrap items-baseline justify-between gap-4">
+            <h2 className="text-3xl font-bold tracking-tight md:text-5xl">
+              Next.js,{" "}
+              <span className="text-fd-primary">batteries included</span>
             </h2>
-            <p className="max-w-2xl text-base text-fd-muted-foreground md:text-lg">
-              The template is opinionated where enterprise commerce projects
-              usually get fragile: content workflows, personalization,
-              integrations, and operational guardrails.
-            </p>
+            <Link
+              href="/docs/learn/project"
+              className="inline-flex items-center gap-2 font-medium text-sm hover:underline"
+            >
+              Project tour <ArrowRight className="size-4" />
+            </Link>
           </div>
 
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -202,19 +225,14 @@ export default function HomePage() {
               return (
                 <SpotlightCard
                   key={feature.title}
-                  className="group h-full border-fd-border bg-fd-card/85 p-0 backdrop-blur-sm"
+                  className="group h-full border-fd-border bg-fd-card/85 backdrop-blur-sm"
                   spotlightColor="rgba(200, 168, 130, 0.16)"
                 >
-                  <div className="flex h-full flex-col gap-5 p-6">
-                    <div className="flex items-center justify-between">
-                      <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-fd-border bg-fd-background/80 text-fd-primary shadow-sm transition-transform duration-300 group-hover:scale-105">
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <span className="text-[0.7rem] text-fd-muted-foreground uppercase tracking-[0.24em]">
-                        Included
-                      </span>
+                  <div className="flex h-full flex-col gap-5">
+                    <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-fd-border bg-fd-background/80 text-fd-primary shadow-sm transition-transform duration-300 group-hover:scale-105">
+                      <Icon className="h-5 w-5" />
                     </div>
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                       <h3 className="font-semibold text-fd-foreground text-xl tracking-tight">
                         {feature.title}
                       </h3>
@@ -277,21 +295,20 @@ export default function HomePage() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="rounded-[1.25rem] border border-fd-border bg-fd-background/60 p-4">
                     <p className="font-medium text-fd-foreground text-sm">
-                      Precomposed solution
+                      Your project, your code
                     </p>
                     <p className="mt-2 text-fd-muted-foreground text-sm leading-6">
-                      CMS, commerce and auth at the core, with powerful addons
-                      for feature flags, rate-limiting, emails, analytics and
-                      more.
+                      You get an editable Next.js repository and a setup guide
+                      for the services you chose.
                     </p>
                   </div>
                   <div className="rounded-[1.25rem] border border-fd-border bg-fd-background/60 p-4">
                     <p className="font-medium text-fd-foreground text-sm">
-                      Hardened for production
+                      Built-in checks
                     </p>
                     <p className="mt-2 text-fd-muted-foreground text-sm leading-6">
-                      Security, observability, error objects, type-safety from
-                      day one.
+                      Check types, lint your code and run tests from the first
+                      commit.
                     </p>
                   </div>
                 </div>

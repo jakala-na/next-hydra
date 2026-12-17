@@ -3,6 +3,8 @@ title: Environment variables
 description: Where the keys of your services go, and how the project checks them.
 ---
 
+If you just cloned a project, start by looking at the example files in the apps you’ll run. A Drupal site and a Shopify store need different credentials. Your own project’s examples and setup guide tell you which of the rows below apply.
+
 ## Where they go
 
 Each application reads its own file. Start from the example next to it:
@@ -18,7 +20,7 @@ cp -n apps/web/.env.example apps/web/.env.local
 | `apps/admin/.env.local` | The Admin app                                |
 | `apps/cli/.env`         | The [project CLI](/docs/operate/project-cli) |
 
-Git ignores these files. Never commit keys.
+Git ignores these files. When a setup command asks where to write new credentials, use a name such as `"$PWD/.env.commerce.local"` or a private path outside the repository. Check `git status` before committing your work.
 
 ## Which application needs which values
 

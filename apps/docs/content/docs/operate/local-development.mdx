@@ -5,18 +5,22 @@ description: Run the project on your computer, check your changes, and let outsi
 
 ## Start the project
 
+If you’ve just cloned the repository, install dependencies with `pnpm install` and ask your team for the [development settings](/docs/operate/environment-variables). Run the commands below from the project root.
+
+### With local Drupal
+
+Drupal sends publishing updates to port 3001. Start DDEV and use the web command that listens on that port.
+
 ```bash
-pnpm dev
+(cd apps/drupal && ddev start)
+pnpm --filter @repo/drupal dev:web
 ```
 
-This starts every application. To start only the site, run `pnpm --filter web dev`.
+If you also need the API or Admin app, run `pnpm exec turbo run dev --filter='!web'` in a second terminal.
 
-<Callout title="With Drupal on your computer">
-  Start the site with `pnpm --filter @repo/drupal dev:web` instead. Drupal tells
-  the site about published changes at a fixed port, and only this command uses
-  it. Start the other applications with `pnpm exec turbo run dev
-  --filter='!web'`.
-</Callout>
+### With Contentstack
+
+Run `pnpm dev` to start the applications together. If you only need the site, run `pnpm --filter web dev`.
 
 ## Addresses
 
@@ -36,6 +40,8 @@ Each application has its own HTTPS address. `<project>` is the name of your proj
 pnpm exec portless trust
 ```
 
+If your project uses Merchant Center, its app runs at `http://localhost:3001`. See `apps/ct-admin/README.md` for the login flow.
+
 If an address does not open, run `pnpm exec portless doctor`. It checks the certificate and the ports.
 
 When you use a Git worktree, the address starts with the name of the branch, such as `https://my-branch.web.<project>.localhost`. You can run two branches at the same time.
@@ -50,7 +56,7 @@ https://web.<project>.localhost/api/auth/callback
 
 ## Let a service reach your computer
 
-Some services call your project, for example when a customer accepts an invitation. They cannot reach a local address. Give the API a public one with [ngrok](https://ngrok.com):
+When a customer accepts an invitation, the sign-in service needs to send an event to your API. Set up the tunnel before sending your first invitation. The service can’t reach a local address. If your API needs a webhook signing secret to start, [reserve a stable address first](/docs/cookbook/b2b-store#4-let-workos-reach-your-api). For an already configured API, you can use a temporary [ngrok](https://ngrok.com) URL. Stop any existing API process before you begin.
 
 ```bash
 # First terminal: everything except the API

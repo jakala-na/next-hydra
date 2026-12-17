@@ -3,6 +3,10 @@ title: Cart and checkout
 description: How a cart belongs to a buyer, and how custom and hosted checkout differ.
 ---
 
+A buyer changes the delivery address after choosing a shipping method. Should they still see the same delivery date and price? The answer depends on the new destination, so checkout needs to revisit the choices that depend on it.
+
+With custom checkout, your app handles that conversation. With hosted checkout, Shopify or commercetools takes over once the buyer leaves the cart.
+
 ## The cart
 
 The **cart** lives in your commerce platform. It belongs to one store and, in a B2B store, to one company. The platform calculates the totals, taxes and discounts, and the site shows them.
@@ -28,11 +32,11 @@ Choose hosted checkout if you want less to build and maintain. Choose custom che
 4. **Payment options.** Card or terms.
 5. **Review order.** The buyer checks everything and places the order.
 
-The checkout looks at the cart each time to decide what is complete. If the buyer goes back and changes the address, the later steps that depend on it open again.
+Back to that change of address. Checkout reads the updated cart and reopens the steps that depend on the destination. The buyer can pick a shipping option for the new address before placing the order.
 
 The code is in `packages/commerce-checkout`.
 
-## Payment
+## Payment in custom checkout
 
 **Card** payments go through Stripe. The project reserves the amount first, places the order, and then collects the money. A declined card stops the purchase before there is an order. If the money cannot be collected afterwards, the order is recorded with a failed payment, so check the payment status before you ship.
 
@@ -40,11 +44,11 @@ The code is in `packages/commerce-checkout`.
 
 Hosted checkout offers the payment methods you set up in the platform.
 
-## Taxes
+## Taxes in custom checkout
 
-Set up tax rates in your commerce platform. Custom checkout stops before payment if the platform has not calculated the tax. This way you never charge the wrong amount.
+Set up tax rates in your commerce platform. Custom checkout stops before payment if the platform has not calculated the tax. If a buyer gets stuck here, check that a tax rate covers the delivery address.
 
-## If something goes wrong at the last step
+## If custom checkout loses its connection
 
 A customer may lose the connection after they place the order. When they return, the checkout looks for the order that was already placed and shows its confirmation. It does not create a second one.
 

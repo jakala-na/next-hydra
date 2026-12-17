@@ -1,46 +1,50 @@
 ---
-title: next-hydra
-description: A Next.js template for content sites and stores, with the CMS, commerce platform and sign-in you choose.
+title: Next Hydra
+description: Build a Next.js site around your CMS and the services your team uses.
 ---
 
-next-hydra is a Next.js monorepo template for content sites and online stores. `create-next-hydra` asks which services you use and creates a project with the code for those services.
+Next Hydra gives you a starting point for a Next.js project. Run `create-next-hydra`, choose the services you use, and you’ll get a repository with those integrations in place and a guide to setting them up.
 
-| Service  | Providers                |
-| -------- | ------------------------ |
-| CMS      | Contentstack or Drupal   |
-| Commerce | commercetools or Shopify |
-| Sign-in  | Clerk or WorkOS          |
-| Search   | Algolia                  |
+Take a field guide for hikers. Editors need to publish trail reports, preview photos and pick a story for the homepage. A CMS covers all three.
 
-Only the CMS is required. A store also needs sign-in.
+But how does a reader find a hike they remember from ten years ago, somewhere near Lake Louise? For a site with that much history, you might choose Algolia too. Readers can search the archive from any page, and your editors can keep publishing the way they always have.
 
-A project is made of three kinds of parts:
+## What will you need?
 
-- [Providers](/docs/learn/providers) connect it to a service.
-- [Recipes](/docs/learn/recipes) connect providers to each other, such as a CMS block that shows products.
-- [Add-ons](/docs/learn/add-ons) are optional features, such as shopping lists.
+| If you want to… | Choose |
+| --- | --- |
+| Build pages and publish articles | Drupal or Contentstack |
+| Search published content | Algolia |
+| Let visitors sign in | Clerk or WorkOS |
+| Sell products to individuals or companies | Shopify Plus or commercetools, with sign-in |
 
-## Start here
+Every project needs a CMS. The rest is up to you. If you’re weighing a few options, [preview a project](/docs/learn/providers#preview-your-project) before you create it.
+
+## Where to start
 
 <Cards>
   <Card
-    title="Getting started"
+    title="Run a site locally"
     href="/docs/getting-started"
-    description="Create a content site and run it on your computer. You need no accounts."
+    description="Publish your first edit with Drupal and see it in Next.js. No service accounts needed."
   />
   <Card
-    title="Learn"
-    href="/docs/learn"
-    description="Understand how a project is put together and how its store works."
+    title="Choose your services"
+    href="/docs/learn/providers"
+    description="Compare integrations and see how each choice changes your project."
   />
   <Card
-    title="Cookbook"
+    title="Build a feature"
     href="/docs/cookbook"
-    description="Build a store, bring your own catalog, or create an add-on."
+    description="Customize a page block, make articles searchable or set up a store."
   />
   <Card
-    title="Operate"
+    title="Set up an existing project"
     href="/docs/operate"
-    description="Set up services, run the project and deploy it."
+    description="Find the right commands and credentials for the code you already have."
   />
 </Cards>
+
+## What you own
+
+Open the repository and you’ll find a Next.js app, the packages it uses and a CLI for your services. You can edit all of them. When a new version of Next Hydra ships, your files stay as you left them. [Your project](/docs/learn/project) shows you around.

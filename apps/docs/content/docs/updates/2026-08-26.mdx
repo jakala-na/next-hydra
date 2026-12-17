@@ -3,6 +3,12 @@ title: August 26, 2026
 description: Compose new next-hydra projects with presets, provider choices, add-ons, and ShadCN registry items.
 ---
 
+<Callout title="This is the August 2026 release">
+  These examples describe version 0.2.0. The current CLI no longer has the `add`
+  and `use` commands. See [current project creation
+  options](/docs/operate/create-next-hydra) before running a command.
+</Callout>
+
 `create-next-hydra` 0.2.0 introduces a composable way to create and maintain next-hydra projects. Instead of receiving one fixed provider stack, you can start from a preset, choose each provider yourself, and include compatible add-ons as the project is created.
 
 The same composition system also gives maintainers a controlled way to change the selected stack and lets teams install additive registry items into projects they already own.
@@ -22,7 +28,7 @@ The same composition system also gives maintainers a controlled way to change th
 Start with the guided flow:
 
 ```bash
-pnpm dlx create-next-hydra@latest my-project
+pnpm dlx create-next-hydra@0.2.0 my-project
 ```
 
 The CLI asks you to choose a provider for every required slot and then creates the workspace with the selected code, application routes, package aliases, patches, and setup instructions.
@@ -44,7 +50,7 @@ Presets are named, reusable combinations of compatible providers and add-ons. Th
 The initial `standard` preset combines WorkOS, Drupal, and commercetools:
 
 ```bash
-pnpm dlx create-next-hydra@latest my-project --yes --preset standard
+pnpm dlx create-next-hydra@0.2.0 my-project --yes --preset standard
 ```
 
 A preset supplies the complete provider selection. You can add compatible add-ons to it, but you do not combine it with individual `--auth`, `--cms`, or `--commerce` flags.
@@ -54,7 +60,7 @@ A preset supplies the complete provider selection. You can add compatible add-on
 For automation or a deliberate one-off composition, provide every required provider directly:
 
 ```bash
-pnpm dlx create-next-hydra@latest my-project --yes \
+pnpm dlx create-next-hydra@0.2.0 my-project --yes \
   --auth workos \
   --cms contentstack \
   --commerce commercetools
@@ -67,7 +73,7 @@ Replace `contentstack` with `drupal` to scaffold the Drupal composition. The app
 Add-ons extend a compatible provider stack without becoming another required provider. Pass `--add-on` more than once to include multiple additions:
 
 ```bash
-pnpm dlx create-next-hydra@latest my-project --yes \
+pnpm dlx create-next-hydra@0.2.0 my-project --yes \
   --preset standard \
   --add-on owner/repository/item#ref
 ```
@@ -83,13 +89,13 @@ Teams maintaining next-hydra itself or a distributable variant can use the `use`
 Preview a provider change before writing anything:
 
 ```bash
-pnpm dlx create-next-hydra@latest use --cms drupal --dry-run
+pnpm dlx create-next-hydra@0.2.0 use --cms drupal --dry-run
 ```
 
 Apply the change after reviewing the plan:
 
 ```bash
-pnpm dlx create-next-hydra@latest use --cms drupal --yes
+pnpm dlx create-next-hydra@0.2.0 use --cms drupal --yes
 ```
 
 You can also apply a preset, select add-ons, or run `use --check` to verify that the Maintainer Workspace matches the Workspace Selection in `next-hydra.json`. A composition change updates the Workspace Selection, governed package entries, provider-owned application files, patches, and the lockfile. The resulting Git diff remains available for review.
@@ -99,7 +105,7 @@ You can also apply a preset, select add-ons, or run `use --check` to verify that
 The new `add` command brings the ShadCN copy-and-own workflow to an existing project:
 
 ```bash
-pnpm dlx create-next-hydra@latest add owner/repository/item#ref
+pnpm dlx create-next-hydra@0.2.0 add owner/repository/item#ref
 ```
 
 Before installation, the CLI shows the files and package entries the item will affect. It creates missing files, skips equivalent files, and asks before replacing changed code or dependencies. Use `--yes` to skip confirmation prompts and `--overwrite` only when replacing changed targets is intentional.

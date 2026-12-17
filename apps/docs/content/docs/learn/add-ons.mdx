@@ -3,9 +3,11 @@ title: Add-ons and presets
 description: Add-ons are optional features. Presets are saved answers.
 ---
 
-## Add-ons
+If your designers want a place to review components, choose **Storybook**. If you’re building a store and already have a catalog, you can skip **Demo catalog and data import** unless you need the import tools. These are both **add-ons**. Each gives you a feature you can choose independently of the services you use.
 
-An **add-on** is an optional feature. You choose add-ons in the last question when you create a project. The list only shows the ones that work with your other choices.
+## Choose add-ons at creation
+
+The CLI offers add-ons that work with the choices you’ve made so far. Use Space to select the ones you want and Enter to continue. Some selections lead to a follow-up question. Customer impersonation, for example, needs a place for staff to start a session.
 
 <Terminal>
 
@@ -52,11 +54,11 @@ An **add-on** is an optional feature. You choose add-ons in the last question wh
 
 An add-on brings everything it needs. For example, the fulfillment screen also brings the Admin app.
 
-Choose add-ons when you create the project. There is no command to add one later, but you can [build the feature yourself](/docs/cookbook/create-add-on) in your own code.
+The creation command can’t install an add-on into an existing project. You can always write a feature directly in your app. If you want to reuse it across new projects, [package it as an add-on](/docs/cookbook/create-add-on).
 
 ## Presets
 
-A **preset** is a saved set of answers. It is useful when you create many projects with the same choices. Use it with `--preset`:
+Suppose your agency starts every publication with Drupal, Algolia and Storybook. Save those answers as a **preset** and the next team can use its name in place of the individual flags.
 
 ```bash
 pnpm create next-hydra@latest my-project --yes --preset <name>

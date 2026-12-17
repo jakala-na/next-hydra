@@ -3,6 +3,16 @@ title: create-next-hydra
 description: All options for creating a project, with or without questions.
 ---
 
+## Preview your choices
+
+Run the interactive prompts with `--dry-run` to see what a project will include and which services you’ll need to set up. This is a useful way to compare two stacks before anyone opens a trial account.
+
+```bash
+pnpm create next-hydra@latest my-site --dry-run
+```
+
+Check the selection summary at the top and the setup steps below it. A dry run leaves the destination untouched. To create the project, run the command again without `--dry-run`.
+
 ## Create a project
 
 ```bash
@@ -36,17 +46,17 @@ You can repeat `--without`, `--recipe` and `--add-on`.
 
 ### How it runs
 
-| Option          | What it does                                             |
-| --------------- | -------------------------------------------------------- |
-| `--yes`         | Asks nothing. You must give every required choice.       |
-| `--dry-run`     | Shows the result and the setup guide, and writes nothing |
-| `--json`        | Prints the result of a dry run as JSON                   |
-| `--json-errors` | Prints errors as JSON                                    |
-| `--no-install`  | Does not install the dependencies                        |
-| `--commit`      | Makes the first commit                                   |
-| `--skip-git`    | Does not create a Git repository                         |
-| `--ref`         | Uses a branch, tag or commit of next-hydra               |
-| `--repo-url`    | Uses another repository, such as your fork               |
+| Option | What it does |
+| --- | --- |
+| `--yes` | Asks nothing. You must give every required choice. |
+| `--dry-run` | Previews your selection and setup guide without creating a project |
+| `--json` | Prints the result of a dry run as JSON |
+| `--json-errors` | Prints errors as JSON |
+| `--no-install` | Does not install the dependencies |
+| `--commit` | Makes the first commit |
+| `--skip-git` | Does not create a Git repository |
+| `--ref` | Uses a branch, tag or commit of next-hydra |
+| `--repo-url` | Uses another repository, such as your fork |
 
 ### Examples
 

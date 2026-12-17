@@ -1,0 +1,54 @@
+---
+title: Customize the homepage hero
+description: Follow a heading from Drupal into React, then change how it looks without changing what editors see in the form.
+---
+
+The sample homepage has a large headline next to a photo. Try giving it a longer title. Does the last word end up on a line of its own? Does the heading crowd out the image?
+
+In this guide you’ll use that headline to find your way through the project. By the end, you’ll know when to open Drupal, when to edit the CMS package and when to go straight to the design system.
+
+## Give the design some real copy
+
+Use the Drupal site from [Getting started](/docs/getting-started). Keep the homepage open in one tab. In a terminal at the project root, get a link to the editor.
+
+```bash
+(cd apps/drupal && ddev drush uli)
+```
+
+Open the link. Under **Content**, edit the landing page that serves as your homepage. Find the hero block, make a note of the current heading and replace it with a longer one.
+
+> A weekend on the quiet side of the Canadian Rockies
+
+Save and publish the page, then reload the homepage. Try a narrow browser window too. If the new title hasn’t appeared, check [how publishing works](/docs/learn/content#publishing) before you start editing React.
+
+## Find the component that draws the headline
+
+Open `packages/cms-drupal/components/blocks/hero-section.tsx`. Look for two lines in different parts of the file.
+
+```graphql
+heroHeading: heading
+```
+
+The GraphQL fragment asks Drupal for the field called `heading` and gives it a local name. Further down, the React component passes that value to the design system.
+
+```tsx
+title={data.heroHeading}
+```
+
+That’s the handoff. The CMS package knows Drupal’s field names. The shared component needs only a title. If you’re changing typography, you can leave the query alone.
+
+## Try a smaller heading
+
+Open `packages/design-system/components/cms/blocks/hero-section.tsx`. Find the `h1` and replace its `className` with this one. Leave the other props in place so live preview keeps working.
+
+```tsx
+className = "text-balance font-bold text-4xl tracking-tight lg:text-6xl";
+```
+
+Save the file and compare the line breaks at both widths. Now restore the original headline in Drupal. The new sizes should still apply.
+
+This edit affects every page that uses the shared hero. If only one campaign needs a smaller heading, give editors a size choice on the block and pass it through the CMS package. [Content](/docs/learn/content#blocks) explains where new fields and components fit.
+
+## Check your work
+
+Run `pnpm typecheck` from the project root. A style change needs no new GraphQL types. If you decide to change the fields in Drupal, [regenerate the types](/docs/operate/local-development#after-you-change-content-types) before you use them in React.
