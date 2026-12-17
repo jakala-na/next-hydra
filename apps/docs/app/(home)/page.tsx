@@ -135,6 +135,38 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section
+        id="compose"
+        aria-labelledby="compose-title"
+        className="scroll-mt-12 py-16 md:py-20"
+      >
+        <div className="mx-auto max-w-6xl px-4">
+          <h2
+            id="compose-title"
+            className="text-center text-balance font-bold text-3xl tracking-tight md:text-5xl"
+          >
+            What are you <span className="text-fd-primary">building?</span>
+          </h2>
+          <StackExplorer />
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-4 font-medium text-sm">
+            <Link
+              href="/docs/learn/providers"
+              className="inline-flex items-center gap-2 hover:underline"
+            >
+              Explore providers <ArrowRight className="size-4" />
+            </Link>
+            <a
+              href="https://github.com/jakala-na/next-hydra"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 hover:underline"
+            >
+              View on GitHub <ExternalLink className="size-4" />
+            </a>
+          </div>
+        </div>
+      </section>
+
       <div className="py-10">
         <div className="container mx-auto px-4">
           <LogoLoop
@@ -248,38 +280,6 @@ export default function HomePage() {
                 </SpotlightCard>
               );
             })}
-          </div>
-        </div>
-      </section>
-
-      <section
-        id="compose"
-        aria-labelledby="compose-title"
-        className="scroll-mt-12 py-16 md:py-20"
-      >
-        <div className="mx-auto max-w-6xl px-4">
-          <h2
-            id="compose-title"
-            className="text-center text-balance font-bold text-3xl tracking-tight md:text-5xl"
-          >
-            What are you <span className="text-fd-primary">building?</span>
-          </h2>
-          <StackExplorer />
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-4 font-medium text-sm">
-            <Link
-              href="/docs/learn/providers"
-              className="inline-flex items-center gap-2 hover:underline"
-            >
-              Explore providers <ArrowRight className="size-4" />
-            </Link>
-            <a
-              href="https://github.com/jakala-na/next-hydra"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 hover:underline"
-            >
-              View on GitHub <ExternalLink className="size-4" />
-            </a>
           </div>
         </div>
       </section>
