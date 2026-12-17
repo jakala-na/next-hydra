@@ -4,6 +4,7 @@ import {
   Braces,
   ExternalLink,
   GitBranch,
+  GitCommitHorizontal,
   Layers3,
   PanelsTopLeft,
   TestTubeDiagonal,
@@ -285,8 +286,46 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-      <section aria-label="Create a project" className="px-4 py-16 md:py-20">
-        <TerminalCommand command={installCommand} />
+      <section
+        id="get-started"
+        aria-labelledby="get-started-title"
+        className="container mx-auto px-4 py-16 md:py-24"
+      >
+        <div className="relative isolate grid items-center gap-8 overflow-hidden rounded-[2rem] border border-fd-border bg-fd-card/80 px-5 py-8 shadow-[0_24px_80px_rgba(0,0,0,0.06)] sm:p-10 lg:grid-cols-2 lg:gap-12 lg:p-14">
+          <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_85%_25%,rgba(200,168,130,0.22),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(200,168,130,0.10),transparent_55%)]" />
+          <div className="absolute inset-x-12 top-0 h-px bg-linear-to-r from-transparent via-fd-primary/60 to-transparent" />
+          <div className="max-w-xl">
+            <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-fd-border bg-fd-background/70 px-3 py-1.5 font-medium text-[0.7rem] uppercase tracking-[0.18em]">
+              <GitCommitHorizontal className="size-4 text-fd-primary" />
+              Getting started
+            </span>
+            <h2
+              id="get-started-title"
+              className="font-bold text-3xl tracking-tight max-[360px]:text-[1.75rem] md:text-5xl"
+            >
+              Your first{" "}
+              <span className="text-[#855222] dark:text-fd-primary">
+                commit.
+              </span>
+            </h2>
+            <p className="mt-4 max-w-lg text-pretty text-fd-muted-foreground leading-relaxed md:text-lg">
+              Choose your services in the terminal. Next Hydra creates your
+              monorepo and writes a setup guide for your stack.
+            </p>
+            <Link
+              href="/docs/getting-started"
+              className="mt-6 inline-flex items-center gap-2 font-medium text-sm hover:underline"
+            >
+              Follow the quickstart <ArrowRight className="size-4" />
+            </Link>
+          </div>
+          <div className="relative mx-auto w-full min-w-0 max-w-xl">
+            <div className="absolute -inset-24 -z-10 bg-[radial-gradient(var(--color-fd-primary)_1px,transparent_1px)] bg-size-[16px_16px] opacity-30 mask-radial-from-25% mask-radial-to-70%" />
+            <div className="rounded-lg shadow-[0_16px_48px_rgba(0,0,0,0.12)]">
+              <TerminalCommand command={installCommand} />
+            </div>
+          </div>
+        </div>
       </section>
     </main>
   );
