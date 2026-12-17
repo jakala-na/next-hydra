@@ -41,15 +41,23 @@ Both commerce providers support individual customers and company buyers. One use
 
 With Shopify, this integration uses Shopify Plus for customer sign-in. If you also choose Algolia, you’ll install its search app in your shop. Check these prerequisites before you settle on a stack.
 
-## Preview your project
+## Try a different stack
 
-Try answering the questions once with a dry run. Pick a CMS and search, then read the selection summary and the setup steps. Repeat the command with a different CMS to see how the work changes.
+In the [stack explorer](/#compose), choose **Content site** and set **Auth** to **None**. Now choose **B2C store**. Sign-in comes back because a store needs customer accounts. Search stays optional in all three projects.
+
+Open **Command** to review the choices. The command creates a project called `my-app`. Change the directory name before you run it, or check **Dry run** if you only want to see the setup steps.
+
+You can try the same choices directly in your terminal. Here’s a content site with Drupal alone.
 
 ```bash
-pnpm create next-hydra@latest my-site --dry-run
+pnpm create next-hydra@latest my-site \
+  --cms drupal --without commerce --without auth --without search \
+  --yes --dry-run
 ```
 
-The preview checks whether your choices work together. It leaves the destination untouched and doesn’t contact your services to configure them. When you’re ready, remove `--dry-run` and make your choices again.
+Replace `--without search` with `--search algolia` and run it again. Look for the new search setup steps. Both runs leave the directory untouched.
+
+`--yes` skips the prompts, so you need to say which services to leave out. Remove just `--dry-run` to create the project with the choices you tested.
 
 <Callout title="Choose for the project you intend to ship">
   The CLI creates a new repository. It can’t install another provider into an

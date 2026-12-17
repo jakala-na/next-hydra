@@ -7,13 +7,15 @@ Your project is on disk, but where will the first page come from? If you chose D
 
 ## Open the guide
 
-The guide is printed when the project is created. To see it again, run this from the project:
+The installer prints the guide and saves a copy in your project. If you used `--no-install`, run `pnpm install` in the project directory before following the setup steps.
+
+You can reopen the guide from the directory that contains `setup-steps.json`.
 
 ```bash
 pnpm dlx create-next-hydra@latest setup .
 ```
 
-This reads `setup-steps.json` from the project root. It replays the original instructions without running them, so it’s safe to reopen whenever you need a reminder. Add `--json` to the command to get them in a form that scripts and agents can read.
+The guide records the choices you made at creation. Reading it won’t run any setup commands. Add `--json` if a script or coding agent needs the original selection and instructions.
 
 ## Read a step
 

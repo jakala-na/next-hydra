@@ -3,7 +3,7 @@ title: Add-ons and presets
 description: Add-ons are optional features. Presets are saved answers.
 ---
 
-If your designers want a place to review components, choose **Storybook**. If you’re building a store and already have a catalog, you can skip **Demo catalog and data import** unless you need the import tools. These are both **add-ons**. Each gives you a feature you can choose independently of the services you use.
+If your designers want a place to review components, choose **Storybook**. It works with any project. Other **add-ons** depend on what you’re building. For example, you’ll only see **Demo catalog and data import** if you choose a commerce provider.
 
 ## Choose add-ons at creation
 
@@ -52,7 +52,7 @@ The CLI offers add-ons that work with the choices you’ve made so far. Use Spac
 | Storybook | A page for each component | Any project |
 | Email preview | A preview of the emails your project sends | Projects that send email |
 
-An add-on brings everything it needs. For example, the fulfillment screen also brings the Admin app.
+Some add-ons include other parts of the project. The fulfillment screen brings the Admin app with it. Others need a choice you’ve already made. For example, **Email preview** needs a project that sends email. Adding `--add-on email-preview` to a CMS-only project won’t enable email delivery.
 
 The creation command can’t install an add-on into an existing project. You can always write a feature directly in your app. If you want to reuse it across new projects, [package it as an add-on](/docs/cookbook/create-add-on).
 

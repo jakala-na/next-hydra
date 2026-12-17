@@ -24,7 +24,9 @@ Start Docker and wait for it to finish starting up. You’ll use one terminal fo
 pnpm create next-hydra@latest
 ```
 
-The command asks where to create the project and which services you want. Use the arrow keys to move and Enter to choose.
+If pnpm asks which packages to build, you can leave `@parcel/watcher` unchecked for this walkthrough. Press Enter to continue.
+
+Next Hydra asks where to create the project and which services you want. Use the arrow keys to move and Enter to choose.
 
 <Terminal>
 
@@ -37,7 +39,7 @@ The command asks where to create the project and which services you want. Use th
 
 </Terminal>
 
-Choose **Drupal** for the CMS and **None** for the next three questions. Press Enter on the last question to skip the add-ons. Your answers look like this:
+Choose **Drupal** for the CMS. Choose **None** for commerce, sign-in and search. Press Enter to skip the add-ons.
 
 <Terminal>
 
@@ -55,7 +57,7 @@ Application selection
 
 </Terminal>
 
-Check that the summary lists Drupal as the only service. The CLI writes the project to `my-site` and installs its dependencies. You now have the code for both halves of the site. Next, you’ll give it some content.
+Check that the summary lists Drupal as the only service. The CLI writes the project to `my-site` and installs its dependencies. If the last line suggests `pnpm dev`, wait. First you’ll install Drupal and connect Next.js to it.
 
 ## 2. Read the setup guide
 
@@ -131,7 +133,7 @@ The first command reads the content types from Drupal, so your code knows which 
 
 ## 5. Start the site
 
-Your site runs at an HTTPS address. Trust its certificate once on each computer, then start the site:
+Use `dev:web` for local Drupal. It starts Next.js on the port Drupal uses to notify the site when you publish an edit. Trust the local HTTPS certificate once on each computer, then start the site.
 
 ```bash
 pnpm exec portless trust
