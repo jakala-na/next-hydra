@@ -1,0 +1,66 @@
+---
+title: Content
+description: How pages get from your CMS to the site, and how editors preview and publish them.
+---
+
+Your CMS holds the pages. The site asks the CMS for each page when a visitor opens it, and keeps a copy to answer the next visitors quickly.
+
+## Pages and addresses
+
+One route in `apps/web` shows every page from the CMS. A page's address in the CMS is also its address on the site. When an editor publishes `/about-us`, the site shows it at `/about-us`. You do not add a route for it.
+
+The sample content has two kinds of page:
+
+- A **landing page** is made of blocks, such as a hero and a list of articles.
+- An **article** has a title, an image and text.
+
+With Drupal, editors can also build pages in Drupal Canvas, with the components from your design system.
+
+## Blocks
+
+A **block** is one section of a landing page. The CMS stores its fields, and a component in your project shows it. One file lists which component belongs to which block:
+
+```ts title="packages/cms-drupal/components/component-registry.ts"
+export const componentMap = {
+  ParagraphHero,
+  ParagraphFeaturedArticle,
+  ParagraphDynamicProductCollection,
+} as const;
+```
+
+To add your own block:
+
+1. Create the block type and its fields in the CMS.
+2. Run `pnpm --filter cli cli cms generate --env-file <settings-file>`, so your code knows the new fields.
+3. Write a component in `components/blocks` of the CMS package. Copy `hero-section.tsx` as a start.
+4. Add the component to the list above, and its fragment to `landing-page-query.ts`.
+
+The third block in the example shows products. It is there only in projects with a store.
+
+## Publishing
+
+The site keeps pages it has already loaded. When an editor publishes a change, the CMS calls `/api/revalidate` on your site, and the site forgets the old copy. The next visitor gets the new page.
+
+The CMS and the site share a secret for this call, `REVALIDATION_SECRET`. If edits do not appear, check first that both sides have the same value.
+
+## Previews
+
+Editors can see a draft before they publish it. The preview opens your real site in draft mode, so it looks exactly like the published page will.
+
+## Navigation
+
+The header and footer menus, the site name and the footer text also come from the CMS. Each language has its own menu.
+
+## Search engines
+
+Each page has a title, a description and links to its translations. Editors change them in the CMS. The site also has a sitemap of all published pages and, with a store, products and categories.
+
+Set `NEXT_PUBLIC_WEB_URL` to your public address in production, because all of these links use it.
+
+## Bring your own content
+
+You can write pages as JSON files and import them, for example when you move from another site. `packages/cms-core/README.md` in your project describes the format and the commands.
+
+## Next
+
+[Stores and languages](/docs/learn/stores) explains how the site chooses a language and a currency.

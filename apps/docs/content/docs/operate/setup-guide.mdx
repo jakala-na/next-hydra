@@ -1,0 +1,63 @@
+---
+title: Setup guide
+description: Your project prints the exact steps for the services you chose. Here is how to read them.
+---
+
+Creating a project only writes code to your computer. It does not create accounts, products or pages in your services. The setup guide tells you how to do that.
+
+## Open the guide
+
+The guide is printed when the project is created. To see it again, run this from the project:
+
+```bash
+pnpm dlx create-next-hydra@latest setup .
+```
+
+The steps are also in `setup-steps.json`, in the root of the project. Add `--json` to the command to get them in a form that scripts and agents can read.
+
+## Read a step
+
+The guide has one part for each service. This is the part for Stripe:
+
+<Terminal>
+
+```text
+┌─ Payments · Stripe ──────────────────────────────────────────┐
+│                                                              │
+│ 1. Configure Stripe credentials                              │
+│    For a Vercel demo, attach a Stripe Marketplace sandbox    │
+│    to the app running checkout. For other hosts, set the     │
+│    Stripe keys directly.                                     │
+│    See packages/payments-stripe/README.md.                   │
+│                                                              │
+│    $ pnpm --filter cli cli payments provision --help         │
+│                                                              │
+└──────────────────────────────────────────────────────────────┘
+```
+
+</Terminal>
+
+- The parts are in the order you should do them. Search comes after commerce, for example, because it reads your products.
+- Replace everything in `<angle brackets>` with your own value.
+- Steps marked **Optional** can wait. The site runs without them.
+- The README in each step has the details, such as which rights an API key needs.
+
+Run the commands from the root of the project.
+
+## Commands that change your services
+
+Some steps run a command with the name `provision`. It connects to a service and creates what the project needs, such as content types. Use an empty or new project in that service, not one with live data.
+
+Some can show what they would do first, with `--plan` or `--dry-run`. Add `--help` to see what a command offers.
+
+If a step stops halfway, read the message. It says what failed and how to continue.
+
+## Where the keys go
+
+Many commands create keys and write them to a file that you name with `--output`. They never print keys on the screen. Copy the values into the settings of your applications, as [Environment variables](/docs/operate/environment-variables) describes.
+
+Use the full path for the file, such as `"$PWD/commerce.env"`. Otherwise it ends up in `apps/cli`, because the commands run there.
+
+## Let an agent do it
+
+A coding agent can follow the guide for you. Ask it to read `setup-steps.json` and work through the required steps. You still need to create the accounts and API keys yourself.

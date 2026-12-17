@@ -1,0 +1,11 @@
+{
+  "title": "Operate",
+  "pages": [
+    "setup-guide",
+    "local-development",
+    "environment-variables",
+    "project-cli",
+    "deploy",
+    "create-next-hydra"
+  ]
+}

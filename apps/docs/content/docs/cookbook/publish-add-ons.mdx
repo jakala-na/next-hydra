@@ -1,0 +1,100 @@
+---
+title: Publish your add-ons
+description: Share add-ons, providers and presets from your own repository or web server.
+---
+
+You have an [add-on](/docs/cookbook/create-add-on) that works on your computer. Now share it with your team or with everyone.
+
+## From a public GitHub repository
+
+Put `registry.json` in the root of the repository, next to the files it names. People install an item with the owner, the repository and the name of the item:
+
+```bash
+pnpm create next-hydra@latest my-site \
+  --add-on acme/next-hydra-add-ons/announcement-bar#v1.0.0
+```
+
+The part after `#` is a tag, a branch or a commit. Use a tag, so that the same command always installs the same version.
+
+You do not need to commit the `dist` folder. The command reads your files from the repository.
+
+## From a web server
+
+Run `shadcn build` and upload the `dist` folder. People install the address of an item:
+
+```bash
+pnpm create next-hydra@latest my-site \
+  --add-on https://example.com/r/announcement-bar.json
+```
+
+Use this if your items do not live on GitHub.
+
+## From a private registry
+
+To protect your items, name your registry in the `components.json` file of the folder where you run the command:
+
+```json title="components.json"
+{
+  "registries": {
+    "@acme": {
+      "url": "https://example.com/r/{name}.json",
+      "headers": {
+        "Authorization": "Bearer ${ACME_REGISTRY_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+Then use the short name:
+
+```bash
+pnpm create next-hydra@latest my-site --add-on @acme/announcement-bar
+```
+
+The token stays in your environment. The command does not copy it, or the `components.json` file, to the new project.
+
+## Use items from other repositories
+
+An add-on can use a recipe from another repository. Write the full address in `registryDependencies`, with a version:
+
+```json
+"registryDependencies": ["acme/shared-recipes/analytics#v2.1.0"]
+```
+
+## Share your usual choices
+
+If your team always starts with the same services, publish a [preset](/docs/learn/add-ons#presets). It is an item with answers in place of files:
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+  "name": "content-site",
+  "type": "registry:item",
+  "title": "Acme content site",
+  "meta": {
+    "nextHydra": {
+      "id": "acme/preset/content-site",
+      "kind": "preset",
+      "selections": {
+        "providers": { "cms": "next-hydra/cms/drupal" },
+        "addOns": ["acme/next-hydra-add-ons/announcement-bar#v1.0.0"]
+      }
+    }
+  }
+}
+```
+
+```bash
+pnpm create next-hydra@latest my-site --yes \
+  --preset acme/next-hydra-add-ons/content-site#v1.0.0
+```
+
+A preset for a store also has `recipes`, such as `{ "commerce.purchasing": ["b2c"], "commerce.checkout": ["custom"] }`.
+
+## Limits
+
+- Items from other repositories can contain only text files. Put images on a web server, or in your CMS.
+- People choose add-ons when they create a project. A new version of your add-on does not change projects that already exist.
+
+Before you share an item, create a project with it and run `pnpm typecheck`. Test it with each provider it supports.

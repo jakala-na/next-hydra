@@ -1,0 +1,115 @@
+---
+title: B2B store
+description: Create a store where companies register, get approved, and buy at their own prices.
+---
+
+This recipe builds a store for companies. It has the same parts as the [B2C store](/docs/cookbook/b2c-store), and adds registration, approval and an app for your staff. Read [Customers and companies](/docs/learn/customers) first to learn the words used here.
+
+## Before you begin
+
+| Service | Used for |
+| --- | --- |
+| [commercetools](https://commercetools.com/free-trial) | Products, companies and orders |
+| [Contentstack](https://www.contentstack.com/try-for-free) or Drupal | Pages |
+| [WorkOS](https://workos.com) or Clerk | Sign-in |
+| [Stripe](https://stripe.com) | Card payments |
+| [Resend](https://resend.com) | Emails about registration |
+
+This recipe uses Contentstack and WorkOS. Start with an empty commercetools project and an empty Contentstack stack.
+
+In WorkOS, use **two** separate environments: one for customers, and one for your staff. A customer account can then never open the staff app.
+
+## 1. Create the project
+
+```bash
+pnpm create next-hydra@latest my-store
+```
+
+Choose these answers:
+
+<Terminal>
+
+```text
+✔ Which CMS will you use? … Contentstack
+✔ Which commerce platform will you use? … commercetools
+✔ How will people sign in? … WorkOS
+✔ Which search service will you use? … None
+✔ Who will buy from this storefront? … B2B (company buyers)
+Selected Custom checkout (in your storefront) (required).
+✔ Which admin app will staff use? … Admin app
+✔ Which add-ons do you want? (optional) … Demo catalog and data import
+```
+
+</Terminal>
+
+The project has three applications that run together:
+
+| Application  | Who uses it                            |
+| ------------ | -------------------------------------- |
+| `apps/web`   | Your customers                         |
+| `apps/admin` | Your staff, who approve companies      |
+| `apps/api`   | The other two, to handle registrations |
+
+## 2. Set up the services
+
+Follow your [setup guide](/docs/operate/setup-guide). It lists the steps in order for each service. Keep these points in mind:
+
+- **Contentstack.** `cms provision` adds the content types and sample pages to your stack.
+- **commercetools.** Add `--keep-bootstrap-client` to `commerce project provision`, so you can use the same API client for the import.
+- **Demo catalog.** Import it from `packages/commerce-b2b/provisioning`. The import also creates sample companies with their own prices. It needs one more option, `--bindings`, which connects the pricing groups to commercetools. `packages/commerce-data/README.md` has the full command.
+- **WorkOS.** Add these redirect addresses, the first to the customer environment and the second to the staff environment:
+
+```text
+https://web.my-store.localhost/api/auth/callback
+https://admin.my-store.localhost/api/auth/callback
+```
+
+## 3. Add your settings
+
+Each application has an example file. Copy all three:
+
+```bash
+cp -n apps/web/.env.example apps/web/.env.local
+cp -n apps/api/.env.example apps/api/.env.local
+cp -n apps/admin/.env.example apps/admin/.env.local
+```
+
+Fill in the values from the setup commands. [Environment variables](/docs/operate/environment-variables) explains which application needs which values.
+
+## 4. Run the project
+
+```bash
+pnpm exec portless trust
+pnpm dev
+```
+
+| Application | Address                            |
+| ----------- | ---------------------------------- |
+| Site        | `https://web.my-store.localhost`   |
+| Admin       | `https://admin.my-store.localhost` |
+| API         | `https://api.my-store.localhost`   |
+
+## 5. Register a company
+
+1. Open the site and go to `/register`. Fill in the form with an email address you can read.
+2. Open the Admin app and sign in with a staff account. The registration is in the list.
+3. Open it, choose the prices for this company, and approve it.
+4. Open the invitation email and create the account.
+
+WorkOS needs to tell your project that the invitation was accepted. It cannot reach an address on your computer, so give the API a public address for this step. [Local development](/docs/operate/local-development#let-a-service-reach-your-computer) shows how.
+
+You now buy as that company. Its name is in the header.
+
+## 6. Try the company features
+
+- Invite a colleague under **Account → Members**, and give them the buyer role.
+- Place an order by card.
+- Sign in as the colleague, and look at the company's orders.
+
+## Use Shopify instead
+
+Choose **Shopify** for the commerce platform. Checkout then runs on Shopify. You need a Shopify Plus store, and a Postgres database for registrations, which your setup guide explains.
+
+## Use Merchant Center instead of the Admin app
+
+With commercetools, your staff can review registrations inside Merchant Center. Choose **Merchant Center** when the command asks which admin app they will use. `apps/ct-admin/README.md` explains how to install it.

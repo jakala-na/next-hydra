@@ -1,0 +1,39 @@
+---
+title: Orders
+description: What customers see after a purchase, and how you add your own steps.
+---
+
+An **order** records what the customer bought, at what price and for which address. It does not change when you later edit or delete the product.
+
+## What customers see
+
+Signed-in customers find their orders at `/account/orders`. They can filter by date, order number and status.
+
+- In a B2C store, a customer sees only their own orders.
+- In a B2B store, a person sees the orders of the company they are buying for, if their [role](/docs/learn/permissions) allows it.
+
+## Three kinds of status
+
+An order has separate statuses, because they change at different times:
+
+| Status       | Tells you                                   |
+| ------------ | ------------------------------------------- |
+| Payment      | Whether the money was collected or refunded |
+| Fulfillment  | Whether the items were packed and shipped   |
+| Cancellation | Whether the order was canceled              |
+
+A company that pays on terms can have a shipped order that is not paid yet.
+
+## Process orders
+
+Your commerce platform processes orders in its own way, and many stores need nothing else. Two add-ons go further.
+
+**Order workflows** run your own steps after an order is placed. The steps included send a confirmation email, send a shipping email, and close the order when it is shipped and paid. Each step is saved, so a failed step can run again. Use this add-on to send orders to your own systems, such as an ERP.
+
+With Shopify, turn off Shopify's own emails for the same events, so that customers do not get two.
+
+**Fulfillment screen in Admin** lets your staff pack and ship orders from the Admin app. It works with commercetools.
+
+## Next
+
+You have seen all the main ideas. The [cookbook](/docs/cookbook) puts them to use.

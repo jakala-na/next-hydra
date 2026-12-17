@@ -1,0 +1,128 @@
+---
+title: create-next-hydra
+description: All options for creating a project, with or without questions.
+---
+
+## Create a project
+
+```bash
+pnpm create next-hydra@latest [directory]
+```
+
+The command asks for every choice you did not give. The directory must be new or empty.
+
+### Choices
+
+| Option | Values |
+| --- | --- |
+| `--cms` | `contentstack`, `drupal` |
+| `--commerce` | `commercetools`, `shopify` |
+| `--auth` | `clerk`, `workos` |
+| `--search` | `algolia` |
+| `--without` | `commerce`, `auth`, `search`. Answers "None". |
+| `--recipe` | An answer to a [recipe question](/docs/learn/recipes), as `<question>=<answer>` |
+| `--add-on` | An [add-on](#add-ons), or the address of your own |
+| `--preset` | A [preset](/docs/learn/add-ons#presets). Replaces the choices of services. |
+
+You can repeat `--without`, `--recipe` and `--add-on`.
+
+### Recipe questions
+
+| Question | Option | Answers |
+| --- | --- | --- |
+| Who will buy from this storefront? | `commerce.purchasing` | `b2c`, `b2b` |
+| How should customers check out? | `commerce.checkout` | `custom`, `hosted` |
+| Which admin app will staff use? | `administration.host` | `admin`, `merchant-center` |
+
+### How it runs
+
+| Option          | What it does                                             |
+| --------------- | -------------------------------------------------------- |
+| `--yes`         | Asks nothing. You must give every required choice.       |
+| `--dry-run`     | Shows the result and the setup guide, and writes nothing |
+| `--json`        | Prints the result of a dry run as JSON                   |
+| `--json-errors` | Prints errors as JSON                                    |
+| `--no-install`  | Does not install the dependencies                        |
+| `--commit`      | Makes the first commit                                   |
+| `--skip-git`    | Does not create a Git repository                         |
+| `--ref`         | Uses a branch, tag or commit of next-hydra               |
+| `--repo-url`    | Uses another repository, such as your fork               |
+
+### Examples
+
+A content site:
+
+```bash
+pnpm create next-hydra@latest my-site --yes \
+  --cms drupal --without commerce --without auth --without search
+```
+
+A B2B store:
+
+```bash
+pnpm create next-hydra@latest my-store --yes \
+  --cms contentstack --commerce commercetools --auth workos --search algolia \
+  --recipe commerce.purchasing=b2b \
+  --recipe commerce.checkout=custom \
+  --recipe administration.host=admin \
+  --add-on commerce-data
+```
+
+## Add-ons
+
+Use these names with `--add-on`. [Add-ons and presets](/docs/learn/add-ons) describes what each one does.
+
+| Name | Add-on |
+| --- | --- |
+| `admin-app` | Admin app |
+| `commerce-data` | Demo catalog and data import |
+| `commerce-shopping-lists` | Shopping lists |
+| `commerce-order-workflow` | Order workflows |
+| `customer-impersonation` | Customer impersonation |
+| `commerce-fulfillment-admin` | Fulfillment screen in Admin |
+| `commerce-fulfillment-api` | Fulfillment HTTP API |
+| `commerce-commercetools-api`, `commerce-shopify-api` | Commerce HTTP API |
+| `commerce-commercetools-checkout-api` | Checkout HTTP API |
+| `commerce-commercetools-catalog-events` | Catalog cache updates |
+| `commerce-commercetools-connect-proxy` | commercetools Connect event delivery |
+| `storybook` | Storybook |
+| `email-preview` | Email preview |
+
+## See what is available
+
+```bash
+pnpm dlx create-next-hydra@latest catalog
+```
+
+This lists all providers, recipes, add-ons and presets as JSON.
+
+| Option      | What it does                                   |
+| ----------- | ---------------------------------------------- |
+| `--no-json` | Prints text for people                         |
+| `--details` | Adds what each item needs and cannot work with |
+
+Give some choices to see what works with them:
+
+```bash
+pnpm dlx create-next-hydra@latest catalog \
+  --commerce shopify --recipe commerce.purchasing=b2b
+```
+
+## Read the setup guide again
+
+```bash
+pnpm dlx create-next-hydra@latest setup <directory>
+```
+
+Add `--json` for scripts and agents. See [Setup guide](/docs/operate/setup-guide).
+
+## Use it with an agent
+
+An agent can create a project without questions:
+
+1. Run `catalog` to see the choices.
+2. Run the command with `--yes --dry-run --json` to check them. An error names the choice that is missing or does not fit.
+3. Run it again without `--dry-run --json`.
+4. Follow `setup-steps.json`.
+
+This site also has a text version for agents, at [`/llms.txt`](/llms.txt).

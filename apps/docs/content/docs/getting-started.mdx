@@ -1,0 +1,176 @@
+---
+title: Getting started
+description: Create a content site with Drupal, run it on your computer and publish your first change.
+---
+
+Let's create a small content site and change a page in it. We start with a CMS and nothing else. You can add a store later, in the [cookbook](/docs/cookbook).
+
+We use Drupal here because it runs on your computer and needs no account. Contentstack works too, but you need an account with a stack.
+
+## Before you begin
+
+Install these first:
+
+- [Node.js](https://nodejs.org) 24 and [pnpm](https://pnpm.io/installation)
+- [Docker](https://docs.docker.com/get-started/get-docker/) and [DDEV](https://docs.ddev.com/en/stable/users/install/ddev-installation/), which run Drupal on your computer
+
+Make sure Docker is running.
+
+## 1. Create the project
+
+```bash
+pnpm create next-hydra@latest
+```
+
+The command asks where to create the project and which services you want. Use the arrow keys to move and Enter to choose.
+
+<Terminal>
+
+```text
+? Where should the project be created? › my-site
+? Which CMS will you use? ›
+  Contentstack
+❯ Drupal
+```
+
+</Terminal>
+
+Choose **Drupal** for the CMS and **None** for the next three questions. Press Enter on the last question to skip the add-ons. Your answers look like this:
+
+<Terminal>
+
+```text
+✔ Where should the project be created? … my-site
+✔ Which CMS will you use? … Drupal
+✔ Which commerce platform will you use? … None
+✔ How will people sign in? … None
+✔ Which search service will you use? … None
+✔ Which add-ons do you want? (optional) …
+
+Application selection
+  CMS: Drupal
+```
+
+</Terminal>
+
+The command then writes the files and installs the dependencies.
+
+## 2. Read the setup guide
+
+When the project is ready, the command prints the steps for the services you chose. This is the Drupal part:
+
+<Terminal>
+
+```text
+┌─ CMS · Drupal ───────────────────────────────────────────────┐
+│                                                              │
+│ 1. Install Drupal                                            │
+│    $ (cd apps/drupal && ddev install)                        │
+│                                                              │
+│ 2. Generate GraphQL files                                    │
+│    $ pnpm --filter cli cli cms generate                      │
+│        --env-file <settings-file>                            │
+│                                                              │
+│ 3. Connect the site to Drupal                                │
+│    $ cp -n apps/web/.env.example apps/web/.env.local         │
+│    $ cat <settings-file> >> apps/web/.env.local              │
+│                                                              │
+│ 4. Start the site                                            │
+│    $ pnpm --filter @repo/drupal dev:web                      │
+│                                                              │
+└──────────────────────────────────────────────────────────────┘
+```
+
+</Terminal>
+
+We shortened it here. Your guide also explains each step. You will follow these four steps next.
+
+To see the guide again later, run `pnpm dlx create-next-hydra@latest setup .` from the project.
+
+## 3. Install Drupal
+
+Go to your project and run the first step:
+
+```bash
+cd my-site
+(cd apps/drupal && ddev install)
+```
+
+This takes about two minutes. It installs Drupal with sample pages. The last lines show the path to a settings file:
+
+<Terminal>
+
+```text
+Drupal runtime credentials: /…/drupal-runtime.x7Kp2a/runtime.env
+To open the site as an administrator, run ddev drush uli.
+```
+
+</Terminal>
+
+Copy that path. The next step needs it.
+
+<Callout title="Errors about port 3001">
+  Drupal tells the site about each new page while it installs the samples. Your
+  site is not running yet, so you see "Could not connect to server" a few times.
+  You can ignore these messages.
+</Callout>
+
+## 4. Connect the site to Drupal
+
+Replace `<settings-file>` with the path you copied:
+
+```bash
+pnpm --filter cli cli cms generate --env-file <settings-file>
+cp -n apps/web/.env.example apps/web/.env.local
+cat <settings-file> >> apps/web/.env.local
+```
+
+The first command reads the content types from Drupal, so your code knows which fields each page has. The other two give the site its Drupal address and keys.
+
+## 5. Start the site
+
+Your site runs at an HTTPS address. Trust its certificate once on each computer, then start the site:
+
+```bash
+pnpm exec portless trust
+pnpm --filter @repo/drupal dev:web
+```
+
+Open `https://web.my-site.localhost`. If you chose another name, use it in place of `my-site`.
+
+![The sample homepage, with a header, a heading and a photo of an excavator](/getting-started-site.jpg)
+
+## 6. Change a page
+
+Open a second terminal in the project and ask Drupal for a sign-in link:
+
+```bash
+cd apps/drupal
+ddev drush uli
+```
+
+Open the link, go to **Content** and edit one of the articles. Change its title, save it, and reload the article on your site. The new title is there.
+
+Drupal told the site that the article changed, so the site loaded it again. [Content](/docs/learn/content) explains how this works.
+
+## What you have now
+
+<Files>
+  <Folder name="my-site" defaultOpen>
+    <Folder name="apps" defaultOpen>
+      <Folder name="web (your site)" />
+      <Folder name="drupal (the CMS)" />
+      <Folder name="cli (commands for your services)" />
+    </Folder>
+    <Folder name="packages (shared code)" />
+    <File name="setup-steps.json" />
+  </Folder>
+</Files>
+
+The project contains no code for stores, sign-in or search, because you did not choose them.
+
+## Next steps
+
+- [Learn](/docs/learn) explains the project and the choices you skipped.
+- [B2C store](/docs/cookbook/b2c-store) adds products, a cart and checkout.
+- [Create an add-on](/docs/cookbook/create-add-on) shows how to package your own feature.

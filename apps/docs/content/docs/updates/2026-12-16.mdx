@@ -7,7 +7,7 @@ New projects can now use Shopify as well as commercetools, and you choose purcha
 
 ## What's new
 
-- **Shopify.** Choose `--commerce shopify` for B2C or B2B, with Shopify's hosted checkout.
+- **Shopify.** Build a B2C or B2B store with Shopify's hosted checkout.
 - **Purchasing and checkout.** commercetools supports B2C with custom or hosted checkout, and B2B with custom checkout.
 - **Customer accounts.** Customers and company buyers see their order history. B2C customers also manage their profile and saved addresses.
 - **Product discovery.** Shoppers browse categories, filter search results, choose product options, and see sale prices and cart promotions.
@@ -30,17 +30,13 @@ Add these with `--add-on` when you create the project:
 
 For commercetools B2B, staff can review company registrations in Merchant Center instead of the Admin app. Choose `--recipe administration.host=merchant-center`.
 
-## Choose purchasing and checkout
+## Create a project
 
 ```bash
-pnpm dlx create-next-hydra@latest my-project --yes \
-  --auth workos --cms contentstack --commerce commercetools --search algolia \
-  --recipe commerce.purchasing=b2b \
-  --recipe commerce.checkout=custom \
-  --recipe administration.host=admin
+pnpm create next-hydra@latest
 ```
 
-Run `create-next-hydra catalog --details` to see every choice, or add `--dry-run` to preview a project without writing files.
+The command asks for your services, then who buys from your store and how they check out. [Getting started](/docs/getting-started) shows a first project, and [create-next-hydra](/docs/operate/create-next-hydra) lists the options for scripts and agents.
 
 ## Removed
 

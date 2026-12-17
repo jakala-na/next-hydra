@@ -1,0 +1,77 @@
+---
+title: Add-ons and presets
+description: Add-ons are optional features. Presets are saved answers.
+---
+
+## Add-ons
+
+An **add-on** is an optional feature. You choose add-ons in the last question when you create a project. The list only shows the ones that work with your other choices.
+
+<Terminal>
+
+```text
+? Which add-ons do you want? (optional) ›
+  ☐ Customer impersonation
+  ☐ Admin app
+  ☐ Order workflows
+  ☐ Shopping lists
+  ☐ Commerce HTTP API
+  ☐ Demo catalog and data import
+  ☐ Storybook
+```
+
+</Terminal>
+
+### For your customers
+
+| Add-on | What it adds | Works with |
+| --- | --- | --- |
+| Shopping lists | Saved lists and a wish list, for customers and companies | Any store |
+
+### For your staff
+
+| Add-on | What it adds | Works with |
+| --- | --- | --- |
+| Customer impersonation | Staff sign in as a customer to help them | Any sign-in provider |
+| Admin app | The staff app without other features, as a base for your own screens | Any sign-in provider |
+| Fulfillment screen in Admin | A screen to pack and ship orders | commercetools |
+| Order workflows | Your own steps after an order is placed, with emails | Any store |
+
+### For developers
+
+| Add-on | What it adds | Works with |
+| --- | --- | --- |
+| Demo catalog and data import | Sample products and customers, and the commands that import them | Any store |
+| Commerce HTTP API | Products, cart and orders for a mobile app or another site | Any store |
+| Checkout HTTP API | Custom checkout for a mobile app or another site | commercetools, custom checkout |
+| Fulfillment HTTP API | Packing and shipping for your own tools | commercetools |
+| Catalog cache updates | The site updates when a product changes | commercetools |
+| commercetools Connect event delivery | Sends commercetools events to your project | commercetools |
+| Storybook | A page for each component | Any project |
+| Email preview | A preview of the emails your project sends | Projects that send email |
+
+An add-on brings everything it needs. For example, the fulfillment screen also brings the Admin app.
+
+Choose add-ons when you create the project. There is no command to add one later, but you can [build the feature yourself](/docs/cookbook/create-add-on) in your own code.
+
+## Presets
+
+A **preset** is a saved set of answers. It is useful when you create many projects with the same choices. Use it with `--preset`:
+
+```bash
+pnpm create next-hydra@latest my-project --yes --preset <name>
+```
+
+You can also keep presets in [your own repository](/docs/cookbook/publish-add-ons).
+
+## See every choice
+
+This command lists all providers, recipes, add-ons and presets:
+
+```bash
+pnpm dlx create-next-hydra@latest catalog --no-json
+```
+
+## Next
+
+You now know how a project is put together. [Content](/docs/learn/content) explains how your pages work.

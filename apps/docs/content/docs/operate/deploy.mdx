@@ -1,0 +1,61 @@
+---
+title: Deploy
+description: Put the site, the API and the Admin app online.
+---
+
+The applications are Next.js apps, so you can host them wherever [Next.js runs](https://nextjs.org/docs/app/getting-started/deploying). This page uses Vercel, because the project is already configured for it.
+
+## 1. Push your project
+
+Creating a project also creates a Git repository in it. Commit your files and push them to GitHub, GitLab or Bitbucket.
+
+## 2. Create a Vercel project for each application
+
+Create one Vercel project for each application you have, from the same repository:
+
+| Application | Root Directory |
+| ----------- | -------------- |
+| Site        | `apps/web`     |
+| API         | `apps/api`     |
+| Admin       | `apps/admin`   |
+
+Vercel finds the other settings itself. `apps/cli` and `apps/drupal` do not run on Vercel.
+
+## 3. Add the environment variables
+
+Add the same variables as on your computer, with the values for production. Set `NEXT_PUBLIC_WEB_URL` to the public address of the site, and `NEXT_PUBLIC_API_URL` to the address of the API.
+
+The setup commands can do part of this for you. Link each application to its Vercel project, and use `--store vercel` in place of `--output`:
+
+```bash
+(cd apps/web && vercel link)
+
+pnpm --filter cli cli commerce project provision \
+  --store vercel --environment production
+```
+
+Deploy again after you change a variable.
+
+## 4. Tell your services about the new address
+
+| Service         | What to change                                         |
+| --------------- | ------------------------------------------------------ |
+| Clerk or WorkOS | Add the new address to the allowed addresses           |
+| Your CMS        | Set the address for previews and for published changes |
+| Webhooks        | Register them again with the public address of the API |
+| Shopify         | Add the address to the customer account settings       |
+
+## 5. Host Drupal
+
+If you use Drupal, host it separately. `apps/drupal/README.md` has the steps for Acquia.
+
+## Before you go live
+
+- Place an order with test keys on the public address. Then switch to live keys.
+- Publish a page in the CMS and check that it appears.
+- Replace the sample products, pages and customers.
+- Check the tax rates and shipping methods in your commerce platform. The sample tax rates are only for testing.
+
+## Host it yourself
+
+The site keeps product data in a shared cache. Vercel provides one. If you run several servers yourself, configure a [cache handler](https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheHandlers), so that all of them see a change at the same time.

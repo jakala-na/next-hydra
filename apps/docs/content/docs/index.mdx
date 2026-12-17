@@ -1,78 +1,68 @@
 ---
-title: Get started
-description: Create a next-hydra project, connect its services, and run it locally.
+title: next-hydra
+description: Create a Next.js site with the CMS, commerce platform and sign-in you choose, and own all of the code.
 ---
 
-This guide creates a B2B storefront with commercetools, Contentstack and WorkOS, and runs it on your computer. The same steps apply to Shopify, Drupal and Clerk: your project prints a setup guide for the services you choose.
+next-hydra creates a website or online store from parts you choose. You answer a few questions, and you get a working Next.js project with only the code for your choices.
 
-## Before you begin
+You can start with a content site and one CMS. You can also start with a full store where companies register, buy at their own prices and pay on terms.
 
-You will need Node.js 24, `pnpm`, and an account with each service:
+## Why not just start from a template?
 
-| Service | Used for |
-| --- | --- |
-| [commercetools](https://commercetools.com/free-trial) | Products, carts, companies and orders |
-| [Contentstack](https://www.contentstack.com/try-for-free) | Pages, navigation and live preview |
-| [WorkOS](https://workos.com) | Sign-in, with one environment for customers and a separate one for Admin |
-| [Stripe](https://stripe.com) | Card payments in custom checkout |
-| [Resend](https://resend.com) | Company registration emails |
+A template picks the services for you. To use another CMS or commerce platform, you first remove the code for the old one.
 
-## Step 1. Create the project
+The harder work comes after that. Product pages need the right price for each buyer. Editors expect to see their changes on the site right away. Checkout must not create two orders when a customer clicks twice. Each service also needs its own setup before the site runs.
 
-```bash
-pnpm dlx create-next-hydra@latest my-project --yes \
-  --auth workos --cms contentstack --commerce commercetools --without search \
-  --recipe commerce.purchasing=b2b \
-  --recipe commerce.checkout=custom \
-  --recipe administration.host=admin \
-  --add-on commerce-data
-```
+next-hydra brings this work ready-made, for the services you use.
 
-`commerce-data` adds a demo catalog and the commands that import it. Leave it out if you bring your own products.
+## What you get
 
-To choose interactively, run `pnpm dlx create-next-hydra@latest my-project`. To list every choice, run `pnpm dlx create-next-hydra@latest catalog --details --no-json`.
+### Providers for each job
 
-## Step 2. Connect your services
+A [provider](/docs/learn/providers) connects the project to one service.
 
-Creating the project prints a setup guide with the steps and commands for each service. To see it again, run this from the project directory:
+| Job      | Providers              |
+| -------- | ---------------------- |
+| CMS      | Contentstack, Drupal   |
+| Commerce | commercetools, Shopify |
+| Sign-in  | Clerk, WorkOS          |
+| Search   | Algolia                |
 
-```bash
-pnpm dlx create-next-hydra@latest setup .
-```
+Only the CMS is required. The site uses every provider of the same kind in the same way, so your pages do not depend on one service.
 
-Complete each required step. Keep these points in mind:
+### Features that know your choices
 
-- **commercetools:** start with a new project. `commerce project provision` turns on Product Search, adds the types the storefront needs and creates its API client, so you do not configure these by hand. Include the cloud provider in `COMMERCETOOLS_REGION`, for example `us-central1.gcp`.
-- **Contentstack:** start with an empty stack. `cms provision` imports the content model and starter pages.
-- **Demo catalog:** import it from `packages/commerce-b2b/provisioning`. `packages/commerce-data/README.md` lists the settings the import needs.
-- **WorkOS:** add `https://web.<project>.localhost/api/auth/callback` to the customer environment's redirect URIs, and `https://admin.<project>.localhost/api/auth/callback` to the Admin environment's.
+[Recipes](/docs/learn/recipes) connect the parts you chose. If you choose a CMS and a commerce platform, editors get a block that shows products. If companies buy from your store, the project includes registration and an app where staff approve it.
 
-## Step 3. Add your environment variables
+### Code that is yours
 
-In `apps/web`, `apps/api` and `apps/admin`, copy `.env.example` to `.env.local`. Fill in the values and add the ones the setup commands wrote.
+The result is an ordinary repository with [apps and packages](/docs/learn/project) you can read and change. It has no hidden framework and no generated folder you must leave alone.
 
-`apps/web` also needs the settings of each service it uses. Copy them from `packages/commerce-commercetools/.env.example` and `packages/cms-contentstack/.env.example`, and add your WorkOS, Stripe and Resend keys.
+### A setup guide for your choices
 
-If a required value is missing or invalid, the app does not start and names the variable.
+Your project prints [its own setup guide](/docs/operate/setup-guide), with the steps and commands for each service you chose.
 
-## Step 4. Run the project
-
-Local addresses use HTTPS. Trust the local certificate once per computer, then start the apps:
-
-```bash
-pnpm exec portless trust
-pnpm dev
-```
-
-Open `https://web.<project>.localhost`, where `<project>` is your project's name. Admin runs at `https://admin.<project>.localhost`.
-
-## What next?
+## Start here
 
 <Cards>
   <Card
-    title="Read the repo overview"
-    href="https://github.com/jakala-na/next-hydra"
+    title="Getting started"
+    href="/docs/getting-started"
+    description="Create a content site and run it on your computer. You need no accounts."
   />
-  <Card title="Read platform updates" href="/docs/updates" />
-  <Card title="Review Next.js docs" href="https://nextjs.org/docs" />
+  <Card
+    title="Learn"
+    href="/docs/learn"
+    description="Understand how a project is put together and how its store works."
+  />
+  <Card
+    title="Cookbook"
+    href="/docs/cookbook"
+    description="Build a store, bring your own catalog, or create an add-on."
+  />
+  <Card
+    title="Operate"
+    href="/docs/operate"
+    description="Set up services, run the project and deploy it."
+  />
 </Cards>

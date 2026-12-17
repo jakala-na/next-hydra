@@ -1,0 +1,82 @@
+---
+title: Recipes and choices
+description: Recipes connect the parts you chose. Some of them ask you a question first.
+---
+
+A **recipe** adds files or settings that connect two or more parts of your project. Most recipes work without asking you anything.
+
+For example, when you choose Drupal and Shopify, a recipe adds a page block that shows products. Drupal alone does not need that block, and Shopify alone has no pages to put it on. The recipe belongs to the two together.
+
+## When a recipe asks you
+
+Sometimes there is more than one good way to connect the parts. Then you get a question. A store asks up to three:
+
+| Question | Choices | When you see it |
+| --- | --- | --- |
+| Who will buy from this storefront? | B2C (consumers), B2B (company buyers) | With any commerce platform |
+| How should customers check out? | Custom checkout (in your storefront), hosted checkout | With any commerce platform |
+| Which admin app will staff use? | Admin app, Merchant Center | With B2B, or customer impersonation |
+
+This is how it looks with Shopify:
+
+<Terminal>
+
+```text
+✔ Which commerce platform will you use? … Shopify
+✔ How will people sign in? … Clerk
+✔ Which search service will you use? … Algolia
+? Who will buy from this storefront? ›
+❯ B2C (consumers)
+  B2B (company buyers)
+```
+
+</Terminal>
+
+If only one answer is possible, you do not have to choose it. After this question, Shopify prints:
+
+<Terminal>
+
+```text
+Selected Hosted checkout (by Shopify) (required).
+```
+
+</Terminal>
+
+## Which choices work together
+
+|         | Shopify         | commercetools             |
+| ------- | --------------- | ------------------------- |
+| **B2C** | Hosted checkout | Custom or hosted checkout |
+| **B2B** | Hosted checkout | Custom checkout           |
+
+- **B2C** is for people who buy for themselves.
+- **B2B** is for people who buy for a company. [Customers and companies](/docs/learn/customers) describes the difference.
+- **Custom checkout** runs on your own site, with card payments through Stripe.
+- **Hosted checkout** runs on a page or form from your commerce platform.
+
+## Why one choice brings more
+
+Some parts cannot work alone. When you choose one, the project also gets what it needs:
+
+- A **store** needs sign-in, so "None" is not an answer to "How will people sign in?"
+- **B2B** needs a place where staff approve new companies. It adds company registration, the API app and an admin app.
+- **Search** adds product and category lists only when there is a store.
+
+You do not have to remember these rules. The questions only show choices that work, and the command checks everything before it writes any file.
+
+## Choose without questions
+
+You can give every answer in the command. This is useful in scripts and for agents:
+
+```bash
+pnpm create next-hydra@latest my-store --yes \
+  --cms drupal --commerce commercetools --auth clerk --without search \
+  --recipe commerce.purchasing=b2c \
+  --recipe commerce.checkout=custom
+```
+
+[`create-next-hydra`](/docs/operate/create-next-hydra) lists all options.
+
+## Next
+
+[Add-ons and presets](/docs/learn/add-ons) covers the optional features.

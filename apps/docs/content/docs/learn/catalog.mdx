@@ -1,0 +1,63 @@
+---
+title: Products and search
+description: How products, variants, categories and prices work, and where visitors find them.
+---
+
+Your commerce platform holds the products. You manage them there, and the site shows them.
+
+## Products and variants
+
+A **product** is what you present, such as a trail jacket. A **variant** is what a customer buys, such as the red jacket in size M. Each variant has its own SKU, price, stock and photos.
+
+**Options** are the choices between variants, such as size and color. The product page shows a control for each option. The address of the page remembers the choice, so a customer can share a link to the blue jacket in size L.
+
+## Product types and attributes
+
+An **attribute** is a fact about a product, such as its weight. A **product type** says which attributes a group of products has.
+
+Both commerce providers use one description of your product types:
+
+```text
+packages/commerce-core/product/product-model.json
+```
+
+It also says which attributes are options, which ones appear in the cart, and which ones become search filters. After you change it, update the types in your code:
+
+```bash
+pnpm --filter @repo/commerce-core product-model generate
+```
+
+[Your own catalog](/docs/cookbook/your-own-catalog) shows the whole process.
+
+## Categories
+
+A **category** groups products so that visitors can find them. In Shopify, these are collections.
+
+## Prices
+
+The site shows the price for the visitor's store and currency, with the old price next to it during a sale. The platform calculates discounts and promotion codes in the cart.
+
+In a B2B store, a company can have its own prices. [Customers and companies](/docs/learn/customers) explains how.
+
+The site keeps product names and photos to load pages quickly. It asks for the prices of a signed-in customer on each visit, so one customer never sees the prices of another.
+
+## Where visitors find products
+
+| Place                                            | Comes with            |
+| ------------------------------------------------ | --------------------- |
+| Product page                                     | Any commerce provider |
+| Product block on a CMS page                      | Any commerce provider |
+| List of all products, category pages and filters | A search provider     |
+| Search box and search page                       | A search provider     |
+
+Without a search provider, visitors reach products through the pages and links that your editors create. Choose one if you have more than a few products.
+
+## How changes reach the site
+
+When you change a product, your platform can tell the site to load it again. Shopify projects include this. With commercetools, choose the **Catalog cache updates** add-on.
+
+Search has its own copy of the products. Your search service updates it separately, so a change can take a little longer to appear in search.
+
+## Next
+
+[Customers and companies](/docs/learn/customers) explains who can buy.
