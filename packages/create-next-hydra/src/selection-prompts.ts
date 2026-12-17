@@ -14,6 +14,19 @@ import type { RegistryCatalog } from "./shadcn.ts";
 
 type ProviderSlot = keyof Selection["providers"];
 
+/** Commerce comes before Auth because it can require an Auth provider. */
+const providerSlots = ["cms", "commerce", "auth", "search"] as const;
+
+const providerSlotText = {
+  auth: { label: "Auth", question: "How will people sign in?" },
+  cms: { label: "CMS", question: "Which CMS will you use?" },
+  commerce: {
+    label: "Commerce",
+    question: "Which commerce platform will you use?",
+  },
+  search: { label: "Search", question: "Which search service will you use?" },
+} satisfies Record<ProviderSlot, { label: string; question: string }>;
+
 export const parseRecipeFlags = Effect.fn("Selection.parseRecipeFlags")(
   function* (flags: readonly string[]) {
     const selections = new Map<string, string[]>();
@@ -46,15 +59,13 @@ export const promptProviders = Effect.fn("Selection.promptProviders")(
   ) {
     const index = yield* registryIndex(registry);
     const providers: Partial<Record<ProviderSlot, string>> = {};
-    const slots = ["cms", "commerce", "auth", "search"] as const;
-    for (const slot of slots) {
+    for (const slot of providerSlots) {
       const value = explicit[slot];
       if (value !== undefined) {
         providers[slot] = value;
       }
     }
-    // Choose Commerce before Auth so its required identity capability is visible.
-    for (const slot of slots) {
+    for (const slot of providerSlots) {
       if (excluded.includes(slot)) {
         continue;
       }
@@ -118,7 +129,7 @@ export const promptProviders = Effect.fn("Selection.promptProviders")(
       }
       const answer = yield* Prompt.Select({
         choices,
-        message: `Choose the ${slot} provider`,
+        message: providerSlotText[slot].question,
       });
       if (answer) {
         providers[slot] = answer;
@@ -289,7 +300,7 @@ export const promptRecipes = Effect.fn("Selection.promptRecipes")(function* (
     if (choices.length > 0) {
       const extra = yield* Prompt.MultiSelect({
         choices,
-        message: "Optional capabilities",
+        message: "Which add-ons do you want? (optional)",
         min: 0,
       });
       selection = { ...selection, addOns: [...selection.addOns, ...extra] };
@@ -320,9 +331,12 @@ export const printSelection = Effect.fn("Selection.printSelection")(function* (
   );
   const lines = [
     "Application selection",
-    ...Object.entries(selection.providers).map(
-      ([slot, provider]) => `  ${slot}: ${title(provider)}`
-    ),
+    ...providerSlots.flatMap((slot) => {
+      const provider = selection.providers[slot];
+      return provider === undefined
+        ? []
+        : [`  ${providerSlotText[slot].label}: ${title(provider)}`];
+    }),
   ];
   for (const group of groups) {
     const values = recipeValues(selection.recipes, group.id);
@@ -336,9 +350,7 @@ export const printSelection = Effect.fn("Selection.printSelection")(function* (
     }
   }
   if (selection.addOns.length > 0) {
-    lines.push(
-      `  Optional capabilities: ${selection.addOns.map(title).join(", ")}`
-    );
+    lines.push(`  Add-ons: ${selection.addOns.map(title).join(", ")}`);
   }
   yield* Console.log(lines.join("\n"));
 });

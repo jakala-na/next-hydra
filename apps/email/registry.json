@@ -5,7 +5,7 @@
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "email-preview",
       "type": "registry:item",
-      "title": "Email template preview",
+      "title": "Email preview",
       "registryDependencies": ["dev-port-runner"],
       "meta": {
         "nextHydra": {

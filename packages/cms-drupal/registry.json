@@ -5,7 +5,7 @@
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "cms-drupal",
       "type": "registry:item",
-      "title": "Next Hydra Drupal CMS provider",
+      "title": "Drupal",
       "description": "Installs the Drupal CMS provider package and its Drupal backend app.",
       "docs": "From apps/drupal, run ddev install to install Drupal and apply the base recipe, including the Commerce recipe when selected. Then configure the Drupal and Canvas environment variables described by packages/cms-drupal and apps/drupal.",
       "registryDependencies": ["jakala-na/next-hydra/drupal", "cms-core"],

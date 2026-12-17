@@ -309,7 +309,7 @@
     {
       "name": "admin-app",
       "type": "registry:item",
-      "title": "Admin application",
+      "title": "Admin app",
       "description": "Install the Admin host with its selected authentication provider. Feature recipes add screens and permissions.",
       "meta": {
         "nextHydra": { "id": "next-hydra/add-on/admin-app", "kind": "add-on" }
@@ -329,19 +329,19 @@
           "recipeGroups": [
             {
               "id": "administration.host",
-              "title": "Where will staff administer this application?",
+              "title": "Which admin app will staff use?",
               "order": 30,
               "min": 1,
               "max": 1,
               "choices": [
                 {
                   "value": "admin",
-                  "title": "Standalone Admin app",
+                  "title": "Admin app",
                   "recipe": "commerce-admin"
                 },
                 {
                   "value": "merchant-center",
-                  "title": "Merchant Center app",
+                  "title": "Merchant Center",
                   "description": "Requires commercetools.",
                   "recipe": "commerce-commercetools-admin"
                 }

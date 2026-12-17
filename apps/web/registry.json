@@ -13,9 +13,9 @@
           "steps": [
             {
               "id": "site.localization",
-              "title": "Review site languages and Stores",
+              "title": "Review site languages",
               "order": 1,
-              "detail": "Edit packages/site-config/localization.ts if the site needs different languages, countries or currencies. Use the same Store key for each language of a shared Store. Apply provider setup before importing localized content."
+              "detail": "Edit packages/site-config/localization.ts if the site needs different languages. Do this before you import content."
             }
           ]
         },

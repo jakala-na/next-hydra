@@ -209,7 +209,7 @@
           "type": "registry:file"
         }
       ],
-      "title": "Starter catalog and data import",
+      "title": "Demo catalog and data import",
       "description": "Demo B2B and B2C catalogs with the commerce data commands that import them. Leave it out, or remove it later, when the project brings its own data."
     }
   ]

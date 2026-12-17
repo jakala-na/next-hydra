@@ -6,6 +6,19 @@
       "name": "commerce-core",
       "type": "registry:item",
       "meta": {
+        "setup": {
+          "group": "localization",
+          "title": "Site localization",
+          "order": 1,
+          "steps": [
+            {
+              "id": "site.stores",
+              "title": "Review Stores, countries and currencies",
+              "order": 2,
+              "detail": "Edit packages/site-config/localization.ts if you sell in different countries or currencies. Use the same Store key for each language of a shared Store."
+            }
+          ]
+        },
         "nextHydra": {
           "id": "next-hydra/commerce/core",
           "kind": "package",
@@ -1165,7 +1178,7 @@
     {
       "name": "commerce-order-workflow",
       "type": "registry:item",
-      "title": "Custom order workflows",
+      "title": "Order workflows",
       "description": "Customize order processing with Workflow SDK, including confirmation and shipping emails. Shopify's native order handling works without this add-on.",
       "registryDependencies": ["commerce-core", "email-order-notifications"],
       "meta": {
@@ -1333,7 +1346,7 @@
     {
       "name": "commerce-fulfillment-api",
       "type": "registry:item",
-      "title": "Fulfillment HTTP API · commercetools",
+      "title": "Fulfillment HTTP API",
       "description": "Optional merchant fulfillment API. Can be used independently of the Admin application.",
       "registryDependencies": ["commerce-commercetools-fulfillment-api"],
       "meta": {
@@ -1348,7 +1361,7 @@
     {
       "name": "commerce-fulfillment-admin",
       "type": "registry:item",
-      "title": "Fulfillment Admin screen · commercetools",
+      "title": "Fulfillment screen in Admin",
       "description": "Pack deliveries and ship parcels using the shared merchant fulfillment HTTP API.",
       "registryDependencies": ["commerce-fulfillment-api", "commerce-admin"],
       "meta": {

@@ -5,7 +5,7 @@
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "auth-workos",
       "type": "registry:item",
-      "title": "Next Hydra WorkOS Auth provider",
+      "title": "WorkOS",
       "description": "Installs the WorkOS AuthKit provider package.",
       "docs": "Configure the WorkOS credentials and customer sign-in callbacks described by packages/auth-workos. Additional company registration and administration setup is documented by the optional commerce integration recipe.",
       "registryDependencies": ["auth-contract", "auth-web"],

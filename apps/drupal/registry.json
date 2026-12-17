@@ -4,7 +4,7 @@
     {
       "name": "drupal",
       "type": "registry:item",
-      "title": "Next Hydra Drupal application",
+      "title": "Drupal application",
       "description": "Installs the Drupal application used by the Drupal CMS provider.",
       "files": [
         {

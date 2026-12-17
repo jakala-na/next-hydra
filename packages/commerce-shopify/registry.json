@@ -4,7 +4,7 @@
     {
       "name": "commerce-shopify",
       "type": "registry:item",
-      "title": "Shopify commerce",
+      "title": "Shopify",
       "description": "Shopify Plus storefront with hosted checkout and either personal or company purchasing through Clerk or WorkOS.",
       "registryDependencies": ["commerce-core", "commerce-checkout-policy"],
       "meta": {
@@ -76,7 +76,7 @@
               "choices": [
                 {
                   "value": "hosted",
-                  "title": "Shopify hosted checkout",
+                  "title": "Hosted checkout — by Shopify",
                   "recipe": "commerce-shopify-hosted-checkout"
                 }
               ],
@@ -1299,7 +1299,7 @@
     {
       "name": "commerce-shopify-api",
       "type": "registry:item",
-      "title": "Shopify commerce HTTP API",
+      "title": "Commerce HTTP API",
       "description": "Native-client catalog, company selection, cart, authenticated Order history and hosted-checkout handoff.",
       "registryDependencies": ["commerce-shopify-customer-session"],
       "meta": {

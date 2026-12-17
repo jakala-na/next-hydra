@@ -5,7 +5,7 @@
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "auth-clerk",
       "type": "registry:item",
-      "title": "Next Hydra Clerk Auth provider",
+      "title": "Clerk",
       "description": "Installs the Clerk Auth provider package and component-backed authentication routes.",
       "docs": "Configure the Clerk credentials and customer sign-in callbacks described by packages/auth-clerk. Additional company registration and administration setup is documented by the optional commerce integration recipe.",
       "registryDependencies": ["auth-contract", "auth-web"],

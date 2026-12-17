@@ -5,7 +5,7 @@
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "commerce-commercetools",
       "type": "registry:item",
-      "title": "Next Hydra Commercetools provider",
+      "title": "commercetools",
       "description": "Installs the Commercetools implementation package.",
       "registryDependencies": [
         "commerce-core",
@@ -83,12 +83,12 @@
               "choices": [
                 {
                   "value": "custom",
-                  "title": "Custom checkout — application UI",
+                  "title": "Custom checkout — part of your storefront",
                   "recipe": "commerce-commercetools-custom-checkout"
                 },
                 {
                   "value": "hosted",
-                  "title": "Hosted checkout — commercetools Checkout",
+                  "title": "Hosted checkout — by commercetools",
                   "description": "Currently available for B2C only.",
                   "recipe": "commerce-commercetools-hosted-checkout"
                 }
@@ -1292,7 +1292,7 @@
     {
       "name": "commerce-commercetools-api",
       "type": "registry:item",
-      "title": "Commercetools commerce HTTP API",
+      "title": "Commerce HTTP API",
       "description": "Optional cart, catalog, authenticated address-book and Order history HTTP operations with custom or hosted checkout.",
       "meta": {
         "nextHydra": {
@@ -1904,7 +1904,7 @@
     {
       "name": "commerce-commercetools-checkout-api",
       "type": "registry:item",
-      "title": "Commercetools custom checkout HTTP API",
+      "title": "Checkout HTTP API",
       "description": "Optional checkout HTTP operations mounted in the storefront, without a separate API or Admin application.",
       "registryDependencies": ["commerce-checkout-http"],
       "meta": {
@@ -2732,7 +2732,7 @@
     {
       "name": "commerce-commercetools-connect-proxy",
       "type": "registry:item",
-      "title": "Commercetools Connect proxy events",
+      "title": "commercetools Connect event delivery",
       "description": "Optional Connect-hosted event transport. Consuming feature recipes provide event handling.",
       "registryDependencies": [
         "commerce-commercetools-webhooks",
@@ -3214,7 +3214,7 @@
     {
       "name": "commerce-commercetools-catalog-events",
       "type": "registry:item",
-      "title": "commercetools catalog cache events",
+      "title": "Catalog cache updates",
       "description": "Receive catalog events in the API application and invalidate storefront catalog caches.",
       "registryDependencies": [
         "commerce-commercetools-catalog-cache-invalidation"
