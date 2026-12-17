@@ -32,6 +32,8 @@ import { TerminalCommand } from "@/components/terminal-command";
 
 import { StackExplorer } from "./stack-explorer";
 
+import styles from "./hero.module.css";
+
 const punchline = "Compose your own stack.";
 const description =
   "Give your team and coding agents an architecture worth following.";
@@ -80,8 +82,10 @@ const starterKitFeatures = [
 export default function HomePage() {
   return (
     <main className="flex flex-1 flex-col">
-      <section className="relative isolate min-h-[85vh] overflow-hidden bg-fd-background">
-        <div className="absolute inset-0 -z-10">
+      <section
+        className={`${styles.hero} relative isolate min-h-[85vh] overflow-hidden bg-fd-background`}
+      >
+        <div className={`${styles.rays} absolute inset-0 -z-10`}>
           <LightRays
             className="h-full w-full"
             raysColor="#c8a882"
@@ -90,7 +94,9 @@ export default function HomePage() {
             noiseAmount={0.02}
           />
         </div>
-        <div className="absolute inset-0 -z-5 bg-linear-to-b from-fd-background/20 via-fd-background/5 to-fd-background/50" />
+        <div
+          className={`${styles.veil} absolute inset-0 -z-5 bg-linear-to-b from-fd-background/20 via-fd-background/5 to-fd-background/50`}
+        />
         <div className="container relative z-10 mx-auto flex min-h-[85vh] flex-col items-center justify-center px-4 py-20 md:py-32">
           <div className="mx-auto max-w-3xl text-center">
             <div className="mb-8 flex justify-center">
