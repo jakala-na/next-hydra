@@ -1,12 +1,12 @@
 import {
   ArrowRight,
   Blocks,
+  Braces,
   ExternalLink,
+  GitBranch,
   Layers3,
-  Plug,
-  ShieldCheck,
-  Sparkles,
-  Terminal,
+  PanelsTopLeft,
+  TestTubeDiagonal,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -43,34 +43,37 @@ export const metadata = {
 
 const starterKitFeatures = [
   {
-    description: "Clear responsibilities across apps and packages.",
+    description:
+      "Typed errors, explicit dependencies and composable services across your application.",
+    icon: GitBranch,
+    title: "Effect by design",
+  },
+  {
+    description: "Write a query. Get its TypeScript types automatically.",
+    icon: Braces,
+    title: "GraphQL with gql.tada",
+  },
+  {
+    description:
+      "Keep routes thin. Put business logic in packages behind typed interfaces.",
     icon: Layers3,
-    title: "Architecture with boundaries",
+    title: "Layered architecture",
   },
   {
-    description: "From GraphQL to React.",
-    icon: Sparkles,
-    title: "End-to-end type safety",
-  },
-  {
-    description: "Your providers, your stack.",
-    icon: Plug,
-    title: "Composable integrations",
-  },
-  {
-    description: "A consistent vocabulary for building UI.",
+    description: "Each CMS adapter maps content to the same typed React props.",
     icon: Blocks,
     title: "Shared design system",
   },
   {
-    description: "Conventions enforced in code.",
-    icon: Terminal,
-    title: "Built-in quality checks",
+    description: "Cache shared content. Stream personalized UI with Suspense.",
+    icon: PanelsTopLeft,
+    title: "Next.js App Router",
   },
   {
-    description: "Part of the foundation.",
-    icon: ShieldCheck,
-    title: "Security & observability",
+    description:
+      "Test business logic with Vitest and user journeys with Playwright.",
+    icon: TestTubeDiagonal,
+    title: "Built-in quality checks",
   },
 ];
 
