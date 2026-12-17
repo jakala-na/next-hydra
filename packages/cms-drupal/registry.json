@@ -134,37 +134,49 @@
               "id": "cms.install",
               "title": "Install Drupal",
               "order": 10,
-              "detail": "Run from apps/drupal. The installer applies the selected Drupal recipes and prints the path to a private runtime ENV file. Return to the workspace root after installation.",
-              "commands": ["ddev install"]
+              "detail": "Needs Docker and DDEV. Installs Drupal with sample content and prints the path to a private settings file that the next steps use.",
+              "commands": ["(cd apps/drupal && ddev install)"]
             },
             {
               "id": "cms.graphql",
-              "title": "Generate GraphQL files before building",
+              "title": "Generate GraphQL files",
               "order": 20,
-              "detail": "From the workspace root, pass the runtime ENV path printed by ddev install. This reads the schema from your installed Drupal site. The workspace CLI provision command runs generation automatically.",
+              "detail": "Reads the schema from your Drupal site. Run it again after you change the content model.",
               "commands": [
-                "pnpm --filter cli cli cms generate --env-file <absolute-path-to-runtime.env>"
+                "pnpm --filter cli cli cms generate --env-file <settings-file>"
               ]
             },
             {
               "id": "cms.configure",
-              "title": "Connect the application",
+              "title": "Connect the site to Drupal",
               "order": 30,
-              "detail": "Load the Drupal settings from the runtime ENV file into the web application's environment. See packages/cms-drupal/README.md and apps/drupal/README.md."
+              "detail": "Adds the settings to the web application's environment.",
+              "commands": [
+                "cp -n apps/web/.env.example apps/web/.env.local",
+                "cat <settings-file> >> apps/web/.env.local"
+              ]
             },
             {
-              "id": "cms.homepage",
-              "title": "Adjust the homepage slug",
+              "id": "cms.start",
+              "title": "Start the site",
               "order": 35,
-              "optional": true,
-              "detail": "The web root uses Drupal’s configured front page (/homepage in the bundled recipes). To render a different published page at the web root, set CMS_HOMEPAGE_SLUG in the web runtime, for example /canvas-homepage for the bundled Canvas page."
+              "detail": "With a local Drupal, use this command for the web application instead of pnpm dev. Drupal reports published edits on the fixed port it uses. If the project has other applications, start them with pnpm exec turbo run dev --filter='!web'.",
+              "commands": ["pnpm --filter @repo/drupal dev:web"]
             },
             {
               "id": "cms.content",
-              "title": "Author and import site content",
+              "title": "Import your own content",
               "order": 40,
-              "detail": "For custom content, export cms data model/schema, write an editable content folder, validate it, then run cms data setup --plan and import. Read packages/cms-core/README.md; retain the same Migrate state on retries.",
+              "optional": true,
+              "detail": "Write content as JSON files, check them, then import them. See packages/cms-core/README.md.",
               "commands": ["pnpm --filter cli cli cms data --help"]
+            },
+            {
+              "id": "cms.homepage",
+              "title": "Choose a different homepage",
+              "order": 50,
+              "optional": true,
+              "detail": "The site shows Drupal's front page. To show another published page, set CMS_HOMEPAGE_SLUG in the web application's environment, for example /canvas-homepage for the sample Canvas page."
             }
           ]
         }

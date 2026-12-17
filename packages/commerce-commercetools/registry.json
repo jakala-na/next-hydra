@@ -64,12 +64,12 @@
               "choices": [
                 {
                   "value": "b2c",
-                  "title": "B2C — consumers",
+                  "title": "B2C (consumers)",
                   "recipe": "commerce-commercetools-b2c-purchasing"
                 },
                 {
                   "value": "b2b",
-                  "title": "B2B — company buyers",
+                  "title": "B2B (company buyers)",
                   "recipe": "commerce-commercetools-b2b-purchasing"
                 }
               ]
@@ -83,12 +83,12 @@
               "choices": [
                 {
                   "value": "custom",
-                  "title": "Custom checkout — part of your storefront",
+                  "title": "Custom checkout (in your storefront)",
                   "recipe": "commerce-commercetools-custom-checkout"
                 },
                 {
                   "value": "hosted",
-                  "title": "Hosted checkout — by commercetools",
+                  "title": "Hosted checkout (by commercetools)",
                   "description": "Currently available for B2C only.",
                   "recipe": "commerce-commercetools-hosted-checkout"
                 }

@@ -57,12 +57,12 @@
               "choices": [
                 {
                   "value": "b2c",
-                  "title": "B2C — consumers",
+                  "title": "B2C (consumers)",
                   "recipe": "commerce-shopify-b2c-purchasing"
                 },
                 {
                   "value": "b2b",
-                  "title": "B2B — company buyers",
+                  "title": "B2B (company buyers)",
                   "recipe": "commerce-shopify-b2b-purchasing"
                 }
               ]
@@ -76,7 +76,7 @@
               "choices": [
                 {
                   "value": "hosted",
-                  "title": "Hosted checkout — by Shopify",
+                  "title": "Hosted checkout (by Shopify)",
                   "recipe": "commerce-shopify-hosted-checkout"
                 }
               ],

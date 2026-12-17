@@ -58,9 +58,6 @@ default:
           field_image:
             - entity: dde7b21e-d64e-4f95-9b6f-3eb68d5c3d9b
           field_actions:
-            - uri: "internal:/products"
-              title: "Explore products"
-              options: {}
             - uri: "internal:/resources"
               title: "Read equipment guides"
               options: {}
@@ -73,9 +70,6 @@ default:
             field_description:
               - value: "Explore heavy equipment and get practical guidance for choosing and maintaining the right machine."
             field_actions:
-              - uri: "internal:/products"
-                title: "Explore products"
-                options: {}
               - uri: "internal:/resources"
                 title: "Read equipment guides"
                 options: {}
@@ -87,9 +81,6 @@ default:
             field_description:
               - value: "Explore maquinaria pesada y encuentre consejos prácticos para elegirla y mantenerla."
             field_actions:
-              - uri: "internal:/products"
-                title: "Explorar productos"
-                options: {}
               - uri: "internal:/resources"
                 title: "Leer las guías"
                 options: {}
@@ -101,9 +92,6 @@ default:
             field_description:
               - value: "Découvrez les équipements lourds et des conseils pratiques pour choisir et entretenir la bonne machine."
             field_actions:
-              - uri: "internal:/products"
-                title: "Découvrir les produits"
-                options: {}
               - uri: "internal:/resources"
                 title: "Lire les guides"
                 options: {}
@@ -115,9 +103,6 @@ default:
             field_description:
               - value: "Entdecken Sie schwere Maschinen und praktische Tipps zur Auswahl und Wartung."
             field_actions:
-              - uri: "internal:/products"
-                title: "Produkte entdecken"
-                options: {}
               - uri: "internal:/resources"
                 title: "Ratgeber lesen"
                 options: {}
@@ -129,9 +114,6 @@ default:
             field_description:
               - value: "Scopri i macchinari pesanti e trova consigli pratici per sceglierli e mantenerli."
             field_actions:
-              - uri: "internal:/products"
-                title: "Esplora i prodotti"
-                options: {}
               - uri: "internal:/resources"
                 title: "Leggi le guide"
                 options: {}
@@ -143,9 +125,6 @@ default:
             field_description:
               - value: "Explore máquinas pesadas e encontre conselhos práticos para as escolher e manter."
             field_actions:
-              - uri: "internal:/products"
-                title: "Explorar produtos"
-                options: {}
               - uri: "internal:/resources"
                 title: "Ler os guias"
                 options: {}
@@ -157,9 +136,6 @@ default:
             field_description:
               - value: "Ontdek zwaar materieel en vind praktische tips voor de keuze en het onderhoud."
             field_actions:
-              - uri: "internal:/products"
-                title: "Producten bekijken"
-                options: {}
               - uri: "internal:/resources"
                 title: "Handleidingen lezen"
                 options: {}
@@ -171,9 +147,6 @@ default:
             field_description:
               - value: Explore heavy equipment and get practical guidance for choosing and maintaining the right machine.
             field_actions:
-              - uri: internal:/products
-                title: Explore products
-                options: {}
               - uri: internal:/resources
                 title: Read equipment guides
                 options: {}
@@ -185,9 +158,6 @@ default:
             field_description:
               - value: Découvrez les équipements lourds et des conseils pratiques pour choisir et entretenir la bonne machine.
             field_actions:
-              - uri: internal:/products
-                title: Découvrir les produits
-                options: {}
               - uri: internal:/resources
                 title: Lire les guides
                 options: {}
