@@ -34,6 +34,7 @@ import { StackExplorer } from "./stack-explorer";
 
 import styles from "./hero.module.css";
 
+const installCommand = "pnpm create next-hydra@latest";
 const punchline = "Compose your own stack.";
 const description =
   "Give your team and coding agents an architecture worth following.";
@@ -131,7 +132,7 @@ export default function HomePage() {
               {description}
             </p>
             <div className="mb-8">
-              <TerminalCommand command="pnpm create next-hydra@latest" />
+              <TerminalCommand command={installCommand} />
             </div>
             <Link
               href="/docs"
@@ -248,20 +249,12 @@ export default function HomePage() {
       <section className="relative overflow-hidden border-fd-border border-b py-24">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,rgba(200,168,130,0.12),transparent_38%),linear-gradient(180deg,transparent,rgba(0,0,0,0.04))]" />
         <div className="container mx-auto px-4">
-          <div className="mb-10 flex flex-wrap items-baseline justify-between gap-4">
-            <h2 className="text-3xl font-bold tracking-tight md:text-5xl">
-              Opinionated{" "}
-              <span className="inline-block text-fd-primary">
-                where it counts.
-              </span>
-            </h2>
-            <Link
-              href="/docs/learn/project"
-              className="inline-flex items-center gap-2 font-medium text-sm hover:underline"
-            >
-              Project tour <ArrowRight className="size-4" />
-            </Link>
-          </div>
+          <h2 className="mb-10 text-3xl font-bold tracking-tight md:text-5xl">
+            Opinionated{" "}
+            <span className="inline-block text-fd-primary">
+              where it counts.
+            </span>
+          </h2>
 
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {starterKitFeatures.map((feature) => {
@@ -291,6 +284,9 @@ export default function HomePage() {
             })}
           </div>
         </div>
+      </section>
+      <section aria-label="Create a project" className="px-4 py-16 md:py-20">
+        <TerminalCommand command={installCommand} />
       </section>
     </main>
   );

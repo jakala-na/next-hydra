@@ -50,7 +50,7 @@ const layers = ["cms", "search", "auth", "commerce"] as const;
 const projects = { b2b: "B2B store", b2c: "B2C store", site: "Content site" };
 type Project = keyof typeof projects;
 
-function previewCommand(stack: Stack, project: Project) {
+function createCommand(stack: Stack, project: Project, dryRun: boolean) {
   const args = layers.map((slot) =>
     stack[slot] === "none" ? `--without ${slot}` : `--${slot} ${stack[slot]}`
   );
@@ -64,9 +64,9 @@ function previewCommand(stack: Stack, project: Project) {
     }
   }
   return [
-    "pnpm create next-hydra@latest demo",
+    "pnpm create next-hydra@latest my-app",
     ...args,
-    "--yes --dry-run",
+    dryRun ? "--yes --dry-run" : "--yes",
   ].join(" \\\n  ");
 }
 
@@ -164,14 +164,21 @@ function RepoTree({ stack, project }: { stack: Stack; project: Project }) {
   );
 }
 
-function CopyCommand({ command }: { command: string }) {
+function CopyCommand({
+  command,
+  dryRun,
+}: {
+  command: string;
+  dryRun: boolean;
+}) {
+  const label = dryRun ? "Copy dry-run command" : "Copy install command";
   const [copied, copy] = useCopyButton(async () => {
     await navigator.clipboard.writeText(command);
   });
   return (
     <button type="button" onClick={copy} className={styles.copy}>
       {copied ? <Check size={15} /> : <Copy size={15} />}
-      {copied ? "Copied" : "Copy dry-run command"}
+      {copied ? "Copied" : label}
     </button>
   );
 }
@@ -218,7 +225,11 @@ export function StackExplorer() {
   });
   const [changed, setChanged] = useState<Slot | "project">("cms");
   const [showCommand, setShowCommand] = useState(false);
-  const command = previewCommand(stack, project);
+  const [dryRun, setDryRun] = useState(false);
+  const command = createCommand(stack, project, dryRun);
+  const commandHint = dryRun
+    ? "Preview the setup without writing any files."
+    : "Create my-app and install its dependencies.";
 
   function selectProject(next: Project, commerce = stack.commerce) {
     setProject(next);
@@ -346,12 +357,25 @@ export function StackExplorer() {
               <RepoTree stack={stack} project={project} />
             )}
           </div>
-          <output className={styles.caption}>
-            {showCommand
-              ? "Run this in your terminal to preview setup without writing any project files."
-              : explain(stack, project, changed)}
-          </output>
-          <CopyCommand key={command} command={command} />
+          <div className={styles.caption}>
+            {showCommand && (
+              <label className="mb-2 flex w-fit cursor-pointer items-center gap-2 font-medium text-fd-foreground">
+                <input
+                  type="checkbox"
+                  className="size-4 cursor-pointer accent-fd-primary"
+                  checked={dryRun}
+                  onChange={(event) => {
+                    setDryRun(event.target.checked);
+                  }}
+                />
+                Dry run
+              </label>
+            )}
+            <output>
+              {showCommand ? commandHint : explain(stack, project, changed)}
+            </output>
+          </div>
+          <CopyCommand key={command} command={command} dryRun={dryRun} />
         </div>
       </div>
     </div>
