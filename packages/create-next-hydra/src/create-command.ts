@@ -135,6 +135,7 @@ export const createCommand = (cwd: string, version = "unknown") =>
               const acquired = yield* acquireRegistry(source.root, {
                 inspect: true,
                 registry: sourceRegistry,
+                registryConfigDirectory: cwd,
                 selection: request,
               });
               const index = yield* registryIndex(

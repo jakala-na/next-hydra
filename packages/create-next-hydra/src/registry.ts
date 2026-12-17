@@ -56,6 +56,7 @@ export interface AcquiredRegistry {
   readonly references: ReadonlyMap<string, string>;
   readonly external: ReadonlySet<string>;
   readonly observed: ReadonlyMap<string, string>;
+  readonly registryConfigDirectory: string;
 }
 
 export interface RegistryInspection {
@@ -69,6 +70,8 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
     readonly registry: RegistryCatalog;
     readonly selection: SelectionRequest;
     readonly inspect?: boolean;
+    /** The folder whose ShadCN registry settings apply. Defaults to `cwd`. */
+    readonly registryConfigDirectory?: string;
   },
   previous?: AcquiredRegistry
 ) {
@@ -83,6 +86,8 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
   const references = new Map(previous?.references);
   const external = new Set(previous?.external);
   const observed = new Map(previous?.observed);
+  const registryConfigDirectory =
+    request.registryConfigDirectory ?? previous?.registryConfigDirectory ?? cwd;
   const repository =
     /^https:\/\/github\.com\/(?<repository>[^/]+\/[^/]+?)(?:\.git)?\/?$/u.exec(
       initial.homepage ?? ""
@@ -108,7 +113,10 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
         if (isLocal) {
           observed.set(local, yield* fs.readFileString(local));
         }
-        const fetched = yield* shadcn.getRegistryItems([resolved], cwd);
+        const fetched = yield* shadcn.getRegistryItems(
+          [resolved],
+          registryConfigDirectory
+        );
         const [item] = fetched;
         if (!item || fetched.length !== 1) {
           return yield* new InvalidComposition({
@@ -313,5 +321,11 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
       )
     );
   }
-  return { external, observed, references, registry };
+  return {
+    external,
+    observed,
+    references,
+    registry,
+    registryConfigDirectory,
+  };
 });

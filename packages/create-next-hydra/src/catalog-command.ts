@@ -298,6 +298,7 @@ export const catalogCommand = (cwd: string) =>
               const acquired = hasContext
                 ? yield* acquireRegistry(source.root, {
                     registry,
+                    registryConfigDirectory: cwd,
                     selection: request,
                     inspect: true,
                   })

@@ -1,3 +1,7 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Exercise the live HTTP registry transport with a local server.
+import { once } from "node:events";
+import { createServer } from "node:http";
+
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Layer, Schema } from "effect";
@@ -142,5 +146,80 @@ it.live(
       );
       expect(output[2]).toContain("Workspace catalog");
       expect(yield* fs.exists(destination)).toBeFalsy();
+    }).pipe(Effect.provide([platform, TestConsole.layer]))
+);
+
+it.live(
+  "reads private registry settings from the folder where the command runs",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const { source, destination } = yield* fixture("application");
+      yield* commit(source);
+      const authorization = "Bearer example";
+      const item = {
+        name: "banner",
+        type: "registry:item",
+        meta: {
+          nextHydra: { id: "example/add-on/private-banner", kind: "add-on" },
+        },
+        files: [
+          {
+            path: "banner.ts",
+            target: "~/apps/web/banner.ts",
+            type: "registry:file",
+            content: "export const banner = 'Campaign';\n",
+          },
+        ],
+      };
+      const server = createServer((request, response) => {
+        const allowed = request.headers.authorization === authorization;
+        response.writeHead(allowed ? 200 : 401, {
+          "Content-Type": "application/json",
+        });
+        response.end(allowed ? JSON.stringify(item) : undefined);
+      });
+      yield* Effect.acquireRelease(
+        Effect.promise(async () => {
+          server.listen(0, "127.0.0.1");
+          await once(server, "listening");
+        }),
+        () =>
+          Effect.promise(async () => {
+            server.close();
+            await once(server, "close");
+          })
+      );
+      const { port } = yield* Schema.decodeUnknownEffect(
+        Schema.Struct({ port: Schema.Number })
+      )(server.address());
+      const directory = yield* fs.makeTempDirectoryScoped();
+      yield* fs.writeFileString(
+        `${directory}/components.json`,
+        JSON.stringify({
+          registries: {
+            "@example": {
+              url: `http://127.0.0.1:${port}/{name}.json`,
+              headers: { Authorization: authorization },
+            },
+          },
+        })
+      );
+      yield* Command.runWith(command(directory), { version: "1.2.3" })([
+        destination,
+        "--yes",
+        "--repo-url",
+        source,
+        "--preset",
+        "example/preset/site",
+        "--add-on",
+        "@example/banner",
+        "--no-install",
+        "--skip-git",
+      ]);
+      expect(
+        yield* fs.readFileString(`${destination}/apps/web/banner.ts`)
+      ).toBe("export const banner = 'Campaign';\n");
+      expect(yield* fs.exists(`${destination}/components.json`)).toBeFalsy();
     }).pipe(Effect.provide([platform, TestConsole.layer]))
 );
