@@ -1,46 +1,24 @@
 ---
 title: next-hydra
-description: Create a Next.js site with the CMS, commerce platform and sign-in you choose, and own all of the code.
+description: A Next.js template for content sites and stores, with the CMS, commerce platform and sign-in you choose.
 ---
 
-next-hydra creates a website or online store from parts you choose. You answer a few questions, and you get a working Next.js project with only the code for your choices.
+next-hydra is a Next.js monorepo template for content sites and online stores. `create-next-hydra` asks which services you use and creates a project with the code for those services.
 
-You can start with a content site and one CMS. You can also start with a full store where companies register, buy at their own prices and pay on terms.
+| Service  | Providers                |
+| -------- | ------------------------ |
+| CMS      | Contentstack or Drupal   |
+| Commerce | commercetools or Shopify |
+| Sign-in  | Clerk or WorkOS          |
+| Search   | Algolia                  |
 
-## Why not just start from a template?
+Only the CMS is required. A store also needs sign-in.
 
-A template picks the services for you. To use another CMS or commerce platform, you first remove the code for the old one.
+A project is made of three kinds of parts:
 
-The harder work comes after that. Product pages need the right price for each buyer. Editors expect to see their changes on the site right away. Checkout must not create two orders when a customer clicks twice. Each service also needs its own setup before the site runs.
-
-next-hydra brings this work ready-made, for the services you use.
-
-## What you get
-
-### Providers for each job
-
-A [provider](/docs/learn/providers) connects the project to one service.
-
-| Job      | Providers              |
-| -------- | ---------------------- |
-| CMS      | Contentstack, Drupal   |
-| Commerce | commercetools, Shopify |
-| Sign-in  | Clerk, WorkOS          |
-| Search   | Algolia                |
-
-Only the CMS is required. The site uses every provider of the same kind in the same way, so your pages do not depend on one service.
-
-### Features that know your choices
-
-[Recipes](/docs/learn/recipes) connect the parts you chose. If you choose a CMS and a commerce platform, editors get a block that shows products. If companies buy from your store, the project includes registration and an app where staff approve it.
-
-### Code that is yours
-
-The result is an ordinary repository with [apps and packages](/docs/learn/project) you can read and change. It has no hidden framework and no generated folder you must leave alone.
-
-### A setup guide for your choices
-
-Your project prints [its own setup guide](/docs/operate/setup-guide), with the steps and commands for each service you chose.
+- [Providers](/docs/learn/providers) connect it to a service.
+- [Recipes](/docs/learn/recipes) connect providers to each other, such as a CMS block that shows products.
+- [Add-ons](/docs/learn/add-ons) are optional features, such as shopping lists.
 
 ## Start here
 

@@ -1,11 +1,10 @@
 import {
   ArrowRight,
-  Code,
   ExternalLink,
   Eye,
   Globe,
   Layers3,
-  ListChecks,
+  ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
@@ -27,42 +26,42 @@ import { LogoLoop } from "@/components/logo-loop";
 import SpotlightCard from "@/components/spotlight-card";
 import { TerminalCommand } from "@/components/terminal-command";
 
-const features = [
+const starterKitFeatures = [
   {
     description:
-      "Use Contentstack or Drupal, commercetools or Shopify, Clerk or WorkOS. Your project contains only the code for the services you chose.",
-    icon: Layers3,
-    title: "Choose your services",
-  },
-  {
-    description:
-      "Sell to consumers, or to companies with their own prices, roles and approvals. Check out on your own site or on a hosted page.",
-    icon: Globe,
-    title: "B2C and B2B stores",
-  },
-  {
-    description:
-      "Editors see their draft on the real site and build pages from blocks, including blocks that show products.",
-    icon: Eye,
-    title: "Preview for editors",
-  },
-  {
-    description:
-      "Content and product data have types from your own CMS and commerce platform, so a wrong field shows up before you deploy.",
+      "End-to-end type-safety with GraphQL and gql.tada keeps queries, fragments, and UI contracts aligned across apps and packages.",
     icon: Sparkles,
-    title: "Types from your data",
+    title: "Typed GraphQL by default",
   },
   {
     description:
-      "Every project prints the steps for its services, and has commands that set them up for you.",
-    icon: ListChecks,
-    title: "A setup guide included",
+      "Visual Builder support for Contentstack enabled marketers to preview and iterate on their draft content without waiting for builds and deployments.",
+    icon: Eye,
+    title: "Contentstack Visual Builder",
   },
   {
     description:
-      "The result is an ordinary Next.js repository. Read it, change it, and add your own providers and add-ons.",
-    icon: Code,
-    title: "Code that is yours",
+      "A robust multi-region B2B commerce model covers regional product discovery, cart actions, and the primitives needed for further expansion.",
+    icon: Globe,
+    title: "Multi-region B2B commerce",
+  },
+  {
+    description:
+      "Security and observability are built in through layered protections, error capture, and operational tooling instead of being deferred to later hardening.",
+    icon: ShieldCheck,
+    title: "Security and observability",
+  },
+  {
+    description:
+      "The opinionated design system encourages clean separation between presentational components and data-fetching orchestration, which keeps teams fast as complexity grows.",
+    icon: Layers3,
+    title: "Layered UI architecture",
+  },
+  {
+    description:
+      "Next.js App Router architecture enables streaming of personalized content and delivers dynamic content at the speed of static.",
+    icon: ArrowRight,
+    title: "Modern App Router delivery",
   },
 ];
 
@@ -101,22 +100,21 @@ export default function HomePage() {
               </div>
             </div>
             <h1 className="mb-6 font-bold text-4xl tracking-tight md:text-6xl">
-              Your CMS and commerce,
+              Enterprise-ready monorepo template
               <br />
-              in <span className="text-fd-primary">one Next.js project</span>
+              for <span className="text-fd-primary">digital commerce</span>
             </h1>
             <p className="mx-auto mb-8 max-w-2xl text-fd-muted-foreground text-lg">
-              Answer a few questions and get a working site or store. You own
-              all of the code.
+              Ship your next digital commerce solution with confidence.
             </p>
             <div className="mb-8">
               <TerminalCommand command="pnpm create next-hydra@latest" />
             </div>
             <Link
-              href="/docs/getting-started"
+              href="/docs"
               className="inline-flex items-center gap-2 rounded-lg bg-fd-primary px-6 py-3 font-medium text-fd-primary-foreground transition-colors hover:bg-fd-primary/90"
             >
-              Get started
+              Read the docs
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -145,7 +143,7 @@ export default function HomePage() {
               },
               {
                 node: <Commercetools key="commercetools" />,
-                title: "commercetools",
+                title: "Commercetools",
               },
               {
                 node: <Contentstack key="contentstack" />,
@@ -185,19 +183,20 @@ export default function HomePage() {
         <div className="container mx-auto px-4">
           <div className="mb-12 flex max-w-3xl flex-col gap-4">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border border-fd-border bg-fd-card/70 px-4 py-2 font-medium text-fd-muted-foreground text-xs uppercase tracking-[0.24em]">
-              What you get
+              Included Features
             </span>
             <h2 className="max-w-2xl font-bold text-3xl tracking-tight md:text-5xl">
-              The parts most stores need, already connected.
+              Chef&apos;s selection of features to help you ship faster.
             </h2>
             <p className="max-w-2xl text-base text-fd-muted-foreground md:text-lg">
-              Start with a content site and one CMS, or with a full store. Add
-              only what you need.
+              The template is opinionated where enterprise commerce projects
+              usually get fragile: content workflows, personalization,
+              integrations, and operational guardrails.
             </p>
           </div>
 
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {features.map((feature) => {
+            {starterKitFeatures.map((feature) => {
               const Icon = feature.icon;
 
               return (
@@ -242,14 +241,14 @@ export default function HomePage() {
             <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] lg:items-end">
               <div className="max-w-2xl">
                 <span className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-fd-border bg-fd-background/70 px-4 py-2 font-medium text-[0.7rem] text-fd-muted-foreground uppercase tracking-[0.24em]">
-                  For people and agents
+                  Reliable Architecture
                 </span>
                 <h2 className="max-w-xl font-bold text-3xl tracking-tight md:text-5xl">
-                  A clear structure to build on.
+                  Architecture for humans and agents to collaborate.
                 </h2>
                 <p className="mt-5 max-w-xl text-base text-fd-muted-foreground leading-8 md:text-lg">
-                  Each service has its own package behind a shared interface.
-                  You and your coding agents always know where a change belongs.
+                  Start with a solid foundation and clear guidelines before you
+                  let agents take over your architecture.
                 </p>
                 <div className="mt-8 flex flex-wrap items-center gap-4">
                   <Link
@@ -278,20 +277,21 @@ export default function HomePage() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="rounded-[1.25rem] border border-fd-border bg-fd-background/60 p-4">
                     <p className="font-medium text-fd-foreground text-sm">
-                      Add-ons
+                      Precomposed solution
                     </p>
                     <p className="mt-2 text-fd-muted-foreground text-sm leading-6">
-                      Shopping lists, order workflows, customer impersonation,
-                      Storybook and more.
+                      CMS, commerce and auth at the core, with powerful addons
+                      for feature flags, rate-limiting, emails, analytics and
+                      more.
                     </p>
                   </div>
                   <div className="rounded-[1.25rem] border border-fd-border bg-fd-background/60 p-4">
                     <p className="font-medium text-fd-foreground text-sm">
-                      Ready for production
+                      Hardened for production
                     </p>
                     <p className="mt-2 text-fd-muted-foreground text-sm leading-6">
-                      Security, error tracking, tests and type checks from day
-                      one.
+                      Security, observability, error objects, type-safety from
+                      day one.
                     </p>
                   </div>
                 </div>
