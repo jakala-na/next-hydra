@@ -9,10 +9,26 @@ New projects can now use Shopify as well as commercetools, and you choose purcha
 
 - **Shopify.** Choose `--commerce shopify` for B2C or B2B, with Shopify's hosted checkout.
 - **Purchasing and checkout.** commercetools supports B2C with custom or hosted checkout, and B2B with custom checkout.
-- **Search.** Algolia searches products and content together.
+- **Customer accounts.** Customers and company buyers see their order history. B2C customers also manage their profile and saved addresses.
+- **Product discovery.** Shoppers browse categories, filter search results, choose product options, and see sale prices and cart promotions.
+- **Search engines.** Pages have titles, descriptions and language links, and the sitemap lists pages, products and categories.
 - **Guided setup.** Creation prints ordered steps for every selected service. Run `create-next-hydra setup <directory>` to see them again.
 - **Demo data you can leave out.** The `commerce-data` add-on brings the demo catalogs and the commands that import them.
 - **Lint from day one.** New projects include lint tooling and pass their own `pnpm lint`.
+
+## Optional features
+
+Add these with `--add-on` when you create the project:
+
+| Add-on | What it adds | Commerce provider |
+| --- | --- | --- |
+| `commerce-shopping-lists` | Shopping lists for customers and companies | Both |
+| `commerce-order-workflow` | Your own order processing, with confirmation and shipping emails | Both |
+| `customer-impersonation` | Staff sign in as a customer to help them, with a session history | Both |
+| `commerce-fulfillment-admin` | A screen where staff pack and ship orders | commercetools |
+| `storybook`, `email-preview` | Tools to preview components and emails | Any |
+
+For commercetools B2B, staff can review company registrations in Merchant Center instead of the Admin app. Choose `--recipe administration.host=merchant-center`.
 
 ## Choose purchasing and checkout
 
