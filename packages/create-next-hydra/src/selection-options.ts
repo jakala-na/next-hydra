@@ -8,19 +8,46 @@ import { parseRecipeFlags } from "./selection-prompts.ts";
 export const providerSlots = ["auth", "cms", "commerce", "search"] as const;
 
 export const selectionFlags = () => ({
-  addOns: Flag.String("add-on").pipe(Flag.atLeast(0)),
-  auth: Flag.String("auth").pipe(Flag.optional),
-  cms: Flag.String("cms").pipe(Flag.optional),
-  commerce: Flag.String("commerce").pipe(Flag.optional),
-  preset: Flag.String("preset").pipe(Flag.optional),
+  addOns: Flag.String("add-on").pipe(
+    Flag.atLeast(0),
+    Flag.withDescription("Include an add-on. Repeat for each one.")
+  ),
+  auth: Flag.String("auth").pipe(
+    Flag.optional,
+    Flag.withDescription("Choose a sign-in provider. Stores require sign-in.")
+  ),
+  cms: Flag.String("cms").pipe(
+    Flag.optional,
+    Flag.withDescription("Choose a CMS. The web app requires one.")
+  ),
+  commerce: Flag.String("commerce").pipe(
+    Flag.optional,
+    Flag.withDescription("Choose a commerce provider for a store.")
+  ),
+  preset: Flag.String("preset").pipe(
+    Flag.optional,
+    Flag.withDescription(
+      "Use a saved selection in place of individual provider flags."
+    )
+  ),
   recipes: Flag.String("recipe").pipe(
     Flag.atLeast(0),
     Flag.withDescription(
       "Select <group>=<choice>; repeat for multiple groups or choices."
     )
   ),
-  search: Flag.String("search").pipe(Flag.optional),
-  without: Flag.Literals("without", providerSlots).pipe(Flag.atLeast(0)),
+  search: Flag.String("search").pipe(
+    Flag.optional,
+    Flag.withDescription(
+      "Choose a search provider. Search is optional for stores too."
+    )
+  ),
+  without: Flag.Literals("without", providerSlots).pipe(
+    Flag.atLeast(0),
+    Flag.withDescription(
+      "Omit an optional service, for example --without search. Repeat for each service to omit."
+    )
+  ),
 });
 
 export const sourceFlags = () => ({

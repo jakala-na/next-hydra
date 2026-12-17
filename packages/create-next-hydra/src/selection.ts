@@ -137,9 +137,27 @@ const Metadata = Schema.Struct({
     )
   ),
 });
+export function providerFlags(
+  metadataByName: ReadonlyMap<string, typeof Metadata.Type>,
+  slot: keyof Selection["providers"]
+) {
+  return [...metadataByName.values()]
+    .filter((item) => item.kind === "provider" && item.slot === slot)
+    .map(({ id }) => {
+      const alias = Object.entries(officialReferences).find(
+        ([, reference]) => reference === id
+      )?.[0];
+      return `--${slot} ${alias ?? id}`;
+    });
+}
+
 const validateProviderRequirements = Effect.fn(
   "Composition.validateProviderRequirements"
-)(function* (metadata: typeof Metadata.Type, selection: Selection) {
+)(function* (
+  metadata: typeof Metadata.Type,
+  selection: Selection,
+  metadataByName: ReadonlyMap<string, typeof Metadata.Type>
+) {
   for (const slot of ["auth", "cms", "commerce", "search"] as const) {
     const requirement = metadata.providerSlots?.[slot];
     const present = selection.providers[slot] !== undefined;
@@ -147,12 +165,20 @@ const validateProviderRequirements = Effect.fn(
       (requirement === "required" && !present) ||
       (requirement === "forbidden" && present)
     ) {
+      const flags = providerFlags(metadataByName, slot);
+      let recovery = `Omit this provider with --without ${slot}.`;
+      if (requirement === "required") {
+        recovery = flags.length
+          ? `Choose ${flags.join(" or ")} instead of --without ${slot}.`
+          : `This registry has no ${slot} provider. Choose a different registry or remove the selection that requires it.`;
+      }
       return yield* new InvalidComposition({
         code:
           requirement === "required"
             ? "PROVIDER_REQUIRED"
             : "PROVIDER_FORBIDDEN",
         details: { selection: metadata.id, slot, requirement },
+        recovery: [recovery],
         message: `${metadata.id} ${requirement === "required" ? "requires" : "forbids"} ${slot === "auth" ? "an" : "a"} ${slot} provider`,
       });
     }
@@ -200,7 +226,11 @@ const resolvePackageBindings = Effect.fn("Composition.resolvePackageBindings")(
     for (const item of selectedItems) {
       const metadata = metadataByName.get(item.name);
       if (metadata) {
-        yield* validateProviderRequirements(metadata, selection);
+        yield* validateProviderRequirements(
+          metadata,
+          selection,
+          metadataByName
+        );
       }
       for (const alias of metadata?.typeScriptAliases ?? []) {
         aliases.push({

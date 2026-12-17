@@ -24,6 +24,7 @@ import {
   groupSetupInstructions,
   printSetupInstructions,
 } from "./setup-instructions.ts";
+import { setupReceiptFilename } from "./setup-receipt.ts";
 import { Workspaces } from "./workspaces.ts";
 
 export const createCommand = (cwd: string, version = "unknown") =>
@@ -60,7 +61,10 @@ export const createCommand = (cwd: string, version = "unknown") =>
       verbose: Flag.Boolean("verbose").pipe(Flag.withDefault(false)),
       yes: Flag.Boolean("yes").pipe(
         Flag.withAlias("y"),
-        Flag.withDefault(false)
+        Flag.withDefault(false),
+        Flag.withDescription(
+          "Skip prompts. Choose a provider or use --without for each slot, or supply a preset. Include any required --recipe choices."
+        )
       ),
     },
     (options) =>
@@ -254,11 +258,21 @@ export const createCommand = (cwd: string, version = "unknown") =>
                 yield* Console.warn(result.git.warning);
               }
               yield* printSetupInstructions(result.instructions);
+              const cliVersion = version === "unknown" ? "latest" : version;
               yield* Console.log(
-                `Setup steps saved to ${path.join(result.destination, "setup-steps.json")}. Read them again with create-next-hydra setup <project-directory> --json.`
-              );
-              yield* Console.log(
-                `Created ${result.destination}. Dependencies ${result.dependencies}. ${options.install ? "Run pnpm dev from the project directory." : "Run pnpm install from the project directory before development or provisioning commands."}`
+                [
+                  `Created ${result.destination}.`,
+                  result.dependencies === "pending"
+                    ? "Run pnpm install in the project directory before setup."
+                    : "Dependencies installed.",
+                  result.instructions.length
+                    ? "Follow the setup steps above before starting the app."
+                    : "",
+                  `Setup saved to ${setupReceiptFilename}. Reopen the guide from the project directory with`,
+                  `  pnpm dlx create-next-hydra@${cliVersion} setup .`,
+                ]
+                  .filter(Boolean)
+                  .join("\n")
               );
             })
         );

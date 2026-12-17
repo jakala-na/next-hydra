@@ -96,6 +96,9 @@ it.live(
         "Upload the brand assets before publishing.",
         "┌─ app-web",
         "Configure the site URL before starting the application.",
+        "Dependencies installed.",
+        "Follow the setup steps above before starting the app.",
+        "pnpm dlx create-next-hydra@0.3.0 setup .",
       ].filter((fragment) => !output.includes(fragment));
       expect(missing).toStrictEqual([]);
       expect(output).not.toContain(

@@ -205,21 +205,28 @@ it.live(
           },
         })
       );
-      yield* Command.runWith(command(directory), { version: "1.2.3" })([
-        destination,
-        "--yes",
-        "--repo-url",
-        source,
-        "--preset",
-        "example/preset/site",
-        "--add-on",
-        "@example/banner",
-        "--no-install",
-        "--skip-git",
-      ]);
+      yield* Command.runWith(command(directory, "1.2.3"), { version: "1.2.3" })(
+        [
+          destination,
+          "--yes",
+          "--repo-url",
+          source,
+          "--preset",
+          "example/preset/site",
+          "--add-on",
+          "@example/banner",
+          "--no-install",
+          "--skip-git",
+        ]
+      );
       expect(
         yield* fs.readFileString(`${destination}/apps/web/banner.ts`)
       ).toBe("export const banner = 'Campaign';\n");
       expect(yield* fs.exists(`${destination}/components.json`)).toBeFalsy();
+      const summary = (yield* TestConsole.logLines).at(-1);
+      expect(summary).toContain(
+        "Run pnpm install in the project directory before setup."
+      );
+      expect(summary).toContain("pnpm dlx create-next-hydra@1.2.3 setup .");
     }).pipe(Effect.provide([platform, TestConsole.layer]))
 );
