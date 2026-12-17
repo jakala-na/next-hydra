@@ -250,72 +250,32 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="relative overflow-hidden border-fd-border border-t py-24">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_center,rgba(200,168,130,0.16),transparent_34%),linear-gradient(180deg,rgba(0,0,0,0.02),transparent_35%)]" />
-        <div className="container mx-auto px-4">
-          <div className="relative overflow-hidden rounded-[2rem] border border-fd-border bg-fd-card/80 p-8 shadow-[0_24px_80px_rgba(0,0,0,0.08)] backdrop-blur-sm md:p-12">
-            <div className="absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-fd-primary/60 to-transparent" />
-            <div className="absolute -top-24 right-0 -z-10 h-56 w-56 rounded-full bg-fd-primary/10 blur-3xl" />
-            <div className="absolute -bottom-20 left-8 -z-10 h-48 w-48 rounded-full bg-fd-primary/8 blur-3xl" />
-
-            <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)] lg:items-end">
-              <div className="max-w-2xl">
-                <span className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-fd-border bg-fd-background/70 px-4 py-2 font-medium text-[0.7rem] text-fd-muted-foreground uppercase tracking-[0.24em]">
-                  Reliable Architecture
-                </span>
-                <h2 className="max-w-xl font-bold text-3xl tracking-tight md:text-5xl">
-                  Architecture for humans and agents to collaborate.
-                </h2>
-                <p className="mt-5 max-w-xl text-base text-fd-muted-foreground leading-8 md:text-lg">
-                  Start with a solid foundation and clear guidelines before you
-                  let agents take over your architecture.
-                </p>
-                <div className="mt-8 flex flex-wrap items-center gap-4">
-                  <Link
-                    href="/docs"
-                    className="inline-flex items-center gap-2 rounded-xl bg-fd-primary px-6 py-3.5 font-medium text-fd-primary-foreground transition-all hover:-translate-y-0.5 hover:bg-fd-primary/90"
-                  >
-                    Read the docs
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                  <a
-                    href="https://github.com/jakala-na/next-hydra"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl border border-fd-border bg-fd-background/80 px-6 py-3.5 font-medium transition-all hover:-translate-y-0.5 hover:bg-fd-accent"
-                  >
-                    View on GitHub
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="rounded-[1.5rem] border border-fd-border bg-fd-background/65 p-4 shadow-sm">
-                  <TerminalCommand command="pnpm create next-hydra@latest" />
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-[1.25rem] border border-fd-border bg-fd-background/60 p-4">
-                    <p className="font-medium text-fd-foreground text-sm">
-                      Your project, your code
-                    </p>
-                    <p className="mt-2 text-fd-muted-foreground text-sm leading-6">
-                      You get an editable Next.js repository and a setup guide
-                      for the services you chose.
-                    </p>
-                  </div>
-                  <div className="rounded-[1.25rem] border border-fd-border bg-fd-background/60 p-4">
-                    <p className="font-medium text-fd-foreground text-sm">
-                      Built-in checks
-                    </p>
-                    <p className="mt-2 text-fd-muted-foreground text-sm leading-6">
-                      Check types, lint your code and run tests from the first
-                      commit.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
+      <section className="relative py-20 md:py-24">
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(200,168,130,0.12),transparent_65%)]" />
+        <div className="mx-auto max-w-3xl px-4">
+          <h2 className="text-center text-balance font-bold text-3xl tracking-tight md:text-5xl">
+            Try it before you <span className="text-fd-primary">commit.</span>
+          </h2>
+          <p className="mt-4 mb-8 text-center text-balance text-fd-muted-foreground md:text-lg">
+            Pick your providers and preview the setup without creating a
+            project.
+          </p>
+          <TerminalCommand command="pnpm create next-hydra@latest demo --dry-run" />
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-4 font-medium text-sm">
+            <Link
+              href="/docs/learn/providers"
+              className="inline-flex items-center gap-2 hover:underline"
+            >
+              Explore providers <ArrowRight className="size-4" />
+            </Link>
+            <a
+              href="https://github.com/jakala-na/next-hydra"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 hover:underline"
+            >
+              View on GitHub <ExternalLink className="size-4" />
+            </a>
           </div>
         </div>
       </section>
