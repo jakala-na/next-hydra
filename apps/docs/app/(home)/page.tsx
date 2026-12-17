@@ -30,6 +30,8 @@ import { LogoLoop } from "@/components/logo-loop";
 import SpotlightCard from "@/components/spotlight-card";
 import { TerminalCommand } from "@/components/terminal-command";
 
+import { StackExplorer } from "./stack-explorer";
+
 const punchline = "Compose your own stack.";
 const description =
   "Give your team and coding agents an architecture worth following.";
@@ -250,17 +252,19 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="relative py-20 md:py-24">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(200,168,130,0.12),transparent_65%)]" />
-        <div className="mx-auto max-w-3xl px-4">
-          <h2 className="text-center text-balance font-bold text-3xl tracking-tight md:text-5xl">
-            Try it before you <span className="text-fd-primary">commit.</span>
+      <section
+        id="compose"
+        aria-labelledby="compose-title"
+        className="scroll-mt-12 py-16 md:py-20"
+      >
+        <div className="mx-auto max-w-6xl px-4">
+          <h2
+            id="compose-title"
+            className="text-center text-balance font-bold text-3xl tracking-tight md:text-5xl"
+          >
+            What are you <span className="text-fd-primary">building?</span>
           </h2>
-          <p className="mt-4 mb-8 text-center text-balance text-fd-muted-foreground md:text-lg">
-            Pick your providers and preview the setup without creating a
-            project.
-          </p>
-          <TerminalCommand command="pnpm create next-hydra@latest demo --dry-run" />
+          <StackExplorer />
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-4 font-medium text-sm">
             <Link
               href="/docs/learn/providers"
