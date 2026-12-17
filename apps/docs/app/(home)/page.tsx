@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Blocks,
   ExternalLink,
   Layers3,
   Plug,
@@ -31,7 +32,7 @@ import { TerminalCommand } from "@/components/terminal-command";
 
 const punchline = "Compose your own stack.";
 const description =
-  "Choose your providers and own the code that connects them.";
+  "Give your team and coding agents an architecture worth following.";
 
 export const metadata = {
   description: `${punchline} ${description}`,
@@ -40,35 +41,34 @@ export const metadata = {
 
 const starterKitFeatures = [
   {
-    description: "Run, test and build every app from one place.",
-    icon: Terminal,
-    title: "One workflow",
-  },
-  {
-    description: "Style a component once. Use it across every app.",
+    description: "Clear responsibilities across apps and packages.",
     icon: Layers3,
-    title: "Shared design system",
+    title: "Architecture with boundaries",
   },
   {
-    description: "Catch mismatches from query to component as you type.",
+    description: "From GraphQL to React.",
     icon: Sparkles,
     title: "End-to-end type safety",
   },
   {
-    description: "Your pick of CMS, search, sign-in and commerce.",
+    description: "Your providers, your stack.",
     icon: Plug,
-    title: "Modular integrations",
+    title: "Composable integrations",
   },
   {
-    description:
-      "Security headers by default. Error tracking ready to connect.",
+    description: "A consistent vocabulary for building UI.",
+    icon: Blocks,
+    title: "Shared design system",
+  },
+  {
+    description: "Conventions enforced in code.",
+    icon: Terminal,
+    title: "Built-in quality checks",
+  },
+  {
+    description: "Part of the foundation.",
     icon: ShieldCheck,
-    title: "Security & monitoring",
-  },
-  {
-    description: "Cache what’s shared. Stream what’s personal.",
-    icon: ArrowRight,
-    title: "App Router",
+    title: "Security & observability",
   },
 ];
 
@@ -113,7 +113,7 @@ export default function HomePage() {
                 monorepo template
               </span>
             </h1>
-            <p className="mx-auto mb-8 max-w-xl text-balance text-fd-muted-foreground text-lg">
+            <p className="mx-auto mb-8 max-w-2xl text-balance text-fd-muted-foreground text-lg">
               <span className="block font-medium text-fd-foreground">
                 {punchline}
               </span>{" "}
@@ -207,8 +207,7 @@ export default function HomePage() {
         <div className="container mx-auto px-4">
           <div className="mb-10 flex flex-wrap items-baseline justify-between gap-4">
             <h2 className="text-3xl font-bold tracking-tight md:text-5xl">
-              Next.js,{" "}
-              <span className="text-fd-primary">batteries included</span>
+              Good defaults <span className="text-fd-primary">compound.</span>
             </h2>
             <Link
               href="/docs/learn/project"
