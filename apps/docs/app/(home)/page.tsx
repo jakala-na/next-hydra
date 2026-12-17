@@ -207,7 +207,10 @@ export default function HomePage() {
         <div className="container mx-auto px-4">
           <div className="mb-10 flex flex-wrap items-baseline justify-between gap-4">
             <h2 className="text-3xl font-bold tracking-tight md:text-5xl">
-              Good defaults <span className="text-fd-primary">compound.</span>
+              Opinionated{" "}
+              <span className="inline-block text-fd-primary">
+                where it counts.
+              </span>
             </h2>
             <Link
               href="/docs/learn/project"
