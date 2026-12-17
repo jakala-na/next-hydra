@@ -4,21 +4,23 @@
       "name": "Selected article",
       "props": {
         "article": {
-          "_Type": "article",
+          "__type": "article",
+          "__url": "/articles/how-to-choose-the-right-equipment",
+          "id": 1,
+          "label": "How to choose the right equipment",
+          "field_summary": "Practical guidance for selecting the right equipment for the work.",
+          "path": "/articles/how-to-choose-the-right-equipment",
           "created": 1767225600,
-          "fieldImage": {
-            "_Type": "image",
-            "fieldMediaImage": {
+          "field_image": {
+            "__type": "image",
+            "__url": null,
+            "field_media_image": {
               "alt": "Compact excavators at a work site",
               "height": 1000,
               "src": "/article-excavator-selection.jpg",
               "width": 1600
             }
-          },
-          "fieldSummary": "Practical guidance for selecting the right equipment for the work.",
-          "id": 1,
-          "label": "How to choose the right equipment",
-          "path": "/articles/how-to-choose-the-right-equipment"
+          }
         }
       }
     }

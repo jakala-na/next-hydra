@@ -1,0 +1,61 @@
+---
+title: Environment variables
+description: Where the keys of your services go, and how the project checks them.
+---
+
+## Where they go
+
+Each application reads its own file. Start from the example next to it:
+
+```bash
+cp -n apps/web/.env.example apps/web/.env.local
+```
+
+| File                    | Used by                                      |
+| ----------------------- | -------------------------------------------- |
+| `apps/web/.env.local`   | The site                                     |
+| `apps/api/.env.local`   | The API                                      |
+| `apps/admin/.env.local` | The Admin app                                |
+| `apps/cli/.env`         | The [project CLI](/docs/operate/project-cli) |
+
+Git ignores these files. Never commit keys.
+
+## Which application needs which values
+
+| Service                      | `web` | `api` | `admin` |
+| ---------------------------- | ----- | ----- | ------- |
+| CMS                          | Yes   |       |         |
+| Commerce platform            | Yes   | Yes   |         |
+| Sign-in for customers        | Yes   | Yes   |         |
+| Sign-in for staff            |       | Yes   | Yes     |
+| Stripe, with custom checkout | Yes   |       |         |
+| Resend                       | Yes   | Yes   |         |
+| Search                       | Yes   |       |         |
+
+The README of each package lists its variables and what they mean. The commerce and CMS packages also have an `.env.example`.
+
+## Values that must match
+
+| Variable              | Must be the same in                                |
+| --------------------- | -------------------------------------------------- |
+| `REVALIDATION_SECRET` | The site and your CMS. Use at least 32 characters. |
+| Webhook secrets       | The API and the service that sends the webhook     |
+
+Two values depend on the address of your site. Change them when you deploy:
+
+- `NEXT_PUBLIC_WEB_URL`: the public address of the site
+- `NEXT_PUBLIC_API_URL`: the public address of the API, if you have one
+
+## When a value is missing
+
+The application checks its variables when it starts and when it builds. If one is missing or wrong, it stops and names the variable.
+
+Type checks, tests and lint need no variables. A new team member can run them before they have any keys.
+
+## Public and private values
+
+Variables that start with `NEXT_PUBLIC_` are sent to the browser, where anyone can read them. All others stay on the server. Never add `NEXT_PUBLIC_` to a secret.
+
+## Setup keys and running keys
+
+Some commands need a powerful key to create things in a service. Keep it in a separate file, such as `.env.bootstrap.local`, and pass it to the command with `--env-file`. Do not add it to your applications. They get their own keys, with fewer rights.

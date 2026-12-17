@@ -8,6 +8,14 @@ export const PRODUCT_LISTING_CONFIGURE = {
   hitsPerPage: 12,
 };
 
+// Matches the numeric precision supported by the current search transport.
+export const PRODUCT_LISTING_RANGE_OPTIONS = { precision: 3 };
+
+export const productListingFacets = (categoryKey?: string) =>
+  PRODUCT_DISCOVERY.facets.filter(
+    ({ id }) => categoryKey === undefined || id !== "category"
+  );
+
 const PRODUCT_LISTING_REFINEMENT_LIST = {
   limit: 20,
   sortBy: ["name:asc" as const],

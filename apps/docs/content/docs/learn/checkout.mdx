@@ -1,0 +1,53 @@
+---
+title: Cart and checkout
+description: How a cart belongs to a buyer, and how custom and hosted checkout differ.
+---
+
+## The cart
+
+The **cart** lives in your commerce platform. It belongs to one store and, in a B2B store, to one company. The platform calculates the totals, taxes and discounts, and the site shows them.
+
+When a person changes the company they buy for, they see that company's cart. The carts are never mixed.
+
+## Two kinds of checkout
+
+|                | Custom checkout  | Hosted checkout                   |
+| -------------- | ---------------- | --------------------------------- |
+| Where it runs  | On your own site | With your commerce platform       |
+| Who designs it | You, in code     | Mostly the platform               |
+| Payments       | Stripe           | Set up in the platform            |
+| Available with | commercetools    | Shopify, or commercetools for B2C |
+
+Choose hosted checkout if you want less to build and maintain. Choose custom checkout if the steps or rules of your purchase are special, or if companies buy with commercetools.
+
+## The steps of custom checkout
+
+1. **Contact.** The buyer's name and email.
+2. **Delivery details.** A saved address or a new one.
+3. **Shipping options.** The methods and prices your platform offers for that address.
+4. **Payment options.** Card or terms.
+5. **Review order.** The buyer checks everything and places the order.
+
+The checkout looks at the cart each time to decide what is complete. If the buyer goes back and changes the address, the later steps that depend on it open again.
+
+The code is in `packages/commerce-checkout`.
+
+## Payment
+
+**Card** payments go through Stripe. The project reserves the amount first, places the order, and then collects the money. A declined card stops the purchase before there is an order. If the money cannot be collected afterwards, the order is recorded with a failed payment, so check the payment status before you ship.
+
+**Net terms** let a company pay later, for example within 30 days. The company has a credit limit, and checkout shows how much of it is left. If the order costs more than that, the buyer has to pay by card. Net terms are part of B2B with custom checkout.
+
+Hosted checkout offers the payment methods you set up in the platform.
+
+## Taxes
+
+Set up tax rates in your commerce platform. Custom checkout stops before payment if the platform has not calculated the tax. This way you never charge the wrong amount.
+
+## If something goes wrong at the last step
+
+A customer may lose the connection after they place the order. When they return, the checkout looks for the order that was already placed and shows its confirmation. It does not create a second one.
+
+## Next
+
+[Orders](/docs/learn/orders) covers what happens next.

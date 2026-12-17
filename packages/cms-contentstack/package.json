@@ -13,6 +13,8 @@
     "./keys": "./keys.ts",
     "./layout": "./layout.tsx",
     "./lib/navigation": "./lib/navigation/index.tsx",
+    "./lib/page-metadata": "./lib/page-metadata.ts",
+    "./lib/sitemap": "./lib/sitemap.ts",
     "./next-config": "./next-config.ts",
     "./proxy": "./proxy.ts",
     "./search": "./search.ts",
@@ -25,9 +27,10 @@
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "generate": "node scripts/gql-sync.ts",
     "test": "NODE_ENV=test vitest run",
-    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cms-contentstack/tsconfig.json"
+    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cms-contentstack/tsconfig.json && gql.tada check --fail-on-warn"
   },
   "dependencies": {
+    "@repo/site-config": "workspace:*",
     "@contentstack/cli": "2.0.0",
     "@contentstack/delivery-sdk": "^4.7.1",
     "@contentstack/json-rte-serializer": "^3.0.4",
@@ -36,11 +39,11 @@
     "@contentstack/marketplace-sdk": "^1.5.4",
     "@contentstack/utils": "~1.9.1",
     "@gql.tada/cli-utils": "^1.6.3",
-    "@repo/commerce": "workspace:*",
     "@repo/cli-core": "workspace:*",
     "@repo/demo-architecture": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/i18n": "workspace:*",
+    "@repo/seo": "workspace:*",
     "@repo/search": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
     "@urql/core": "^5.1.2",
@@ -52,7 +55,10 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "urql": "^4.2.2",
-    "zod": "^3.25.28"
+    "zod": "^3.25.28",
+    "@repo/commerce-core": "workspace:*",
+    "@repo/cms-core": "workspace:*",
+    "migrate-sdk": "0.17.1"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",

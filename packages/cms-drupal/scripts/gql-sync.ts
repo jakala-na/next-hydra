@@ -1,14 +1,18 @@
-import path from "node:path";
+import { mkdir, rm } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
 import {
   generateOutput,
   generateSchema,
   generateTurbo,
 } from "@gql.tada/cli-utils";
-import "dotenv/config";
+import { config } from "dotenv";
 
-import { getDrupalAccessToken } from "../auth.ts";
-import { getDrupalGraphqlUri, keys } from "../keys.ts";
+import { createDrupalTokenProvider } from "../auth.ts";
+import { getDrupalAuthUri, getDrupalGraphqlUri } from "../keys.ts";
+
+const tsconfig = fileURLToPath(new URL("../tsconfig.json", import.meta.url));
+const schemaUrl = new URL("../gql/schema.graphql", import.meta.url);
 
 function ensureStageSucceeded(stage: string): void {
   if (process.exitCode !== undefined && process.exitCode !== 0) {
@@ -16,36 +20,80 @@ function ensureStageSucceeded(stage: string): void {
   }
 }
 
-async function main(): Promise<void> {
-  process.stdout.write("\nGenerating Drupal GraphQL schema\n");
-  const authorization = await getDrupalAccessToken("viewer");
+export async function generateDrupalGraphql({
+  authUri,
+  graphqlUri,
+  clientId,
+  clientSecret,
+}: {
+  authUri: string;
+  graphqlUri: string;
+  clientId: string;
+  clientSecret: string;
+}): Promise<void> {
+  const accessToken = createDrupalTokenProvider({
+    authUri,
+    credentials: { viewer: { clientId, clientSecret } },
+  });
+  const authorization = await accessToken("viewer");
+  await mkdir(new URL("./", schemaUrl), { recursive: true });
   await generateSchema({
     headers: { Authorization: authorization },
-    input: getDrupalGraphqlUri(keys()),
-    output: path.join(process.cwd(), "gql/schema.graphql"),
-    tsconfig: undefined,
+    input: graphqlUri,
+    output: fileURLToPath(schemaUrl),
+    tsconfig,
   });
   ensureStageSucceeded("Drupal schema generation");
 
-  process.stdout.write("\nGenerating gql.tada introspection\n");
   await generateOutput({
-    disablePreprocessing: false,
-    output: undefined,
-    tsconfig: undefined,
+    output: fileURLToPath(new URL("graphql-env.d.ts", schemaUrl)),
+    tsconfig,
   });
   ensureStageSucceeded("gql.tada introspection generation");
 
-  process.stdout.write("\nGenerating gql.tada document cache\n");
+  const cacheUrl = new URL("graphql-cache.d.ts", schemaUrl);
+  await rm(cacheUrl, { force: true });
   await generateTurbo({
-    failOnWarn: false,
-    output: undefined,
-    tsconfig: undefined,
+    failOnWarn: true,
+    output: fileURLToPath(cacheUrl),
+    tsconfig,
   });
   ensureStageSucceeded("gql.tada document cache generation");
 }
 
-main().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  process.stderr.write(`${message}\n`);
-  process.exitCode = 1;
-});
+if (import.meta.main) {
+  try {
+    config({ quiet: true });
+    const {
+      DRUPAL_AUTH_URI,
+      DRUPAL_BASE_URL,
+      DRUPAL_GRAPHQL_URI,
+      DRUPAL_VIEWER_CLIENT_ID,
+      DRUPAL_VIEWER_CLIENT_SECRET,
+    } = process.env;
+    if (
+      !DRUPAL_BASE_URL ||
+      !DRUPAL_VIEWER_CLIENT_ID ||
+      !DRUPAL_VIEWER_CLIENT_SECRET
+    ) {
+      throw new Error("The Drupal GraphQL viewer configuration is incomplete");
+    }
+    await generateDrupalGraphql({
+      authUri: getDrupalAuthUri({
+        DRUPAL_BASE_URL,
+        DRUPAL_AUTH_URI: DRUPAL_AUTH_URI || undefined,
+      }),
+      graphqlUri: getDrupalGraphqlUri({
+        DRUPAL_BASE_URL,
+        DRUPAL_GRAPHQL_URI: DRUPAL_GRAPHQL_URI || undefined,
+      }),
+      clientId: DRUPAL_VIEWER_CLIENT_ID,
+      clientSecret: DRUPAL_VIEWER_CLIENT_SECRET,
+    });
+  } catch {
+    console.error(
+      "Drupal GraphQL generation failed. Check the endpoint, viewer credentials, and composed queries."
+    );
+    process.exitCode = 1;
+  }
+}

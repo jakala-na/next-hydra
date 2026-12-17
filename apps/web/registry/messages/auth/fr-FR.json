@@ -1,0 +1,11 @@
+{
+  "web": {
+    "header": {
+      "account": "Espace client",
+      "signUp": "S'inscrire",
+      "signIn": "Se connecter",
+      "signOut": "Se déconnecter",
+      "user": "Utilisateur"
+    }
+  }
+}

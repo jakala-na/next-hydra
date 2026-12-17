@@ -25,13 +25,19 @@ export const commerceSteps = {
 export function commerceProvisioningReport(
   receipt: ProvisioningReceipt
 ): CommandReport {
+  let bootstrapClient = "revocation required";
+  if (receipt.bootstrapClientRevoked) {
+    bootstrapClient = "revoked";
+  } else if (receipt.bootstrapClientRetained) {
+    bootstrapClient = "retained for provisioning";
+  }
   const tasks: NextTask[] = [
     ...runtimeEnvironmentNextTasks(
       receipt.credentials,
       commerceRuntimeEnvironmentManifest
     ),
   ];
-  if (!receipt.bootstrapClientRevoked) {
+  if (!receipt.bootstrapClientRevoked && !receipt.bootstrapClientRetained) {
     tasks.push({
       id: "commerce.revoke-bootstrap",
       title: "Revoke the bootstrap API Client",
@@ -75,9 +81,7 @@ export function commerceProvisioningReport(
           },
           {
             label: "Bootstrap API Client",
-            value: receipt.bootstrapClientRevoked
-              ? "revoked"
-              : "revocation required",
+            value: bootstrapClient,
           },
         ],
       },

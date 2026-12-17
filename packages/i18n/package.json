@@ -8,6 +8,7 @@
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/i18n/tsconfig.json"
   },
   "dependencies": {
+    "@repo/site-config": "workspace:*",
     "next-intl": "^4.13.5"
   },
   "devDependencies": {

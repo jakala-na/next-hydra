@@ -1,5 +1,5 @@
-import { HttpRouter } from "effect/unstable/http";
-import { HttpApiScalar } from "effect/unstable/httpapi";
+import { HttpRouter } from "effect/http";
+import { HttpApiScalar } from "effect/http-api";
 
 import { ApplicationHttpApi } from "./openapi";
 

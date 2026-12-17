@@ -4,7 +4,7 @@
     {
       "name": "drupal",
       "type": "registry:item",
-      "title": "Next Hydra Drupal application",
+      "title": "Drupal application",
       "description": "Installs the Drupal application used by the Drupal CMS provider.",
       "files": [
         {
@@ -35,6 +35,36 @@
         {
           "path": "config/default/.htaccess",
           "target": "~/apps/drupal/config/default/.htaccess",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_navigation/cms_navigation.info.yml",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_navigation/cms_navigation.info.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_navigation/cms_navigation.module",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_navigation/cms_navigation.module",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_navigation/config/schema/cms_navigation.schema.yml",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_navigation/config/schema/cms_navigation.schema.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_navigation/src/GraphQL/LocalizedMenuLinks.php",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_navigation/src/GraphQL/LocalizedMenuLinks.php",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_pages/cms_pages.info.yml",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_pages/cms_pages.info.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_pages/src/Plugin/GraphQLCompose/EntityType/CanvasPage.php",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_pages/src/Plugin/GraphQLCompose/EntityType/CanvasPage.php",
           "type": "registry:file"
         },
         {
@@ -83,8 +113,28 @@
           "type": "registry:file"
         },
         {
-          "path": "patches/drupal-canvas-translate-page-variants.patch",
-          "target": "~/apps/drupal/patches/drupal-canvas-translate-page-variants.patch",
+          "path": "patches/drupal-canvas-headless-patterns-mr-2113.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-headless-patterns-mr-2113.patch",
+          "type": "registry:file"
+        },
+        {
+          "path": "patches/drupal-canvas-headless-translation-preview.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-headless-translation-preview.patch",
+          "type": "registry:file"
+        },
+        {
+          "path": "patches/drupal-canvas-node-translation-forks.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-node-translation-forks.patch",
+          "type": "registry:file"
+        },
+        {
+          "path": "patches/drupal-canvas-translation-forks-mr-1924.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-translation-forks-mr-1924.patch",
+          "type": "registry:file"
+        },
+        {
+          "path": "patches/drupal-graphql-4.14-incomplete-schema-cache.patch",
+          "target": "~/apps/drupal/patches/drupal-graphql-4.14-incomplete-schema-cache.patch",
           "type": "registry:file"
         },
         {
@@ -263,8 +313,18 @@
           "type": "registry:file"
         },
         {
+          "path": "recipes/next-hydra-base/config/field.field.node.article.canvas_slot_additional_content.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/field.field.node.article.canvas_slot_additional_content.yml",
+          "type": "registry:file"
+        },
+        {
           "path": "recipes/next-hydra-base/config/field.field.node.article.field_image.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/field.field.node.article.field_image.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipes/next-hydra-base/config/field.field.node.article.field_meta_tags.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/field.field.node.article.field_meta_tags.yml",
           "type": "registry:file"
         },
         {
@@ -285,6 +345,11 @@
         {
           "path": "recipes/next-hydra-base/config/field.field.node.landing_page.field_hide_display_title.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/field.field.node.landing_page.field_hide_display_title.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipes/next-hydra-base/config/field.field.node.landing_page.field_meta_tags.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/field.field.node.landing_page.field_meta_tags.yml",
           "type": "registry:file"
         },
         {
@@ -333,6 +398,11 @@
           "type": "registry:file"
         },
         {
+          "path": "recipes/next-hydra-base/config/field.storage.node.canvas_slot_additional_content.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/field.storage.node.canvas_slot_additional_content.yml",
+          "type": "registry:file"
+        },
+        {
           "path": "recipes/next-hydra-base/config/field.storage.node.field_components.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/field.storage.node.field_components.yml",
           "type": "registry:file"
@@ -350,6 +420,11 @@
         {
           "path": "recipes/next-hydra-base/config/field.storage.node.field_image.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/field.storage.node.field_image.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipes/next-hydra-base/config/field.storage.node.field_meta_tags.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/field.storage.node.field_meta_tags.yml",
           "type": "registry:file"
         },
         {
@@ -405,6 +480,21 @@
         {
           "path": "recipes/next-hydra-base/config/image.style.canvas_parametrized_width.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/image.style.canvas_parametrized_width.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipes/next-hydra-base/config/metatag.metatag_defaults.canvas_page.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/metatag.metatag_defaults.canvas_page.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipes/next-hydra-base/config/metatag.metatag_defaults.node__article.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/metatag.metatag_defaults.node__article.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipes/next-hydra-base/config/metatag.metatag_defaults.node__landing_page.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/metatag.metatag_defaults.node__landing_page.yml",
           "type": "registry:file"
         },
         {
@@ -518,6 +608,11 @@
           "type": "registry:file"
         },
         {
+          "path": "recipes/next-hydra-base/content/menu_link_content/0df55482-4209-487f-bd0f-860e1347534d.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/content/menu_link_content/0df55482-4209-487f-bd0f-860e1347534d.yml",
+          "type": "registry:file"
+        },
+        {
           "path": "recipes/next-hydra-base/content/menu_link_content/3307f099-20e7-4fde-91d2-f726f79c2852.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/content/menu_link_content/3307f099-20e7-4fde-91d2-f726f79c2852.yml",
           "type": "registry:file"
@@ -615,6 +710,16 @@
         {
           "path": "scripts/initialize_acquia_secrets.php",
           "target": "~/apps/drupal/scripts/initialize_acquia_secrets.php",
+          "type": "registry:file"
+        },
+        {
+          "path": "scripts/locales.php",
+          "target": "~/apps/drupal/scripts/locales.php",
+          "type": "registry:file"
+        },
+        {
+          "path": "scripts/render-locales.mjs",
+          "target": "~/apps/drupal/scripts/render-locales.mjs",
           "type": "registry:file"
         },
         {

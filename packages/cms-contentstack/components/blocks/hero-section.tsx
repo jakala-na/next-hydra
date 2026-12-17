@@ -1,59 +1,27 @@
 import { HeroSection as HeroSectionComponent } from "@repo/design-system/components/cms/blocks/hero-section";
 import type { Locale } from "@repo/i18n";
 
-import { graphql, readFragment } from "../../graphql";
-import type { FragmentOf } from "../../graphql";
+import type { ResultOf } from "../../graphql";
 import { getNodesFromConnection } from "../../lib/utils/connection";
 import { renderRichText } from "../../lib/utils/rich-text-utils";
 import type { ComponentBaseProps } from "../../types";
 import getLinkProps from "../link";
+import { HeroSectionBlock } from "./hero-section-fragment";
 
-export const HeroSectionFragment = graphql(`
-  fragment HeroSection on HeroSection {
-    tagline
-    title
-    description {
-      json
-    }
-    imageConnection {
-      edges {
-        node {
-          ... on SysAsset {
-            url
-            dimension {
-              width
-              height
-            }
-          }
-        }
-      }
-    }
-    image_alt
-    cta {
-      label
-      internal_contentConnection {
-        edges {
-          node {
-            ... on LandingPage {
-              url
-              title
-            }
-          }
-        }
-      }
-      external_url
-    }
-  }
-`);
+type HeroSectionData = NonNullable<
+  Extract<
+    ResultOf<typeof HeroSectionBlock>,
+    { HeroSection: unknown }
+  >["HeroSection"]
+>;
 
 export function HeroSection(
   props: {
-    data: FragmentOf<typeof HeroSectionFragment>;
+    data: HeroSectionData;
     locale: Locale;
   } & ComponentBaseProps
 ) {
-  const { livePreviewHelper } = props;
-  const data = readFragment(HeroSectionFragment, props.data);
+  const { data, livePreviewHelper } = props;
 
   const livePreviewProps = livePreviewHelper?.getUIProps({
     cta: "cta",
@@ -82,18 +50,5 @@ export function HeroSection(
   );
 }
 
-HeroSection.fragment = HeroSectionFragment;
-
-export const HeroSectionBlock = graphql(
-  `
-    fragment HeroSectionBlock on LandingPageComponents @_unmask {
-      ... on LandingPageComponentsHeroSection {
-        hero_section {
-          __typename
-          ...HeroSection
-        }
-      }
-    }
-  `,
-  [HeroSectionFragment]
-);
+HeroSection.fragment = HeroSectionBlock;
+HeroSection.contentField = "hero_section";

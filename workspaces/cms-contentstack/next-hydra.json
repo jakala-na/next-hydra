@@ -1,8 +1,9 @@
 {
   "providers": {
-    "cms": "contentstack"
+    "cms": "contentstack",
+    "search": "algolia"
   },
-  "addOns": ["app-web-navigation-search"],
+  "addOns": [],
   "demo": {
     "architecture": true
   }

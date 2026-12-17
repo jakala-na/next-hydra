@@ -1,5 +1,5 @@
 import { Effect, Layer, Sink, Stream } from "effect";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcessSpawner } from "effect/process";
 
 // Successful external Git transport for filesystem/dependency tests. This does
 // not emulate a Git repository: persisted contents and Diff use real Git tests.

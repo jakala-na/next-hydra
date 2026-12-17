@@ -1,0 +1,468 @@
+diff --git a/canvas.routing.yml b/canvas.routing.yml
+index e0ebb93d..0a330f86 100644
+--- a/canvas.routing.yml
++++ b/canvas.routing.yml
+@@ -435,13 +435,15 @@ canvas.api.content.translation.delete:
+   methods: [DELETE]
+ 
+ # The target translation is named by the `?canvas_langcode=` query parameter.
++# Any content entity type whose translations can fork their component trees:
++# Canvas pages, and templated entities with exposed slots.
+ # @see \Drupal\canvas\Routing\NamedTranslationConverter
+ # The `canvas.api.` route-name prefix is load-bearing: it is what grants
+ # these POST/DELETE routes the `_csrf_request_header_token` requirement.
+ # @see \Drupal\canvas\EventSubscriber\CanvasRouteOptionsEventSubscriber::addCsrfToken()
+ # @see https://git.drupalcode.org/project/canvas/-/work_items/3571130
+ canvas.api.content.translation.fork:
+-  path: '/canvas/api/v0/content/canvas_page/{entity}/translations/fork'
++  path: '/canvas/api/v0/content/{entity_type}/{entity}/translations/fork'
+   defaults:
+     _controller: 'Drupal\canvas\Controller\ApiTranslationControllers::fork'
+   requirements:
+@@ -450,13 +452,13 @@ canvas.api.content.translation.fork:
+   options:
+     parameters:
+       entity:
+-        type: entity:canvas_page
++        type: entity:{entity_type}
+         canvas_translation: required
+     _format: 'json'
+   methods: [POST]
+ 
+ canvas.api.content.translation.unfork:
+-  path: '/canvas/api/v0/content/canvas_page/{entity}/translations/fork'
++  path: '/canvas/api/v0/content/{entity_type}/{entity}/translations/fork'
+   defaults:
+     _controller: 'Drupal\canvas\Controller\ApiTranslationControllers::unfork'
+   requirements:
+@@ -465,7 +467,7 @@ canvas.api.content.translation.unfork:
+   options:
+     parameters:
+       entity:
+-        type: entity:canvas_page
++        type: entity:{entity_type}
+         canvas_translation: required
+     _format: 'json'
+   methods: [DELETE]
+diff --git a/docs/user/src/content/docs/guides/translations.mdx b/docs/user/src/content/docs/guides/translations.mdx
+index 0c4e7ec8..4b91a5bd 100644
+--- a/docs/user/src/content/docs/guides/translations.mdx
++++ b/docs/user/src/content/docs/guides/translations.mdx
+@@ -98,6 +98,13 @@ layout", and selecting it opens the page for editing in that language.
+ - A translation module does not translate a language with a custom layout:
+   its text is edited in Canvas.
+ 
++Content shown with a content template, such as an article, can have a custom
++layout in a language too, when the template has exposed slots. Only the
++exposed slots get a custom layout: the rest of the template stays the same in
++every language, and its text is translated with the template. "Customize
++layout…" is offered for a language that already has a translation. Add the
++translation with the translation module first.
++
+ ## Translating with TMGMT
+ 
+ 1. Download it: `composer require 'drupal/tmgmt:^1.18'`
+diff --git a/openapi.yml b/openapi.yml
+index 7d00bb19..851a2f9d 100644
+--- a/openapi.yml
++++ b/openapi.yml
+@@ -2153,13 +2153,13 @@ paths:
+           description: Cannot delete the default translation. Use the entity delete endpoint to remove the whole entity.
+         '404':
+           description: The page has no translation in the negotiated language, stored or draft-only.
+-  '/canvas/api/v0/content/canvas_page/{entityId}/translations/fork':
+-    description: Endpoint for forking or unforking a specific translation of a Page content entity, so it owns an independent component tree. The `canvas_langcode` query parameter names the translation. Forking lives in the translation's auto-save draft until published. Unforking a stored fork changes the stored translation at once.
++  '/canvas/api/v0/content/{entityTypeId}/{entityId}/translations/fork':
++    description: Endpoint for forking or unforking a specific translation of a content entity, so it owns independent component trees. This is a Page, or a templated entity with exposed slots, whose slot fields it owns. The `canvas_langcode` query parameter names the translation. Forking lives in the translation's auto-save draft until published. Unforking a stored fork changes the stored translation at once.
+     parameters:
+       - in: query
+         name: canvas_langcode
+         required: true
+-        description: The langcode of the translation to fork or unfork. It need not have a stored translation.
++        description: The langcode of the translation to fork or unfork. For a Page, it need not have a stored translation.
+         schema:
+           type: string
+         example: fr
+@@ -2167,6 +2167,7 @@ paths:
+       summary: Unforks a translation, re-synchronizing its component tree from the default translation.
+       description: A stored fork is unforked in storage at once, in a new revision, which needs the permission to publish; its auto-save draft gets the same change and is kept only for its other edits. A fork that exists only in an auto-save draft is unforked in that draft. For a translation that exists only as a forked draft, the draft is discarded.
+       parameters:
++        - $ref: '#/components/parameters/entityTypeId'
+         - $ref: '#/components/parameters/entityId'
+       responses:
+         '204':
+@@ -2181,14 +2182,15 @@ paths:
+           description: The `canvas_langcode` query parameter is missing or names an unknown language.
+     post:
+       summary: Forks a translation, so it owns an independent component tree.
+-      description: A language without a stored translation can be forked too; the new translation starts as a copy of the default translation.
++      description: A Page can be forked in a language without a stored translation too; the new translation starts as a copy of the default translation. Other entity types fork only stored translations.
+       parameters:
++        - $ref: '#/components/parameters/entityTypeId'
+         - $ref: '#/components/parameters/entityId'
+       responses:
+         '204':
+           description: Translation forked (idempotent).
+         '400':
+-          description: The default translation cannot be forked.
++          description: The default translation cannot be forked, nor a language without a stored translation of an entity that is not a Page.
+         '404':
+           description: The `canvas_langcode` query parameter is missing or names an unknown language.
+   '/canvas/api/v0/content/{entity_type}':
+diff --git a/src/Controller/ApiLayoutController.php b/src/Controller/ApiLayoutController.php
+index 74f03e2f..99efd525 100644
+--- a/src/Controller/ApiLayoutController.php
++++ b/src/Controller/ApiLayoutController.php
+@@ -225,9 +225,12 @@ final class ApiLayoutController {
+             if ($is_forked) {
+               $forked_translations[] = $langcode;
+             }
+-            // The fork routes only exist for canvas_page.
+-            // @todo Generalize to all eligible content entity types, like the delete route, in https://www.drupal.org/i/3498525.
+-            if ($is_new || $entity->getEntityTypeId() !== Page::ENTITY_TYPE_ID
++            // Only a Canvas page can be forked in a language without a stored
++            // translation: other entity types create their translations with
++            // core's translation operations, which Canvas does not replace.
++            // @see \Drupal\canvas\Controller\ApiTranslationControllers::fork()
++            // @todo Align translation creation with core's in https://git.drupalcode.org/project/canvas/-/work_items/3591932.
++            if ($is_new || (!$is_stored && !$entity instanceof Page)
+               || !($is_stored ? $entity->getTranslation($langcode) : $entity)->access('update')) {
+               continue;
+             }
+@@ -244,9 +247,14 @@ final class ApiLayoutController {
+               $is_stored => [CanvasUriDefinitions::LINK_REL_UNFORK, 'canvas.api.content.translation.unfork'],
+               default => [CanvasUriDefinitions::LINK_REL_DELETE, 'canvas.api.content.translation.delete'],
+             };
++            // The delete route exists only for Canvas pages, whose untranslated
++            // forks are the only ones deleted.
++            $route_parameters = $route === 'canvas.api.content.translation.delete'
++              ? ['entity' => $entity->id()]
++              : ['entity_type' => $entity->getEntityTypeId(), 'entity' => $entity->id()];
+             $links[$langcode][$rel] = Url::fromRoute(
+               $route,
+-              ['entity' => $entity->id()],
++              $route_parameters,
+               ['query' => [NamedTranslationConverter::QUERY_KEY => $langcode]],
+             )->toString();
+           }
+@@ -1383,9 +1391,12 @@ final class ApiLayoutController {
+       $rows = self::convertClientToServer($slot_layouts[$field_name]['components'], $model, $entity, validate: FALSE);
+       // Whether a slot is overridden, and with which components, is shared by
+       // all translations when the tree is synchronized. A non-default
+-      // translation may only edit the inputs.
++      // translation may only edit the inputs, unless it is forked: then it
++      // owns the structure of its slots.
+       // @todo Revisit once non-default translations can be published in https://git.drupalcode.org/project/canvas/-/work_items/3591703
+-      if ($entity instanceof TranslatableInterface && !$entity->isDefaultTranslation() && $this->isTreeShared($slot_field) && self::treeStructure($rows) !== self::treeStructure($slot_field->getValue())) {
++      if ($entity instanceof TranslatableInterface && !$entity->isDefaultTranslation()
++        && !($entity instanceof ContentEntityInterface && ComponentTreeTranslationFork::isForkedTranslation($entity))
++        && $this->isTreeShared($slot_field) && self::treeStructure($rows) !== self::treeStructure($slot_field->getValue())) {
+         throw new AccessDeniedHttpException(\sprintf('The structure of the %s field can only be changed in the default translation.', $field_name));
+       }
+       foreach ($rows as $row) {
+diff --git a/src/Controller/ApiTranslationControllers.php b/src/Controller/ApiTranslationControllers.php
+index 7ea48d0f..7fc5dfc7 100644
+--- a/src/Controller/ApiTranslationControllers.php
++++ b/src/Controller/ApiTranslationControllers.php
+@@ -6,6 +6,7 @@ namespace Drupal\canvas\Controller;
+ 
+ use Drupal\canvas\AutoSave\AutoSaveManager;
+ use Drupal\canvas\ContentTranslation\ComponentTreeTranslationFork;
++use Drupal\canvas\Entity\Page;
+ use Drupal\Core\Config\Entity\ConfigEntityInterface;
+ use Drupal\Core\Entity\ContentEntityInterface;
+ use Drupal\Core\Entity\EntityTypeManagerInterface;
+@@ -40,9 +41,11 @@ final class ApiTranslationControllers extends ApiControllerBase {
+    * seed and no tree copy is needed. The fork becomes permanent only when the
+    * draft is published; discarding the draft reverts it.
+    *
+-   * A language without a stored translation can be forked too: the new
+-   * translation starts as a copy of the default one and exists only in its
+-   * auto-save draft until published.
++   * A Canvas page can be forked in a language without a stored translation
++   * too: the new translation starts as a copy of the default one and exists
++   * only in its auto-save draft until published. Other entity types fork only
++   * stored translations: their translations are created with core's
++   * translation operations.
+    *
+    * @param \Drupal\Core\Entity\ContentEntityInterface $entity
+    *   The translation to fork, named by the `?canvas_langcode=` query
+@@ -50,11 +53,19 @@ final class ApiTranslationControllers extends ApiControllerBase {
+    *
+    * @return \Symfony\Component\HttpFoundation\JsonResponse
+    *   204 No Content on success (idempotent), 400 when targeting the default
+-   *   translation.
++   *   translation, or a language without a stored translation of an entity
++   *   that is not a Canvas page.
+    *
+    * @see \Drupal\canvas\Routing\NamedTranslationConverter
+    */
+   public function fork(ContentEntityInterface $entity): JsonResponse {
++    // @todo Align translation creation with core's in https://git.drupalcode.org/project/canvas/-/work_items/3591932.
++    if ($entity->isNewTranslation() && !$entity instanceof Page) {
++      return new JsonResponse(
++        ['message' => \sprintf('Cannot fork the %s translation of %s %s: it does not exist.', $entity->language()->getId(), $entity->getEntityTypeId(), $entity->id())],
++        Response::HTTP_BAD_REQUEST,
++      );
++    }
+     return $this->setForkState($entity, forked: TRUE);
+   }
+ 
+@@ -90,26 +101,26 @@ final class ApiTranslationControllers extends ApiControllerBase {
+    * @see ::fork()
+    * @see ::unfork()
+    */
+-  private function setForkState(ContentEntityInterface $canvas_page, bool $forked): JsonResponse {
+-    if ($canvas_page->isDefaultTranslation()) {
++  private function setForkState(ContentEntityInterface $entity, bool $forked): JsonResponse {
++    if ($entity->isDefaultTranslation()) {
+       return new JsonResponse(
+-        ['message' => \sprintf('Cannot change the component tree fork state of the default translation for %s %s.', $canvas_page->getEntityTypeId(), $canvas_page->id())],
++        ['message' => \sprintf('Cannot change the component tree fork state of the default translation for %s %s.', $entity->getEntityTypeId(), $entity->id())],
+         Response::HTTP_BAD_REQUEST,
+       );
+     }
+-    if (!$canvas_page->hasField(ComponentTreeTranslationFork::FIELD_NAME)) {
++    if (!$entity->hasField(ComponentTreeTranslationFork::FIELD_NAME)) {
+       return new JsonResponse(
+-        ['message' => \sprintf('Translation forks are not enabled for %s entities.', $canvas_page->getEntityTypeId())],
++        ['message' => \sprintf('Translation forks are not enabled for %s entities.', $entity->getEntityTypeId())],
+         Response::HTTP_BAD_REQUEST,
+       );
+     }
+     // Without a stored translation, unforking leaves nothing worth keeping:
+     // the translation would only ever have existed as a forked draft.
+-    if (!$forked && $canvas_page->isNewTranslation()) {
+-      $this->autoSaveManager->delete($canvas_page);
++    if (!$forked && $entity->isNewTranslation()) {
++      $this->autoSaveManager->delete($entity);
+       return new JsonResponse(status: Response::HTTP_NO_CONTENT);
+     }
+-    $unfork_stored = !$forked && ComponentTreeTranslationFork::isForkedTranslation($canvas_page);
++    $unfork_stored = !$forked && ComponentTreeTranslationFork::isForkedTranslation($entity);
+     if ($unfork_stored) {
+       // Nothing is left to publish afterwards, so this is publishing.
+       if (!$this->currentUser->hasPermission(AutoSaveManager::PUBLISH_PERMISSION)) {
+@@ -118,11 +129,11 @@ final class ApiTranslationControllers extends ApiControllerBase {
+           Response::HTTP_FORBIDDEN,
+         );
+       }
+-      $storage = $this->entityTypeManager->getStorage($canvas_page->getEntityTypeId());
+-      \assert($canvas_page->id() !== NULL);
+-      $stored = $storage->loadUnchanged($canvas_page->id());
++      $storage = $this->entityTypeManager->getStorage($entity->getEntityTypeId());
++      \assert($entity->id() !== NULL);
++      $stored = $storage->loadUnchanged($entity->id());
+       \assert($stored instanceof ContentEntityInterface);
+-      $stored_translation = $stored->getTranslation($canvas_page->language()->getId());
++      $stored_translation = $stored->getTranslation($entity->language()->getId());
+       $stored_translation->set(ComponentTreeTranslationFork::FIELD_NAME, FALSE);
+       ComponentTreeTranslationFork::resyncFromDefaultTranslation($stored_translation);
+       // This save does not go through publishing, which validates.
+@@ -135,7 +146,7 @@ final class ApiTranslationControllers extends ApiControllerBase {
+       }
+       $stored_translation->save();
+     }
+-    $draft = $this->autoSaveManager->getAutoSaveEntityForPreview($canvas_page);
++    $draft = $this->autoSaveManager->getAutoSaveEntityForPreview($entity);
+     if ($unfork_stored && $draft->isEmpty()) {
+       return new JsonResponse(status: Response::HTTP_NO_CONTENT);
+     }
+@@ -144,7 +155,7 @@ final class ApiTranslationControllers extends ApiControllerBase {
+     // later loads within this request.
+     // @see \Drupal\canvas\AutoSave\AutoSaveManager::getAutoSaveEntityForPreview()
+     $translation = $draft->isEmpty()
+-      ? (clone $canvas_page->getUntranslated())->getTranslation($canvas_page->language()->getId())
++      ? (clone $entity->getUntranslated())->getTranslation($entity->language()->getId())
+       : $draft->entity;
+     \assert($translation instanceof ContentEntityInterface);
+     $translation->set(ComponentTreeTranslationFork::FIELD_NAME, $forked);
+@@ -154,7 +165,7 @@ final class ApiTranslationControllers extends ApiControllerBase {
+     // After unforking a stored fork, a draft is kept only for other
+     // unpublished edits.
+     if ($unfork_stored && $this->autoSaveManager->matchesStoredTranslation($translation)) {
+-      $this->autoSaveManager->delete($canvas_page);
++      $this->autoSaveManager->delete($entity);
+     }
+     else {
+       $this->autoSaveManager->saveEntity($translation);
+diff --git a/tests/src/Kernel/ApiLayoutControllerPerContentTest.php b/tests/src/Kernel/ApiLayoutControllerPerContentTest.php
+index bdb18d09..c6a5f166 100644
+--- a/tests/src/Kernel/ApiLayoutControllerPerContentTest.php
++++ b/tests/src/Kernel/ApiLayoutControllerPerContentTest.php
+@@ -7,6 +7,7 @@ namespace Drupal\Tests\canvas\Kernel;
+ use Drupal\canvas\Access\ComponentTreeEditAccessCheck;
+ use Drupal\canvas\AutoSave\AutoSaveManager;
+ use Drupal\canvas\CanvasUriDefinitions;
++use Drupal\canvas\ContentTranslation\ComponentTreeTranslationFork;
+ use Drupal\canvas\Controller\ApiContentControllers;
+ use Drupal\canvas\Controller\ApiLayoutController;
+ use Drupal\canvas\Entity\Component;
+@@ -19,6 +20,7 @@ use Drupal\canvas\Plugin\Field\FieldType\ComponentTreeItem;
+ use Drupal\canvas\Plugin\Field\FieldType\ComponentTreeItemList;
+ use Drupal\canvas\Plugin\Menu\ContentTemplateLayoutTask;
+ use Drupal\canvas\PropSource\PropSource;
++use Drupal\canvas\Routing\NamedTranslationConverter;
+ use Drupal\content_translation\BundleTranslationSettingsInterface;
+ use Drupal\Core\Access\AccessManagerInterface;
+ use Drupal\Core\Config\ConfigFactoryInterface;
+@@ -32,6 +34,7 @@ use Drupal\Core\Routing\RouteBuilderInterface;
+ use Drupal\Core\Routing\RouteMatch;
+ use Drupal\Core\Session\AccountInterface;
+ use Drupal\Core\Session\AccountProxyInterface;
++use Drupal\Core\Url;
+ use Drupal\entity_test\Entity\EntityTest;
+ use Drupal\field\Entity\FieldConfig;
+ use Drupal\language\ConfigurableLanguageManagerInterface;
+@@ -847,9 +850,10 @@ final class ApiLayoutControllerPerContentTest extends ApiLayoutControllerTestBas
+     self::assertSame('French content', $fr_get['model'][$row_uuid]['resolved']['heading']);
+     // The translation delete route exists only for Canvas pages, so a node's
+     // translations must not link to it: it would target the Canvas page with
+-    // the node's ID.
++    // the node's ID. The French translation can be forked.
++    // @see ::testForkingATranslation()
+     self::assertSame(['en', 'fr'], $fr_get['translations']['available']);
+-    self::assertEmpty($fr_get['translations']['links']);
++    self::assertSame([CanvasUriDefinitions::LINK_REL_FORK], \array_keys($fr_get['translations']['links']['fr']));
+ 
+     // Editing the French translation leaves the English inputs alone.
+     $post = $this->postBodyFrom($fr_get);
+@@ -927,6 +931,105 @@ final class ApiLayoutControllerPerContentTest extends ApiLayoutControllerTestBas
+     }
+   }
+ 
++  /**
++   * A forked translation of a templated entity owns the structure of its slots.
++   *
++   * The fork flag covers every component tree field of the entity: for a
++   * templated entity, its slot fields. The template's own part is not
++   * affected. Only a stored translation can be forked: other than Canvas
++   * pages, entities get their translations with core's translation
++   * operations.
++   *
++   * @legacy-covers \Drupal\canvas\Controller\ApiTranslationControllers::fork
++   * @legacy-covers \Drupal\canvas\Controller\ApiTranslationControllers::unfork
++   * @legacy-covers \Drupal\canvas\Controller\ApiLayoutController::get
++   * @legacy-covers \Drupal\canvas\Controller\ApiLayoutController::post
++   */
++  public function testForkingATranslation(): void {
++    $this->enableSymmetricalSlotTranslation([AutoSaveManager::PUBLISH_PERMISSION]);
++    ConfigurableLanguage::createFromLangcode('es')->save();
++
++    $row_uuid = '77777777-7777-4777-8777-777777777777';
++    $node = self::createTemplatedNode([$this->overrideRow($row_uuid, 'English content')]);
++    $node->addTranslation('fr', [
++      'title' => 'French title',
++      'content_translation_source' => 'en',
++      self::SLOT_FIELD => [$this->overrideRow($row_uuid, 'French content')],
++    ])->save();
++    $layout_url = $this->getLayoutUrl($node)->toString();
++    $fork_url = static fn (string $langcode): string => Url::fromRoute(
++      'canvas.api.content.translation.fork',
++      ['entity_type' => 'node', 'entity' => $node->id()],
++      ['query' => [NamedTranslationConverter::QUERY_KEY => $langcode]],
++    )->toString();
++    $fr_edit_url = $layout_url . '?' . NamedTranslationConverter::QUERY_KEY . '=fr';
++    $headings = static fn (NodeInterface $translation): array => \array_map(
++      // Inputs are stored as JSON.
++      static fn (array $row): mixed => \json_decode($row['inputs'], TRUE, flags: JSON_THROW_ON_ERROR)['heading'] ?? NULL,
++      $translation->get(self::SLOT_FIELD)->getValue(),
++    );
++
++    // The French translation is synced: it is not edited in the editor, and
++    // it links to forking it. Spanish has no translation: it has no link.
++    try {
++      $this->request(Request::create($fr_edit_url));
++      self::fail('Expected AccessDeniedHttpException for editing a synced translation.');
++    }
++    catch (AccessDeniedHttpException) {
++      // Expected.
++    }
++    $fr_get = self::decodeResponse($this->request(Request::create('/fr' . $layout_url)));
++    self::assertSame([], $fr_get['translations']['forked']);
++    self::assertSame([CanvasUriDefinitions::LINK_REL_FORK => $fork_url('fr')], $fr_get['translations']['links']['fr']);
++    self::assertArrayNotHasKey('es', $fr_get['translations']['links']);
++    $response = $this->request(Request::create($fork_url('es'), 'POST'));
++    self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode(), (string) $response->getContent());
++    self::assertFalse(Node::load($node->id())?->hasTranslation('es'));
++
++    // Fork French: it is now edited in the editor.
++    $response = $this->request(Request::create($fork_url('fr'), 'POST'));
++    self::assertSame(Response::HTTP_NO_CONTENT, $response->getStatusCode(), (string) $response->getContent());
++    $fr_get = self::decodeResponse($this->request(Request::create($fr_edit_url)));
++    self::assertSame(['fr'], $fr_get['translations']['forked']);
++    self::assertArrayHasKey(CanvasUriDefinitions::LINK_REL_UNFORK, $fr_get['translations']['links']['fr']);
++
++    // A forked translation may change the structure of its slots: here, it
++    // reverts the override to the template default.
++    $post = $this->postBodyFrom($fr_get);
++    $post['layout'][0]['components'] = [];
++    $response = $this->request(Request::create($fr_edit_url, method: 'POST', content: \json_encode($post, JSON_THROW_ON_ERROR)));
++    self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
++
++    // Publishing it leaves the English slot alone.
++    $fr_key = 'node:' . $node->id() . ':fr';
++    $pending = $this->getAutoSaveStatesFromServer();
++    self::assertSame([$fr_key], \array_keys($pending));
++    $response = $this->makePublishAllRequest($pending);
++    self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
++    $stored = Node::load($node->id());
++    self::assertInstanceOf(NodeInterface::class, $stored);
++    self::assertTrue(ComponentTreeTranslationFork::isForkedTranslation($stored->getTranslation('fr')));
++    self::assertSame([], $headings($stored->getTranslation('fr')));
++    self::assertSame(['English content'], $headings($stored));
++
++    // A change to the English slot does not apply to French.
++    $stored->set(self::SLOT_FIELD, [
++      $this->overrideRow($row_uuid, 'English content'),
++      $this->overrideRow('99999999-9999-4999-8999-999999999999', 'More English content'),
++    ])->save();
++    $stored = Node::load($node->id());
++    self::assertInstanceOf(NodeInterface::class, $stored);
++    self::assertSame([], $headings($stored->getTranslation('fr')));
++
++    // Resetting the layout makes French follow the English slot again.
++    $response = $this->request(Request::create($fork_url('fr'), 'DELETE'));
++    self::assertSame(Response::HTTP_NO_CONTENT, $response->getStatusCode(), (string) $response->getContent());
++    $stored = Node::load($node->id());
++    self::assertInstanceOf(NodeInterface::class, $stored);
++    self::assertFalse(ComponentTreeTranslationFork::isForkedTranslation($stored->getTranslation('fr')));
++    self::assertSame(['English content', 'More English content'], $headings($stored->getTranslation('fr')));
++  }
++
+   /**
+    * A per-content POST with entity form fields stores no symmetry violation.
+    *
+diff --git a/tests/src/Kernel/ApiTranslationControllersForkTest.php b/tests/src/Kernel/ApiTranslationControllersForkTest.php
+index 86d583a0..4fd38b18 100644
+--- a/tests/src/Kernel/ApiTranslationControllersForkTest.php
++++ b/tests/src/Kernel/ApiTranslationControllersForkTest.php
+@@ -196,7 +196,7 @@ final class ApiTranslationControllersForkTest extends CanvasKernelTestBase {
+   private static function forkUrl(Page $page, string $langcode, bool $unfork = FALSE): string {
+     return Url::fromRoute(
+       $unfork ? 'canvas.api.content.translation.unfork' : 'canvas.api.content.translation.fork',
+-      ['entity' => $page->id()],
++      ['entity_type' => Page::ENTITY_TYPE_ID, 'entity' => $page->id()],
+       ['query' => [NamedTranslationConverter::QUERY_KEY => $langcode]],
+     )->toString();
+   }
+diff --git a/ui/src/components/languageSelect/LanguageSelect.tsx b/ui/src/components/languageSelect/LanguageSelect.tsx
+index 756d43bc..15f1fe3a 100644
+--- a/ui/src/components/languageSelect/LanguageSelect.tsx
++++ b/ui/src/components/languageSelect/LanguageSelect.tsx
+@@ -201,11 +201,13 @@ const LanguageSelect = () => {
+     // @see canvas.api.content.langcode.patch in canvas.routing.yml
+     const canChange =
+       isPage && Boolean(isNew) && translations?.available?.length === 1;
++    // A page, or templated content with exposed slots, gets its own layout in
++    // a language when the server links it.
+     // @see \Drupal\canvas\Controller\ApiTranslationControllers::fork()
+-    const giveOwnLayoutUrl: string | undefined = isPage
++    const giveOwnLayoutUrl: string | undefined = !isTemplateRoute
+       ? links[FORK_LINK_REL]
+       : undefined;
+-    const removeOwnLayoutUrl: string | undefined = isPage
++    const removeOwnLayoutUrl: string | undefined = !isTemplateRoute
+       ? links[UNFORK_LINK_REL]
+       : undefined;
+     return translate ||

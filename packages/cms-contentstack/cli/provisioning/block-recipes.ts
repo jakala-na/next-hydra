@@ -21,6 +21,7 @@ const blockRecipeSchema = z.object({
     block: entryBlockSchema,
     contentType: z.string().min(1),
     locale: z.string().min(1),
+    localizedBlocks: z.record(z.string(), entryBlockSchema).optional(),
     uid: z.string().min(1),
   }),
   id: z.string().min(1),
@@ -79,6 +80,7 @@ export function applyBlockRecipe(options: {
   contentType: string;
   entries: string;
   recipe: string;
+  locale?: string;
 }): AppliedBlockRecipe {
   const recipe = blockRecipeSchema.parse(JSON.parse(options.recipe));
   const contentType = contentTypeSchema.parse(JSON.parse(options.contentType));
@@ -97,13 +99,16 @@ export function applyBlockRecipe(options: {
     blockField.blocks.push(recipe.contentType.block);
   }
 
+  const locale = options.locale ?? recipe.entry.locale;
+  const entryBlock =
+    recipe.entry.localizedBlocks?.[locale] ?? recipe.entry.block;
   const entry = entries[recipe.entry.uid];
-  if (!entry || entry.locale !== recipe.entry.locale) {
+  if (!entry || entry.locale !== locale) {
     throw new Error(
-      `${recipe.id} targets missing ${recipe.entry.contentType} entry ${recipe.entry.uid} (${recipe.entry.locale})`
+      `${recipe.id} targets missing ${recipe.entry.contentType} entry ${recipe.entry.uid} (${locale})`
     );
   }
-  const entryBlockUid = Object.keys(recipe.entry.block).at(0);
+  const entryBlockUid = Object.keys(entryBlock).at(0);
   if (entryBlockUid === undefined) {
     throw new Error(`${recipe.id} contains an empty entry block`);
   }
@@ -112,7 +117,7 @@ export function applyBlockRecipe(options: {
       (block) => Object.keys(block).at(0) === entryBlockUid
     )
   ) {
-    entry.components.push(recipe.entry.block);
+    entry.components.push(entryBlock);
   }
 
   return {

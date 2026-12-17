@@ -4,13 +4,21 @@ import {
   CmsLayoutIntegration,
   getNavigation,
 } from "@repo/cms/layout";
+/*{% unless enabled.regionSelector %}*/
+import { LocaleSelector } from "@repo/design-system/components/layout/locale-selector";
+/*{% endunless %}*/
 import { MobileMenu } from "@repo/design-system/components/layout/mobile-menu";
 import { Navigation } from "@repo/design-system/components/layout/navigation";
-import { RegionSelector } from "@repo/design-system/components/layout/region-selector";
+import type { NavigationItem } from "@repo/design-system/components/layout/navigation";
 import { SiteFooter } from "@repo/design-system/components/layout/site-footer";
 import { SiteHeader } from "@repo/design-system/components/layout/site-header";
+/*{% if enabled.account or enabled.businessUnit %}*/
+import { Skeleton } from "@repo/design-system/components/ui/skeleton";
+/*{% endif %}*/
 import { getLocale, hasLocale, NextIntlClientProvider } from "@repo/i18n";
+import { getPathname } from "@repo/i18n/navigation";
 import { routing } from "@repo/i18n/routing";
+import type { Route } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
@@ -28,6 +36,26 @@ async function PageShell({ children }: { children: ReactNode }) {
     notFound();
   }
   const navigation = await getNavigation(locale);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: getPathname returns a string; the localized home path is this layout's own route.
+  const homeHref = getPathname({ href: "/", locale }) as Route;
+  const localize = (href: string) => {
+    const [, firstSegment] = href.split(/[/?#]/u);
+    return href.startsWith("/") &&
+      !href.startsWith("//") &&
+      !hasLocale(routing.locales, firstSegment)
+      ? getPathname({ href, locale })
+      : href;
+  };
+  const localizeItems = (items: NavigationItem[]) =>
+    items.map((item) => ({
+      ...item,
+      children: item.children?.map((child) => ({
+        ...child,
+        href: localize(child.href),
+      })),
+      href: item.href ? localize(item.href) : undefined,
+    }));
+  const navigationItems = localizeItems(navigation.navigationItems);
   /*{% if enabled.search %}*/
   const headerSearch = (
     <Suspense fallback={null}>{/*{{ slots.search }}*/}</Suspense>
@@ -36,24 +64,35 @@ async function PageShell({ children }: { children: ReactNode }) {
   return (
     <CmsPageLayout
       locale={locale}
-      footer={<SiteFooter />}
+      footer={
+        <SiteFooter
+          brandName={navigation.brandName}
+          description={navigation.footerDescription}
+          homeHref={homeHref}
+          items={localizeItems(navigation.footerItems)}
+        />
+      }
       header={
         <SiteHeader
-          MainNavigation={
-            <Navigation navigationItems={navigation.navigationItems} />
-          }
+          brandName={navigation.brandName}
+          homeHref={homeHref}
+          MainNavigation={<Navigation navigationItems={navigationItems} />}
           RegionSelectorSlot={
             <Suspense
               fallback={
                 <div className="h-8 w-16 animate-pulse rounded bg-accent-foreground/15" />
               }
             >
-              <RegionSelector />
+              {/*{% if enabled.regionSelector %}*/}
+              {/*{{ slots.regionSelector }}*/}
+              {/*{% else %}*/}
+              <LocaleSelector />
+              {/*{% endif %}*/}
             </Suspense>
           }
           MobileMenuSlot={
             <MobileMenu
-              navigationItems={navigation.navigationItems}
+              navigationItems={navigationItems}
               {...{
                 /*{% if enabled.mobileSearch %}*/
                 Search: (
@@ -68,7 +107,16 @@ async function PageShell({ children }: { children: ReactNode }) {
           {...{
             /*{% if enabled.account %}*/
             AccountSlot: (
-              <Suspense fallback={null}>{/*{{ slots.account }}*/}</Suspense>
+              <Suspense
+                fallback={
+                  <Skeleton
+                    aria-hidden="true"
+                    className="size-8 rounded-full"
+                  />
+                }
+              >
+                {/*{{ slots.account }}*/}
+              </Suspense>
             ),
             /*{% endif %}*/
             /*{% if enabled.cart %}*/
@@ -76,7 +124,14 @@ async function PageShell({ children }: { children: ReactNode }) {
             /*{% endif %}*/
             /*{% if enabled.businessUnit %}*/
             BusinessUnitSwitcher: (
-              <Suspense fallback={null}>
+              <Suspense
+                fallback={
+                  <Skeleton
+                    aria-hidden="true"
+                    className="h-8 w-40 max-w-[35vw]"
+                  />
+                }
+              >
                 {/*{{ slots.businessUnit }}*/}
               </Suspense>
             ),
@@ -88,6 +143,9 @@ async function PageShell({ children }: { children: ReactNode }) {
         />
       }
     >
+      {/*{% if enabled.impersonation %}*/}
+      <Suspense fallback={null}>{/*{{ slots.impersonation }}*/}</Suspense>
+      {/*{% endif %}*/}
       {children}
     </CmsPageLayout>
   );

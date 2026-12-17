@@ -1,6 +1,6 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -8,7 +8,9 @@ import { createMigration } from "./migration-generator";
 
 describe("migration generator", () => {
   it("creates a sortable kebab-case migration file", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "next-hydra-migration-"));
+    const directory = await mkdtemp(
+      path.join(tmpdir(), "next-hydra-migration-")
+    );
 
     try {
       const fileName = await createMigration(
@@ -19,12 +21,12 @@ describe("migration generator", () => {
       );
 
       expect(fileName).toBe("2026-07-28-130000-add-checkout-field.ts");
-      const migration = await readFile(join(directory, fileName), "utf-8");
+      const migration = await readFile(path.join(directory, fileName), "utf-8");
       expect(migration).toContain('description: "Add checkout state"');
       expect(migration).toContain(
         'import type { MigrationDefinition } from "../types";'
       );
-      expect(migration).not.toContain("@repo/commerce/migrations");
+      expect(migration).not.toContain("@repo/commerce-core/migrations");
     } finally {
       await rm(directory, { force: true, recursive: true });
     }

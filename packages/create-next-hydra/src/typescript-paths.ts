@@ -3,6 +3,7 @@ import { applyEdits, modify, parse } from "jsonc-parser";
 import type { ParseError } from "jsonc-parser";
 
 import { InvalidComposition } from "./errors.ts";
+import { formatSource } from "./formatting.ts";
 
 export interface TypeScriptAlias {
   readonly cwd: string;
@@ -77,6 +78,7 @@ export const applyTypeScriptAliases = Effect.fn(
         })
       );
     }
-    yield* fs.writeFileString(filename, text).pipe(Effect.uninterruptible);
+    const formatted = yield* formatSource(`${cwd}/tsconfig.json`, text);
+    yield* fs.writeFileString(filename, formatted).pipe(Effect.uninterruptible);
   }
 });

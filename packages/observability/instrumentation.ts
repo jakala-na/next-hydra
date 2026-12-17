@@ -1,4 +1,4 @@
-import { captureRequestError, init } from "@sentry/nextjs";
+import { init } from "@sentry/nextjs";
 
 import { keys } from "./keys";
 
@@ -21,4 +21,4 @@ export const initializeSentry = () => {
   }
 };
 
-export const captureSentryRequestError = captureRequestError;
+export { captureRequestError as captureSentryRequestError } from "@sentry/nextjs";

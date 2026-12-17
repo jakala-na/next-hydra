@@ -100,8 +100,9 @@ export const resolveContentstackMigrationTarget = Effect.fn(
   const cli = yield* ContentstackCli;
 
   yield* requireSupportedContentstackCliVersion();
-  const endpoints = yield* cli.runtimeEndpoints();
+  // Registering a private Management Token configures the region read below.
   const stack = yield* cli.resolveStack(managementTokenAlias);
+  const endpoints = yield* cli.runtimeEndpoints();
 
   return {
     region: endpoints.region,

@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  LINT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+  CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
 
 jobs:
   source:
@@ -52,6 +52,9 @@ jobs:
       - name: Test registry composition
         run: pnpm --filter create-next-hydra test
 
+      - name: Test order workflows on the Workflow SDK
+        run: pnpm --filter @repo/commerce-core test:workflow
+
       - name: Build composition tooling
         run: pnpm --filter create-next-hydra build
 
@@ -61,64 +64,22 @@ jobs:
           git diff --exit-code -- 'workspaces/*/turbo.json'
 
       - name: Prepare typed lint tooling
-        run: pnpm exec effect-tsgo patch --typescript --oxlint
+        run: |
+          pnpm exec effect-tsgo patch --typescript --oxlint
+          pnpm --filter docs exec fumadocs-mdx
+          pnpm --filter docs --filter web exec next typegen
 
-      - name: Check source outside application compositions
-        run: node packages/create-next-hydra/dist/lint-workspaces.js --source "--changed-from=$LINT_BASE"
+      - name: Lint source and templates
+        run: pnpm lint
 
-      - name: Discover lint matrix
+      - name: Typecheck composition tooling
+        run: pnpm typecheck
+
+      - name: Discover affected workspaces
         id: workspaces
         run: |
-          names=$(node packages/create-next-hydra/dist/lint-workspaces.js --list "--changed-from=$LINT_BASE")
+          names=$(node packages/create-next-hydra/dist/list-affected-workspaces.js "--changed-from=$CHECK_BASE")
           echo "names=$names" >> "$GITHUB_OUTPUT"
-
-  lint-composition:
-    name: Lint composition (${{ matrix.workspace }})
-    needs: source
-    if: ${{ needs.source.outputs.workspaces != '[]' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        workspace: ${{ fromJSON(needs.source.outputs.workspaces) }}
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Setup pnpm
-        uses: pnpm/setup@v1
-        with:
-          install: false
-
-      - name: Setup Node.js and composition package cache
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            pnpm-workspace.yaml
-            workspaces/${{ matrix.workspace }}/next-hydra.json
-
-      - name: Install only composition tooling
-        run: pnpm --filter 'next-hydra...' --filter 'create-next-hydra...' install --frozen-lockfile --ignore-scripts
-
-      - name: Build composition tooling
-        run: pnpm --filter create-next-hydra build
-
-      - name: Prepare typed lint tooling
-        run: pnpm exec effect-tsgo patch --typescript --oxlint
-
-      - name: Install and lint the selected composition
-        env:
-          LINT_WORKSPACE: ${{ matrix.workspace }}
-        run: node packages/create-next-hydra/dist/lint-workspaces.js "--workspace=$LINT_WORKSPACE" "--changed-from=$LINT_BASE"
 
   composed-applications:
     name: Generated code / ${{ matrix.workspace }}
@@ -159,31 +120,78 @@ jobs:
       - name: Materialize application and install selected dependencies
         run: pnpm --filter create-next-hydra compose "${{ matrix.workspace }}"
 
-      - name: Check freshness and typecheck generated applications
-        run: pnpm --filter create-next-hydra workspace:check "${{ matrix.workspace }}"
+      - name: Typecheck and test the composed application
+        working-directory: workspaces/${{ matrix.workspace }}
+        run: pnpm exec turbo run typecheck test --concurrency=50% --continue=dependencies-successful
+
+      - name: Lint the composed application
+        working-directory: workspaces/${{ matrix.workspace }}
+        run: |
+          # Oxlint skips files Git ignores, and this file ignores every composed file.
+          rm .gitignore
+          pnpm exec effect-tsgo patch --typescript --oxlint
+          pnpm exec oxlint --quiet
+
+  new-application:
+    name: New application
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v1
+        with:
+          install: false
+
+      - name: Setup Node.js and package cache
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install only composition tooling
+        run: pnpm --filter 'next-hydra...' --filter 'create-next-hydra...' install --frozen-lockfile --ignore-scripts
+
+      - name: Build composition tooling
+        run: pnpm --filter create-next-hydra build
+
+      - name: Create an application from the standard preset
+        run: |
+          git switch --create new-application-source
+          node packages/create-next-hydra/dist/cli.js "$RUNNER_TEMP/application" --yes --preset standard --install \
+            --repo-url "file://$GITHUB_WORKSPACE" --ref new-application-source
+
+      # First, because a new project has no generated files yet.
+      - name: Lint it
+        run: pnpm --dir "$RUNNER_TEMP/application" lint --quiet
+
+      - name: Typecheck and test it
+        run: pnpm --dir "$RUNNER_TEMP/application" exec turbo run typecheck test --concurrency=50% --continue=dependencies-successful
 
   validate:
     # Preserve the existing check name for branch protection.
     name: Validate registry integrity
-    needs: [source, lint-composition, composed-applications]
+    needs: [source, composed-applications, new-application]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Require source and every composition to pass
         env:
           SOURCE_RESULT: ${{ needs.source.result }}
-          COMPOSITION_RESULT: ${{ needs.lint-composition.result }}
+          NEW_APPLICATION_RESULT: ${{ needs.new-application.result }}
           GENERATED_RESULT: ${{ needs.composed-applications.result }}
-          LINT_WORKSPACES: ${{ needs.source.outputs.workspaces }}
+          WORKSPACES: ${{ needs.source.outputs.workspaces }}
         run: |
-          if [[ "$SOURCE_RESULT" != "success" ]]; then
+          if [[ "$SOURCE_RESULT" != "success" || "$NEW_APPLICATION_RESULT" != "success" ]]; then
             exit 1
           fi
-          if [[ "$COMPOSITION_RESULT" != "success" && !( "$COMPOSITION_RESULT" == "skipped" && "$LINT_WORKSPACES" == "[]" ) ]]; then
-            echo "Source: $SOURCE_RESULT; compositions: $COMPOSITION_RESULT"
-            exit 1
-          fi
-          if [[ "$GENERATED_RESULT" != "success" && !( "$GENERATED_RESULT" == "skipped" && "$LINT_WORKSPACES" == "[]" ) ]]; then
+          if [[ "$GENERATED_RESULT" != "success" && !( "$GENERATED_RESULT" == "skipped" && "$WORKSPACES" == "[]" ) ]]; then
             echo "Generated applications: $GENERATED_RESULT"
             exit 1
           fi

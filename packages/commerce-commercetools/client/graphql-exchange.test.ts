@@ -1,4 +1,4 @@
-import type { ByProjectKeyRequestBuilder } from "@commercetools/platform-sdk";
+import { createApiBuilderFromCtpClient } from "@commercetools/platform-sdk";
 import type { HttpErrorType } from "@commercetools/ts-client";
 import { createClient, fetchExchange, gql } from "@urql/core";
 import { describe, expect, it, vi } from "vitest";
@@ -11,11 +11,9 @@ const executeExchange = async (
   onError: (failure: CommercetoolsGraphqlRequestFailure) => void
 ) => {
   const execute = vi.fn<() => Promise<never>>().mockRejectedValue(error);
-  const apiRoot = {
-    graphql: () => ({
-      post: () => ({ execute }),
-    }),
-  } as unknown as ByProjectKeyRequestBuilder;
+  const apiRoot = createApiBuilderFromCtpClient({
+    execute,
+  }).withProjectKey({ projectKey: "project" });
   const client = createClient({
     exchanges: [
       makeCommercetoolsGraphqlExchange(apiRoot, { onError }),

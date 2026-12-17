@@ -10,13 +10,16 @@
       "@repo/auth/*": ["../../packages/auth-workos/*"],
       "@repo/cms": ["../../packages/cms-drupal"],
       "@repo/cms/*": ["../../packages/cms-drupal/*"],
-      "@repo/commerce/runtime": ["./lib/commerce-runtime.ts"],
+      "@repo/commerce-core/bindings": ["./lib/commerce-runtime.ts"],
       "@repo/commerce-provider": ["../../packages/commerce-commercetools"],
       "@repo/commerce-provider/*": ["../../packages/commerce-commercetools/*"],
       "@repo/search-provider": ["../../packages/search-algolia"],
       "@repo/search-provider/*": ["../../packages/search-algolia/*"],
       "@repo/search/runtime": ["./lib/search-runtime.ts"],
-      "@repo/*": ["../../packages/*"]
+      "@repo/*": ["../../packages/*"],
+      "@repo/commerce-b2b/bindings": ["./lib/commerce-runtime.ts"],
+      "@repo/commerce-checkout/bindings": ["./lib/commerce-runtime.ts"],
+      "@repo/commerce-b2c/bindings": ["./lib/commerce-runtime.ts"]
     }
   },
   "include": [
@@ -26,5 +29,10 @@
     "**/*.tsx",
     ".next/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "**/*.template.ts", "**/*.template.tsx"]
+  "exclude": [
+    "node_modules",
+    "**/*.template.ts",
+    "**/*.template.tsx",
+    "**/*.template.*"
+  ]
 }

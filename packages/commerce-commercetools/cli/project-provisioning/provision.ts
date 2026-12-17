@@ -17,6 +17,7 @@ import { missingBootstrapScopes, runtimeScopeFor } from "./scopes";
 export interface ProvisionCommerceProjectOptions {
   readonly clientName?: string;
   readonly destination: RuntimeEnvironmentDestination;
+  readonly keepBootstrapClient?: boolean;
 }
 
 export const provisionCommerceProject = Effect.fn("provisionCommerceProject")(
@@ -81,13 +82,17 @@ export const provisionCommerceProject = Effect.fn("provisionCommerceProject")(
             Effect.uninterruptible
           )
       );
-      yield* phase(
-        commerceSteps.revocation,
-        administration.deleteApiClient(bootstrapConfig.clientId)
-      );
+      const retained = options.keepBootstrapClient === true;
+      if (!retained) {
+        yield* phase(
+          commerceSteps.revocation,
+          administration.deleteApiClient(bootstrapConfig.clientId)
+        );
+      }
 
       return new ProvisioningReceipt({
-        bootstrapClientRevoked: true,
+        bootstrapClientRevoked: !retained,
+        ...(retained ? { bootstrapClientRetained: true as const } : {}),
         credentials: publishedCredentials,
         project,
         runtimeClientId: credentials.clientId,

@@ -1,5 +1,7 @@
 # Search setup
 
+First complete [application and source setup](docs/application-setup.md). The CLI assumes an existing Algolia application; Shopify additionally needs its Algolia AI Search & Discovery app installed and synchronized.
+
 Set `ALGOLIA_APPLICATION_ID`, `ALGOLIA_ADMIN_API_KEY` and `ALGOLIA_REGION` in the command environment. Pass every deployment locale explicitly:
 
 ```sh
@@ -17,11 +19,11 @@ Commands run in `apps/cli`, so relative output paths resolve there. Local public
 
 ## Commerce integration
 
-Prepare the Commerce project before search provisioning. Search uses its own `CTP_*` management credentials; Commerce project provisioning revokes its bootstrap client, so do not reuse that revoked client.
+Prepare the Commerce project before search provisioning. Search uses `CTP_*` management access to reconcile a separate connector client. A provisioning client retained with `--keep-bootstrap-client` can supply that access when its actual permissions suffice; do not reuse a revoked client.
 
 Supply `CTP_PROJECT_KEY`, `CTP_CLIENT_ID`, `CTP_CLIENT_SECRET`, `CTP_AUTH_URL`, `CTP_API_URL` and whitespace-separated `CTP_SCOPES`. The management client needs `manage_api_clients:<project-key>` plus Store, Channel and Customer Group read access. Provisioning reconciles a separate managed connector client with the connector's required read/subscription scopes. Bootstrap and connector credentials are not exported.
 
-Optional `ALGOLIA_PRICE_CUSTOMER_GROUP_IDS` lists Customer Group IDs to index for restricted pricing. Leave it empty for public pricing only. Provisioning validates supplied IDs and configures Store-bound connectors, price replicas and initial reindexes. Run `pnpm --filter cli cli search types generate` after changing Product Type schemas or configured currencies/locales, then provision again to upload the updated transformation.
+`ALGOLIA_PRICE_CUSTOMER_GROUP_IDS` lists native Customer Groups to index for both consumer and company pricing. B2B Business Units use native `customerGroupAssignments`, without changing employees' groups. The transformer creates one record per group on the Store's common sales channel; the server filters by the verified buyer context's native group. Search does not depend on registration approval policies or per-company mappings. See [commercetools pricing setup](connector/commercetools/README.md), including the current single-group search constraint. Provisioning validates IDs and configures Store-bound connectors, shared currency replicas and initial reindexes. Run `pnpm --filter cli cli search types generate` after changing Product Type schemas, then provision search. Configured currencies and locales are read from `@repo/site-config`; provision search again after changing them.
 
 ## Contentstack app installation
 

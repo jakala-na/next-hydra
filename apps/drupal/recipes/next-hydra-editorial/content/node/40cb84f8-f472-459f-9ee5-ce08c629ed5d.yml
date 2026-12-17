@@ -31,7 +31,7 @@ default:
       langcode: en
       pathauto: 0
   field_display_title:
-    - value: "Next Hydra"
+    - value: "Equipment catalog"
   field_hide_display_title:
     - value: true
   field_components:
@@ -54,15 +54,12 @@ default:
           field_heading:
             - value: "Build enterprise commerce without rebuilding the foundation"
           field_description:
-            - value: "Next Hydra combines a swappable CMS, commerce provider, and production-ready Next.js application behind stable package contracts."
+            - value: "Explore heavy equipment and get practical guidance for choosing and maintaining the right machine."
           field_image:
             - entity: dde7b21e-d64e-4f95-9b6f-3eb68d5c3d9b
           field_actions:
-            - uri: "internal:/products"
-              title: "Explore products"
-              options: {}
-            - uri: "https://github.com/next-hydra"
-              title: "View the project"
+            - uri: "internal:/resources"
+              title: "Read equipment guides"
               options: {}
         translations:
           en-gb:
@@ -71,13 +68,10 @@ default:
             field_heading:
               - value: "Build enterprise commerce without rebuilding the foundation"
             field_description:
-              - value: "Next Hydra combines a swappable CMS, commerce provider, and production-ready Next.js application behind stable package contracts."
+              - value: "Explore heavy equipment and get practical guidance for choosing and maintaining the right machine."
             field_actions:
-              - uri: "internal:/products"
-                title: "Explore products"
-                options: {}
-              - uri: "https://github.com/next-hydra"
-                title: "View the project"
+              - uri: "internal:/resources"
+                title: "Read equipment guides"
                 options: {}
           es:
             field_tagline:
@@ -85,13 +79,10 @@ default:
             field_heading:
               - value: "Crea comercio empresarial sin reconstruir los cimientos"
             field_description:
-              - value: "Next Hydra combina un CMS intercambiable, un proveedor de comercio y una aplicación Next.js lista para producción mediante contratos de paquete estables."
+              - value: "Explore maquinaria pesada y encuentre consejos prácticos para elegirla y mantenerla."
             field_actions:
-              - uri: "internal:/products"
-                title: "Explorar productos"
-                options: {}
-              - uri: "https://github.com/next-hydra"
-                title: "Ver el proyecto"
+              - uri: "internal:/resources"
+                title: "Leer las guías"
                 options: {}
           fr:
             field_tagline:
@@ -99,13 +90,10 @@ default:
             field_heading:
               - value: "Créez une plateforme de commerce d’entreprise sans reconstruire les fondations"
             field_description:
-              - value: "Next Hydra réunit un CMS interchangeable, un fournisseur de commerce et une application Next.js prête pour la production derrière des contrats de paquet stables."
+              - value: "Découvrez les équipements lourds et des conseils pratiques pour choisir et entretenir la bonne machine."
             field_actions:
-              - uri: "internal:/products"
-                title: "Découvrir les produits"
-                options: {}
-              - uri: "https://github.com/next-hydra"
-                title: "Voir le projet"
+              - uri: "internal:/resources"
+                title: "Lire les guides"
                 options: {}
           de:
             field_tagline:
@@ -113,13 +101,10 @@ default:
             field_heading:
               - value: "Unternehmens-Commerce aufbauen, ohne das Fundament neu zu entwickeln"
             field_description:
-              - value: "Next Hydra kombiniert ein austauschbares CMS, einen Commerce-Anbieter und eine produktionsbereite Next.js-Anwendung hinter stabilen Paketverträgen."
+              - value: "Entdecken Sie schwere Maschinen und praktische Tipps zur Auswahl und Wartung."
             field_actions:
-              - uri: "internal:/products"
-                title: "Produkte entdecken"
-                options: {}
-              - uri: "https://github.com/next-hydra"
-                title: "Projekt ansehen"
+              - uri: "internal:/resources"
+                title: "Ratgeber lesen"
                 options: {}
           it:
             field_tagline:
@@ -127,13 +112,10 @@ default:
             field_heading:
               - value: "Crea commercio enterprise senza ricostruire le fondamenta"
             field_description:
-              - value: "Next Hydra combina un CMS intercambiabile, un provider di commercio e un’applicazione Next.js pronta per la produzione dietro contratti di pacchetto stabili."
+              - value: "Scopri i macchinari pesanti e trova consigli pratici per sceglierli e mantenerli."
             field_actions:
-              - uri: "internal:/products"
-                title: "Esplora i prodotti"
-                options: {}
-              - uri: "https://github.com/next-hydra"
-                title: "Vedi il progetto"
+              - uri: "internal:/resources"
+                title: "Leggi le guide"
                 options: {}
           pt-pt:
             field_tagline:
@@ -141,13 +123,10 @@ default:
             field_heading:
               - value: "Crie comércio empresarial sem reconstruir os alicerces"
             field_description:
-              - value: "O Next Hydra combina um CMS substituível, um fornecedor de comércio e uma aplicação Next.js pronta para produção através de contratos de pacotes estáveis."
+              - value: "Explore máquinas pesadas e encontre conselhos práticos para as escolher e manter."
             field_actions:
-              - uri: "internal:/products"
-                title: "Explorar produtos"
-                options: {}
-              - uri: "https://github.com/next-hydra"
-                title: "Ver o projeto"
+              - uri: "internal:/resources"
+                title: "Ler os guias"
                 options: {}
           nl:
             field_tagline:
@@ -155,13 +134,32 @@ default:
             field_heading:
               - value: "Bouw enterprise-commerce zonder de fundering opnieuw op te bouwen"
             field_description:
-              - value: "Next Hydra combineert een verwisselbaar CMS, een commerceprovider en een productieklare Next.js-applicatie achter stabiele pakketcontracten."
+              - value: "Ontdek zwaar materieel en vind praktische tips voor de keuze en het onderhoud."
             field_actions:
-              - uri: "internal:/products"
-                title: "Producten bekijken"
+              - uri: "internal:/resources"
+                title: "Handleidingen lezen"
                 options: {}
-              - uri: "https://github.com/next-hydra"
-                title: "Project bekijken"
+          en-ca:
+            field_tagline:
+              - value: Composable commerce starter
+            field_heading:
+              - value: Build enterprise commerce without rebuilding the foundation
+            field_description:
+              - value: Explore heavy equipment and get practical guidance for choosing and maintaining the right machine.
+            field_actions:
+              - uri: internal:/resources
+                title: Read equipment guides
+                options: {}
+          fr-ca:
+            field_tagline:
+              - value: Kit de démarrage pour le commerce composable
+            field_heading:
+              - value: Créez une plateforme de commerce d’entreprise sans reconstruire les fondations
+            field_description:
+              - value: Découvrez les équipements lourds et des conseils pratiques pour choisir et entretenir la bonne machine.
+            field_actions:
+              - uri: internal:/resources
+                title: Lire les guides
                 options: {}
     - entity:
         _meta:
@@ -221,6 +219,16 @@ default:
               - value: "Materieelgidsen"
             field_description:
               - value: "Praktische begeleiding voor het kiezen, bedienen en onderhouden van zwaar materieel."
+          en-ca:
+            field_heading:
+              - value: Equipment guides
+            field_description:
+              - value: Practical guidance for selecting, operating, and maintaining heavy equipment.
+          fr-ca:
+            field_heading:
+              - value: Guides sur les équipements
+            field_description:
+              - value: Des conseils pratiques pour choisir, utiliser et entretenir des équipements lourds.
 translations:
   en-gb:
     title:
@@ -271,3 +279,21 @@ translations:
       - alias: /homepage
         langcode: nl
         pathauto: 0
+  en-ca:
+    title:
+      - value: Homepage
+    path:
+      - alias: /homepage
+        langcode: en-ca
+        pathauto: 0
+    field_display_title:
+      - value: Equipment catalog
+  fr-ca:
+    title:
+      - value: Accueil
+    path:
+      - alias: /homepage
+        langcode: fr-ca
+        pathauto: 0
+    field_display_title:
+      - value: Catalogue d’équipement

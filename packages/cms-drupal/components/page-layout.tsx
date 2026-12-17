@@ -1,14 +1,14 @@
-import { isPageRedirect } from "@drupal-canvas/headless";
-import { getDraftData } from "@drupal-canvas/headless-next";
+import { getDraftData, isPageRedirect } from "@drupal-canvas/headless-next";
 import type { Locale } from "@repo/i18n";
 import type { ReactNode } from "react";
 
 import type { CanvasComponentProps } from "../generated/canvas-component-props";
-import { getCanvasPage } from "../lib/canvas-page";
+import { getCanvasPage, SITE_SHELL_PATH } from "../lib/canvas-page";
 import {
   findPageShell,
   withApplicationContent,
 } from "../lib/canvas-page-template";
+import { isDetachedPreview } from "../lib/canvas-preview-request";
 import { toDrupalPath } from "../lib/locale";
 import { CanvasComponentTree } from "./canvas-component-tree";
 
@@ -30,16 +30,26 @@ export async function CmsPageLayout({
 }: Props) {
   // The published empty page exposes the shared native template through the
   // standard content API, including staged template edits during preview.
-  const page = await getCanvasPage(toDrupalPath("/site-shell", locale));
-  // Signed template previews return the edited variant, which may have no shell.
-  const draft = await getDraftData();
-  const previewVariant = draft?.previewContext?.pageVariant;
-  if (
-    !page ||
-    isPageRedirect(page) ||
-    !page.content ||
-    (!previewVariant && !findPageShell(page.content))
-  ) {
+  const page = await getCanvasPage(toDrupalPath(SITE_SHELL_PATH, locale));
+  if (!page || isPageRedirect(page) || !page.content) {
+    throw new Error(
+      "The Canvas site page template is missing. Install the base recipe."
+    );
+  }
+  // Template and pattern previews carry the edited variant or pattern in the
+  // request URL, and every content request inherits it, so this request
+  // returns that variant or pattern instead of the shell; render it on its own.
+  if ((await getDraftData()) && (await isDetachedPreview())) {
+    return (
+      <CanvasComponentTree
+        context={page.context}
+        tree={page.content}
+        preview={page.isPreview}
+      />
+    );
+  }
+  const shell = "elements" in page.content ? page.content : null;
+  if (!(shell && findPageShell(shell))) {
     throw new Error(
       "The Canvas site page template is missing. Install the base recipe."
     );
@@ -63,16 +73,10 @@ export async function CmsPageLayout({
       </>
     );
   }
+  // Shared chrome renders outside editor mode while a page is edited.
   return (
     <CanvasComponentTree
-      tree={
-        previewVariant
-          ? page.content
-          : withApplicationContent({
-              ...page.content,
-              canvasDraftMode: undefined,
-            })
-      }
+      tree={withApplicationContent(shell)}
       components={{
         "application-content": (): ReactNode => children,
         "site-shell": SiteShell,

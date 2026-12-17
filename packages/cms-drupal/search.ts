@@ -9,6 +9,7 @@ import { Effect } from "effect";
 import { z } from "zod";
 
 import { toContentPath } from "./lib/content-path";
+import { drupalLangcode } from "./lib/locale-map";
 
 const drupalContentRecordSchema = z.object({
   content_type: z.string().min(1),
@@ -18,21 +19,6 @@ const drupalContentRecordSchema = z.object({
   summary: z.string().default(""),
   title: z.string().min(1),
 });
-
-const drupalLangcodeByLocale = new Map<string, string>([
-  ["de-DE", "de"],
-  ["en-GB", "en-gb"],
-  ["en-US", "en"],
-  ["es-ES", "es"],
-  ["fr-FR", "fr"],
-  ["it-IT", "it"],
-  ["nl-NL", "nl"],
-  ["pt-PT", "pt-pt"],
-]);
-
-function drupalLangcode(locale: string): string {
-  return drupalLangcodeByLocale.get(locale) ?? locale.toLowerCase();
-}
 
 export const contentIndexingOperations = [
   "list-indices",

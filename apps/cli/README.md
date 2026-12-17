@@ -26,6 +26,8 @@ Copy `apps/cli/.env.example` to `apps/cli/.env` and provide the environment requ
 pnpm --filter cli cli --env-file /absolute/path/to/project.env commerce migrate plan
 ```
 
+With `--store vercel`, the default destination comes from each app's local Vercel link. To supply destinations explicitly, use `--vercel-team team_...` and repeat `--vercel-project app=prj_...` for each app required by the command. For Services, map each member to the same project ID. The publisher combines the provider's declared keys into one batch per project. A local Vercel login is used for direct CLI publication.
+
 Common commands:
 
 ```bash
@@ -60,8 +62,8 @@ pnpm --filter cli cli auth provision \
 pnpm --filter cli cli cms provision --help
 
 # Preview and apply Contentstack migrations when that provider is selected.
-pnpm --filter cli cli cms migrate plan --management-token-alias next-hydra-bootstrap
-pnpm --filter cli cli cms migrate --management-token-alias next-hydra-bootstrap
+pnpm --filter cli cli cms migrate plan --management-token-alias my-stack
+pnpm --filter cli cli cms migrate --management-token-alias my-stack
 
 # Provision a manually-created project using a one-time bootstrap API Client.
 # The output path must not exist.
@@ -79,7 +81,7 @@ pnpm --filter cli cli commerce migrate
 pnpm --filter cli cli commerce schema export
 
 # Generate provider-private Custom Field helpers and the provider-neutral
-# Product Attribute artifact from packages/commerce-commercetools/schema
+# Product Attribute artifact from commerce-core/product/product-model.json
 pnpm --filter cli cli commerce types generate
 ```
 

@@ -1,12 +1,48 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  PRODUCT_RANGE_FACETS,
+  PRODUCT_REFINEMENT_FACETS,
+} from "./product-discovery";
+import {
   createProductListingUrl,
   parseProductListingUrl,
   productListingStateMapping,
 } from "./product-listing-routing";
 
 describe("Product listing URL state", () => {
+  it("round-trips installed refinements and ranges through the public URL", () => {
+    const state = {
+      products: {
+        range: Object.fromEntries(
+          PRODUCT_RANGE_FACETS.map(({ id }) => [id, "100:500"])
+        ),
+        refinementList: Object.fromEntries(
+          PRODUCT_REFINEMENT_FACETS.map(({ id }) => [
+            id,
+            ["first-value", "second-value"],
+          ])
+        ),
+      },
+    };
+    const route = productListingStateMapping.stateToRoute(state);
+    const url = createProductListingUrl(
+      {
+        hash: "",
+        hostname: "store.example.com",
+        pathname: "/products",
+        port: "",
+        protocol: "https:",
+      },
+      route
+    );
+    expect(
+      productListingStateMapping.routeToState(
+        parseProductListingUrl(new URL(url).search)
+      )
+    ).toEqual(state);
+  });
+
   it("projects InstantSearch state into provider-neutral storefront parameters", () => {
     expect(
       productListingStateMapping.stateToRoute({

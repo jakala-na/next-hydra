@@ -1,0 +1,120 @@
+---
+title: Create a provider
+description: Connect a CMS, commerce platform, sign-in service or search service that next-hydra does not have yet.
+---
+
+A provider is a package that does one of the four jobs: CMS, commerce, auth or search. This page shows what the package must contain and how to register it, with a CMS as the example.
+
+A provider is more work than an [add-on](/docs/cookbook/create-add-on). Create one if you plan to use the service in several projects. For one project, you can change the provider package inside that project instead.
+
+## 1. Start from a provider that exists
+
+Create a project with the provider that is closest to your service. For a CMS with a GraphQL API, start with Contentstack or Drupal. Work inside this project until the site runs with your service, and package the result at the end.
+
+Copy the provider package and give it a new name:
+
+```bash
+cp -R packages/cms-drupal packages/cms-acme
+```
+
+Change the `name` in its `package.json` to `@repo/cms-acme`.
+
+## 2. Keep the same exports
+
+The site imports a fixed name, such as `@repo/cms`, and never the name of your package. Your package works when it exports the same modules. A CMS provider exports these:
+
+| Module | What it gives the site |
+| --- | --- |
+| `components/page` | `Page`, which shows the page at an address |
+| `layout` | `getNavigation`, for the menus, and the layout around each page |
+| `lib/page-metadata` | `getPageMetadata`, for titles and descriptions |
+| `lib/sitemap` | `getSitemapPages`, for the list of published pages |
+| `keys` | `keys`, which checks the environment variables |
+| `next-config` | `withCMS`, which changes the Next.js settings |
+| `proxy` | `cmsProxy`, which runs before each request |
+| `security` | The addresses that may show the site inside a frame, for previews |
+| `routes/draft`, `routes/disable-draft` | The routes that turn previews on and off |
+| `cli` | `createCmsCommand`, which adds commands to the project's CLI |
+
+If your service does not need one of them, export a version that does nothing. Keep the module, because the site still imports it.
+
+For the other jobs, look at `packages/auth-clerk`, `packages/search-algolia` and `packages/commerce-shopify`. The exports in each `package.json` are the list to follow. A commerce provider is by far the largest, because it covers products, carts, customers and orders.
+
+## 3. Point the project to your package
+
+In each `package.json` that has `@repo/cms` in its dependencies, change the value:
+
+```json
+"@repo/cms": "workspace:@repo/cms-acme@*"
+```
+
+Change the path in each `tsconfig.json` that lists `@repo/cms` as well. Then install and check the types:
+
+```bash
+pnpm install
+pnpm typecheck
+```
+
+TypeScript now lists every export that is missing or different. When the list is empty, start the site and test these by hand:
+
+- a page, an article and a page that does not exist
+- the menus, in each language
+- a preview of a draft
+- a published change, which must appear on the site
+
+Copy the tests of the provider you started from too, and change them to your service.
+
+## 4. Register the provider
+
+To choose your provider in a new project, describe it in a registry, like an [add-on](/docs/cookbook/create-add-on#2-describe-the-add-on). The item has the kind `provider` and two more fields:
+
+```json title="registry.json"
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+  "name": "cms-acme",
+  "type": "registry:item",
+  "title": "Acme CMS",
+  "files": [
+    {
+      "path": "packages/cms-acme/package.json",
+      "target": "~/packages/cms-acme/package.json",
+      "type": "registry:file"
+    }
+  ],
+  "meta": {
+    "nextHydra": {
+      "id": "acme/cms/acme",
+      "kind": "provider",
+      "slot": "cms",
+      "binding": {
+        "specifier": "workspace:@repo/cms-acme@*",
+        "sourcePath": "packages/cms-acme"
+      }
+    }
+  }
+}
+```
+
+| Field | What it does |
+| --- | --- |
+| `slot` | The job: `cms`, `commerce`, `auth` or `search` |
+| `binding.specifier` | The package that `@repo/cms` points to |
+| `binding.sourcePath` | The folder of that package, so that TypeScript finds it |
+
+`files` must list every file of the package. The example shows one.
+
+Add [setup steps](/docs/cookbook/create-add-on#add-setup-steps) too. A provider almost always needs an account and keys.
+
+## 5. Use it
+
+Give the file, or its address, in place of the name of a provider:
+
+```bash
+pnpm create next-hydra@latest my-site --yes \
+  --cms ./dist/cms-acme.json \
+  --without commerce --without auth --without search
+```
+
+## Add it to next-hydra
+
+If other people can use your provider, open a pull request. In the next-hydra repository, the package stays in `packages`, with its `registry.json` next to the code. `pnpm registry:sync` fills in the list of files, and `pnpm registry:check` finds mistakes.

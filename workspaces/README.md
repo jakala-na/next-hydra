@@ -2,7 +2,7 @@
 
 The architecture and its ownership boundaries are recorded in [ADR-0010: Compose Named Workspaces for Development and Deployment](../docs/adr/0010-compose-named-workspaces-for-development-and-deployment.md).
 
-These named definitions, their `.gitignore` files, optional READMEs and app-local Vercel settings are source-controlled. Their materialized apps, packages, dependencies, local state and credentials are not. The same folders serve development and deployment. For local development after cloning, install the composition tooling, then initialize one workspace or all four:
+These named definitions, their `.gitignore` files, optional READMEs and app-local Vercel settings are source-controlled. Their materialized apps, packages, dependencies, local state and credentials are not. The same folders serve development and deployment. For local development after cloning, install the composition tooling, then initialize one workspace or all named definitions:
 
 ```sh
 node scripts/install-composition-tooling.ts
@@ -11,24 +11,31 @@ pnpm --filter create-next-hydra compose --all --copy-env
 pnpm --dir workspaces/cms-contentstack dev
 ```
 
-The same command updates an existing workspace. All application files are physical copies. The shared web application is implicit in every definition. CMS is required; Auth and Commerce are optional, but Commerce requires Auth and includes the complete storefront, checkout, API and admin. Packages bring composition recipes through registry dependencies; their slot bindings extend shared templates. Recipes can build on other recipes without splitting Commerce into selectable shopping features. Provisioning recipes configure external services separately and are never executed by composition.
+The same command updates an existing workspace. All application files are physical copies. The shared web application is implicit in every definition. CMS is required; Auth and Commerce are optional, and Commerce requires Auth and a supported checkout. New single-context storefronts record required `commerce.purchasing` and `commerce.checkout` recipe choices. Shopify B2C and B2B both use Shopify Plus Customer Account OAuth with Clerk or WorkOS. B2C purchasing does not require company registration. B2B includes company registration/approval and its API automatically; B2B requires an `administration.host` choice: commercetools supports standalone Admin or Merchant Center, while Shopify supports standalone Admin; commerce HTTP APIs remain optional. The `commercetools-b2c`, `commercetools-b2b`, `shopify-b2c` and `shopify-b2b` demonstrations explicitly select Algolia search, commerce HTTP APIs, custom Order workflows and the host-neutral `customer-impersonation` add-on. The commercetools demonstrations also select the checkout HTTP API, Connect proxy integration and Admin fulfillment; Shopify uses its native fulfillment UI. These selections install code without provisioning external services or credentials. Legacy selections without `recipes` retain the complete assembly and standalone Admin review host. See the [purchasing selections](../packages/commerce-commercetools/README.md#required-checkout-choice). Packages bring composition recipes through registry dependencies; their slot bindings extend shared templates. Recipes can build on other recipes without splitting standard package functionality into individual feature switches. Provisioning recipes configure external services separately and are never executed by composition.
 
 | Name | Selection | Web hostname |
 | --- | --- | --- |
-| cms-contentstack | Contentstack, navigation search | web.cms-contentstack.localhost |
-| cms-drupal | Drupal | web.cms-drupal.localhost |
-| storefront-contentstack | Contentstack, WorkOS, commercetools, Algolia search | web.storefront-contentstack.localhost |
-| storefront-drupal | Drupal, WorkOS, commercetools, Algolia search | web.storefront-drupal.localhost |
+| cms-contentstack | Contentstack and Algolia content search | web.cms-contentstack.localhost |
+| cms-drupal | Minimal Drupal CMS | web.cms-drupal.localhost |
+| commercetools-b2c | Contentstack, Clerk, Algolia, B2C custom checkout and all applicable add-ons | web.commercetools-b2c.localhost |
+| commercetools-b2b | Contentstack, WorkOS, Algolia, B2B custom checkout and all applicable add-ons | web.commercetools-b2b.localhost |
+| commercetools-b2b-drupal | Drupal, WorkOS, Algolia, B2B custom checkout and all applicable add-ons | web.commercetools-b2b-drupal.localhost |
+| commercetools-hosted | Drupal, WorkOS, Algolia and B2C hosted checkout | web.commercetools-hosted.localhost |
+| commercetools-merchant-center | Contentstack, Clerk, B2B custom checkout and Merchant Center administration | web.commercetools-merchant-center.localhost |
+| shopify-b2c | Contentstack, Clerk, Algolia, B2C hosted checkout and all applicable add-ons | web.shopify-b2c.localhost |
+| shopify-b2b | Contentstack, Clerk, Algolia, B2B hosted checkout and all applicable add-ons | web.shopify-b2b.localhost |
 
-These four demonstrations explicitly set `"demo": { "architecture": true }` in their definitions to retain architecture overlays, including in production builds. Omit that setting (or set it to `false`) for clean named output. Customer creation always produces clean source: composition removes the demo JSX, imports, toolbar, stylesheet and package dependency. No runtime environment switch or customer-side preprocessing is required. See the [annotation contract](../packages/demo-architecture/README.md) when editing demo boundaries.
+The two Shopify definitions cover B2C and B2B with Contentstack and Clerk. Search is included in both; it does not need a separate named workspace. Shopify fulfillment stays in its native UI.
+
+Definitions can explicitly set `"demo": { "architecture": true }` to retain architecture overlays, including in production builds. Omit that setting (or set it to `false`) for clean named output. Customer creation always produces clean source: composition removes the demo JSX, imports, toolbar, stylesheet and package dependency. No runtime environment switch or customer-side preprocessing is required. See the [annotation contract](../packages/demo-architecture/README.md) when editing demo boundaries.
 
 The folder name determines the stable Portless name for each installed Next app: `<app>.<workspace>.localhost`. API/admin use `api.<workspace>.localhost` and `admin.<workspace>.localhost`; a CMS-only selection does not install these apps. Portless adds the Git worktree's branch prefix when applicable, so separate checkouts do not fight over the same host. Check the actual URL without starting a server with `pnpm --dir workspaces/cms-contentstack exec portless get web.cms-contentstack`.
 
-Do **not** commit generated `package.json` files to customize these names. Composition names apps that explicitly declare Portless configuration and includes the source checkout's pinned Portless dependency. It preserves package-owned build, test, typecheck, start and development commands; external apps without Portless configuration keep their scripts unchanged. Copied customer output also keeps Portless, using the sanitized customer project name for its hosts. The four definitions need no host or port settings. Names must be DNS labels (1–63 lowercase letters, numbers and hyphens; no leading/trailing hyphen). Optional `development.port` fixes the internal web port, with API/admin on the next two ports; normally Portless allocates these automatically. `pnpm run dev:app` in an app bypasses Portless when troubleshooting.
+Do **not** commit generated `package.json` files to customize these names. Composition names apps that explicitly declare Portless configuration and includes the source checkout's pinned Portless dependency. It preserves package-owned build, test, typecheck, start and development commands; external apps without Portless configuration keep their scripts unchanged. Copied customer output also keeps Portless, using the sanitized customer project name for its hosts. Named definitions need no host or port settings. Names must be DNS labels (1–63 lowercase letters, numbers and hyphens; no leading/trailing hyphen). Optional `development.port` fixes the internal web port, with API/admin on the next two ports; normally Portless allocates these automatically. `pnpm run dev:app` in an app bypasses Portless when troubleshooting.
 
-The existing Portless environment adapter derives sibling app URLs and local auth callbacks from the actual `PORTLESS_URL`, preserving worktree prefixes, scheme and proxy port. It changes the process environment, not copied credential files. `PORTLESS_AUTO_ENV=0` keeps explicit URLs for mixed local/remote development. Remote authentication callback allowlists still need configuration; copying credentials does not update provider dashboards. Portless may require a one-time local proxy/certificate setup before the first dev run.
+The existing Portless environment adapter derives sibling app URLs and local auth callbacks from the actual `PORTLESS_URL`, preserving worktree prefixes, scheme and proxy port. It changes the process environment, not copied credential files. An explicit public `NEXT_PUBLIC_API_URL` takes priority. The sample `api.<workspace>.localhost` URL follows the active worktree and proxy port. Other sibling URLs and auth callbacks still derive automatically; `PORTLESS_AUTO_ENV=0` disables all assignments when needed for mixed local/remote development. Merchant Center remains on `localhost:3001`; configure its public HTTPS API origin manually with the same `NEXT_PUBLIC_API_URL` in `apps/ct-admin` and `apps/api`. No opt-out flag is required for that explicit API origin. Remote authentication callback allowlists still need configuration; copying credentials does not update provider dashboards. Portless may require a one-time local proxy/certificate setup before the first dev run.
 
-DDEV uses the workspace name directly, so `storefront-drupal` runs at `https://storefront-drupal.ddev.site:8443`. Composition scopes the selected app's `.ddev/config.yaml` and matching URLs in generated files, including environment examples. Existing private environment files and databases are untouched; update `DRUPAL_BASE_URL` yourself. For an existing DDEV installation, changing the name does not migrate its database: back it up before switching, or keep the old project and install a separate new site. A local DDEV name override takes precedence. Only one DDEV app per workspace is supported. The Drupal `dev:web` command still uses frontend port 3001, so these names isolate backends but do not enable simultaneous `dev:web` sessions.
+DDEV uses the workspace name directly, so `commercetools-hosted` runs at `https://commercetools-hosted.ddev.site:8443`. Composition scopes the selected app's `.ddev/config.yaml` and matching URLs in generated files, including environment examples. Existing private environment files and databases are untouched; update `DRUPAL_BASE_URL` yourself. For an existing DDEV installation, changing the name does not migrate its database: back it up before switching, or keep the old project and install a separate new site. A local DDEV name override takes precedence. Only one DDEV app per workspace is supported. The Drupal `dev:web` command still uses frontend port 3001, so these names isolate backends but do not enable simultaneous `dev:web` sessions.
 
 ## Author and refresh
 
@@ -41,7 +48,7 @@ pnpm --filter create-next-hydra compose cms-contentstack
 pnpm --filter create-next-hydra compose --all --check
 pnpm --filter create-next-hydra compose cms-contentstack --watch
 pnpm --filter create-next-hydra compose cms-contentstack --explain 'apps/web/app/[locale]/layout.tsx'
-pnpm --filter create-next-hydra compose storefront-drupal --explain packages/cms-drupal/components/component-registry.ts
+pnpm --filter create-next-hydra compose commercetools-hosted --explain packages/cms-drupal/components/component-registry.ts
 ```
 
 Refresh prepares the actual registry composition in isolation, preflights all owned files, then applies changes. Template-only edits do not reinstall dependencies. Changed dependency inputs or missing `node_modules` require an install; `--no-install` leaves that work pending, and `--offline` uses the local pnpm store. Watch serializes the same refresh and installation operation for each source change. Run the application's dev server separately. External CMS/search provisioning is a separate operation, never an initialization/update side effect.
@@ -67,15 +74,15 @@ This is a named-workspace setting, not registry metadata. Drupal definitions pre
 All workspaces use physical copies so imports and dependency resolution match scaffolded projects. The authoring commands are:
 
 ```sh
-pnpm --filter create-next-hydra compose storefront-contentstack
+pnpm --filter create-next-hydra compose commercetools-b2b
 # Locate one file's canonical source or template:
-pnpm --filter create-next-hydra compose storefront-contentstack --explain 'apps/web/app/[locale]/layout.tsx'
+pnpm --filter create-next-hydra compose commercetools-b2b --explain 'apps/web/app/[locale]/layout.tsx'
 # Composition-wide audit only: list every selected file and its edit location:
-pnpm --filter create-next-hydra compose storefront-contentstack --explain
+pnpm --filter create-next-hydra compose commercetools-b2b --explain
 # Local edits, deletions, unregistered files and patches:
-pnpm --filter create-next-hydra compose storefront-contentstack --diff
+pnpm --filter create-next-hydra compose commercetools-b2b --diff
 # After editing canonical source, refresh physical output automatically:
-pnpm --filter create-next-hydra compose storefront-contentstack --watch
+pnpm --filter create-next-hydra compose commercetools-b2b --watch
 ```
 
 Each successful composition saves its approved files in a private bare Git repository under the source checkout's ignored `.cache/workspace-snapshots/` directory. Applied workspace state records the snapshot commit. There is no `.git` directory or pointer inside the application, no remote, and no change to the source repository's index or history. Unchanged compositions reuse the same commit. `--no-install` also records materialized files; a snapshot does not certify that dependencies, type checking or builds succeeded.
@@ -101,20 +108,20 @@ These checks answer different questions:
 After editing canonical source, refresh the workspace and check immediately before running application tests or inspecting its browser UI. For example, from the repository root:
 
 ```sh
-pnpm --filter create-next-hydra compose storefront-contentstack
-pnpm --filter create-next-hydra compose storefront-contentstack --check
-pnpm --dir workspaces/storefront-contentstack --filter web test
+pnpm --filter create-next-hydra compose commercetools-b2b
+pnpm --filter create-next-hydra compose commercetools-b2b --check
+pnpm --dir workspaces/commercetools-b2b --filter web test
 ```
 
-If refresh or check reports local changes, inspect `compose storefront-contentstack --diff` and use the source mappings to reconcile them before retrying. Preserve unregistered work. A clean snapshot diff can coexist with stale application copies when only canonical source changed. Newly added source files must also be covered by registry ownership; use `pnpm registry:check` when changing that inventory.
+If refresh or check reports local changes, inspect `compose commercetools-b2b --diff` and use the source mappings to reconcile them before retrying. Preserve unregistered work. A clean snapshot diff can coexist with stale application copies when only canonical source changed. Newly added source files must also be covered by registry ownership; use `pnpm registry:check` when changing that inventory.
 
-Application commands do not refresh source. Refresh explicitly or run `compose <name> --watch` separately. Wait for an in-progress refresh to finish before checking; a lock failure is not a passing check. A watcher can report conflicts, so its presence does not replace the gate. Use `--no-install` to manage installation yourself, and run pnpm in the workspace when needed. A passing Check does not establish dependency readiness.
+Application commands do not refresh source. Refresh explicitly or run `compose <name> --watch` separately. Wait for an in-progress refresh to finish before checking; a lock failure is not a passing check. A watcher can report conflicts, so its presence does not replace the gate. Use `--no-install` to materialize files only. To install dependencies in a Compose-managed named workspace, rerun `compose <name>` without `--no-install`. A direct `pnpm install` can rewrite the managed lockfile and cause a conflict on the next check or refresh. Run pnpm directly when the workspace explicitly preserves its pnpm inputs. A passing Check does not establish dependency readiness.
 
 Passing the gate describes files on disk. Confirm the resolved server URL belongs to that workspace and allow development compilation to finish. Restart or rebuild when needed for configuration, dependency or runtime changes. If relevant source or output changes during verification, refresh and repeat affected checks; a previous pass does not cover later edits. See the [E2E guide](../docs/agents/e2e.md#freshness-before-application-verification) for the browser-suite workflow and the limits of current enforcement.
 
 ## Run and verify the composition
 
-Search is optional for CMS sites and required for Commerce. `cms-search-contentstack` and `cms-search-drupal` exercise Content-only Search; the storefront workspaces add Product search. Search's collection/card registries, provider strategy and CLI contribution are composed from the same selection. Without Commerce, Product pages, cards, connector transformations, type generation and pricing credentials are omitted. Drupal's Algolia recipe is likewise installed only with Search.
+Search is optional for CMS sites and Commerce. `cms-contentstack` exercises Content-only Search, while `cms-drupal` covers a minimal CMS composition. `commercetools-hosted` covers Drupal-backed commerce and combined Search; the other search-enabled commerce workspaces exercise Contentstack-backed Product and Content Search. Search's collection/card registries, provider strategy and CLI contribution are composed from the same selection. Without Commerce, Product pages, cards, connector transformations, type generation and pricing credentials are omitted. Drupal's Algolia recipe is likewise installed only with Search.
 
 Packages own their environment schemas in `keys.ts`; applications aggregate the selected packages' validators in `env.ts`. The Commerce API's `next.config.ts` imports `env.ts`, validating Auth (including admin and webhook settings), Commerce, Email, Payments and registration settings when Next loads the application configuration. Provider aliases determine which credentials are required: a WorkOS composition does not require Clerk credentials. Lazy service validation provides additional checks when services initialize; there is no separate environment-validation startup hook.
 
@@ -122,7 +129,7 @@ The root checkout is source-only, not a runnable storefront. Compose a named wor
 
 - Package/domain tests and provider contract suites run once from canonical source. The shared invitation lifecycle contract belongs to Registration and is exercised by both Clerk and WorkOS in their own test suites.
 - Registry/planner/template/materialization tests live in `create-next-hydra` and check supported selections without repeating domain suites in every workspace.
-- Common application integration tests remain beside the web/API/admin/CLI source, but run only inside `storefront-contentstack`, pinned to WorkOS, Contentstack and commercetools. The runner refreshes and installs that definition first, verifies the selected provider aliases and installed links, and runs app tasks without rerunning their package dependencies. It never falls back to the root apps. The E2E runner's own helper tests also run once from their source package; live browser scenarios remain a separate `pnpm test:e2e` command.
+- Common application integration tests run inside `commercetools-b2b`, pinned to WorkOS, Contentstack and commercetools with explicit B2B/custom-checkout recipes. The runner refreshes and installs that definition first, verifies the selected provider aliases and installed links, and runs app tasks without rerunning their package dependencies. It never falls back to the root apps. The E2E runner's own helper tests also run once from their source package; live browser scenarios remain a separate `pnpm test:e2e` command.
 
 Root `pnpm typecheck` and `pnpm build` check and build the composition CLI. Application checks run in the composed workspace and use its layouts, CMS block maps, provider aliases and dependencies. Open that workspace in your editor for the complete TypeScript context; use `--explain <file>` when the canonical edit location is unclear. Neither app tests nor provider tests are copied into a new root-level test collection.
 
@@ -131,37 +138,36 @@ pnpm --filter create-next-hydra compose cms-contentstack
 pnpm --filter create-next-hydra compose cms-contentstack --check
 pnpm --dir workspaces/cms-contentstack typecheck
 # Local development:
-pnpm --filter create-next-hydra compose storefront-drupal --copy-env
-pnpm --dir workspaces/storefront-drupal dev
+pnpm --filter create-next-hydra compose commercetools-hosted --copy-env
+pnpm --dir workspaces/commercetools-hosted dev
 # Optional broader diagnostic, not the default test policy:
 pnpm --filter create-next-hydra compose --all
-pnpm --dir workspaces/storefront-drupal exec turbo run test
+pnpm --dir workspaces/commercetools-hosted exec turbo run test
 # After refresh and a passing compose --check, run a focused application task.
-pnpm --dir workspaces/storefront-contentstack --filter web test
-pnpm --dir workspaces/storefront-contentstack --filter cli cli --help
+pnpm --dir workspaces/commercetools-b2b --filter web test
+pnpm --dir workspaces/commercetools-b2b --filter cli cli --help
 ```
 
-Compose materializes and installs the selected application; it does not run application tasks or remote provisioning. Run `dev`, `build`, `typecheck` and browser tests inside that application's own dependency graph, just as in a scaffolded project. For a single app, use `pnpm exec turbo run build --filter=<app>` from the composed root. Build/type checks still require valid credentials and provider schemas; composition does not regenerate remote schemas or fix domain-code failures.
+Compose materializes and installs the selected application; it does not run application tasks or remote provisioning. Run `dev`, `build`, `typecheck` and browser tests inside that application's own dependency graph, just as in a scaffolded project. For a single app, use `pnpm exec turbo run build --filter=<app>` from the composed root. Typecheck and tests need no credentials. Builds do, because they validate the environment and prerender pages from the configured services.
 
-Run provider administration or specialized app tasks explicitly from a named workspace. Do not run app-local scripts against the root authoring directories.
-
-Development, deployment and scaffolded workspaces use the same Turbo task configuration. Explicit source inputs include physical files below ignored workspace folders; caches and build outputs are excluded. Refresh after canonical source edits, or keep `compose <name> --watch` running, before invoking application tasks. Environment-variable names come from selected environment examples; keep these or explicit task declarations current as build inputs evolve.
-
-## Lint verification
-
-`pnpm lint` checks source and rendered code using all named definitions. The commit hook validates test-environment scripts and formats staged files; composition-aware lint runs in CI for affected workspaces. For a focused check after building the CLI:
+Every application includes the GraphQL schema and types of the content model its code queries, so it typechecks before a CMS is connected. One schema covers all Commerce selections of a CMS; CMS-only applications get the model without product collections. CMS provisioning regenerates both files from the new site. After a later model change, run:
 
 ```sh
-node packages/create-next-hydra/dist/lint-workspaces.js packages/cms-contentstack/components/component-renderer.tsx
+pnpm --dir workspaces/cms-contentstack --filter cli cli \
+  --env-file /absolute/path/to/cms-runtime.env cms generate
 ```
 
-Composition-dependent sources are checked in disposable physical copies produced by the same materializer, with each selection's own installed dependency graph. Existing development workspaces are never refreshed by lint. Verification does not copy credentials, run development servers, or provision remote systems. Dependency installation may need package-registry access.
+When a recipe changes the shipped model, provision a site from it, generate, and copy `schema.graphql` and `graphql-env.d.ts` back to the canonical source that `compose <name> --explain` reports: `packages/cms-<provider>/gql/` for Commerce or `packages/cms-<provider>/registry/editorial/gql/` for CMS-only. The query cache depends on the selected providers and stays local.
 
-Each snapshot loads the repository's actual lint configuration, preserving app/package-relative overrides and custom rules. It checks rendered templates as well as the requested source files. Shared configuration still excludes vendor/codegen files; after that source filtering, missing file coverage is an error. Compiler diagnostics are enabled alongside lint, so unresolved imports cannot masquerade as successful checks. Diagnostics identify the canonical implementation or the template and its rendered target; line numbers for templates refer to their rendered output.
+## Lint and type verification
 
-Before linting, Next generates route types from the snapshot's actual web route tree using the shared base configuration, without loading provider credentials. The complete composed Next configuration is restored before linting. This verifies route-shape types (including `next/root-params`); it is not a provider configuration or production build check.
+Named workspaces contain copies of the source, so `pnpm lint` lints the source once and never composes an application. Templates are linted too: their Liquid directives are comments, and `oxlint.templates.config.ts` leaves out rules that only make sense after rendering, including every rule that needs types.
 
-Source files not installed in any named definition are linted in the source checkout. Uncovered web/API files and requested templates fail explicitly instead of falling back to the incomplete root app. Add a named definition when introducing a new composition that needs verification. Snapshots are removed after each check, including failures, and verification caching is disabled. `lint:staged` selects paths from the index but checks current working-tree content, like other local development checks; unrelated unstaged changes should be kept separate when verifying a commit.
+`pnpm lint` reports errors only; run `pnpm exec oxlint <file>` to see warnings too. shadcn components in `packages/design-system/components/ui/` are not linted, here or in new applications. Customers who want to lint them remove that pattern from `tools/oxlint/application.ts`.
+
+Types depend on the selected providers and rendered templates, so CI composes each affected workspace, runs its `typecheck` and `test` tasks, and lints the result with the customer's own rules. It does the same for a new application. The CMS package's typecheck also validates every GraphQL document against its schema.
+
+Composed applications receive the same lint rules and their own `lint` script; see the [lint tooling](../packages/create-next-hydra/src/README.md). The commit hook validates test-environment scripts and formats staged files.
 
 Commerce also owns installation of the design system's Commerce components and cart button. They stay in their existing source package but are absent from CMS-only output; Commerce itself is still installed whole. The Commerce boundary check scans the composed filesystem, rather than an empty Git inventory in the ignored workspace.
 
@@ -176,11 +182,11 @@ Commerce also owns installation of the design system's Commerce components and c
 
 Before initialization a named directory may contain its `next-hydra.json`, root and `apps/<app>/.gitignore` files, optional `README.md`, regular `apps/<app>/vercel.json` settings, restored caches and unrelated local files. Settings are not registry-owned: named composition omits customer ignore and Vercel defaults, preserves independently authored settings, and refuses deployment settings for unselected apps. App-local ignore rules remain preserved even when their app is no longer selected. Compose leaves unowned files alone and refuses to overwrite them at intended output paths. Preserve local work before manually deleting a workspace: Git ignore rules and composition snapshots are not backups of unregistered files.
 
-New workspace files are visible as untracked files by default; there is no parent ignore policy hiding workspace folders. Add `workspaces/<name>/next-hydra.json`, then run `compose <name>`. Compose creates a workspace-local `.gitignore` only if it is missing. The default exposes the definition, root/app `.gitignore` files, README and app deployment settings while ignoring materialized application source, manifests and local state. Repository-wide secret, dependency and cache exclusions still apply. Commit the definition and the settings you want to maintain.
+New workspace files are visible as untracked files by default; there is no parent ignore policy hiding workspace folders. Add `workspaces/<name>/next-hydra.json`, then run `compose <name>`. Compose creates a workspace-local `.gitignore` only if it is missing. The default exposes the definition, CMS schema, root/app `.gitignore` files, README and app deployment settings while ignoring materialized application source, manifests and local state. Repository-wide secret, dependency and cache exclusions still apply. Commit the definition and the settings you want to maintain.
 
 Each workspace owns that ignore policy. Edit it before or after initialization, or provide an empty file to decline the default. Compose preserves it, including local edits; `--check` reports a missing root file without creating it. App-local `.gitignore` files are preserved settings, not unregistered code, including files written by tools to ignore caches such as `.swc`. `--diff` excludes these settings and `--explain` identifies their workspace ownership. Existing root ignore rules are never rewritten automatically; add `!/apps/*/.gitignore` to their app allowlist if you want to commit app-local settings. New source files inside ignored application directories remain local unless you reconcile them into canonical source. Their presence does not fail `--check`; Git visibility is not an ownership or backup mechanism.
 
-Use stable named workspaces for ongoing development. Disposable verification should allocate unique temporary directories and remove them in `finally` or test teardown, not accumulate numbered workspace copies. Composition staging and copied customer fixtures use the system temp directory. Lint snapshots stay below `workspaces/` to resolve maintainer tooling and use the same cleanup discipline.
+Use stable named workspaces for ongoing development. Disposable verification should allocate unique temporary directories and remove them in `finally` or test teardown, not accumulate numbered workspace copies. Composition staging and copied customer fixtures use the system temp directory.
 
 The source checkout holds ordinary app implementations, authoring manifests, templates and provider-owned routes in their canonical registry locations. Project creation acquires the requested source revision in a temporary directory and uses the same workspace constructor as named `compose`. Source acquisition, credentials, Git initialization and refresh lifecycle differ; application selection and materialization do not. Scaffolded projects own ordinary copied files and do not retain this update contract.
 
@@ -189,24 +195,29 @@ The source checkout holds ordinary app implementations, authoring manifests, tem
 The application must be materialized before it is built. The hosting service does that directly from its Git checkout, in the same named folder used for development:
 
 ```sh
-pnpm --filter create-next-hydra compose storefront-contentstack
-pnpm --dir workspaces/storefront-contentstack exec turbo run build --filter=web
+pnpm --filter create-next-hydra compose commercetools-b2b
+pnpm --dir workspaces/commercetools-b2b exec turbo run build --filter=web
 ```
 
 Hosting builds materialize the named workspace from its Git checkout, preserving restored caches. `--no-install` separates materialization from dependency installation. Ignored source credentials are copied only with explicit `--copy-env`, which is intended for local development, not hosted builds. Existing destination environment files are preserved. Portless uses dynamically allocated ports unless the named definition sets `development.port`.
 
 ### Vercel Git deployments
 
-Keep the existing Vercel projects and Git connections. Each project points at its app inside the selected named workspace. These directories exist in Git because they contain committed `vercel.json` files:
+Keep the existing Vercel projects and Git connections, and update their Root Directories to the retained workspaces. Each project points at its app inside the selected named workspace. These directories exist in Git because they contain committed `vercel.json` files:
 
-| Project | Root Directory |
+| Composition | Vercel Root Directories |
 | --- | --- |
-| Contentstack CMS site | `workspaces/cms-contentstack/apps/web` |
-| Drupal CMS site | `workspaces/cms-drupal/apps/web` |
-| Contentstack storefront web/API/admin | `workspaces/storefront-contentstack/apps/web`, `apps/api`, or `apps/admin` under that same workspace |
-| Drupal storefront web/API/admin | `workspaces/storefront-drupal/apps/web`, `apps/api`, or `apps/admin` under that same workspace |
+| Contentstack CMS | `workspaces/cms-contentstack/apps/web` |
+| Drupal CMS | `workspaces/cms-drupal/apps/web` |
+| Commercetools B2B (production E2E reference) | `workspaces/commercetools-b2b/apps/web`, `apps/api`, `apps/admin` |
+| Commercetools B2B with Drupal | `workspaces/commercetools-b2b-drupal/apps/web`, `apps/api`, `apps/admin` |
+| Commercetools B2C | `workspaces/commercetools-b2c/apps/web`, `apps/api`, `apps/admin` |
+| Commercetools hosted Checkout with Drupal | `workspaces/commercetools-hosted/apps/web`, `apps/api` |
+| Commercetools Merchant Center | `workspaces/commercetools-merchant-center/apps/web`, `apps/api`, `apps/ct-admin` |
+| Shopify B2C | `workspaces/shopify-b2c/apps/web`, `apps/admin` |
+| Shopify B2B | `workspaces/shopify-b2b/apps/web`, `apps/api`, `apps/admin` |
 
-Set Root Directory and enable access to files outside it in Vercel. Use Node 24 and the repository's pinned pnpm. Keep Vercel's automatic unaffected-project skipping disabled: before composition, the app's generated package graph is absent. The committed `ignoreCommand: "exit 1"` allows every deployment to reach installation and the application build. Root Directory stays at the app; it does not move to the repository root.
+Move the previous Contentstack storefront projects to `commercetools-b2b`. Move the previous Drupal storefront projects to `commercetools-b2b-drupal`. Update Root Directory and retain access to files outside it in Vercel. Use Node 24 and the repository's pinned pnpm. Keep Vercel's automatic unaffected-project skipping disabled: before composition, the app's generated package graph is absent. The committed `ignoreCommand: "exit 1"` allows every deployment to reach installation and the application build. Root Directory stays at the app; it does not move to the repository root.
 
 The app's committed configuration explicitly selects Next.js and provides:
 
@@ -223,8 +234,8 @@ Preview and production remain Git-triggered, with credentials and hosted URLs in
 Each deployment composes its selected workspace, then runs ordinary Turbo tasks from that workspace's installed root. For example, the Contentstack API project uses:
 
 ```sh
-# Install Command, starting in workspaces/storefront-contentstack/apps/api
-cd ../../../.. && node scripts/install-composition-tooling.ts && pnpm --filter create-next-hydra compose storefront-contentstack
+# Install Command, starting in workspaces/commercetools-b2b/apps/api
+cd ../../../.. && node scripts/install-composition-tooling.ts && pnpm --filter create-next-hydra compose commercetools-b2b
 
 # Build Command, starting in that same app directory
 cd ../.. && pnpm exec turbo run build --filter=api
@@ -243,11 +254,11 @@ These committed Vercel files are maintainer settings, not registry sources. Cust
 ```json
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "node scripts/skip-ci.js"
+  "ignoreCommand": "node scripts/skip-ci.mjs"
 }
 ```
 
-Admin uses the same configuration with `scripts/skip-ci.mjs`. Customers can continue configuring builds in the dashboard or customize their own files; composition adds no maintainer deployment instructions to them.
+Customers can continue configuring builds in the dashboard or customize their own files; composition adds no maintainer deployment instructions to them.
 
 ### Cache reuse and refresh safety
 
@@ -261,7 +272,7 @@ Application task configuration is shared with customer creation, including envir
 
 Each application's build hashes private variable names from its own environment examples and those of its selected dependency packages. Public Next variables use framework inference; the standard build environment is shared. Unit-test and typecheck hashes exclude deployment variable values, and unit tests also exclude local environment files. Values are not written into composition state or generated configuration. Keep examples or explicit Turbo `env` declarations current when adding build-affecting variables. Composition does not copy ignored local credentials into hosted builds.
 
-Generated root `turbo.json` files are source-controlled for review. After changing task policy or relevant environment examples, run `compose --all --no-install` and include the resulting configuration changes. CI verifies every committed generated configuration without installing applications, then installs and lints only compositions affected by the changed source, selected dependencies, definitions or shared tooling. Documentation-only changes skip the composition lint matrix. The separate Commercetools `test:live` task is uncached and is not a build dependency.
+Compose writes each root `turbo.json`. Only `cms-contentstack` and `cms-drupal` commit theirs, for review: after changing task policy or relevant environment examples, run `compose --all --no-install` and include the resulting configuration changes. CI verifies the committed configurations without installing applications, then installs and typechecks only compositions affected by the changed source, selected dependencies, definitions or shared tooling. Documentation-only changes skip these workspace checks. The separate Commercetools `test:live` task is uncached and is not a build dependency.
 
 Before changing production settings, verify a Git-triggered preview and a subsequent cached rebuild, including server routes, static assets and provider-specific handlers. Local composition/cache checks do not validate the hosted builder, external credentials or provider services. Stable named paths allow subsequent builds to reuse caches.
 
@@ -269,6 +280,6 @@ No hosted project settings are changed by composition. General references: [Verc
 
 ## Browser tests
 
-Every composed web workspace receives the same project-level E2E runner delivered to customers. Run `pnpm --dir workspaces/<name> test:e2e` inside its dependency graph. Pass Turbo options directly and Playwright arguments after `--`, for example `pnpm --dir workspaces/storefront-contentstack test:e2e --output-logs=full -- --grep 'Anonymous checkout' --workers=1`. This command does not materialize or refresh the workspace implicitly.
+Every composed web workspace receives the same project-level E2E runner delivered to customers. Run `pnpm --dir workspaces/<name> test:e2e` inside its dependency graph. Pass Turbo options directly and Playwright arguments after `--`, for example `pnpm --dir workspaces/commercetools-b2b test:e2e --output-logs=full -- --grep 'Anonymous checkout' --workers=1`. This command does not materialize or refresh the workspace implicitly.
 
 Refresh and check freshness first using the workflow above. `pnpm --dir workspaces/<name> test:e2e:list` lists available scenarios. CMS-only workspaces currently report zero supplied browser tests; commerce workspaces include the selected company, registration and checkout scenarios. Fixture imports and scenario discovery resolve entirely inside the composition.

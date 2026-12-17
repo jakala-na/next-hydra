@@ -4,6 +4,8 @@ import { Effect, Schema } from "effect";
 
 import { yamlDocument } from "./baseline.ts";
 import { InvalidComposition } from "./errors.ts";
+import { isCodeFile } from "./file-policy.ts";
+import { formatSource } from "./formatting.ts";
 import type { PreparedFile } from "./model.ts";
 import { DevelopmentPort } from "./model.ts";
 
@@ -135,21 +137,30 @@ export const scopeApplicationHosts = Effect.fn(
     `(?<![\\w.-])(?:${escaped.join("|")})(?![\\w.-])`,
     "gu"
   );
-  return output.map((file) => {
+  const scoped: PreparedFile[] = [];
+  for (const file of output) {
     if (
       opaqueTargets.has(file.target) ||
       !isUtf8(file.content) ||
       file.content.includes(0)
     ) {
-      return file;
+      scoped.push(file);
+      continue;
     }
     const text = new TextDecoder().decode(file.content);
     const updated = text.replaceAll(
       pattern,
       (hostname) => hosts.get(hostname) ?? hostname
     );
-    return updated === text
-      ? file
-      : { ...file, content: new TextEncoder().encode(updated) };
-  });
+    if (updated === text) {
+      scoped.push(file);
+      continue;
+    }
+    // A different hostname length can change where a line breaks.
+    const content = isCodeFile(file.target)
+      ? yield* formatSource(file.target, updated)
+      : updated;
+    scoped.push({ ...file, content: new TextEncoder().encode(content) });
+  }
+  return scoped;
 });

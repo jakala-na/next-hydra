@@ -1,10 +1,10 @@
 "use client";
 
-import type { CheckoutPaymentOptionsRendererProps } from "@repo/commerce/checkout";
-import { CheckoutPaymentOptionsForm } from "@repo/commerce/checkout/payment-options-form";
-import type { CardPaymentPreparationResult } from "@repo/commerce/checkout/payment-options-form";
-import type { CheckoutPlaceOrderFormProps } from "@repo/commerce/checkout/place-order-form";
-import { CheckoutPlaceOrderForm } from "@repo/commerce/checkout/place-order-form";
+import type { CheckoutPaymentOptionsRendererProps } from "@repo/commerce-checkout/checkout";
+import { CheckoutPaymentOptionsForm } from "@repo/commerce-checkout/checkout/payment-options-form";
+import type { CardPaymentPreparationResult } from "@repo/commerce-checkout/checkout/payment-options-form";
+import type { CheckoutPlaceOrderFormProps } from "@repo/commerce-checkout/checkout/place-order-form";
+import { CheckoutPlaceOrderForm } from "@repo/commerce-checkout/checkout/place-order-form";
 import { PaymentConfirmationReference } from "@repo/payments";
 import {
   PaymentElement,

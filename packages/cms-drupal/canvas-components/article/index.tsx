@@ -2,12 +2,14 @@ import { ArticlePage } from "@repo/design-system/components/cms/pages/article";
 import type { Locale } from "@repo/i18n";
 
 import type { CanvasComponentProps } from "../../generated/canvas-component-props";
+import { hasSlotContent } from "../../lib/slot-content";
 
 export type CanvasArticleProps = CanvasComponentProps<"article"> & {
   locale?: Locale;
 };
 
 export default function CanvasArticle({
+  additionalContent,
   body,
   image,
   locale = "en-US",
@@ -16,8 +18,10 @@ export default function CanvasArticle({
   title,
 }: CanvasArticleProps) {
   const siteUrl = process.env.CANVAS_SITE_URL;
+  const hasAdditionalContent = hasSlotContent(additionalContent);
   return (
     <ArticlePage
+      additionalContent={hasAdditionalContent ? additionalContent : undefined}
       body={body}
       image={
         image

@@ -34,7 +34,13 @@
         "!next.config.compiled.js",
         "!app/.well-known/workflow/**"
       ],
-      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**",
+        "storybook-static/**",
+        ".react-email/**"
+      ]
     },
     "dev": {
       "cache": false,
@@ -105,12 +111,11 @@
         "SENTRY_PROJECT",
         "SENTRY_AUTH_TOKEN",
         "CMS_HOMEPAGE_SLUG",
-        "CMS_REVALIDATION_SECRET",
+        "REVALIDATION_SECRET",
         "FRAME_ANCESTORS",
         "LANGUINE_PROJECT_ID",
         "DRUPAL_BASE_URL",
         "CANVAS_SITE_URL",
-        "CANVAS_JSONAPI_PREFIX",
         "DRUPAL_AUTH_URI",
         "DRUPAL_GRAPHQL_URI",
         "DRUPAL_PREVIEWER_CLIENT_ID",
@@ -138,7 +143,13 @@
         "!next.config.compiled.js",
         "!app/.well-known/workflow/**"
       ],
-      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**",
+        "storybook-static/**",
+        ".react-email/**"
+      ]
     },
     "@repo/drupal#build": {
       "dependsOn": ["^build", "typecheck", "test"],
@@ -172,7 +183,13 @@
         "!next.config.compiled.js",
         "!app/.well-known/workflow/**"
       ],
-      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**",
+        "storybook-static/**",
+        ".react-email/**"
+      ]
     },
     "cli#build": {
       "dependsOn": ["^build", "typecheck", "test"],
@@ -187,7 +204,6 @@
         "SENTRY_AUTH_TOKEN",
         "DRUPAL_BASE_URL",
         "CANVAS_SITE_URL",
-        "CANVAS_JSONAPI_PREFIX",
         "DRUPAL_AUTH_URI",
         "DRUPAL_GRAPHQL_URI",
         "DRUPAL_PREVIEWER_CLIENT_ID",
@@ -216,7 +232,13 @@
         "!next.config.compiled.js",
         "!app/.well-known/workflow/**"
       ],
-      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**",
+        "storybook-static/**",
+        ".react-email/**"
+      ]
     }
   }
 }

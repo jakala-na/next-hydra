@@ -1,4 +1,4 @@
-import type { ProviderFailureReason } from "@repo/commerce/domain/provider-failure";
+import type { ProviderFailureReason } from "@repo/commerce-core/domain/provider-failure";
 import { hasTransientTransportCode } from "@repo/errors/transport";
 import { Effect, Option, Schema } from "effect";
 
@@ -65,19 +65,15 @@ const decodeEnvelope = (error: unknown) =>
     Schema.decodeUnknownOption(CommercetoolsErrorEnvelope)(error)
   );
 
-const decodeBody = (body: unknown) => {
-  if (typeof body === "string") {
-    return Option.getOrUndefined(
-      Schema.decodeUnknownOption(Schema.fromJsonString(CommercetoolsErrorBody))(
-        body
-      )
-    );
-  }
-
-  return Option.getOrUndefined(
-    Schema.decodeUnknownOption(CommercetoolsErrorBody)(body)
+const decodeBody = (body: unknown) =>
+  Option.getOrUndefined(
+    Schema.decodeUnknownOption(
+      Schema.Union([
+        CommercetoolsErrorBody,
+        Schema.fromJsonString(CommercetoolsErrorBody),
+      ])
+    )(body)
   );
-};
 
 const errorDetails = (
   envelope: CommercetoolsErrorEnvelope

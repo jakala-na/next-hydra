@@ -3,19 +3,21 @@ import type { ContentSearchProjection } from "@repo/search/content-search-projec
 import { Effect } from "effect";
 
 import { createAlgoliaIndexGraph } from "../../index-graph";
-import type { StoreConfiguration } from "../../index-graph";
+import type { StoreConfiguration, ProductIndexScope } from "../../index-graph";
 
 export const createAlgoliaProvisioningPlan = (
   indexPrefix: string | undefined,
   locales: readonly string[],
   contentProjection: ContentSearchProjection,
-  storefronts?: StoreConfiguration
+  storefronts?: StoreConfiguration,
+  indexScope?: ProductIndexScope
 ) =>
   createAlgoliaIndexGraph(
     indexPrefix,
     locales,
     contentProjection,
-    storefronts
+    storefronts,
+    indexScope
   ).pipe(
     Effect.map((graph): CommandReport => {
       const sections: ReportSection[] = [

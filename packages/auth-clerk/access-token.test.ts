@@ -21,6 +21,34 @@ const clerkRequestFailureLayer = (reason: string) =>
   });
 
 describe(AccessTokenVerifier, () => {
+  it("retains scoped application grants from authenticated token claims", async () => {
+    const document = {
+      grants: [
+        {
+          permissions: ["company.orders.read"],
+          scope: { id: "company-1", type: "business-unit" },
+        },
+      ],
+      version: 1,
+    };
+    const result = await Effect.runPromise(
+      AccessTokenVerifier.verify("verified-token").pipe(
+        Effect.provide(
+          accessTokenVerifierLayerFromAuthenticator({
+            authenticateAccessToken: async () => ({
+              hasPermission: () => false,
+              permissionGrants: document,
+              sessionId: "session-1",
+              userId: "user-1",
+            }),
+          })
+        )
+      )
+    );
+    expect(result.permissionGrants).toEqual(document);
+    expect(result.organizationId).toBeUndefined();
+  });
+
   it("loads verifier credentials from the isolated admin namespace", async () => {
     const configProvider = ConfigProvider.fromUnknown({
       ADMIN_CLERK_AUTHORIZED_PARTIES: "https://admin.example.com",
@@ -46,6 +74,7 @@ describe(AccessTokenVerifier, () => {
 
         return {
           hasPermission: (permission) => permission === "org:registration:read",
+          organizationId: "org-admin",
           sessionId: "session-1",
           userId: "user-1",
         };
@@ -60,6 +89,7 @@ describe(AccessTokenVerifier, () => {
     expect(verifiedToken).toBe("jwt-1");
     expect(result).toMatchObject({
       authUserId: "user-1",
+      organizationId: "org-admin",
       sessionId: "session-1",
     });
     expect(result.permissions.has("registration.read")).toBeTruthy();

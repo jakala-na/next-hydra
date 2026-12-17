@@ -1,5 +1,5 @@
 import { Console, Effect, FileSystem, Path, Schema } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { ApplicationTaskFailed, InvalidComposition } from "./errors.ts";
 import { WorkspaceDefinition } from "./model.ts";

@@ -20,7 +20,10 @@ interface RestClientConfiguration {
   readonly scope: string;
 }
 
-const makeRestClient = (config: RestClientConfiguration) => {
+export const createCommercetoolsApiRoot = (
+  config: RestClientConfiguration,
+  { enableRetry = true }: { readonly enableRetry?: boolean } = {}
+) => {
   const authMiddlewareOptions: AuthMiddlewareOptions = {
     credentials: {
       clientId: config.clientId,
@@ -32,7 +35,7 @@ const makeRestClient = (config: RestClientConfiguration) => {
     scopes: config.scope.split(" "),
   };
   const httpMiddlewareOptions: HttpMiddlewareOptions = {
-    enableRetry: true,
+    enableRetry,
     host: `https://api.${config.region}.commercetools.com`,
     httpClient: fetch,
     retryConfig: {
@@ -51,12 +54,15 @@ const makeRestClient = (config: RestClientConfiguration) => {
     .withHttpMiddleware(httpMiddlewareOptions)
     .build();
 
-  return CommercetoolsRestClient.of({
-    apiRoot: createApiBuilderFromCtpClient(client).withProjectKey({
+  return createApiBuilderFromCtpClient(client);
+};
+
+const makeRestClient = (config: RestClientConfiguration) =>
+  CommercetoolsRestClient.of({
+    apiRoot: createCommercetoolsApiRoot(config).withProjectKey({
       projectKey: config.projectKey,
     }),
   });
-};
 
 export const restClientLayerFrom = (config: RestClientConfiguration) =>
   Layer.sync(CommercetoolsRestClient, () => makeRestClient(config));

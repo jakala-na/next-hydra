@@ -1,4 +1,4 @@
-import { ProductCard } from "@repo/commerce/product";
+import { ProductCard } from "@repo/commerce-core/product";
 import { Schema } from "effect";
 
 export { PRODUCT_FACETS } from "./product-discovery";

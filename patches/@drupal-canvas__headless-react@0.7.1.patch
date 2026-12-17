@@ -1,0 +1,200 @@
+diff --git a/README.md b/README.md
+index b65ce8b163c22ec47fdede58740ebacf12a6ab2f..af8c8a4201ca34c7f485214e862491dc328ff3f3 100644
+--- a/README.md
++++ b/README.md
+@@ -76,3 +76,13 @@ Named Canvas slots become React props with rendered `ReactNode` values; a
+ HTML. Because React does not natively support rendering comment nodes, draft
+ trees use layout-neutral `<template>` markers for Canvas boundaries, which may
+ affect structural CSS selectors. Published trees remain marker-free.
++
++## React Server Component trees
++
++Import `CanvasComponentTree` from `@drupal-canvas/headless-react/server` in a
++Server Component. Keep the component registry in that server module. Entries
++may be async Server Components or references to Client Components. The tree
++renders on the server, and only the page-context and JSON:API providers are a
++client boundary: they receive the rendered tree, never the registry or server
++implementations. Page context and JSON:API configuration cross that boundary;
++credentials must not be included.
+diff --git a/dist/canvas-component-tree.js b/dist/canvas-component-tree.js
+index d45c4e4c2b83a6a2d28d51d5f2df665aba206600..446b0342045f1a1ecbc9df67eee9f1c4ed4fb740 100644
+--- a/dist/canvas-component-tree.js
++++ b/dist/canvas-component-tree.js
+@@ -1,68 +1,25 @@
+-import { useJsonApiRuntimeConfig } from "./jsonapi-runtime.js";
+-import { useMemo } from "react";
+-import { createJsonApiClient } from "drupal-canvas";
+-import { CanvasContextProvider, JsonApiClientProvider, useHasJsonApiClient } from "drupal-canvas/react";
++import { CanvasTreeProviders, ServerRenderingDraftFetchError } from "./canvas-tree-providers.js";
+ import { convertLegacyCustomElementsFormat } from "@drupal-canvas/headless";
+ import { CanvasComponentTree as CanvasComponentTree$1 } from "@drupal-canvas/json-render-react";
+-import { Fragment, jsx } from "react/jsx-runtime";
++import { jsx } from "react/jsx-runtime";
+ // src/canvas-component-tree.tsx
+ /**
+-* Thrown when a draft-session client created for server rendering is asked to
+-* perform a network request.
++* Renders Canvas content with context and JSON:API providers.
++*
++* The tree renders where this component renders, so in a Server Component the
++* registry may hold async Server Components and references to Client
++* Components. Only the providers are a client boundary; they receive the
++* rendered tree, never the registry.
+ */
+-var ServerRenderingDraftFetchError = class extends Error {
+-	constructor() {
+-		super("[drupal-canvas] Draft data is not fetched during server rendering: the draft preview session is only reachable from the server integration. Prefetch this data on the server with the SDK's getClient() and supply it as SWR fallback data (SWRConfig `fallback`); requests run in the browser after hydration.");
+-		this.name = "ServerRenderingDraftFetchError";
+-	}
+-};
+-/** The transport of a draft-session client during server rendering. */
+-const serverRenderingDraftFetch = async () => {
+-	throw new ServerRenderingDraftFetchError();
+-};
+-/** Renders Canvas content with context and JSON:API providers. */
+ function CanvasComponentTree$2({ tree, components, context, jsonApi, preview = false }) {
+-	const renderTree = useMemo(() => convertLegacyCustomElementsFormat(tree, components), [tree, components]);
+-	const withClient = /* @__PURE__ */ jsx(CanvasTreeClientProvider, {
++	return /* @__PURE__ */ jsx(CanvasTreeProviders, {
++		context,
+ 		jsonApi,
+ 		children: /* @__PURE__ */ jsx(CanvasComponentTree$1, {
+-			tree: renderTree,
++			tree: convertLegacyCustomElementsFormat(tree, components),
+ 			components,
+ 			preview
+ 		})
+ 	});
+-	return context === void 0 ? withClient : /* @__PURE__ */ jsx(CanvasContextProvider, {
+-		context,
+-		children: withClient
+-	});
+-}
+-/** Creates or inherits the JSON:API client used by rendered components. */
+-function CanvasTreeClientProvider({ jsonApi: explicitConfig, children }) {
+-	const runtimeConfig = useJsonApiRuntimeConfig();
+-	const hasOuterClient = useHasJsonApiClient();
+-	const jsonApi = explicitConfig ?? runtimeConfig;
+-	const key = jsonApi ? JSON.stringify(jsonApi) : null;
+-	const client = useMemo(() => {
+-		if (!jsonApi) return null;
+-		if (typeof window !== "undefined") return createJsonApiClient({
+-			...jsonApi,
+-			credentials: "same-origin"
+-		});
+-		if (jsonApi.preview) return createJsonApiClient({
+-			...jsonApi,
+-			fetch: serverRenderingDraftFetch
+-		});
+-		return createJsonApiClient({
+-			...jsonApi,
+-			proxyUrl: void 0,
+-			resourceVersion: null,
+-			preview: false
+-		});
+-	}, [key]);
+-	if (client === null || hasOuterClient && !jsonApi) return /* @__PURE__ */ jsx(Fragment, { children });
+-	return /* @__PURE__ */ jsx(JsonApiClientProvider, {
+-		client,
+-		children
+-	});
+ }
+ export { CanvasComponentTree$2 as CanvasComponentTree, ServerRenderingDraftFetchError };
+diff --git a/dist/canvas-tree-providers.js b/dist/canvas-tree-providers.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..5e0a5d56ff7557121420b54b93ef9ed077297eb2
+--- /dev/null
++++ b/dist/canvas-tree-providers.js
+@@ -0,0 +1,62 @@
++"use client";
++
++import { useJsonApiRuntimeConfig } from "./jsonapi-runtime.js";
++import { useMemo } from "react";
++import { createJsonApiClient } from "drupal-canvas";
++import { CanvasContextProvider, JsonApiClientProvider, useHasJsonApiClient } from "drupal-canvas/react";
++import { Fragment, jsx } from "react/jsx-runtime";
++/**
++* Thrown when a draft-session client created for server rendering is asked to
++* perform a network request.
++*/
++var ServerRenderingDraftFetchError = class extends Error {
++	constructor() {
++		super("[drupal-canvas] Draft data is not fetched during server rendering: the draft preview session is only reachable from the server integration. Prefetch this data on the server with the SDK's getClient() and supply it as SWR fallback data (SWRConfig `fallback`); requests run in the browser after hydration.");
++		this.name = "ServerRenderingDraftFetchError";
++	}
++};
++/** The transport of a draft-session client during server rendering. */
++const serverRenderingDraftFetch = async () => {
++	throw new ServerRenderingDraftFetchError();
++};
++/** Creates or inherits the JSON:API client used by rendered components. */
++function CanvasTreeClientProvider({ jsonApi: explicitConfig, children }) {
++	const runtimeConfig = useJsonApiRuntimeConfig();
++	const hasOuterClient = useHasJsonApiClient();
++	const jsonApi = explicitConfig ?? runtimeConfig;
++	const key = jsonApi ? JSON.stringify(jsonApi) : null;
++	const client = useMemo(() => {
++		if (!jsonApi) return null;
++		if (typeof window !== "undefined") return createJsonApiClient({
++			...jsonApi,
++			credentials: "same-origin"
++		});
++		if (jsonApi.preview) return createJsonApiClient({
++			...jsonApi,
++			fetch: serverRenderingDraftFetch
++		});
++		return createJsonApiClient({
++			...jsonApi,
++			proxyUrl: void 0,
++			resourceVersion: null,
++			preview: false
++		});
++	}, [key]);
++	if (client === null || hasOuterClient && !jsonApi) return /* @__PURE__ */ jsx(Fragment, { children });
++	return /* @__PURE__ */ jsx(JsonApiClientProvider, {
++		client,
++		children
++	});
++}
++/**
++* Client providers accept rendered children, so the component registry and
++* server implementations stay on the server.
++*/
++function CanvasTreeProviders({ context, jsonApi, children }) {
++	const content = /* @__PURE__ */ jsx(CanvasTreeClientProvider, { jsonApi, children });
++	return context === void 0 ? content : /* @__PURE__ */ jsx(CanvasContextProvider, {
++		context,
++		children: content
++	});
++}
++export { CanvasTreeProviders, ServerRenderingDraftFetchError };
+diff --git a/dist/server.d.ts b/dist/server.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..4473aac132542cd06c075ff855ab08b9fe9bbf46
+--- /dev/null
++++ b/dist/server.d.ts
+@@ -0,0 +1 @@
++export { CanvasComponentTree, type CanvasComponentTreeProps, type CanvasComponentRegistry } from "./canvas-component-tree.js";
+diff --git a/dist/server.js b/dist/server.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..29f4de55d250ef931eff028aeee26d719b9ac59c
+--- /dev/null
++++ b/dist/server.js
+@@ -0,0 +1 @@
++export { CanvasComponentTree } from "./canvas-component-tree.js";
+diff --git a/package.json b/package.json
+index 395bf4dd7bdace4f7080ec5a27c4737b4d19d043..6587d5252f14c31bd29300aa52bc498a44cb4da2 100644
+--- a/package.json
++++ b/package.json
+@@ -27,6 +27,11 @@
+       "types": "./dist/index.d.ts",
+       "import": "./dist/index.js",
+       "default": "./dist/index.js"
++    },
++    "./server": {
++      "types": "./dist/server.d.ts",
++      "import": "./dist/server.js",
++      "default": "./dist/server.js"
+     }
+   },
+   "scripts": {

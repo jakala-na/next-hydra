@@ -1,9 +1,9 @@
 "use client";
 
 import { HeroSection } from "@repo/design-system/components/cms/blocks/hero-section";
-import { Children } from "react";
 
 import type { CanvasComponentProps } from "../../generated/canvas-component-props";
+import { hasSlotContent } from "../../lib/slot-content";
 
 type CanvasHeroProps = CanvasComponentProps<"hero">;
 
@@ -35,7 +35,7 @@ export default function CanvasHero({
     ctaLink(primaryCtaLabel, primaryCtaUrl),
     ctaLink(secondaryCtaLabel, secondaryCtaUrl),
   ].filter((link): link is { label: string; url: string } => link !== null);
-  const slotHasContent = Children.count(content) > 0;
+  const slotHasContent = hasSlotContent(content);
 
   return (
     <HeroSection

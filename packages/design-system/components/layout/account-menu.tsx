@@ -15,6 +15,7 @@ import {
 } from "@repo/design-system/components/ui/dropdown-menu";
 import { Link } from "@repo/i18n/navigation";
 import { LogOut, UserRound } from "lucide-react";
+import type { ReactNode } from "react";
 
 export type AccountMenuUser = {
   readonly email?: string | null;
@@ -36,6 +37,7 @@ export type AccountMenuProps = {
   readonly labels: AccountMenuLabels;
   readonly loading?: boolean;
   readonly signInHref?: string;
+  readonly signOutControl?: ReactNode;
   readonly signOutHref?: string;
   readonly signUpHref?: string;
   readonly user?: AccountMenuUser | null;
@@ -73,11 +75,13 @@ function UserButton({
   accountHref,
   labels,
   signOutHref,
+  signOutControl,
   user,
 }: {
   readonly accountHref?: string;
   readonly labels: AccountMenuLabels;
   readonly signOutHref: string;
+  readonly signOutControl?: ReactNode;
   readonly user: AccountMenuUser;
 }) {
   const displayName =
@@ -126,12 +130,14 @@ function UserButton({
           </MenuLink>
         )}
         {accountHref === undefined ? null : <DropdownMenuSeparator />}
-        <MenuLink href={signOutHref}>
-          <span className="relative flex w-full cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground">
-            <LogOut className="mr-2 size-4" />
-            <span>{labels.signOut}</span>
-          </span>
-        </MenuLink>
+        {signOutControl ?? (
+          <MenuLink href={signOutHref}>
+            <span className="relative flex w-full cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground">
+              <LogOut className="mr-2 size-4" />
+              <span>{labels.signOut}</span>
+            </span>
+          </MenuLink>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -143,6 +149,7 @@ export function AccountMenu({
   loading,
   signInHref = "/api/auth/signin",
   signOutHref = "/api/auth/signout",
+  signOutControl,
   signUpHref,
   user,
 }: AccountMenuProps) {
@@ -158,6 +165,7 @@ export function AccountMenu({
             accountHref={accountHref}
             labels={labels}
             signOutHref={signOutHref}
+            signOutControl={signOutControl}
             user={user}
           />
         </div>

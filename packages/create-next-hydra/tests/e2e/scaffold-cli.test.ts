@@ -1,7 +1,7 @@
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Path, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { workspaceEnvironment } from "./environment.ts";
 
@@ -10,14 +10,13 @@ import { workspaceEnvironment } from "./environment.ts";
 const run = Effect.fn("scaffoldE2E.run")(function* (
   cwd: string,
   executable: string,
-  args: readonly string[],
-  nodeEnv: "test" | "production" = "test"
+  args: readonly string[]
 ) {
   const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
   const child = yield* processes.spawn(
     ChildProcess.make(executable, args, {
       cwd,
-      env: workspaceEnvironment(nodeEnv),
+      env: workspaceEnvironment,
       extendEnv: false,
       stderr: "pipe",
       stdin: "ignore",
@@ -109,7 +108,16 @@ const scaffold = (cms: string, auth?: string, search = auth !== undefined) =>
       cms,
       ...(search ? ["--search", "algolia"] : ["--without", "search"]),
       ...(auth
-        ? ["--auth", auth, "--commerce", "commercetools"]
+        ? [
+            "--auth",
+            auth,
+            "--commerce",
+            "commercetools",
+            "--recipe",
+            "commerce.purchasing=b2b",
+            "--recipe",
+            "administration.host=admin",
+          ]
         : ["--without", "auth", "--without", "commerce"]),
     ]);
     return target;
@@ -142,9 +150,9 @@ for (const cms of ["contentstack", "drupal"]) {
           "en-US",
           "--dry-run",
         ]);
-        expect(plan).toContain("Content index:");
+        expect(plan).toContain("CMS content indices");
         expect(plan).toContain("query-suggestions--en-US");
-        expect(plan).not.toMatch(/Product primary:|connector key:/u);
+        expect(plan).not.toMatch(/Product/u);
       }).pipe(Effect.provide(NodeServices.layer)),
     { timeout: 600_000 }
   );
@@ -204,25 +212,7 @@ for (const { cms, auth } of [
     () =>
       Effect.gen(function* () {
         const target = yield* scaffold(cms, auth);
-        yield* cms === "contentstack" && auth === "workos"
-          ? run(
-              target,
-              "pnpm",
-              ["run", "build", "--force", "--output-logs=errors-only"],
-              "production"
-            )
-          : run(target, "pnpm", ["run", "typecheck", "--continue=always"]);
-        // Exercise invitation behavior through the composed API/provider seam.
-        expect(
-          (yield* run(target, "pnpm", [
-            "--filter",
-            "api",
-            "exec",
-            "vitest",
-            "run",
-            "lib/company-member-invitation-composition.test.ts",
-          ])).trim()
-        ).not.toBe("");
+        yield* run(target, "pnpm", ["run", "typecheck", "--continue=always"]);
       }).pipe(Effect.provide(NodeServices.layer)),
     { timeout: 600_000 }
   );

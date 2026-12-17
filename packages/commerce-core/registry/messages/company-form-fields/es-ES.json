@@ -1,0 +1,22 @@
+{
+  "web": {
+    "registration": {
+      "form": {
+        "fields": {
+          "companyName": {
+            "label": "Nombre de la empresa",
+            "placeholder": "Nombre de la empresa"
+          },
+          "companyPhone": {
+            "label": "Teléfono de la empresa",
+            "placeholder": "Teléfono de la empresa"
+          },
+          "vatId": {
+            "label": "NIF / IVA",
+            "placeholder": "NIF / IVA"
+          }
+        }
+      }
+    }
+  }
+}

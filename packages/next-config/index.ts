@@ -3,6 +3,26 @@ import type { NextConfig } from "next";
 
 const otelRegex = /@opentelemetry\/instrumentation/u;
 
+/* oxlint-disable effecttsgo/process-env -- Next.js reads synchronous configuration before application services exist. */
+const developmentOrigins = () => [
+  ...new Set(
+    [
+      process.env.NEXT_PUBLIC_WEB_URL,
+      process.env.PORTLESS_URL,
+      process.env.PORTLESS_NGROK_URL,
+    ].flatMap((origin) => {
+      if (origin === undefined) {
+        return [];
+      }
+      const url = URL.parse(origin);
+      return url && (url.protocol === "http:" || url.protocol === "https:")
+        ? [url.hostname]
+        : [];
+    })
+  ),
+];
+/* oxlint-enable effecttsgo/process-env */
+
 export const baseConfig: NextConfig = {
   cacheComponents: true,
   experimental: {
@@ -45,6 +65,7 @@ export const baseConfig: NextConfig = {
 // baseConfig and do not expose the analytics ingestion proxy.
 export const config: NextConfig = {
   ...baseConfig,
+  allowedDevOrigins: developmentOrigins(),
   // oxlint-disable-next-line require-await -- Next requires rewrites to be async.
   async rewrites() {
     return [
@@ -65,5 +86,7 @@ export const config: NextConfig = {
   skipTrailingSlashRedirect: true,
 };
 
-export const withAnalyzer = (sourceConfig: NextConfig): NextConfig =>
-  withBundleAnalyzer()(sourceConfig);
+export const withAnalyzer = withBundleAnalyzer({
+  // oxlint-disable-next-line effecttsgo/process-env -- Next.js reads synchronous configuration before application services exist.
+  enabled: process.env.ANALYZE === "true",
+});

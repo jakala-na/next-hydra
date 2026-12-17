@@ -1,9 +1,10 @@
 import { NodeServices } from "@effect/platform-node";
 import { RuntimeEnvironmentPublisher } from "@repo/cli-core/runtime-environment";
+import { localization } from "@repo/site-config";
 import { Effect, Exit, Layer, Redacted, Stdio } from "effect";
+import { Command } from "effect/cli";
 import { TestConsole } from "effect/testing";
-import { Command } from "effect/unstable/cli";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createCmsCommand } from "./index";
 import { ContentstackMigrationLedger } from "./migrations/ledger";
@@ -63,6 +64,7 @@ async function run(version = CONTENTSTACK_CLI_VERSION) {
         }),
     }),
     ContentstackRuntimeCredentialInput.layerFrom({
+      verify: () => Effect.void,
       acquire: (_key, environment) =>
         Effect.succeed(
           new ContentstackRuntimeCredentials({
@@ -70,6 +72,7 @@ async function run(version = CONTENTSTACK_CLI_VERSION) {
             environment,
             graphqlHost: endpoints.graphqlHost,
             graphqlPreviewHost: endpoints.graphqlPreviewHost,
+            homepagePath: "/",
             region: endpoints.region,
             deliveryToken: Redacted.make("private-delivery"),
             previewToken: Redacted.make("private-preview"),
@@ -123,13 +126,34 @@ async function run(version = CONTENTSTACK_CLI_VERSION) {
 }
 
 describe("Contentstack provision command output", () => {
+  beforeEach(() => {
+    const origin = "https://shop.example.test";
+    const urls = localization.locales.map((locale: string) => ({
+      locale: locale.toLowerCase(),
+      url:
+        locale === localization.defaultLocale ? origin : `${origin}/${locale}`,
+    }));
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn<typeof globalThis.fetch>()
+        .mockImplementation(
+          async () =>
+            await Promise.resolve(
+              Response.json({ environment: { name: "development", urls } })
+            )
+        )
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
   it("prints one framed result using explicit command inputs and the provisioning receipt", async () => {
     const output = await run();
     expect(Exit.isSuccess(output.exit)).toBeTruthy();
     expect(output.stdout.match(/┌─ CMS · Contentstack/gu)).toHaveLength(1);
     for (const fragment of [
       "https://shop.example.test",
-      "Migrations applied: 1",
+      "Migrations applied: 2",
     ]) {
       expect(output.stdout).toContain(fragment);
     }

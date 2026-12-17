@@ -72,7 +72,9 @@ describe("Canvas cacheability", () => {
   it.each([
     undefined,
     { contexts: [], maxAge: Number.NaN, tags: ["canvas_page:2"] },
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: Drupal can send metadata that breaks its declared type.
     { contexts: [], maxAge: -1, tags: null } as never,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: Drupal can send metadata that breaks its declared type.
     { contexts: [1], maxAge: -1, tags: ["canvas_page:2"] } as never,
     { contexts: [], maxAge: 0, tags: ["canvas_page:2"] },
     { contexts: [], maxAge: -2, tags: ["canvas_page:2"] },

@@ -16,44 +16,26 @@ import {
   SidebarSeparator,
   SidebarTrigger,
 } from "@repo/design-system/components/ui/sidebar";
-import {
-  LayoutGridIcon,
-  LogOutIcon,
-  ShieldCheckIcon,
-  UserRoundCogIcon,
-} from "lucide-react";
+import { LayoutGridIcon, LogOutIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const navigationItems = [
-  {
-    description: "Start here",
-    href: "/",
-    icon: LayoutGridIcon,
-    label: "Overview",
-  },
-  {
-    description: "Review requests",
-    href: "/registration-approvals",
-    icon: ShieldCheckIcon,
-    label: "Registration approvals",
-  },
-  {
-    description: "Support tools",
-    href: "/user-impersonation",
-    icon: UserRoundCogIcon,
-    label: "User impersonation",
-  },
-] as const;
+interface ScreenLink {
+  readonly title: string;
+  readonly href: string;
+}
 
 export function AdminShell({
   children,
   signOutHref,
+  screens,
 }: {
   readonly children: React.ReactNode;
   readonly signOutHref: string;
+  readonly screens: readonly ScreenLink[];
 }) {
   const pathname = usePathname();
+  const navigationItems = [{ href: "/", title: "Overview" }, ...screens];
 
   return (
     <SidebarProvider>
@@ -74,7 +56,6 @@ export function AdminShell({
             <SidebarGroupContent>
               <SidebarMenu>
                 {navigationItems.map((item) => {
-                  const Icon = item.icon;
                   const isActive =
                     item.href === "/"
                       ? pathname === item.href
@@ -83,9 +64,9 @@ export function AdminShell({
                   return (
                     <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton asChild isActive={isActive} size="lg">
-                        <Link href={item.href}>
-                          <Icon />
-                          <span>{item.label}</span>
+                        <Link href={{ pathname: item.href }}>
+                          <LayoutGridIcon />
+                          <span>{item.title}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -116,7 +97,7 @@ export function AdminShell({
           <div className="grid gap-0.5">
             <p className="font-medium text-sm text-stone-950">Admin tools</p>
             <p className="text-sm text-stone-600">
-              Move between review and support workspaces.
+              Choose an administration screen.
             </p>
           </div>
         </div>

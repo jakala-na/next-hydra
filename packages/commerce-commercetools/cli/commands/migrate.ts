@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import type { ByProjectKeyRequestBuilder } from "@commercetools/platform-sdk";
 import chalk from "chalk";
 import { Console, Effect, Option } from "effect";
-import { Argument, CliError, Command, Flag } from "effect/unstable/cli";
+import { Argument, CliError, Command, Flag } from "effect/cli";
 import ora from "ora";
 import type { Ora } from "ora";
 

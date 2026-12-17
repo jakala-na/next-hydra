@@ -11,12 +11,13 @@ import {
 } from "@repo/cli-core/runtime-environment-cli";
 import type { ContentIndexingOperation } from "@repo/search/content-indexing";
 import type { ContentSearchProjection } from "@repo/search/content-search-projection";
+import { localization } from "@repo/site-config";
 import type { ConfigProvider, Layer, Effect as EffectType } from "effect";
 import { Cause, Console, Effect, Option } from "effect";
-import { Command, Flag } from "effect/unstable/cli";
+import { Command, Flag } from "effect/cli";
 
 import { contentIndexName } from "../index-graph";
-import type { StoreConfiguration } from "../index-graph";
+import type { ProductIndexScope, StoreConfiguration } from "../index-graph";
 import type {
   ContentIndexingHandoff,
   ContentIndexingHandoffContext,
@@ -38,13 +39,14 @@ import { provisionAlgolia } from "./provisioning/provision";
 export interface SearchCliComposition<CommerceError, ContentError> {
   readonly products?: {
     readonly storefronts: StoreConfiguration;
+    readonly indexScope?: ProductIndexScope;
     readonly prepare: (
       provider: EffectType.Effect<ConfigProvider.ConfigProvider>
     ) => EffectType.Effect<
       NonNullable<ProvisionAlgoliaOptions["products"]>,
       CommerceError
     >;
-    readonly generateTypes: () => EffectType.Effect<void, CommerceError>;
+    readonly generateTypes?: () => EffectType.Effect<void, CommerceError>;
   };
   readonly content: {
     readonly indexingOperations: readonly ContentIndexingOperation[];
@@ -115,9 +117,9 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
       ),
       locales: Flag.String("locale").pipe(
         Flag.withDescription(
-          "Locale to provision; repeat for every deployment locale"
+          "Limit provisioning to specific locales; defaults to the workspace locales"
         ),
-        Flag.atLeast(1)
+        Flag.atLeast(0)
       ),
       ...runtimeEnvironmentDestinationFlags(),
     },
@@ -125,9 +127,11 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
       dryRun,
       indexPrefix,
       installContentSearchApp,
-      locales,
+      locales: requestedLocales,
       ...destinationFlags
     }) => {
+      const locales =
+        requestedLocales.length > 0 ? requestedLocales : localization.locales;
       const requestedIndexPrefix = Option.getOrUndefined(indexPrefix);
       return withCommandOutput(
         {
@@ -157,7 +161,8 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
                 requestedIndexPrefix,
                 locales,
                 contentProjection,
-                composition.products?.storefronts
+                composition.products?.storefronts,
+                composition.products?.indexScope
               );
               yield* Console.log(
                 renderReport(

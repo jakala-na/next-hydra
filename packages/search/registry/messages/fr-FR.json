@@ -1,0 +1,20 @@
+{
+  "web": {
+    "search": {
+      "productListing": {
+        "facets": {
+          "category": "Catégorie",
+          "availability": "Disponibilité",
+          "price": "Prix"
+        },
+        "filters": "Filtres",
+        "clearAll": "Tout effacer",
+        "minimum": "Minimum",
+        "maximum": "Maximum",
+        "apply": "Appliquer",
+        "showLess": "Afficher moins",
+        "showMore": "Afficher plus"
+      }
+    }
+  }
+}

@@ -4,12 +4,27 @@
     {
       "name": "auth-contract",
       "type": "registry:item",
-      "title": "Next Hydra Auth contract",
+      "title": "Auth contract",
       "description": "Installs the provider-neutral authentication domain contract.",
       "files": [
         {
           "path": "access-token.ts",
           "target": "~/packages/auth-contract/access-token.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "actor.test.ts",
+          "target": "~/packages/auth-contract/actor.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "actor.ts",
+          "target": "~/packages/auth-contract/actor.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "authorization.test.ts",
+          "target": "~/packages/auth-contract/authorization.test.ts",
           "type": "registry:file"
         },
         {
@@ -25,6 +40,16 @@
         {
           "path": "cli.ts",
           "target": "~/packages/auth-contract/cli.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "CONTEXT.md",
+          "target": "~/packages/auth-contract/CONTEXT.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "data-provisioning.ts",
+          "target": "~/packages/auth-contract/data-provisioning.ts",
           "type": "registry:file"
         },
         {
@@ -53,8 +78,18 @@
           "type": "registry:file"
         },
         {
+          "path": "http/bearer-token.ts",
+          "target": "~/packages/auth-contract/http/bearer-token.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "identity-memberships.ts",
           "target": "~/packages/auth-contract/identity-memberships.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation.md",
+          "target": "~/packages/auth-contract/impersonation.md",
           "type": "registry:file"
         },
         {
@@ -83,6 +118,26 @@
           "type": "registry:file"
         },
         {
+          "path": "permission-grant-input.test.ts",
+          "target": "~/packages/auth-contract/permission-grant-input.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "permission-grant-input.ts",
+          "target": "~/packages/auth-contract/permission-grant-input.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "permissions.test.ts",
+          "target": "~/packages/auth-contract/permissions.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "permissions.ts",
+          "target": "~/packages/auth-contract/permissions.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "provisioning.test.ts",
           "target": "~/packages/auth-contract/provisioning.test.ts",
           "type": "registry:file"
@@ -90,6 +145,51 @@
         {
           "path": "provisioning.ts",
           "target": "~/packages/auth-contract/provisioning.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/input-models.ts",
+          "target": "~/packages/auth-contract/provisioning/input-models.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/auth-contract/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "role-assignments.test.ts",
+          "target": "~/packages/auth-contract/role-assignments.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "role-assignments.ts",
+          "target": "~/packages/auth-contract/role-assignments.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-cli.test.ts",
+          "target": "~/packages/auth-contract/session-claims-cli.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-cli.ts",
+          "target": "~/packages/auth-contract/session-claims-cli.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-http.ts",
+          "target": "~/packages/auth-contract/session-claims-http.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-provisioning.test.ts",
+          "target": "~/packages/auth-contract/session-claims-provisioning.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-provisioning.ts",
+          "target": "~/packages/auth-contract/session-claims-provisioning.ts",
           "type": "registry:file"
         },
         {
@@ -108,23 +208,268 @@
           "type": "registry:file"
         },
         {
+          "path": "user-input.ts",
+          "target": "~/packages/auth-contract/user-input.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "users.ts",
+          "target": "~/packages/auth-contract/users.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "vitest.config.ts",
           "target": "~/packages/auth-contract/vitest.config.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/auth-contract/registry/templates/permissions-storefront.template.ts",
+              "target": "packages/auth-contract/permissions/storefront.ts",
+              "slots": { "permissions": "string-array" }
+            },
+            {
+              "source": "packages/auth-contract/registry/templates/permissions-admin.template.ts",
+              "target": "packages/auth-contract/permissions/admin.ts",
+              "slots": { "permissions": "string-array" }
+            },
+            {
+              "source": "packages/auth-contract/registry/templates/session-claims.template.ts",
+              "target": "packages/auth-contract/session-claims.ts",
+              "slots": { "definitions": "members" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "auth-impersonation",
+      "type": "registry:item",
+      "title": "Auth impersonation",
+      "registryDependencies": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-impersonation",
+          "kind": "recipe",
+          "providerSlots": { "auth": "required" }
+        }
+      },
+      "files": [
+        {
+          "path": "impersonation.ts",
+          "target": "~/packages/auth-contract/impersonation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation.test.ts",
+          "target": "~/packages/auth-contract/impersonation.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation-screens.ts",
+          "target": "~/packages/auth-contract/impersonation-screens.ts",
           "type": "registry:file"
         }
       ]
     },
     {
-      "name": "auth-commerce-e2e",
+      "name": "auth-impersonation-api",
       "type": "registry:item",
-      "title": "Company login browser scenarios",
+      "title": "Auth impersonation api",
+      "registryDependencies": ["auth-impersonation-http"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-impersonation-api",
+          "kind": "recipe",
+          "providerSlots": { "auth": "required" },
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-impersonation"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-impersonation"]
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/auth-contract/registry/templates/impersonation-api.template.ts",
+              "target": "apps/web/app/api/auth/impersonation/[[...rest]]/route.ts",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "customer-impersonation-admin",
+      "type": "registry:item",
+      "title": "Standalone Admin customer impersonation (legacy selection)",
+      "registryDependencies": ["auth-impersonation-admin"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/customer-impersonation-admin",
+          "kind": "add-on",
+          "deprecated": "Select customer-impersonation and administration.host for new compositions."
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "auth-impersonation-http",
+      "type": "registry:item",
+      "title": "Shared impersonation HTTP contract and clients",
+      "registryDependencies": ["auth-impersonation"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-impersonation-http",
+          "kind": "recipe"
+        }
+      },
       "files": [
         {
-          "path": "e2e/@auth/company-login.feature",
-          "target": "~/packages/auth-contract/e2e/@auth/company-login.feature",
+          "path": "impersonation-http.ts",
+          "target": "~/packages/auth-contract/impersonation-http.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation-http.test.ts",
+          "target": "~/packages/auth-contract/impersonation-http.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation-client.ts",
+          "target": "~/packages/auth-contract/impersonation-client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation-client.test.ts",
+          "target": "~/packages/auth-contract/impersonation-client.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation-browser-client.ts",
+          "target": "~/packages/auth-contract/impersonation-browser-client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation-browser-client.test.ts",
+          "target": "~/packages/auth-contract/impersonation-browser-client.test.ts",
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "auth-impersonation-admin",
+      "type": "registry:item",
+      "title": "Standalone Admin customer impersonation",
+      "registryDependencies": ["auth-impersonation-api", "commerce-admin"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-impersonation-admin",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "apps/admin",
+              "name": "@repo/auth-contract",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "providerDependencies": [
+            { "cwd": "apps/admin", "slot": "auth", "section": "dependencies" }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-impersonation-admin"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-impersonation-admin"]
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/auth-contract/registry/templates/impersonation-admin-route.template.tsx",
+              "target": "apps/admin/app/(workspace)/impersonation/page.tsx",
+              "slots": {}
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/admin/lib/admin-screens.ts",
+              "slot": "screens",
+              "module": "@repo/auth-contract/impersonation-screens",
+              "export": "impersonationAdminScreens"
+            },
+            {
+              "target": "packages/auth-contract/permissions/admin.ts",
+              "slot": "permissions",
+              "module": "packages/auth-contract/impersonation.ts",
+              "export": "impersonationPermissions"
+            }
+          ]
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Customer impersonation",
+          "order": 50,
+          "steps": [
+            {
+              "id": "auth.impersonation.configure",
+              "title": "Connect customer impersonation",
+              "order": 10,
+              "detail": "In apps/web configure customer auth credentials and the isolated ADMIN verifier. In apps/admin set IMPERSONATION_API_URL to the web HTTPS /api/auth/impersonation endpoint. Grant impersonation.read and impersonation.start to appropriate Admin operators. WorkOS additionally needs WORKOS_ENVIRONMENT_ID; enable native impersonation and configure the Initiate login URI. Native session records are the default audit source; see packages/auth-contract/impersonation.md."
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "customer-impersonation",
+      "type": "registry:item",
+      "title": "Customer impersonation",
+      "registryDependencies": ["administration", "auth-impersonation"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/customer-impersonation",
+          "kind": "add-on",
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "recipeIds": ["next-hydra/commerce/admin"],
+              "items": ["auth-impersonation-admin"]
+            },
+            {
+              "providers": ["commerce", "auth"],
+              "recipeIds": ["next-hydra/recipe/commercetools-admin"],
+              "items": ["commerce-commercetools-admin-impersonation"]
+            },
+            {
+              "providers": ["auth"],
+              "legacy": true,
+              "items": ["auth-impersonation-admin"]
+            }
+          ]
+        }
+      },
+      "files": [],
+      "description": "Customer lookup, native impersonation and session history in the selected administration host."
     }
   ]
 }

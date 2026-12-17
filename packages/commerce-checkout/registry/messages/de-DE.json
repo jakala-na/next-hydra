@@ -1,0 +1,175 @@
+{
+  "web": {
+    "checkout": {
+      "title": "Kasse",
+      "paymentOptions": {
+        "availableToSpend": "{amount} available to spend",
+        "card": "Card",
+        "cardInvalid": "Check your card details and try again.",
+        "cardNotReady": "Card entry is still loading.",
+        "chooseMethod": "Choose a payment method",
+        "netTerms": "Net {days}",
+        "paymentMethod": "Payment method",
+        "save": "Save payment options",
+        "saving": "Saving...",
+        "useShippingAddress": "Use shipping address for billing"
+      },
+      "steps": {
+        "contact": "Kontakt",
+        "deliveryDetails": "Lieferdetails",
+        "shippingOptions": "Versandoptionen",
+        "paymentOptions": "Zahlungsoptionen",
+        "reviewOrder": "Bestellung prüfen"
+      },
+      "status": {
+        "complete": "Vollständig",
+        "incomplete": "Unvollständig"
+      },
+      "activeStep": "Aktiver Schritt",
+      "editingStep": "Wird bearbeitet",
+      "attention": "Dieser Schritt erfordert Ihre Aufmerksamkeit",
+      "actions": {
+        "edit": "Bearbeiten"
+      },
+      "errorBoundary": {
+        "tryAgain": "Erneut versuchen"
+      },
+      "cart": {
+        "title": "Warenkorb",
+        "items": "{count, plural, one {# Artikel} other {# Artikel}}",
+        "quantity": "Menge {quantity}",
+        "violations": "Probleme beim Checkout",
+        "subtotal": "Zwischensumme"
+      },
+      "contact": {
+        "fields": {
+          "email": "E-Mail",
+          "firstName": "Vorname",
+          "lastName": "Nachname",
+          "phone": "Telefon"
+        },
+        "actions": {
+          "save": "Kontaktdaten speichern",
+          "saving": "Wird gespeichert...",
+          "useCustomerProfile": "Kundenprofil verwenden"
+        }
+      },
+      "deliveryDetails": {
+        "addressBook": {
+          "chooseShippingAddress": "Lieferadresse auswählen",
+          "defaultShipping": "Standard-Lieferadresse",
+          "makeDefaultShipping": "Als Standard-Lieferadresse festlegen",
+          "saveShippingAddress": "Diese Lieferadresse speichern",
+          "useNewAddress": "Neue Adresse verwenden"
+        },
+        "fields": {
+          "addressLine1": "Adresszeile 1",
+          "addressLine2": "Adresszeile 2",
+          "city": "Stadt",
+          "postalCode": "Postleitzahl",
+          "region": "Region",
+          "country": "Land"
+        },
+        "actions": {
+          "save": "Lieferdetails speichern",
+          "saving": "Wird gespeichert..."
+        }
+      },
+      "shippingOptions": {
+        "chooseOption": "Versandoption auswählen",
+        "choosePlan": "Lieferplan auswählen",
+        "delivery": "Lieferung {number}",
+        "noOptions": "Für diese Lieferung sind keine Versandoptionen verfügbar.",
+        "noPlans": "Für diese Adresse ist kein Lieferplan verfügbar.",
+        "plan": "Lieferplan {number}",
+        "quantity": "Menge {quantity}",
+        "actions": {
+          "save": "Versandoptionen speichern",
+          "saving": "Wird gespeichert..."
+        }
+      },
+      "errors": {
+        "addressBook": {
+          "accessDenied": "Das Adressbuch ist für diesen Checkout nicht verfügbar.",
+          "providerFailure": "Gespeicherte Adressen konnten nicht geladen werden. Versuchen Sie es erneut."
+        },
+        "cartMismatch": "Dieser Checkout ist nicht mehr aktuell. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
+        "internal": "Der Checkout konnte nicht abgeschlossen werden. Versuchen Sie es erneut.",
+        "deliveryDetails": {
+          "addressBookEntryUnavailable": "Diese gespeicherte Adresse ist nicht mehr verfügbar.",
+          "sourceUnavailable": "Diese Lieferquelle ist für diesen Checkout nicht verfügbar.",
+          "providerFailure": "Die Lieferdetails konnten nicht gespeichert werden. Versuchen Sie es erneut.",
+          "unsupported": "Diese Lieferquelle wird noch nicht unterstützt."
+        },
+        "notFound": "Der Checkout wurde für diese Anfrage nicht gefunden.",
+        "paymentOptions": {
+          "unavailable": "Schließen Sie den aktuellen Checkout-Schritt ab, bevor Sie die Zahlung vorbereiten."
+        },
+        "versionConflict": "Der Checkout wurde vor dem Speichern geändert. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
+        "saveContact": {
+          "CheckoutCartMismatch": "Dieser Checkout ist nicht mehr aktuell. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
+          "CheckoutCustomerProfileIncomplete": "In Ihrem Kundenprofil fehlen erforderliche Kontaktdaten. Geben Sie sie unten ein, um fortzufahren.",
+          "InputInvalid": "Geben Sie E-Mail-Adresse, Vorname und Nachname ein.",
+          "CheckoutMutationOutcomeUnknown": "Wir konnten nicht bestätigen, ob Ihre Kontaktdaten gespeichert wurden. Aktualisieren Sie die Seite, bevor Sie es erneut versuchen.",
+          "CheckoutMutationSourceUnavailable": "Diese Kontaktquelle ist für diesen Checkout nicht verfügbar.",
+          "CheckoutMutationProviderFailure": "Die Kontaktdaten konnten nicht gespeichert werden. Versuchen Sie es erneut.",
+          "CommerceAccountUnavailable": "Die Kontaktdaten konnten nicht gespeichert werden. Versuchen Sie es erneut.",
+          "CommerceRequestFailure": "Die Kontaktdaten konnten nicht gespeichert werden. Versuchen Sie es erneut.",
+          "CheckoutMutationUnsupported": "Diese Kontaktquelle wird noch nicht unterstützt.",
+          "CheckoutUnavailable": "Der Checkout wurde für diese Anfrage nicht gefunden.",
+          "CommerceRequestContextNotFound": "Der Checkout wurde für diese Anfrage nicht gefunden.",
+          "CheckoutVersionConflict": "Der Checkout wurde vor dem Speichern geändert. Aktualisieren Sie die Seite und versuchen Sie es erneut."
+        },
+        "saveDeliveryDetails": {
+          "CheckoutCartMismatch": "Dieser Checkout ist nicht mehr aktuell. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
+          "CheckoutMutationAddressBookEntryUnavailable": "Diese gespeicherte Adresse ist nicht mehr verfügbar.",
+          "InputInvalid": "Geben Sie Adresszeile 1, Postleitzahl, Stadt und Land ein.",
+          "CheckoutMutationOutcomeUnknown": "Wir konnten nicht bestätigen, ob Ihre Lieferdaten gespeichert wurden. Aktualisieren Sie die Seite, bevor Sie es erneut versuchen.",
+          "CheckoutMutationSourceUnavailable": "Diese Lieferquelle ist für diesen Checkout nicht verfügbar.",
+          "CheckoutMutationProviderFailure": "Die Lieferdetails konnten nicht gespeichert werden. Versuchen Sie es erneut.",
+          "CommerceAccountUnavailable": "Die Lieferdetails konnten nicht gespeichert werden. Versuchen Sie es erneut.",
+          "CommerceRequestFailure": "Die Lieferdetails konnten nicht gespeichert werden. Versuchen Sie es erneut.",
+          "CheckoutMutationUnsupported": "Diese Lieferquelle wird noch nicht unterstützt.",
+          "CheckoutUnavailable": "Der Checkout wurde für diese Anfrage nicht gefunden.",
+          "CommerceRequestContextNotFound": "Der Checkout wurde für diese Anfrage nicht gefunden.",
+          "CheckoutVersionConflict": "Der Checkout wurde vor dem Speichern geändert. Aktualisieren Sie die Seite und versuchen Sie es erneut.",
+          "AddressBookMutationRejected": "Die Adresse wurde nicht akzeptiert. Prüfen Sie Land, Bundesland, Postleitzahl und Straße."
+        },
+        "savePaymentOptions": {
+          "CheckoutCartMismatch": "This checkout is no longer current. Refresh and try again.",
+          "InputInvalid": "Choose an available payment method and complete its details.",
+          "CheckoutMutationOutcomeUnknown": "We could not confirm whether your payment options were saved. Refresh before trying again.",
+          "CheckoutMutationProviderFailure": "Payment options could not be saved. Try again.",
+          "CheckoutPaymentMethodUnavailable": "That payment method is no longer available. Refresh and choose again.",
+          "CheckoutPaymentOptionsUnavailable": "Schließen Sie den aktuellen Checkout-Schritt ab, bevor Sie die Zahlung vorbereiten.",
+          "CheckoutPaymentPreparationRefreshRequired": "Card details no longer match this checkout. Refresh and enter them again.",
+          "CheckoutUnavailable": "Checkout was not found for the current request.",
+          "CheckoutVersionConflict": "Checkout changed before your payment options could be saved. Refresh and try again.",
+          "CommerceAccountUnavailable": "Payment options could not be saved. Try again.",
+          "CommerceRequestContextNotFound": "Checkout was not found for the current request."
+        },
+        "saveShippingOptions": {
+          "CheckoutCartMismatch": "Dieser Checkout ist nicht mehr aktuell.",
+          "InputInvalid": "Wählen Sie für jede Lieferung eine Versandoption.",
+          "CheckoutMutationOutcomeUnknown": "Wir konnten das Speichern nicht bestätigen. Aktualisieren Sie die Seite.",
+          "CheckoutMutationProviderFailure": "Die Versandoptionen konnten nicht gespeichert werden.",
+          "CheckoutShippingOptionsRefreshRequired": "Die Versandoptionen wurden gespeichert, aber der Checkout konnte nicht aktualisiert werden. Aktualisieren Sie die Seite.",
+          "CheckoutShippingSelectionUnavailable": "Diese Versandoption ist nicht mehr verfügbar.",
+          "CheckoutUnavailable": "Der Checkout wurde nicht gefunden.",
+          "CheckoutVersionConflict": "Der Checkout wurde vor dem Speichern geändert.",
+          "CommerceAccountUnavailable": "Die Versandoptionen konnten nicht gespeichert werden.",
+          "CommerceRequestContextNotFound": "Der Checkout wurde nicht gefunden."
+        }
+      },
+      "violations": {
+        "unknownCountry": "dieses Ziel",
+        "shippingCountryUnavailable": "Der Versand nach {country} ist nicht verfügbar.",
+        "guestItemLimit": "Gastwarenkörbe sind auf {maxQuantity} Artikel begrenzt. Entfernen Sie mindestens {excessQuantity, plural, one {# Artikel} other {# Artikel}}.",
+        "incompatibleCartItems": "Diese Artikel können nicht zusammen gekauft werden.",
+        "shippingAddressRestricted": "Ein oder mehrere Artikel können nicht an diese Adresse geliefert werden.",
+        "policyUnavailable": "Die Checkout-Verfügbarkeit konnte nicht geprüft werden.",
+        "taxUnavailable": "Die Steuer konnte nicht berechnet werden. Bitte versuchen Sie es erneut oder kontaktieren Sie den Support."
+      }
+    }
+  }
+}

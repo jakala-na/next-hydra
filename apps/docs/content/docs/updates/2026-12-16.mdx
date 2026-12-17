@@ -1,0 +1,49 @@
+---
+title: December 16, 2026
+description: Choose how customers buy and check out, build on Shopify, and provision more services from the project's own CLI.
+---
+
+New projects can now use Shopify as well as commercetools, and you choose purchasing and checkout separately from the provider.
+
+## What's new
+
+- **Shopify.** Build a B2C or B2B store with Shopify's hosted checkout.
+- **Purchasing and checkout.** commercetools supports B2C with custom or hosted checkout, and B2B with custom checkout.
+- **Customer accounts.** Customers and company buyers see their order history. B2C customers also manage their profile and saved addresses.
+- **Product discovery.** Shoppers browse categories, filter search results, choose product options, and see sale prices and cart promotions.
+- **Search engines.** Pages have titles, descriptions and language links, and the sitemap lists pages, products and categories.
+- **Guided setup.** Creation prints ordered steps for every selected service. Run `create-next-hydra setup <directory>` to see them again.
+- **Demo data you can leave out.** The `commerce-data` add-on brings the demo catalogs and the commands that import them.
+- **Lint from day one.** New projects include lint tooling and pass their own `pnpm lint`.
+
+## Optional features
+
+Add these with `--add-on` when you create the project:
+
+| Add-on | What it adds | Commerce provider |
+| --- | --- | --- |
+| `commerce-shopping-lists` | Shopping lists for customers and companies | Both |
+| `commerce-order-workflow` | Your own order processing, with confirmation and shipping emails | Both |
+| `customer-impersonation` | Staff sign in as a customer to help them, with a session history | Both |
+| `commerce-fulfillment-admin` | A screen where staff pack and ship orders | commercetools |
+| `storybook`, `email-preview` | Tools to preview components and emails | Any |
+
+For commercetools B2B, staff can review company registrations in Merchant Center instead of the Admin app. Choose `--recipe administration.host=merchant-center`.
+
+## Create a project
+
+```bash
+pnpm create next-hydra@latest
+```
+
+The command asks for your services, then who buys from your store and how they check out. [Getting started](/docs/getting-started) shows a first project, and [create-next-hydra](/docs/operate/create-next-hydra) lists the options for scripts and agents.
+
+## Removed
+
+`create-next-hydra add` is gone. Choose add-ons when you create the project.
+
+## If you bring these changes into an existing project
+
+- Rename `CMS_REVALIDATION_SECRET` to `REVALIDATION_SECRET`, and use at least 32 characters. Without it, published edits do not reach the site.
+- **Drupal:** reinstall the site from the current recipe. The storefront reads its name, slogan and footer menu from Drupal, which earlier recipes did not provide.
+- **Contentstack:** run `cms migrate`, then create the `article` content type and the other fields listed in the package README.

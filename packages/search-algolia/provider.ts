@@ -73,6 +73,7 @@ const AlgoliaSearchResult = Schema.StructWithRest(
   Schema.Struct({
     facets: Schema.optional(FacetValues),
     facets_stats: Schema.optional(FacetValues),
+    userData: Schema.optional(Schema.NullOr(Schema.Array(Schema.Unknown))),
     hits: Schema.Array(AlgoliaSearchRecord),
   }),
   [Schema.Record(Schema.String, Schema.Unknown)]
@@ -112,6 +113,8 @@ type NormalizedSearchHit = SearchHit;
 export interface AlgoliaIndexStrategy {
   readonly analyticsTags?: AlgoliaAnalyticsTagsResolver;
   readonly attributesToRetrieve: readonly string[];
+  /** Companion facet values encode {key,label}; filters retain the stable key field. */
+  readonly facetLabelFields?: Readonly<Record<string, string>>;
   readonly audienceFilter?: (audience: SearchAudience) => string | undefined;
   readonly normalizeHit: (
     hit: AlgoliaSearchRecord,
@@ -302,7 +305,21 @@ const mapBatch = (
       attributesToRetrieve: [...strategy.attributesToRetrieve],
       indexName: strategy.physicalIndex(audience),
     };
-    const request =
+    if (params.facets !== undefined) {
+      const requestedFacets = params.facets;
+      baseRequest.facets = [
+        ...new Set([
+          ...(providerParams.facets ?? []),
+          ...Object.entries(strategy.facetLabelFields ?? {})
+            .filter(
+              ([facet]) =>
+                requestedFacets.includes(facet) || requestedFacets.includes("*")
+            )
+            .map(([, field]) => field),
+        ]),
+      ];
+    }
+    const requestWithAnalytics =
       analyticsTags === undefined
         ? baseRequest
         : {
@@ -310,6 +327,10 @@ const mapBatch = (
             analytics: true,
             analyticsTags: [...analyticsTags],
           };
+    const request =
+      params.analytics === false
+        ? { ...baseRequest, analytics: false, clickAnalytics: false }
+        : requestWithAnalytics;
     const requestWithSearchableAttributes =
       restrictSearchableAttributes === undefined
         ? request
@@ -347,13 +368,62 @@ export const createAlgoliaSearchProvider = ({
   return {
     search: async (batch, audience) => {
       const response = await client.search({
-        requests: mapBatch(batch, audience, strategies),
+        requests: mapBatch(
+          (audience.product?.priceAudienceIds.length ?? 0) > 0
+            ? batch.map((request) => ({
+                ...request,
+                params: {
+                  ...request.params,
+                  analytics: false,
+                  clickAnalytics: false,
+                },
+              }))
+            : batch,
+          audience,
+          strategies
+        ),
       });
       const envelope = decodeAlgoliaSearchResponse(response);
       if (envelope.results.length !== batch.length) {
         throw new Error(
           "Algolia returned an unexpected number of search results"
         );
+      }
+
+      // Read labels from matching records, including auxiliary disjunctive queries.
+      const labelsByIndex = new Map<string, Map<string, Map<string, string>>>();
+      const decodeLabel = Schema.decodeUnknownSync(
+        Schema.fromJsonString(
+          Schema.Struct({
+            key: Schema.NonEmptyString,
+            label: Schema.NonEmptyString,
+          })
+        )
+      );
+      for (const [index, result] of envelope.results.entries()) {
+        const request = batch[index];
+        if (!request) {
+          continue;
+        }
+        const labels =
+          labelsByIndex.get(request.indexName) ??
+          new Map<string, Map<string, string>>();
+        for (const [facet, field] of Object.entries(
+          strategies[request.indexName]?.facetLabelFields ?? {}
+        )) {
+          const values = labels.get(facet) ?? new Map<string, string>();
+          for (const encoded of Object.keys(result.facets?.[field] ?? {})) {
+            const { key, label } = decodeLabel(encoded);
+            if (values.has(key) && values.get(key) !== label) {
+              throw new Error(
+                `Conflicting search labels for ${facet}/${key}; run search provision again`
+              );
+            }
+            values.set(key, label);
+          }
+          labels.set(facet, values);
+        }
+        labelsByIndex.set(request.indexName, labels);
       }
 
       const results = envelope.results.map((result, index) => {
@@ -385,6 +455,19 @@ export const createAlgoliaSearchProvider = ({
           ...result,
           facets,
           facets_stats: facetStats,
+          userData:
+            strategy.facetLabelFields === undefined
+              ? result.userData
+              : [
+                  ...(result.userData ?? []),
+                  {
+                    facetLabels: Object.fromEntries(
+                      [...(labelsByIndex.get(request.indexName) ?? [])].map(
+                        ([facet, values]) => [facet, Object.fromEntries(values)]
+                      )
+                    ),
+                  },
+                ],
           hits: normalizeHits(strategy, result.hits, audience),
           index: request.indexName,
         };

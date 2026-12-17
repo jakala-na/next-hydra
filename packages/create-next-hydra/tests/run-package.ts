@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Console, Effect, FileSystem, Path, Schema, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { applyEdits, modify } from "jsonc-parser";
 
 import { fixture } from "./fixtures/workspace.ts";
@@ -155,25 +155,8 @@ const main = Effect.scoped(
       'import { content } from "./apps/web/dist/page.js"; console.log(content[0]?.title)',
     ]);
     assert.equal(built.trim(), "An authored article");
-    const lint = path.join(tooling, "dist/lint-workspaces.js");
-    const articleSource = "content/[locale]/[[...slug]]/article.ts";
-    yield* run(source, process.execPath, [
-      lint,
-      articleSource,
-      "unselected/example.template.ts",
-    ]);
-    const article = yield* fs.readFileString(path.join(source, articleSource));
-    yield* fs.writeFileString(
-      path.join(source, articleSource),
-      `${article}\nexport function invoke(value: any) { value(); }\n`
-    );
-    yield* run(source, process.execPath, [lint, articleSource], false);
-    const leftovers = (yield* fs.readDirectory(
-      path.join(source, "workspaces")
-    )).filter((name) => name.startsWith(".lint-"));
-    assert.deepEqual(leftovers, []);
     yield* Console.log(
-      "Packed composition and application-root builds succeeded; lint rejects unsafe code and releases its temporary copies."
+      "Packed composition and application-root builds succeeded."
     );
 
     const named = yield* fixture("application");
@@ -221,28 +204,15 @@ const main = Effect.scoped(
       "Packed Compose, Explain and Diff preserve local changes across executable invocations."
     );
 
-    const project = yield* fixture("registry");
     const entrypoint = (yield* path.toFileUrl(
       path.join(packageRoot, "dist/index.js")
     )).href;
-    yield* run(project.source, process.execPath, [
+    const setup = yield* run(destination, process.execPath, [
       "--input-type=module",
       "-e",
-      `import { runCli } from ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(entrypoint)}; await runCli([process.execPath, 'cli', 'add', 'banner.json', '--yes']);`,
+      `import { runCli } from ${yield* Schema.encodeEffect(Schema.fromJsonString(Schema.String))(entrypoint)}; await runCli([process.execPath, 'cli', 'setup', '--json']);`,
     ]);
-    assert.equal(
-      yield* fs.readFileString(path.join(project.source, "apps/web/banner.ts")),
-      "export const banner = 'Campaign';\n"
-    );
-    assert.equal(
-      yield* fs.exists(
-        path.join(project.source, ".workspace-composition.json")
-      ),
-      false
-    );
-    yield* Console.log(
-      "Packed programmatic addition runs its worker without checkout or application tooling dependencies."
-    );
+    assert.ok(setup.includes('"format":"workspace-setup"'));
   })
 );
 

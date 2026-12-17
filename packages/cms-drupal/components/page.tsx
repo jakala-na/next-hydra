@@ -17,6 +17,7 @@ import {
 } from "../lib/canvas-cacheability";
 import { getCanvasPage } from "../lib/canvas-page";
 import { getPageContent } from "../lib/canvas-page-template";
+import { isDetachedPreview } from "../lib/canvas-preview-request";
 import { toDrupalLangcode, toDrupalPath } from "../lib/locale";
 import type {
   DrupalGraphqlPreviewContext,
@@ -24,7 +25,9 @@ import type {
 } from "../lib/preview-context";
 import { getDrupalPreviewContext } from "../lib/preview-session";
 import { CanvasComponentTree } from "./canvas-component-tree";
-import PageRenderer, { isPageKey } from "./page-renderer";
+import PageRenderer, { isSupportedPage } from "./page-renderer";
+import { articlePageFragment } from "./pages/article";
+import { landingPageFragment } from "./pages/landing-page-query";
 
 const routeQuery = graphql(
   `
@@ -44,7 +47,7 @@ const routeQuery = graphql(
       }
     }
   `,
-  [...PageRenderer.fragments]
+  [articlePageFragment, landingPageFragment]
 );
 
 const pagePreviewQuery = graphql(
@@ -60,7 +63,7 @@ const pagePreviewQuery = graphql(
       }
     }
   `,
-  [...PageRenderer.fragments]
+  [articlePageFragment, landingPageFragment]
 );
 
 const LEADING_SLASHES = /^\/+/u;
@@ -102,7 +105,7 @@ async function getCachedRouteEntity(path: string, locale: Locale) {
   "use cache";
 
   const entity = await getRouteEntity(path, locale);
-  if (!(entity && isPageKey(entity.__typename))) {
+  if (!(entity && isSupportedPage(entity))) {
     cacheLife({ expire: 0, revalidate: 0, stale: 0 });
     return;
   }
@@ -129,7 +132,7 @@ async function getPagePreview(
   }
 
   const preview = response.data?.preview;
-  return preview && isPageKey(preview.__typename) ? preview : undefined;
+  return preview && isSupportedPage(preview) ? preview : undefined;
 }
 
 async function getPageForContext(
@@ -171,7 +174,8 @@ export async function Page(props: { url: string; locale: Locale }) {
   }
 
   const draft = preview ? await getDraftData() : undefined;
-  if (draft?.previewContext?.pageVariant) {
+  // The layout renders a previewed page template or pattern on its own.
+  if (draft && (await isDetachedPreview())) {
     return null;
   }
 
@@ -220,7 +224,11 @@ export async function Page(props: { url: string; locale: Locale }) {
         }}
         composition="cms"
       >
-        <CanvasComponentTree tree={getPageContent(canvasPage.content)} />
+        <CanvasComponentTree
+          context={canvasPage.context}
+          tree={getPageContent(canvasPage.content)}
+          preview={canvasPage.isPreview}
+        />
       </ArchitectureBoundary>
     );
   }
@@ -229,7 +237,7 @@ export async function Page(props: { url: string; locale: Locale }) {
     ? await getPageForContext(normalizedPath, previewContext, locale)
     : await getCachedRouteEntity(normalizedPath, locale);
 
-  if (!(entity && isPageKey(entity.__typename))) {
+  if (!(entity && isSupportedPage(entity))) {
     notFound();
   }
 

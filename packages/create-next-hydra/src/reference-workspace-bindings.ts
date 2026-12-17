@@ -5,7 +5,7 @@ import { Schema } from "effect";
 
 import { ManifestJson } from "./packages.ts";
 
-export const REFERENCE_WORKSPACE_NAME = "storefront-contentstack";
+export const REFERENCE_WORKSPACE_NAME = "commercetools-b2b";
 export const REFERENCE_PROVIDERS = {
   auth: "workos",
   cms: "contentstack",

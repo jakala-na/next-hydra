@@ -4,4 +4,6 @@
 set -euo pipefail
 
 ddev exec --dir /var/www/html bash scripts/prepare-search.sh
+# Drupal caches its module list, so it has not seen the modules Composer just added.
+ddev drush cr
 ddev drush recipe ../recipes/search-algolia -v

@@ -15,7 +15,7 @@ import { env } from "./env";
 
 export const config = {
   matcher: [
-    "/((?!api|_next/|_static|_vercel|ingest|monitoring).*)",
+    "/((?!api|\\.well-known/workflow|_next/|_static|_vercel|ingest|monitoring).*)",
     /*{% if enabled.proxy %}*/
     "/api/auth/:path*",
     "/api/search/:path*",
@@ -43,6 +43,11 @@ const securityOptions = {
 // these strings, but its beta declarations require literal hostname patterns.
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Provider origins are validated HTTP(S) URLs accepted by Nosecone's serializer.
 const securityProxy = noseconeProxy(securityOptions as NoseconeOptions);
+const [localizeRequest] = [
+  /*{% echo slots.localeProxy.open %}*/
+  i18nProxy,
+  /*{% echo slots.localeProxy.close %}*/
+] as const;
 
 const globalMiddlewares: GlobalMiddlewareConfig = {
   before: [
@@ -50,7 +55,7 @@ const globalMiddlewares: GlobalMiddlewareConfig = {
     cmsProxy,
     (request) => {
       if (!request.nextUrl.pathname.startsWith("/api")) {
-        return i18nProxy(request);
+        return localizeRequest(request);
       }
     },
   ],

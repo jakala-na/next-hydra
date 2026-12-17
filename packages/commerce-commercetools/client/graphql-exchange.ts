@@ -4,15 +4,15 @@ import type {
   GraphQLResponse,
   GraphQLVariablesMap,
 } from "@commercetools/platform-sdk";
-import { getOperationName, makeErrorResult, makeResult } from "@urql/core";
+import {
+  getOperationName,
+  makeErrorResult,
+  makeResult,
+  stringifyDocument,
+} from "@urql/core";
 import type { Exchange, Operation, OperationResult } from "@urql/core";
 import { Option, Schema } from "effect";
 import { filter, fromPromise, merge, mergeMap, pipe, takeUntil } from "wonka";
-
-type GraphQLErrorLike = {
-  message: string;
-  [key: string]: unknown;
-};
 
 const providerGraphqlErrorSchema = Schema.Struct({
   code: Schema.optional(Schema.String),
@@ -30,6 +30,18 @@ const providerGraphqlErrorSchema = Schema.Struct({
   message: Schema.String,
   path: Schema.optional(
     Schema.Array(Schema.Union([Schema.String, Schema.Number]))
+  ),
+});
+
+/** urql reads the message, path and extensions, and keeps the rest of each error. */
+const graphqlResponseSchema = Schema.Struct({
+  data: Schema.optional(Schema.Unknown),
+  errors: Schema.optional(
+    Schema.Array(
+      Schema.StructWithRest(Schema.Struct({ message: Schema.String }), [
+        Schema.Record(Schema.String, Schema.Unknown),
+      ])
+    )
   ),
 });
 
@@ -82,8 +94,9 @@ const headerValue = (
   const entry = Object.entries(headers ?? {}).find(
     ([headerName]) => headerName.toLowerCase() === name.toLowerCase()
   );
-  const value: unknown = entry?.[1];
-  return typeof value === "string" ? value : undefined;
+  return Option.getOrUndefined(
+    Schema.decodeUnknownOption(Schema.String)(entry?.[1])
+  );
 };
 
 const providerErrors = (
@@ -142,15 +155,13 @@ const executeCommercetoolsRequest = async (
   try {
     response = await apiRoot.graphql().post({ body: requestBody }).execute();
 
-    // oxlint-disable-next-line typescript/no-explicit-any -- Commercetools leaves GraphQL response data untyped.
-    const body = response.body as any;
+    const { data, errors } = Schema.decodeUnknownSync(graphqlResponseSchema)(
+      response.body
+    );
 
     return makeResult(
       operation,
-      {
-        data: body?.data ?? null,
-        errors: body?.errors as GraphQLErrorLike[] | undefined,
-      },
+      { data: data ?? null, errors: errors && [...errors] },
       response
     );
   } catch (error) {
@@ -180,8 +191,7 @@ export const makeCommercetoolsGraphqlExchange =
             Boolean(operation.context.fetchSubscriptions))
       ),
       mergeMap((operation) => {
-        const query =
-          operation.query.loc?.source.body ?? String(operation.query);
+        const query = stringifyDocument(operation.query);
         const result = pipe(
           fromPromise(
             executeCommercetoolsRequest(
@@ -189,7 +199,7 @@ export const makeCommercetoolsGraphqlExchange =
               operation,
               {
                 query,
-                variables: operation.variables || undefined,
+                variables: operation.variables ?? undefined,
               },
               options
             )

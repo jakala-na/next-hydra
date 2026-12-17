@@ -6,7 +6,7 @@ import {
 } from "@repo/cli-core/runtime-environment-cli";
 import type { Effect as EffectType } from "effect";
 import { Console, Effect, Layer } from "effect";
-import { CliError, Command, Flag } from "effect/unstable/cli";
+import { CliError, Command, Flag } from "effect/cli";
 
 import { authProvisioningReport } from "./output";
 import { provisionAuth, AuthWebhookProvisioner } from "./provisioning";
@@ -14,15 +14,20 @@ import { provisionAuth, AuthWebhookProvisioner } from "./provisioning";
 const asUserError = <A, E, R>(effect: EffectType.Effect<A, E, R>) =>
   effect.pipe(Effect.mapError((cause) => new CliError.UserError({ cause })));
 
-export const makeAuthCommand = <E, R>(
-  providerLayer: Layer.Layer<AuthWebhookProvisioner, E, R>
+export const makeAuthCommand = <
+  E,
+  R,
+  const Extensions extends readonly Command.Command.Any[],
+>(
+  providerLayer: Layer.Layer<AuthWebhookProvisioner, E, R>,
+  ...extensions: Extensions
 ) => {
   const provision = Command.make(
     "provision",
     {
       apiUrl: Flag.String("api-url").pipe(
         Flag.withDescription(
-          "Public HTTPS base URL of the customer API application"
+          "Public HTTPS base URL of the application hosting the selected auth webhook"
         )
       ),
       ...runtimeEnvironmentDestinationFlags(),
@@ -64,6 +69,6 @@ export const makeAuthCommand = <E, R>(
 
   return Command.make("auth", {}, () => Effect.void).pipe(
     Command.withDescription("Customer authentication administration commands"),
-    Command.withSubcommands([provision])
+    Command.withSubcommands([provision, ...extensions])
   );
 };

@@ -18,7 +18,11 @@
             {
               "source": "apps/cli/registry/templates/program.template.ts",
               "target": "apps/cli/src/program.ts",
-              "slots": { "commands": "members" }
+              "slots": {
+                "commands": "members",
+                "inputModels": "members",
+                "provisioningLayers": "members"
+              }
             }
           ]
         }
@@ -128,16 +132,17 @@
               "export": "commerceSearch",
               "order": 0
             }
+          ],
+          "templates": [
+            {
+              "source": "apps/cli/registry/templates/commerce-search.template.ts",
+              "target": "apps/cli/src/commerce-search.ts",
+              "slots": { "integration": "call", "source": "call" }
+            }
           ]
         }
       },
-      "files": [
-        {
-          "path": "src/commerce-search.ts",
-          "target": "~/apps/cli/src/commerce-search.ts",
-          "type": "registry:file"
-        }
-      ]
+      "files": []
     }
   ]
 }

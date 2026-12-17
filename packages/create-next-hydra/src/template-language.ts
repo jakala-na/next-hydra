@@ -15,6 +15,10 @@ const engine = new Liquid({
   tagDelimiterRight: "%}*/",
 });
 const supportedTags = new Set(["if", "unless", "echo"]);
+// JSX needs braces around a comment. Around a condition, which renders nothing
+// itself, they would remain as an empty expression.
+const bracedCondition =
+  /\{(?<tag>\/\*\{%\s*(?:if|unless|elsif|else|endif|endunless)\b(?:(?!%\}\*\/).)*%\}\*\/)\}/gsu;
 
 export interface TemplateContext {
   readonly enabled: Record<string, boolean>;
@@ -31,27 +35,30 @@ function matchesPath(variable: Variable, path: readonly string[]): boolean {
 
 /** Parse native source and validate every Liquid reference, including skipped branches. */
 export function parseTemplate(template: Template, source: string) {
-  const diagnostics =
-    ts.transpileModule(source, {
-      compilerOptions: {
-        jsx: ts.JsxEmit.Preserve,
-        module: ts.ModuleKind.ESNext,
-        target: ts.ScriptTarget.Latest,
-      },
-      fileName: template.source,
-      reportDiagnostics: true,
-    }).diagnostics ?? [];
-  if (diagnostics.length > 0) {
-    throw new Error(
-      ts.formatDiagnostics(diagnostics, {
-        getCanonicalFileName: (file) => file,
-        getCurrentDirectory: () => process.cwd(),
-        getNewLine: () => "\n",
-      })
-    );
+  const text = Object.values(template.slots).includes("string-lines");
+  if (!text) {
+    const diagnostics =
+      ts.transpileModule(source, {
+        compilerOptions: {
+          jsx: ts.JsxEmit.Preserve,
+          module: ts.ModuleKind.ESNext,
+          target: ts.ScriptTarget.Latest,
+        },
+        fileName: template.source,
+        reportDiagnostics: true,
+      }).diagnostics ?? [];
+    if (diagnostics.length > 0) {
+      throw new Error(
+        ts.formatDiagnostics(diagnostics, {
+          getCanonicalFileName: (file) => file,
+          getCurrentDirectory: () => process.cwd(),
+          getNewLine: () => "\n",
+        })
+      );
+    }
   }
-  const paths: string[][] = [["imports"]];
-  const required: string[][] = [["imports"]];
+  const paths: string[][] = text ? [] : [["imports"]];
+  const required: string[][] = text ? [] : [["imports"]];
   for (const [slot, kind] of Object.entries(template.slots)) {
     paths.push(["enabled", slot]);
     let outputs = [["slots", slot]];
@@ -71,7 +78,10 @@ export function parseTemplate(template: Template, source: string) {
       required.push(output);
     }
   }
-  const parsed = engine.parse(source, template.source);
+  const parsed = engine.parse(
+    source.replaceAll(bracedCondition, "$<tag>"),
+    template.source
+  );
   const outputs: LiquidTemplate[] = [];
   const pending = [...parsed];
   while (pending.length > 0) {

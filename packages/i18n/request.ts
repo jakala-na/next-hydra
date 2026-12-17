@@ -1,7 +1,8 @@
 import { hasLocale } from "next-intl";
-import type { Formats } from "next-intl";
+import type { Formats, Messages } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
 
+import { messageLocale } from "./config";
 import { routing } from "./routing";
 
 export const formats = {
@@ -35,9 +36,9 @@ export default getRequestConfig(async ({ requestLocale }) => {
     ? requested
     : routing.defaultLocale;
 
-  return {
-    formats,
-    locale,
-    messages: (await import(`./messages/${locale}.json`)).default,
-  };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: Every message file has the keys of the default one; i18n's tests compare them.
+  const { default: messages } = (await import(
+    `./messages/${messageLocale(locale)}.json`
+  )) as { default: Messages };
+  return { formats, locale, messages };
 });

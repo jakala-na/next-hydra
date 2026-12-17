@@ -1,9 +1,10 @@
 // This file has been automatically migrated to valid ESM format by Storybook.
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { StorybookConfig } from "@storybook/nextjs-vite";
+import { mergeConfig } from "vite";
 
 const require = createRequire(import.meta.url);
 
@@ -12,7 +13,7 @@ const require = createRequire(import.meta.url);
  * It is needed in projects that use Yarn PnP or are set up within a monorepo.
  */
 const getAbsolutePath = (value: string) =>
-  dirname(require.resolve(join(value, "package.json")));
+  path.dirname(require.resolve(path.join(value, "package.json")));
 
 const logtailShimPath = fileURLToPath(
   new URL("shims/logtail.ts", import.meta.url)
@@ -36,16 +37,12 @@ const config: StorybookConfig = {
     "../stories/**/*.mdx",
     "../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)",
   ],
-  viteFinal: (config) => {
-    if (config.resolve) {
-      config.resolve.alias = {
-        ...config.resolve.alias,
-        "@logtail/next": logtailShimPath,
-        "@repo": repoPackagesPath,
-      };
-    }
-    return config;
-  },
+  viteFinal: (config) =>
+    mergeConfig(config, {
+      resolve: {
+        alias: { "@logtail/next": logtailShimPath, "@repo": repoPackagesPath },
+      },
+    }),
 };
 
 export default config;

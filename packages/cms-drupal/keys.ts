@@ -18,7 +18,6 @@ export function keys() {
     // Optional endpoint schemas handle their own empty values instead.
     runtimeEnv: {
       CANVAS_EDITOR_ORIGINS: process.env.CANVAS_EDITOR_ORIGINS,
-      CANVAS_JSONAPI_PREFIX: process.env.CANVAS_JSONAPI_PREFIX,
       CANVAS_SITE_URL: process.env.CANVAS_SITE_URL,
       DRUPAL_AUTH_URI: process.env.DRUPAL_AUTH_URI,
       DRUPAL_BASE_URL: process.env.DRUPAL_BASE_URL,
@@ -41,13 +40,6 @@ export function keys() {
           "CANVAS_EDITOR_ORIGINS must contain exact HTTP(S) origins without paths or wildcards"
         )
         .optional(),
-      CANVAS_JSONAPI_PREFIX: z
-        .string()
-        .regex(
-          /^\/?(?:[a-z0-9_-]+\/)*[a-z0-9_-]*\/?$/iu,
-          "CANVAS_JSONAPI_PREFIX must be a relative API path, such as jsonapi or /api/jsonapi"
-        )
-        .optional(),
       CANVAS_SITE_URL: optionalUrl,
       DRUPAL_AUTH_URI: optionalUrl,
       DRUPAL_BASE_URL: z.string().url(),
@@ -62,14 +54,18 @@ export function keys() {
 
 export type DrupalKeys = ReturnType<typeof keys>;
 
-export function getDrupalAuthUri(config: DrupalKeys): string {
+export function getDrupalAuthUri(
+  config: Pick<DrupalKeys, "DRUPAL_AUTH_URI" | "DRUPAL_BASE_URL">
+): string {
   return (
     config.DRUPAL_AUTH_URI ??
     new URL("/oauth/token", config.DRUPAL_BASE_URL).toString()
   );
 }
 
-export function getDrupalGraphqlUri(config: DrupalKeys): string {
+export function getDrupalGraphqlUri(
+  config: Pick<DrupalKeys, "DRUPAL_GRAPHQL_URI" | "DRUPAL_BASE_URL">
+): string {
   return (
     config.DRUPAL_GRAPHQL_URI ??
     new URL("/graphql", config.DRUPAL_BASE_URL).toString()

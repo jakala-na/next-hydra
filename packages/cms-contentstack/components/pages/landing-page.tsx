@@ -10,6 +10,7 @@ import { graphqlClient } from "../../client";
 import { entryLivePreview } from "../../lib/utils/live-preview-helper";
 import { transformLocale } from "../../lib/utils/transform-locale";
 import ComponentRenderer from "../component-renderer";
+import { ArticlePage } from "./article";
 import { landingPageQuery } from "./landing-page-query";
 
 const getPageCached = async (
@@ -39,13 +40,7 @@ const getPageCached = async (
   return entry;
 };
 
-export async function LandingPage(props: { url: string; locale: Locale }) {
-  const { url, locale } = props;
-
-  if (!hasLocale(routing.locales, locale)) {
-    notFound();
-  }
-
+export async function getLandingPage(url: string, locale: Locale) {
   // Check draft mode and headers outside of cached function
   const { isEnabled: isDraftModeEnabled } = await draftMode();
 
@@ -56,10 +51,26 @@ export async function LandingPage(props: { url: string; locale: Locale }) {
   }
 
   // Call cached function with livePreviewHash parameter
-  const pageData = await getPageCached(url, locale, livePreviewHash);
+  return {
+    entry: await getPageCached(url, locale, livePreviewHash),
+    livePreviewHash,
+  };
+}
+
+export async function LandingPage(props: { url: string; locale: Locale }) {
+  const { url, locale } = props;
+
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+
+  const { entry: pageData, livePreviewHash } = await getLandingPage(
+    url,
+    locale
+  );
 
   if (!pageData) {
-    notFound();
+    return <ArticlePage url={url} locale={locale} />;
   }
 
   const livePreviewHelper = entryLivePreview(pageData, !!livePreviewHash);

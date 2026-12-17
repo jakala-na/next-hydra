@@ -6,42 +6,6 @@ import { Skeleton } from "../../ui/skeleton";
 import { ArticleCard } from "../article-card";
 import type { ArticleTeaser } from "../article-card";
 
-type ArticleCollectionProps = {
-  articles: ArticleTeaser[];
-  className?: string;
-  description?: ReactNode;
-  readMoreLabel?: string;
-  title: string;
-};
-
-export function ArticleCollection({
-  articles,
-  className,
-  description,
-  readMoreLabel,
-  title,
-}: ArticleCollectionProps) {
-  if (articles.length === 0) {
-    return null;
-  }
-
-  return (
-    <ArticleCollectionLayout
-      className={className}
-      description={description}
-      title={title}
-    >
-      {articles.map((article) => (
-        <ArticleCard
-          article={article}
-          key={article.id}
-          readMoreLabel={readMoreLabel}
-        />
-      ))}
-    </ArticleCollectionLayout>
-  );
-}
-
 type ArticleCollectionLayoutProps = {
   children?: ReactNode;
   className?: string;
@@ -55,6 +19,7 @@ export function ArticleCollectionLayout({
   description,
   title,
 }: ArticleCollectionLayoutProps) {
+  const hasDescription = Boolean(description);
   return (
     <section className={cn("py-24", className)}>
       <div className="container">
@@ -62,7 +27,7 @@ export function ArticleCollectionLayout({
           <h2 className="text-balance font-bold text-4xl tracking-tight lg:text-5xl">
             {title}
           </h2>
-          {Boolean(description) ? (
+          {hasDescription ? (
             <div className="text-muted-foreground text-xl">{description}</div>
           ) : null}
         </div>
@@ -111,4 +76,40 @@ export function ArticleCollectionSkeleton({
       </Card>
     </article>
   ));
+}
+
+type ArticleCollectionProps = {
+  articles: ArticleTeaser[];
+  className?: string;
+  description?: ReactNode;
+  readMoreLabel?: string;
+  title: string;
+};
+
+export function ArticleCollection({
+  articles,
+  className,
+  description,
+  readMoreLabel,
+  title,
+}: ArticleCollectionProps) {
+  if (articles.length === 0) {
+    return null;
+  }
+
+  return (
+    <ArticleCollectionLayout
+      className={className}
+      description={description}
+      title={title}
+    >
+      {articles.map((article) => (
+        <ArticleCard
+          article={article}
+          key={article.id}
+          readMoreLabel={readMoreLabel}
+        />
+      ))}
+    </ArticleCollectionLayout>
+  );
 }

@@ -1,8 +1,8 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Layer, PlatformError, Stdio } from "effect";
+import { Command } from "effect/cli";
+import { ChildProcessSpawner } from "effect/process";
 import { TestConsole } from "effect/testing";
-import { Command } from "effect/unstable/cli";
-import { ChildProcessSpawner } from "effect/unstable/process";
 import { describe } from "vitest";
 
 import { command } from "../src/commands.ts";

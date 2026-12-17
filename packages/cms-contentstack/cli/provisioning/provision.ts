@@ -1,6 +1,7 @@
 import { phase } from "@repo/cli-core/command-output";
 import { RuntimeEnvironmentPublisher } from "@repo/cli-core/runtime-environment";
 import type { RuntimeEnvironmentDestination } from "@repo/cli-core/runtime-environment";
+import { localization } from "@repo/site-config";
 import { Effect } from "effect";
 
 import { applyContentstackMigrations } from "../migrations/migrate";
@@ -8,6 +9,7 @@ import { cmsSteps } from "../output";
 import { ContentstackCli } from "./contentstack-cli";
 import { ContentstackProvisioningReceipt } from "./model";
 import type { ContentstackEnvironment } from "./model";
+import { reconcileContentstackPreviewUrls } from "./preview";
 import { ContentstackRecipe } from "./recipe";
 import { requireSupportedContentstackCliVersion } from "./require-cli-version";
 import {
@@ -21,8 +23,9 @@ export interface ProvisionContentstackOptions {
   readonly localUrl: string;
   readonly managementTokenAlias: string;
   readonly destination: RuntimeEnvironmentDestination;
-  readonly productionUrl: string;
+  readonly productionUrl?: string;
   readonly stackMasterLocale: string;
+  readonly skipBaseline?: boolean;
 }
 
 export const provisionContentstack = Effect.fn(
@@ -45,24 +48,29 @@ export const provisionContentstack = Effect.fn(
     cmsSteps.access,
     Effect.gen(function* () {
       yield* requireSupportedContentstackCliVersion();
-      const endpoints = yield* cli.runtimeEndpoints();
       const stack = yield* cli.resolveStack(options.managementTokenAlias);
+      const endpoints = yield* cli.runtimeEndpoints();
       return { endpoints, stack };
     })
   );
   const recipeReceipt = yield* phase(
-    cmsSteps.content,
+    options.skipBaseline
+      ? { ...cmsSteps.content, title: "Read the installed recipe metadata" }
+      : cmsSteps.content,
     Effect.scoped(
       Effect.gen(function* () {
         const materialized = yield* recipe.materialize({
+          locales: localization.locales,
           localUrl: options.localUrl,
-          productionUrl: options.productionUrl,
+          productionUrl: options.productionUrl ?? options.localUrl,
           targetMasterLocale: options.stackMasterLocale,
         });
-        yield* cli.importRecipe({
-          directory: materialized.directory,
-          managementTokenAlias: options.managementTokenAlias,
-        });
+        if (!options.skipBaseline) {
+          yield* cli.importRecipe({
+            directory: materialized.directory,
+            managementTokenAlias: options.managementTokenAlias,
+          });
+        }
         return materialized;
       })
     )
@@ -75,10 +83,30 @@ export const provisionContentstack = Effect.fn(
     })
   );
 
+  const storefront = options.productionUrl
+    ? URL.parse(options.productionUrl)
+    : null;
+  const previewUrlsConfigured =
+    storefront?.protocol === "https:" &&
+    storefront.href === `${storefront.origin}/` &&
+    storefront.origin !== URL.parse(options.localUrl)?.origin;
+  if (previewUrlsConfigured) {
+    yield* phase(
+      cmsSteps.previewUrls,
+      reconcileContentstackPreviewUrls({
+        stack,
+        region: endpoints.region,
+        environment: options.environment,
+        frontendOrigin: storefront.origin,
+      })
+    );
+  }
+
   const credentials = yield* phase(
     cmsSteps.credentials,
     credentialInput.acquire(stack.apiKey, options.environment, endpoints)
   );
+  yield* phase(cmsSteps.verify, credentialInput.verify(credentials));
   const publishedCredentials = yield* phase(
     cmsSteps.publication,
     publisher.publish(
@@ -90,9 +118,12 @@ export const provisionContentstack = Effect.fn(
   return new ContentstackProvisioningReceipt({
     apiKey: stack.apiKey,
     credentials: publishedCredentials,
-    environments: [...recipeReceipt.environments],
-    imported: true,
+    environments: options.skipBaseline
+      ? [options.environment]
+      : [...recipeReceipt.environments],
+    imported: !options.skipBaseline,
     livePreviewConfigurationRequired: true,
+    previewUrlsConfigured,
     migrationsApplied: migrationReceipt.applied.length,
     recipeVersion: recipeReceipt.version,
     region: endpoints.region,

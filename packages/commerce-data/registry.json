@@ -1,0 +1,216 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "name": "commerce-data",
+      "type": "registry:item",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/commerce-data",
+          "kind": "add-on",
+          "assets": [
+            {
+              "source": "packages/commerce-data/demo/images/b2c/trail-jacket-red.png",
+              "target": "packages/commerce-data/demo/images/b2c/trail-jacket-red.png"
+            },
+            {
+              "source": "packages/commerce-data/demo/images/b2c/trail-jacket-blue.png",
+              "target": "packages/commerce-data/demo/images/b2c/trail-jacket-blue.png"
+            },
+            {
+              "source": "packages/commerce-data/demo/images/b2c/hiking-shirt.png",
+              "target": "packages/commerce-data/demo/images/b2c/hiking-shirt.png"
+            },
+            {
+              "source": "packages/commerce-data/demo/images/b2c/daypack-black.png",
+              "target": "packages/commerce-data/demo/images/b2c/daypack-black.png"
+            },
+            {
+              "source": "packages/commerce-data/demo/images/b2c/daypack-green.png",
+              "target": "packages/commerce-data/demo/images/b2c/daypack-green.png"
+            },
+            {
+              "source": "packages/commerce-data/demo/images/b2c/insulated-bottle.png",
+              "target": "packages/commerce-data/demo/images/b2c/insulated-bottle.png"
+            },
+            {
+              "source": "packages/commerce-data/demo/images/b2b/compact-excavator-180.png",
+              "target": "packages/commerce-data/demo/images/b2b/compact-excavator-180.png"
+            },
+            {
+              "source": "packages/commerce-data/demo/images/b2b/compact-excavator-250.png",
+              "target": "packages/commerce-data/demo/images/b2b/compact-excavator-250.png"
+            },
+            {
+              "source": "packages/commerce-data/demo/images/b2b/mobile-lift-red.png",
+              "target": "packages/commerce-data/demo/images/b2b/mobile-lift-red.png"
+            },
+            {
+              "source": "packages/commerce-data/demo/images/b2b/mobile-lift-blue.png",
+              "target": "packages/commerce-data/demo/images/b2b/mobile-lift-blue.png"
+            },
+            {
+              "source": "packages/commerce-data/demo/images/b2b/pallet-truck.png",
+              "target": "packages/commerce-data/demo/images/b2b/pallet-truck.png"
+            },
+            {
+              "source": "packages/commerce-data/demo/images/b2b/replacement-attachment.png",
+              "target": "packages/commerce-data/demo/images/b2b/replacement-attachment.png"
+            }
+          ],
+          "compatibility": { "requires": ["next-hydra/commerce/core"] }
+        }
+      },
+      "registryDependencies": ["commerce-core"],
+      "files": [
+        {
+          "path": "catalog/company.ts",
+          "target": "~/packages/commerce-data/catalog/company.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/files.ts",
+          "target": "~/packages/commerce-data/catalog/files.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/model.test.ts",
+          "target": "~/packages/commerce-data/catalog/model.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/model.ts",
+          "target": "~/packages/commerce-data/catalog/model.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/product-model.test.ts",
+          "target": "~/packages/commerce-data/catalog/product-model.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/README.md",
+          "target": "~/packages/commerce-data/catalog/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/stores.test.ts",
+          "target": "~/packages/commerce-data/catalog/stores.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/stores.ts",
+          "target": "~/packages/commerce-data/catalog/stores.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli.ts",
+          "target": "~/packages/commerce-data/cli.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customers.ts",
+          "target": "~/packages/commerce-data/customers.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "demo/b2b-stores.json",
+          "target": "~/packages/commerce-data/demo/b2b-stores.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "demo/b2b-tax.json",
+          "target": "~/packages/commerce-data/demo/b2b-tax.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "demo/b2b.json",
+          "target": "~/packages/commerce-data/demo/b2b.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "demo/b2c-tax.json",
+          "target": "~/packages/commerce-data/demo/b2c-tax.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "demo/b2c.json",
+          "target": "~/packages/commerce-data/demo/b2c.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "demo/images/b2b/prompts.json",
+          "target": "~/packages/commerce-data/demo/images/b2b/prompts.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "demo/images/b2c/prompts.json",
+          "target": "~/packages/commerce-data/demo/images/b2c/prompts.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "input-models.ts",
+          "target": "~/packages/commerce-data/input-models.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrate.test.ts",
+          "target": "~/packages/commerce-data/migrate.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrate.ts",
+          "target": "~/packages/commerce-data/migrate.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/packages/commerce-data/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning-models.test.ts",
+          "target": "~/packages/commerce-data/provisioning-models.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/commerce-data/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "shipping.example.json",
+          "target": "~/packages/commerce-data/shipping.example.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "shipping.ts",
+          "target": "~/packages/commerce-data/shipping.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tax.test.ts",
+          "target": "~/packages/commerce-data/tax.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tax.ts",
+          "target": "~/packages/commerce-data/tax.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/packages/commerce-data/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vitest.config.ts",
+          "target": "~/packages/commerce-data/vitest.config.ts",
+          "type": "registry:file"
+        }
+      ],
+      "title": "Demo catalog and data import",
+      "description": "Demo B2B and B2C catalogs with the commerce data commands that import them. Leave it out, or remove it later, when the project brings its own data."
+    }
+  ]
+}

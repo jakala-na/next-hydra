@@ -12,7 +12,7 @@ default:
   uid:
     - target_id: 1
   name:
-    - value: "Next Hydra hero"
+    - value: "Equipment catalog banner"
   created:
     - value: 1754352000
   revision_translation_affected:
@@ -23,3 +23,22 @@ default:
       title: ""
       width: 1024
       height: 1024
+translations:
+  en-ca:
+    name:
+      - value: Equipment catalog banner
+    field_media_image:
+      - entity: d1508587-433e-4c73-8249-1becea181c99
+        alt: Heavy industrial excavator on a construction site
+        title: ""
+        width: 1024
+        height: 1024
+  fr-ca:
+    name:
+      - value: Bannière du catalogue d’équipement
+    field_media_image:
+      - entity: d1508587-433e-4c73-8249-1becea181c99
+        alt: Pelle industrielle lourde sur un chantier
+        title: ""
+        width: 1024
+        height: 1024

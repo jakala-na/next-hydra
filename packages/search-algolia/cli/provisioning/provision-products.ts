@@ -1,4 +1,6 @@
 import { note, phase } from "@repo/cli-core/command-output";
+import { productModel } from "@repo/commerce-core/product/product-model";
+import { productAttributeFacets } from "@repo/search/product-attribute-discovery";
 import { Effect } from "effect";
 
 import {
@@ -248,7 +250,15 @@ export const provisionAlgoliaProducts = Effect.fn(
           );
         }
         const transformationConfiguration = {
+          attributeFacets: productAttributeFacets().map(({ attribute }) => ({
+            enumKeys: attribute.values?.map(({ key }) => key) ?? [],
+            key: attribute.key,
+            list: attribute.list ?? false,
+            type: attribute.type,
+          })),
+          defaultLocale: productModel.defaultLocale,
           priceCustomerGroupIds: indexingContext.priceCustomerGroupIds,
+          publicPriceChannelIds: store.publicPriceChannelIds ?? [],
         } satisfies AlgoliaCommercetoolsTransformationConfiguration;
 
         return Effect.gen(function* () {

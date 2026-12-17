@@ -1,9 +1,11 @@
 import { createApiBuilderFromCtpClient } from "@commercetools/platform-sdk";
+import type { ProjectUpdateAction } from "@commercetools/platform-sdk";
 import { ClientBuilder } from "@commercetools/ts-client";
 import type {
   AuthMiddlewareOptions,
   HttpMiddlewareOptions,
 } from "@commercetools/ts-client";
+import { localization } from "@repo/site-config";
 import { Effect, Layer, Redacted } from "effect";
 
 import { CommercetoolsProjectAdministration } from "./administration";
@@ -48,33 +50,39 @@ export const runtimeClientCreationError = (
       });
 };
 
+export const createBootstrapProjectApi = (
+  config: BootstrapCommercetoolsConfig["Service"]
+) => {
+  const authMiddlewareOptions: AuthMiddlewareOptions = {
+    credentials: {
+      clientId: config.clientId,
+      clientSecret: Redacted.value(config.clientSecret),
+    },
+    host: config.authUrl,
+    httpClient: fetch,
+    projectKey: config.projectKey,
+    scopes: [...config.scopes],
+  };
+  const httpMiddlewareOptions: HttpMiddlewareOptions = {
+    enableRetry: false,
+    host: config.apiUrl,
+    httpClient: fetch,
+  };
+  const client = new ClientBuilder()
+    .withProjectKey(config.projectKey)
+    .withClientCredentialsFlow(authMiddlewareOptions)
+    .withHttpMiddleware(httpMiddlewareOptions)
+    .build();
+  return createApiBuilderFromCtpClient(client).withProjectKey({
+    projectKey: config.projectKey,
+  });
+};
+
 export const projectAdministrationLayer = Layer.effect(
   CommercetoolsProjectAdministration,
   Effect.gen(function* () {
     const config = yield* BootstrapCommercetoolsConfig;
-    const authMiddlewareOptions: AuthMiddlewareOptions = {
-      credentials: {
-        clientId: config.clientId,
-        clientSecret: Redacted.value(config.clientSecret),
-      },
-      host: config.authUrl,
-      httpClient: fetch,
-      projectKey: config.projectKey,
-      scopes: [...config.scopes],
-    };
-    const httpMiddlewareOptions: HttpMiddlewareOptions = {
-      enableRetry: false,
-      host: config.apiUrl,
-      httpClient: fetch,
-    };
-    const client = new ClientBuilder()
-      .withProjectKey(config.projectKey)
-      .withClientCredentialsFlow(authMiddlewareOptions)
-      .withHttpMiddleware(httpMiddlewareOptions)
-      .build();
-    const apiRoot = createApiBuilderFromCtpClient(client).withProjectKey({
-      projectKey: config.projectKey,
-    });
+    const apiRoot = createBootstrapProjectApi(config);
 
     const getProject = Effect.fn("ProjectAdministration.getProject")(() =>
       Effect.tryPromise({
@@ -124,28 +132,49 @@ export const projectAdministrationLayer = Layer.effect(
         const project = yield* getProject();
         const status = project.searchIndexing?.productsSearch?.status;
 
+        const actions: ProjectUpdateAction[] = [];
+        const languages = [
+          ...new Set([...project.languages, ...localization.locales]),
+        ];
+        const countries = [
+          ...new Set([
+            ...project.countries,
+            ...localization.storefronts.map(({ country }) => country),
+          ]),
+        ];
+        const currencies = [
+          ...new Set([
+            ...project.currencies,
+            ...localization.storefronts.map(({ currency }) => currency),
+          ]),
+        ];
+        if (languages.length > project.languages.length) {
+          actions.push({ action: "changeLanguages", languages });
+        }
+        if (countries.length > project.countries.length) {
+          actions.push({ action: "changeCountries", countries });
+        }
+        if (currencies.length > project.currencies.length) {
+          actions.push({ action: "changeCurrencies", currencies });
+        }
         if (status !== "Activated" && status !== "Indexing") {
+          actions.push({
+            action: "changeProductSearchIndexingEnabled",
+            enabled: true,
+            mode: "ProductsSearch",
+          });
+        }
+        if (actions.length > 0) {
           yield* Effect.tryPromise({
             catch: (cause) =>
               administrationError(
-                "enableProductSearch",
-                "Could not enable Product Search",
+                "configureProject",
+                "Could not apply Project locale settings and enable Product Search",
                 cause
               ),
             try: async () => {
               await apiRoot
-                .post({
-                  body: {
-                    actions: [
-                      {
-                        action: "changeProductSearchIndexingEnabled",
-                        enabled: true,
-                        mode: "ProductsSearch",
-                      },
-                    ],
-                    version: project.version,
-                  },
-                })
+                .post({ body: { actions, version: project.version } })
                 .execute();
             },
           });

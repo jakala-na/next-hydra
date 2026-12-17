@@ -30,15 +30,15 @@ export const Default: Story = {
   render: (args) => (
     <div className="flex min-h-96 items-center justify-center space-x-2">
       <button
-        onClick={() =>
+        onClick={() => {
           toast("Event has been created", {
             action: {
               label: "Undo",
               onClick: action("Undo clicked"),
             },
             description: new Date().toLocaleString(),
-          })
-        }
+          });
+        }}
         type="button"
       >
         Show Toast

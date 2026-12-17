@@ -1,0 +1,20 @@
+{
+  "web": {
+    "customerAccount": {
+      "saved": "Saved successfully.",
+      "saving": "Saving...",
+      "errors": {
+        "invalidInput": "Please review your details and complete all required fields.",
+        "unauthenticated": "Sign in before saving your details.",
+        "emailRequired": "Add an email address to your sign-in account before continuing.",
+        "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
+        "unavailable": "We could not save your details right now. Please try again.",
+        "addressNotFound": "Questo indirizzo non è più disponibile. Aggiorna il tuo account.",
+        "defaultAddressRemoval": "Imposta un altro indirizzo come predefinito prima di rimuovere questo. Aggiungi un nuovo indirizzo se necessario.",
+        "addressOutcomeUnknown": "Non è stato possibile confermare la modifica. Aggiorna il tuo account prima di riprovare.",
+        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
+        "addressRejected": "L’indirizzo non è stato accettato. Controlla il paese, la provincia, il codice postale e la via."
+      }
+    }
+  }
+}

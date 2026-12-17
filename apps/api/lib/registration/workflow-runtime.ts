@@ -1,26 +1,24 @@
-import { registrationQueriesLayer } from "@repo/commerce-provider/registration";
 import {
   resumeRegistrationInvitationForInvitation as resumeRegistrationInvitationForInvitationProgram,
   resumeRegistrationInvitationForRegistration as resumeRegistrationInvitationForRegistrationProgram,
-} from "@repo/registration";
+} from "@repo/company-registration";
 import type {
   InvitationId,
   RegistrationId,
-} from "@repo/registration/domain/identity";
-import type { RegistrationInvitationEvent } from "@repo/registration/services/registration-workflow";
+} from "@repo/company-registration/domain/identity";
+import type { RegistrationInvitationEvent } from "@repo/company-registration/services/registration-workflow";
 import { Layer, ManagedRuntime } from "effect";
 import { start } from "workflow/api";
+import { HookConflictError } from "workflow/errors";
 
 import {
   registerCompanyWorkflow,
+  registrationApprovalToken,
   resumeRegistrationApprovalHook,
   resumeRegistrationInvitationHook,
 } from "@/workflows/register-company";
 
-import {
-  REGISTRATION_CONTAINER,
-  registrationRepositoryLayer,
-} from "./repository-runtime";
+import { registrationRepositoryLayer } from "./repository-runtime";
 import { isRegistrationWorkflowHookPayloadValidationError } from "./workflow-hook-validation";
 import { registrationWorkflowLayerFrom } from "./workflow-runtime-api";
 
@@ -32,18 +30,24 @@ export const registrationWorkflowLayer = registrationWorkflowLayerFrom({
     isRegistrationWorkflowHookPayloadValidationError,
   resumeApproval: resumeRegistrationApprovalHook,
   resumeInvitation: resumeRegistrationInvitationHook,
-  start: async (registrationId) =>
-    await start(registerCompanyWorkflow, [
-      { registrationId: String(registrationId) },
-    ]),
+  start: async (registrationId) => {
+    try {
+      return await start(registerCompanyWorkflow, [{ registrationId }], {
+        experimental_hook: { token: registrationApprovalToken(registrationId) },
+      });
+    } catch (error) {
+      if (HookConflictError.is(error) && error.conflictingRunId !== undefined) {
+        return { runId: error.conflictingRunId };
+      }
+      throw error;
+    }
+  },
 });
 
-export const registrationInvitationLayer =
-  Layer.mergeAll(
-    registrationWorkflowLayer,
-    registrationRepositoryLayer,
-    registrationQueriesLayer({ container: REGISTRATION_CONTAINER })
-  );
+export const registrationInvitationLayer = Layer.mergeAll(
+  registrationWorkflowLayer,
+  registrationRepositoryLayer
+);
 
 const registrationInvitationRuntime = ManagedRuntime.make(
   registrationInvitationLayer

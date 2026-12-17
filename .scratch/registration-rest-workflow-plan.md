@@ -1,5 +1,7 @@
 # Effect REST + Vercel Workflow Registration Tracer
 
+Status: superseded
+
 ## Summary
 
 Replace the `/rpc` registration flow with an end-to-end Effect REST flow:

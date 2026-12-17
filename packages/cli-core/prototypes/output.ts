@@ -2,7 +2,7 @@
 import { runMain } from "@effect/platform-node/NodeRuntime";
 import { layer } from "@effect/platform-node/NodeServices";
 import { Effect, Stdio, Terminal } from "effect";
-import { Command, Flag, Prompt } from "effect/unstable/cli";
+import { Command, Flag, Prompt } from "effect/cli";
 
 import { scenarioNames, scenarios } from "./output-fixtures.ts";
 import { progress } from "./output-progress.ts";

@@ -1,6 +1,6 @@
 # Design Registration Storage
 
-Status: partially-implemented
+Status: superseded
 
 ## Problem Statement
 

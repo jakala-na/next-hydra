@@ -4,12 +4,18 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./command-output": "./command-output.ts",
-    "./output-model": "./output-model.ts",
+    "./json-migrations": "./json-migrations.ts",
+    "./json-migration-command": "./json-migration-command.ts",
+    "./provisioning-input-models": "./provisioning-input-models.ts",
+    "./provision-migrations": "./provision-migrations.ts",
     "./private-dotenv": "./private-dotenv.ts",
     "./runtime-environment": "./runtime-environment.ts",
     "./runtime-environment-cli": "./runtime-environment-cli.ts",
-    "./runtime-environment-output": "./runtime-environment-output.ts"
+    "./command-output": "./command-output.ts",
+    "./output-model": "./output-model.ts",
+    "./runtime-environment-output": "./runtime-environment-output.ts",
+    "./provisioning-output": "./provisioning-output.ts",
+    "./user-error": "./user-error.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
@@ -17,6 +23,7 @@
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cli-core/tsconfig.json"
   },
   "dependencies": {
+    "migrate-sdk": "0.17.1",
     "ora": "^8.2.0"
   },
   "devDependencies": {

@@ -1,0 +1,11 @@
+{
+  "web": {
+    "header": {
+      "account": "Customer area",
+      "signIn": "Sign in",
+      "signUp": "Sign Up",
+      "signOut": "Sign out",
+      "user": "User"
+    }
+  }
+}

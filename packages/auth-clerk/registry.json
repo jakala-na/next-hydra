@@ -5,9 +5,9 @@
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "auth-clerk",
       "type": "registry:item",
-      "title": "Next Hydra Clerk Auth provider",
+      "title": "Clerk",
       "description": "Installs the Clerk Auth provider package and component-backed authentication routes.",
-      "docs": "Configure customer Clerk authentication in apps/web and keep session cookies host-only. When Commerce is selected, its identity recipe adds administration and customer webhook setup. See packages/auth-clerk/README.md.",
+      "docs": "Configure the Clerk credentials and customer sign-in callbacks described by packages/auth-clerk. Additional company registration and administration setup is documented by the optional commerce integration recipe.",
       "registryDependencies": ["auth-contract", "auth-web"],
       "meta": {
         "nextHydra": {
@@ -17,10 +17,30 @@
           "binding": {
             "specifier": "workspace:@repo/auth-clerk@*",
             "sourcePath": "packages/auth-clerk"
-          },
-          "conditionalDependencies": [
-            { "providers": ["commerce"], "items": ["auth-clerk-commerce"] }
-          ]
+          }
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/auth-clerk/registry/templates/sign-in-page.template.tsx",
+              "target": "apps/web/app/[locale]/sign-in/[[...sign-in]]/page.tsx",
+              "slots": { "signUpPath": "members" }
+            },
+            {
+              "source": "packages/auth-clerk/registry/templates/sign-out-page.template.tsx",
+              "target": "apps/web/app/[locale]/sign-out/page.tsx",
+              "slots": { "preparation": "members" }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/components/layout/account-menu.tsx",
+              "slot": "signOutControl",
+              "module": "@/components/layout/account-menu-sign-out",
+              "export": "ClerkSignOutMenuItem"
+            }
+          ],
+          "messageDirectory": "packages/auth-clerk/registry/messages"
         },
         "setup": {
           "group": "auth",
@@ -78,6 +98,21 @@
           "type": "registry:file"
         },
         {
+          "path": "data-provisioning.test.ts",
+          "target": "~/packages/auth-clerk/data-provisioning.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "data-provisioning.ts",
+          "target": "~/packages/auth-clerk/data-provisioning.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "identity-roles.ts",
+          "target": "~/packages/auth-clerk/identity-roles.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "keys.test.ts",
           "target": "~/packages/auth-clerk/keys.test.ts",
           "type": "registry:file"
@@ -88,8 +123,58 @@
           "type": "registry:file"
         },
         {
+          "path": "oauth-cli.test.ts",
+          "target": "~/packages/auth-clerk/oauth-cli.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "oauth-cli.ts",
+          "target": "~/packages/auth-clerk/oauth-cli.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "oauth-output.test.ts",
+          "target": "~/packages/auth-clerk/oauth-output.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "oauth-output.ts",
+          "target": "~/packages/auth-clerk/oauth-output.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "oauth-provisioning.test.ts",
+          "target": "~/packages/auth-clerk/oauth-provisioning.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "oauth-provisioning.ts",
+          "target": "~/packages/auth-clerk/oauth-provisioning.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "package.json",
           "target": "~/packages/auth-clerk/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "permission-session.test.ts",
+          "target": "~/packages/auth-clerk/permission-session.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "permissions-server.ts",
+          "target": "~/packages/auth-clerk/permissions-server.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "permissions.test.ts",
+          "target": "~/packages/auth-clerk/permissions.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "permissions.ts",
+          "target": "~/packages/auth-clerk/permissions.ts",
           "type": "registry:file"
         },
         {
@@ -118,18 +203,23 @@
           "type": "registry:file"
         },
         {
-          "path": "registry/apps/web/app/[locale]/sign-in/[[...sign-in]]/page.tsx",
-          "target": "~/apps/web/app/[locale]/sign-in/[[...sign-in]]/page.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "registry/apps/web/app/[locale]/sign-out/page.tsx",
-          "target": "~/apps/web/app/[locale]/sign-out/page.tsx",
+          "path": "registry/apps/web/components/layout/account-menu-sign-out.tsx",
+          "target": "~/apps/web/components/layout/account-menu-sign-out.tsx",
           "type": "registry:file"
         },
         {
           "path": "server.ts",
           "target": "~/packages/auth-clerk/server.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-provisioning.test.ts",
+          "target": "~/packages/auth-clerk/session-claims-provisioning.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "session-claims-provisioning.ts",
+          "target": "~/packages/auth-clerk/session-claims-provisioning.ts",
           "type": "registry:file"
         },
         {
@@ -140,6 +230,16 @@
         {
           "path": "session.ts",
           "target": "~/packages/auth-clerk/session.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "sign-out.test.ts",
+          "target": "~/packages/auth-clerk/sign-out.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "sign-out.ts",
+          "target": "~/packages/auth-clerk/sign-out.ts",
           "type": "registry:file"
         },
         {
@@ -188,6 +288,16 @@
           "type": "registry:file"
         },
         {
+          "path": "users.test.ts",
+          "target": "~/packages/auth-clerk/users.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "users.ts",
+          "target": "~/packages/auth-clerk/users.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "vitest.config.ts",
           "target": "~/packages/auth-clerk/vitest.config.ts",
           "type": "registry:file"
@@ -201,27 +311,13 @@
       "meta": {
         "nextHydra": {
           "id": "next-hydra/recipe/auth-clerk-commerce",
-          "kind": "recipe",
-          "packages": [
-            {
-              "cwd": "packages/auth-clerk",
-              "name": "@repo/registration",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            }
-          ]
+          "kind": "recipe"
         },
         "setup": {
           "group": "auth",
           "title": "Identity · Clerk",
           "order": 20,
           "steps": [
-            {
-              "id": "auth.admin",
-              "title": "Configure administration access",
-              "order": 15,
-              "detail": "Use a separate Clerk application for apps/admin. Configure its credentials in apps/admin and the matching ADMIN_CLERK_* credentials in apps/api. See packages/auth-clerk/README.md."
-            },
             {
               "id": "auth.provision",
               "title": "Register the customer webhook",
@@ -235,6 +331,112 @@
         }
       },
       "title": "Clerk Commerce identity recipe",
+      "files": [
+        {
+          "path": "registry/apps/api/app/api/webhooks/clerk/route.ts",
+          "target": "~/apps/api/app/api/webhooks/clerk/route.ts",
+          "type": "registry:file"
+        }
+      ],
+      "registryDependencies": ["auth-clerk-invitations"],
+      "docs": "Configure the customer identity provider for the storefront and API. Run `pnpm --filter cli cli auth provision --api-url https://api.example.com --output clerk-webhook.env` once with the customer CLERK_SECRET_KEY to create the customer webhook and signing-secret file. Alternatively, use `--store vercel` with repeated `--environment production|preview|preview:<branch>|<custom-environment>` selectors. The provider selects its required apps, and preflight checks each linked `apps/web` or `apps/api` Vercel project. The provider endpoint remains create-only and an exact managed endpoint can only be read on rerun to recover its secret. Vercel variables are create-only by default; operators may pass `--overwrite` to upsert only the exact provider manifest in the selected targets. Registration approvals issue application invitations that redirect to /accept-invitation, where Clerk's SignUp component consumes the invitation ticket."
+    },
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "auth-clerk-admin",
+      "type": "registry:item",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-admin",
+          "kind": "recipe"
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Identity · Clerk",
+          "order": 20,
+          "steps": [
+            {
+              "id": "auth.admin",
+              "title": "Configure administration access",
+              "order": 15,
+              "detail": "Use a separate Clerk application for apps/admin. Configure its credentials there and matching ADMIN_CLERK_* verifier settings in each installed feature backend (apps/api for registration, apps/web for standalone impersonation or fulfillment). See packages/auth-clerk/README.md."
+            }
+          ]
+        }
+      },
+      "title": "Admin authentication routes",
+      "files": [
+        {
+          "path": "registry/apps/admin/app/sign-in/page.tsx",
+          "target": "~/apps/admin/app/sign-in/page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/admin/app/sign-out/page.tsx",
+          "target": "~/apps/admin/app/sign-out/page.tsx",
+          "type": "registry:file"
+        }
+      ],
+      "docs": "Configure separate Clerk applications for the customer web app and admin app. The admin app uses its own Clerk credentials and host-only cookies; the API uses ADMIN_CLERK_* credentials to verify reviewer tokens and resolve reviewer identities from that admin application. Configure CLERK_AUTHORIZED_PARTIES for the customer origin and ADMIN_CLERK_AUTHORIZED_PARTIES for the admin origin. Do not configure the admin subdomain as a Clerk satellite of the customer application."
+    },
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "auth-clerk-shopify",
+      "type": "registry:item",
+      "title": "Clerk Shopify customer accounts",
+      "description": "Installs Clerk identity-provider setup guidance for Shopify Plus customer accounts using the shared Auth session adapter.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-shopify",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/auth/clerk",
+              "next-hydra/recipe/shopify-customer-session"
+            ]
+          }
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Identity · Clerk",
+          "order": 20,
+          "steps": [
+            {
+              "id": "auth.clerk.shopify",
+              "title": "Connect Shopify to the selected identity provider",
+              "order": 30,
+              "detail": "Configure Clerk as the shop identity provider using packages/auth-clerk/docs/shopify-customer-accounts.md, then complete the shared Headless client setup in packages/commerce-shopify/README.md. Composition does not configure remote services. Verify session continuity against the configured Clerk application and Shopify Plus store."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "docs/shopify-customer-accounts.md",
+          "target": "~/packages/auth-clerk/docs/shopify-customer-accounts.md",
+          "type": "registry:file"
+        }
+      ],
+      "docs": "Configure Clerk as the shop identity provider using packages/auth-clerk/docs/shopify-customer-accounts.md, then complete the shared Headless client setup in packages/commerce-shopify/README.md. Composition does not configure remote services. Verify session continuity against the configured Clerk application and Shopify Plus store."
+    },
+    {
+      "name": "auth-clerk-invitations",
+      "type": "registry:item",
+      "title": "Clerk company invitations",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-invitations",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/auth-clerk",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        }
+      },
       "files": [
         {
           "path": "identity-users.test.ts",
@@ -267,11 +469,6 @@
           "type": "registry:file"
         },
         {
-          "path": "registry/apps/api/app/api/webhooks/clerk/route.ts",
-          "target": "~/apps/api/app/api/webhooks/clerk/route.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "registry/apps/web/app/[locale]/accept-invitation/[[...accept-invitation]]/page.tsx",
           "target": "~/apps/web/app/[locale]/accept-invitation/[[...accept-invitation]]/page.tsx",
           "type": "registry:file"
@@ -285,33 +482,256 @@
           "path": "routes/webhooks/auth/route.ts",
           "target": "~/packages/auth-clerk/routes/webhooks/auth/route.ts",
           "type": "registry:file"
-        }
-      ],
-      "registryDependencies": ["auth-clerk-admin"]
-    },
-    {
-      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
-      "name": "auth-clerk-admin",
-      "type": "registry:item",
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/recipe/auth-clerk-admin",
-          "kind": "recipe"
-        }
-      },
-      "title": "Admin authentication routes",
-      "files": [
-        {
-          "path": "registry/apps/admin/app/sign-in/page.tsx",
-          "target": "~/apps/admin/app/sign-in/page.tsx",
-          "type": "registry:file"
         },
         {
-          "path": "registry/apps/admin/app/sign-out/page.tsx",
-          "target": "~/apps/admin/app/sign-out/page.tsx",
+          "path": "routes/webhooks/company-members/route.ts",
+          "target": "~/packages/auth-clerk/routes/webhooks/company-members/route.ts",
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "auth-clerk-company-member-webhook",
+      "type": "registry:item",
+      "title": "Clerk company invitation webhook",
+      "registryDependencies": ["auth-clerk-invitations"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-company-member-webhook",
+          "kind": "recipe"
+        }
+      },
+      "files": [
+        {
+          "path": "registry/apps/web/app/api/webhooks/clerk/route.ts",
+          "target": "~/apps/web/app/api/webhooks/clerk/route.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "auth-clerk-shopify-sign-out",
+      "type": "registry:item",
+      "title": "Clerk Shopify storefront sign-out",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-shopify-sign-out",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/auth/clerk",
+              "next-hydra/recipe/shopify-customer-routes"
+            ]
+          }
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/sign-out/page.tsx",
+              "slot": "preparation",
+              "module": "@repo/commerce-provider/customer-account/sign-out-action",
+              "export": "prepareSignOut",
+              "as": "prepareSignOutAction"
+            },
+            {
+              "target": "apps/web/app/[locale]/sign-out/page.tsx",
+              "slot": "preparation",
+              "module": "@repo/commerce-provider/customer-account/logout",
+              "export": "LOGOUT_CONTINUATION_PATH",
+              "as": "redirectUrl"
+            },
+            {
+              "target": "apps/web/components/layout/account-menu.tsx",
+              "slot": "signOutOptions",
+              "module": "@repo/commerce-provider/customer-account/sign-out-action",
+              "export": "prepareSignOut",
+              "as": "prepareSignOutAction"
+            },
+            {
+              "target": "apps/web/components/layout/account-menu.tsx",
+              "slot": "signOutOptions",
+              "module": "@repo/commerce-provider/customer-account/logout",
+              "export": "LOGOUT_CONTINUATION_PATH",
+              "as": "redirectUrl"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "auth-clerk-impersonation",
+      "type": "registry:item",
+      "title": "Auth clerk impersonation",
+      "registryDependencies": ["auth-clerk", "auth-impersonation"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-impersonation",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/layout.tsx",
+              "slot": "impersonation",
+              "module": "@repo/auth/impersonation-banner",
+              "export": "ImpersonationBanner"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "impersonation.ts",
+          "target": "~/packages/auth-clerk/impersonation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation.test.ts",
+          "target": "~/packages/auth-clerk/impersonation.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "impersonation-banner.tsx",
+          "target": "~/packages/auth-clerk/impersonation-banner.tsx",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "auth-clerk-impersonation-admin",
+      "type": "registry:item",
+      "title": "clerk customer impersonation screen",
+      "registryDependencies": ["auth-clerk-impersonation"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-impersonation-admin",
+          "kind": "recipe"
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/auth-contract/registry/templates/impersonation-admin-actions.template.ts",
+              "target": "packages/auth-clerk/impersonation/admin-actions.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/auth-contract/registry/templates/impersonation-admin-page.template.tsx",
+              "target": "packages/auth-clerk/impersonation/admin-page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/auth-contract/registry/templates/impersonation-launch-form.template.tsx",
+              "target": "packages/auth-clerk/impersonation/launch-form.tsx",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "auth-clerk-role-claims",
+      "type": "registry:item",
+      "title": "Clerk scoped customer role claims",
+      "registryDependencies": ["auth-clerk", "auth-contract"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-role-claims",
+          "kind": "recipe"
+        },
+        "setup": {
+          "group": "auth",
+          "title": "Customer session claims",
+          "order": 30,
+          "steps": [
+            {
+              "id": "auth.customer-role-claims",
+              "title": "Provision storefront role claims",
+              "order": 10,
+              "detail": "Sign in with the official Clerk CLI account flow. The existing customer CLERK_SECRET_KEY in the input env file identifies the exact instance. The command configures session.claims, replaces the previous B2B app_permissions claim, preserves other claims and session settings, and verifies the result. No Platform key is required. Refresh shopper tokens afterwards.",
+              "commands": [
+                "npx clerk@4.1.0 auth login",
+                "pnpm --filter cli cli --env-file \"$PWD/.env.bootstrap.local\" auth claims provision --dry-run",
+                "pnpm --filter cli cli --env-file \"$PWD/.env.bootstrap.local\" auth claims provision --yes"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "auth-clerk-b2c-sign-up",
+      "type": "registry:item",
+      "title": "Clerk B2C storefront sign-up",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-b2c-sign-up",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/auth/clerk"] }
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/sign-in/[[...sign-in]]/page.tsx",
+              "slot": "signUpPath",
+              "module": "@repo/auth/components/sign-up",
+              "export": "signUpPath"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "registry/apps/web/app/[locale]/sign-up/[[...sign-up]]/page.tsx",
+          "target": "~/apps/web/app/[locale]/sign-up/[[...sign-up]]/page.tsx",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "auth-clerk-registration-customer-env",
+      "type": "registry:item",
+      "title": "clerk registration customer setup",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-registration-customer-env",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/auth-clerk/registry/env/api-example.ts",
+              "export": "customer"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "auth-clerk-registration-admin-env",
+      "type": "registry:item",
+      "title": "clerk registration admin setup",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/auth-clerk-registration-admin-env",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/auth-clerk/registry/env/api-example.ts",
+              "export": "admin"
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }

@@ -1,5 +1,13 @@
 import { signOut } from "@workos-inc/authkit-nextjs";
 
-export const GET = async () => {
-  await signOut();
-};
+import { createSignOutHandlers as makeSignOutHandlers } from "./signout-handlers";
+import type { SignOutPreparation } from "./signout-handlers";
+
+export type { SignOutPreparation } from "./signout-handlers";
+
+export const createSignOutHandlers = (
+  prepare?: SignOutPreparation["prepareSignOutForRequest"]
+) => makeSignOutHandlers(prepare, signOut);
+
+/** Admin and ordinary storefronts keep the native provider sign-out. */
+export const { GET } = createSignOutHandlers();

@@ -21,6 +21,16 @@ export const getMenuQuery = graphql(`
           content_type_uid
         }
         title
+        brand_name
+        footer_description
+        footer_links {
+          label
+          external_url
+          children {
+            label
+            external_url
+          }
+        }
         main_navigation {
           items {
             label
@@ -56,40 +66,82 @@ export const getMenuQuery = graphql(`
   }
 `);
 
-async function loadNavigation(
-  locale: Locale,
-  livePreviewHash?: string
-): Promise<{ navigationItems: NavigationItem[] }> {
+function toIcon(name: string) {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: The CMS field asks editors for a Lucide icon name.
+  return name as NavigationItemIcon;
+}
+
+async function loadNavigation(locale: Locale, livePreviewHash?: string) {
   const res = await graphqlClient(livePreviewHash).query(getMenuQuery, {
     locale: transformLocale(locale),
   });
 
-  const mainNavigation =
-    res.data?.all_navigation?.items?.[0]?.main_navigation?.items;
+  if (res.error) {
+    throw new Error("Failed to load Contentstack navigation", {
+      cause: res.error,
+    });
+  }
 
-  const navigationItems =
-    mainNavigation?.map((item) => {
+  const navigation = res.data?.all_navigation?.items?.[0];
+  const navigationItems: NavigationItem[] =
+    navigation?.main_navigation?.items?.flatMap((item) => {
       const link = getLinkProps(item);
-      return {
-        children:
-          item?.children?.map((child) => {
-            const childLink = getLinkProps(child);
-            return {
-              description: child?.description ?? "",
-              href: childLink.url,
-              // Assume the icon is a valid Lucide icon name.
-              icon: child?.icon
-                ? (child.icon as NavigationItemIcon)
-                : undefined,
-              title: childLink.label,
-            };
-          }) ?? [],
-        href: link.url,
-        title: link.label,
-      };
+      if (!link.label) {
+        return [];
+      }
+      return [
+        {
+          children:
+            item?.children?.flatMap((child) => {
+              const childLink = getLinkProps(child);
+              return childLink.label && childLink.url
+                ? [
+                    {
+                      description: child?.description ?? "",
+                      href: childLink.url,
+                      icon: child?.icon ? toIcon(child.icon) : undefined,
+                      title: childLink.label,
+                    },
+                  ]
+                : [];
+            }) ?? [],
+          href: link.url || undefined,
+          title: link.label,
+        },
+      ];
     }) ?? [];
 
-  return { navigationItems };
+  const footerItems: NavigationItem[] =
+    navigation?.footer_links?.flatMap((item) => {
+      if (!item?.label) {
+        return [];
+      }
+      const children =
+        item.children?.flatMap((child) =>
+          child?.label && child.external_url
+            ? [{ href: child.external_url, title: child.label }]
+            : []
+        ) ?? [];
+      return item.external_url || children.length
+        ? [
+            {
+              children,
+              href:
+                item.external_url === ""
+                  ? undefined
+                  : (item.external_url ?? undefined),
+              title: item.label,
+            },
+          ]
+        : [];
+    }) ?? [];
+
+  return {
+    brandName: navigation?.brand_name ?? undefined,
+    footerDescription: navigation?.footer_description ?? undefined,
+    footerItems,
+    navigationItems,
+  };
 }
 
 async function getCachedNavigation(locale: Locale) {
@@ -100,15 +152,14 @@ async function getCachedNavigation(locale: Locale) {
   return await loadNavigation(locale);
 }
 
-export async function getNavigation(
-  locale: Locale
-): Promise<{ navigationItems: NavigationItem[] }> {
+export async function getNavigation(locale: Locale) {
   const { isEnabled: preview } = await draftMode();
 
   if (!preview) {
     return await getCachedNavigation(locale);
   }
 
-  const livePreviewHash = (await headers()).get("x-live-preview") ?? "";
+  const requestHeaders = await headers();
+  const livePreviewHash = requestHeaders.get("x-live-preview") ?? "";
   return await loadNavigation(locale, livePreviewHash);
 }

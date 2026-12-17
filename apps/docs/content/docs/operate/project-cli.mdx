@@ -1,0 +1,54 @@
+---
+title: Project CLI
+description: Commands inside your project that set up your services and keep your code in step with them.
+---
+
+Your project has its own command-line tool, in `apps/cli`. It contains only the commands for the services you chose.
+
+```bash
+pnpm --filter cli cli --help
+```
+
+This is a different tool from `create-next-hydra`. That one creates projects. This one works inside a project.
+
+## Commands
+
+| Command | What it does | Comes with |
+| --- | --- | --- |
+| `cms provision` | Sets up the CMS for the project | Any CMS |
+| `cms generate` | Updates the code after you change content types | Any CMS |
+| `cms migrate` | Applies changes to the content types | Contentstack |
+| `cms preview` | Sets the address that the editor opens for a preview | Contentstack |
+| `cms data` | Checks and imports pages from JSON files | Any CMS |
+| `commerce project provision` | Sets up the commerce platform | Any commerce provider |
+| `commerce data setup` | Imports products and customers | The demo catalog add-on |
+| `auth provision` | Registers the webhook of your sign-in service | Any sign-in service |
+| `auth claims provision` | Adds the details that the site needs to the session of a customer | Any sign-in service |
+| `payments provision` | Sets up card payments in a Stripe test account | Custom checkout |
+| `search provision` | Creates the search indexes and keys | A search provider |
+
+These are the ones you need most. Add `--help` to any command to see its options and the commands under it.
+
+## Use keys from a file
+
+A command reads its keys from `apps/cli/.env`. To use another file, put `--env-file` before the command:
+
+```bash
+pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
+  commerce project provision --output "$PWD/commerce.env"
+```
+
+Use `$PWD` for files in the root of the project. Without it, the path starts in `apps/cli`.
+
+Keys in a file that you name win over keys in your shell. A command checks only the keys it needs, so you can set up one service at a time.
+
+## Save the result
+
+Commands that create keys save them in one of two places:
+
+- `--output <file>` writes a new file on your computer. The file must not exist yet.
+- `--store vercel` adds them to your linked Vercel projects. Choose where with `--environment`. Existing values stay as they are, unless you add `--overwrite`.
+
+## Add your own command
+
+Write the command in its own package, and export a function that creates it. Then add that function to the list in `apps/cli/src/program.ts`. The existing commands in that file are good examples. They use [Effect CLI](https://effect.website).

@@ -1,7 +1,7 @@
 import { NodeServices } from "@effect/platform-node";
 import { Effect, Exit, FileSystem, Layer, Path, Redacted, Stdio } from "effect";
+import { Command } from "effect/cli";
 import { TestConsole } from "effect/testing";
-import { Command } from "effect/unstable/cli";
 import { describe, expect, it } from "vitest";
 
 import { makeAuthCommand } from "./cli";

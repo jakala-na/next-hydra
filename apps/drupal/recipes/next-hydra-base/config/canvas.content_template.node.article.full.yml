@@ -8,6 +8,7 @@ dependencies:
     - core.entity_view_mode.node.full
     - field.field.media.image.field_media_image
     - field.field.node.article.body
+    - field.field.node.article.canvas_slot_additional_content
     - field.field.node.article.field_image
     - field.field.node.article.field_summary
     - image.style.canvas_parametrized_width
@@ -25,7 +26,7 @@ component_tree:
   4eaf5c38-6bd6-435c-bad8-36b07639e351:
     uuid: 4eaf5c38-6bd6-435c-bad8-36b07639e351
     component_id: js.article
-    component_version: c41a1fa7b92a7383
+    component_version: 8790398d81415727
     inputs:
       title:
         sourceType: entity-field
@@ -50,5 +51,9 @@ component_tree:
       html:
         sourceType: entity-field
         expression: 'ℹ︎␜entity:node:article␝body␞␟processed'
-exposed_slots: {  }
+exposed_slots:
+  canvas_slot_additional_content:
+    component_uuid: 4eaf5c38-6bd6-435c-bad8-36b07639e351
+    slot_name: additionalContent
+    label: "Additional content"
 page_variant: site

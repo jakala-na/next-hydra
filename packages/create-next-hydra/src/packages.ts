@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { Array as EffectArray, Effect, Order, Schema } from "effect";
 import type { PlatformError } from "effect";
 import type { RegistryItem } from "shadcn/schema";
@@ -153,10 +155,43 @@ export function internalDependencies(manifest: typeof Manifest.Type): string[] {
   );
 }
 
+const isPath = Schema.is(Schema.String);
+const isList = Schema.is(Schema.Array(Schema.Json));
+const isConditions = Schema.is(Schema.JsonObject);
+
+/** Walks `exports` from package.json: a path, or lists and conditions of more exports. */
+function filterExports(
+  value: Schema.Json,
+  omits: (path: string) => boolean
+): Schema.Json | undefined {
+  if (isPath(value)) {
+    return omits(value) ? undefined : value;
+  }
+  if (isList(value)) {
+    const retained = value.flatMap((entry) => {
+      const kept = filterExports(entry, omits);
+      return kept === undefined ? [] : [kept];
+    });
+    return value.length > 0 && retained.length === 0 ? undefined : retained;
+  }
+  if (!isConditions(value)) {
+    return value;
+  }
+  const entries = Object.entries(value);
+  const retained = entries.flatMap(([condition, entry]) => {
+    const kept = filterExports(entry, omits);
+    return kept === undefined ? [] : [[condition, kept] as const];
+  });
+  return entries.length > 0 && retained.length === 0
+    ? undefined
+    : Object.fromEntries(retained);
+}
+
 interface PackageInputs {
   readonly omittedDependencies?: ReadonlySet<string>;
   readonly files: readonly string[];
   readonly packageManifests: readonly string[];
+  readonly selectedTargets: ReadonlySet<string>;
   readonly selectedManifests: ReadonlyMap<string, CapturedFile>;
   readonly governed: ReadonlySet<string>;
   readonly capture: Capture;
@@ -170,6 +205,7 @@ export const completePackages = Effect.fn("Composition.completePackages")(
     files,
     packageManifests,
     selectedManifests,
+    selectedTargets,
     governed,
     capture,
     requirements,
@@ -210,6 +246,19 @@ export const completePackages = Effect.fn("Composition.completePackages")(
         new TextDecoder().decode(file.content)
       );
       let manifest = { ...decoded };
+      if (Object.hasOwn(manifest, "exports")) {
+        const exports = yield* Schema.decodeUnknownEffect(Schema.Json)(
+          manifest.exports
+        );
+        manifest.exports =
+          filterExports(exports, (entry) => {
+            if (!entry.startsWith("./") || entry.includes("*")) {
+              return false;
+            }
+            const file = path.posix.join(path.posix.dirname(target), entry);
+            return governed.has(file) && !selectedTargets.has(file);
+          }) ?? {};
+      }
       for (const entry of ownedRequirements.filter(
         (requirement) => requirement.target === target
       )) {

@@ -5,10 +5,16 @@ import { createAlgoliaSearchProviderFromEnvironment } from "./provider";
 
 export const createSearchProvider = (options: {
   readonly contentProjection: ContentSearchProjectionFactory;
-}) =>
-  createAlgoliaSearchProviderFromEnvironment({
-    ...options,
-    /*{% if enabled.products %}*/
-    /*{% echo slots.products | prepend: 'additionalStrategies: ' | append: ',' %}*/
-    /*{% endif %}*/
-  });
+}) => {
+  const [provider] = [
+    /*{% echo slots.productProvider.open %}*/ createAlgoliaSearchProviderFromEnvironment(
+      {
+        ...options,
+        /*{% if enabled.products %}*/
+        /*{% echo slots.products | prepend: 'additionalStrategies: ' | append: ',' %}*/
+        /*{% endif %}*/
+      }
+    ) /*{% echo slots.productProvider.close %}*/,
+  ] as const;
+  return provider;
+};

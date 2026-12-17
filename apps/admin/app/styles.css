@@ -1,2 +1,2 @@
 @import "@repo/design-system/styles/globals.css";
-@source "../../../packages/registration/**/*.{ts,tsx}";
+@source "../../../packages/company-registration/**/*.{ts,tsx}";

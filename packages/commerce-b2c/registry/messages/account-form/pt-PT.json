@@ -1,0 +1,20 @@
+{
+  "web": {
+    "customerAccount": {
+      "saved": "Saved successfully.",
+      "saving": "Saving...",
+      "errors": {
+        "invalidInput": "Please review your details and complete all required fields.",
+        "unauthenticated": "Sign in before saving your details.",
+        "emailRequired": "Add an email address to your sign-in account before continuing.",
+        "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
+        "unavailable": "We could not save your details right now. Please try again.",
+        "addressNotFound": "Esta morada já não está disponível. Atualiza a tua conta.",
+        "defaultAddressRemoval": "Define outra morada como predefinida antes de remover esta. Adiciona uma nova morada, se necessário.",
+        "addressOutcomeUnknown": "Não foi possível confirmar a alteração. Atualiza a tua conta antes de tentar novamente.",
+        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
+        "addressRejected": "A morada não foi aceite. Verifique o país, a região, o código postal e a rua."
+      }
+    }
+  }
+}

@@ -1,0 +1,70 @@
+---
+title: Stores and languages
+description: Set the languages of your site, and where you sell and in which currency.
+---
+
+One file holds these settings: `packages/site-config/localization.ts`.
+
+## Languages
+
+`locales` lists the languages of your site. A **locale** is a language and a country, such as `fr-FR`. `defaultLocale` is the one visitors see first.
+
+```ts title="packages/site-config/localization.ts"
+export const localization = {
+  defaultLocale: "en-US",
+  locales: ["en-US", "fr-FR", "de-DE"],
+  // …
+};
+```
+
+Pages in the default language have no prefix, such as `/about-us`. Other languages do, such as `/fr-FR/about-us`.
+
+Change the languages before you import content, because the import creates them in the CMS.
+
+## Stores
+
+A **store** is a place where you sell. It decides which products a visitor sees, and at what prices. It exists in your commerce platform too, under the same key.
+
+The `storefronts` list connects each language to a store, a country and a currency:
+
+```ts title="packages/site-config/localization.ts"
+storefronts: [
+  {
+    locale: "en-US",
+    storeKey: "default-store",
+    country: "US",
+    currency: "USD",
+    displayName: "United States (English)",
+    displayCode: "US",
+    isDefault: true,
+  },
+  {
+    locale: "fr-FR",
+    storeKey: "europe",
+    country: "FR",
+    currency: "EUR",
+    displayName: "France (French)",
+    displayCode: "FR",
+    isDefault: true,
+  },
+];
+```
+
+| Setting     | What it decides                                          |
+| ----------- | -------------------------------------------------------- |
+| `locale`    | The language on the page                                 |
+| `storeKey`  | Which products, prices and cart the visitor gets         |
+| `currency`  | The currency of the prices                               |
+| `isDefault` | The store for this language, when there is more than one |
+
+The language does not decide the currency. You set both, so you can sell in euros to visitors who read English.
+
+Two languages can share a store, for example English and French in Canada. Give them the same `storeKey`.
+
+## The selector in the header
+
+Visitors choose a language in the header. With a store, the list also shows the country and the currency.
+
+## Next
+
+If your project has a store, continue with [Products and search](/docs/learn/catalog).

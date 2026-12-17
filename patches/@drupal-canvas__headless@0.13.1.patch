@@ -1,0 +1,148 @@
+diff --git a/dist/draft-data-BMr0aHDj.js b/dist/draft-data-BMr0aHDj.js
+index 24de01d9fbbb6525e5f12f63948b691f2b982953..4267e32bdfb19ac065781f63abaedab3fbb80c4f 100644
+--- a/dist/draft-data-BMr0aHDj.js
++++ b/dist/draft-data-BMr0aHDj.js
+@@ -21,6 +21,8 @@ const JWT_BEARER_GRANT_TYPE = "urn:ietf:params:oauth:grant-type:jwt-bearer";
+ const CANVAS_HEADLESS_CLIENT_ID = "canvas_headless";
+ /** Query parameter selecting a one-component library preview. */
+ const CANVAS_COMPONENT_PREVIEW_QUERY = "componentId";
++/** Query parameter selecting a saved pattern's library preview. */
++const CANVAS_PATTERN_PREVIEW_QUERY = "patternId";
+ /** App route reserved for the isolated one-component preview document. */
+ const CANVAS_COMPONENT_PREVIEW_PATH = "/api/canvas/component-preview";
+ /**
+@@ -74,7 +76,8 @@ const CANVAS_CLIENT_CAPABILITIES_HEADER = "Canvas-Client-Capabilities";
+ const stringContextKeys = [
+ 	"language",
+ 	"viewMode",
+-	"pageVariant"
++	"pageVariant",
++	"pattern"
+ ];
+ /** Reserves Canvas's prefix without changing the context key. */
+ function queryName(key) {
+@@ -218,4 +221,4 @@ function serializeDraftData(draftData) {
+ function isDraftSessionExpired(draftData, now = Date.now()) {
+ 	return now >= draftData.tokenExpiresAt - EXPIRY_SLACK_MS;
+ }
+-export { HEADLESS_REFRESH_MESSAGE as C, HEADLESS_VIEWPORT_HEIGHT_MESSAGE as D, HEADLESS_STATUS_REQUEST_MESSAGE as E, JWT_BEARER_GRANT_TYPE as O, HEADLESS_REFRESH_ACK_MESSAGE as S, HEADLESS_STATUS_MESSAGE as T, HEADLESS_HEIGHT_MESSAGE as _, serializeDraftData as a, HEADLESS_NAVIGATION_MESSAGE as b, CANVAS_CLIENT_CAPABILITIES_HEADER as c, CANVAS_HEADLESS_CAPABILITIES as d, CANVAS_HEADLESS_CLIENT_ID as f, HEADLESS_GEOMETRY_REQUEST_MESSAGE as g, HEADLESS_GEOMETRY_MESSAGE as h, parseDraftData as i, CANVAS_COMPONENT_PREVIEW_PATH as l, HEADLESS_ASSERTION_MESSAGE as m, getDraftEditorOrigin as n, parsePreviewRequest as o, DRAFT_DATA_COOKIE_NAME as p, isDraftSessionExpired as r, withPreviewContext as s, EXPIRY_SLACK_MS as t, CANVAS_COMPONENT_PREVIEW_QUERY as u, HEADLESS_HEIGHT_PROBE_MESSAGE as v, HEADLESS_RENEW_REQUEST_MESSAGE as w, HEADLESS_NAVIGATION_READY_MESSAGE as x, HEADLESS_HEIGHT_PROBE_READY_MESSAGE as y };
++export { HEADLESS_REFRESH_MESSAGE as C, HEADLESS_VIEWPORT_HEIGHT_MESSAGE as D, HEADLESS_STATUS_REQUEST_MESSAGE as E, JWT_BEARER_GRANT_TYPE as O, HEADLESS_REFRESH_ACK_MESSAGE as S, HEADLESS_STATUS_MESSAGE as T, HEADLESS_HEIGHT_MESSAGE as _, serializeDraftData as a, HEADLESS_NAVIGATION_MESSAGE as b, CANVAS_CLIENT_CAPABILITIES_HEADER as c, CANVAS_HEADLESS_CAPABILITIES as d, CANVAS_HEADLESS_CLIENT_ID as f, HEADLESS_GEOMETRY_REQUEST_MESSAGE as g, HEADLESS_GEOMETRY_MESSAGE as h, parseDraftData as i, CANVAS_COMPONENT_PREVIEW_PATH as l, HEADLESS_ASSERTION_MESSAGE as m, getDraftEditorOrigin as n, parsePreviewRequest as o, DRAFT_DATA_COOKIE_NAME as p, isDraftSessionExpired as r, withPreviewContext as s, EXPIRY_SLACK_MS as t, CANVAS_COMPONENT_PREVIEW_QUERY as u, CANVAS_PATTERN_PREVIEW_QUERY, HEADLESS_HEIGHT_PROBE_MESSAGE as v, HEADLESS_RENEW_REQUEST_MESSAGE as w, HEADLESS_NAVIGATION_READY_MESSAGE as x, HEADLESS_HEIGHT_PROBE_READY_MESSAGE as y };
+diff --git a/dist/index-D9QS_0dg.d.ts b/dist/index-D9QS_0dg.d.ts
+index 3b98bf568bccbe8e25da14d4ec10660b1f692f6e..7b56ba91058436b47284688ed8d44eca55e11124 100644
+--- a/dist/index-D9QS_0dg.d.ts
++++ b/dist/index-D9QS_0dg.d.ts
+@@ -316,6 +316,11 @@ interface DraftServer {
+    * changing that session's entry path.
+    */
+   fetchComponentPreview(componentId: string, previewUri?: string): Promise<PageResult | null>;
++  /**
++   * Fetches one saved pattern's library preview through the current draft
++   * session without changing that session's entry path.
++   */
++  fetchPatternPreview(patternId: string, previewUri?: string): Promise<PageResult | null>;
+ }
+ /**
+  * Creates the draft server for one framework adapter.
+@@ -429,6 +434,8 @@ declare function fetchPage(requestUri: string, options: {
+   baseUrl: string;
+   draftData?: DraftData | null;
+   componentPreviewId?: string;
++  /** A saved pattern to render as a library preview. */
++  patternPreviewId?: string;
+   previewContext?: PreviewContext;
+   fetchImpl?: typeof fetch;
+ }): Promise<PageResult | null>;
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 6bc4f8cf6b0ec6851c0f8914f4fc420d99ead6e5..312f45608240bd2556e26e11ea8db36859e3be01 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -49,6 +49,8 @@ export declare const JWT_BEARER_GRANT_TYPE = "urn:ietf:params:oauth:grant-type:j
+ export declare const CANVAS_HEADLESS_CLIENT_ID = "canvas_headless";
+ /** Query parameter selecting a one-component library preview. */
+ export declare const CANVAS_COMPONENT_PREVIEW_QUERY = "componentId";
++/** Query parameter selecting a saved pattern's library preview. */
++export declare const CANVAS_PATTERN_PREVIEW_QUERY = "patternId";
+ /** App route reserved for the isolated one-component preview document. */
+ export declare const CANVAS_COMPONENT_PREVIEW_PATH = "/api/canvas/component-preview";
+ /**
+diff --git a/dist/index.js b/dist/index.js
+index 48a70ccc8d49f79d12132da7682afc33930bf5b6..ba0180c317f59aca740c044ae75e93e26f8686dd 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,4 +1,4 @@
+-import { C as HEADLESS_REFRESH_MESSAGE, D as HEADLESS_VIEWPORT_HEIGHT_MESSAGE, E as HEADLESS_STATUS_REQUEST_MESSAGE, O as JWT_BEARER_GRANT_TYPE, S as HEADLESS_REFRESH_ACK_MESSAGE, T as HEADLESS_STATUS_MESSAGE, _ as HEADLESS_HEIGHT_MESSAGE, a as serializeDraftData, b as HEADLESS_NAVIGATION_MESSAGE, c as CANVAS_CLIENT_CAPABILITIES_HEADER, d as CANVAS_HEADLESS_CAPABILITIES, f as CANVAS_HEADLESS_CLIENT_ID, g as HEADLESS_GEOMETRY_REQUEST_MESSAGE, h as HEADLESS_GEOMETRY_MESSAGE, i as parseDraftData, l as CANVAS_COMPONENT_PREVIEW_PATH, m as HEADLESS_ASSERTION_MESSAGE, n as getDraftEditorOrigin, o as parsePreviewRequest, p as DRAFT_DATA_COOKIE_NAME, r as isDraftSessionExpired, s as withPreviewContext, t as EXPIRY_SLACK_MS, u as CANVAS_COMPONENT_PREVIEW_QUERY, v as HEADLESS_HEIGHT_PROBE_MESSAGE, w as HEADLESS_RENEW_REQUEST_MESSAGE, x as HEADLESS_NAVIGATION_READY_MESSAGE, y as HEADLESS_HEIGHT_PROBE_READY_MESSAGE } from "./draft-data-BMr0aHDj.js";
++import { C as HEADLESS_REFRESH_MESSAGE, D as HEADLESS_VIEWPORT_HEIGHT_MESSAGE, E as HEADLESS_STATUS_REQUEST_MESSAGE, O as JWT_BEARER_GRANT_TYPE, S as HEADLESS_REFRESH_ACK_MESSAGE, T as HEADLESS_STATUS_MESSAGE, _ as HEADLESS_HEIGHT_MESSAGE, a as serializeDraftData, b as HEADLESS_NAVIGATION_MESSAGE, c as CANVAS_CLIENT_CAPABILITIES_HEADER, d as CANVAS_HEADLESS_CAPABILITIES, f as CANVAS_HEADLESS_CLIENT_ID, g as HEADLESS_GEOMETRY_REQUEST_MESSAGE, h as HEADLESS_GEOMETRY_MESSAGE, i as parseDraftData, l as CANVAS_COMPONENT_PREVIEW_PATH, m as HEADLESS_ASSERTION_MESSAGE, n as getDraftEditorOrigin, o as parsePreviewRequest, p as DRAFT_DATA_COOKIE_NAME, r as isDraftSessionExpired, s as withPreviewContext, t as EXPIRY_SLACK_MS, u as CANVAS_COMPONENT_PREVIEW_QUERY, CANVAS_PATTERN_PREVIEW_QUERY, v as HEADLESS_HEIGHT_PROBE_MESSAGE, w as HEADLESS_RENEW_REQUEST_MESSAGE, x as HEADLESS_NAVIGATION_READY_MESSAGE, y as HEADLESS_HEIGHT_PROBE_READY_MESSAGE } from "./draft-data-BMr0aHDj.js";
+ import { a as getCanvasTemplateMarkerAttributes, i as formatCanvasCommentMarker, n as CANVAS_EMPTY_SLOT_PLACEHOLDER_CLASS, t as CANVAS_EMPTY_REGION_PLACEHOLDER_CLASS } from "./markers-e38aLiR7.js";
+ import { i as decodeAssertionClaims, n as serializeJsonForHtml, r as getSessionToken, t as isPageRedirect } from "./page--UBUKegg.js";
+ import { CANVAS_MARKER_ELEMENT, CANVAS_PREVIEW_CONTENT_REGION_ELEMENT, CANVAS_PREVIEW_CONTENT_REGION_ELEMENT as CANVAS_PREVIEW_CONTENT_REGION_ELEMENT$1, CANVAS_SLOT_PLACEHOLDER_ELEMENT, componentElementFromName, componentElementFromName as componentElementFromName$1, componentNameFromElement, componentNameFromElement as componentNameFromElement$1, findCanvasComponent, getCanvasComponentRenderData, getCanvasComponentTreeElementChildren, hasCanvasPreviewContentRegion, isCanvasComponentTreeEmpty, isCanvasComponentTreeSlotEmpty, normalizeCanvasComponentTreeSlot, reportMissingCanvasComponent, reportMissingCanvasComponentUuid, reportMissingCanvasMarkerComponentUuid } from "@drupal-canvas/json-render/renderer";
+@@ -106,4 +106,4 @@ function convertLegacyCustomElementsFormat(content, components) {
+ 		elements: Object.fromEntries(elements)
+ 	};
+ }
+-export { CANVAS_CLIENT_CAPABILITIES_HEADER, CANVAS_COMPONENT_PREVIEW_PATH, CANVAS_COMPONENT_PREVIEW_QUERY, CANVAS_EMPTY_REGION_PLACEHOLDER_CLASS, CANVAS_EMPTY_SLOT_PLACEHOLDER_CLASS, CANVAS_HEADLESS_CAPABILITIES, CANVAS_HEADLESS_CLIENT_ID, CANVAS_MARKER_ELEMENT, CANVAS_PREVIEW_CONTENT_REGION_ELEMENT, DRAFT_DATA_COOKIE_NAME, EXPIRY_SLACK_MS, HEADLESS_ASSERTION_MESSAGE, HEADLESS_GEOMETRY_MESSAGE, HEADLESS_GEOMETRY_REQUEST_MESSAGE, HEADLESS_HEIGHT_MESSAGE, HEADLESS_HEIGHT_PROBE_MESSAGE, HEADLESS_HEIGHT_PROBE_READY_MESSAGE, HEADLESS_NAVIGATION_MESSAGE, HEADLESS_NAVIGATION_READY_MESSAGE, HEADLESS_REFRESH_ACK_MESSAGE, HEADLESS_REFRESH_MESSAGE, HEADLESS_RENEW_REQUEST_MESSAGE, HEADLESS_STATUS_MESSAGE, HEADLESS_STATUS_REQUEST_MESSAGE, HEADLESS_VIEWPORT_HEIGHT_MESSAGE, JWT_BEARER_GRANT_TYPE, componentElementFromName, componentNameFromElement, convertLegacyCustomElementsFormat, decodeAssertionClaims, findCanvasComponent, formatCanvasCommentMarker, getCanvasComponentRenderData, getCanvasComponentTreeElementChildren, getCanvasTemplateMarkerAttributes, getDraftEditorOrigin, getSessionToken, hasCanvasPreviewContentRegion, isCanvasComponentTreeEmpty, isCanvasComponentTreeSlotEmpty, isCanvasGeometrySnapshot, isDraftSessionExpired, isPageRedirect, normalizeCanvasComponentTreeSlot, parseDraftData, parsePreviewRequest, reportMissingCanvasComponent, reportMissingCanvasComponentUuid, reportMissingCanvasMarkerComponentUuid, serializeDraftData, serializeJsonForHtml, withPreviewContext };
++export { CANVAS_CLIENT_CAPABILITIES_HEADER, CANVAS_COMPONENT_PREVIEW_PATH, CANVAS_COMPONENT_PREVIEW_QUERY, CANVAS_PATTERN_PREVIEW_QUERY, CANVAS_EMPTY_REGION_PLACEHOLDER_CLASS, CANVAS_EMPTY_SLOT_PLACEHOLDER_CLASS, CANVAS_HEADLESS_CAPABILITIES, CANVAS_HEADLESS_CLIENT_ID, CANVAS_MARKER_ELEMENT, CANVAS_PREVIEW_CONTENT_REGION_ELEMENT, DRAFT_DATA_COOKIE_NAME, EXPIRY_SLACK_MS, HEADLESS_ASSERTION_MESSAGE, HEADLESS_GEOMETRY_MESSAGE, HEADLESS_GEOMETRY_REQUEST_MESSAGE, HEADLESS_HEIGHT_MESSAGE, HEADLESS_HEIGHT_PROBE_MESSAGE, HEADLESS_HEIGHT_PROBE_READY_MESSAGE, HEADLESS_NAVIGATION_MESSAGE, HEADLESS_NAVIGATION_READY_MESSAGE, HEADLESS_REFRESH_ACK_MESSAGE, HEADLESS_REFRESH_MESSAGE, HEADLESS_RENEW_REQUEST_MESSAGE, HEADLESS_STATUS_MESSAGE, HEADLESS_STATUS_REQUEST_MESSAGE, HEADLESS_VIEWPORT_HEIGHT_MESSAGE, JWT_BEARER_GRANT_TYPE, componentElementFromName, componentNameFromElement, convertLegacyCustomElementsFormat, decodeAssertionClaims, findCanvasComponent, formatCanvasCommentMarker, getCanvasComponentRenderData, getCanvasComponentTreeElementChildren, getCanvasTemplateMarkerAttributes, getDraftEditorOrigin, getSessionToken, hasCanvasPreviewContentRegion, isCanvasComponentTreeEmpty, isCanvasComponentTreeSlotEmpty, isCanvasGeometrySnapshot, isDraftSessionExpired, isPageRedirect, normalizeCanvasComponentTreeSlot, parseDraftData, parsePreviewRequest, reportMissingCanvasComponent, reportMissingCanvasComponentUuid, reportMissingCanvasMarkerComponentUuid, serializeDraftData, serializeJsonForHtml, withPreviewContext };
+diff --git a/dist/preview-context--QdG6guw.d.ts b/dist/preview-context--QdG6guw.d.ts
+index 39df3451adddd56a970ce3dfe914bd40a70c65e6..81c87863ccffcd177b922739726e77e8bfbba538 100644
+--- a/dist/preview-context--QdG6guw.d.ts
++++ b/dist/preview-context--QdG6guw.d.ts
+@@ -226,6 +226,8 @@ interface PreviewContext {
+   language?: string;
+   viewMode?: string;
+   pageVariant?: string;
++  /** The pattern rendered on its own, as in the pattern editor. */
++  pattern?: string;
+   excludeAutoSave?: boolean;
+ }
+ /**
+diff --git a/dist/server-CJX67Tby.js b/dist/server-CJX67Tby.js
+index 5f34da9bc7b1b71d5fbd0890a0e970a789bf2548..0bc93fb6fbf8872356633c7c9694b4c23743d4c8 100644
+--- a/dist/server-CJX67Tby.js
++++ b/dist/server-CJX67Tby.js
+@@ -172,7 +172,7 @@ async function exchangeAssertion(assertion, config, fetchImpl = fetch, pkce = {}
+ * the endpoint has no notion of JSON:API's resourceVersion.
+ */
+ async function fetchPage(requestUri, options) {
+-	const { baseUrl, draftData, componentPreviewId, fetchImpl = fetch } = options;
++	const { baseUrl, draftData, componentPreviewId, patternPreviewId, fetchImpl = fetch } = options;
+ 	const headers = {
+ 		Accept: "application/json",
+ 		[CANVAS_CLIENT_CAPABILITIES_HEADER]: CANVAS_HEADLESS_CAPABILITIES.join(", ")
+@@ -190,13 +190,18 @@ async function fetchPage(requestUri, options) {
+ 	url.searchParams.set("requestUri", previewRequest.requestUri);
+ 	if (componentPreviewId) url.searchParams.set(CANVAS_COMPONENT_PREVIEW_QUERY, componentPreviewId);
+ 	const requestContext = options.previewContext === void 0 ? previewRequest : parsePreviewRequest(withPreviewContext("/", options.previewContext));
+-	const context = componentPreviewId ? { language: requestContext.language } : requestContext;
++	const context = componentPreviewId ? { language: requestContext.language } : patternPreviewId ? {
++		language: requestContext.language,
++		pattern: patternPreviewId,
++		excludeAutoSave: true
++	} : requestContext;
+ 	if (liveDraft) {
+ 		if (context.excludeAutoSave) url.searchParams.set("excludeAutoSave", "true");
+ 		for (const key of [
+ 			"language",
+ 			"viewMode",
+-			"pageVariant"
++			"pageVariant",
++			"pattern"
+ 		]) if (context[key]) url.searchParams.set(key, context[key]);
+ 	}
+ 	const response = await fetchImpl(url, {
+@@ -908,6 +913,17 @@ function createDraftServer(options) {
+ 				previewContext: await getPreviewContext(previewUri ?? "/"),
+ 				fetchImpl
+ 			});
++		},
++		async fetchPatternPreview(patternId, previewUri) {
++			const draftData = await getDraftData();
++			if (!draftData || patternId === "") return null;
++			return fetchPage("/", {
++				baseUrl: getConfig().baseUrl,
++				draftData,
++				patternPreviewId: patternId,
++				previewContext: await getPreviewContext(previewUri ?? "/"),
++				fetchImpl
++			});
+ 		}
+ 	};
+ }

@@ -1,10 +1,10 @@
-import { AddressBookHttpApi } from "@repo/commerce/http/address-book-api";
-import { CheckoutHttpApi } from "@repo/commerce/http/checkout-api";
-import { RegistrationHttpApi } from "@repo/registration/http/registration-api";
-import { HttpApi, OpenApi } from "effect/unstable/httpapi";
+import { CheckoutHttpApi } from "@repo/commerce-checkout/http/checkout-api";
+import { CommercetoolsCommerceHttpApi } from "@repo/commerce-provider/http/api";
+import { RegistrationHttpApi } from "@repo/company-registration/http/registration-api";
+import { HttpApi, OpenApi } from "effect/http-api";
 
 export class ApplicationHttpApi extends HttpApi.make("application-api")
-  .addHttpApi(AddressBookHttpApi)
+  .addHttpApi(CommercetoolsCommerceHttpApi)
   .addHttpApi(CheckoutHttpApi)
   .addHttpApi(RegistrationHttpApi)
   .annotateMerge(

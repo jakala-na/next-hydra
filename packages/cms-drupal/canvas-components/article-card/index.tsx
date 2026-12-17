@@ -12,7 +12,7 @@ import type { ReactElement } from "react";
 import type { CanvasComponentProps } from "../../generated/canvas-component-props";
 import { toContentRoute } from "../../lib/content-route";
 
-const DIGITS_ONLY = /^\d+$/;
+const DIGITS_ONLY = /^\d+$/u;
 const MILLISECONDS_PER_SECOND = 1000;
 
 export type CanvasArticleCardProps = CanvasComponentProps<"article-card"> & {
@@ -69,10 +69,10 @@ function formatPublishedAt(
     return;
   }
 
-  const date =
-    typeof value === "number" || DIGITS_ONLY.test(value)
-      ? new Date(Number(value) * MILLISECONDS_PER_SECOND)
-      : new Date(value);
+  const text = value.toString();
+  const date = new Date(
+    DIGITS_ONLY.test(text) ? Number(text) * MILLISECONDS_PER_SECOND : text
+  );
   if (Number.isNaN(date.valueOf())) {
     return;
   }
@@ -85,7 +85,7 @@ export function toCanvasArticleTeaser(
   locale: Locale
 ): ArticleTeaser | undefined {
   const title = article?.label?.trim();
-  const summary = article?.fieldSummary?.trim();
+  const summary = article?.field_summary?.trim();
   if (!(article && title && summary)) {
     return;
   }
@@ -99,7 +99,7 @@ export function toCanvasArticleTeaser(
     return;
   }
 
-  const sourceImage = article.fieldImage?.fieldMediaImage;
+  const sourceImage = article.field_image?.field_media_image;
   const image = sourceImage?.src
     ? {
         altText: sourceImage.alt ?? "",

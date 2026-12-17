@@ -1,0 +1,67 @@
+---
+title: Roles and permissions
+description: Decide what each person may do, for customers in a company and for your staff.
+---
+
+A **permission** allows one action, such as inviting a colleague. A **role** is a group of permissions with a name.
+
+## Roles in a company
+
+In a B2B store, each member of a company has one or more roles:
+
+| Action | Permission | Admin | Buyer | Approver |
+| --- | --- | --- | --- | --- |
+| See the company's orders | `company.orders.read` | Yes | Yes | Yes |
+| Invite colleagues | `company.members.invite` | Yes | No | No |
+| Manage invitations | `company.invitations.manage` | Yes | No | No |
+| Remove colleagues | `company.members.remove` | Yes | No | No |
+| Change company details | `company.profile.update` | Yes | No | No |
+
+The person who registers the company starts as admin and buyer.
+
+## A role belongs to one company
+
+A person can be an admin in one company and a buyer in another. A role in one company gives them nothing in the other.
+
+The project calls the place where a role applies a **scope**. Here, the scope is the company the person is buying for.
+
+## Change what a role may do
+
+The roles are in your code:
+
+```ts title="packages/commerce-b2b/role-definitions.ts"
+export const companyRolePermissions = {
+  admin: companyPermissions,
+  approver: companyBuyerPermissions,
+  buyer: companyBuyerPermissions,
+};
+```
+
+To let buyers invite colleagues, add `company.members.invite` to the buyer's list.
+
+## Check a permission in your own feature
+
+List the actions of your feature, then ask before you do something:
+
+```ts
+import { defineAuthorization } from "@repo/auth-contract/permissions";
+
+const reportPermissions = ["company.reports.read"] as const;
+
+const authorization = defineAuthorization(reportPermissions);
+const allowed = authorization.has("company.reports.read");
+```
+
+Check on the server, not only in the page. Hiding a button does not stop a request. `packages/auth-contract/README.md` shows how to connect the check to the signed-in person.
+
+## Your staff
+
+Staff have separate accounts. They sign in to the Admin app with a second application in Clerk or WorkOS, and their permissions come from there. A customer account never gives access to the Admin app.
+
+## When a role changes
+
+The sign-in session carries the roles. After a change, a person gets the new roles when their session refreshes or when they sign in again.
+
+## Next
+
+[Cart and checkout](/docs/learn/checkout) follows a purchase to the end.

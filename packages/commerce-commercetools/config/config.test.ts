@@ -35,7 +35,9 @@ describe(CommercetoolsConfig, () => {
           region: "us-central1.gcp",
           scope: "manage_project:project-key",
         });
-        expect(String(config.clientSecret)).toBe("<redacted>");
+        expect(JSON.stringify(config.clientSecret)).not.toContain(
+          "client-secret"
+        );
         expect(Redacted.value(config.clientSecret)).toBe("client-secret");
       })
   );

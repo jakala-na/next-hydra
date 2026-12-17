@@ -2,7 +2,7 @@ import {
   CommerceBusinessUnitId,
   CompanyMemberInvitationId,
   RegistrationId,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import { NextRequest } from "next/server";
 import { Webhook } from "svix";
 import { beforeEach, describe, expect, it, vi } from "vitest";

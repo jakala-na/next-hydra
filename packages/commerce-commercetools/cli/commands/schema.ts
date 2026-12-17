@@ -11,7 +11,7 @@ import type {
 } from "@commercetools/platform-sdk";
 import chalk from "chalk";
 import { Console, Effect, Option } from "effect";
-import { CliError, Command, Flag } from "effect/unstable/cli";
+import { CliError, Command, Flag } from "effect/cli";
 import ora from "ora";
 
 import { CommercetoolsRestClient } from "../../client/rest-client";

@@ -17,7 +17,7 @@ props:
       examples:
         - Practical advice for planning your next project.
     publishedAt:
-      title: Article date
+      title: Published at
       type: string
       format: date
       # Keep optional with no example: Canvas's literal datetime defaults do not
@@ -29,3 +29,6 @@ props:
 slots:
   body:
     title: Body
+  additionalContent:
+    title: Additional content
+    description: "Optional components shown after the article body."

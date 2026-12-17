@@ -8,6 +8,8 @@ This recipe provisions the Drupal content contract used by `@repo/cms-drupal`:
 - CKEditor 5 with Drupal's Basic HTML toolbar for Article bodies;
 - GraphQL Compose routes, native menus, and revision preview;
 - regional languages and content translation for Drupal and Canvas;
+- Metatag fields and defaults for search engines and sharing;
+- GraphQL lists of Canvas pages, articles and landing pages for the sitemap;
 - Canvas Translate for Canvas pages and content templates;
 - preinstalled Hero, Featured Articles, Article Card, Article, Rich Text, Site Shell, Announcement, and Text external Canvas component definitions;
 - a Next.js for Drupal site that renders landing pages in the View-tab iframe;
@@ -24,9 +26,9 @@ The recipe defaults browser previews to `https://web.next-hydra.localhost`. For 
 
 The recipe uses Drupal's standard catalogue IDs (`en`, `en-gb`, `es`, `fr`, `de`, `it`, `pt-pt`, and `nl`) while retaining the frontend's regional URL prefixes (`/en-GB`, `/es-ES`, `/fr-FR`, and so on). Landing pages, Articles, Paragraph text, menu links, Image Media, and Canvas pages are translation-enabled. Structural references such as the hero image remain shared across translations.
 
-Canvas Translate adds a translation workspace at `/canvas/app/canvas_translate`. It translates Canvas page component values as content translations and stores translated content-template values as language-specific configuration overrides. The module is currently an alpha dependency, so review its release status before a production upgrade. Administrators can access the workspace; grant its restricted `translate canvas content` permission deliberately when creating a dedicated translator role.
+Canvas Translate adds a translation workspace at `/canvas/app/canvas_translate`. It translates Canvas page component values as content translations and stores translated content-template values as language-specific configuration overrides. The module is currently a beta dependency, so review its release status before a production upgrade. Administrators can access the workspace; grant its restricted `translate canvas content` permission deliberately when creating a dedicated translator role.
 
-Canvas page translations share component-tree structure while retaining independently translatable component inputs. Structural edits such as adding, removing, or reordering a component therefore remain symmetrical across languages without overwriting translated component copy.
+Canvas page translations share component-tree structure while retaining independently translatable component inputs. Structural edits such as adding, removing, or reordering a component therefore remain symmetrical across languages without overwriting translated component copy. An editor can instead give one translation its own layout with **Customize layout…** in the Canvas language menu: that forked translation is edited in Canvas like the original, no longer follows its layout, and returns to it with **Reset layout…**. Translation tools such as Canvas Translate do not translate a forked translation.
 
 The recipe preinstalls the external Canvas component definitions used by the Editorial and Commerce Canvas homepages and their corresponding derived `canvas.component.js.*` records. Recipe config synchronization suppresses Canvas component discovery, so both layers are included explicitly and a clean install does not require an initial component push. Run the package's `canvas:push` command after changing local component metadata to update Drupal. The Canvas parametrized-width image style is included explicitly so components with image entity-reference props can calculate their dependencies during the same clean recipe installation.
 
@@ -34,7 +36,7 @@ The Canvas demo homepage mirrors the regular homepage's Hero and Featured Articl
 
 The frontend sends the requested Drupal langcode explicitly for GraphQL routes, menus, and previews. Canvas requests use Drupal's localized path. A translation therefore cannot reuse another locale's cached route or menu result.
 
-The recipe configures local revalidation through `http://host.docker.internal:3001/api/revalidate` and leaves the secret empty. `ddev install` generates a secret, stores it on the Drupal site, and prints the matching `CMS_REVALIDATION_SECRET` for `apps/web/.env.local`. During local development, run the Drupal package's `dev:web` command so Portless uses port 3001 and Next.js listens on the host for DDEV.
+The recipe configures local revalidation through `http://host.docker.internal:3001/api/revalidate` and leaves the secret empty. `ddev install` generates a secret, stores it on the Drupal site, and prints the matching `REVALIDATION_SECRET` for `apps/web/.env.local`. During local development, run the Drupal package's `dev:web` command so Portless uses port 3001 and Next.js listens on the host for DDEV.
 
 For a complete site, apply the selected homepage recipe to a fresh Drupal installation from the web root:
 

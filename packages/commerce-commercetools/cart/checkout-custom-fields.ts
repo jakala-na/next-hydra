@@ -1,7 +1,7 @@
 import {
   CheckoutContact,
   CheckoutDeliveryDetails,
-} from "@repo/commerce/domain/checkout";
+} from "@repo/commerce-core/domain/checkout";
 import { Schema } from "effect";
 
 import { define, OrderCustomFields } from "../custom-fields";

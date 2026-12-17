@@ -28,10 +28,20 @@ describe(ContentstackRecipe, () => {
         const locales = yield* fileSystem.readFileString(
           path.join(receipt.directory, "locales", "locales.json")
         );
-        expect(environments).toContain("https://web.next-hydra.localhost");
-        expect(environments).toContain("https://store.example.com");
+        const urls = [
+          "https://web.next-hydra.localhost",
+          "https://store.example.com",
+        ];
+        expect(urls.filter((url) => !environments.includes(url))).toStrictEqual(
+          []
+        );
         expect(environments).not.toContain("__NEXT_HYDRA_");
         expect(locales).toBe("{}\n");
+        expect(
+          yield* fileSystem.exists(
+            path.join(receipt.directory, "entries", "landing_page", "fr-ca")
+          )
+        ).toBeFalsy();
         expect(receipt.environments).toStrictEqual([
           "development",
           "production",
@@ -42,6 +52,48 @@ describe(ContentstackRecipe, () => {
         )
       )
     )
+  );
+
+  it.effect(
+    "imports active Canadian locales and renders localized optional blocks",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const recipe = yield* ContentstackRecipe;
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const receipt = yield* recipe.materialize({
+            localUrl: "https://demo.localhost",
+            productionUrl: "https://store.example.com",
+            targetMasterLocale: "en-us",
+            locales: ["en-US", "en-CA", "fr-CA"],
+          });
+          const entries = (locale: string) =>
+            fs.readFileString(
+              path.join(
+                receipt.directory,
+                "entries",
+                "landing_page",
+                locale,
+                "1-entries.json"
+              )
+            );
+          const english = yield* entries("en-ca");
+          const french = yield* entries("fr-ca");
+          expect(english).toContain("Heavy machinery for every job");
+          expect(french).toContain(
+            "De la machinerie lourde pour tous vos travaux"
+          );
+          if (english.includes("dynamic_product_collection")) {
+            expect(french).toContain("Équipement en vedette");
+          }
+          expect(french).toContain('"locale": "fr-ca"');
+        }).pipe(
+          Effect.provide(
+            contentstackRecipeLayer.pipe(Layer.provideMerge(NodeServices.layer))
+          )
+        )
+      )
   );
 
   it.effect("includes the migration ledger in the baseline recipe", () =>
@@ -76,7 +128,7 @@ describe(ContentstackRecipe, () => {
           "applied_by",
           "version",
         ]);
-        expect(receipt.version).toBe("3");
+        expect(receipt.version).toBe("4");
       }).pipe(
         Effect.provide(
           contentstackRecipeLayer.pipe(Layer.provideMerge(NodeServices.layer))

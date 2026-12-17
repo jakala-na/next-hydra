@@ -1,6 +1,6 @@
 # Extract Registration intake, eligibility, and query-owned preflight semantics
 
-Status: ready-for-agent
+Status: superseded
 
 ## Parent
 

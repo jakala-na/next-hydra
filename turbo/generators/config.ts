@@ -4,13 +4,7 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
   plop.setGenerator("init", {
     actions: [
       (answers) => {
-        if (
-          "name" in answers &&
-          typeof answers.name === "string" &&
-          answers.name.startsWith("@repo/")
-        ) {
-          answers.name = answers.name.replace("@repo/", "");
-        }
+        answers.name = String(answers.name).replace(/^@repo\//u, "");
         return "Config sanitized";
       },
       {

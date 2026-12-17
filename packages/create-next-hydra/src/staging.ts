@@ -4,26 +4,20 @@ import { StagingRetained } from "./errors.ts";
 
 const writer = Symbol("staging writer");
 
-export interface RegistryInstallation {
+export interface Staging {
+  readonly root: string;
+  readonly inputs: string;
   readonly application: string;
   readonly registry: string;
   readonly control: string;
   readonly [writer]: Ref.Ref<boolean>;
 }
-export interface Staging extends RegistryInstallation {
-  readonly root: string;
-  readonly inputs: string;
-}
-
 // Only the adapter participates in this private lifetime protocol.
-export const writing = (staging: RegistryInstallation) =>
-  Ref.set(staging[writer], true);
-export const stopped = (staging: RegistryInstallation) =>
-  Ref.set(staging[writer], false);
+export const writing = (staging: Staging) => Ref.set(staging[writer], true);
+export const stopped = (staging: Staging) => Ref.set(staging[writer], false);
 
-const withStorage = <A, E, R>(
-  use: (staging: Staging) => Effect.Effect<A, E, R>,
-  application?: string
+export const withStaging = <A, E, R>(
+  use: (staging: Staging) => Effect.Effect<A, E, R>
 ) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
@@ -34,7 +28,7 @@ const withStorage = <A, E, R>(
           prefix: "hydra-preparation-",
         });
         return {
-          application: application ?? path.join(root, "application"),
+          application: path.join(root, "application"),
           control: path.join(root, "control"),
           inputs: path.join(root, "inputs"),
           registry: path.join(root, "registry"),
@@ -45,7 +39,7 @@ const withStorage = <A, E, R>(
       (staging) =>
         Effect.gen(function* () {
           for (const directory of [
-            ...(application === undefined ? [staging.application] : []),
+            staging.application,
             staging.inputs,
             staging.registry,
             staging.control,
@@ -65,12 +59,3 @@ const withStorage = <A, E, R>(
         })
     );
   });
-
-export const withStaging = <A, E, R>(
-  use: (staging: Staging) => Effect.Effect<A, E, R>
-) => withStorage(use);
-
-export const withRegistryInstallation = <A, E, R>(
-  application: string,
-  use: (installation: RegistryInstallation) => Effect.Effect<A, E, R>
-) => withStorage(use, application);

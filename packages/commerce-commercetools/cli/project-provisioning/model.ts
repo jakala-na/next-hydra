@@ -49,6 +49,7 @@ export class ProvisioningReceipt extends Schema.Class<ProvisioningReceipt>(
   "ProvisioningReceipt"
 )({
   bootstrapClientRevoked: Schema.Boolean,
+  bootstrapClientRetained: Schema.optionalKey(Schema.Literal(true)),
   credentials: RuntimeEnvironmentPublicationReceipt,
   project: PreparedProject,
   runtimeClientId: ApiClientId,
@@ -64,7 +65,7 @@ export class ProjectAdministrationError extends Schema.TaggedError<ProjectAdmini
     operation: Schema.Literals([
       "createRuntimeClient",
       "deleteApiClient",
-      "enableProductSearch",
+      "configureProject",
       "getProject",
     ]),
   }

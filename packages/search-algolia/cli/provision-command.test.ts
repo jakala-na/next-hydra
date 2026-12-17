@@ -13,8 +13,8 @@ import {
   Redacted,
   Stdio,
 } from "effect";
+import { Command } from "effect/cli";
 import * as TestConsole from "effect/testing/TestConsole";
-import { Command } from "effect/unstable/cli";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { ContentIndexingHandoffContext } from "./content-indexing-handoff";

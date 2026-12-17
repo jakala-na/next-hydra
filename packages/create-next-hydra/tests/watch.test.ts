@@ -15,9 +15,9 @@ import {
   Stdio,
   Stream,
 } from "effect";
+import { Command } from "effect/cli";
+import { ChildProcessSpawner } from "effect/process";
 import { TestClock, TestConsole } from "effect/testing";
-import { Command } from "effect/unstable/cli";
-import { ChildProcessSpawner } from "effect/unstable/process";
 import { applyEdits, modify } from "jsonc-parser";
 
 import { command } from "../src/commands.ts";
@@ -110,19 +110,18 @@ it.effect(
 it.effect("Watch preserves defects when lock cleanup also fails", () =>
   Effect.gen(function* () {
     const defect = new Error("Unexpected materialization defect");
+    const cleanupFailure = PlatformError.systemError({
+      _tag: "PermissionDenied",
+      method: "remove",
+      module: "FileSystem",
+      pathOrDescriptor: `${root}/.workspace-composition.lock`,
+    });
     const layer = yield* memoryWorkspace("application", {
       fileSystem: (fs) => ({
         ...fs,
         remove: (file, options) =>
           file === `${root}/.workspace-composition.lock`
-            ? Effect.fail(
-                PlatformError.systemError({
-                  _tag: "PermissionDenied",
-                  method: "remove",
-                  module: "FileSystem",
-                  pathOrDescriptor: file,
-                })
-              )
+            ? Effect.fail(cleanupFailure)
             : fs.remove(file, options),
         writeFile: (file, content, options) =>
           file === `${root}/apps/web/layout.tsx`
@@ -151,7 +150,13 @@ it.effect("Watch preserves defects when lock cleanup also fails", () =>
       expect(Exit.isFailure(result)).toBeTruthy();
       if (Exit.isFailure(result)) {
         expect(Cause.hasDies(result.cause)).toBeTruthy();
-        expect(Cause.hasFails(result.cause)).toBeTruthy();
+        // Stable Effect elects typed finalizer failures to defects when the original failure is a defect.
+        expect(
+          result.cause.reasons.some(
+            (reason) =>
+              Cause.isDieReason(reason) && reason.defect === cleanupFailure
+          )
+        ).toBeTruthy();
         expect(
           result.cause.reasons.some(
             (reason) => Cause.isDieReason(reason) && reason.defect === defect

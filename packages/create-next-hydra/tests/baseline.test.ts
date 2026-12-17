@@ -321,12 +321,167 @@ it.effect(
           packageManager: "pnpm@12.16.1",
           private: true,
         });
-        expect(root.dependencies).toBeUndefined();
-        expect(root.scripts).not.toHaveProperty("prepare");
+        // No dependencies, type or maintainer lifecycle and lint scripts
+        // without the items that bring them.
+        expect({
+          keys: new Set(Object.keys(root)),
+          scripts: root.scripts,
+        }).toStrictEqual({
+          keys: new Set([
+            "devDependencies",
+            "engines",
+            "name",
+            "packageManager",
+            "private",
+            "scripts",
+          ]),
+          scripts: {
+            build: "turbo run build",
+            dev: "turbo run dev",
+            test: "turbo run test",
+            typecheck: "turbo run typecheck",
+          },
+        });
         expect(root.devDependencies).not.toHaveProperty("maintainer-only");
         expect(
           yield* fs.exists("/application/apps/web/package.json")
         ).toBeTruthy();
+      }).pipe(Effect.provide(layer));
+    })
+);
+
+it.effect(
+  "brings the lint item's configuration, rules, tools and scripts, with rules from selected packages",
+  () =>
+    Effect.gen(function* () {
+      const layer = yield* memoryWorkspace("application");
+      yield* Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        yield* fs.makeDirectory("/source/lint");
+        yield* fs.writeFileString(
+          "/source/lint/oxlint.config.template.ts",
+          "/*{% echo imports %}*/\n\nexport default [/*{% echo slots.extensions %}*/];\n"
+        );
+        yield* fs.writeFileString(
+          "/source/lint/rules.ts",
+          "export const rules = {};\n"
+        );
+        yield* fs.writeFileString(
+          "/source/lint/extension.ts",
+          "export const extensionConfig = {};\n"
+        );
+        const registry = yield* fs.readFileString("/source/registry.json");
+        const items = (yield* Schema.decodeEffect(
+          Schema.fromJsonString(
+            Schema.Struct({ items: Schema.Array(Schema.Unknown) })
+          )
+        )(registry)).items.map((item) =>
+          Schema.is(Schema.Struct({ name: Schema.Literal("app-web") }))(item)
+            ? { ...item, registryDependencies: ["application-lint"] }
+            : item
+        );
+        yield* fs.writeFileString(
+          "/source/registry.json",
+          applyEdits(
+            registry,
+            modify(
+              registry,
+              ["items"],
+              [
+                ...items,
+                {
+                  files: [
+                    {
+                      path: "lint/rules.ts",
+                      target: "~/lint/rules.ts",
+                      type: "registry:file",
+                    },
+                  ],
+                  meta: {
+                    composition: {
+                      templates: [
+                        {
+                          slots: { extensions: "members" },
+                          source: "lint/oxlint.config.template.ts",
+                          target: "oxlint.config.ts",
+                        },
+                      ],
+                    },
+                    nextHydra: {
+                      id: "example/recipes/application-lint",
+                      kind: "recipe",
+                      packages: [
+                        {
+                          cwd: ".",
+                          name: "oxlint",
+                          section: "devDependencies",
+                          specifier: "1.78.0",
+                        },
+                      ],
+                    },
+                  },
+                  name: "application-lint",
+                  type: "registry:item",
+                },
+                ...["selected", "unselected"].map((name) => ({
+                  files: [
+                    {
+                      path: "lint/extension.ts",
+                      target: `~/lint/${name}.ts`,
+                      type: "registry:file",
+                    },
+                  ],
+                  meta: {
+                    composition: {
+                      slotBindings: [
+                        {
+                          as: `${name}Config`,
+                          export: "extensionConfig",
+                          module: `./lint/${name}.ts`,
+                          slot: "extensions",
+                          target: "oxlint.config.ts",
+                        },
+                      ],
+                    },
+                    nextHydra: {
+                      id: `example/add-ons/${name}-lint`,
+                      kind: "add-on",
+                    },
+                  },
+                  name: `${name}-lint`,
+                  registryDependencies: ["application-lint"],
+                  type: "registry:item",
+                })),
+              ],
+              {}
+            )
+          )
+        );
+        const workspace = yield* (yield* Workspaces).fresh({
+          destination: "/application",
+          name: "garden-site",
+          selection: { addOns: ["selected-lint"], providers: {} },
+          source: { kind: "working-tree", root: "/source" },
+        });
+        yield* workspace.materialize({ install: "skip" });
+        expect(yield* fs.readFileString("/application/oxlint.config.ts")).toBe(
+          'import { extensionConfig as selectedConfig } from "./lint/selected.ts";\n\nexport default [selectedConfig];\n'
+        );
+        expect(yield* fs.readFileString("/application/lint/rules.ts")).toBe(
+          "export const rules = {};\n"
+        );
+        const root = yield* fs
+          .readFileString("/application/package.json")
+          .pipe(Effect.flatMap(json));
+        expect(root).toMatchObject({
+          devDependencies: { oxlint: "1.78.0" },
+          scripts: {
+            format:
+              "effect-tsgo patch --typescript --oxlint && pnpm --recursive --if-present run typegen && ultracite fix",
+            lint: "effect-tsgo patch --typescript --oxlint && pnpm --recursive --if-present run typegen && ultracite check",
+          },
+          type: "module",
+        });
       }).pipe(Effect.provide(layer));
     })
 );

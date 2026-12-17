@@ -3,6 +3,17 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createCommercetoolsSearchIndexingSource } from "./search-indexing-live";
 
+const searchConfig = Effect.succeed(
+  ConfigProvider.fromUnknown({
+    CTP_API_URL: "https://api.us-central1.gcp.commercetools.com",
+    CTP_AUTH_URL: "https://auth.us-central1.gcp.commercetools.com",
+    CTP_CLIENT_ID: "client",
+    CTP_CLIENT_SECRET: "secret",
+    CTP_PROJECT_KEY: "project",
+    CTP_SCOPES: "view_stores:project view_customer_groups:project",
+  })
+);
+
 describe(createCommercetoolsSearchIndexingSource, () => {
   it("preserves the typed commerce indexing failure at the search-provider seam", async () => {
     const source = await createCommercetoolsSearchIndexingSource(
@@ -209,5 +220,59 @@ describe(createCommercetoolsSearchIndexingSource, () => {
         },
       ])
     );
+  });
+
+  it("resolves Store channels and validates the configured native Customer Groups", async () => {
+    let wrongIdentity = false;
+    // oxlint-disable-next-line require-await -- Fetch-compatible fixture uses deterministic in-memory responses.
+    const httpClient: typeof fetch = async (input, init) => {
+      const request = new Request(input, init);
+      if (request.url.includes("/oauth/token")) {
+        return Response.json({
+          access_token: "test",
+          expires_in: 3600,
+          token_type: "Bearer",
+        });
+      }
+      if (request.url.includes("/stores/key=equipment")) {
+        return Response.json({
+          id: "store-1",
+          key: "equipment",
+          distributionChannels: [{ typeId: "channel", id: "sales" }],
+        });
+      }
+      if (request.url.includes("/customer-groups/")) {
+        return Response.json({
+          id: wrongIdentity ? "wrong-id" : request.url.split("/").at(-1),
+        });
+      }
+      throw new Error(`Unexpected request ${request.url}`);
+    };
+    const source = await Effect.runPromise(
+      createCommercetoolsSearchIndexingSource(searchConfig, { httpClient })
+    );
+    const context = await Effect.runPromise(
+      source.resolveContext({
+        storeKeys: ["equipment"],
+        priceCustomerGroupIds: ["gold-id", "standard-id"],
+      })
+    );
+    expect({
+      groups: context.priceCustomerGroupIds,
+      stores: context.stores,
+    }).toEqual({
+      groups: ["gold-id", "standard-id"],
+      stores: [{ storeKey: "equipment", publicPriceChannelIds: ["sales"] }],
+    });
+    wrongIdentity = true;
+    const error = await Effect.runPromise(
+      source
+        .resolveContext({
+          storeKeys: ["equipment"],
+          priceCustomerGroupIds: ["gold-id"],
+        })
+        .pipe(Effect.flip)
+    );
+    expect(String(error.cause)).toContain("Configured pricing Customer Group");
   });
 });

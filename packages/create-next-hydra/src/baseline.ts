@@ -12,7 +12,14 @@ export const applicationIgnoreRules = `node_modules/
 .env.*
 !.env.example
 *.tsbuildinfo
+next-env.d.ts
+.canvas/
+packages/cms-*/gql/graphql-cache.d.ts
 `;
+
+// The registry item that brings an application its lint and format
+// configuration, rule plugins and tool dependencies.
+export const applicationLintItem = "application-lint";
 
 export function normalizeApplicationName(name: string): string {
   return (
@@ -138,7 +145,12 @@ export const readWorkspaceSettings = (source: Uint8Array) =>
   yamlDocument(source, "pnpm-workspace.yaml", WorkspaceSettings);
 
 export const applicationManifest = Effect.fn("Composition.applicationManifest")(
-  function* (source: Uint8Array, name: string, browserTests: boolean) {
+  function* (
+    source: Uint8Array,
+    name: string,
+    browserTests: boolean,
+    lint: boolean
+  ) {
     const manifest = yield* Schema.decodeEffect(RootManifest)(
       new TextDecoder().decode(source)
     );
@@ -154,16 +166,34 @@ export const applicationManifest = Effect.fn("Composition.applicationManifest")(
       turbo: manifest.devDependencies.turbo,
       typescript: "catalog:",
     };
+    // The lint item declares the tools. Effect's type-aware rules need its
+    // TypeScript and tsgolint builds; the patch is idempotent and runs with
+    // each check instead of on install, because an install lifecycle script
+    // would make every refresh reinstall.
+    // Those rules also read files that packages and Next.js generate.
+    const prepareLint =
+      "effect-tsgo patch --typescript --oxlint && pnpm --recursive --if-present run typegen";
     const scripts = {
       build: "turbo run build",
       dev: "turbo run dev",
+      format: lint ? `${prepareLint} && ultracite fix` : undefined,
+      lint: lint ? `${prepareLint} && ultracite check` : undefined,
       test: "turbo run test",
       "test:e2e": browserTests ? "turbo run e2e" : undefined,
       "test:e2e:list": browserTests ? "turbo run e2e:list" : undefined,
       typecheck: "turbo run typecheck",
     };
     return new TextEncoder().encode(
-      `${yield* encodeJson({ devDependencies, engines: manifest.engines, name, packageManager: manifest.packageManager, private: true, scripts })}\n`
+      `${yield* encodeJson({
+        devDependencies,
+        engines: manifest.engines,
+        name,
+        packageManager: manifest.packageManager,
+        private: true,
+        scripts,
+        // The lint and format configurations are ES modules.
+        type: lint ? "module" : undefined,
+      })}\n`
     );
   }
 );

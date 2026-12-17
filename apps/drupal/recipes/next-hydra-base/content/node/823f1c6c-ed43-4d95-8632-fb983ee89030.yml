@@ -32,3 +32,40 @@ default:
     - entity: 43b667b9-c3c0-4938-a896-1e19b59244da
   field_summary:
     - value: "Use operating weight and ground pressure together to evaluate stability, access, and surface impact."
+translations:
+  en-ca:
+    status:
+      - value: true
+    title:
+      - value: Understanding operating weight and ground pressure
+    revision_translation_affected:
+      - value: true
+    path:
+      - alias: /resources/operating-weight-and-ground-pressure
+        langcode: en-ca
+    body:
+      - value: <p>Machine weight tells only part of the story. Ground pressure explains how that weight is distributed across the working surface.</p><h2>Use the configured operating weight</h2><p>Include the operator, fuel, standard bucket, coupler, and any guarding or counterweight options. Shipping weight is not a working-site specification.</p><h2>Look beyond the headline number</h2><p>Track width, shoe design, and undercarriage length influence flotation and stability. Compare machines in the configuration that will actually be delivered.</p><h2>Validate the site</h2><p>Soft ground, buried services, suspended slabs, and finished surfaces may impose limits well below the machine rating. Confirm allowable loading with the responsible site engineer.</p>
+        format: basic_html
+        summary: ""
+    field_image:
+      - entity: 43b667b9-c3c0-4938-a896-1e19b59244da
+    field_summary:
+      - value: Use operating weight and ground pressure together to evaluate stability, access, and surface impact.
+  fr-ca:
+    status:
+      - value: true
+    title:
+      - value: Comprendre le poids en ordre de marche et la pression au sol
+    revision_translation_affected:
+      - value: true
+    path:
+      - alias: /resources/operating-weight-and-ground-pressure
+        langcode: fr-ca
+    body:
+      - value: <p>Le poids de la machine ne dit pas tout. La pression au sol indique comment ce poids se répartit sur la surface de travail.</p><h2>Utilisez le poids en ordre de marche</h2><p>Comptez le poids de l’opérateur, du carburant, du godet standard, de l’attache rapide et des protections ou contrepoids installés. Le poids de transport ne correspond pas aux conditions de travail sur le chantier.</p><h2>Regardez au-delà du chiffre annoncé</h2><p>La largeur des chenilles, la forme des patins et la longueur du train de roulement influencent la portance et la stabilité. Comparez les machines dans la configuration qui sera réellement livrée.</p><h2>Vérifiez la capacité du chantier</h2><p>Les sols meubles, les réseaux enfouis, les dalles suspendues et les surfaces finies peuvent imposer des limites bien inférieures à la capacité de la machine. Confirmez la charge admissible avec l’ingénieur responsable du chantier.</p>
+        format: basic_html
+        summary: ""
+    field_image:
+      - entity: 43b667b9-c3c0-4938-a896-1e19b59244da
+    field_summary:
+      - value: Évaluez le poids en ordre de marche et la pression au sol ensemble pour vérifier la stabilité, l’accès et l’effet sur les surfaces.

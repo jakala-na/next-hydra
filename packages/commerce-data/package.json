@@ -1,0 +1,39 @@
+{
+  "name": "@repo/commerce-data",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./catalog": "./catalog/model.ts",
+    "./catalog/company": "./catalog/company.ts",
+    "./catalog/files": "./catalog/files.ts",
+    "./catalog/stores": "./catalog/stores.ts",
+    "./customers": "./customers.ts",
+    "./input-models": "./input-models.ts",
+    "./migrate": "./migrate.ts",
+    "./shipping": "./shipping.ts",
+    "./tax": "./tax.ts"
+  },
+  "scripts": {
+    "catalog": "node --import tsx cli.ts",
+    "test": "NODE_ENV=test vitest run",
+    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/commerce-data/tsconfig.json"
+  },
+  "dependencies": {
+    "@repo/auth-contract": "workspace:*",
+    "@repo/cli-core": "workspace:*",
+    "@repo/commerce-core": "workspace:*",
+    "@repo/site-config": "workspace:*",
+    "effect": "catalog:",
+    "migrate-sdk": "0.17.1"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@repo/testing": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "tsx": "^4.23.12",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

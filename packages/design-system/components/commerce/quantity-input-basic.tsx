@@ -1,7 +1,7 @@
 "use client";
 import { cn } from "@repo/design-system/lib/utils";
 import { Minus, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { ChangeEvent } from "react";
 
 interface QuantityInputBasicProps {
@@ -23,13 +23,9 @@ const QuantityInputBasic = ({
   quantity,
   step = 1,
 }: QuantityInputBasicProps) => {
-  // Internal state to handle input field text during editing
-  const [inputValue, setInputValue] = useState(quantity.toString());
-
-  // Update internal input value when external quantity prop changes
-  useEffect(() => {
-    setInputValue(quantity.toString());
-  }, [quantity]);
+  // What the shopper is typing; the field shows the quantity otherwise.
+  const [draft, setDraft] = useState<string | null>(null);
+  const inputValue = draft ?? quantity.toString();
 
   const handleDecrease = () => {
     if (quantity - step >= min) {
@@ -45,30 +41,23 @@ const QuantityInputBasic = ({
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     // Allow any input including empty string during editing
-    setInputValue(e.target.value);
+    setDraft(e.target.value);
 
     // If the input is a valid number, update the parent component
     const value = Number.parseInt(e.target.value);
-    if (!isNaN(value) && value >= min && (max === null || value <= max)) {
+    if (value >= min && (max === null || value <= max)) {
       onChange(value);
     }
   };
 
   const handleBlur = () => {
-    // When the field loses focus, ensure we have a valid value
+    // When the field loses focus, bring the typed value into range
     const value = Number.parseInt(inputValue);
-    if (isNaN(value) || value < min) {
-      // If invalid or below min, reset to min
-      setInputValue(min.toString());
+    setDraft(null);
+    if (Number.isNaN(value) || value < min) {
       onChange(min);
-    } else if (max !== null && value > max) {
-      // If above max and max is defined, reset to max
-      setInputValue(max.toString());
-      onChange(max);
     } else {
-      // Ensure the displayed value matches the actual value
-      setInputValue(value.toString());
-      onChange(value);
+      onChange(max === null ? value : Math.min(value, max));
     }
   };
 
@@ -98,7 +87,7 @@ const QuantityInputBasic = ({
         onBlur={handleBlur}
         className="w-12 border-y px-2 py-1 text-center font-mono outline-none"
         min={min}
-        max={max === null ? undefined : max}
+        max={max ?? undefined}
         disabled={disabled}
         aria-label="Quantity"
       />

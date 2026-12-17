@@ -4,6 +4,7 @@ import { Effect, Layer } from "effect";
 import { mapExchange } from "urql";
 
 import { CommercetoolsGraphQLClient } from "./graphql-client";
+// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Builds a urql exchange, not a service.
 import { makeCommercetoolsGraphqlExchange } from "./graphql-exchange";
 import { CommercetoolsRestClient } from "./rest-client";
 

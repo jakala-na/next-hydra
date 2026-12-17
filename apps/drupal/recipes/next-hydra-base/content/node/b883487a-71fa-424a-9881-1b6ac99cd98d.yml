@@ -32,3 +32,40 @@ default:
     - entity: 0dd07a58-07fa-4c54-addc-1ef23420b75d
   field_summary:
     - value: "Turn daily inspections and service intervals into a repeatable routine that reduces avoidable downtime."
+translations:
+  en-ca:
+    status:
+      - value: true
+    title:
+      - value: A practical preventive maintenance checklist
+    revision_translation_affected:
+      - value: true
+    path:
+      - alias: /resources/preventive-maintenance-checklist
+        langcode: en-ca
+    body:
+      - value: <p>Preventive maintenance works when every inspection has an owner, a frequency, and a clear escalation path.</p><h2>Before every shift</h2><p>Inspect fluid levels, hoses, undercarriage components, work lights, alarms, and visible fasteners. Record leaks and abnormal wear before the machine starts work.</p><h2>Track operating conditions</h2><p>Dust, heat, cold, and prolonged idling can shorten service intervals. Use telematics and operator notes to adjust the plan to actual conditions.</p><h2>Close the loop</h2><p>A checklist is only useful when findings become work orders. Review recurring defects monthly and correct the underlying operating or maintenance issue.</p>
+        format: basic_html
+        summary: ""
+    field_image:
+      - entity: 0dd07a58-07fa-4c54-addc-1ef23420b75d
+    field_summary:
+      - value: Turn daily inspections and service intervals into a repeatable routine that reduces avoidable downtime.
+  fr-ca:
+    status:
+      - value: true
+    title:
+      - value: Une liste de vérification pratique pour l’entretien préventif
+    revision_translation_affected:
+      - value: true
+    path:
+      - alias: /resources/preventive-maintenance-checklist
+        langcode: fr-ca
+    body:
+      - value: <p>L’entretien préventif est efficace lorsque chaque inspection a un responsable, une fréquence et une marche à suivre en cas de problème.</p><h2>Avant chaque quart de travail</h2><p>Vérifiez les niveaux de liquide, les boyaux, le train de roulement, les phares de travail, les alarmes et les fixations visibles. Notez les fuites et l’usure anormale avant de mettre la machine en service.</p><h2>Consignez les conditions d’utilisation</h2><p>La poussière, la chaleur, le froid et le fonctionnement prolongé au ralenti peuvent raccourcir les intervalles d’entretien. Appuyez-vous sur la télématique et les notes des opérateurs pour adapter le calendrier aux conditions réelles.</p><h2>Donnez suite aux inspections</h2><p>Une liste de vérification n’est utile que si les problèmes relevés donnent lieu à des bons de travail. Examinez les défauts récurrents chaque mois et corrigez leur cause, qu’elle relève de l’utilisation ou de l’entretien.</p>
+        format: basic_html
+        summary: ""
+    field_image:
+      - entity: 0dd07a58-07fa-4c54-addc-1ef23420b75d
+    field_summary:
+      - value: Intégrez les inspections quotidiennes et les intervalles d’entretien à une routine qui réduit les arrêts évitables.

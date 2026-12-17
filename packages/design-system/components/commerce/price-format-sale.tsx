@@ -14,7 +14,7 @@ interface PriceFormat_SaleProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const PriceFormat_Sale: React.FC<PriceFormat_SaleProps> = ({
-  currencyCode,
+  currencyCode = "USD",
   className,
   classNameOriginalPrice,
   classNameSalePercentage,
@@ -36,7 +36,14 @@ const PriceFormat_Sale: React.FC<PriceFormat_SaleProps> = ({
       className={cn("flex flex-wrap items-center gap-2", className)}
       data-commerce-money="product-price"
       data-currency={currencyCode}
-      data-minor-amount={Math.round(effectivePrice * 100)}
+      data-minor-amount={Math.round(
+        effectivePrice *
+          10 **
+            (new Intl.NumberFormat("en", {
+              style: "currency",
+              currency: currencyCode,
+            }).resolvedOptions().maximumFractionDigits ?? 2)
+      )}
     >
       {isSale ? (
         <>
@@ -46,8 +53,9 @@ const PriceFormat_Sale: React.FC<PriceFormat_SaleProps> = ({
               classNameOriginalPrice
             )}
           >
-            {format.number(originalPrice, "wholeMoneyWithCurrency", {
+            {format.number(originalPrice, {
               currency: currencyCode,
+              style: "currency",
             })}
           </span>
           <span
@@ -56,8 +64,9 @@ const PriceFormat_Sale: React.FC<PriceFormat_SaleProps> = ({
               classNameSalePrice
             )}
           >
-            {format.number(salePrice, "wholeMoneyWithCurrency", {
+            {format.number(salePrice, {
               currency: currencyCode,
+              style: "currency",
             })}
           </span>
           {showSavePercentage && (
@@ -78,8 +87,9 @@ const PriceFormat_Sale: React.FC<PriceFormat_SaleProps> = ({
             classNameSalePrice
           )}
         >
-          {format.number(originalPrice, "wholeMoneyWithCurrency", {
+          {format.number(originalPrice, {
             currency: currencyCode,
+            style: "currency",
           })}
         </span>
       )}

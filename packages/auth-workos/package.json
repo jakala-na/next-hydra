@@ -12,7 +12,7 @@
     "@repo/errors": "workspace:*",
     "@repo/i18n": "workspace:*",
     "@repo/observability": "workspace:*",
-    "@repo/registration": "workspace:*",
+    "@repo/company-registration": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
     "@workos-inc/authkit-nextjs": "^2.13.0",
     "@workos-inc/node": "^8.12.1",

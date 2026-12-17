@@ -1,0 +1,729 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "commerce-b2b",
+      "type": "registry:item",
+      "title": "Company purchasing",
+      "description": "Business Unit buying context and company member management.",
+      "meta": {
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/components/layout/customer-account-navigation.ts",
+              "slot": "sections",
+              "module": "@repo/commerce-b2b/customer-account/navigation",
+              "export": "companyAccountNavigation",
+              "order": 40
+            }
+          ],
+          "templates": [
+            {
+              "source": "packages/commerce-b2b/registry/templates/role-policy.template.ts",
+              "target": "packages/commerce-b2b/role-policy.ts",
+              "slots": { "policies": "members" }
+            }
+          ],
+          "messageDirectory": "packages/commerce-b2b/registry/messages"
+        },
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2b",
+          "kind": "package",
+          "packages": [
+            {
+              "cwd": "apps/cli",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-b2b/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/commerce-data"],
+              "items": ["commerce-b2b-data"]
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Company authorization",
+          "order": 31,
+          "steps": [
+            {
+              "id": "commerce.company-role-claims",
+              "title": "Configure scoped customer role claims",
+              "order": 10,
+              "detail": "B2B derives action permissions from server-managed application_roles metadata. Replace the previous app_permissions custom claim in the customer session template with app_roles, using the selected Auth provider README. The separate Admin application retains its own authorization source. Existing users need role reconciliation and refreshed sessions. Company names and selected-company state are not included in this role document."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "bindings.ts",
+          "target": "~/packages/commerce-b2b/bindings.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context.test.ts",
+          "target": "~/packages/commerce-b2b/commerce-context.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context.ts",
+          "target": "~/packages/commerce-b2b/commerce-context.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/actions.ts",
+          "target": "~/packages/commerce-b2b/commerce-context/actions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/business-unit-cookie.test.ts",
+          "target": "~/packages/commerce-b2b/commerce-context/business-unit-cookie.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/business-unit-cookie.ts",
+          "target": "~/packages/commerce-b2b/commerce-context/business-unit-cookie.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/business-unit-switcher.tsx",
+          "target": "~/packages/commerce-b2b/commerce-context/business-unit-switcher.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/can-select-business-unit.ts",
+          "target": "~/packages/commerce-b2b/commerce-context/can-select-business-unit.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/company-navigation.tsx",
+          "target": "~/packages/commerce-b2b/commerce-context/company-navigation.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/index.ts",
+          "target": "~/packages/commerce-b2b/commerce-context/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/programs.test.ts",
+          "target": "~/packages/commerce-b2b/commerce-context/programs.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/programs.ts",
+          "target": "~/packages/commerce-b2b/commerce-context/programs.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/request.test.ts",
+          "target": "~/packages/commerce-b2b/commerce-context/request.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-context/request.ts",
+          "target": "~/packages/commerce-b2b/commerce-context/request.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/action-contract.ts",
+          "target": "~/packages/commerce-b2b/customer-account/action-contract.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/actions.ts",
+          "target": "~/packages/commerce-b2b/customer-account/actions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/boundaries.test.ts",
+          "target": "~/packages/commerce-b2b/customer-account/boundaries.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-invitations-page.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/company-invitations-page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-member-invitation-form.test.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/company-member-invitation-form.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-member-invitation-form.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/company-member-invitation-form.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-members-management.test.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/company-members-management.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-members-management.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/company-members-management.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-profile-action-contract.test.ts",
+          "target": "~/packages/commerce-b2b/customer-account/company-profile-action-contract.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-profile-action-contract.ts",
+          "target": "~/packages/commerce-b2b/customer-account/company-profile-action-contract.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-profile-actions.ts",
+          "target": "~/packages/commerce-b2b/customer-account/company-profile-actions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-profile-form.test.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/company-profile-form.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-profile-form.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/company-profile-form.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-profile-page.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/company-profile-page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-profile-programs.test.ts",
+          "target": "~/packages/commerce-b2b/customer-account/company-profile-programs.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/company-profile-programs.ts",
+          "target": "~/packages/commerce-b2b/customer-account/company-profile-programs.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/customer-account-page.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/customer-account-page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/index.ts",
+          "target": "~/packages/commerce-b2b/customer-account/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/invitation-actions.ts",
+          "target": "~/packages/commerce-b2b/customer-account/invitation-actions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/loading.tsx",
+          "target": "~/packages/commerce-b2b/customer-account/loading.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/navigation.ts",
+          "target": "~/packages/commerce-b2b/customer-account/navigation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/procedures.ts",
+          "target": "~/packages/commerce-b2b/customer-account/procedures.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/programs.test.ts",
+          "target": "~/packages/commerce-b2b/customer-account/programs.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/programs.ts",
+          "target": "~/packages/commerce-b2b/customer-account/programs.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/business-unit.ts",
+          "target": "~/packages/commerce-b2b/domain/business-unit.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/catalog-assignment.ts",
+          "target": "~/packages/commerce-b2b/domain/catalog-assignment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "index.ts",
+          "target": "~/packages/commerce-b2b/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "invitation-bindings.ts",
+          "target": "~/packages/commerce-b2b/invitation-bindings.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/pages.tsx",
+          "target": "~/packages/commerce-b2b/orders/pages.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/programs.test.ts",
+          "target": "~/packages/commerce-b2b/orders/programs.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/programs.ts",
+          "target": "~/packages/commerce-b2b/orders/programs.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/packages/commerce-b2b/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "permissions.ts",
+          "target": "~/packages/commerce-b2b/permissions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/commerce-b2b/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/[locale]/account/company/loading.tsx",
+          "target": "~/apps/web/app/[locale]/account/company/loading.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/[locale]/account/company/page.tsx",
+          "target": "~/apps/web/app/[locale]/account/company/page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "role-definitions.ts",
+          "target": "~/packages/commerce-b2b/role-definitions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "role-permissions.test.ts",
+          "target": "~/packages/commerce-b2b/role-permissions.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "role-permissions.ts",
+          "target": "~/packages/commerce-b2b/role-permissions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/customer-account-members.ts",
+          "target": "~/packages/commerce-b2b/services/customer-account-members.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/layer.test.ts",
+          "target": "~/packages/commerce-b2b/shopping-lists/layer.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/layer.ts",
+          "target": "~/packages/commerce-b2b/shopping-lists/layer.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "shopping-lists/permissions.ts",
+          "target": "~/packages/commerce-b2b/shopping-lists/permissions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/address-book.test.ts",
+          "target": "~/packages/commerce-b2b/testing/address-book.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/address-book.ts",
+          "target": "~/packages/commerce-b2b/testing/address-book.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/current-cart.test.ts",
+          "target": "~/packages/commerce-b2b/testing/current-cart.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/packages/commerce-b2b/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vitest.config.ts",
+          "target": "~/packages/commerce-b2b/vitest.config.ts",
+          "type": "registry:file"
+        }
+      ],
+      "registryDependencies": [
+        "auth-contract",
+        "commerce-core",
+        "commerce-b2b-authorization",
+        "commerce-company-form-fields"
+      ]
+    },
+    {
+      "name": "commerce-b2b-data",
+      "type": "registry:item",
+      "title": "Company starter data",
+      "description": "Example Business Units, members and catalog assignments with their import.",
+      "registryDependencies": ["workspace-cli"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2b/data",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/commerce-b2b",
+              "name": "@repo/commerce-data",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/cli/src/program.ts",
+              "slot": "inputModels",
+              "module": "@repo/commerce-b2b/provisioning/input-models",
+              "export": "b2bInputModels",
+              "order": 30
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "catalog/assignments.json",
+          "target": "~/packages/commerce-b2b/catalog/assignments.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/company.test.ts",
+          "target": "~/packages/commerce-b2b/catalog/company.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/README.md",
+          "target": "~/packages/commerce-b2b/catalog/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/auth-users.json",
+          "target": "~/packages/commerce-b2b/provisioning/auth-users.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/business-unit-memberships.json",
+          "target": "~/packages/commerce-b2b/provisioning/business-unit-memberships.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/business-units.json",
+          "target": "~/packages/commerce-b2b/provisioning/business-units.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/customer-identity-links.json",
+          "target": "~/packages/commerce-b2b/provisioning/customer-identity-links.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/customers.json",
+          "target": "~/packages/commerce-b2b/provisioning/customers.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/input-models.ts",
+          "target": "~/packages/commerce-b2b/provisioning/input-models.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/inputs.test.ts",
+          "target": "~/packages/commerce-b2b/provisioning/inputs.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/inputs.ts",
+          "target": "~/packages/commerce-b2b/provisioning/inputs.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/pipeline.test.ts",
+          "target": "~/packages/commerce-b2b/provisioning/pipeline.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/pipeline.ts",
+          "target": "~/packages/commerce-b2b/provisioning/pipeline.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/README.md",
+          "target": "~/packages/commerce-b2b/provisioning/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/setup.json",
+          "target": "~/packages/commerce-b2b/provisioning/setup.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/source-inputs.ts",
+          "target": "~/packages/commerce-b2b/provisioning/source-inputs.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-b2b-authorization",
+      "type": "registry:item",
+      "title": "commerce-b2b permission composition",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2b/authorization",
+          "kind": "recipe",
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-role-claims"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-role-claims"]
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/auth-contract/permissions/storefront.ts",
+              "slot": "permissions",
+              "module": "packages/commerce-b2b/permissions.ts",
+              "export": "companyPermissions"
+            },
+            {
+              "target": "packages/auth-contract/session-claims.ts",
+              "slot": "definitions",
+              "module": "./session-claims-provisioning",
+              "export": "scopedRoleSessionClaims"
+            }
+          ],
+          "templates": []
+        }
+      },
+      "registryDependencies": ["auth-contract"]
+    },
+    {
+      "name": "commerce-b2b-orders-web",
+      "type": "registry:item",
+      "title": "Company order history",
+      "registryDependencies": ["commerce-b2b", "commerce-order-history-web"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2b/orders/web",
+          "kind": "recipe",
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-b2b/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-b2b/registry/templates/orders-listing.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-b2b/registry/templates/orders-detail.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/[id]/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/loading.tsx",
+              "slots": { "content": "element" }
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
+              "slots": { "content": "element" }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/account/orders/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-core/orders/loading",
+              "export": "OrderListingSkeleton"
+            },
+            {
+              "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-core/orders/loading",
+              "export": "OrderDetailSkeleton"
+            },
+            {
+              "target": "apps/web/components/layout/customer-account-navigation.ts",
+              "slot": "sections",
+              "module": "@repo/commerce-core/orders/navigation",
+              "export": "orderHistoryNavigation",
+              "order": 10
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-b2b-shopping-lists-authorization",
+      "type": "registry:item",
+      "title": "Company shopping-list permissions",
+      "registryDependencies": [
+        "commerce-b2b",
+        "auth-contract",
+        "commerce-shopping-lists-authorization"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2b/shopping-lists/authorization",
+          "kind": "recipe",
+          "compatibility": {
+            "conflicts": [
+              "next-hydra/commerce/b2c/shopping-lists/authorization"
+            ]
+          },
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-core/shopping-lists/web/buyer",
+              "sourcePath": "packages/commerce-b2b/shopping-lists/buyer.ts"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/auth-contract/permissions/storefront.ts",
+              "slot": "permissions",
+              "module": "packages/commerce-b2b/shopping-lists/permissions.ts",
+              "export": "shoppingListPermissions"
+            },
+            {
+              "target": "apps/web/lib/app-runtime.ts",
+              "slot": "services",
+              "module": "@repo/commerce-b2b/shopping-lists/layer",
+              "export": "withShoppingListAuthorization"
+            },
+            {
+              "target": "packages/commerce-b2b/role-policy.ts",
+              "slot": "policies",
+              "module": "./shopping-lists/permissions",
+              "export": "shoppingListRolePermissions"
+            }
+          ],
+          "templates": []
+        }
+      },
+      "files": [
+        {
+          "path": "shopping-lists/buyer.ts",
+          "target": "~/packages/commerce-b2b/shopping-lists/buyer.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-b2b-http-role-authorization",
+      "type": "registry:item",
+      "title": "Company HTTP role authorization",
+      "registryDependencies": ["commerce-b2b"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/b2b/http-role-authorization",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/app/api/commerce/[[...rest]]/route.ts",
+              "slot": "permissionAdapter",
+              "module": "@repo/commerce-b2b/role-permissions",
+              "export": "companyTokenPermissionAdapterLayer"
+            }
+          ],
+          "templates": []
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-b2b-e2e",
+      "type": "registry:item",
+      "title": "Company purchasing browser scenarios",
+      "registryDependencies": ["commerce-b2b"],
+      "files": [
+        {
+          "path": "e2e/company-switcher.steps.ts",
+          "target": "~/packages/commerce-b2b/e2e/company-switcher.steps.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@commerce/company-login.feature",
+          "target": "~/packages/commerce-b2b/e2e/@commerce/company-login.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/business-unit-lookup.ts",
+          "target": "~/packages/commerce-b2b/e2e/business-unit-lookup.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-b2b-e2e",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/commerce-b2b",
+              "name": "@repo/e2e-testing",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

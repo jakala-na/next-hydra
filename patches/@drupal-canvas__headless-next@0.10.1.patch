@@ -1,0 +1,30 @@
+diff --git a/dist/with-canvas.d.ts b/dist/with-canvas.d.ts
+index 1117c3b5ebcba8ae2dbf3540db73bd8c279bb800..2b63ce6c37a6b6dc0e541eb4c521134752df652b 100644
+--- a/dist/with-canvas.d.ts
++++ b/dist/with-canvas.d.ts
+@@ -8,6 +8,8 @@ export interface WithCanvasOptions {
+    * Default: process.cwd() (where `next build` runs).
+    */
+   projectRoot?: string;
++  /** Next.js app root used to resolve Turbopack aliases. */
++  appRoot?: string;
+ }
+ /**
+  * Wraps a Next.js config with the Drupal Canvas headless integration:
+diff --git a/dist/with-canvas.js b/dist/with-canvas.js
+index d0e8f707c44f8b8aa1a345755baf3988a28f5cfc..29da084f443f3cb723959e57628e55cb201d14ad 100644
+--- a/dist/with-canvas.js
++++ b/dist/with-canvas.js
+@@ -44,10 +44,11 @@ function withCanvas(nextConfig = {}, options = {}) {
+ 	return async (phase, context) => {
+ 		const config = typeof nextConfig === "function" ? await nextConfig(phase, context) : nextConfig;
+ 		const projectRoot = path.resolve(options.projectRoot ?? process.cwd());
++		const appRoot = path.resolve(options.appRoot ?? process.cwd());
+ 		if (phase === PHASE_DEVELOPMENT_SERVER) resolveDraftConfig();
+ 		const componentRegistryPath = await writeComponentRegistryModule(projectRoot);
+ 		if (phase === PHASE_DEVELOPMENT_SERVER) watchComponentRegistry(projectRoot);
+-		const turbopackComponentRegistryPath = `./${path.relative(projectRoot, componentRegistryPath).split(path.sep).join("/")}`;
++		const turbopackComponentRegistryPath = `./${path.relative(appRoot, componentRegistryPath).split(path.sep).join("/")}`;
+ 		if (phase === PHASE_PRODUCTION_BUILD && !process.env["CANVAS_COMPONENT_MANIFEST_JSON"]) {
+ 			const manifest = await writeComponentManifest({ projectRoot });
+ 			process.env[MANIFEST_ENV_VARIABLE] = JSON.stringify(manifest);

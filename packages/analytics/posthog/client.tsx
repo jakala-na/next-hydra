@@ -1,7 +1,6 @@
 "use client";
 
 import posthog from "posthog-js";
-import type { PostHog } from "posthog-js";
 import { PostHogProvider as PostHogProviderRaw } from "posthog-js/react";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
@@ -12,18 +11,30 @@ type PostHogProviderProps = {
   readonly children: ReactNode;
 };
 
+// oxlint-disable-next-line typescript/promise-function-async -- Children can be a promise, but a client component cannot be async.
 export const PostHogProvider = (
   properties: Omit<PostHogProviderProps, "client">
 ) => {
+  const { NEXT_PUBLIC_POSTHOG_HOST: host, NEXT_PUBLIC_POSTHOG_KEY: key } =
+    keys();
   useEffect(() => {
-    posthog.init(keys().NEXT_PUBLIC_POSTHOG_KEY, {
+    if (!key || !host) {
+      return;
+    }
+    posthog.init(key, {
       api_host: "/ingest",
-      capture_pageleave: true, // Overrides the `capture_pageview` setting
-      capture_pageview: false, // Disable automatic pageview capture, as we capture manually
+      // Overrides the `capture_pageview` setting.
+      capture_pageleave: true,
+      // Page views are captured manually.
+      capture_pageview: false,
       person_profiles: "identified_only",
-      ui_host: keys().NEXT_PUBLIC_POSTHOG_HOST,
+      ui_host: host,
     });
-  }, []);
+  }, [host, key]);
+
+  if (!key || !host) {
+    return properties.children;
+  }
 
   return <PostHogProviderRaw client={posthog} {...properties} />;
 };

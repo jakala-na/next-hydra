@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 
+import { RecipeSelections } from "./recipe-groups.ts";
 import type { SetupInstructions } from "./setup-instructions.ts";
 import { Binding } from "./templates.ts";
 
@@ -13,6 +14,7 @@ export const Selection = Schema.Struct({
     commerce: Schema.optionalKey(Schema.NonEmptyString),
     search: Schema.optionalKey(Schema.NonEmptyString),
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  recipes: Schema.optionalKey(RecipeSelections),
 });
 export type Selection = typeof Selection.Type;
 
@@ -21,6 +23,7 @@ export const SelectionRequest = Schema.Union([
   Schema.Struct({
     addOns: Selection.fields.addOns,
     preset: Schema.NonEmptyString,
+    recipes: Selection.fields.recipes,
   }),
 ]);
 export type SelectionRequest = typeof SelectionRequest.Type;
@@ -65,7 +68,9 @@ export interface SourceInputs {
 }
 
 const SourceTransforms = Schema.optionalKey(
-  Schema.Array(Schema.Literal("remove-demo-architecture"))
+  Schema.Array(
+    Schema.Literals(["remove-demo-architecture", "remove-demo-announcement"])
+  )
 );
 
 export const FileOrigin = Schema.Union([
@@ -80,18 +85,19 @@ export const FileOrigin = Schema.Union([
   }),
   Schema.Struct({
     kind: Schema.Literal("source"),
-    transforms: SourceTransforms,
     owner: Schema.NullOr(Schema.String),
     source: Schema.String,
+    transforms: SourceTransforms,
   }),
   Schema.Struct({
     bindings: Schema.Array(
       Schema.Struct({ ...Binding.fields, owner: Schema.String })
     ),
     kind: Schema.Literal("template"),
-    transforms: SourceTransforms,
+    external: Schema.optionalKey(Schema.Literal(true)),
     owner: Schema.String,
     source: Schema.String,
+    transforms: SourceTransforms,
   }),
   Schema.Struct({
     kind: Schema.Literal("policy"),

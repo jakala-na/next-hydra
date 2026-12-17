@@ -1,5 +1,5 @@
 import type { CartUpdateAction } from "@commercetools/platform-sdk";
-import type { SelectedDeliveryPlan } from "@repo/commerce/domain/delivery-plan";
+import type { SelectedDeliveryPlan } from "@repo/commerce-core/domain/delivery-plan";
 
 import {
   deliveryAddressKeyFor,

@@ -32,6 +32,7 @@ export function HeroSection({
   tagline,
   livePreviewProps,
 }: HeroSectionProps) {
+  const hasDescription = Boolean(description);
   return (
     <section className="relative overflow-hidden" {...livePreviewProps?.root}>
       <div className="container px-4 py-24 md:px-6 lg:px-8 lg:py-32">
@@ -55,7 +56,7 @@ export function HeroSection({
               {title}
             </h1>
 
-            {Boolean(description) ? (
+            {hasDescription ? (
               <div
                 className="max-w-xl text-muted-foreground text-xl leading-relaxed"
                 {...livePreviewProps?.description}

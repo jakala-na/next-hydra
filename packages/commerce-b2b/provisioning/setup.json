@@ -1,0 +1,6 @@
+{
+  "catalogFile": "../../commerce-data/demo/b2b.json",
+  "catalogName": "b2b",
+  "storesFile": "../../commerce-data/demo/b2b-stores.json",
+  "assignmentsFile": "../catalog/assignments.json"
+}

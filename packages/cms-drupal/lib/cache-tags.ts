@@ -1,4 +1,4 @@
-const DRUPAL_NODE_ID_PATTERN = /^\d+$/;
+const DRUPAL_NODE_ID_PATTERN = /^\d+$/u;
 
 export function getNodeCacheTag(node: { id: string }): string {
   if (!DRUPAL_NODE_ID_PATTERN.test(node.id)) {

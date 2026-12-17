@@ -3,7 +3,6 @@ import { Schema } from "effect";
 export const Request = Schema.Struct({
   application: Schema.String,
   entries: Schema.Array(Schema.String),
-  overwrite: Schema.Boolean,
 });
 export const Outcome = Schema.Union([
   Schema.TaggedStruct("Success", {}),

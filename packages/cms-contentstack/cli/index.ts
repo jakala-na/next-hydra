@@ -4,10 +4,28 @@ import {
   runtimeEnvironmentDestinationFlags,
   runtimeEnvironmentDestinationFromFlags,
 } from "@repo/cli-core/runtime-environment-cli";
-import type { ConfigProvider, Layer, Effect as EffectType } from "effect";
-import { Console, Effect } from "effect";
-import { CliError, Command, Flag, Prompt } from "effect/unstable/cli";
+import { toUserError } from "@repo/cli-core/user-error";
+import {
+  contentAuthoringCommands,
+  contentSetupFlags,
+  setupContent,
+} from "@repo/cms-core/cli";
+import { localization } from "@repo/site-config";
+import type { Layer, Effect as EffectType } from "effect";
+import {
+  Config,
+  ConfigProvider,
+  Console,
+  Effect,
+  Option,
+  Redacted,
+} from "effect";
+import { Command, Flag } from "effect/cli";
 
+import {
+  contentstackContentModel,
+  prepareContentstackContent,
+} from "../content/destination";
 import { createContentstackProvisioningLayer } from "./layer";
 import type { ContentstackMigrationLedger } from "./migrations/ledger";
 import {
@@ -16,14 +34,20 @@ import {
 } from "./migrations/migrate";
 import type { ContentstackMigrationState } from "./migrations/model";
 import { cmsProvisioningReport } from "./output";
-import type { ContentstackCli } from "./provisioning/contentstack-cli";
-import { CONTENTSTACK_ENVIRONMENTS } from "./provisioning/model";
+import { ContentstackCli } from "./provisioning/contentstack-cli";
+import {
+  CONTENTSTACK_ENVIRONMENTS,
+  ContentstackCliError,
+} from "./provisioning/model";
+import { reconcileContentstackPreviewUrls } from "./provisioning/preview";
 import { provisionContentstack } from "./provisioning/provision";
 import type { ContentstackRecipe } from "./provisioning/recipe";
+import { requireSupportedContentstackCliVersion } from "./provisioning/require-cli-version";
 import type { ContentstackRuntimeCredentialInput } from "./provisioning/runtime-credentials";
+import { runContentstackGraphqlGeneration } from "./provisioning/runtime-credentials-live";
 
 const asUserError = <A, E, R>(effect: EffectType.Effect<A, E, R>) =>
-  effect.pipe(Effect.mapError((cause) => new CliError.UserError({ cause })));
+  effect.pipe(Effect.mapError(toUserError));
 
 const managementTokenAliasFlag = () =>
   Flag.String("management-token-alias").pipe(
@@ -56,6 +80,32 @@ export const createCmsCommand = <E, R>(
     R
   > = createContentstackProvisioningLayer(configProvider)
 ) => {
+  const generate = Command.make("generate", {}, () =>
+    asUserError(
+      Effect.gen(function* () {
+        const apiKey = yield* Config.NonEmptyString("CONTENTSTACK_API_KEY");
+        const deliveryToken = yield* Config.Redacted(
+          "CONTENTSTACK_DELIVERY_TOKEN"
+        );
+        const environment = yield* Config.NonEmptyString(
+          "CONTENTSTACK_ENVIRONMENT"
+        );
+        const host = yield* Config.String(
+          "CONTENTSTACK_GRAPHQL_HOST_NAME"
+        ).pipe(Config.withDefault("graphql.contentstack.com"));
+        yield* runContentstackGraphqlGeneration({
+          apiKey,
+          deliveryToken: Redacted.value(deliveryToken),
+          environment,
+          host,
+        });
+        yield* Console.log("Generated Contentstack GraphQL schema and types.");
+      }).pipe(Effect.provide(ConfigProvider.layer(configProvider)))
+    )
+  ).pipe(
+    Command.withDescription("Generate GraphQL files from the configured stack")
+  );
+
   const provision = Command.make(
     "provision",
     {
@@ -71,20 +121,24 @@ export const createCmsCommand = <E, R>(
         Flag.withDefault("https://web.next-hydra.localhost")
       ),
       managementTokenAlias: managementTokenAliasFlag(),
+      skipBaseline: Flag.Boolean("skip-baseline").pipe(
+        Flag.withDescription(
+          "Keep an existing model and entries, then apply pending migrations and regenerate GraphQL types"
+        ),
+        Flag.withDefault(false)
+      ),
       ...runtimeEnvironmentDestinationFlags(),
       productionUrl: Flag.String("production-url").pipe(
         Flag.withDescription(
-          "Production application URL for Contentstack previews"
+          "Storefront HTTPS origin for the selected Contentstack environment's preview URLs"
         ),
-        Flag.withFallbackPrompt(
-          Prompt.String({ message: "Production application URL" })
-        )
+        Flag.optional
       ),
       stackMasterLocale: Flag.String("stack-master-locale").pipe(
         Flag.withDescription(
           "Target stack master locale used to map the English starter entries"
         ),
-        Flag.withDefault("en-us")
+        Flag.withDefault(localization.defaultLocale.toLowerCase())
       ),
     },
     ({
@@ -95,8 +149,11 @@ export const createCmsCommand = <E, R>(
       output,
       overwrite,
       productionUrl,
+      skipBaseline,
       stackMasterLocale,
       store,
+      vercelProject,
+      vercelTeam,
       yes,
     }) => {
       const provisioningOptions = {
@@ -105,12 +162,15 @@ export const createCmsCommand = <E, R>(
           output,
           overwrite,
           store,
+          vercelProject,
+          vercelTeam,
           yes,
         }),
         environment: contentstackEnvironment,
         localUrl,
         managementTokenAlias,
-        productionUrl,
+        productionUrl: Option.getOrUndefined(productionUrl),
+        skipBaseline,
         stackMasterLocale,
       };
 
@@ -137,6 +197,46 @@ export const createCmsCommand = <E, R>(
   ).pipe(
     Command.withDescription(
       "Import the starter content model and write runtime credentials"
+    ),
+    Command.provide(contentstackLayer)
+  );
+
+  const preview = Command.make(
+    "preview",
+    {
+      environment: Flag.String("contentstack-environment"),
+      frontendOrigin: Flag.String("frontend-origin"),
+      managementTokenAlias: managementTokenAliasFlag(),
+    },
+    ({ environment, frontendOrigin, managementTokenAlias }) =>
+      asUserError(
+        Effect.gen(function* () {
+          const cli = yield* ContentstackCli;
+          yield* requireSupportedContentstackCliVersion();
+          const stack = yield* cli.resolveStack(managementTokenAlias);
+          const { region } = yield* cli.runtimeEndpoints();
+          const urls = yield* reconcileContentstackPreviewUrls({
+            stack,
+            region,
+            environment,
+            frontendOrigin,
+          });
+          yield* Console.log(
+            `Contentstack preview URLs verified for ${stack.apiKey} / ${environment}`
+          );
+          yield* Effect.forEach(
+            urls,
+            ({ locale, url }) => Console.log(`  ${locale}  ${url}`),
+            { discard: true }
+          );
+          yield* Console.log(
+            "In the stack's Visual Experience settings, enable Live Preview and select this environment. Open a published entry to verify Live Preview and Visual Editor."
+          );
+        })
+      )
+  ).pipe(
+    Command.withDescription(
+      "Set the storefront preview URLs for a Contentstack environment"
     ),
     Command.provide(contentstackLayer)
   );
@@ -223,6 +323,54 @@ export const createCmsCommand = <E, R>(
 
   return Command.make("cms", {}, () => Effect.void).pipe(
     Command.withDescription("Contentstack CMS administration commands"),
-    Command.withSubcommands([migrateWithSubcommands, provision])
+    Command.withSubcommands([
+      migrateWithSubcommands,
+      provision,
+      generate,
+      preview,
+      Command.make("data").pipe(
+        Command.withSubcommands([
+          ...contentAuthoringCommands(contentstackContentModel),
+          Command.make(
+            "setup",
+            {
+              ...contentSetupFlags,
+              managementTokenAlias: managementTokenAliasFlag().pipe(
+                Flag.optional
+              ),
+              branch: Flag.String("branch").pipe(Flag.withDefault("main")),
+              contentstackEnvironment: Flag.String(
+                "contentstack-environment"
+              ).pipe(Flag.withDefault("development")),
+            },
+            (options) =>
+              setupContent(
+                options,
+                contentstackContentModel(),
+                (directory) =>
+                  Option.match(options.managementTokenAlias, {
+                    onNone: () =>
+                      Effect.fail(
+                        new ContentstackCliError({
+                          cause: undefined,
+                          message:
+                            "Pass --management-token-alias for the target stack to import content.",
+                          operation: "resolveAlias",
+                        })
+                      ),
+                    onSome: (alias) =>
+                      prepareContentstackContent({
+                        alias,
+                        branch: options.branch,
+                        environment: options.contentstackEnvironment,
+                        directory,
+                      }).pipe(Effect.provide(contentstackLayer)),
+                  }),
+                configProvider
+              )
+          ),
+        ])
+      ),
+    ])
   );
 };

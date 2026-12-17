@@ -3,7 +3,7 @@ import type {
   InstalledContentSearchApp,
 } from "@repo/search/content-search-app";
 import { Cause, Config, ConfigProvider, Effect, Redacted } from "effect";
-import { CliOutput } from "effect/unstable/cli";
+import { CliOutput } from "effect/cli";
 import { describe, expect, it } from "vitest";
 
 import {

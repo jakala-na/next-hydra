@@ -1,0 +1,46 @@
+---
+title: Providers
+description: A provider connects your project to one service, such as a CMS or a commerce platform.
+---
+
+A **provider** is a package that connects your project to one service. Each provider does one of four jobs:
+
+| Job | Question you answer | Providers | Required? |
+| --- | --- | --- | --- |
+| CMS | Which CMS will you use? | Contentstack, Drupal | Yes |
+| Commerce | Which commerce platform will you use? | commercetools, Shopify | No |
+| Auth | How will people sign in? | Clerk, WorkOS | With commerce |
+| Search | Which search service will you use? | Algolia | No |
+
+You choose one provider for each job.
+
+## What each job adds
+
+**CMS.** Pages, navigation, articles and previews for editors. Your site always has a CMS, because it reads its pages from there.
+
+**Commerce.** Products, prices, a cart, checkout and orders. It also asks [who will buy from your store](/docs/learn/recipes).
+
+**Auth.** Sign-in, sign-up and the account menu. A store needs it, because customers have accounts and orders.
+
+**Search.** The search box in the header, the search page and, with a store, product and category lists with filters.
+
+## Before you choose
+
+| Provider | Good to know |
+| --- | --- |
+| Drupal | Runs on your computer with Docker. You host it yourself in production. |
+| Contentstack | Hosted for you. You need an empty stack to start. |
+| commercetools | Supports B2C and B2B, and checkout on your own site. |
+| Shopify | Checkout is always hosted by Shopify. Customer sign-in needs a Shopify Plus store. |
+| Clerk, WorkOS | Both work with either commerce platform. B2B with the Admin app needs a second, separate application for staff. |
+| Algolia | With Shopify, you also install Algolia's app in your Shopify store. |
+
+## The same features behind each provider
+
+Providers for the same job offer the same things to the site. Both commerce providers give the site products, prices and a cart in the same form. The product page does not know which one you use.
+
+Some features depend on the service. When a provider cannot do something, you do not see that option, or the question tells you why.
+
+## Next
+
+[Recipes and choices](/docs/learn/recipes) explains the extra questions you get with a store.

@@ -1,0 +1,49 @@
+{
+  "web": {
+    "orderHistory": {
+      "description": "Ihre Einkäufe und Lieferinformationen.",
+      "detailDescription": "Gekaufte Artikel, Beträge, Lieferung und Sendungsverfolgung.",
+      "account": "Konto",
+      "date": "Datum",
+      "allStores": "Alle Stores",
+      "apply": "Anwenden",
+      "unattributed": "Nicht erfasst",
+      "payment": "Zahlung",
+      "fulfillment": "Abwicklung",
+      "cancellation": "Stornierung",
+      "empty": "Noch keine Bestellungen",
+      "emptyPage": "Bisher keine passenden Bestellungen gefunden. Suchen Sie weiter.",
+      "nextPage": "Nächste Seite",
+      "firstPage": "Neueste Bestellungen",
+      "back": "Zurück zu den Bestellungen",
+      "discounts": "Rabatte",
+      "shipments": "Sendungen",
+      "orderNumberFilter": "Bestellnummer",
+      "purchaseOrderFilter": "Einkaufsbestellnummer",
+      "dateFrom": "Von",
+      "dateTo": "Bis",
+      "anyStatus": "Alle Status",
+      "clearFilters": "Filter löschen",
+      "continueSearch": "Weitersuchen",
+      "emptyDescription": "Ihre Bestellungen erscheinen hier nach Ihrem ersten Einkauf.",
+      "noMatches": "Keine passenden Bestellungen",
+      "noMatchesDescription": "Versuchen Sie eine andere Bestellnummer oder ändern Sie die Filter.",
+      "continueShopping": "Weiter einkaufen",
+      "search": "Suchen",
+      "searchPlaceholder": "Bestellnummer eingeben",
+      "filters": "Filter",
+      "statusLabel": "Status",
+      "viewOrder": "Bestellung ansehen",
+      "pagination": "Bestellseiten",
+      "retry": "Erneut versuchen",
+      "historyLimit": "Bestellungen der letzten {days, number} Tage werden angezeigt. Ältere Bestellungen sind hier nicht verfügbar.",
+      "emptyRecent": "Keine aktuellen Bestellungen",
+      "emptyRecentDescription": "Im verfügbaren Bestellverlauf sind keine Bestellungen vorhanden."
+    },
+    "customerArea": {
+      "navigation": {
+        "orders": "Bestellungen"
+      }
+    }
+  }
+}

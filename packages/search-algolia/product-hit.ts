@@ -38,6 +38,7 @@ const AlgoliaProductHitRecord = Schema.Struct({
       })
     ),
     id: Schema.String,
+    regularStartingPrice: Schema.optional(LocalizedMoney),
     slug: LocalizedString,
     startingPrice: Schema.optional(LocalizedMoney),
     title: LocalizedString,
@@ -66,6 +67,7 @@ export const algoliaProductSearchableAttributes = (
     algoliaProductFieldPath(`productCard.title.${locale}`),
     algoliaProductFieldPath(`productCard.description.${locale}`),
     algoliaProductFieldPath(`categories.label.${locale}`),
+    algoliaProductFieldPath(`attributeFacets.${locale}`),
   ] as const;
 
 export const toLocalizedProductSearchHit = (
@@ -100,7 +102,12 @@ export const toLocalizedProductSearchHit = (
   const productCard =
     startingPrice === undefined
       ? productCardWithImage
-      : { ...productCardWithImage, startingPrice };
+      : {
+          ...productCardWithImage,
+          regularStartingPrice:
+            hit.productCard.regularStartingPrice?.[currency],
+          startingPrice,
+        };
   return decodeProductSearchHit({
     categories: hit.categories.flatMap(({ key, label }) => {
       const localizedLabel = label[locale];

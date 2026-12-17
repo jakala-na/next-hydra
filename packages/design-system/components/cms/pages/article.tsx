@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { ArticleImage } from "../article-card";
 
 type ArticlePageProps = {
+  additionalContent?: ReactNode;
   body: ReactNode;
   image?: ArticleImage;
   publishedAt?: string;
@@ -12,12 +13,14 @@ type ArticlePageProps = {
 };
 
 export function ArticlePage({
+  additionalContent,
   body,
   image,
   publishedAt,
   summary,
   title,
 }: ArticlePageProps) {
+  const hasAdditionalContent = Boolean(additionalContent);
   return (
     <article className="py-16 lg:py-24">
       <header className="container max-w-4xl space-y-6 text-center">
@@ -48,6 +51,10 @@ export function ArticlePage({
       ) : null}
 
       <div className="prose prose-lg container max-w-3xl">{body}</div>
+
+      {hasAdditionalContent ? (
+        <div className="mt-16">{additionalContent}</div>
+      ) : null}
     </article>
   );
 }

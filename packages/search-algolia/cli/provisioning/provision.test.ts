@@ -1,7 +1,7 @@
 import { CommandProgress, makeProgress } from "@repo/cli-core/command-output";
 import { RuntimeEnvironmentPublisher } from "@repo/cli-core/runtime-environment";
 import type { RuntimeEnvironmentValues } from "@repo/cli-core/runtime-environment";
-import { storeConfiguration } from "@repo/commerce/store";
+import { storeConfiguration } from "@repo/commerce-core/store";
 import { createCanonicalContentSearchProjection } from "@repo/search/content-search-projection";
 import type { ContentSearchProjection } from "@repo/search/content-search-projection";
 import { Effect, Layer, Redacted } from "effect";
@@ -122,7 +122,10 @@ describe(provisionAlgolia, () => {
           authUrl: "https://auth.us-central1.gcp.commercetools.com",
           priceCustomerGroupIds,
           projectKey: "project-key",
-          stores: storeKeys.map((storeKey) => ({ storeKey })),
+          stores: storeKeys.map((storeKey) => ({
+            storeKey,
+            publicPriceChannelIds: ["retail-channel"],
+          })),
         }),
     };
     const prepare = vi.fn<RuntimeEnvironmentPublisher["Service"]["prepare"]>(
@@ -148,11 +151,9 @@ describe(provisionAlgolia, () => {
         path: "/tmp/.env.algolia.local",
       });
     };
-    const locales = ["en-US", "de-DE"] as const;
-    const selectedLocales = new Set<string>(locales);
-    const configuredStorefronts = storeConfiguration.filter(({ locale }) =>
-      selectedLocales.has(locale)
-    );
+    const locales = [
+      ...new Set(storeConfiguration.map(({ locale }) => locale)),
+    ];
     const contentSearchableAttributes = vi.fn<
       ContentSearchProjection["searchableAttributes"]
     >((configuredLocales) =>
@@ -244,17 +245,17 @@ describe(provisionAlgolia, () => {
         graph.productPrimaries.length +
         graph.productPrimaries.flatMap(({ replicas }) => replicas).length +
         1,
-      configureQuerySuggestionsCalls: configuredStorefronts.length,
+      configureQuerySuggestionsCalls: storeConfiguration.length,
       receipt: {
         connectors: graph.productPrimaries.length,
         contentIndices: 1,
         initialReindexes: graph.productPrimaries.length,
         managedCommerceApiClientId: "connector-client-id",
-        productPrimaries: new Set(
-          configuredStorefronts.map(({ storeKey }) => storeKey)
-        ).size,
-        productReplicas: configuredStorefronts.length * 2,
-        querySuggestions: configuredStorefronts.length,
+        productPrimaries: graph.productPrimaries.length,
+        productReplicas: graph.productPrimaries.flatMap(
+          ({ replicas }) => replicas
+        ).length,
+        querySuggestions: storeConfiguration.length,
       },
     });
     expect({
@@ -269,7 +270,9 @@ describe(provisionAlgolia, () => {
         settings: {
           attributesForFaceting: ["filterOnly(locales)"],
           attributesToRetrieve: ["objectID", "contentCard"],
-          searchableAttributes: ["articles.dev.en-US", "articles.dev.de-DE"],
+          searchableAttributes: locales.map(
+            (locale) => `articles.dev.${locale}`
+          ),
           unretrievableAttributes: ["locales"],
         },
       },
@@ -390,12 +393,13 @@ describe(provisionAlgolia, () => {
       runtimeSearchKey: "runtime-search-key",
       secretPublished: false,
       transformationAuthenticationIds: [
-        "secrets:Managed Product transformation configuration (acceptance/default-store)",
+        `secrets:Managed Product transformation configuration (acceptance/${graph.productPrimaries[0]?.storeKey})`,
       ],
       transformationCode: ALGOLIA_COMMERCETOOLS_TRANSFORMATION_SOURCE,
       transformationConfiguration: {
         priceCustomerGroupIds: ["contractors-id"],
-        version: 4,
+        version: 7,
+        publicPriceChannelIds: ["retail-channel"],
       },
       transformationSecrets: {
         [ALGOLIA_COMMERCETOOLS_CONFIGURATION_SECRET_NAME]:

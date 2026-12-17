@@ -76,7 +76,7 @@ describe("makeCommercetoolsJanitor", () => {
         operations.push(`delete-carts:${businessUnitKey}`);
         return Promise.resolve();
       },
-      deleteCompanyMemberInvitationRecords: () => Promise.resolve(),
+      deleteInvitations: () => Promise.resolve(),
       deleteCustomer: () => Promise.resolve(),
       getBusinessUnit: (businessUnitId) =>
         Promise.resolve({
@@ -113,7 +113,7 @@ describe("makeCommercetoolsJanitor", () => {
         operations.push(`delete-carts:${businessUnitKey}`);
         return Promise.resolve();
       },
-      deleteCompanyMemberInvitationRecords: (businessUnitId) => {
+      deleteInvitations: (businessUnitId) => {
         operations.push(`delete-invitations:${businessUnitId}`);
         return Promise.resolve();
       },
@@ -163,7 +163,7 @@ describe("makeCommercetoolsJanitor", () => {
         return Promise.resolve();
       },
       deleteCartsForBusinessUnit: () => Promise.resolve(),
-      deleteCompanyMemberInvitationRecords: () => Promise.resolve(),
+      deleteInvitations: () => Promise.resolve(),
       deleteCustomer: (customer) => {
         if (customer.id === "customer-member") {
           memberDeletionAttempts += 1;
@@ -251,7 +251,7 @@ describe("makeCommercetoolsJanitor", () => {
         return Promise.resolve();
       },
       deleteCartsForBusinessUnit: () => Promise.resolve(),
-      deleteCompanyMemberInvitationRecords: () => Promise.resolve(),
+      deleteInvitations: () => Promise.resolve(),
       deleteCustomer: (customer) => {
         deletedCustomerIds.add(customer.id);
         return Promise.resolve();

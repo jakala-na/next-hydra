@@ -4,24 +4,25 @@ import type {
   Order,
   OrderFromCartDraft,
 } from "@commercetools/platform-sdk";
-import { CartId } from "@repo/commerce/domain/cart";
-import type { OrderRecord } from "@repo/commerce/domain/order";
+import { CartId } from "@repo/commerce-core/domain/cart";
+import type { OrderRecord } from "@repo/commerce-core/domain/order";
 import {
   OrderId,
   OrderPlacementOutcomeUnknown,
   OrderPlacementRejected,
   OrderProviderFailure,
   orderNumberForCart,
-} from "@repo/commerce/domain/order";
-import { Orders } from "@repo/commerce/services/orders";
+} from "@repo/commerce-core/domain/order";
+import { Orders } from "@repo/commerce-core/services/orders";
 import type {
   FindOrderByIdInput,
   FindOrderInput,
   PlaceOrderInput,
-} from "@repo/commerce/services/orders";
+} from "@repo/commerce-core/services/orders";
 import { PaymentReference } from "@repo/payments";
 import { Effect, Layer, Option, Schema } from "effect";
 
+import { payableTotal } from "../cart/price";
 import { CommercetoolsRestClient } from "../client/rest-client";
 import {
   commercetoolsProviderFailureReason,
@@ -56,6 +57,13 @@ const hasOrderAuthority = (order: Order, input: FindOrderInput) => {
   if (input.scope.channel === "storefrontAnonymous") {
     return input.scope.anonymousCartId === input.cartId;
   }
+  if (input.scope.channel === "storefrontPersonal") {
+    return (
+      order.customerId === input.scope.customerId &&
+      order.businessUnit === undefined &&
+      order.store?.key === input.scope.storeKey
+    );
+  }
   return (
     order.businessUnit?.key === input.scope.businessUnitKey &&
     order.customerId === input.scope.customerId
@@ -73,6 +81,13 @@ const hasOrderIdAuthority = (order: Order, input: FindOrderByIdInput) => {
       input.anonymousAccess.cartId === cartId
     );
   }
+  if (input.scope.channel === "storefrontPersonal") {
+    return (
+      order.customerId === input.scope.customerId &&
+      order.businessUnit === undefined &&
+      order.store?.key === input.scope.storeKey
+    );
+  }
   return (
     order.businessUnit?.key === input.scope.businessUnitKey &&
     order.customerId === input.scope.customerId
@@ -84,6 +99,17 @@ const orderSnapshot = (
   cartId: CartId
 ): Effect.Effect<OrderRecord, OrderProviderFailure> => {
   const expectedNumber = orderNumberForCart(cartId);
+  if (
+    order.taxMode !== "Disabled" &&
+    (order.taxedPrice === undefined || order.taxedPrice === null)
+  ) {
+    return Effect.fail(
+      orderFailure(
+        "order.read",
+        new Error("Order tax calculation is unavailable")
+      )
+    );
+  }
   const [payment] = order.paymentInfo?.payments ?? [];
   if (
     order.orderNumber !== expectedNumber ||
@@ -102,7 +128,7 @@ const orderSnapshot = (
     id: OrderId.make(order.id),
     number: expectedNumber,
     paymentReference: PaymentReference.make(payment.id),
-    totalPrice: order.totalPrice,
+    totalPrice: payableTotal(order),
   });
 };
 
@@ -154,12 +180,25 @@ const findOrderById = (
     )
   );
 
-const hasCartAuthority = (cart: Cart, input: PlaceOrderInput) =>
-  input.scope.channel === "storefrontAnonymous"
-    ? input.scope.anonymousCartId === input.cartId &&
+const hasCartAuthority = (cart: Cart, input: PlaceOrderInput) => {
+  if (input.scope.channel === "storefrontAnonymous") {
+    return (
+      input.scope.anonymousCartId === input.cartId &&
       cart.customerId === undefined
-    : cart.businessUnit?.key === input.scope.businessUnitKey &&
-      cart.customerId === input.scope.customerId;
+    );
+  }
+  if (input.scope.channel === "storefrontPersonal") {
+    return (
+      cart.customerId === input.scope.customerId &&
+      cart.businessUnit === undefined &&
+      cart.store?.key === input.scope.storeKey
+    );
+  }
+  return (
+    cart.businessUnit?.key === input.scope.businessUnitKey &&
+    cart.customerId === input.scope.customerId
+  );
+};
 
 const requireOrderableCart = (
   cart: Cart,
@@ -169,8 +208,8 @@ const requireOrderableCart = (
     cart.id !== input.cartId ||
     cart.cartState !== "Active" ||
     !hasCartAuthority(cart, input) ||
-    cart.totalPrice.centAmount !== input.totalPrice.centAmount ||
-    cart.totalPrice.currencyCode !== input.totalPrice.currencyCode ||
+    payableTotal(cart).centAmount !== input.totalPrice.centAmount ||
+    payableTotal(cart).currencyCode !== input.totalPrice.currencyCode ||
     cart.paymentInfo?.payments.length !== 1 ||
     cart.paymentInfo.payments[0]?.id !== input.paymentReference
   ) {
@@ -181,10 +220,41 @@ const requireOrderableCart = (
       })
     );
   }
+  if (
+    cart.taxMode !== "Disabled" &&
+    (cart.taxedPrice === undefined || cart.taxedPrice === null)
+  ) {
+    return Effect.fail(
+      new OrderPlacementRejected({
+        message: "Tax must be calculated before authorizing payment",
+        reason: "invalidCart",
+      })
+    );
+  }
+  if (
+    cart.discountCodes?.some(
+      ({ state }) =>
+        state !== "MatchesCart" && state !== "ApplicationStoppedByGroupBestDeal"
+    )
+  ) {
+    return Effect.fail(
+      new OrderPlacementRejected({
+        message:
+          "Remove or adjust discount codes that do not apply before placing the Order",
+        reason: "invalidCart",
+      })
+    );
+  }
   return Effect.succeed(cart);
 };
 
 const rejectionFor = (cause: unknown): OrderPlacementRejected | undefined => {
+  if (hasCommercetoolsErrorCode(cause, "DiscountCodeNonApplicable")) {
+    return new OrderPlacementRejected({
+      message: "A Cart discount code is no longer applicable",
+      reason: "invalidCart",
+    });
+  }
   if (hasCommercetoolsErrorCode(cause, "ConcurrentModification")) {
     return new OrderPlacementRejected({
       message: "The Checkout Cart changed during Order placement",
@@ -264,10 +334,26 @@ const recoverOrderCreation = (
     });
   });
 
+const readOrderableCart = (
+  apiRoot: ByProjectKeyRequestBuilder,
+  input: PlaceOrderInput
+) =>
+  providerRequest("cart.readForOrder", async () => {
+    const response = await apiRoot
+      .carts()
+      .withId({ ID: input.cartId })
+      .get()
+      .execute();
+    return response.body;
+  }).pipe(Effect.flatMap((cart) => requireOrderableCart(cart, input)));
+
 export const ordersLayerFrom = (apiRoot: ByProjectKeyRequestBuilder) =>
   Layer.succeed(
     Orders,
     Orders.of({
+      validateCart: Effect.fn("CommercetoolsOrders.validateCart")((input) =>
+        readOrderableCart(apiRoot, input).pipe(Effect.asVoid)
+      ),
       find: Effect.fn("CommercetoolsOrders.find")((input) =>
         findOrder(apiRoot, input)
       ),
@@ -275,15 +361,7 @@ export const ordersLayerFrom = (apiRoot: ByProjectKeyRequestBuilder) =>
         findOrderById(apiRoot, input)
       ),
       place: Effect.fn("CommercetoolsOrders.place")(function* (input) {
-        return yield* providerRequest("cart.readForOrder", async () => {
-          const response = await apiRoot
-            .carts()
-            .withId({ ID: input.cartId })
-            .get()
-            .execute();
-          return response.body;
-        }).pipe(
-          Effect.flatMap((cart) => requireOrderableCart(cart, input)),
+        return yield* readOrderableCart(apiRoot, input).pipe(
           Effect.flatMap((cart) => {
             const body: OrderFromCartDraft = {
               cart: { id: cart.id, typeId: "cart" },

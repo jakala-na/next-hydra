@@ -18,17 +18,18 @@
     "acquia/drupal-recommended-settings": "^1.2",
     "composer/installers": "^2.3",
     "cweagans/composer-patches": "~2.0",
-    "drupal/canvas": "dev-1.x#9211e2e8109501ceeb2d7f1a3a8ef3c913432a67",
-    "drupal/canvas_translate": "^1.0@alpha",
+    "drupal/canvas": "dev-1.x#bf8d2180093bacc8c851c1abcc7c1a5122cb5dc7",
+    "drupal/canvas_translate": "^1.0@beta",
     "drupal/core-composer-scaffold": "^11.4",
     "drupal/core-project-message": "^11.4",
     "drupal/core-recipe-unpack": "^11.4",
     "drupal/core-recommended": "^11.4",
-    "drupal/custom_elements": "^3.4",
+    "drupal/custom_elements": "^3.5",
     "drupal/gin": "^5.0",
     "drupal/gin_toolbar": "^3.0",
     "drupal/graphql_compose": "^2.4",
     "drupal/graphql_compose_preview": "^1.1",
+    "drupal/metatag": "^2.2",
     "drupal/mysql57": "^1.0",
     "drupal/next": "^2.1",
     "drupal/paragraphs": "^1.19",
@@ -65,23 +66,51 @@
     "patches": {
       "drupal/canvas": [
         {
+          "description": "Preview, list and edit Canvas patterns through Canvas Headless frontends (upstream MR !2113 at 8580d350)",
+          "url": "patches/drupal-canvas-headless-patterns-mr-2113.patch",
+          "extra": {
+            "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3592431",
+            "merge-request": "https://git.drupalcode.org/project/canvas/-/merge_requests/2113",
+            "patched-commit": "8580d350a95c250243f1d5ce7856fb7b52d740be"
+          }
+        },
+        {
           "description": "Expose complete Headless cacheability metadata",
           "url": "patches/drupal-canvas-cacheability.patch"
         },
         {
           "description": "Resolve Canvas entity references in translated default content",
           "url": "patches/drupal-canvas-default-content-translations.patch"
+        },
+        {
+          "description": "Let a translation fork its layout from the default translation (upstream MR !1924 at 93e63aa4)",
+          "url": "patches/drupal-canvas-translation-forks-mr-1924.patch",
+          "extra": {
+            "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3592261",
+            "merge-request": "https://git.drupalcode.org/project/canvas/-/merge_requests/1924",
+            "patched-commit": "93e63aa42c5f175f9e5155f295a16a61615c2c4c"
+          }
+        },
+        {
+          "description": "Preview the forked translation open in the editor, and translations at their own path, through Canvas Headless",
+          "url": "patches/drupal-canvas-headless-translation-preview.patch"
+        },
+        {
+          "description": "Fork translations of templated content: a forked translation owns its exposed slots (builds on MR !1924)",
+          "url": "patches/drupal-canvas-node-translation-forks.patch",
+          "extra": {
+            "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3498525"
+          }
         }
       ],
-      "drupal/canvas_translate": [
+      "drupal/graphql": [
         {
-          "description": "Support page variant translations (upstream MR !9 at 38b37e37)",
-          "url": "patches/drupal-canvas-translate-page-variants.patch",
+          "description": "Never cache a schema with fields missing when several requests build it at once (upstream MR !116 at f5f7c581, without tests)",
+          "url": "patches/drupal-graphql-4.14-incomplete-schema-cache.patch",
           "extra": {
-            "issue": "https://www.drupal.org/project/canvas_translate/issues/3620535",
-            "merge-request": "https://git.drupalcode.org/project/canvas_translate/-/merge_requests/9",
-            "base-commit": "50e7b63f66c7be345d07ba47339e5603c76984f8",
-            "patched-commit": "38b37e378a589c8318e7e78d099f03fd5b9bd103"
+            "issue": "https://git.drupalcode.org/project/graphql/-/work_items/3613619",
+            "merge-request": "https://git.drupalcode.org/project/graphql/-/merge_requests/116",
+            "patched-commit": "f5f7c5811377e597afa8d4fd1f5641436f14ada6"
           }
         }
       ],

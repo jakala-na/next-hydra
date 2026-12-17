@@ -1,7 +1,7 @@
+import { parsePreviewRequest } from "@drupal-canvas/headless";
 import {
   createComponentMetadataHandler,
   createDraftRouteHandlers,
-  getDraftData,
   nextDraftAdapter,
 } from "@drupal-canvas/headless-next";
 import { createDraftServer } from "@drupal-canvas/headless/server";
@@ -35,10 +35,10 @@ export async function enableCanvasDraft(request: Request): Promise<Response> {
   const response = await server.enableDraftMode(request);
   const location = response.headers.get("location");
   if (response.status === 307 && location) {
-    const draft = await getDraftData();
+    // The signed entry path carries the preview language.
     response.headers.set(
       "location",
-      toCanvasPreviewPath(location, draft?.previewContext?.language)
+      toCanvasPreviewPath(location, parsePreviewRequest(location).language)
     );
   }
   return response;

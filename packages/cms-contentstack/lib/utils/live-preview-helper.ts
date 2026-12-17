@@ -10,15 +10,65 @@ export type LivePreviewHelper = {
   };
 };
 
-export function entryLivePreview<
-  T extends {
-    system: {
-      content_type_uid: string | null;
-      uid: string | null;
-      locale: string | null;
-    } | null;
+const createLivePreviewHelper = (currentPrefix: string): LivePreviewHelper => ({
+  getNestedHelper: (key: string) =>
+    createLivePreviewHelper(`${currentPrefix}.${key}`),
+  getParentProps: () => ({
+    "data-cslp": currentPrefix,
+  }),
+  getProps: (key: string) => ({
+    "data-cslp": `${currentPrefix}.${key}`,
+  }),
+  /**
+   * Maps design system field names (keys) to CMS field names (values) and returns an object with live preview props for each field.
+   *
+   * @param mapping - A mapping of UI field names to CMS field names.
+   * @returns An object with live preview attributes for each UI field name, including a root property.
+   *
+   * @example
+   * ```typescript
+   * const livePreviewProps = livePreviewHelper.getUIProps({
+   *   title: 'title',
+   *   description: 'description_richtext',
+   * });
+   *
+   * // Result:
+   * // {
+   * //   root: { 'data-cslp': 'blog_post.123.en-us' },
+   * //   title: { 'data-cslp': 'blog_post.123.en-us.title' },
+   * //   description: { 'data-cslp': 'blog_post.123.en-us.description_richtext' }
+   * // }
+   * ```
+   */
+  getUIProps: (mapping) => {
+    const fields = Object.entries(mapping).map(([fieldName, cmsFieldName]) => [
+      fieldName,
+      cmsFieldName ? { "data-cslp": `${currentPrefix}.${cmsFieldName}` } : {},
+    ]);
+
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: The entries are the mapping's own keys, plus the root.
+    return {
+      root: { "data-cslp": currentPrefix },
+      ...Object.fromEntries(fields),
+    } as { root: Record<string, string> } & {
+      [K in keyof typeof mapping]: Record<string, string>;
+    };
   },
->(entry: T, livePreview: boolean): LivePreviewHelper | undefined {
+  prefix: currentPrefix,
+});
+
+type EntryWithSystem = {
+  system: {
+    content_type_uid: string | null;
+    uid: string | null;
+    locale: string | null;
+  } | null;
+};
+
+export function entryLivePreview(
+  entry: EntryWithSystem,
+  livePreview: boolean
+): LivePreviewHelper | undefined {
   if (
     !(
       entry.system?.content_type_uid &&
@@ -32,57 +82,5 @@ export function entryLivePreview<
 
   const prefix = `${entry.system.content_type_uid}.${entry.system.uid}.${entry.system.locale}`;
 
-  const createLivePreviewHelper = (
-    currentPrefix: string
-  ): LivePreviewHelper => ({
-    getNestedHelper: (key: string) =>
-      createLivePreviewHelper(`${currentPrefix}.${key}`),
-    getParentProps: () => ({
-      "data-cslp": currentPrefix,
-    }),
-    getProps: (key: string) => ({
-      "data-cslp": `${currentPrefix}.${key}`,
-    }),
-    /**
-     * Maps design system field names (keys) to CMS field names (values) and returns an object with live preview props for each field.
-     *
-     * @param mapping - A mapping of UI field names to CMS field names.
-     * @returns An object with live preview attributes for each UI field name, including a root property.
-     *
-     * @example
-     * ```typescript
-     * const livePreviewProps = livePreviewHelper.getUIProps({
-     *   title: 'title',
-     *   description: 'description_richtext',
-     * });
-     *
-     * // Result:
-     * // {
-     * //   root: { 'data-cslp': 'blog_post.123.en-us' },
-     * //   title: { 'data-cslp': 'blog_post.123.en-us.title' },
-     * //   description: { 'data-cslp': 'blog_post.123.en-us.description_richtext' }
-     * // }
-     * ```
-     */
-    getUIProps: (mapping) => {
-      const result: Record<string, Record<string, string>> = {
-        root: { "data-cslp": currentPrefix },
-      };
-
-      for (const fieldName of Object.keys(mapping)) {
-        const cmsFieldName = mapping[fieldName as keyof typeof mapping];
-        result[fieldName] = cmsFieldName
-          ? { "data-cslp": `${currentPrefix}.${cmsFieldName}` }
-          : {};
-      }
-
-      return result as { root: Record<string, string> } & {
-        [K in keyof typeof mapping]: Record<string, string>;
-      };
-    },
-    prefix: currentPrefix,
-  });
-
-  // Return the helper object with the current prefix
   return createLivePreviewHelper(prefix);
 }

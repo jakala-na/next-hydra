@@ -1,0 +1,48 @@
+{
+  "web": {
+    "registration": {
+      "form": {
+        "fields": {
+          "country": {
+            "label": "Land",
+            "placeholder": "Selecteer een land"
+          },
+          "streetAddress": {
+            "label": "Adres",
+            "placeholder": "Adres"
+          },
+          "addressLine2": {
+            "label": "Appartement, verdieping, enz. (optioneel)",
+            "placeholder": "Suite, verdieping, gebouw of afdeling"
+          },
+          "postalCode": {
+            "label": "Postcode",
+            "placeholder": "Postcode"
+          },
+          "city": {
+            "label": "Plaats",
+            "placeholder": "Plaats"
+          },
+          "region": {
+            "requiredLabel": "Staat / provincie",
+            "optionalLabel": "Staat / regio",
+            "codeLabel": "Regiocode (optioneel)",
+            "selectPlaceholder": "Kies staat of provincie"
+          },
+          "firstName": {
+            "label": "Voornaam",
+            "placeholder": "Voornaam"
+          },
+          "lastName": {
+            "label": "Achternaam",
+            "placeholder": "Achternaam"
+          },
+          "email": {
+            "label": "E-mailadres",
+            "placeholder": "E-mailadres"
+          }
+        }
+      }
+    }
+  }
+}
