@@ -4,6 +4,7 @@ import { useCopyButton } from "fumadocs-ui/utils/use-copy-button";
 import {
   Check,
   ChevronDown,
+  ChevronRight,
   Copy,
   Folder,
   FolderOpen,
@@ -14,7 +15,7 @@ import {
   Terminal,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { Fragment, Suspense, useId } from "react";
+import { Suspense, useEffect, useId, useState } from "react";
 
 import { Algolia } from "@/components/assets/algolia";
 import { Clerk } from "@/components/assets/clerk";
@@ -99,37 +100,90 @@ function Plate({ provider }: { provider: keyof typeof providers | "next" }) {
   );
 }
 
+function RouteList({ paths }: { paths: string[] }) {
+  const [previous, setPrevious] = useState(paths);
+  const removed = previous.filter((path) => !paths.includes(path));
+  // Keep departing rows just long enough for the collapse transition.
+  useEffect(() => {
+    if (previous === paths) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setPrevious(paths);
+    }, 200);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [paths, previous]);
+
+  const rows = removed.length ? [...paths, ...removed].toSorted() : paths;
+  return (
+    <ul className={styles.routes}>
+      {rows.map((path) => (
+        <li
+          key={path}
+          data-added={!previous.includes(path) || undefined}
+          aria-hidden={removed.includes(path) || undefined}
+        >
+          <span>{path}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function RouteFolder({ name, paths }: { name: string; paths: string[] }) {
+  return (
+    <details className={styles.routeFolder} open={name === "web"}>
+      <summary>
+        <ChevronRight className={styles.chevron} size={13} />
+        <Folder className={styles.closedIcon} size={14} />
+        <FolderOpen className={styles.openIcon} size={14} />
+        {name}
+        <span key={paths.length} className={styles.routeCount}>
+          {paths.length} {paths.length === 1 ? "route" : "routes"}
+        </span>
+      </summary>
+      <RouteList paths={paths} />
+    </details>
+  );
+}
+
 function RepoTree({ config }: { config: Configuration }) {
   const { apps, packages, routes } = resolveStack(config);
-  const folders = { apps, packages };
   return (
     <div className={styles.tree} aria-label="Selected project folders">
-      {Object.entries(folders).map(([name, children]) => (
+      {Object.entries({ apps, packages }).map(([name, children]) => (
         <div key={name}>
           <strong>
             <FolderOpen size={16} />
             {name}/
           </strong>
-          <ul>
-            {children.map((folder) => (
-              <Fragment key={folder}>
+          <ul className={styles.folders}>
+            {children.map((folder) => {
+              const paths =
+                name === "apps" &&
+                (folder === "web" || folder === "admin" || folder === "api")
+                  ? routes[folder]
+                  : undefined;
+              return (
                 <li
+                  key={folder}
                   data-layer={
                     folder === "drupal" ? "cms" : folder.split("-")[0]
                   }
                 >
-                  <Folder size={14} />
-                  {folder}
+                  {paths && paths.length > 0 ? (
+                    <RouteFolder name={folder} paths={paths} />
+                  ) : (
+                    <>
+                      <Folder size={14} />
+                      {folder}
+                    </>
+                  )}
                 </li>
-                {name === "apps" &&
-                  folder === "api" &&
-                  routes.map((route) => (
-                    <li key={route} className={styles.route}>
-                      {route}
-                    </li>
-                  ))}
-              </Fragment>
-            ))}
+              );
+            })}
           </ul>
         </div>
       ))}

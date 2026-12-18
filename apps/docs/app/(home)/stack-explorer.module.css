@@ -38,7 +38,8 @@
 .copy,
 .base,
 .tree strong,
-.tree li,
+.folders > li,
+.routeFolder summary,
 .views button {
   display: flex;
   align-items: center;
@@ -249,10 +250,16 @@
 }
 .preview {
   flex: 1;
+  max-height: 29rem;
+  overflow: auto;
   padding: 1.1rem 1.8rem;
   font:
     0.82rem/1.64 var(--font-jetbrains),
     monospace;
+}
+.preview:has(.tree) {
+  margin-bottom: 0.65rem;
+  mask-image: linear-gradient(black calc(100% - 1rem), transparent);
 }
 .preview pre {
   font: inherit;
@@ -262,28 +269,105 @@
 .tree strong {
   font-weight: 550;
 }
-.tree ul {
-  padding-left: 19px;
+.folders {
+  padding-left: 23px;
   border-left: 1px solid var(--line);
   margin-left: 7px;
 }
 .tree div + div {
-  margin-top: 0.65rem;
+  margin-top: 0.8rem;
 }
-.tree li {
+.folders > li {
+  min-height: 1.4rem;
   animation: appear 350ms ease-out;
 }
-.tree .route {
+.tree svg {
+  flex-shrink: 0;
+  color: var(--tone, var(--gold));
+  fill: color-mix(in srgb, currentColor 14%, transparent);
+}
+.routeFolder {
+  width: 100%;
+  min-width: 0;
+}
+.routeFolder summary {
+  position: relative;
+  cursor: pointer;
+  list-style: none;
+  min-height: 1.6rem;
+  padding: 0 0.4rem 0 1.2rem;
+  margin-left: -1.2rem;
+  border-radius: 5px;
+}
+.routeFolder summary::-webkit-details-marker {
+  display: none;
+}
+.routeFolder summary:hover,
+.routeFolder summary:focus-visible {
+  background: var(--accent);
+}
+.routeFolder .chevron {
+  position: absolute;
+  left: 2px;
+  color: var(--muted-ink);
+  fill: none;
+}
+.routeFolder[open] .chevron {
+  transform: rotate(90deg);
+}
+.routeFolder[open] .closedIcon,
+.routeFolder:not([open]) .openIcon {
+  display: none;
+}
+.routeCount {
+  margin-left: auto;
+  font-size: 0.86em;
+  color: var(--muted-ink);
+}
+.routes {
+  margin: 0 0 0.4rem 6px;
+  padding-left: 0.65rem;
   border-left: 1px solid var(--line);
-  margin-left: 6px;
-  padding-left: 1rem;
-  font-size: 0.9em;
+  font-size: 0.92em;
+  line-height: 1.4;
   color: var(--muted-ink);
   overflow-wrap: anywhere;
 }
-.tree svg {
-  color: var(--tone, var(--gold));
-  fill: color-mix(in srgb, currentColor 14%, transparent);
+.routes li {
+  display: grid;
+  grid-template-rows: 1fr;
+  padding-inline: 0.4rem;
+  border-radius: 4px;
+}
+.routes span {
+  overflow: hidden;
+}
+.routes li[aria-hidden="true"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .routeFolder .chevron {
+    transition: transform 150ms;
+  }
+  .routes li {
+    transition:
+      grid-template-rows 180ms ease,
+      opacity 150ms,
+      background 600ms;
+  }
+  .routes li[data-added] {
+    background: color-mix(in srgb, var(--gold) 17%, transparent);
+  }
+  .routeCount {
+    animation: revealRoute 750ms ease-out;
+  }
+}
+@keyframes revealRoute {
+  from {
+    background: color-mix(in srgb, var(--gold) 17%, transparent);
+    color: var(--ink);
+  }
 }
 .dryRun {
   display: flex;
@@ -328,7 +412,8 @@
   }
   .tree {
     display: grid;
-    grid-template-columns: 1fr 1.5fr;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 1rem;
   }
   .tree div + div {
     margin: 0;
@@ -364,16 +449,17 @@
     font-size: clamp(0.625rem, 2.9vw, 0.8rem);
   }
   .tree {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .tree:has(.route) {
     display: block;
+    font-size: 0.78rem;
   }
-  .tree ul {
-    padding-left: 6px;
+  .tree div + div {
+    margin-top: 0.8rem;
   }
-  .tree li {
-    gap: 4px;
+  .routes {
+    line-height: 1.6;
+  }
+  .routeFolder summary {
+    min-height: 2.15rem;
   }
   .plate > svg {
     max-height: 90px;
@@ -481,10 +567,6 @@
 }
 .share:hover {
   background: var(--accent);
-}
-.preview {
-  max-height: 29rem;
-  overflow: auto;
 }
 @media (max-width: 560px) {
   .actions {

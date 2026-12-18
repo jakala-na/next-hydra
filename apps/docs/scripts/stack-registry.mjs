@@ -19,12 +19,13 @@ const items = registry.items.map((item) => {
     ...(metadata?.nextHydra?.assets ?? []),
   ].flatMap(({ target }) => {
     const path = target?.replace(/^~\//u, "");
-    return path !== undefined &&
-      /^(?:(?:apps|packages)\/[^/]+\/package\.json|apps\/api\/app\/.+\/route\.ts)$/u.test(
-        path
-      )
-      ? [path]
-      : [];
+    if (!path) {
+      return [];
+    }
+    const folder = /^(?:apps|packages)\/[^/]+\/package\.json$/u.test(path);
+    const page = /^apps\/(?:web|admin)\/app\/(?:.+\/)?page\.tsx$/u.test(path);
+    const handler = /^apps\/api\/app\/(?:.+\/)?route\.ts$/u.test(path);
+    return folder || page || handler ? [path] : [];
   });
   return {
     dependencyOnly:

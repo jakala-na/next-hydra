@@ -74,14 +74,9 @@ const cards = [
     label: "Fulfillment in Admin",
   },
   {
-    hint: "Expose products, carts and orders over HTTP.",
-    id: "commerce-api",
-    label: "Commerce API",
-  },
-  {
-    hint: "Offer checkout to mobile clients.",
-    id: "commerce-commercetools-checkout-api",
-    label: "Checkout API",
+    hint: "Give mobile apps access to products, carts and orders.",
+    id: "commerce-storefront-api",
+    label: "Storefront API",
   },
   {
     hint: "Read orders and record shipments over HTTP.",
@@ -112,9 +107,7 @@ const cards = [
 
 function plan(stack: Stack, project: Project, addOns: string[]) {
   return resolve({
-    addOns: addOns.map((id) =>
-      id === "commerce-api" ? `commerce-${stack.commerce}-api` : id
-    ),
+    addOns,
     providers: Object.fromEntries(
       layers
         .filter((key) => stack[key] !== "none")
@@ -142,19 +135,34 @@ export function resolveStack({ stack, project, addOns }: Configuration) {
       )
       .map((path) => path.split("/")[1])
       .toSorted();
-  const routes = [...files]
-    .filter((path) => path.endsWith("/route.ts"))
-    .map((path) =>
-      path
-        .slice("apps/api/app".length)
-        .replace(/(?:\/\[\[\.\.\.rest\]\])?\/route\.ts$/u, "")
-    )
-    .toSorted();
+  const appRoutes = (app: string) => {
+    const root = `apps/${app}/app/`;
+    const paths = new Set<string>();
+    for (const file of files) {
+      if (!file.startsWith(root)) {
+        continue;
+      }
+      const segments = file.slice(root.length).split("/").slice(0, -1);
+      if (segments[0] === "[locale]") {
+        segments.shift();
+      }
+      if (app === "api" && segments.at(-1) === "[[...rest]]") {
+        segments.pop();
+      }
+      const visible = segments.filter((part) => !part.startsWith("("));
+      paths.add(`/${visible.join("/")}`);
+    }
+    return [...paths].toSorted();
+  };
   return {
     ...resolved,
     apps: folders("apps"),
     packages: folders("packages"),
-    routes,
+    routes: {
+      admin: appRoutes("admin"),
+      api: appRoutes("api"),
+      web: appRoutes("web"),
+    },
   };
 }
 
@@ -244,7 +252,13 @@ export function readConfiguration(
 ) {
   const project = params.get("project");
   return configure({
-    addOns: params.getAll("add-on"),
+    addOns: params
+      .getAll("add-on")
+      .map((id) =>
+        id === "commerce-api" || id === "commerce-commercetools-checkout-api"
+          ? "commerce-storefront-api"
+          : id
+      ),
     dryRun: params.get("dry-run") === "1",
     project: project === "b2b" || project === "b2c" ? project : "site",
     showAddOns: params.get("edit") === "addons",
@@ -286,7 +300,7 @@ export function stackUrl(config: Configuration, href: string, share = false) {
   if (config.dryRun) {
     params.set("dry-run", "1");
   }
-  if (config.showAddOns) {
+  if (config.showAddOns && !share) {
     params.set("edit", "addons");
   }
   if (config.showCommand) {
