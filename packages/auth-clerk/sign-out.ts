@@ -23,17 +23,17 @@ export const signOutWithPreparation = Effect.fn("Clerk.signOutWithPreparation")(
       return yield* new SignOutFailure({ reason: "sessionChanged" });
     }
     yield* Effect.tryPromise({
-      try: options.prepare,
       catch: () => new SignOutFailure({ reason: "unavailable" }),
+      try: options.prepare,
     });
     if (options.readSessionId() !== sessionId) {
       return yield* new SignOutFailure({ reason: "sessionChanged" });
     }
     yield* Effect.tryPromise({
-      try: async () => {
-        await options.signOut({ sessionId, redirectUrl: options.redirectUrl });
-      },
       catch: () => new SignOutFailure({ reason: "unavailable" }),
+      try: async () => {
+        await options.signOut({ redirectUrl: options.redirectUrl, sessionId });
+      },
     });
   }
 );

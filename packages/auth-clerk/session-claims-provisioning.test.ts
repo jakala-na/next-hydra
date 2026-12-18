@@ -23,7 +23,7 @@ const fixture = (
   }[] = [];
   const command: ClerkClaimsCommand = {
     run: (args, input) =>
-      Effect.sync(() => {
+      Effect.gen(function* () {
         calls.push({ args, input });
         if (args[0] === "apps") {
           return JSON.stringify([
@@ -68,7 +68,9 @@ const fixture = (
           !args.includes("--dry-run") &&
           !options.ignoreWrite
         ) {
-          const patch = Schema.decodeUnknownSync(Patch)(input);
+          const patch = yield* Schema.decodeUnknownEffect(Patch)(input).pipe(
+            Effect.orDie
+          );
           const next = new Map(Object.entries(claims ?? {}));
           for (const [key, value] of Object.entries(patch.session.claims)) {
             if (value === null) {

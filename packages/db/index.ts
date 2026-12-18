@@ -1,20 +1,21 @@
-import * as PgClient from "@effect/sql-pg/PgClient";
-import * as PgDrizzle from "drizzle-orm/effect-postgres";
+import { layer as pgLayer, layerConfig } from "@effect/sql-pg/PgClient";
+import type { PgPoolConfig } from "@effect/sql-pg/PgClient";
+import { makeWithDefaults } from "drizzle-orm/effect-postgres";
+import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
 import { Config, Context, Layer } from "effect";
 
 /** Shared connection infrastructure. Tables and domain adapters live in their owning packages. */
-export class Database extends Context.Service<
-  Database,
-  PgDrizzle.EffectPgDatabase
->()("@repo/db/Database") {
+export class Database extends Context.Service<Database, EffectPgDatabase>()(
+  "@repo/db/Database"
+) {
   static readonly layerWithClient = Layer.effect(
     Database,
-    PgDrizzle.makeWithDefaults({ paramsInErrors: false })
+    makeWithDefaults({ paramsInErrors: false })
   );
 
   static readonly layer = Database.layerWithClient.pipe(
     Layer.provide(
-      PgClient.layerConfig({
+      layerConfig({
         maxConnections: Config.Number("DATABASE_POOL_SIZE").pipe(
           Config.withDefault(5)
         ),
@@ -23,6 +24,6 @@ export class Database extends Context.Service<
     )
   );
 
-  static readonly layerWithConfig = (config: PgClient.PgPoolConfig) =>
-    Database.layerWithClient.pipe(Layer.provide(PgClient.layer(config)));
+  static readonly layerWithConfig = (config: PgPoolConfig) =>
+    Database.layerWithClient.pipe(Layer.provide(pgLayer(config)));
 }

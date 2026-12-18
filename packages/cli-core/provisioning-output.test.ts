@@ -8,17 +8,17 @@ describe("Migration reports", () => {
       migrationPlanReport(["customers", "memberships"], "inputs/")
     ).toEqual({
       outcome: "plan",
-      summary: "Migration plan prepared. No destination reads or writes.",
       sections: [
         {
-          title: "Inputs and migration order",
           facts: [
             { label: "Source", value: "inputs/" },
             { label: "Stage 1", value: "customers" },
             { label: "Stage 2", value: "memberships" },
           ],
+          title: "Inputs and migration order",
         },
       ],
+      summary: "Migration plan prepared. No destination reads or writes.",
       tasks: [],
     });
   });

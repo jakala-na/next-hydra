@@ -17,11 +17,11 @@ const directory = path.resolve(
 const schemas = readdirSync(directory)
   .filter((name) => name.endsWith(".json"))
   .map((name) =>
-    Schema.decodeUnknownSync(Schema.fromJsonString(DatabaseSchema))(
+    Schema.decodeSync(Schema.fromJsonString(DatabaseSchema))(
       readFileSync(path.resolve(directory, name), "utf-8")
     )
   );
-const entry = schemas.find((entry) => entry.id === id);
+const entry = schemas.find((candidate) => candidate.id === id);
 if (!entry) {
   throw new Error(`Database schema ${id} is not installed`);
 }

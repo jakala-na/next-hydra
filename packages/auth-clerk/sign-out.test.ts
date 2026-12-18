@@ -25,7 +25,7 @@ describe("prepared Clerk sign-out", () => {
         });
         expect(order).toEqual(["commerce", "clerk"]);
         expect(calls).toEqual([
-          { sessionId: "session-a", redirectUrl: "/account/logout/continue" },
+          { redirectUrl: "/account/logout/continue", sessionId: "session-a" },
         ]);
       })
   );

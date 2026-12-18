@@ -33,17 +33,17 @@ export const submitImpersonation = async (
         Effect.succeed({
           error: Schema.is(ImpersonationFailure)(error)
             ? {
-                unauthorized: "Sign in again before starting impersonation.",
                 forbidden: "You do not have permission to start impersonation.",
+                invalidData:
+                  "The identity provider returned an invalid response.",
                 invalidInput:
                   "Enter a customer identity and a non-empty reason of at most 1000 characters.",
                 notFound: "The customer identity no longer exists.",
-                unavailable:
-                  "The identity provider is unavailable or impersonation is not enabled. Check its configuration.",
-                invalidData:
-                  "The identity provider returned an invalid response.",
                 outcomeUnknown:
                   "A link may have been issued, but the result could not be confirmed. Check provider records before preparing another link; unconsumed tickets do not appear in session history.",
+                unauthorized: "Sign in again before starting impersonation.",
+                unavailable:
+                  "The identity provider is unavailable or impersonation is not enabled. Check its configuration.",
               }[error.reason]
             : "Customer impersonation is unavailable. Check API configuration and access.",
         })

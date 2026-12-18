@@ -11,6 +11,7 @@ import {
   Stream,
   Terminal,
 } from "effect";
+import type { PlatformError } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import {
@@ -96,6 +97,13 @@ const collectOutput = Effect.fn("VercelEnvironment.collectOutput")(function* (
   );
 });
 
+// Only the parent process can select a trusted publisher. Project .env files
+// loaded through the application ConfigProvider must never enable the bridge.
+const publisherSettings = () => ({
+  environment: process.env.WORKSPACE_VERCEL_ENVIRONMENT,
+  projects: process.env.WORKSPACE_VERCEL_PROJECTS?.split(","),
+  team: process.env.WORKSPACE_VERCEL_TEAM_ID,
+});
 const bridgeEnabled = () => process.env.WORKSPACE_VERCEL_BRIDGE === "stdio-v1";
 const bridgePrefix = "workspace-vercel-v1 ";
 
@@ -104,16 +112,16 @@ async function requestThroughBridge(endpoint: string, body?: string) {
   try {
     const reply = input[Symbol.asyncIterator]().next();
     process.stdout.write(
-      `\n${bridgePrefix}${JSON.stringify({ endpoint, body })}\n`
+      `\n${bridgePrefix}${JSON.stringify({ body, endpoint })}\n`
     );
     const { done, value } = await reply;
     if (done) {
       throw new Error("The Vercel publisher closed before replying");
     }
-    return Schema.decodeUnknownSync(
+    return Schema.decodeSync(
       Schema.fromJsonString(
         Schema.Struct({
-          exitCode: Schema.Number,
+          exitCode: Schema.Finite,
           stderr: Schema.String,
           stdout: Schema.String,
         })
@@ -125,19 +133,26 @@ async function requestThroughBridge(endpoint: string, body?: string) {
   }
 }
 
+class PublisherReadError extends Schema.TaggedError<PublisherReadError>()(
+  "PublisherReadError",
+  { message: Schema.String }
+) {}
+
 const collectVercelApi = (
   spawner: ChildProcessSpawner.ChildProcessSpawner["Service"],
   cwd: string,
   endpoint: string
 ): Effect.Effect<
-  { exitCode: number; stderr: string; stdout: string },
-  unknown
+  { exitCode: number; stdout: string; stderr: string },
+  PublisherReadError | PlatformError.PlatformError
 > =>
   bridgeEnabled()
     ? Effect.tryPromise({
-        try: async () => await requestThroughBridge(endpoint),
         catch: () =>
-          new Error("Could not read from the trusted Vercel publisher"),
+          new PublisherReadError({
+            message: "Could not read from the trusted Vercel publisher",
+          }),
+        try: async () => await requestThroughBridge(endpoint),
       })
     : Effect.scoped(
         collectOutput(
@@ -633,7 +648,6 @@ const publishVercelProject = Effect.fn("VercelEnvironment.publishProject")(
     );
     const result = yield* bridgeEnabled()
       ? Effect.tryPromise({
-          try: async () => await requestThroughBridge(endpoint, body),
           catch: () =>
             new RuntimeEnvironmentPublicationOutcomeUnknown({
               cause: new Error(
@@ -642,6 +656,7 @@ const publishVercelProject = Effect.fn("VercelEnvironment.publishProject")(
               destination: "vercel",
               message: `Vercel variable publication may have completed for ${application}`,
             }),
+          try: async () => await requestThroughBridge(endpoint, body),
         })
       : Effect.gen(function* () {
           const handle = yield* spawner.spawn(command).pipe(
@@ -741,11 +756,11 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
     return VercelRuntimeEnvironmentStore.of({
       prepare: Effect.fn("VercelRuntimeEnvironmentStore.prepare")(
         function* (destination, manifest) {
+          const bridge = publisherSettings();
           if (
             bridgeEnabled() &&
             (destination.environments.length !== 1 ||
-              destination.environments[0] !==
-                process.env.WORKSPACE_VERCEL_ENVIRONMENT)
+              destination.environments[0] !== bridge.environment)
           ) {
             return yield* runtimeEnvironmentPreflightError(
               "vercel",
@@ -777,11 +792,9 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
               ])
             ),
           ];
-          const bridgeTeam = bridgeEnabled()
-            ? process.env.WORKSPACE_VERCEL_TEAM_ID
-            : undefined;
+          const bridgeTeam = bridgeEnabled() ? bridge.team : undefined;
           const bridgeAssignments = bridgeEnabled()
-            ? process.env.WORKSPACE_VERCEL_PROJECTS?.split(",")
+            ? bridge.projects
             : undefined;
           const teamId = bridgeTeam ?? destination.teamId;
           const assignments =
@@ -848,7 +861,7 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
             if (group) {
               group.applications.push(application);
             } else {
-              groups.set(key, { link, applications: [application] });
+              groups.set(key, { applications: [application], link });
             }
           }
           const projects = yield* Effect.forEach(groups.values(), (group) =>

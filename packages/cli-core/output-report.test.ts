@@ -6,32 +6,32 @@ import { renderReport } from "./output-render";
 import { runtimeEnvironmentNextTasks } from "./runtime-environment-output";
 
 const manifest = [
-  { key: "PROVIDER_KEY", applications: ["web", "api"], sensitive: true },
+  { applications: ["web", "api"], key: "PROVIDER_KEY", sensitive: true },
 ] as const;
 
 describe("provisioning receipt presentation", () => {
   it("frames a receipt and follow-up work together without corrupting commands or color widths", () => {
     const report = {
-      title: "CMS · Example",
       outcome: "action-required",
-      summary: "The service is provisioned.",
       sections: [
         {
-          title: "Provisioned",
           facts: [{ label: "Project", value: "example" }],
+          title: "Provisioned",
         },
       ],
+      summary: "The service is provisioned.",
       tasks: [
         {
-          id: "verify",
-          title: "Verify delivery",
-          where: "Your application",
+          commands: ["pnpm cli verify --project example"],
           detail:
             "Check the configured service using the generated runtime configuration. This paragraph is long enough to wrap across several terminal lines while remaining inside the provider's frame.",
-          commands: ["pnpm cli verify --project example"],
+          id: "verify",
+          title: "Verify delivery",
           verify: "The check succeeds.",
+          where: "Your application",
         },
       ],
+      title: "CMS · Example",
     } as const;
     const plain = renderReport(report, { color: false, width: 72 });
     const color = renderReport(report, { color: true, width: 72 });
@@ -45,14 +45,14 @@ describe("provisioning receipt presentation", () => {
     expect(stripVTControlCharacters(color)).toBe(plain);
     for (const line of plain
       .split("\n")
-      .filter((line) => /^[│┌└]/u.test(line))) {
+      .filter((candidate) => /^[│┌└]/u.test(candidate))) {
       expect(line).toHaveLength(72);
     }
   });
 
   it("targets only the applications declared by the provider for a local publication", () => {
     const tasks = runtimeEnvironmentNextTasks(
-      { destination: "local", path: "/private/provider.env", mode: 0o600 },
+      { destination: "local", mode: 0o600, path: "/private/provider.env" },
       manifest
     );
     expect(tasks).toHaveLength(1);
@@ -65,18 +65,18 @@ describe("provisioning receipt presentation", () => {
   it("uses actual Vercel project/environment receipts instead of local-copy instructions", () => {
     const tasks = runtimeEnvironmentNextTasks(
       {
-        destination: "vercel",
         deploymentRequired: true,
+        destination: "vercel",
         environments: ["preview:feature"],
-        publicationMode: "create",
         projects: [
           {
             application: "api",
-            projectId: "api-project",
             organizationId: "org",
+            projectId: "api-project",
             variables: ["PROVIDER_KEY"],
           },
         ],
+        publicationMode: "create",
       },
       manifest
     );

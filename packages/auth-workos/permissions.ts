@@ -21,9 +21,9 @@ export const WORKOS_PERMISSION_CLAIM = "app_permissions";
 /** These claims must come from a verified WorkOS session/token, not a raw JWT decode. */
 export const WorkosPermissionClaims = Schema.Struct({
   [WORKOS_PERMISSION_CLAIM]: Schema.optionalKey(Schema.Json),
+  app_roles: Schema.optionalKey(Schema.Json),
   org_id: Schema.optionalKey(Schema.NonEmptyString),
   permissions: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
-  app_roles: Schema.optionalKey(Schema.Json),
   sub: AuthUserId,
 });
 export type WorkosPermissionClaims = typeof WorkosPermissionClaims.Type;

@@ -21,12 +21,12 @@ export const localization = {
   defaultLocale: "en-US",
   locales,
   storefronts: locales.map((locale) => ({
-    locale,
     country: locale.slice(-2),
     currency: currencies.get(locale) ?? "EUR",
+    isDefault: true,
+    locale,
     storeKey: ["en-GB", "fr-FR", "de-DE"].includes(locale)
       ? "de-fr-uk"
       : "default-store",
-    isDefault: true,
   })),
 } satisfies LocalizationConfig;

@@ -45,15 +45,15 @@ export interface DocumentRow<A> {
 }
 
 /** A fetch reads the authored input again for discovery and targeted lookup. */
-export const documentRows = <A>(
+export const documentRows = <A, E>(
   schema: Schema.Codec<A, A>,
-  read: Effect.Effect<readonly DocumentRow<A>[], unknown>,
+  read: Effect.Effect<readonly DocumentRow<A>[], E>,
   identity = sourceIdentity
 ) => {
   const row = Schema.Struct({
+    inputs: Schema.optionalKey(Schema.Json),
     key: Schema.NonEmptyString,
     payload: schema,
-    inputs: Schema.optionalKey(Schema.Json),
   });
   const documentSchema = Schema.Struct({ rows: Schema.Array(row) });
   const encodeDocument = Schema.encodeEffect(
@@ -72,9 +72,9 @@ export const documentRows = <A>(
         Effect.flatMap((resource) =>
           encodeDocument(resource).pipe(
             Effect.map((text) => ({
-              resource,
               // Restart discovery if rows shift between cursor windows.
               fingerprint: createHash("sha256").update(text).digest("hex"),
+              resource,
             }))
           )
         ),
@@ -92,14 +92,14 @@ export const documentRows = <A>(
     countTotal: ({ countResource }) =>
       fetcher.read(null).pipe(Effect.flatMap(countResource)),
     fetcher,
-    parser: DocumentParsers.schema("migration-source-rows", documentSchema),
-    selector: { item: (document) => document.rows },
     identity: {
       id: identity.id,
+      key: ({ item }: { readonly item: { readonly key: string } }) => item.key,
       schema: identity.schema,
-      key: ({ item }) => item.key,
     },
     lookup: { kind: "scan" },
+    parser: DocumentParsers.schema("migration-source-rows", documentSchema),
+    selector: { item: (document) => document.rows },
     version: { kind: "content-hash" },
   });
 };
@@ -109,7 +109,7 @@ export const decodeJsonInputs = <A, I>(
   schema: Schema.Codec<A, I>,
   json: string
 ) =>
-  Schema.decodeUnknownEffect(
+  Schema.decodeEffect(
     Schema.fromJsonString(Schema.toCodecJson(Schema.Array(schema)))
   )(json, {
     onExcessProperty: "error",
@@ -159,12 +159,12 @@ export interface JsonMigrationDestination<A, B, BI> {
   ) => Effect.Effect<B, DestinationError, Tracking | MigrationReferenceLookup>;
 }
 
-export type JsonMigrationInput<A, I> = {
+export type JsonMigrationInput<A, I, E = never> = {
   readonly schema: Schema.Codec<A, I>;
   readonly key: (item: A) => string;
 } & (
   | {
-      readonly read: Effect.Effect<readonly A[], unknown>;
+      readonly read: Effect.Effect<readonly A[], E>;
       readonly items?: never;
     }
   | { readonly items: readonly A[]; readonly read?: never }
@@ -189,10 +189,10 @@ export const validateJsonMigrationKeys = <A>(
   });
 
 /** Build only after every selected file and its references have been validated. */
-export const makeJsonMigration = <A, I, B, BI>(options: {
+export const makeJsonMigration = <A, I, B, BI, E = never>(options: {
   readonly id: string;
   readonly group: string;
-  readonly input: JsonMigrationInput<A, I>;
+  readonly input: JsonMigrationInput<A, I, E>;
   readonly destination: JsonMigrationDestination<A, B, BI>;
   readonly store: Layer.Layer<MigrationStore, MigrationStoreError>;
   readonly dependencies?: readonly AnySelfContainedMigrationDefinition[];
@@ -273,9 +273,9 @@ export const makeJsonMigration = <A, I, B, BI>(options: {
                 })
             )
           );
-          const reference = yield* Schema.decodeUnknownEffect(
-            ProvisionedResource
-          )(options.destination.reference(validated, input)).pipe(
+          const reference = yield* Schema.decodeEffect(ProvisionedResource)(
+            options.destination.reference(validated, input)
+          ).pipe(
             Effect.mapError(
               () =>
                 new DestinationError({
@@ -297,9 +297,9 @@ export const makeJsonMigration = <A, I, B, BI>(options: {
             Effect.forEach((item: A) =>
               Schema.encodeEffect(codec)(item).pipe(
                 Effect.map((encoded) => ({
-                  key: options.input.key(item),
-                  item: encoded,
                   inputs: options.revision,
+                  item: encoded,
+                  key: options.input.key(item),
                 }))
               )
             )

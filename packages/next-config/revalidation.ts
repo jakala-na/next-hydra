@@ -26,8 +26,8 @@ const path = z.union([
 ]);
 const payload = z
   .object({
-    tags: z.array(tag).max(32).default([]),
     paths: z.array(path).max(32).default([]),
+    tags: z.array(tag).max(32).default([]),
   })
   .strict()
   .refine(
@@ -67,8 +67,8 @@ const readQuery = (url: URL): Revalidation | null => {
       .getAll(name)
       .flatMap((value) => value.split(",").map((item) => item.trim()));
   const decoded = payload.safeParse({
-    tags: values("tags"),
     paths: values("paths"),
+    tags: values("tags"),
   });
   return decoded.success ? decoded.data : null;
 };
@@ -128,5 +128,5 @@ export const createRevalidationHandler =
         options.operations.revalidatePath(value.path, value.type);
       }
     }
-    return Response.json({ revalidated: true, tags, paths });
+    return Response.json({ paths, revalidated: true, tags });
   };

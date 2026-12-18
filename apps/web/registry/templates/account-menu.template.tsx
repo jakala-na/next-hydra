@@ -52,16 +52,15 @@ export async function AccountMenu() {
 
 export function AccountMenuSkeleton() {
   return (
-    <div
+    <output
       aria-label="Loading account controls"
       className="flex h-8 items-center gap-2"
-      role="status"
     >
       <span className="h-4 w-12 animate-pulse rounded bg-accent-foreground/15" />
       <span aria-hidden="true" className="hidden sm:inline">
         /
       </span>
       <span className="h-4 w-14 animate-pulse rounded bg-accent-foreground/15" />
-    </div>
+    </output>
   );
 }

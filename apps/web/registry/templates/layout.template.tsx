@@ -119,9 +119,6 @@ async function PageShell({ children }: { children: ReactNode }) {
               </Suspense>
             ),
             /*{% endif %}*/
-            /*{% if enabled.cart %}*/
-            CartSlot: {/*{{ slots.cart }}*/},
-            /*{% endif %}*/
             /*{% if enabled.businessUnit %}*/
             BusinessUnitSwitcher: (
               <Suspense
@@ -135,6 +132,9 @@ async function PageShell({ children }: { children: ReactNode }) {
                 {/*{{ slots.businessUnit }}*/}
               </Suspense>
             ),
+            /*{% endif %}*/
+            /*{% if enabled.cart %}*/
+            CartSlot: {/*{{ slots.cart }}*/},
             /*{% endif %}*/
             /*{% if enabled.search %}*/
             Search: headerSearch,

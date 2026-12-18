@@ -15,19 +15,19 @@ describe("WorkOS setup data", () => {
   it("rejects grants exceeding WorkOS metadata limits before sending an update", async () => {
     let updates = 0;
     const users: WorkosProvisioningUsers = {
-      getUser: async () => ({
-        id: "user-1",
-        externalId: "buyer",
-        email: "buyer@example.com",
-        firstName: null,
-        lastName: null,
-        profilePictureUrl: null,
-        metadata: {},
-      }),
-      getUserByExternalId: async () => {
+      createUser: async () => {
         throw new Error("unexpected");
       },
-      createUser: async () => {
+      getUser: async () => ({
+        email: "buyer@example.com",
+        externalId: "buyer",
+        firstName: null,
+        id: "user-1",
+        lastName: null,
+        metadata: {},
+        profilePictureUrl: null,
+      }),
+      getUserByExternalId: async () => {
         throw new Error("unexpected");
       },
       updateUser: async () => {
@@ -36,10 +36,10 @@ describe("WorkOS setup data", () => {
       },
     };
     const adapter = makeWorkosDataProvisioner("test", Effect.succeed(users));
-    const grant = Schema.decodeUnknownSync(PermissionGrant)({
+    const grant = Schema.decodeSync(PermissionGrant)({
       authUserId: "user-1",
-      scope: { type: "business-unit", id: "unit-1" },
       permissions: ["permission".repeat(100)],
+      scope: { id: "unit-1", type: "business-unit" },
     });
     const failure = await Effect.runPromise(
       adapter.setGrant(grant).pipe(Effect.flip)

@@ -5,20 +5,12 @@ import type { NextConfig } from "next";
 import { keys } from "./keys";
 
 export const sentryConfig: Parameters<typeof withSentryConfig>[1] = {
+  authToken: keys().SENTRY_AUTH_TOKEN,
   org: keys().SENTRY_ORG,
   project: keys().SENTRY_PROJECT,
-  authToken: keys().SENTRY_AUTH_TOKEN,
 
   // Print Sentry build plugin logs, including source map upload diagnostics.
   silent: false,
-
-  /*
-   * For all available options, see:
-   * https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/
-   */
-
-  // Upload a larger set of source maps for prettier stack traces (increases build time)
-  widenClientFileUpload: true,
 
   /*
    * Route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
@@ -40,6 +32,14 @@ export const sentryConfig: Parameters<typeof withSentryConfig>[1] = {
     // Automatically tree-shake Sentry logger statements to reduce bundle size
     treeshake: { removeDebugLogging: true },
   },
+
+  /*
+   * For all available options, see:
+   * https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/
+   */
+
+  // Upload a larger set of source maps for prettier stack traces (increases build time)
+  widenClientFileUpload: true,
 };
 
 /** Uploads source maps for Vercel deployments. */

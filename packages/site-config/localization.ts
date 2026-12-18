@@ -14,8 +14,8 @@ export const localization = {
   ],
   storefronts: [
     {
-      currency: "USD",
       country: "US",
+      currency: "USD",
       displayCode: "US",
       displayName: "United States (English)",
       isDefault: true,
@@ -23,8 +23,8 @@ export const localization = {
       storeKey: "default-store",
     },
     {
-      currency: "GBP",
       country: "GB",
+      currency: "GBP",
       displayCode: "GB",
       displayName: "United Kingdom (English)",
       isDefault: true,
@@ -32,8 +32,8 @@ export const localization = {
       storeKey: "de-fr-uk",
     },
     {
-      currency: "EUR",
       country: "ES",
+      currency: "EUR",
       displayCode: "ES",
       displayName: "Spain (Spanish)",
       isDefault: true,
@@ -41,8 +41,8 @@ export const localization = {
       storeKey: "default-store",
     },
     {
-      currency: "EUR",
       country: "FR",
+      currency: "EUR",
       displayCode: "FR",
       displayName: "France (French)",
       isDefault: true,
@@ -50,8 +50,8 @@ export const localization = {
       storeKey: "de-fr-uk",
     },
     {
-      currency: "EUR",
       country: "DE",
+      currency: "EUR",
       displayCode: "DE",
       displayName: "Germany (German)",
       isDefault: true,
@@ -59,8 +59,8 @@ export const localization = {
       storeKey: "de-fr-uk",
     },
     {
-      currency: "EUR",
       country: "IT",
+      currency: "EUR",
       displayCode: "IT",
       displayName: "Italy (Italian)",
       isDefault: true,
@@ -68,8 +68,8 @@ export const localization = {
       storeKey: "default-store",
     },
     {
-      currency: "EUR",
       country: "PT",
+      currency: "EUR",
       displayCode: "PT",
       displayName: "Portugal (Portuguese)",
       isDefault: true,
@@ -77,8 +77,8 @@ export const localization = {
       storeKey: "default-store",
     },
     {
-      currency: "EUR",
       country: "NL",
+      currency: "EUR",
       displayCode: "NL",
       displayName: "Netherlands (Dutch)",
       isDefault: true,

@@ -1,4 +1,4 @@
-import { Effect, Result } from "effect";
+import { Effect, Result, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 import { ImpersonationFailure } from "./impersonation";
@@ -81,7 +81,7 @@ export const makeImpersonationBrowserClient = (
     if (Result.isSuccess(result)) {
       return result.success;
     }
-    if (result.failure instanceof ImpersonationFailure) {
+    if (Schema.is(ImpersonationFailure)(result.failure)) {
       throw new ImpersonationRequestError(result.failure.reason);
     }
     throw new ImpersonationRequestError(

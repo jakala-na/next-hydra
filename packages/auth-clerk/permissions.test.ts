@@ -449,7 +449,7 @@ describe("clerk scoped role claims", () => {
       Effect.runPromise(
         read({
           ...companyContext,
-          scope: { type: "business-unit", id: "warehouse-west" },
+          scope: { id: "warehouse-west", type: "business-unit" },
         })
       )
     ).resolves.toEqual(["buyer"]);

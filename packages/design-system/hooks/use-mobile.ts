@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useSyncExternalStore } from "react";
 
 const MOBILE_BREAKPOINT = 768;
 
@@ -11,7 +11,7 @@ const subscribe = (onChange: () => void) => {
 };
 
 export function useIsMobile() {
-  return React.useSyncExternalStore(
+  return useSyncExternalStore(
     subscribe,
     () => window.innerWidth < MOBILE_BREAKPOINT,
     () => false

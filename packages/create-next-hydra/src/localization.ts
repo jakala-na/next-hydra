@@ -7,28 +7,28 @@ export function initialLocalization(hasCommerce: boolean): string {
     storefronts: hasCommerce
       ? [
           {
-            storeKey: "default-store",
-            locale: "en-US",
             country: "US",
             currency: "USD",
-            isDefault: true,
             displayName: "United States (English)",
+            isDefault: true,
+            locale: "en-US",
+            storeKey: "default-store",
           },
           {
-            storeKey: "canada",
-            locale: "en-CA",
             country: "CA",
             currency: "CAD",
-            isDefault: true,
             displayName: "Canada (English)",
+            isDefault: true,
+            locale: "en-CA",
+            storeKey: "canada",
           },
           {
-            storeKey: "canada",
-            locale: "fr-CA",
             country: "CA",
             currency: "CAD",
-            isDefault: true,
             displayName: "Canada (français)",
+            isDefault: true,
+            locale: "fr-CA",
+            storeKey: "canada",
           },
         ]
       : [],

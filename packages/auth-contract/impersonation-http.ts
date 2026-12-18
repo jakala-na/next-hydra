@@ -152,7 +152,7 @@ export const makeImpersonationHttpHandler = <E, E2>(dependencies: {
                   new ImpersonationFailure({ reason: "invalidInput" }),
                 try: async () => await request.text(),
               });
-              const input = yield* Schema.decodeUnknownEffect(
+              const input = yield* Schema.decodeEffect(
                 Schema.fromJsonString(ImpersonationLaunchInput)
               )(body).pipe(
                 Effect.mapError(

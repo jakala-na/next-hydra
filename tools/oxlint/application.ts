@@ -1,6 +1,9 @@
 import { fileURLToPath } from "node:url";
 
-import { recommended as effectRecommended } from "@effect/tsgo/oxlint-presets";
+import {
+  effectNative,
+  recommended as effectRecommended,
+} from "@effect/tsgo/oxlint-presets";
 import { defineConfig } from "oxlint";
 import type { OxlintConfig } from "oxlint";
 import core from "ultracite/oxlint/core";
@@ -47,12 +50,35 @@ const vitest = defineConfig({
 const plugin = (specifier: string) =>
   fileURLToPath(new URL(specifier, import.meta.url));
 
+// The native API preset includes both global bans and checks that recognize
+// Effect code. Keep the latter everywhere, including mixed Next.js modules.
+// The blanket preferences belong in domain and service modules. For example,
+// Next.js must see literal process.env.NEXT_PUBLIC_* reads in browser code.
+const nativePreferences = Object.fromEntries(
+  Object.entries(effectNative.rules ?? {}).filter(
+    ([rule]) =>
+      !rule.endsWith("-in-effect") &&
+      // Async callbacks in tests and framework entry points must return Promises.
+      rule !== "effecttsgo/async-function" &&
+      rule !== "effecttsgo/instance-of-schema" &&
+      rule !== "effecttsgo/unsafe-effect-type-assertion"
+  )
+);
+const effect = defineConfig({
+  ...effectRecommended,
+  rules: Object.fromEntries(
+    Object.entries(effectRecommended.rules ?? {}).filter(
+      ([rule]) => !Object.hasOwn(nativePreferences, rule)
+    )
+  ),
+});
+
 /**
  * The lint rules every application starts with. oxlint.config.ts extends them
  * with rules contributed by the selected packages.
  */
 export const applicationLintConfig = defineConfig({
-  extends: [core, react, next, vitest, effectRecommended],
+  extends: [core, react, next, vitest, effect],
   ignorePatterns: [
     ...(core.ignorePatterns ?? []),
     ...applicationIgnorePatterns,
@@ -101,13 +127,12 @@ export const applicationLintConfig = defineConfig({
     // helpers just to dodge the number; still catches genuinely unreadable
     // functions.
     complexity: ["error", { max: 40 }],
-    // Fires on the bare `async` keyword with no boundary awareness, so it flags
-    // Vitest callbacks, Next.js Server Actions/Route Handlers/Server Components,
-    // React client-component event handlers, and packages with no Effect
-    // dependency — none of which can become Effect.gen. It also flags
-    // `Effect.tryPromise({ try: async () => ... })`, which is the canonical
-    // Effect idiom for crossing a Promise boundary, not a violation of it.
     "effecttsgo/async-function": "off",
+    // An explicit absence (Effect<undefined>) is narrower than Effect<void>.
+    "effecttsgo/effect-succeed-with-void": "off",
+    // Service methods can construct a fresh operation and span on every call.
+    // Changing them to values is a service API decision.
+    "effecttsgo/lazy-effect": "off",
     "func-names": "off",
     "func-style": "off",
     "import/no-namespace": "warn",
@@ -177,6 +202,22 @@ export const applicationLintConfig = defineConfig({
     "use-isnan": "warn",
   },
   overrides: [
+    {
+      // A loading region contains layout, headings and skeletons. An output
+      // element can only contain phrasing content.
+      files: [
+        "packages/commerce-b2b/customer-account/loading.tsx",
+        "packages/commerce-core/orders/loading.tsx",
+        "packages/design-system/components/commerce/blocks/product-collection.tsx",
+        "packages/design-system/components/commerce/blocks/product-detail-skeleton.tsx",
+        "packages/design-system/components/layout/customer-area.tsx",
+      ],
+      rules: { "jsx-a11y/prefer-tag-over-role": "off" },
+    },
+    {
+      files: ["packages/*/domain/**/*.ts", "packages/*/services/**/*.ts"],
+      rules: nativePreferences,
+    },
     {
       files: ["oxlint.config.ts", "oxfmt.config.ts", "tools/oxlint/*.ts"],
       rules: {

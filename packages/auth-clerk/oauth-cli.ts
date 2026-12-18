@@ -51,10 +51,10 @@ export const createClerkOAuthCommand = <E, R>(
     (flags) =>
       withCommandOutput(
         {
-          title: "Configure customer OAuth",
           context: "Clerk",
           failureNote:
             "The OAuth application or private credential file may already exist. Reuse the credential file before retrying.",
+          title: "Configure customer OAuth",
         },
         (style) =>
           Effect.gen(function* () {

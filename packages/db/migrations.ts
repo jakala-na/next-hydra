@@ -9,7 +9,7 @@ export interface MigrationOptions {
 
 export class DatabaseMigrationError extends Schema.TaggedError<DatabaseMigrationError>()(
   "DatabaseMigrationError",
-  { message: Schema.String, cause: Schema.Defect() }
+  { cause: Schema.Defect(), message: Schema.String }
 ) {}
 
 /** Drizzle owns migration discovery, ordering and its single native history table. */

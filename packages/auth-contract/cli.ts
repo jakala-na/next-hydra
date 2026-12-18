@@ -35,10 +35,10 @@ export const makeAuthCommand = <
     ({ apiUrl, ...destinationFlags }) =>
       withCommandOutput(
         {
-          title: "Provision authentication",
           context: apiUrl,
           failureNote:
             "The webhook may already exist. Read the provider error and publication destination before retrying.",
+          title: "Provision authentication",
         },
         (style) =>
           Effect.gen(function* () {

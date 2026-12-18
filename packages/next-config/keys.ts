@@ -28,7 +28,6 @@ export const apiKeys = () =>
 
 const relatedProjectsSchema = z.array(
   z.object({
-    project: z.object({ id: z.string() }),
     preview: z
       .object({
         branch: z.string().optional(),
@@ -38,6 +37,7 @@ const relatedProjectsSchema = z.array(
     production: z
       .object({ alias: z.string().optional(), url: z.string().optional() })
       .optional(),
+    project: z.object({ id: z.string() }),
   })
 );
 
