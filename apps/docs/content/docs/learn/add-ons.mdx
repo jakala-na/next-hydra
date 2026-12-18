@@ -15,9 +15,9 @@ The CLI offers add-ons that work with the choices you’ve made so far. Use Spac
 ? Which add-ons do you want? (optional) ›
   ☐ Customer impersonation
   ☐ Admin app
+  ☐ Storefront API
   ☐ Order workflows
   ☐ Shopping lists
-  ☐ Commerce HTTP API
   ☐ Demo catalog and data import
   ☐ Storybook
 ```
@@ -44,9 +44,8 @@ The CLI offers add-ons that work with the choices you’ve made so far. Use Spac
 | Add-on | What it adds | Works with |
 | --- | --- | --- |
 | Demo catalog and data import | Sample products and customers, and the commands that import them | Any store |
-| Commerce HTTP API | Products, cart and orders for a mobile app or another site | Any store |
-| Checkout HTTP API | Custom checkout for a mobile app or another site | commercetools, custom checkout |
-| Fulfillment HTTP API | Packing and shipping for your own tools | commercetools |
+| Storefront API | Products, cart and orders for a mobile app or another site | Any store |
+| Fulfillment API | Packing and shipping for your own tools | commercetools |
 | Catalog cache updates | The site updates when a product changes | commercetools |
 | commercetools Connect event delivery | Sends commercetools events to your project | commercetools |
 | Storybook | A page for each component | Any project |
@@ -58,21 +57,38 @@ The creation command can’t install an add-on into an existing project. You can
 
 ## When do you need an API?
 
-A storefront can show products and take orders on its own. Add an HTTP API when another client needs those operations. For example, a mobile app can use the [Commerce API](/?project=b2c&commerce=shopify&add-on=commerce-api&edit=addons#compose) to build a cart and hand it off to Shopify for checkout.
+Your Next.js site can handle shopping on its own. Add the Storefront API when another client needs a catalog, cart or order history. Add the Fulfillment API when staff need to manage shipments.
 
-The three APIs share one Next.js application in `apps/api`. Use its address as the base URL for these paths.
+### What B2B includes
 
-| Add-on | Path | Client |
-| --- | --- | --- |
-| Commerce API | `/api/commerce` | Storefronts and mobile apps using either commerce provider |
-| Checkout API | `/api/checkout` | Clients using custom checkout with commercetools |
-| Fulfillment API | `/api/commerce/fulfillment` | Admin or warehouse tools using commercetools |
+In the [B2B preview](/?project=b2b#compose), expand `api` to see `/api/storefront` and `/api/admin`. Company registration uses both, even if you skip the shopping and fulfillment add-ons.
 
-The Commerce and Checkout APIs each publish an OpenAPI document at `openapi.json` under their path. Fulfillment accepts a staff token from your Admin identity provider. [Set up fulfillment permissions](/docs/learn/orders).
+1. A buyer submits the form at `/register`. The web app calls `POST /api/storefront/registrations` to start the approval workflow.
+2. A reviewer opens the request in Admin or Merchant Center. The app reads it from `/api/admin/registrations` and sends the decision there to resume the workflow.
+
+Both steps run through `apps/api`. Open `/docs` on that server to see every operation your B2B project includes.
+
+### Storefront API
+
+Suppose you’re building a mobile app alongside your website. The [Storefront API](/?project=b2c&commerce=shopify&add-on=commerce-storefront-api#compose) lets the app browse products, manage a cart and read the signed-in shopper’s orders. Checkout follows your commerce setup.
+
+| Checkout | What the client can do |
+| --- | --- |
+| Shopify | Call `POST /api/storefront/checkout/start` for a hosted checkout URL. |
+| commercetools custom | Collect contact and delivery details, prepare payment and place an order under `/api/storefront/checkout`. |
+| commercetools hosted | Use the storefront’s browser SDK for checkout. The API still serves products, carts and customer accounts. |
+
+Open `/api/storefront/openapi.json` on your API host for the operations in your project. Shopify shopping requests require both a site token and a Shopify customer token. With commercetools, guests can browse and build a cart.
+
+### Admin API
+
+If warehouse staff need to find orders and record shipments, choose [Fulfillment in Admin](/docs/learn/orders). It includes the Admin app and the Fulfillment API. Choose **Fulfillment API** on its own if you already have a staff interface.
+
+The fulfillment routes live under `/api/admin/fulfillment`. They require a staff token from your Admin identity provider. Open `/api/admin/openapi.json` to see the available operations. The current fulfillment integration supports commercetools.
 
 ## Share a stack
 
-**Copy link** saves your selection in the URL. Teammates can customize [this Drupal stack with Algolia and Storybook](/?project=site&cms=drupal&search=algolia&auth=none&commerce=none&add-on=storybook&edit=addons#compose) without changing the original link.
+**Copy link** saves your selection in the URL. Teammates can customize [this Drupal stack with Algolia and Storybook](/?project=site&cms=drupal&search=algolia&auth=none&commerce=none&add-on=storybook#compose) without changing the original link.
 
 For a project README or a setup script, choose **Copy install command** instead. Replace `my-app` with your directory name.
 

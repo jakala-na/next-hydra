@@ -91,15 +91,16 @@ Repeat `--add-on` for each feature you want. The [add-on guide](/docs/learn/add-
 | `commerce-order-workflow` | Order workflows |
 | `customer-impersonation` | Customer impersonation |
 | `commerce-fulfillment-admin` | Fulfillment screen in Admin |
-| `commerce-fulfillment-api` | Fulfillment HTTP API |
-| `commerce-commercetools-api`, `commerce-shopify-api` | Commerce HTTP API |
-| `commerce-commercetools-checkout-api` | Checkout HTTP API |
+| `commerce-fulfillment-api` | Fulfillment API |
+| `commerce-storefront-api` | Storefront API |
 | `commerce-commercetools-catalog-events` | Catalog cache updates |
 | `commerce-commercetools-connect-proxy` | commercetools Connect event delivery |
 | `storybook` | Storybook |
 | `email-preview` | Email preview |
 
-The three HTTP API add-ons install routes in `apps/api`. Each works independently. The Admin fulfillment screen includes the Fulfillment API. See [API paths and clients](/docs/learn/add-ons#when-do-you-need-an-api).
+B2B includes [company registration](/docs/learn/add-ons#what-b2b-includes) on the Storefront and Admin APIs. You can leave both API add-ons off and still submit and review applications.
+
+Use `commerce-storefront-api` to expose shopping and supported checkout operations to other clients. Use `commerce-fulfillment-api` to manage shipments under `/api/admin/fulfillment`. The Admin fulfillment screen includes that API automatically.
 
 ## See what is available
 

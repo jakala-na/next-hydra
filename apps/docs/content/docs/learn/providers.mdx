@@ -43,7 +43,9 @@ With Shopify, this integration uses Shopify Plus for customer sign-in. If you al
 
 ## Try a different stack
 
-The [stack explorer](/#compose) uses the same recipe selection code as the CLI. The preview lists the apps, API routes and selected packages for your stack. For example, adding the [Commerce API to a Shopify B2C store](/?project=b2c&commerce=shopify&add-on=commerce-api&edit=addons#compose) gives a mobile app access to the catalog and cart. The preview shows where those routes live in `apps/api`.
+The [stack explorer](/#compose) uses the same recipe selection code as the CLI. Expand `web`, `admin` or `api` in the repo preview to see which routes each app serves.
+
+Try setting **Search** to **None** in a [Shopify store](/?project=b2c&commerce=shopify#compose). The store still has a product page at `/products/[slug]`. Choose **Algolia** and you’ll also see `/products`, `/categories` and `/search`.
 
 The command creates a project called `my-app`. Replace that name with your directory name. **Dry run** shows the setup steps without writing any files.
 
