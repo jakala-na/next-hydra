@@ -6,17 +6,17 @@ import {
   CommerceBaseApp,
   orderPrograms,
   purchasingMode,
-} from "@/lib/app-runtime";
+} from "@/lib/http-commerce";
 
 const commerceHttp = makeCommerceHttpHandler({
   authenticationLayer: accessTokenVerifierLayer(),
+  basePath: "/api/commerce",
+  commerceApp: CommerceBaseApp,
+  orderPrograms,
   /*{% if enabled.permissionAdapter %}*/
   permissionAdapterLayer: {/*{{ slots.permissionAdapter }}*/},
   /*{% endif %}*/
-  orderPrograms,
   purchasingMode,
-  commerceApp: CommerceBaseApp,
-  basePath: "/api/commerce",
 });
 
 export const GET = async (request: Request) =>

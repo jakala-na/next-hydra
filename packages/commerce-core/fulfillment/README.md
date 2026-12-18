@@ -6,14 +6,14 @@ Shopify stays on its native fulfillment UI. Its signed fulfillment/payment webho
 
 ## Ownership and setup
 
-Commerce Core owns the schemas, OrderFulfillment Effect capability, permissions, HTTP contract and Admin presentation. Commercetools supplies native Order reads/updates. Recipes install one HTTP route into the storefront and one page into the Admin host; provider SDK calls and forms remain in packages. The merchant API has separate authentication from the storefront's customer APIs.
+Commerce Core owns the schemas, OrderFulfillment Effect capability, permissions, HTTP contract and Admin presentation. Commercetools supplies native Order reads/updates. Recipes install one HTTP route into `apps/api` and one page into the Admin host; provider SDK calls and forms remain in packages. The merchant API has separate authentication from the storefront's customer APIs.
 
-- In `apps/web`, configure the existing commercetools runtime credentials with `view_orders` and `manage_orders`.
+- In `apps/api`, configure the existing commercetools runtime credentials with `view_orders` and `manage_orders`.
 - Also configure the **Admin** identity application's verifier: the selected provider's `ADMIN_WORKOS_*` or `ADMIN_CLERK_*` credentials. These are independent of the customer identity pool. Follow the auth provider's Admin verifier instructions, including issuer/audience/authorized-party configuration.
-- In `apps/admin`, configure the same isolated Admin identity application and set `FULFILLMENT_API_URL=https://<storefront>/api/commerce/fulfillment`.
+- In `apps/admin`, configure the same isolated Admin identity application and set `FULFILLMENT_API_URL=https://<api-host>/api/commerce/fulfillment`.
 - Grant operators `fulfillment.read` and/or `fulfillment.manage` in that Admin identity application's permissions. Reads and mutations enforce their own permission. Navigation is presentation only. The Admin manifest receives only this screen's declared permissions; storefront permissions are unchanged.
 
-The API is hosted in the existing storefront server so API-only compositions do not acquire a separate backend application or registration infrastructure. It uses bearer authentication; it does not accept the storefront cookie as merchant authority.
+The API runs in `apps/api`, independently of company registration. A warehouse client can use it without installing Admin. It uses bearer authentication; it does not accept the storefront cookie as merchant authority.
 
 The lower-level `commerce-commercetools-fulfillment` recipe installs native reads/updates and exports `commercetoolsFulfillmentLayer` from `@repo/commerce-provider/fulfillment`. It installs no HTTP route. A different host can compose it with `commerce-fulfillment-http`, provide its own `FulfillmentAuthentication` Layer, and mount `makeFulfillmentHttpHandler`. The default `commerce-commercetools-fulfillment-api` recipe adds the Admin verifier and storefront route to those capabilities.
 

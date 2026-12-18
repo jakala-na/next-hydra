@@ -63,11 +63,8 @@ export const commerceApp = makeCheckoutApp({
   ordersLayer: ordersLayer.pipe(Layer.provide(commercetoolsClientsLayer)),
 });
 
-const commerceHttp = makeCommerceHttpHandler({
-  authenticationLayer: apiAuthenticationLayer,
-  permissionAdapterLayer: companyTokenPermissionAdapterLayer,
-  commerceApp: commerceBaseApp,
-  purchasingMode: "blended",
+export const commerceHttpRuntime = {
+  CommerceBaseApp: commerceBaseApp,
   orderPrograms: {
     company: { findOrderDetail: companyOrderDetail, listOrders: companyOrders },
     personal: {
@@ -75,6 +72,15 @@ const commerceHttp = makeCommerceHttpHandler({
       listOrders: personalOrders,
     },
   },
+  purchasingMode: "blended" as const,
+};
+
+const commerceHttp = makeCommerceHttpHandler({
+  authenticationLayer: apiAuthenticationLayer,
+  commerceApp: commerceBaseApp,
+  orderPrograms: commerceHttpRuntime.orderPrograms,
+  permissionAdapterLayer: companyTokenPermissionAdapterLayer,
+  purchasingMode: "blended",
 });
 
 export const commerceHttpHandler = async (

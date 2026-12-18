@@ -6,7 +6,7 @@ Applications import only the package's explicit capability Layers, environment k
 
 Public product data and SEO metadata use the `hours` remote-cache profile as a fallback because Product Search is eventually consistent. Categories use long-lived remote caches. Public catalog refills read current Store/channel configuration directly instead of reusing the request adapter’s Store cache. Configure the signed Connect Proxy catalog receiver as a required setup step: [catalog cache invalidation](webhooks/README.md#catalog-invalidation). The official Connect CLI registers/publishes the Connector; `commerce connect deploy` deploys a published proxy with Connect-managed credentials; supply the receiver endpoint and matching webhook secret, with no local proxy credentials file. This is separate from Algolia ingestion and the optional Order workflow. Authenticated customer/company pricing remains request-bound.
 
-Catalog cache invalidation is available through the `commerce-commercetools-catalog-events` add-on, which installs the separate API receiver. The Connect proxy add-on also installs it. A B2C workspace using only the storefront checkout or storefront HTTP routes can run without that separate API application.
+Catalog cache invalidation is available through the `commerce-commercetools-catalog-events` add-on, which installs the separate API receiver. The Connect proxy add-on also installs it. A B2C storefront can run checkout without an API deployment. Selecting any of the three HTTP APIs adds `apps/api`.
 
 ## Configuration
 
@@ -141,7 +141,7 @@ Custom checkout and the purchasing experience are composed separately. Existing 
 | `commerce-commercetools-checkout-api` | Optional custom-checkout HTTP routes in the web app, without the separate API/Admin applications. Requires custom checkout. |
 | `commerce-commercetools-complete` | Explicitly selects the existing blended B2C/B2B storefront with registration, approval, Admin and backend checkout/address-book/cart/catalog APIs. This remains the default when none of the other purchasing or hosted-checkout selections is supplied. |
 
-B2C, B2B and complete custom assemblies are mutually exclusive. The hosted-checkout selection replaces these custom assemblies. The cart/catalog API add-on can accompany any supported purchasing assembly; it adds web routes without installing the separate API app. For custom checkout, add `commerce-commercetools-checkout-api` to expose `/api/checkout/*`, with its schema at `/api/checkout/openapi.json`. It reuses the same checkout workflow and authenticated buyer-context checks. Authenticated B2C API requests send `x-context-purchasing-context: personal` plus their bearer token and locale; company requests send their selected Business Unit. The server derives the Store from locale and verifies access. Hosted checkout does not support these custom-checkout endpoints.
+B2C, B2B and complete custom assemblies are mutually exclusive. The hosted-checkout selection replaces these custom assemblies. The cart/catalog API add-on can accompany any supported purchasing assembly; it installs routes in `apps/api`. For custom checkout, add `commerce-commercetools-checkout-api` to expose `/api/checkout/*`, with its schema at `/api/checkout/openapi.json`. It reuses the same checkout workflow and authenticated buyer-context checks. Authenticated B2C API requests send `x-context-purchasing-context: personal` plus their bearer token and locale; company requests send their selected Business Unit. The server derives the Store from locale and verifies access. Hosted checkout does not support these custom-checkout endpoints.
 
 Company self-registration and standalone Admin use `API_INTERNAL_URL` when Vercel provides a binding, with `NEXT_PUBLIC_API_URL` as the fallback for separate deployments. Merchant Center requires the same public HTTPS API origin in `NEXT_PUBLIC_API_URL` on ct-admin and API. The cached catalog installs the API webhook receiver independently of registration or Connect hosting. Configure its receiver and API-to-web handoff as described in [event setup](webhooks/README.md). Custom Order workflows use that API host. Optional storefront HTTP routes remain on the web origin.
 
@@ -190,7 +190,7 @@ Stores use one common sales channel for consumer and company shopping. Fresh cat
 
 ## Commerce HTTP API
 
-Select the optional `commerce-commercetools-api` add-on to install cart, catalog and Order HTTP routes at the storefront origin under `/api/commerce`, with OpenAPI at `/api/commerce/openapi.json`. It works with either custom checkout or Commercetools hosted Checkout. For hosted B2C, select both add-ons:
+Select the optional `commerce-commercetools-api` add-on to install cart, catalog and Order HTTP routes on the API origin under `/api/commerce`, with OpenAPI at `/api/commerce/openapi.json`. It works with either custom checkout or Commercetools hosted Checkout. For hosted B2C, use these choices:
 
 ```json
 {
@@ -199,13 +199,17 @@ Select the optional `commerce-commercetools-api` add-on to install cart, catalog
     "auth": "clerk",
     "commerce": "commercetools"
   },
-  "addOns": ["commerce-commercetools-checkout", "commerce-commercetools-api"]
+  "recipes": {
+    "commerce.purchasing": ["b2c"],
+    "commerce.checkout": ["hosted"]
+  },
+  "addOns": ["commerce-commercetools-api"]
 }
 ```
 
-WorkOS is also supported. The add-on reuses `CommerceBaseApp` from the selected storefront runtime, including its purchasing context and cart implementation. Hosted B2C therefore uses the same single-shipping carts in HTTP and web shopping. It does not install the custom checkout workflow, Stripe, company administration or a separate API application. Checkout completion remains with the selected checkout implementation; this add-on exposes cart, catalog and Order read operations.
+WorkOS is also supported. The API builds its own `CommerceBaseApp` with the same purchasing context and cart implementation as the storefront. Hosted B2C therefore uses the same single-shipping carts in HTTP and web shopping. It does not install the custom checkout workflow, Stripe or company administration. Checkout completion remains with the selected checkout implementation; this add-on exposes cart, catalog and Order read operations.
 
-The existing custom checkout assembly retains its separate API application and its `/cart`, `/products` and `/orders` routes through the provider-owned internal `commerce-commercetools-api-backend` recipe. Both hosts use the same package-owned handlers and Core contracts/programs. Application routes remain thin bindings. The following paths are relative to `/api/commerce` for the optional storefront add-on, or to the separate API origin for the existing backend:
+The legacy complete assembly also serves its `/cart`, `/products` and `/orders` routes through the provider-owned internal `commerce-commercetools-api-backend` recipe. Both sets of routes use the same package-owned handlers. The following paths are relative to `/api/commerce` on the API origin for new selections, or to the API root for the legacy routes.
 
 | Method | Path | Purpose |
 | --- | --- | --- |

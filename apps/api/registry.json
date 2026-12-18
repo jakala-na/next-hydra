@@ -2,6 +2,88 @@
   "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
   "items": [
     {
+      "name": "commerce-http-host",
+      "type": "registry:item",
+      "title": "Commerce HTTP host",
+      "registryDependencies": ["commerce-api-base"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-http-host",
+          "kind": "recipe",
+          "providerDependencies": [
+            { "cwd": "apps/api", "slot": "auth", "section": "dependencies" },
+            { "cwd": "apps/api", "slot": "commerce", "section": "dependencies" }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-customer-http",
+      "type": "registry:item",
+      "title": "Buyer HTTP authentication",
+      "registryDependencies": ["commerce-http-host"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-customer-http",
+          "kind": "recipe",
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-registration-customer-env"]
+            },
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-registration-customer-env"]
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-personal-http",
+      "type": "registry:item",
+      "title": "Personal order programs",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-personal-http",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-b2c",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-company-http",
+      "type": "registry:item",
+      "title": "Company order programs",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-company-http",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
       "name": "commerce-checkout-api",
       "type": "registry:item",
       "title": "Custom checkout api integration",

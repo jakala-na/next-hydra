@@ -6,6 +6,7 @@ import { Effect } from "effect";
 import { loadRegistry } from "shadcn/registry";
 
 import { selectRegistryItems } from "../src/selection.ts";
+import { readTemplateDefinitions } from "../src/templates.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 for (const commerce of ["shopify", "commercetools"] as const) {
@@ -69,40 +70,74 @@ for (const commerce of ["shopify", "commercetools"] as const) {
   }
 }
 
-it.effect("selects one checkout HTTP contribution for either route mount", () =>
-  Effect.gen(function* () {
-    const registry = yield* Effect.promise(
-      async () =>
-        await loadRegistry({ cwd: root, registryFile: "registry.json" })
-    );
-    const providers = {
-      auth: "workos",
-      cms: "contentstack",
-      commerce: "commercetools",
-    };
-    const storefront = yield* selectRegistryItems(registry, {
-      providers,
-      addOns: ["commerce-commercetools-checkout-api"],
-      recipes: {
-        "commerce.purchasing": ["b2c"],
-        "commerce.checkout": ["custom"],
-      },
-    });
-    const legacy = yield* selectRegistryItems(registry, {
-      providers,
-      addOns: [],
-    });
-    const webNames = storefront.selectedItems.map(({ name }) => name);
-    const legacyNames = legacy.selectedItems.map(({ name }) => name);
-
-    expect(webNames).toContain("commerce-commercetools-checkout-api");
-    expect(webNames).not.toContain("commerce-checkout-api");
-    expect(legacyNames).toContain("commerce-commercetools-checkout-api");
-    expect(legacyNames).toContain("commerce-checkout-api");
-    for (const names of [webNames, legacyNames]) {
-      expect(
-        names.filter((name) => name === "commerce-checkout-http")
-      ).toHaveLength(1);
-    }
-  }).pipe(Effect.provide(NodeServices.layer))
-);
+for (const [commerce, checkout, addOn, path] of [
+  ["shopify", "hosted", "commerce-shopify-api", "commerce"],
+  ["commercetools", "hosted", "commerce-commercetools-api", "commerce"],
+  ["commercetools", "custom", "commerce-commercetools-api", "commerce"],
+  [
+    "commercetools",
+    "custom",
+    "commerce-commercetools-checkout-api",
+    "checkout",
+  ],
+  [
+    "commercetools",
+    "custom",
+    "commerce-fulfillment-api",
+    "commerce/fulfillment",
+  ],
+  [
+    "commercetools",
+    "custom",
+    "commerce-fulfillment-admin",
+    "commerce/fulfillment",
+  ],
+] as const) {
+  it.effect(`mounts ${addOn} in the API app for ${checkout} checkout`, () =>
+    Effect.gen(function* () {
+      const registry = yield* Effect.promise(
+        async () =>
+          await loadRegistry({ cwd: root, registryFile: "registry.json" })
+      );
+      const selection = yield* selectRegistryItems(registry, {
+        addOns: [addOn],
+        providers: { auth: "clerk", cms: "drupal", commerce },
+        recipes: {
+          "commerce.checkout": [checkout],
+          "commerce.purchasing": ["b2c"],
+        },
+      });
+      const definitions = yield* readTemplateDefinitions(
+        selection.selectedItems
+      );
+      const targets = [...definitions.values()].flatMap(({ templates }) =>
+        (templates ?? []).map(({ target }) => target)
+      );
+      expect(selection.selectedItems.map(({ name }) => name)).toContain(
+        "commerce-api-base"
+      );
+      expect(targets).toContain(
+        `apps/api/app/api/${path}/[[...rest]]/route.ts`
+      );
+      const credentials = [...definitions.values()].flatMap(
+        ({ slotBindings }) =>
+          (slotBindings ?? [])
+            .filter(({ target }) => target === "apps/api/.env.example")
+            .map((binding) => binding.export)
+      );
+      expect(credentials).toEqual(
+        expect.arrayContaining(
+          commerce === "shopify" ? ["storefront", "shopifyAdmin"] : ["commerce"]
+        )
+      );
+      if (path === "checkout") {
+        expect(credentials).toContain("payments");
+      }
+      if (path !== "commerce/fulfillment") {
+        expect(targets).toContain(
+          `apps/api/app/api/${path}/openapi.json/route.ts`
+        );
+      }
+    })
+  );
+}

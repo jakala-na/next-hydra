@@ -112,7 +112,7 @@ E2E_SHOPIFY_CHECKOUT_ORIGIN='https://<sandbox-checkout-host>' \
 
 ## HTTP API for mobile clients
 
-Select the optional `commerce-shopify-api` recipe to expose catalog, authorized company locations, cart operations and hosted-checkout start under the storefront origin's `/api/commerce`. Core owns the shared shopping contracts; Shopify and the selected Auth Provider supply request credentials and native operations. Both Clerk and WorkOS are supported without installing company registration for B2C. See the [HTTP integration guide](http/README.md) for mobile OAuth, headers, opaque cart sessions and current completion scope.
+Select the optional `commerce-shopify-api` recipe to expose catalog, authorized company locations, cart operations and hosted-checkout start at `/api/commerce` on the API origin. Core owns the shared shopping contracts; Shopify and the selected Auth Provider supply request credentials and native operations. Both Clerk and WorkOS are supported without installing company registration for B2C. See the [HTTP integration guide](http/README.md) for mobile OAuth, headers, opaque cart sessions and current completion scope.
 
 ## Customer account management
 

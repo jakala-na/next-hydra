@@ -1412,7 +1412,7 @@
               "id": "commerce.fulfillment.admin",
               "title": "Connect the fulfillment API",
               "order": 10,
-              "detail": "Set FULFILLMENT_API_URL in apps/admin to the storefront HTTPS /api/commerce/fulfillment endpoint. Use a separate Admin identity application and grant fulfillment.read and fulfillment.manage to the desired operators. Each page/action and the API enforce permissions independently. See packages/commerce-core/fulfillment/README.md."
+              "detail": "Set FULFILLMENT_API_URL in apps/admin to the API application’s HTTPS /api/commerce/fulfillment endpoint. Use a separate Admin identity application and grant fulfillment.read and fulfillment.manage to the desired operators. Each page/action and the API enforce permissions independently. See packages/commerce-core/fulfillment/README.md."
             }
           ]
         }

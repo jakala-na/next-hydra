@@ -2,6 +2,163 @@
   "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
   "items": [
     {
+      "name": "commerce-commercetools-http-host",
+      "type": "registry:item",
+      "title": "commercetools API credentials",
+      "registryDependencies": ["commerce-http-host"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-commercetools-http-host",
+          "kind": "recipe"
+        },
+        "composition": {
+          "templates": [],
+          "slotBindings": [
+            {
+              "target": "packages/commerce-commercetools/cli/project-provisioning/runtime-applications.ts",
+              "slot": "applications",
+              "module": "packages/commerce-commercetools/cli/project-provisioning/api-applications.ts",
+              "export": "commerceApiApplications"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/commerce-commercetools/registry/env/api-example.ts",
+              "export": "commerce"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-commercetools-company-http",
+      "type": "registry:item",
+      "title": "Company purchasing context for the API",
+      "registryDependencies": ["commerce-company-http"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-commercetools-company-http",
+          "kind": "recipe"
+        },
+        "composition": {
+          "templates": [],
+          "slotBindings": [
+            {
+              "target": "apps/api/lib/http-commerce.ts",
+              "slot": "company",
+              "module": "@repo/commerce-b2b/commerce-context",
+              "export": "companyCommerceContextLayer"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-commercetools-hosted-http",
+      "type": "registry:item",
+      "title": "Hosted checkout carts for the API",
+      "registryDependencies": ["commerce-personal-http"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-commercetools-hosted-http",
+          "kind": "recipe"
+        },
+        "composition": {
+          "templates": [],
+          "slotBindings": [
+            {
+              "target": "apps/api/lib/http-commerce.ts",
+              "slot": "hosted",
+              "module": "@repo/commerce-provider/cart",
+              "export": "checkoutCartsLayer"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-commercetools-http-runtime",
+      "type": "registry:item",
+      "title": "commercetools buyer HTTP runtime",
+      "registryDependencies": [
+        "commerce-customer-http",
+        "commerce-commercetools-http-host"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-commercetools-http-runtime",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-core",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "recipeIds": ["next-hydra/commerce/commercetools/purchasing/b2c"],
+              "items": ["commerce-personal-http"]
+            },
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/commercetools-b2c"],
+              "items": ["commerce-personal-http"]
+            },
+            {
+              "providers": ["commerce"],
+              "recipeIds": ["next-hydra/commerce/commercetools/purchasing/b2b"],
+              "items": ["commerce-commercetools-company-http"]
+            },
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/commercetools-b2b"],
+              "items": ["commerce-commercetools-company-http"]
+            },
+            {
+              "providers": ["commerce"],
+              "addOnIds": [
+                "next-hydra/add-on/commercetools-company-registration"
+              ],
+              "items": ["commerce-commercetools-company-http"]
+            },
+            {
+              "providers": ["commerce"],
+              "recipeIds": [
+                "next-hydra/commerce/commercetools/hosted-checkout"
+              ],
+              "items": ["commerce-commercetools-hosted-http"]
+            },
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/commercetools-checkout"],
+              "items": ["commerce-commercetools-hosted-http"]
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-commercetools/registry/templates/http/runtime.template.ts",
+              "target": "apps/api/lib/http-commerce.ts",
+              "slots": {
+                "company": "members",
+                "hosted": "members",
+                "blended": "members"
+              }
+            }
+          ],
+          "slotBindings": []
+        }
+      },
+      "files": []
+    },
+    {
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "commerce-commercetools",
       "type": "registry:item",
@@ -1313,12 +1470,12 @@
           "templates": [
             {
               "source": "packages/commerce-commercetools/registry/templates/http/route.template.ts",
-              "target": "apps/web/app/api/commerce/[[...rest]]/route.ts",
+              "target": "apps/api/app/api/commerce/[[...rest]]/route.ts",
               "slots": { "permissionAdapter": "members" }
             },
             {
               "source": "packages/commerce-commercetools/registry/templates/http/openapi-route.template.ts",
-              "target": "apps/web/app/api/commerce/openapi.json/route.ts",
+              "target": "apps/api/app/api/commerce/openapi.json/route.ts",
               "slots": {}
             }
           ],
@@ -1331,14 +1488,15 @@
           "steps": [
             {
               "id": "commerce-commercetools-api.http",
-              "title": "Verify the selected storefront HTTP API",
+              "title": "Verify the commerce API",
               "order": 60,
-              "detail": "Operations are installed at /api/commerce under the storefront origin. Check /api/commerce/openapi.json. Order endpoints require bearer authentication and an explicit allStores=true or storeKey query selection; company reads require a role granting company.orders.read in the signed app_roles claim for the selected Business Unit. This API does not require a separately deployed API application."
+              "detail": "Configure the buyer token verifier and commercetools project credentials in apps/api. Operations are installed at /api/commerce on the API origin. Check /api/commerce/openapi.json. Order endpoints require bearer authentication and an explicit allStores=true or storeKey query selection; company reads require a role granting company.orders.read in the signed app_roles claim for the selected Business Unit."
             }
           ]
         }
       },
-      "files": []
+      "files": [],
+      "registryDependencies": ["commerce-commercetools-http-runtime"]
     },
     {
       "name": "commerce-commercetools-api-backend",
@@ -1837,6 +1995,12 @@
               "slot": "variables",
               "module": "packages/payments-stripe/registry/env/api-example.ts",
               "export": "payments"
+            },
+            {
+              "target": "apps/api/lib/http-commerce.ts",
+              "slot": "blended",
+              "module": "@/lib/commerce/runtime",
+              "export": "commerceHttpRuntime"
             }
           ],
           "templates": []
@@ -1905,30 +2069,54 @@
       "name": "commerce-commercetools-checkout-api",
       "type": "registry:item",
       "title": "Checkout HTTP API",
-      "description": "Optional checkout HTTP operations mounted in the storefront, without a separate API or Admin application.",
-      "registryDependencies": ["commerce-checkout-http"],
+      "description": "Expose the custom checkout workflow from the API application.",
+      "registryDependencies": [
+        "commerce-checkout-http",
+        "commerce-commercetools-http-runtime"
+      ],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/add-on/commercetools-checkout-api",
           "kind": "add-on",
           "compatibility": {
             "requires": ["next-hydra/commerce/commercetools/custom-checkout"]
-          }
+          },
+          "packages": [
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-checkout",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "@repo/payments-stripe",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
         },
         "composition": {
           "templates": [
             {
               "source": "packages/commerce-commercetools/registry/templates/custom/checkout-api-route.template.ts",
-              "target": "apps/web/app/api/checkout/[[...rest]]/route.ts",
+              "target": "apps/api/app/api/checkout/[[...rest]]/route.ts",
               "slots": {}
             },
             {
               "source": "packages/commerce-commercetools/registry/templates/custom/checkout-openapi-route.template.ts",
-              "target": "apps/web/app/api/checkout/openapi.json/route.ts",
+              "target": "apps/api/app/api/checkout/openapi.json/route.ts",
               "slots": {}
             }
           ],
-          "slotBindings": []
+          "slotBindings": [
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/payments-stripe/registry/env/api-example.ts",
+              "export": "payments"
+            }
+          ]
         },
         "setup": {
           "group": "commerce",
@@ -1937,9 +2125,9 @@
           "steps": [
             {
               "id": "commerce-commercetools-checkout-api.http",
-              "title": "Verify the selected storefront HTTP API",
+              "title": "Verify the checkout API",
               "order": 60,
-              "detail": "Operations are installed at /api/checkout under the storefront origin. Check /api/checkout/openapi.json. This API does not require a separately deployed API application."
+              "detail": "Configure the buyer token verifier and commercetools project credentials and Stripe keys in apps/api. Operations are installed at /api/checkout on the API origin. Check /api/checkout/openapi.json."
             }
           ]
         }
@@ -2820,19 +3008,32 @@
       "title": "commercetools merchant fulfillment adapter",
       "registryDependencies": [
         "commerce-commercetools-fulfillment",
-        "commerce-fulfillment-http"
+        "commerce-fulfillment-http",
+        "commerce-commercetools-http-host"
       ],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/recipe/commerce-commercetools-fulfillment-api",
           "kind": "recipe",
-          "providerSlots": { "auth": "required", "commerce": "required" }
+          "providerSlots": { "auth": "required", "commerce": "required" },
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-registration-admin-env"]
+            },
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-registration-admin-env"]
+            }
+          ]
         },
         "composition": {
           "templates": [
             {
               "source": "packages/commerce-commercetools/registry/templates/fulfillment-api-route.template.ts",
-              "target": "apps/web/app/api/commerce/fulfillment/[[...rest]]/route.ts",
+              "target": "apps/api/app/api/commerce/fulfillment/[[...rest]]/route.ts",
               "slots": {}
             }
           ],
@@ -2847,7 +3048,7 @@
               "id": "commerce.fulfillment.api",
               "title": "Configure merchant access",
               "order": 10,
-              "detail": "Configure the selected Admin identity verifier using ADMIN_WORKOS_* or ADMIN_CLERK_* in apps/web, independently of customer credentials. The native commercetools client needs view_orders and manage_orders. To wake the optional Order workflow, configure its native Order event subscriptions (including ParcelAddedToDelivery and OrderShipmentStateChanged); installing this API does not require a workflow, email provider or Connect proxy. See packages/commerce-core/fulfillment/README.md."
+              "detail": "Configure the selected Admin identity verifier using ADMIN_WORKOS_* or ADMIN_CLERK_* in apps/api, independently of customer credentials. The native commercetools client needs view_orders and manage_orders. To wake the optional Order workflow, configure its native Order event subscriptions (including ParcelAddedToDelivery and OrderShipmentStateChanged); installing this API does not require a workflow, email provider or Connect proxy. See packages/commerce-core/fulfillment/README.md."
             }
           ]
         }
