@@ -42,12 +42,6 @@ export const runContentstackGraphqlGeneration = ({
   host: string;
 }) =>
   Effect.tryPromise({
-    try: async () => {
-      await generateContentstackGraphql(
-        deliveryGraphqlUrl(host, apiKey, environment),
-        deliveryToken
-      );
-    },
     catch: () =>
       new ContentstackCredentialInputError({
         cause: new Error(
@@ -56,6 +50,12 @@ export const runContentstackGraphqlGeneration = ({
         message:
           "Could not generate GraphQL files for the target Contentstack stack",
       }),
+    try: async () => {
+      await generateContentstackGraphql(
+        deliveryGraphqlUrl(host, apiKey, environment),
+        deliveryToken
+      );
+    },
   });
 
 const decodeRuntimeFileReply = Schema.decodeUnknownOption(
@@ -114,7 +114,8 @@ const handoffError = () =>
   });
 
 export const createContentstackRuntimeCredentialInputLayer = <E, R>(
-  configProvider: EffectType.Effect<ConfigProvider.ConfigProvider, E, R>
+  configProvider: EffectType.Effect<ConfigProvider.ConfigProvider, E, R>,
+  usePublisherBridge = process.env.WORKSPACE_CONTENTSTACK_BRIDGE === "stdio-v1"
 ) =>
   Layer.effect(
     ContentstackRuntimeCredentialInput,
@@ -147,95 +148,6 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
       const homepagePath = `/${homepageSlug.trim().replaceAll(/^\/+|\/+$/gu, "")}`;
 
       return ContentstackRuntimeCredentialInput.of({
-        verify: Effect.fn("ContentstackRuntimeCredentialInput.verify")(
-          function* (credentials) {
-            const {
-              apiKey,
-              deliveryToken,
-              environment,
-              graphqlHost,
-              homepagePath,
-            } = credentials;
-            const token = Redacted.value(deliveryToken);
-            yield* runContentstackGraphqlGeneration({
-              apiKey,
-              deliveryToken: token,
-              environment,
-              host: graphqlHost,
-            });
-            const url = deliveryGraphqlUrl(graphqlHost, apiKey, environment);
-            yield* Effect.tryPromise({
-              try: async (signal) => {
-                const { landingPageQuery } =
-                  await import("../../components/pages/landing-page-query");
-                const request = {
-                  method: "POST",
-                  redirect: "error" as const,
-                  signal: AbortSignal.any([
-                    signal,
-                    AbortSignal.timeout(30_000),
-                  ]),
-                  headers: {
-                    "Content-Type": "application/json",
-                    access_token: token,
-                  },
-                  body: JSON.stringify({
-                    query: stringifyDocument(landingPageQuery),
-                    variables: {
-                      url: homepagePath,
-                      locale: routing.defaultLocale.toLowerCase(),
-                    },
-                  }),
-                };
-                const queryHomepage = async () => {
-                  const response = await fetch(url, request);
-                  if (!response.ok) {
-                    return `Contentstack returned HTTP ${response.status} for PageQuery`;
-                  }
-                  const { data, errors = [] } = decodePageQuery(
-                    await response.json()
-                  );
-                  if (errors.length > 0) {
-                    return "Contentstack rejected the composed PageQuery. Generate the live schema and check the query fields and fragments";
-                  }
-                  const pages = data?.all_landing_page?.items ?? [];
-                  return pages.some((page) => page?.url === homepagePath)
-                    ? null
-                    : undefined;
-                };
-                // Delivery can lag behind publishing.
-                for (let attempt = 0; attempt < 4; attempt += 1) {
-                  if (attempt > 0) {
-                    // oxlint-disable-next-line no-await-in-loop -- Attempts are spaced out.
-                    await delay(2000, undefined, { signal });
-                  }
-                  // oxlint-disable-next-line no-await-in-loop -- The next attempt depends on this result.
-                  const problem = await queryHomepage();
-                  if (problem !== undefined) {
-                    return problem;
-                  }
-                }
-                return "PageQuery returned no published homepage in the selected environment";
-              },
-              catch: () =>
-                new ContentstackCredentialInputError({
-                  cause: new Error("The composed PageQuery could not run"),
-                  message: "Could not verify Contentstack delivery",
-                }),
-            }).pipe(
-              Effect.flatMap((problem) =>
-                problem === null
-                  ? Effect.void
-                  : Effect.fail(
-                      new ContentstackCredentialInputError({
-                        cause: new Error(problem),
-                        message: "Could not verify Contentstack delivery",
-                      })
-                    )
-              )
-            );
-          }
-        ),
         acquire: Effect.fn("ContentstackRuntimeCredentialInput.acquire")(
           function* (apiKey, environment, endpoints) {
             const credentials = (
@@ -246,12 +158,12 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                 apiKey,
                 deliveryToken,
                 environment,
-                previewToken,
-                webhookSecret,
-                homepagePath,
                 graphqlHost: endpoints.graphqlHost,
                 graphqlPreviewHost: endpoints.graphqlPreviewHost,
+                homepagePath,
+                previewToken,
                 region: endpoints.region,
+                webhookSecret,
               });
             if (
               Option.isSome(configuredDeliveryToken) &&
@@ -276,17 +188,17 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
               });
             }
 
-            if (process.env.WORKSPACE_CONTENTSTACK_BRIDGE === "stdio-v1") {
+            if (usePublisherBridge) {
               const runtimeFile = yield* Effect.tryPromise({
-                try: async () => await requestRuntimeFile(apiKey, environment),
                 catch: handoffError,
+                try: async () => await requestRuntimeFile(apiKey, environment),
               });
               const values = yield* fileSystem.readFileString(runtimeFile).pipe(
                 Effect.mapError(handoffError),
                 Effect.flatMap((content) =>
                   Effect.try({
-                    try: () => parseEnv(content),
                     catch: handoffError,
+                    try: () => parseEnv(content),
                   })
                 )
               );
@@ -338,6 +250,97 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
             );
 
             return credentials(tokens.deliveryToken, tokens.previewToken);
+          }
+        ),
+        verify: Effect.fn("ContentstackRuntimeCredentialInput.verify")(
+          function* (credentials) {
+            const {
+              apiKey,
+              deliveryToken,
+              environment,
+              graphqlHost,
+              homepagePath: configuredHomepagePath,
+            } = credentials;
+            const token = Redacted.value(deliveryToken);
+            yield* runContentstackGraphqlGeneration({
+              apiKey,
+              deliveryToken: token,
+              environment,
+              host: graphqlHost,
+            });
+            const url = deliveryGraphqlUrl(graphqlHost, apiKey, environment);
+            yield* Effect.tryPromise({
+              catch: () =>
+                new ContentstackCredentialInputError({
+                  cause: new Error("The composed PageQuery could not run"),
+                  message: "Could not verify Contentstack delivery",
+                }),
+              try: async (signal) => {
+                const { landingPageQuery } =
+                  await import("../../components/pages/landing-page-query");
+                const request = {
+                  body: JSON.stringify({
+                    query: stringifyDocument(landingPageQuery),
+                    variables: {
+                      locale: routing.defaultLocale.toLowerCase(),
+                      url: configuredHomepagePath,
+                    },
+                  }),
+                  headers: {
+                    "Content-Type": "application/json",
+                    access_token: token,
+                  },
+                  method: "POST",
+                  redirect: "error" as const,
+                  signal: AbortSignal.any([
+                    signal,
+                    AbortSignal.timeout(30_000),
+                  ]),
+                };
+                const queryHomepage = async () => {
+                  const response = await fetch(url, request);
+                  if (!response.ok) {
+                    return `Contentstack returned HTTP ${response.status} for PageQuery`;
+                  }
+                  const { data, errors = [] } = decodePageQuery(
+                    await response.json()
+                  );
+                  if (errors.length > 0) {
+                    return "Contentstack rejected the composed PageQuery. Generate the live schema and check the query fields and fragments";
+                  }
+                  const pages = data?.all_landing_page?.items ?? [];
+                  return pages.some(
+                    (page) => page?.url === configuredHomepagePath
+                  )
+                    ? null
+                    : undefined;
+                };
+                // Delivery can lag behind publishing.
+                for (let attempt = 0; attempt < 4; attempt += 1) {
+                  if (attempt > 0) {
+                    // oxlint-disable-next-line no-await-in-loop -- Attempts are spaced out.
+                    await delay(2000, undefined, { signal });
+                  }
+                  // oxlint-disable-next-line no-await-in-loop -- The next attempt depends on this result.
+                  const problem = await queryHomepage();
+                  if (problem !== undefined) {
+                    return problem;
+                  }
+                }
+                return "PageQuery returned no published homepage in the selected environment";
+              },
+            }).pipe(
+              Effect.flatMap((problem) =>
+                problem === null
+                  ? Effect.void
+                  : Effect.fail(
+                      new ContentstackCredentialInputError({
+                        cause: new Error(problem),
+                        message: "Could not verify Contentstack delivery",
+                      })
+                    )
+              )
+            );
           }
         ),
       });

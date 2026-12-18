@@ -26,10 +26,10 @@ const LedgerEntries = Schema.Array(LedgerEntry);
 const decodeEndpoint = Schema.decodeUnknownSync(Schema.NonEmptyString);
 
 const ProviderFailure = Schema.Struct({
-  status: Schema.optional(Schema.Int),
   response: Schema.optional(
     Schema.Struct({ status: Schema.optional(Schema.Int) })
   ),
+  status: Schema.optional(Schema.Int),
 });
 
 function summarizeProviderFailure(cause: unknown): Error {

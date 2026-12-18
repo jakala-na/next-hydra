@@ -18,8 +18,8 @@ import { ContentSearchAppInstallationError } from "./model";
 
 const configuration = contentSearchAppInstallationConfiguration({
   branch: "main",
-  environment: "production",
   contentTypes: [landingPageSearchType],
+  environment: "production",
 });
 
 const serverConfiguration = contentSearchAppServerConfiguration({
@@ -178,13 +178,13 @@ describe(installOrUpdateContentSearchApp, () => {
     ).pipe(Effect.runPromise);
 
     expect(result).toEqual({
+      configuredMappings: [
+        { contentTypeUid: "landing_page", fields: ["display_title", "url"] },
+      ],
       environment: "production",
       indexName: "acceptance--content",
       installationUid: "installation-id",
       status: "installed",
-      configuredMappings: [
-        { contentTypeUid: "landing_page", fields: ["display_title", "url"] },
-      ],
     });
     expect(calls.installInputs).toEqual([
       { appUid: ALGOLIA_CONTENTSTACK_APP_UID, stackApiKey: "stack-api-key" },
@@ -204,13 +204,13 @@ describe(installOrUpdateContentSearchApp, () => {
     ).pipe(Effect.runPromise);
 
     expect(result).toEqual({
+      configuredMappings: [
+        { contentTypeUid: "landing_page", fields: ["display_title", "url"] },
+      ],
       environment: "production",
       indexName: "acceptance--content",
       installationUid: "installation-id",
       status: "updated",
-      configuredMappings: [
-        { contentTypeUid: "landing_page", fields: ["display_title", "url"] },
-      ],
     });
     expect(calls.installInputs).toEqual([]);
     expect(calls.setConfigurationInputs).toEqual([configuration]);
@@ -270,13 +270,13 @@ describe(installOrUpdateContentSearchApp, () => {
     );
 
     expect(result).toEqual({
+      configuredMappings: [
+        { contentTypeUid: "landing_page", fields: ["display_title", "url"] },
+      ],
       environment: "production",
       indexName: "acceptance--content",
       installationUid: "installation-id",
       status: "installed",
-      configuredMappings: [
-        { contentTypeUid: "landing_page", fields: ["display_title", "url"] },
-      ],
     });
     expect(calls.installInputs).toEqual([
       { appUid: ALGOLIA_CONTENTSTACK_APP_UID, stackApiKey: "stack-api-key" },

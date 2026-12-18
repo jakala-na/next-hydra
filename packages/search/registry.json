@@ -279,7 +279,8 @@
               "slot": "cards",
               "module": "./product-card",
               "export": "ProductResultCard",
-              "as": "products"
+              "as": "products",
+              "order": 10
             }
           ],
           "templates": [

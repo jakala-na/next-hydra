@@ -13,47 +13,47 @@ const model = decodeProductModel({
       attributes: [
         {
           key: "capacity",
-          type: "number",
-          required: true,
-          minimum: 0,
           labels: { "en-US": "Capacity" },
+          minimum: 0,
+          required: true,
+          type: "number",
         },
         {
           key: "count",
-          type: "integer",
-          required: false,
           labels: { "en-US": "Count" },
+          required: false,
+          type: "integer",
         },
         {
           key: "certified",
-          type: "boolean",
-          required: false,
           labels: { "en-US": "Certified" },
+          required: false,
+          type: "boolean",
         },
         {
           key: "care",
-          type: "text",
-          required: false,
           labels: { "en-US": "Care" },
+          required: false,
+          type: "text",
         },
         {
           key: "color",
-          type: "enum",
+          labels: { "en-US": "Color" },
           required: false,
+          type: "enum",
           values: [
             {
               key: "navy",
               labels: { "en-US": "Navy", "fr-FR": "Bleu marine" },
             },
           ],
-          labels: { "en-US": "Color" },
         },
         {
           key: "related",
-          type: "product-reference",
+          labels: { "en-US": "Related" },
           list: true,
           required: false,
-          labels: { "en-US": "Related" },
+          type: "product-reference",
         },
       ],
       description: "",
@@ -80,7 +80,7 @@ const native = {
   },
   objectID: "1",
   title: "Product",
-  variants: [{ variantID: "2", price: 10, inventory_available: true }],
+  variants: [{ inventory_available: true, price: 10, variantID: "2" }],
   variants_min_price: 10,
 };
 const context = {
@@ -96,13 +96,13 @@ describe("Shopify model-driven search attributes", () => {
     const result: unknown = await vm.runInNewContext(
       `${source}; transform(record, helper)`,
       {
-        record: native,
         helper: {
           secrets: {
             get: (name: string) =>
               name === "CONFIGURATION" ? JSON.stringify(context) : undefined,
           },
         },
+        record: native,
       }
     );
     expect(result).toMatchObject({

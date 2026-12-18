@@ -59,8 +59,8 @@ const record = {
         capacity: 0,
         color: { key: "BLUE", label: { [defaultLocale]: "Blue" } },
         count: 0,
-        insulated: false,
         instruction: Object.fromEntries(instructions),
+        insulated: false,
         relatedProducts: [
           { id: "related-product", typeId: "product" as const },
         ],
@@ -121,8 +121,8 @@ describe("commercetools Product Model search facets", () => {
             capacity: [0, 20],
             color: ["BLUE", "RED"],
             count: [0, 4],
-            insulated: [false, true],
             instruction: [instructions.get(siteLocale) ?? "Wash cold"],
+            insulated: [false, true],
             relatedProducts: ["related-product"],
             tags: ["outdoor", "washable"],
           },
@@ -141,46 +141,46 @@ describe("commercetools Product Model search facets", () => {
   it("maps model refinements, ranges and facet responses for the selected locale and pricing audience", async () => {
     const model = decodeProductModel({
       defaultLocale,
-      schemaVersion: 1,
       productTypes: [
         {
-          key: "fixture",
-          description: "",
-          labels: { [defaultLocale]: "Fixture" },
-          variantOptions: [],
           attributes: [
             {
               key: "capacity",
-              type: "number",
-              required: false,
               labels: { [defaultLocale]: "Capacity" },
+              required: false,
+              type: "number",
             },
             {
               key: "color",
-              type: "enum",
-              required: false,
               labels: { [defaultLocale]: "Color" },
+              required: false,
+              type: "enum",
               values: [{ key: "BLUE", labels: { [defaultLocale]: "Blue" } }],
             },
           ],
+          description: "",
+          key: "fixture",
+          labels: { [defaultLocale]: "Fixture" },
+          variantOptions: [],
         },
       ],
+      schemaVersion: 1,
     });
     const search = vi
       .fn<AlgoliaSearchProviderOptions["client"]["search"]>()
       .mockResolvedValue({
         results: [
           {
-            hits: [],
             facets: { [`attributeFacets.${locale}.color`]: { BLUE: 1 } },
             facets_stats: {
               [`attributeFacets.${locale}.capacity`]: {
-                min: 0,
-                max: 20,
                 avg: 10,
+                max: 20,
+                min: 0,
                 sum: 20,
               },
             },
+            hits: [],
           },
         ],
       });
@@ -188,9 +188,9 @@ describe("commercetools Product Model search facets", () => {
       client: { search },
       contentProjection: createCanonicalContentSearchProjection("content"),
       indices: {
-        products: () => "products",
         priceAscending: () => "price-asc",
         priceDescending: () => "price-desc",
+        products: () => "products",
         querySuggestions: () => "suggestions",
       },
       priceCustomerGroupIds: ["gold"],
@@ -202,8 +202,8 @@ describe("commercetools Product Model search facets", () => {
         {
           indexName: "products",
           params: {
-            facets: ["attribute.color", "attribute.capacity"],
             facetFilters: ["attribute.color:BLUE"],
+            facets: ["attribute.color", "attribute.capacity"],
             numericFilters: ["attribute.capacity>=0"],
           },
         },
@@ -212,8 +212,8 @@ describe("commercetools Product Model search facets", () => {
         locale,
         product: {
           currency,
-          storeKey,
           priceAudienceIds: ["group:gold"],
+          storeKey,
         },
       }
     );
@@ -222,12 +222,12 @@ describe("commercetools Product Model search facets", () => {
         {
           requests: [
             {
-              filters: 'priceAudienceIds:"group:gold"',
+              facetFilters: [`attributeFacets.${locale}.color:BLUE`],
               facets: [
                 `attributeFacets.${locale}.color`,
                 `attributeFacets.${locale}.capacity`,
               ],
-              facetFilters: [`attributeFacets.${locale}.color:BLUE`],
+              filters: 'priceAudienceIds:"group:gold"',
               numericFilters: [`attributeFacets.${locale}.capacity>=0`],
               restrictSearchableAttributes: [
                 `productCard.title.${locale}`,
@@ -242,7 +242,7 @@ describe("commercetools Product Model search facets", () => {
     ]);
     expect(result.results[0]).toMatchObject({
       facets: { "attribute.color": { BLUE: 1 } },
-      facets_stats: { "attribute.capacity": { min: 0, max: 20 } },
+      facets_stats: { "attribute.capacity": { max: 20, min: 0 } },
     });
   });
 
@@ -261,7 +261,7 @@ describe("commercetools Product Model search facets", () => {
           `${ALGOLIA_COMMERCETOOLS_TRANSFORMATION_SOURCE}; transform(record, helper)`,
           {
             helper,
-            record: { ...record, variants: [{ id: "invalid", attributes }] },
+            record: { ...record, variants: [{ attributes, id: "invalid" }] },
           },
           { timeout: 1000 }
         )

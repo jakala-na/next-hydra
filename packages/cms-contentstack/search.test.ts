@@ -48,8 +48,8 @@ describe(createContentstackSearchProjection, () => {
 
   it("describes the connector's shared localized Content index", () => {
     const projection = createContentstackSearchProjection({
-      contentTypes,
       branch: "preview",
+      contentTypes,
       environment: "development",
       indexName: "acceptance--content",
     });
@@ -76,8 +76,8 @@ describe(createContentstackSearchProjection, () => {
 
   it("uses the unqualified connector fields for the main branch", () => {
     const projection = createContentstackSearchProjection({
-      contentTypes,
       branch: "main",
+      contentTypes,
       environment: "production",
       indexName: "production--content",
     });
@@ -119,8 +119,8 @@ describe(createContentstackSearchProjection, () => {
 
   it("normalizes a Contentstack record at the CMS boundary", () => {
     const projection = createContentstackSearchProjection({
-      contentTypes,
       branch: "preview",
+      contentTypes,
       environment: "development",
       indexName: "acceptance--content",
     });

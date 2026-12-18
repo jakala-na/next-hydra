@@ -70,11 +70,9 @@ export interface SearchCliComposition<CommerceError, ContentError> {
 const asUserError = <A, E, R>(effect: EffectType.Effect<A, E, R>) =>
   effect.pipe(
     Effect.catchCause(
-      (
-        cause
-      ): EffectType.Effect<never, E | ReturnType<typeof searchCliError>> =>
+      (cause): EffectType.Effect<never, ReturnType<typeof searchCliError>> =>
         Cause.hasInterrupts(cause)
-          ? Effect.failCause(cause)
+          ? Effect.failCause(cause.pipe(Cause.map(() => searchCliError(cause))))
           : Effect.fail(searchCliError(cause))
     )
   );
@@ -135,9 +133,9 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
       const requestedIndexPrefix = Option.getOrUndefined(indexPrefix);
       return withCommandOutput(
         {
-          title: searchOutput.title,
           context: `Algolia · ${locales.join(", ")} · index prefix ${requestedIndexPrefix ?? "none"}`,
           failureNote: searchOutput.failureNote,
+          title: searchOutput.title,
         },
         (style) => {
           const provisionProgram = Effect.gen(function* () {
@@ -171,7 +169,6 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
                     sections: [
                       ...plan.sections,
                       {
-                        title: "Publication",
                         facts: [
                           {
                             label: "Destination",
@@ -189,6 +186,7 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
                               : "Manual setup",
                           },
                         ],
+                        title: "Publication",
                       },
                     ],
                   },
@@ -240,22 +238,22 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
               contentIndexName(provisioning.receipt.indexPrefix),
               {
                 appInstalled: contentSearchApp !== undefined,
+                configuredMappings: contentSearchApp?.configuredMappings,
                 credentialsLocation: runtimeEnvironmentReceiptDescription(
                   provisioning.publication
                 ),
-                configuredMappings: contentSearchApp?.configuredMappings,
               }
             );
             yield* Console.log(
               renderReport(
                 searchProvisioningReport({
-                  receipt: provisioning.receipt,
-                  publication: provisioning.publication,
-                  runtimeEnvironment: provisioning.runtimeEnvironment,
+                  contentHandoff,
                   contentIndexNames: provisioning.contentIndexNames,
                   contentSearchApp,
-                  contentHandoff,
                   hasCommerce: composition.products !== undefined,
+                  publication: provisioning.publication,
+                  receipt: provisioning.receipt,
+                  runtimeEnvironment: provisioning.runtimeEnvironment,
                 }),
                 style
               )

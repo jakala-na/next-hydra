@@ -14,7 +14,11 @@ import {
   Stdio,
 } from "effect";
 import { Command } from "effect/cli";
-import * as TestConsole from "effect/testing/TestConsole";
+import {
+  errorLines,
+  layer as testConsoleLayer,
+  logLines,
+} from "effect/testing/TestConsole";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { ContentIndexingHandoffContext } from "./content-indexing-handoff";
@@ -23,7 +27,7 @@ import { AlgoliaAdministration } from "./provisioning/administration";
 import { AlgoliaProvisioningConfig } from "./provisioning/config";
 
 const storeConfiguration = [
-  { storeKey: "us", locale: "en-US", currency: "USD", isDefault: true },
+  { currency: "USD", isDefault: true, locale: "en-US", storeKey: "us" },
 ];
 
 interface TestState {
@@ -34,31 +38,21 @@ interface TestState {
   handoffs: ContentIndexingHandoffContext[];
 }
 const state: TestState = {
-  failPublication: false,
-  writes: 0,
   appCalls: 0,
-  installedKey: "",
+  failPublication: false,
   handoffs: [],
+  installedKey: "",
+  writes: 0,
 };
 
 const provisioningLayer = () =>
   Layer.mergeAll(
     Layer.succeed(AlgoliaProvisioningConfig, {
-      applicationId: "app-123",
       adminApiKey: Redacted.make("private-admin-key"),
+      applicationId: "app-123",
       region: "us",
     }),
     AlgoliaAdministration.layerFrom({
-      configureIndex: () =>
-        Effect.sync(() => {
-          state.writes += 1;
-        }),
-      configureQuerySuggestions: () => Effect.void,
-      configureContentKey: () =>
-        Effect.succeed(Redacted.make("private-content-key")),
-      configureSearchKey: () =>
-        Effect.succeed(Redacted.make("private-search-key")),
-      configureConnectorKey: () => Effect.die("Unused commerce operation"),
       configureAlgoliaDestinationAuthentication: () =>
         Effect.die("Unused commerce operation"),
       configureAlgoliaTransformationSecrets: () =>
@@ -67,6 +61,16 @@ const provisioningLayer = () =>
         Effect.die("Unused commerce operation"),
       configureCommercetoolsConnector: () =>
         Effect.die("Unused commerce operation"),
+      configureConnectorKey: () => Effect.die("Unused commerce operation"),
+      configureContentKey: () =>
+        Effect.succeed(Redacted.make("private-content-key")),
+      configureIndex: () =>
+        Effect.sync(() => {
+          state.writes += 1;
+        }),
+      configureQuerySuggestions: () => Effect.void,
+      configureSearchKey: () =>
+        Effect.succeed(Redacted.make("private-search-key")),
       findCommercetoolsAuthentication: () =>
         Effect.die("Unused commerce operation"),
     }),
@@ -75,14 +79,14 @@ const provisioningLayer = () =>
         if (destination.destination === "local") {
           return Effect.succeed({
             destination: "local" as const,
-            path: destination.output,
             manifest,
+            path: destination.output,
           });
         }
         return Effect.succeed({
           destination: "vercel" as const,
-          manifest,
           environments: destination.environments,
+          manifest,
           projects: [],
           publicationMode: destination.publicationMode,
         });
@@ -100,16 +104,16 @@ const provisioningLayer = () =>
         if (prepared.destination === "local") {
           return Effect.succeed({
             destination: "local" as const,
-            path: prepared.path,
             mode: 0o600,
+            path: prepared.path,
           });
         }
         return Effect.succeed({
+          deploymentRequired: true as const,
           destination: "vercel" as const,
           environments: prepared.environments,
           projects: [],
           publicationMode: prepared.publicationMode,
-          deploymentRequired: true as const,
         });
       },
     })
@@ -119,46 +123,34 @@ function command(hasCommerce = false) {
   return createSearchCommand(
     Effect.succeed(ConfigProvider.fromUnknown({})),
     {
-      products: hasCommerce
-        ? {
-            storefronts: storeConfiguration,
-            prepare: () =>
-              Effect.succeed({
-                storefronts: storeConfiguration,
-                priceCustomerGroupIds: [],
-                provision: () => Effect.succeed({ connectors: 1 }),
-              }),
-            generateTypes: () => Effect.void,
-          }
-        : undefined,
       content: {
-        indexingOperations: ["search", "upsert", "delete"],
-        createProjection: (indexName) =>
-          Effect.succeed(createCanonicalContentSearchProjection(indexName)),
         createIndexingHandoff: (_indexName, context) => {
           state.handoffs.push(context);
           return {
-            title: "CMS indexing",
             tasks: [
               ...(context.appInstalled
                 ? []
                 : [
                     {
+                      detail: `Read credentials from ${context.credentialsLocation}.`,
                       id: "cms.configure",
                       title: "Configure the CMS app",
                       where: "CMS > app",
-                      detail: `Read credentials from ${context.credentialsLocation}.`,
                     },
                   ]),
               {
+                detail: "Start the initial sync.",
                 id: "cms.sync",
                 title: "Run the initial content sync",
                 where: "CMS > app",
-                detail: "Start the initial sync.",
               },
             ],
+            title: "CMS indexing",
           };
         },
+        createProjection: (indexName) =>
+          Effect.succeed(createCanonicalContentSearchProjection(indexName)),
+        indexingOperations: ["search", "upsert", "delete"],
         installContentSearchApp: (options, provider) =>
           Effect.gen(function* () {
             state.appCalls += 1;
@@ -167,16 +159,28 @@ function command(hasCommerce = false) {
             ).pipe(Effect.provide(ConfigProvider.layer(provider)));
             state.installedKey = Redacted.value(key);
             return {
-              status: "installed" as const,
-              indexName: options.indexName,
-              environment: "production",
-              installationUid: "app-456",
               configuredMappings: [
                 { contentTypeUid: "page", fields: ["title"] },
               ],
+              environment: "production",
+              indexName: options.indexName,
+              installationUid: "app-456",
+              status: "installed" as const,
             };
           }),
       },
+      products: hasCommerce
+        ? {
+            generateTypes: () => Effect.void,
+            prepare: () =>
+              Effect.succeed({
+                priceCustomerGroupIds: [],
+                provision: () => Effect.succeed({ connectors: 1 }),
+                storefronts: storeConfiguration,
+              }),
+            storefronts: storeConfiguration,
+          }
+        : undefined,
     },
     provisioningLayer
   );
@@ -185,8 +189,8 @@ function command(hasCommerce = false) {
 async function run(args: string[], hasCommerce = false) {
   return await Effect.gen(function* () {
     const exit = yield* Command.runWith(command(hasCommerce), {
-      version: "test",
       renderErrors: false,
+      version: "test",
     })([
       "provision",
       "--locale",
@@ -200,12 +204,12 @@ async function run(args: string[], hasCommerce = false) {
     ]).pipe(Effect.exit);
     return {
       exit,
-      stdout: (yield* TestConsole.logLines).join("\n"),
-      stderr: (yield* TestConsole.errorLines).join("\n"),
+      stderr: (yield* errorLines).join("\n"),
+      stdout: (yield* logLines).join("\n"),
     };
   }).pipe(
     Effect.provide(
-      Layer.mergeAll(NodeServices.layer, Stdio.layerTest({}), TestConsole.layer)
+      Layer.mergeAll(NodeServices.layer, Stdio.layerTest({}), testConsoleLayer)
     ),
     Effect.runPromise
   );
@@ -292,10 +296,10 @@ describe("composed search provision output", () => {
     state.failPublication = true;
     const output = await run(["--install-content-search-app"]);
     expect({
+      appCalls: state.appCalls,
       failed: Exit.isFailure(output.exit),
       wrote: state.writes > 0,
-      appCalls: state.appCalls,
-    }).toEqual({ failed: true, wrote: true, appCalls: 0 });
+    }).toEqual({ appCalls: 0, failed: true, wrote: true });
     expect(output.stderr).toContain(
       "FAIL  Search · Publish search and content credentials"
     );

@@ -70,8 +70,8 @@ export async function ProductListingResults({
   try {
     const audience = await searchRuntime.resolveProductAudience(locale);
     serverState = await getProductListingServerState({
-      categoryKey,
       audience,
+      categoryKey,
       provider: searchRuntime,
       routeState,
     });

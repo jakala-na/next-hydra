@@ -30,20 +30,20 @@ async function run(version = CONTENTSTACK_CLI_VERSION) {
   const apiKey = ContentstackApiKey.make("stack-id");
   const layer = Layer.mergeAll(
     ContentstackCli.layerFrom({
-      version: () =>
-        Effect.succeed(`@contentstack/cli/${version} test-platform node-test`),
+      importRecipe: () => Effect.void,
       resolveStack: (managementTokenAlias) =>
         Effect.sync(() => {
           requested.push(managementTokenAlias);
           return new ContentstackStack({
             apiKey,
-            managementTokenAlias,
             managementToken: Redacted.make("private-token"),
+            managementTokenAlias,
           });
         }),
-      runtimeEndpoints: () => Effect.succeed(endpoints),
-      importRecipe: () => Effect.void,
       runMigration: () => Effect.void,
+      runtimeEndpoints: () => Effect.succeed(endpoints),
+      version: () =>
+        Effect.succeed(`@contentstack/cli/${version} test-platform node-test`),
     }),
     ContentstackRecipe.layerFrom({
       materialize: ({ productionUrl }) =>
@@ -64,28 +64,28 @@ async function run(version = CONTENTSTACK_CLI_VERSION) {
         }),
     }),
     ContentstackRuntimeCredentialInput.layerFrom({
-      verify: () => Effect.void,
       acquire: (_key, environment) =>
         Effect.succeed(
           new ContentstackRuntimeCredentials({
             apiKey,
+            deliveryToken: Redacted.make("private-delivery"),
             environment,
             graphqlHost: endpoints.graphqlHost,
             graphqlPreviewHost: endpoints.graphqlPreviewHost,
             homepagePath: "/",
-            region: endpoints.region,
-            deliveryToken: Redacted.make("private-delivery"),
             previewToken: Redacted.make("private-preview"),
+            region: endpoints.region,
             webhookSecret: Redacted.make("private-webhook"),
           })
         ),
+      verify: () => Effect.void,
     }),
     RuntimeEnvironmentPublisher.layerFrom({
       prepare: ({ manifest }) =>
         Effect.succeed({
           destination: "local",
-          path: "/private/cms.env",
           manifest,
+          path: "/private/cms.env",
         }),
       publish: () =>
         Effect.succeed({
@@ -110,8 +110,8 @@ async function run(version = CONTENTSTACK_CLI_VERSION) {
     return {
       exit,
       requested,
-      stdout: (yield* TestConsole.logLines).join("\n"),
       stderr: (yield* TestConsole.errorLines).join("\n"),
+      stdout: (yield* TestConsole.logLines).join("\n"),
     };
   }).pipe(
     Effect.provide(

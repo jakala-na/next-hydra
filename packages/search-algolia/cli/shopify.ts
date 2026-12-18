@@ -163,7 +163,7 @@ const verifyCollections = Effect.fn("ShopifySearch.verifyCollections")(
       yield* Console.warn(
         `No public products found in ${indexName}. Check the indexed Market and Online Store publication, finish the Shopify Algolia app's sync, then rerun search provision.`
       );
-      return { index: indexName, sampledProducts: 0, mismatchedProducts: 0 };
+      return { index: indexName, mismatchedProducts: 0, sampledProducts: 0 };
     }
     const memberships = yield* loadProductCollectionKeys(
       products.map(({ productCard }) => productCard.id)
@@ -190,8 +190,8 @@ const verifyCollections = Effect.fn("ShopifySearch.verifyCollections")(
     }
     return {
       index: indexName,
-      sampledProducts: products.length,
       mismatchedProducts: mismatches.length,
+      sampledProducts: products.length,
     };
   }
 );
@@ -254,6 +254,10 @@ export const createShopifyCommerceSearch = <E>(
       const sourceID = yield* Config.String("ALGOLIA_SHOPIFY_SOURCE_ID").pipe(
         Config.withDefault("")
       );
+      // The hosting bridge belongs to the CLI process, outside the supplied store configuration.
+      const bridge = yield* Config.String("WORKSPACE_VERCEL_BRIDGE")
+        .pipe(Config.withDefault(""))
+        .parse(ConfigProvider.fromEnv());
       const { shopCurrency } = native;
       const client = createClient(
         config.applicationId,
@@ -503,7 +507,7 @@ export const createShopifyCommerceSearch = <E>(
                   "Shopify transformation generation",
                   shopifyTransformationSource
                 );
-                return { input, code, configuration, primary };
+                return { code, configuration, input, primary };
               })
           );
           const key = yield* administration.configureConnectorKey({
@@ -665,12 +669,12 @@ export const createShopifyCommerceSearch = <E>(
               async () =>
                 existingTask
                   ? await client.customPut({
-                      path: `2/tasks/${encodeURIComponent(existingTask.taskID)}`,
                       body: taskInput,
+                      path: `2/tasks/${encodeURIComponent(existingTask.taskID)}`,
                     })
                   : await client.customPost({
-                      path: "2/tasks",
                       body: { ...taskInput, sourceID: nativeSource.sourceID },
+                      path: "2/tasks",
                     })
             );
             const { taskID } = yield* Schema.decodeUnknownEffect(
@@ -690,7 +694,7 @@ export const createShopifyCommerceSearch = <E>(
               primary.indexName,
               native.loadProductCollectionKeys
             );
-            if (process.env.WORKSPACE_VERCEL_BRIDGE === "stdio-v1") {
+            if (bridge === "stdio-v1") {
               yield* Console.log(
                 `workspace-search-verification-v1 ${JSON.stringify(verification)}`
               );

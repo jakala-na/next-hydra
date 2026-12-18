@@ -99,7 +99,9 @@ export const productSearchFacets = (model: ProductModel = productModel) => {
 };
 
 export const attributeFacetLabel = (id: string, locale: string) => {
-  const facet = productAttributeFacets().find((facet) => facet.id === id);
+  const facet = productAttributeFacets().find(
+    (candidate) => candidate.id === id
+  );
   return facet
     ? modelLabel(facet.attribute.labels, locale, productModel.defaultLocale)
     : undefined;

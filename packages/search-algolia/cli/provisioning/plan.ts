@@ -22,16 +22,17 @@ export const createAlgoliaProvisioningPlan = (
     Effect.map((graph): CommandReport => {
       const sections: ReportSection[] = [
         {
+          facts: graph.contentIndices.map(
+            ({ indexName, locales: indexLocales }) => ({
+              label: indexName,
+              value: indexLocales.join(", "),
+            })
+          ),
           title: "CMS content indices",
-          facts: graph.contentIndices.map(({ indexName, locales }) => ({
-            label: indexName,
-            value: locales.join(", "),
-          })),
         },
       ];
       if (graph.productPrimaries.length) {
         sections.push({
-          title: "Commerce product indices and connectors",
           facts: graph.productPrimaries.flatMap((primary) => [
             {
               label: primary.indexName,
@@ -42,20 +43,20 @@ export const createAlgoliaProvisioningPlan = (
               value: `${replica.sort} (${replica.currency})`,
             })),
           ]),
+          title: "Commerce product indices and connectors",
         });
       }
       sections.push(
         {
-          title: "Query Suggestions",
           facts: graph.querySuggestions.map((suggestions) => ({
             label: suggestions.indexName,
             value: suggestions.sources
               .map(({ indexName }) => indexName)
               .join(", "),
           })),
+          title: "Query Suggestions",
         },
         {
-          title: "Scoped credentials",
           facts: [
             {
               label: "Content write key",
@@ -82,12 +83,13 @@ export const createAlgoliaProvisioningPlan = (
                 ]
               : []),
           ],
+          title: "Scoped credentials",
         }
       );
       return {
         outcome: "plan",
-        summary: "Plan only. No provider resources or credentials changed.",
         sections,
+        summary: "Plan only. No provider resources or credentials changed.",
         tasks: [],
       };
     })

@@ -73,8 +73,8 @@ const AlgoliaSearchResult = Schema.StructWithRest(
   Schema.Struct({
     facets: Schema.optional(FacetValues),
     facets_stats: Schema.optional(FacetValues),
-    userData: Schema.optional(Schema.NullOr(Schema.Array(Schema.Unknown))),
     hits: Schema.Array(AlgoliaSearchRecord),
+    userData: Schema.optional(Schema.NullOr(Schema.Array(Schema.Unknown))),
   }),
   [Schema.Record(Schema.String, Schema.Unknown)]
 );
@@ -455,6 +455,8 @@ export const createAlgoliaSearchProvider = ({
           ...result,
           facets,
           facets_stats: facetStats,
+          hits: normalizeHits(strategy, result.hits, audience),
+          index: request.indexName,
           userData:
             strategy.facetLabelFields === undefined
               ? result.userData
@@ -468,8 +470,6 @@ export const createAlgoliaSearchProvider = ({
                     ),
                   },
                 ],
-          hits: normalizeHits(strategy, result.hits, audience),
-          index: request.indexName,
         };
       });
 

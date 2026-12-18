@@ -142,8 +142,8 @@ export const contentstackCliLayer = Layer.effect(
                 spawner,
                 ChildProcess.make(process.execPath, [executable, ...args], {
                   cwd,
-                  extendEnv: true,
                   env: { CS_CLI_LOG_PATH: cwd, TOKEN: options?.token },
+                  extendEnv: true,
                   stderr: "pipe",
                   stdin: "ignore",
                   stdout: "pipe",
@@ -231,7 +231,7 @@ export const contentstackCliLayer = Layer.effect(
               ],
               "resolveAlias",
               "Could not register the Contentstack Management Token",
-              { token: Redacted.value(suppliedToken.value), readOutput: true }
+              { readOutput: true, token: Redacted.value(suppliedToken.value) }
             );
             if (!TOKEN_REGISTERED_PATTERN.test(registration.stdout)) {
               return yield* aliasError(

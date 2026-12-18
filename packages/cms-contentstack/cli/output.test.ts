@@ -11,18 +11,18 @@ const receiptData = {
   apiKey: ContentstackApiKey.make("stack-123"),
   credentials: { destination: "local", mode: 0o600, path: "/private/cms.env" },
   environments: ["development", "production"],
-  region: "EU",
   imported: true,
-  recipeVersion: "4",
-  migrationsApplied: 3,
   livePreviewConfigurationRequired: true,
+  migrationsApplied: 3,
+  recipeVersion: "4",
+  region: "EU",
 } as const;
 const receipt = new ContentstackProvisioningReceipt(receiptData);
 const options = {
-  localUrl: "https://web.application.localhost",
-  productionUrl: "https://shop.example.test",
-  managementTokenAlias: "stack-bootstrap",
   environment: "production",
+  localUrl: "https://web.application.localhost",
+  managementTokenAlias: "stack-bootstrap",
+  productionUrl: "https://shop.example.test",
 } as const;
 
 describe(cmsProvisioningReport, () => {
@@ -50,21 +50,21 @@ describe(cmsProvisioningReport, () => {
     const report = cmsProvisioningReport(
       new ContentstackProvisioningReceipt({
         ...receiptData,
-        livePreviewConfigurationRequired: false,
         credentials: {
-          destination: "vercel",
           deploymentRequired: true,
-          publicationMode: "create",
+          destination: "vercel",
           environments: ["production"],
           projects: [
             {
               application: "web",
-              projectId: "web-project",
               organizationId: "org",
+              projectId: "web-project",
               variables: ["CONTENTSTACK_API_KEY"],
             },
           ],
+          publicationMode: "create",
         },
+        livePreviewConfigurationRequired: false,
       }),
       options
     );

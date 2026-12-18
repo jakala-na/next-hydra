@@ -8,15 +8,15 @@ import { drupalRuntimeEnvironmentManifest } from "./runtime-environment";
 export const drupalSteps = {
   destination: {
     group: "CMS",
+    interactive: true,
     title: "Check the credential destination",
-    interactive: true,
-  },
-  install: {
-    group: "CMS",
-    title: "Run the Drupal installer and selected recipes",
-    interactive: true,
   },
   graphql: { group: "CMS", title: "Generate GraphQL files from Drupal" },
+  install: {
+    group: "CMS",
+    interactive: true,
+    title: "Run the Drupal installer and selected recipes",
+  },
   publication: { group: "CMS", title: "Publish runtime credentials" },
 } as const;
 
@@ -33,31 +33,27 @@ export function drupalProvisioningReport(
   ];
   if (credentials.destination === "vercel") {
     tasks.push({
-      id: "cms.drupal.frontend",
-      title: "Point Drupal at the deployed storefront",
-      where: `${directory} > .ddev/config.local.yaml > web_environment`,
       detail:
         "Set DRUPAL_FRONTEND_URL to the deployed storefront origin so previews and revalidation reach it, then run ddev restart and ddev drush cr.",
+      id: "cms.drupal.frontend",
+      title: "Point Drupal at the deployed storefront",
       verify:
         "Saving content in Drupal revalidates the deployed storefront and preview opens it.",
+      where: `${directory} > .ddev/config.local.yaml > web_environment`,
     });
   }
   tasks.push({
-    id: "cms.drupal.verify",
-    title: "Verify CMS delivery and preview",
-    where: "Drupal and your web application",
     detail:
       "Publish content from the installed model and open its application URL. Use preview to check an unpublished change.",
+    id: "cms.drupal.verify",
+    title: "Verify CMS delivery and preview",
     verify: "Published content loads and preview shows draft changes.",
+    where: "Drupal and your web application",
   });
   return {
-    title: "CMS · Drupal",
     outcome: "action-required",
-    summary:
-      "The Drupal installer completed. Connect and verify the application below.",
     sections: [
       {
-        title: "Provisioned",
         facts: [
           { label: "Drupal application", value: directory },
           { label: "Installer", value: "ddev install completed" },
@@ -71,8 +67,12 @@ export function drupalProvisioningReport(
             value: runtimeEnvironmentReceiptDescription(credentials),
           },
         ],
+        title: "Provisioned",
       },
     ],
+    summary:
+      "The Drupal installer completed. Connect and verify the application below.",
     tasks,
+    title: "CMS · Drupal",
   };
 }

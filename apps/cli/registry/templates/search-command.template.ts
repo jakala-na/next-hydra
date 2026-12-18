@@ -11,15 +11,15 @@ export const createWorkspaceSearchCommand = <E, R>(
   configProvider: Effect.Effect<ConfigProvider.ConfigProvider, E, R>
 ) =>
   createSearchCommand(configProvider, {
-    /*{% if enabled.products %}*/
-    /*{% echo slots.products | prepend: 'products: ' | append: ',' %}*/
-    /*{% endif %}*/
     content: {
-      indexingOperations: contentIndexingOperations,
       createIndexingHandoff: createContentIndexingHandoff,
       createProjection: loadContentSearchProjection,
+      indexingOperations: contentIndexingOperations,
       /*{% if enabled.contentSearchApp %}*/
       /*{% echo slots.contentSearchApp | prepend: 'installContentSearchApp: ' | append: ',' %}*/
       /*{% endif %}*/
     },
+    /*{% if enabled.products %}*/
+    /*{% echo slots.products | prepend: 'products: ' | append: ',' %}*/
+    /*{% endif %}*/
   });

@@ -38,7 +38,7 @@ async function drush(
   appDirectory: string,
   transport: "ddev" | "drush",
   payload: unknown
-): Promise<typeof ContentResource.Type> {
+): Promise<ContentResource> {
   const code = readFileSync(
     new URL("write.php", import.meta.url),
     "utf-8"
@@ -89,7 +89,7 @@ async function drush(
       throw new Error("Invalid Drupal content result.", { cause: error });
     }
   } finally {
-    rmSync(temporary, { recursive: true, force: true });
+    rmSync(temporary, { force: true, recursive: true });
   }
 }
 export const prepareDrupalContent = (options: {
@@ -111,7 +111,7 @@ export const prepareDrupalContent = (options: {
           await drush(options.appDirectory, options.transport, payload),
       });
     const identity = yield* request({ task: { phase: "identity" } });
-    const site = yield* Schema.decodeUnknownEffect(
+    const site = yield* Schema.decodeEffect(
       Schema.Struct({ id: Schema.NonEmptyString })
     )(identity).pipe(
       Effect.mapError(
@@ -151,7 +151,7 @@ export const prepareDrupalContent = (options: {
             task,
             upload,
           });
-          return yield* Schema.decodeUnknownEffect(ContentResource)(value).pipe(
+          return yield* Schema.decodeEffect(ContentResource)(value).pipe(
             Effect.mapError(
               () =>
                 new DestinationError({

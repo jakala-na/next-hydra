@@ -1,4 +1,5 @@
 import { VB_EmptyBlockParentClass } from "@contentstack/live-preview-utils";
+import { withListKeys } from "@repo/design-system/lib/with-list-keys";
 import type { Locale } from "@repo/i18n";
 import { createElement } from "react";
 import type { ComponentProps, ReactNode } from "react";
@@ -59,8 +60,8 @@ function renderBlock<K extends ComponentKey>(
   }
   return createElement(renderers[data.__typename], {
     data,
-    locale: props.locale,
     livePreviewHelper: props.livePreviewHelper,
+    locale: props.locale,
   });
 }
 
@@ -121,19 +122,18 @@ export default function ComponentRenderer(props: Props) {
     );
     return (
       <div {...props.livePreviewHelper?.getParentProps()}>
-        {blocks.map((block, index) => (
-          <div
-            key={`${block.data.__typename}-${index}`}
-            {...props.livePreviewHelper?.getProps(`${index}`)}
-          >
-            <ComponentRenderer
-              data={block.data}
-              locale={props.locale}
-              livePreviewHelper={block.livePreviewHelper}
-              skipParentProps
-            />
-          </div>
-        ))}
+        {withListKeys(blocks, (block) => block.data.__typename).map(
+          ({ item: block, key }, index) => (
+            <div key={key} {...props.livePreviewHelper?.getProps(`${index}`)}>
+              <ComponentRenderer
+                data={block.data}
+                locale={props.locale}
+                livePreviewHelper={block.livePreviewHelper}
+                skipParentProps
+              />
+            </div>
+          )
+        )}
       </div>
     );
   }
@@ -147,17 +147,18 @@ export default function ComponentRenderer(props: Props) {
       : null;
   }
   if (Array.isArray(props.data)) {
-    return props.data.map((data, index) =>
-      data ? (
-        <ComponentRenderer
-          key={`${data.__typename}-${index}`}
-          data={data}
-          locale={props.locale}
-          livePreviewHelper={props.livePreviewHelper?.getNestedHelper(
-            `${index}`
-          )}
-        />
-      ) : null
+    return withListKeys(props.data, (data) => data?.__typename ?? "empty").map(
+      ({ item: data, key }, index) =>
+        data ? (
+          <ComponentRenderer
+            key={key}
+            data={data}
+            locale={props.locale}
+            livePreviewHelper={props.livePreviewHelper?.getNestedHelper(
+              `${index}`
+            )}
+          />
+        ) : null
     );
   }
   const content = renderBlock(props.data, props);

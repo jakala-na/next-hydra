@@ -191,13 +191,13 @@ export const prepareContentstackContent = (options: {
     ).replace(/\/$/u, "")}/v3`;
     const request = async (
       method: string,
-      path: string,
+      resourcePath: string,
       data?: unknown,
       allowMissing = false
     ): Promise<Native> => {
       const multipart = data instanceof FormData;
       // JSON.stringify leaves an absent body undefined.
-      const response = await fetch(base + path, {
+      const response = await fetch(base + resourcePath, {
         body: multipart ? data : JSON.stringify(data),
         headers: {
           api_key: stack.apiKey,
@@ -237,7 +237,7 @@ export const prepareContentstackContent = (options: {
       type: string,
       key: string,
       language: string,
-      path?: string
+      resourcePath?: string
     ) => {
       const [found, duplicate] = await list(
         type,
@@ -250,8 +250,8 @@ export const prepareContentstackContent = (options: {
       if (found) {
         return found;
       }
-      if (path !== undefined) {
-        const [entryAtPath] = await list(type, { url: path }, language);
+      if (resourcePath !== undefined) {
+        const [entryAtPath] = await list(type, { url: resourcePath }, language);
         return entryAtPath;
       }
       if (type === "navigation" || type === "announcement") {
@@ -284,7 +284,7 @@ export const prepareContentstackContent = (options: {
     };
     const getEntry = async (entry: ContentEntry, profile: ContentProfile) => {
       const type = entry.type === "page" ? "landing_page" : "article";
-      const base = requiredItem(
+      const baseItem = requiredItem(
         profile.entries,
         (row) =>
           row.key === entry.key && row.locale === profile.model.defaultLocale,
@@ -295,7 +295,7 @@ export const prepareContentstackContent = (options: {
           type,
           `${profile.model.key}:${entry.key}`,
           profile.model.defaultLocale,
-          base.path
+          baseItem.path
         ),
         type,
       };

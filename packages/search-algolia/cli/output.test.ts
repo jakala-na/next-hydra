@@ -15,39 +15,39 @@ const receipt = new AlgoliaProvisioningReceipt({
   querySuggestions: 2,
 });
 const handoff = {
-  title: "Complete CMS indexing",
   tasks: [
     {
+      detail: "Start the initial sync.",
       id: "cms.initial-sync",
       title: "Run the initial content sync",
-      where: "CMS > search app",
-      detail: "Start the initial sync.",
       verify: "Published entries appear in Algolia.",
+      where: "CMS > search app",
     },
   ],
+  title: "Complete CMS indexing",
 };
 
 describe(searchProvisioningReport, () => {
   it("combines real commerce and CMS results without presenting provisioning as finished indexing", () => {
     const report = searchProvisioningReport({
-      receipt,
+      contentHandoff: handoff,
+      contentIndexNames: ["demo--content"],
+      contentSearchApp: {
+        environment: "production",
+        indexName: "demo--content",
+        installationUid: "app-123",
+        status: "installed",
+      },
+      hasCommerce: true,
       publication: {
         destination: "local",
         mode: 0o600,
         path: "/tmp/search.env",
       },
+      receipt,
       runtimeEnvironment: searchRuntimeEnvironmentManifest("demo", true),
-      contentIndexNames: ["demo--content"],
-      contentSearchApp: {
-        status: "installed",
-        installationUid: "app-123",
-        indexName: "demo--content",
-        environment: "production",
-      },
-      contentHandoff: handoff,
-      hasCommerce: true,
     });
-    const text = renderReport(report, { width: 80, color: false });
+    const text = renderReport(report, { color: false, width: 80 });
     expect(report.outcome).toBe("action-required");
     expect(report.tasks.map(({ id }) => id)).toEqual([
       "runtime.apply-local",
@@ -55,10 +55,10 @@ describe(searchProvisioningReport, () => {
       "search.verify-products-and-content",
     ]);
     expect({
-      where: report.tasks[0]?.where,
-      source: report.tasks[0]?.detail?.includes("from /tmp/search.env"),
       restart: report.tasks[0]?.detail?.includes("restart or redeploy"),
-    }).toEqual({ where: "apps/web", source: true, restart: true });
+      source: report.tasks[0]?.detail?.includes("from /tmp/search.env"),
+      where: report.tasks[0]?.where,
+    }).toEqual({ restart: true, source: true, where: "apps/web" });
     for (const fragment of [
       "Initial reindexes completed: 2",
       "/tmp/search.env",
@@ -73,10 +73,13 @@ describe(searchProvisioningReport, () => {
 
   it("puts Vercel redeployment before the CMS handoff and omits unselected Commerce", () => {
     const report = searchProvisioningReport({
-      receipt,
+      contentHandoff: handoff,
+      contentIndexNames: ["demo--content"],
+      contentSearchApp: undefined,
+      hasCommerce: false,
       publication: {
-        destination: "vercel",
         deploymentRequired: true,
+        destination: "vercel",
         environments: ["preview"],
         projects: [
           {
@@ -88,11 +91,8 @@ describe(searchProvisioningReport, () => {
         ],
         publicationMode: "create",
       },
+      receipt,
       runtimeEnvironment: searchRuntimeEnvironmentManifest("demo"),
-      contentIndexNames: ["demo--content"],
-      contentSearchApp: undefined,
-      contentHandoff: handoff,
-      hasCommerce: false,
     });
     expect(report.tasks.map(({ id }) => id)).toEqual([
       "runtime.redeploy",

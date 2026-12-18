@@ -189,8 +189,7 @@ export const makeContentRegistry = (
         id: `${prefix}articles`,
         input: {
           items: orderedEntries.filter(
-            (entry): entry is typeof ContentArticle.Type =>
-              entry.type === "article"
+            (entry): entry is ContentArticle => entry.type === "article"
           ),
           key: (entry) => entryIdentity(entry.key, entry.locale),
           schema: ContentArticle,
@@ -256,7 +255,7 @@ export const makeContentRegistry = (
         id: `${prefix}pages`,
         input: {
           items: orderedEntries.filter(
-            (entry): entry is typeof ContentPage.Type => entry.type === "page"
+            (entry): entry is ContentPage => entry.type === "page"
           ),
           key: (entry) => entryIdentity(entry.key, entry.locale),
           schema: ContentPage,

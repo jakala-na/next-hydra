@@ -95,8 +95,8 @@ describe(createAlgoliaSearchProvider, () => {
       requests: [
         {
           analytics: false,
-          clickAnalytics: false,
           attributesToRetrieve: [...PRODUCT_HIT_ATTRIBUTES],
+          clickAnalytics: false,
           facetFilters: [`category.${locale}:excavators`],
           filters: 'priceAudienceIds:"group:contractors-id"',
           hitsPerPage: 12,
@@ -110,8 +110,8 @@ describe(createAlgoliaSearchProvider, () => {
         },
         {
           analytics: false,
-          clickAnalytics: false,
           attributesToRetrieve: [...PRODUCT_HIT_ATTRIBUTES],
+          clickAnalytics: false,
           filters: 'priceAudienceIds:"group:contractors-id"',
           hitsPerPage: 12,
           indexName: `catalog_price_desc_${locale}`,
@@ -585,9 +585,9 @@ describe(createAlgoliaSearchProvider, () => {
       client: { search },
       contentProjection: canonicalContentProjection,
       indices: {
-        products: localizedIndex("catalog"),
         priceAscending: localizedIndex("catalog_price_asc"),
         priceDescending: localizedIndex("catalog_price_desc"),
+        products: localizedIndex("catalog"),
         querySuggestions: localizedIndex("query_suggestions"),
       },
       priceCustomerGroupIds: [],
@@ -597,8 +597,8 @@ describe(createAlgoliaSearchProvider, () => {
         {
           indexName: "products@price-asc",
           params: {
-            numericFilters: ["price>=20"],
             attributesToRetrieve: ["*"],
+            numericFilters: ["price>=20"],
           },
         },
         { indexName: "content", params: { query: "private procurement" } },
@@ -611,12 +611,12 @@ describe(createAlgoliaSearchProvider, () => {
     expect(search.mock.calls[0]?.[0]).toMatchObject({
       requests: [
         {
+          analytics: false,
+          attributesToRetrieve: ["objectID", "productCard", "categories"],
+          clickAnalytics: false,
           filters: 'priceAudienceIds:"group:gold"',
           indexName: `catalog_price_asc_${locale}`,
           numericFilters: [`price.${currency}>=20`],
-          attributesToRetrieve: ["objectID", "productCard", "categories"],
-          analytics: false,
-          clickAnalytics: false,
         },
         { analytics: false, clickAnalytics: false },
       ],

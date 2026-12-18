@@ -7,28 +7,28 @@ import type { ProvisionContentstackOptions } from "./provisioning/provision";
 import { contentstackRuntimeEnvironmentManifest } from "./provisioning/runtime-credentials";
 
 export const cmsSteps = {
-  destination: {
-    group: "CMS",
-    title: "Check the credential destination",
-    interactive: true,
-  },
   access: { group: "CMS", title: "Check Contentstack CLI and stack access" },
   content: {
     group: "CMS",
-    title: "Import the composed content model and entries",
     interactive: true,
+    title: "Import the composed content model and entries",
+  },
+  credentials: {
+    group: "CMS",
+    interactive: true,
+    title: "Collect runtime credentials",
+  },
+  destination: {
+    group: "CMS",
+    interactive: true,
+    title: "Check the credential destination",
   },
   migrations: {
     group: "CMS",
-    title: "Apply pending content migrations",
     interactive: true,
+    title: "Apply pending content migrations",
   },
   previewUrls: { group: "CMS", title: "Configure storefront preview URLs" },
-  credentials: {
-    group: "CMS",
-    title: "Collect runtime credentials",
-    interactive: true,
-  },
   publication: { group: "CMS", title: "Publish runtime credentials" },
   verify: {
     group: "CMS",
@@ -47,12 +47,12 @@ export function cmsProvisioningReport(
   const tasks: NextTask[] = [];
   if (receipt.livePreviewConfigurationRequired) {
     tasks.push({
-      id: "cms.contentstack.live-preview",
-      title: "Configure Live Preview and Visual Editor",
-      where: `Contentstack > stack ${receipt.apiKey} > Visual Experience`,
       detail: receipt.previewUrlsConfigured
         ? `The locale base URLs on ${options.environment} point to ${options.productionUrl}. Enable Live Preview and select this environment in Visual Experience.`
         : `Set the locale base URLs on ${options.environment}, the environment used by the app. Use ${options.productionUrl ?? "the hosted storefront origin"} for hosted preview or ${options.localUrl} for local preview. Enable Live Preview and select this environment in Visual Experience.`,
+      id: "cms.contentstack.live-preview",
+      title: "Configure Live Preview and Visual Editor",
+      where: `Contentstack > stack ${receipt.apiKey} > Visual Experience`,
       ...(receipt.previewUrlsConfigured
         ? {}
         : { commands: ["pnpm --filter cli cli cms preview --help"] }),
@@ -66,22 +66,19 @@ export function cmsProvisioningReport(
       contentstackRuntimeEnvironmentManifest
     ),
     {
-      id: "cms.contentstack.verify",
-      title: "Verify CMS delivery",
-      where: `Your application > content from ${options.environment}`,
       detail:
         "Publish an entry from the composed content model to the configured environment and open its application URL.",
+      id: "cms.contentstack.verify",
+      title: "Verify CMS delivery",
       verify:
         "Published content loads in the application and draft changes appear through Live Preview when configured.",
+      where: `Your application > content from ${options.environment}`,
     }
   );
   return {
-    title: "CMS · Contentstack",
     outcome: "action-required",
-    summary: "The stack is provisioned. Complete the application setup below.",
     sections: [
       {
-        title: "Provisioned",
         facts: [
           { label: "Stack API Key", value: receipt.apiKey },
           { label: "Environments", value: receipt.environments.join(", ") },
@@ -104,8 +101,11 @@ export function cmsProvisioningReport(
             value: options.managementTokenAlias,
           },
         ],
+        title: "Provisioned",
       },
     ],
+    summary: "The stack is provisioned. Complete the application setup below.",
     tasks,
+    title: "CMS · Contentstack",
   };
 }

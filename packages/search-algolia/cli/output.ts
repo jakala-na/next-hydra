@@ -11,15 +11,15 @@ import type { ContentIndexingHandoff } from "./content-indexing-handoff";
 import type { AlgoliaProvisioningReceipt } from "./provisioning/model";
 
 export const searchOutput = {
-  title: "Set up search",
-  failureNote:
-    "Earlier provider changes may remain. No automatic rollback was performed; inspect the reported phase before retrying.",
-  projection: { group: "CMS", title: "Resolve the content search projection" },
+  app: { group: "CMS", title: "Install and configure the content search app" },
   commerce: {
     group: "Commerce",
     title: "Prepare product indexing configuration",
   },
-  app: { group: "CMS", title: "Install and configure the content search app" },
+  failureNote:
+    "Earlier provider changes may remain. No automatic rollback was performed; inspect the reported phase before retrying.",
+  projection: { group: "CMS", title: "Resolve the content search projection" },
+  title: "Set up search",
 } as const;
 
 export function searchProvisioningReport(options: {
@@ -34,7 +34,6 @@ export function searchProvisioningReport(options: {
   const { receipt, publication, contentSearchApp } = options;
   const sections: ReportSection[] = [
     {
-      title: "Search",
       facts: [
         { label: "Index prefix", value: receipt.indexPrefix ?? "none" },
         {
@@ -47,11 +46,11 @@ export function searchProvisioningReport(options: {
           value: runtimeEnvironmentReceiptDescription(publication),
         },
       ],
+      title: "Search",
     },
   ];
   if (options.hasCommerce) {
     sections.push({
-      title: "Commerce",
       facts: [
         {
           label: "Product indices",
@@ -63,11 +62,11 @@ export function searchProvisioningReport(options: {
           value: String(receipt.initialReindexes),
         },
       ],
+      title: "Commerce",
     });
   }
   if (contentSearchApp) {
     sections.push({
-      title: "CMS",
       facts: [
         {
           label: "Content search app",
@@ -89,6 +88,7 @@ export function searchProvisioningReport(options: {
               },
             ]),
       ],
+      title: "CMS",
     });
   }
   const tasks = [
@@ -97,24 +97,24 @@ export function searchProvisioningReport(options: {
   ];
   if (options.hasCommerce) {
     tasks.push({
-      id: "search.verify-products-and-content",
-      title: "Verify product and content search together",
-      where: "Your application > search",
       detail:
         "After the CMS indexing tasks, search for a known product and a published content entry in each deployment locale.",
+      id: "search.verify-products-and-content",
+      title: "Verify product and content search together",
       verify:
         "Both sources return the expected results in the same search experience.",
+      where: "Your application > search",
     });
   }
   return {
-    outcome: tasks.length ? "action-required" : "ready",
-    summary: tasks.length
-      ? "Search resources are provisioned. Complete the remaining indexing and deployment tasks below."
-      : "Search resources are provisioned.",
-    sections,
-    tasks,
     notes: [
       "Credential values are never printed. CMS content sync was not started by this command.",
     ],
+    outcome: tasks.length ? "action-required" : "ready",
+    sections,
+    summary: tasks.length
+      ? "Search resources are provisioned. Complete the remaining indexing and deployment tasks below."
+      : "Search resources are provisioned.",
+    tasks,
   };
 }

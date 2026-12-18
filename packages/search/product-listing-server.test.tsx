@@ -39,8 +39,8 @@ describe(getProductListingServerState, () => {
     };
     await getProductListingServerState({
       audience,
-      provider,
       categoryKey: "outdoor-packs",
+      provider,
       routeState: {
         availability: "in-stock",
         category: "unrelated",

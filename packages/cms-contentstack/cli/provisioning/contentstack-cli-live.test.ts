@@ -68,8 +68,8 @@ describe("Contentstack CLI diagnostics", () => {
         Effect.provide(
           commandLayer(() => ({
             exitCode: 1,
-            stdout: "migration stdout\n",
             stderr: "migration stderr\n",
+            stdout: "migration stdout\n",
           }))
         )
       )

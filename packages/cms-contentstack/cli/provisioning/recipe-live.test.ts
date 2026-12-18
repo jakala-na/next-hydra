@@ -64,9 +64,9 @@ describe(ContentstackRecipe, () => {
           const path = yield* Path.Path;
           const receipt = yield* recipe.materialize({
             localUrl: "https://demo.localhost",
+            locales: ["en-US", "en-CA", "fr-CA"],
             productionUrl: "https://store.example.com",
             targetMasterLocale: "en-us",
-            locales: ["en-US", "en-CA", "fr-CA"],
           });
           const entries = (locale: string) =>
             fs.readFileString(

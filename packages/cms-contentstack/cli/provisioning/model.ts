@@ -62,8 +62,8 @@ export class ContentstackProvisioningReceipt extends Schema.Class<ContentstackPr
   environments: Schema.Array(ContentstackEnvironment),
   imported: Schema.Boolean,
   livePreviewConfigurationRequired: Schema.Boolean,
-  previewUrlsConfigured: Schema.optional(Schema.Boolean),
   migrationsApplied: NonNegativeInt,
+  previewUrlsConfigured: Schema.optional(Schema.Boolean),
   recipeVersion: Schema.NonEmptyString,
   region: Schema.NonEmptyString,
 }) {}

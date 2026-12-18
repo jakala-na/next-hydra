@@ -48,9 +48,11 @@ export const provisionContentstack = Effect.fn(
     cmsSteps.access,
     Effect.gen(function* () {
       yield* requireSupportedContentstackCliVersion();
-      const stack = yield* cli.resolveStack(options.managementTokenAlias);
-      const endpoints = yield* cli.runtimeEndpoints();
-      return { endpoints, stack };
+      const resolvedStack = yield* cli.resolveStack(
+        options.managementTokenAlias
+      );
+      const runtimeEndpoints = yield* cli.runtimeEndpoints();
+      return { endpoints: runtimeEndpoints, stack: resolvedStack };
     })
   );
   const recipeReceipt = yield* phase(
@@ -60,8 +62,8 @@ export const provisionContentstack = Effect.fn(
     Effect.scoped(
       Effect.gen(function* () {
         const materialized = yield* recipe.materialize({
-          locales: localization.locales,
           localUrl: options.localUrl,
+          locales: localization.locales,
           productionUrl: options.productionUrl ?? options.localUrl,
           targetMasterLocale: options.stackMasterLocale,
         });
@@ -94,10 +96,10 @@ export const provisionContentstack = Effect.fn(
     yield* phase(
       cmsSteps.previewUrls,
       reconcileContentstackPreviewUrls({
-        stack,
-        region: endpoints.region,
         environment: options.environment,
         frontendOrigin: storefront.origin,
+        region: endpoints.region,
+        stack,
       })
     );
   }
@@ -123,8 +125,8 @@ export const provisionContentstack = Effect.fn(
       : [...recipeReceipt.environments],
     imported: !options.skipBaseline,
     livePreviewConfigurationRequired: true,
-    previewUrlsConfigured,
     migrationsApplied: migrationReceipt.applied.length,
+    previewUrlsConfigured,
     recipeVersion: recipeReceipt.version,
     region: endpoints.region,
   });

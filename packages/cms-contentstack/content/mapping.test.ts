@@ -71,7 +71,7 @@ describe("Contentstack rich text", () => {
   it("keeps rich-text node IDs stable across updates and writes an empty paragraph when needed", () => {
     const empty = richTextContentstack([], "page:hero");
     const edited = richTextContentstack(
-      [{ type: "paragraph", children: [{ text: "New copy" }] }],
+      [{ children: [{ text: "New copy" }], type: "paragraph" }],
       "page:hero"
     );
     expect(empty).toMatchObject({

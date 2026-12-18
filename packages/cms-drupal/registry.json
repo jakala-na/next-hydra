@@ -99,7 +99,7 @@
               "slot": "blocks",
               "module": "./blocks/hero-section",
               "export": "ParagraphHero",
-              "order": 0
+              "order": 20
             },
             {
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",
@@ -797,7 +797,7 @@
               "slot": "blocks",
               "module": "./blocks/dynamic-product-collection",
               "export": "ParagraphDynamicProductCollection",
-              "order": 20
+              "order": 0
             },
             {
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",

@@ -123,8 +123,8 @@ describe(provisionAlgolia, () => {
           priceCustomerGroupIds,
           projectKey: "project-key",
           stores: storeKeys.map((storeKey) => ({
-            storeKey,
             publicPriceChannelIds: ["retail-channel"],
+            storeKey,
           })),
         }),
     };
@@ -398,8 +398,8 @@ describe(provisionAlgolia, () => {
       transformationCode: ALGOLIA_COMMERCETOOLS_TRANSFORMATION_SOURCE,
       transformationConfiguration: {
         priceCustomerGroupIds: ["contractors-id"],
-        version: 7,
         publicPriceChannelIds: ["retail-channel"],
+        version: 7,
       },
       transformationSecrets: {
         [ALGOLIA_COMMERCETOOLS_CONFIGURATION_SECRET_NAME]:

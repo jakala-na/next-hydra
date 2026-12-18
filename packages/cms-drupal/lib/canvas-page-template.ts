@@ -41,9 +41,9 @@ export function withApplicationContent(tree: JsonRenderSpec): JsonRenderSpec {
     ])
   );
   elements[APPLICATION_CONTENT_KEY] = {
-    type: `js.${APPLICATION_CONTENT_KEY}`,
-    props: {},
     children: [],
+    props: {},
+    type: `js.${APPLICATION_CONTENT_KEY}`,
   };
   return { ...tree, elements };
 }
@@ -59,14 +59,14 @@ export function getPageContent(
   }
   return {
     ...spec,
-    root: PAGE_CONTENT_KEY,
     elements: {
       ...spec.elements,
       [PAGE_CONTENT_KEY]: {
-        type: "renderless-container",
-        props: {},
         children: shell.slots?.content ?? [],
+        props: {},
+        type: "renderless-container",
       },
     },
+    root: PAGE_CONTENT_KEY,
   };
 }

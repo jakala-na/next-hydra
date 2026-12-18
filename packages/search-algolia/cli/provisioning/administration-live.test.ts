@@ -179,8 +179,8 @@ const makeClients = () => {
       },
       search: {
         addApiKey,
-        getSettings,
         getLogs,
+        getSettings,
         listApiKeys,
         setSettings,
         updateApiKey,
@@ -287,15 +287,15 @@ describe(makeAlgoliaAdministration, () => {
   it("preserves matching index settings without scheduling another write", async () => {
     const { clients, spies } = makeClients();
     spies.getSettings.mockResolvedValue({
-      searchableAttributes: ["productCard.title"],
       distinct: false,
+      searchableAttributes: ["productCard.title"],
     });
     await makeAlgoliaAdministration(clients)
       .configureIndex({
         indexName: "products--store--en-US",
         settings: {
-          searchableAttributes: ["productCard.title"],
           distinct: false,
+          searchableAttributes: ["productCard.title"],
         },
       })
       .pipe(Effect.runPromise);
@@ -306,8 +306,8 @@ describe(makeAlgoliaAdministration, () => {
   it("creates index settings when the native index is absent", async () => {
     const { clients, spies } = makeClients();
     spies.getSettings.mockRejectedValue({
-      status: 404,
       message: "Index does not exist",
+      status: 404,
     });
     await makeAlgoliaAdministration(clients)
       .configureIndex({
