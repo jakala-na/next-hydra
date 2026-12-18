@@ -1,5 +1,15 @@
 # create-next-hydra
 
+## 0.7.0
+
+### Minor Changes
+
+- a590650: Remove the `--preset` flag, registry preset items and the catalog's `presets` field. Use the stack builder to share a selection or copy a command with explicit provider, recipe and add-on flags. Existing projects need no changes.
+
+### Patch Changes
+
+- 70d8460: Show the available provider flags when a choice is missing, explain when a service can be omitted, and finish project creation with a command to reopen the saved setup guide.
+
 ## 0.6.0
 
 ### Minor Changes
