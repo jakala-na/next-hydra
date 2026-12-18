@@ -31,7 +31,7 @@ export const createCommand = (cwd: string, version = "unknown") =>
       install: Flag.Boolean("install").pipe(
         Flag.withDefault(true),
         Flag.withDescription(
-          "Install dependencies after composing files; --no-install leaves them pending."
+          "Install dependencies after composing files. With --no-install, pnpm only resolves the lockfile."
         )
       ),
       jsonErrors: Flag.Boolean("json-errors").pipe(
@@ -226,7 +226,7 @@ export const createCommand = (cwd: string, version = "unknown") =>
                 yield* Console.log(
                   options.install
                     ? "Composing files from the inspected source revision, then installing dependencies."
-                    : "Composing files from the inspected source revision without installing dependencies."
+                    : "Composing files and resolving the pnpm lockfile without installing dependencies."
                 );
               }
               let git: "skip" | "commit" | "initialize" = "initialize";
@@ -237,7 +237,7 @@ export const createCommand = (cwd: string, version = "unknown") =>
               }
               const result = yield* workspace.materialize({
                 git,
-                install: options.install ? "install" : "skip",
+                install: options.install ? "install" : "lockfile-only",
               });
               if (result.git?.warning) {
                 yield* Console.warn(result.git.warning);
@@ -248,7 +248,7 @@ export const createCommand = (cwd: string, version = "unknown") =>
                 [
                   `Created ${result.destination}.`,
                   result.dependencies === "pending"
-                    ? "Run pnpm install in the project directory before setup."
+                    ? "Run pnpm install --frozen-lockfile in the project directory before setup."
                     : "Dependencies installed.",
                   result.instructions.length
                     ? "Follow the setup steps above before starting the app."

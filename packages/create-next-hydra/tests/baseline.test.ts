@@ -2,7 +2,7 @@ import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Schema } from "effect";
 import { applyEdits, modify } from "jsonc-parser";
 import { describe } from "vitest";
-import { parse, parseAllDocuments } from "yaml";
+import { parse } from "yaml";
 
 import { Workspaces } from "../src/workspaces.ts";
 import { memoryWorkspace } from "./fixtures/memory-workspace.ts";
@@ -211,12 +211,13 @@ it.effect(
 );
 
 it.effect(
-  "retains dependency versions while isolating pnpm discovery and lock importers to the composed application",
+  "composes package discovery and versions from workspace settings without a source lockfile",
   () =>
     Effect.gen(function* () {
       const layer = yield* memoryWorkspace("application");
       yield* Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
+        yield* fs.remove("/source/pnpm-lock.yaml");
         const workspace = yield* (yield* Workspaces).named({
           name: "editorial-site",
           sourceRoot: "/source",
@@ -235,64 +236,9 @@ it.effect(
           packages: ["apps/*", "packages/*"],
           patchedDependencies: {},
         });
-        const lock: unknown = parseAllDocuments(
-          yield* fs.readFileString(`${output}/pnpm-lock.yaml`)
-        )
-          .at(-1)
-          ?.toJS();
-        expect(lock).toMatchObject({
-          importers: {
-            "apps/web": {
-              dependencies: {
-                next: { specifier: "catalog:", version: "16.3.1" },
-              },
-            },
-          },
-          lockfileVersion: "9.0",
-          patchedDependencies: {},
-          snapshots: { "next@16.3.1": {} },
-        });
-        expect(lock).not.toHaveProperty(["importers", "apps/other"]);
         expect(
           yield* fs.exists(`${output}/patches/unselected.patch`)
         ).toBeFalsy();
-      }).pipe(Effect.provide(layer));
-    })
-);
-
-it.effect(
-  "preserves pnpm's boot lockfile while composing the application dependency graph",
-  () =>
-    Effect.gen(function* () {
-      const layer = yield* memoryWorkspace("application");
-      yield* Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const [boot] = parseAllDocuments(
-          yield* fs.readFileString("/source/pnpm-lock.yaml")
-        );
-        const workspace = yield* (yield* Workspaces).named({
-          name: "editorial-site",
-          sourceRoot: "/source",
-        });
-        yield* workspace.sync({ install: "skip" });
-        const documents = parseAllDocuments(
-          yield* fs.readFileString(
-            "/source/workspaces/editorial-site/pnpm-lock.yaml"
-          )
-        );
-        expect(documents).toHaveLength(2);
-        expect(
-          documents.every((document) => document.errors.length === 0)
-        ).toBeTruthy();
-        expect(documents[0]?.toJS()).toEqual(boot?.toJS());
-        const application: unknown = documents[1]?.toJS();
-        expect(application).toHaveProperty([
-          "importers",
-          "apps/web",
-          "dependencies",
-          "next",
-        ]);
-        expect(application).not.toHaveProperty(["importers", "apps/other"]);
       }).pipe(Effect.provide(layer));
     })
 );

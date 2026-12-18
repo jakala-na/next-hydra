@@ -86,7 +86,7 @@ const npmrcAssignments = (content: string) => {
 };
 
 export interface DependencyOptions {
-  readonly install?: "install" | "skip";
+  readonly install?: "install" | "skip" | "lockfile-only";
   readonly offline?: boolean;
 }
 export type DependencyError =
@@ -201,7 +201,7 @@ const inputsFor = (
         ),
       })
     )(config);
-    const targets = new Set(["pnpm-workspace.yaml", "pnpm-lock.yaml"]);
+    const targets = new Set(["pnpm-workspace.yaml"]);
     const outputs: string[] = [];
     let unbounded = hasUnboundedInputs(config);
     for (const file of files) {
@@ -311,9 +311,6 @@ const inputsFor = (
 export class WorkspaceDependencies extends Context.Service<
   WorkspaceDependencies,
   {
-    readonly install: (
-      directory: string
-    ) => Effect.Effect<void, DependencyInstallationFailed>;
     readonly recover: (
       access: WorkspaceWriteAccess
     ) => Effect.Effect<void, DependencyError>;
@@ -341,7 +338,7 @@ export class WorkspaceDependencies extends Context.Service<
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const runInstall = <E = never>(
         directory: string,
-        offline: boolean,
+        options: DependencyOptions,
         lifecycle?: {
           readonly starting: Effect.Effect<void, E>;
           readonly stopped: Effect.Effect<void, E>;
@@ -359,7 +356,10 @@ export class WorkspaceDependencies extends Context.Service<
                     "pnpm",
                     [
                       "install",
-                      ...(offline ? ["--offline"] : []),
+                      ...(options.offline ? ["--offline"] : []),
+                      ...(options.install === "lockfile-only"
+                        ? ["--lockfile-only", "--ignore-scripts"]
+                        : []),
                       "--no-frozen-lockfile",
                     ],
                     {
@@ -403,17 +403,6 @@ export class WorkspaceDependencies extends Context.Service<
             })
           )
         );
-      const install = Effect.fn("WorkspaceDependencies.install")(function* (
-        directory: string
-      ) {
-        const code = yield* runInstall(directory, false);
-        if (code !== 0) {
-          return yield* new DependencyInstallationFailed({
-            directory,
-            phase: "exit",
-          });
-        }
-      });
       const observe = (file: string) =>
         Effect.gen(function* () {
           const stat = yield* fs.stat(file);
@@ -439,6 +428,16 @@ export class WorkspaceDependencies extends Context.Service<
           });
         }
         const conflicts: string[] = [];
+        if (
+          !sameFingerprint(
+            yield* optionalObservation(
+              path.join(access.directory, "pnpm-lock.yaml")
+            ),
+            observation.pending.lockfile ?? null
+          )
+        ) {
+          conflicts.push("pnpm-lock.yaml");
+        }
         for (const entry of observation.entries) {
           if (
             !sameFingerprint(
@@ -708,6 +707,18 @@ export class WorkspaceDependencies extends Context.Service<
         if (process.platform === "win32") {
           return yield* failure("launch");
         }
+        if (options.install === "lockfile-only") {
+          const code = yield* runInstall(directory, options);
+          if (code !== 0) {
+            return yield* failure("exit");
+          }
+          return {
+            dependencies: "pending",
+            dependencyReasons: [
+              "Lockfile resolved without installing dependencies",
+            ],
+          };
+        }
         const inputs = yield* inputsFor(directory, files, fs, path).pipe(
           Effect.mapError(() => failure("inputs"))
         );
@@ -738,12 +749,9 @@ export class WorkspaceDependencies extends Context.Service<
                 fingerprint(file.content, file.mode),
               ])
             );
-        const verifyInputs = (includeLock: boolean) =>
+        const verifyInputs = () =>
           Effect.gen(function* () {
             for (const file of inputs.files) {
-              if (!includeLock && file.target === "pnpm-lock.yaml") {
-                continue;
-              }
               const actual = yield* optionalObservation(
                 path.join(directory, file.target)
               );
@@ -758,7 +766,7 @@ export class WorkspaceDependencies extends Context.Service<
               return yield* failure("inputs");
             }
           });
-        yield* verifyInputs(true);
+        yield* verifyInputs();
         // Version discovery uses the same executable and working directory as install.
         const version = yield* Effect.scoped(
           Effect.gen(function* () {
@@ -786,7 +794,7 @@ export class WorkspaceDependencies extends Context.Service<
             return output.trim();
           })
         ).pipe(Effect.mapError(() => failure("version")));
-        yield* verifyInputs(true);
+        yield* verifyInputs();
         const environment = yield* Config.String("NODE_ENV").pipe(
           Config.withDefault("development"),
           Effect.mapError(() => failure("inputs"))
@@ -821,12 +829,13 @@ export class WorkspaceDependencies extends Context.Service<
             return observed;
           }
         }
+        const beforeLock = yield* optionalObservation(lockPath);
         const code = yield* runInstall(
           directory,
-          options.offline === true,
+          options,
           access
             ? {
-                starting: access.beginInstall(inputKey),
+                starting: access.beginInstall(inputKey, beforeLock),
                 stopped: access.installStopped,
               }
             : undefined
@@ -834,30 +843,30 @@ export class WorkspaceDependencies extends Context.Service<
           Effect.tapErrorTag("DependencyInstallationFailed", (error) =>
             Effect.gen(function* () {
               if (error.phase === "launch" && access) {
-                yield* verifyInputs(true);
-                yield* access.finishInstall(null, yield* observe(lockPath));
+                yield* verifyInputs();
+                yield* access.finishInstall(null);
               }
             })
           )
         );
-        yield* verifyInputs(false);
+        yield* verifyInputs();
         if (
           (yield* externalConfiguration(directory)).key !== configuration.key
         ) {
           return yield* failure("inputs");
         }
-        const lockfile = yield* observe(lockPath).pipe(
-          Effect.mapError(() => failure("outputs"))
-        );
         if (code !== 0) {
           if (
             access &&
-            sameFingerprint(lockfile, expected.get("pnpm-lock.yaml") ?? null)
+            sameFingerprint(yield* optionalObservation(lockPath), beforeLock)
           ) {
-            yield* access.finishInstall(null, lockfile);
+            yield* access.finishInstall(null);
           }
           return yield* failure("exit");
         }
+        const lockfile = yield* observe(lockPath).pipe(
+          Effect.mapError(() => failure("outputs"))
+        );
         const modules = yield* observe(modulesPath).pipe(
           Effect.mapError(() => failure("outputs"))
         );
@@ -868,14 +877,17 @@ export class WorkspaceDependencies extends Context.Service<
           return yield* failure("outputs");
         }
         if (access) {
-          yield* access.finishInstall(
-            { inputs: inputKey, lockfile, modules, toolchain, virtualLock },
-            lockfile
-          );
+          yield* access.finishInstall({
+            inputs: inputKey,
+            lockfile,
+            modules,
+            toolchain,
+            virtualLock,
+          });
         }
         return { dependencies: "current", dependencyReasons: [] };
       });
-      return WorkspaceDependencies.of({ inspect, install, reconcile, recover });
+      return WorkspaceDependencies.of({ inspect, reconcile, recover });
     })
   );
 }

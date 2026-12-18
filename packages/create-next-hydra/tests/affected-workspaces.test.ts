@@ -79,7 +79,7 @@ it.effect(
             ])
           ).toEqual([reference.name]);
           for (const sharedInput of [
-            "pnpm-lock.yaml",
+            "pnpm-workspace.yaml",
             "tools/oxlint/anti-slop/index.ts",
             "tools/oxlint/anti-slop/effect/index.ts",
             "tools/oxlint/anti-slop/rules/no-object-parameters.ts",

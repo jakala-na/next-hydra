@@ -255,6 +255,18 @@ export class WorkspaceFiles extends Context.Service<
           observation.entries.map((entry) => [entry.target, entry])
         );
         const changes = new Map<string, FileChange>();
+        if (
+          observation.pending?.kind === "installation" &&
+          !same(
+            yield* observe(observation.directory, "pnpm-lock.yaml"),
+            observation.pending.lockfile ?? null
+          )
+        ) {
+          changes.set("pnpm-lock.yaml", {
+            kind: "conflict",
+            target: "pnpm-lock.yaml",
+          });
+        }
         const targets = new Set([
           ...applied.keys(),
           ...desired.keys(),

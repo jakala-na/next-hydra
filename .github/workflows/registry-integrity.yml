@@ -152,10 +152,24 @@ jobs:
               --add-on commerce-fulfillment-api --add-on commerce-fulfillment-admin
               --add-on customer-impersonation --add-on commerce-shopping-lists --add-on commerce-data
           - name: Drupal
+            deferred: true
             selection: --cms drupal --without auth --without commerce --without search
           - name: Shopify B2C
+            deferred: true
             selection: >-
               --cms contentstack --auth clerk --commerce shopify --without search --recipe commerce.purchasing=b2c --recipe commerce.checkout=hosted
+          - name: Shopify B2B
+            deferred: true
+            selection: >-
+              --cms contentstack --auth clerk --commerce shopify --search algolia
+              --recipe commerce.purchasing=b2b --recipe commerce.checkout=hosted --recipe administration.host=admin
+              --add-on commerce-storefront-api
+          - name: commercetools B2B with Drupal
+            deferred: true
+            selection: >-
+              --cms drupal --auth workos --commerce commercetools --search algolia
+              --recipe commerce.purchasing=b2b --recipe commerce.checkout=custom --recipe administration.host=admin
+              --add-on commerce-shopping-lists --add-on commerce-fulfillment-admin --add-on commerce-storefront-api
           - name: commercetools B2B
             selection: >-
               --cms contentstack --auth workos --commerce commercetools --search algolia --recipe commerce.purchasing=b2b --recipe commerce.checkout=custom --recipe administration.host=admin
@@ -187,11 +201,32 @@ jobs:
       - name: Create an application
         env:
           SELECTION: ${{ matrix.selection }}
+          INSTALL: ${{ matrix.deferred && '--no-install' || '--install' }}
         run: |
           git switch --create new-application-source
           read -r -a args <<< "$SELECTION"
-          node packages/create-next-hydra/dist/cli.js "$RUNNER_TEMP/application" --yes "${args[@]}" --install \
+          node packages/create-next-hydra/dist/cli.js "$RUNNER_TEMP/application" --yes "${args[@]}" "$INSTALL" \
             --repo-url "file://$GITHUB_WORKSPACE" --ref new-application-source
+
+      - name: Verify a frozen first install
+        if: matrix.deferred
+        working-directory: ${{ runner.temp }}/application
+        run: |
+          test -z "$(find . -name .git -prune -o -name node_modules -print -quit)"
+          sha256sum pnpm-lock.yaml > "$RUNNER_TEMP/lockfile.sha256"
+          pnpm install --frozen-lockfile
+          sha256sum --check "$RUNNER_TEMP/lockfile.sha256"
+
+      - name: Resolve the generated project without a lockfile
+        if: matrix.deferred
+        working-directory: ${{ runner.temp }}/application
+        run: |
+          mkdir "$RUNNER_TEMP/regenerated"
+          tar --exclude=.git --exclude=node_modules --exclude=pnpm-lock.yaml -cf - . | tar -xf - -C "$RUNNER_TEMP/regenerated"
+          cd "$RUNNER_TEMP/regenerated"
+          test ! -e pnpm-lock.yaml
+          pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+          test -s pnpm-lock.yaml
 
       # First, because a new project has no generated files yet.
       - name: Lint it

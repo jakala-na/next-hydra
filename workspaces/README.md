@@ -55,6 +55,10 @@ Refresh prepares the actual registry composition in isolation, preflights all ow
 
 `--explain <workspace-relative-file>` is read-only: it shows the selected registry owner, absolute canonical source/template path, and the source to edit before refreshing. It also works before initialization. Applied state retains this provenance, and conflict reports include the edit location. The watcher tracks additions, edits, renames and deletions in selected source trees, along with registry files, templates and dependency inputs. It excludes dependencies, caches, ignored output and local environment files. New registry-owned files still require registration; watching does not infer ownership.
 
+### Workspace lockfiles
+
+Each named workspace resolves its own `pnpm-lock.yaml` from the selected package manifests, patches and workspace settings. Refresh keeps those resolutions when possible. If the workspace lockfile is missing, the next Compose with installation enabled regenerates it. The repository lockfile controls maintainer dependencies only.
+
 ### Files managed by other tools
 
 List exact workspace-relative files in a definition's `preserve` array:

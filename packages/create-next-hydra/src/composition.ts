@@ -123,6 +123,7 @@ export class Composition extends Context.Service<
           ownedAliases,
           ownedRequirements,
           patches,
+          patchVersions,
           references,
           requirements,
           selectedItems: resolvedItems,
@@ -453,6 +454,7 @@ export class Composition extends Context.Service<
             : new Set([demoArchitecturePackage]),
           ownedRequirements,
           packageManifests: catalog.manifests,
+          patchVersions,
           registryItems: selectedItems,
           requirements,
           selectedManifests,
@@ -465,22 +467,21 @@ export class Composition extends Context.Service<
             source: target,
           });
         }
-        const rootFiles = yield* applicationWorkspace(
+        const workspaceSettings = applicationWorkspace(
           settings,
-          (yield* capture("pnpm-lock.yaml")).content,
           new Set(targets.keys()),
-          patches
+          patches,
+          patchVersions
         );
-        for (const target of rootFiles.keys()) {
-          yield* claim(target, (yield* retained(target)).mode, {
+        yield* claim(
+          "pnpm-workspace.yaml",
+          (yield* retained("pnpm-workspace.yaml")).mode,
+          {
             kind: "policy",
-            policy:
-              target === "pnpm-lock.yaml"
-                ? "lockfile-seed"
-                : "workspace-settings",
-            sources: [target, "registry.json"],
-          });
-        }
+            policy: "workspace-settings",
+            sources: ["pnpm-workspace.yaml", "registry.json"],
+          }
+        );
         yield* claim("turbo.json", 0o644, {
           kind: "policy",
           policy: "application-tasks",
@@ -578,13 +579,11 @@ export class Composition extends Context.Service<
                     : file.content,
               });
             }
-            for (const [target, content] of rootFiles) {
-              yield* writeFile(staging.application, {
-                ...(yield* retained(target)),
-                content,
-                target,
-              });
-            }
+            yield* writeFile(staging.application, {
+              ...(yield* retained("pnpm-workspace.yaml")),
+              content: workspaceSettings,
+              target: "pnpm-workspace.yaml",
+            });
             yield* writeFile(staging.inputs, {
               content: new TextEncoder().encode(
                 yield* encodeJson({

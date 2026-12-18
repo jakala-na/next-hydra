@@ -94,13 +94,16 @@ export interface NamedWorkspaceRef {
   readonly sourceRoot: string;
   readonly name: string;
 }
-export interface SyncOptions extends DependencyOptions {
+interface WorkspaceOptions extends DependencyOptions {
   readonly environment?: "preserve" | "copy-missing-local";
+}
+export interface SyncOptions extends WorkspaceOptions {
+  readonly install?: "install" | "skip";
 }
 export interface NamedSyncOptions extends SyncOptions {
   readonly breakLock?: string;
 }
-export interface FreshOptions extends SyncOptions {
+export interface FreshOptions extends WorkspaceOptions {
   readonly git?: "skip" | "initialize" | "commit";
 }
 export interface FreshWorkspace {

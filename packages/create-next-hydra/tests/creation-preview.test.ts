@@ -11,6 +11,7 @@ import { TestConsole } from "effect/testing";
 
 import { command } from "../src/commands.ts";
 import { liveWorkspace } from "./fixtures/live-workspace.ts";
+import { packageManager } from "./fixtures/package-manager.ts";
 import { fixture } from "./fixtures/workspace.ts";
 
 const guideFields = {
@@ -42,7 +43,37 @@ const CatalogReport = Schema.fromJsonString(
   })
 );
 
-const platform = liveWorkspace.pipe(Layer.provideMerge(NodeServices.layer));
+const lockfileResolver = Layer.effect(
+  ChildProcessSpawner.ChildProcessSpawner,
+  Effect.gen(function* () {
+    const live = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const resolver = yield* packageManager((directory) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        yield* fs.writeFileString(
+          `${directory}/pnpm-lock.yaml`,
+          "lockfileVersion: '9.0'\n# resolved\n"
+        );
+        return 0;
+      }).pipe(Effect.orDie)
+    );
+    return ChildProcessSpawner.make((process) => {
+      if (process._tag !== "StandardCommand" || process.command !== "pnpm") {
+        return live.spawn(process);
+      }
+      if (
+        process.args[0] !== "install" ||
+        !process.args.includes("--lockfile-only") ||
+        !process.args.includes("--ignore-scripts") ||
+        !process.args.includes("--no-frozen-lockfile")
+      ) {
+        return Effect.die("Expected script-free pnpm lockfile resolution");
+      }
+      return resolver.spawn(process);
+    });
+  })
+).pipe(Layer.provideMerge(NodeServices.layer));
+const platform = liveWorkspace.pipe(Layer.provideMerge(lockfileResolver));
 const commit = (source: string) =>
   Effect.gen(function* () {
     const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -105,15 +136,14 @@ it.live(
         "--json",
       ]);
       const output = (yield* TestConsole.logLines).map(String);
-      expect(output).toHaveLength(1);
-      const preview = yield* Schema.decodeUnknownEffect(CreationPreview)(
-        output[0]
-      );
+      const [preview] = yield* Schema.decodeUnknownEffect(
+        Schema.Tuple([CreationPreview])
+      )(output);
       expect(preview).toMatchObject({
-        destination,
+        actions: { git: "skip", install: false },
         cliVersion: "1.2.3",
+        destination,
         source: { kind: "repository" },
-        actions: { install: false, git: "skip" },
       });
       expect(preview.items).toContain("app-web");
       expect(yield* fs.exists(destination)).toBeFalsy();
@@ -124,6 +154,9 @@ it.live(
         yield* fs.readFileString(`${destination}/setup-steps.json`)
       );
       expect(preview).toEqual({ ...preview, ...saved });
+      expect(
+        yield* fs.readFileString(`${destination}/pnpm-lock.yaml`)
+      ).toContain("# resolved");
     }).pipe(Effect.provide([platform, TestConsole.layer]))
 );
 
@@ -245,7 +278,7 @@ it.live(
       expect(yield* fs.exists(`${destination}/components.json`)).toBeFalsy();
       const summary = (yield* TestConsole.logLines).at(-1);
       expect(summary).toContain(
-        "Run pnpm install in the project directory before setup."
+        "Run pnpm install --frozen-lockfile in the project directory before setup."
       );
       expect(summary).toContain("pnpm dlx create-next-hydra@1.2.3 setup .");
     }).pipe(Effect.provide([platform, TestConsole.layer]))

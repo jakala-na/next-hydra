@@ -184,6 +184,7 @@ function filterExports(
 }
 
 interface PackageInputs {
+  readonly patchVersions: ReadonlyMap<string, string>;
   readonly omittedDependencies?: ReadonlySet<string>;
   readonly files: readonly string[];
   readonly packageManifests: readonly string[];
@@ -207,6 +208,7 @@ export const completePackages = Effect.fn("Composition.completePackages")(
     requirements,
     ownedRequirements,
     registryItems,
+    patchVersions,
     omittedDependencies = new Set<string>(),
   }: PackageInputs) {
     const rootRequirements = yield* registryDependencies(registryItems);
@@ -288,6 +290,20 @@ export const completePackages = Effect.fn("Composition.completePackages")(
               ([name]) => !omittedDependencies.has(name)
             )
           );
+        }
+      }
+      for (const [name, version] of patchVersions) {
+        for (const section of [
+          "dependencies",
+          "devDependencies",
+          "optionalDependencies",
+        ] as const) {
+          const declared = manifest[section]?.[name];
+          if (declared !== undefined && declared !== version) {
+            return yield* new InvalidComposition({
+              message: `${target} must pin patched dependency ${name} to ${version} (found ${declared})`,
+            });
+          }
         }
       }
       outputManifests.set(target, {
