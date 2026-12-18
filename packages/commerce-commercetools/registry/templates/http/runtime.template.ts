@@ -1,14 +1,3 @@
-/*{% if enabled.company %}*/
-import {
-  findOrderDetail as companyDetail,
-  listOrders as companyOrders,
-} from "@repo/commerce-b2b/orders/programs";
-/*{% else %}*/
-import { b2cPurchasingContextLayer } from "@repo/commerce-b2c/commerce-context";
-import {
-  findOrderDetail as personalDetail,
-  listOrders as personalOrders,
-} from "@repo/commerce-b2c/orders/programs";
 /*{% echo imports %}*/
 /*{% if enabled.blended %}*/
 /*{% echo slots.blended | prepend: 'export const { CommerceBaseApp, purchasingMode, orderPrograms } = ' | append: ';' %}*/
@@ -27,6 +16,18 @@ import {
   productDiscoveryLayer,
 } from "@repo/commerce-provider/provider";
 import { Layer } from "effect";
+
+/*{% if enabled.company %}*/
+import {
+  findOrderDetail as companyDetail,
+  listOrders as companyOrders,
+} from "@repo/commerce-b2b/orders/programs";
+/*{% else %}*/
+import { b2cPurchasingContextLayer } from "@repo/commerce-b2c/commerce-context";
+import {
+  findOrderDetail as personalDetail,
+  listOrders as personalOrders,
+} from "@repo/commerce-b2c/orders/programs";
 /*{% endif %}*/
 
 export const orderPrograms = {

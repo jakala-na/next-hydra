@@ -1,6 +1,10 @@
 /*{% echo imports %}*/
 import { accessTokenVerifierLayer } from "@repo/auth/access-token";
 import { authUsersLayer } from "@repo/auth/users";
+import { customerAccountKeys } from "@repo/commerce-provider/customer-account/keys";
+import { makeShopifyHttpHandler } from "@repo/commerce-provider/http/runtime";
+import { keys } from "@repo/commerce-provider/keys";
+
 /*{% if enabled.permissionAdapter %}*/
 import {
   findOrderDetail as companyDetail,
@@ -11,9 +15,6 @@ import {
   findOrderDetail as personalDetail,
   listOrders as personalOrders,
 } from "@repo/commerce-b2c/orders/programs";
-import { customerAccountKeys } from "@repo/commerce-provider/customer-account/keys";
-import { makeShopifyHttpHandler } from "@repo/commerce-provider/http/runtime";
-import { keys } from "@repo/commerce-provider/keys";
 /*{% endif %}*/
 
 const commerceHttp = makeShopifyHttpHandler({
