@@ -677,7 +677,7 @@
         "composition": {
           "slotBindings": [
             {
-              "target": "apps/api/app/api/commerce/[[...rest]]/route.ts",
+              "target": "apps/api/lib/storefront-commerce.ts",
               "slot": "permissionAdapter",
               "module": "@repo/commerce-b2b/role-permissions",
               "export": "companyTokenPermissionAdapterLayer"

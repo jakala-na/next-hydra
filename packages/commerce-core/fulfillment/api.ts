@@ -149,5 +149,9 @@ export class FulfillmentHttpApi extends HttpApi.make("fulfillment-api")
   .middleware(FulfillmentSchemaErrors)
   .middleware(UnexpectedHttpErrors)
   .annotateMerge(
-    OpenApi.annotations({ title: "Order fulfillment", version: "1.0.0" })
+    OpenApi.annotations({ title: "Admin API", version: "1.0.0" })
   ) {}
+
+export const AdminFulfillmentApi = FulfillmentHttpApi.prefix(
+  "/api/admin/fulfillment"
+);

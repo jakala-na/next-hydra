@@ -1245,11 +1245,6 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/commerce-shopify/registry/templates/company/api-openapi.template.ts",
-              "target": "apps/api/lib/openapi.ts",
-              "slots": {}
-            },
-            {
               "source": "packages/commerce-shopify/registry/templates/company/registration-account-links.template.ts",
               "target": "apps/web/components/layout/commerce-account-links.ts",
               "slots": {}
@@ -1316,17 +1311,18 @@
     {
       "name": "commerce-shopify-api",
       "type": "registry:item",
-      "title": "Commerce HTTP API",
+      "title": "Storefront API for shopify",
       "description": "Native-client catalog, company selection, cart, authenticated Order history and hosted-checkout handoff.",
       "registryDependencies": [
         "commerce-shopify-api-admin-credentials",
         "commerce-shopify-customer-session",
-        "commerce-customer-http"
+        "commerce-customer-http",
+        "storefront-http-router"
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/add-on/shopify-api",
-          "kind": "add-on",
+          "id": "next-hydra/commerce/shopify/storefront-api",
+          "kind": "recipe",
           "compatibility": { "requires": ["next-hydra/commerce/shopify"] },
           "packages": [
             {
@@ -1390,13 +1386,8 @@
           "templates": [
             {
               "source": "packages/commerce-shopify/registry/templates/http/route.template.ts",
-              "target": "apps/api/app/api/commerce/[[...rest]]/route.ts",
+              "target": "apps/api/lib/storefront-commerce.ts",
               "slots": { "permissionAdapter": "members" }
-            },
-            {
-              "source": "packages/commerce-shopify/registry/templates/http/openapi-route.template.ts",
-              "target": "apps/api/app/api/commerce/openapi.json/route.ts",
-              "slots": {}
             }
           ],
           "slotBindings": [
@@ -1405,6 +1396,18 @@
               "slot": "variables",
               "module": "packages/commerce-shopify/registry/env/api-example.ts",
               "export": "storefront"
+            },
+            {
+              "target": "apps/api/app/api/storefront/[[...rest]]/route.ts",
+              "slot": "layers",
+              "module": "@/lib/storefront-commerce",
+              "export": "commerceHttp"
+            },
+            {
+              "target": "apps/api/lib/storefront-api.ts",
+              "slot": "apis",
+              "module": "@repo/commerce-provider/http/api",
+              "export": "ShopifyCommerceHttpApi"
             }
           ]
         },
@@ -1415,9 +1418,9 @@
           "steps": [
             {
               "id": "shopify.api",
-              "title": "Verify the commerce HTTP API",
+              "title": "Verify the Storefront API",
               "order": 60,
-              "detail": "Configure the buyer token verifier and Shopify Storefront, Customer Account and Admin credentials in apps/api. Use the same Shopify app as the storefront and set SHOPIFY_STOREFRONT_ORIGIN to the HTTPS origin of the website. Operations are installed at /api/commerce on the API origin. Native clients supply independently verified site and Shopify customer tokens. Order history needs read_orders or write_orders and protected Order data access. Add read_all_orders for history beyond 60 days. Company reads require a role granting company.orders.read in signed app_roles for the selected location. Check /api/commerce/openapi.json and packages/commerce-shopify/http/README.md."
+              "detail": "Configure the buyer token verifier and Shopify Storefront, Customer Account and Admin credentials in apps/api. Use the same Shopify app as the storefront and set SHOPIFY_STOREFRONT_ORIGIN to the HTTPS origin of the website. Operations are installed at /api/storefront on the API origin. Native clients supply independently verified site and Shopify customer tokens. Order history needs read_orders or write_orders and protected Order data access. Add read_all_orders for history beyond 60 days. Company reads require a role granting company.orders.read in signed app_roles for the selected location. Check /api/storefront/openapi.json and packages/commerce-shopify/http/README.md."
             }
           ]
         }
@@ -1464,7 +1467,7 @@
           "type": "registry:file"
         }
       ],
-      "docs": "Installs HTTP handlers in apps/api at /api/commerce. Reuses the selected B2B or B2C purchasing composition. Native clients supply independently verified site and Shopify customer tokens; see the provider HTTP guide. Does not install custom checkout or a company-registration application."
+      "docs": "Installs HTTP handlers in apps/api at /api/storefront. Reuses the selected B2B or B2C purchasing composition. Native clients supply independently verified site and Shopify customer tokens; see the provider HTTP guide. Does not install custom checkout or a company-registration application."
     },
     {
       "name": "commerce-shopify-b2c-purchasing",

@@ -23,7 +23,7 @@ describe("Fulfillment in Admin", () => {
   });
 
   it("opens a pending order for packing and shipping without a cursor or order number filter", async () => {
-    const base = "https://example.test/api/commerce/fulfillment";
+    const base = "https://example.test/api/admin/fulfillment";
     vi.stubEnv("FULFILLMENT_API_URL", base);
     const order = { id: "order-1", number: "A123" };
     const fetch = vi

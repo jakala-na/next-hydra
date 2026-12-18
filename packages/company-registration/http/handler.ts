@@ -58,7 +58,8 @@ import {
   REGISTRATION_READ_PERMISSION,
   RegistrationDecisionAccessMiddleware,
   RegistrationDecisionAcceptedResponse,
-  RegistrationHttpApi,
+  RegistrationReviewApi,
+  RegistrationSubmissionApi,
   RegistrationInvitationRevokedResponse,
   RegistrationReadAccessMiddleware,
   RegistrationReviewerContext,
@@ -92,8 +93,7 @@ type RegistrationAuthenticationLayer = Layer.Layer<
   AccessTokenVerifier,
   Config.ConfigError
 >;
-export interface RegistrationHttpDependencies<E, ReviewError> {
-  readonly customerAuthenticationLayer: RegistrationAuthenticationLayer;
+interface RegistrationReviewDependencies<E, ReviewError> {
   readonly layer: RegistrationRuntimeLayer<E>;
   readonly reviewerAccessLayer: Layer.Layer<
     RegistrationReviewAccess,
@@ -208,13 +208,11 @@ const registrationSchemaErrorMiddlewareLayer =
           )
   );
 
-const makeRegistrationHttpHandlers = () =>
+const makeSubmissionHandlers = () =>
   HttpApiBuilder.group(
-    RegistrationHttpApi,
-    "registrations",
-    Effect.fn(function* buildRegistrationHttpHandlers(handlers) {
-      const registrations = yield* Registrations;
-      const queries = yield* Registrations;
+    RegistrationSubmissionApi,
+    "registrationSubmission",
+    Effect.fn(function* buildSubmissionHandlers(handlers) {
       const accessTokenVerifier = yield* AccessTokenVerifier;
       const identityUsers = yield* IdentityUsers;
 
@@ -252,6 +250,114 @@ const makeRegistrationHttpHandlers = () =>
           : undefined;
       });
 
+      return handlers.handle("create", ({ headers, payload }) =>
+        Effect.gen(function* createRegistration() {
+          const details = toCompanyRegistrationDetails(payload);
+          const submittedBy = yield* submittedByAuthUserId(details).pipe(
+            Effect.catchTag("IdentityUserNotFound", () => Effect.void)
+          );
+          const { storeKey } = resolveStore({
+            locale: CommerceLocale.make(headers["x-context-locale"]),
+          });
+          const registration = yield* submitRegistrationForReview(
+            submittedBy === undefined
+              ? { details, storeKey }
+              : { details, storeKey, submittedByAuthUserId: submittedBy }
+          ).pipe(Effect.withSpan("registration.api.create.submit"));
+          yield* Effect.annotateCurrentSpan({
+            "registration.id": String(registration.id),
+          });
+
+          return new CreateRegistrationResponse({
+            registrationId: registration.id,
+            status: "awaiting_approval",
+            storeKey: registration.storeKey,
+          });
+        }).pipe(
+          // oxlint-disable-next-line promise/prefer-await-to-callbacks -- This is an Effect error-channel handler, not Promise control flow.
+          Effect.catchTags({
+            AccessTokenVerificationFailure: (error) =>
+              logRegistrationAuthenticationFailure(error).pipe(
+                Effect.andThen(
+                  error.reason === "unavailable"
+                    ? Effect.fail(
+                        registrationUnavailable(headers["x-context-locale"])
+                      )
+                    : Effect.die(error)
+                )
+              ),
+            IdentityUserLookupFailure: (error) =>
+              isRecoverableIdentityUserLookupFailure(error)
+                ? Effect.fail(error)
+                : Effect.die(error),
+            RegistrationPersistenceFailure:
+              retainRecoverableRegistrationInfrastructureFailure,
+            RegistrationQueryFailure:
+              retainRecoverableRegistrationInfrastructureFailure,
+          }),
+          Effect.tapCause((cause) =>
+            cause.reasons.some(
+              (reason) =>
+                Cause.isDieReason(reason) ||
+                (Cause.isFailReason(reason) &&
+                  (reason.error._tag === "RegistrationPersistenceFailure" ||
+                    isRegistrationEligibilityProviderError(reason.error)))
+            )
+              ? Effect.logError("Failed to create registration", cause)
+              : Effect.void
+          ),
+          Effect.annotateLogs({
+            operation: "registration.api.create",
+            service: "registration-api",
+          }),
+          Effect.annotateSpans({
+            "registration.operation": "create",
+          }),
+          Effect.withSpan("registration.api.create"),
+          Effect.withLogSpan("registration.api.create"),
+          Effect.mapError((error) => {
+            switch (error._tag) {
+              case "RegistrationApiError": {
+                return error;
+              }
+              case "RegistrationIntakeValidationError": {
+                return projectRegistrationIntakeValidation(
+                  error,
+                  headers["x-context-locale"]
+                );
+              }
+              case "RegistrationPersistenceFailure": {
+                return toRegistrationCreateApiError(error);
+              }
+              case "CommerceAccountUnavailable":
+              case "IdentityUserLookupFailure":
+              case "RegistrationQueryFailure": {
+                return toRegistrationInternalApiError();
+              }
+              case "RegistrationWorkflowStartUnavailable": {
+                return registrationUnavailable(headers["x-context-locale"]);
+              }
+              case "RegistrationWorkflowStartOutcomeUnknown": {
+                return registrationSubmissionOutcomeUnknown(
+                  headers["x-context-locale"]
+                );
+              }
+              default: {
+                return error satisfies never;
+              }
+            }
+          })
+        )
+      );
+    })
+  );
+
+const makeReviewHandlers = () =>
+  HttpApiBuilder.group(
+    RegistrationReviewApi,
+    "registrations",
+    Effect.fn(function* buildReviewHandlers(handlers) {
+      const registrations = yield* Registrations;
       const acceptDecision = (input: {
         readonly purchasingPolicyKey?: CompanyPurchasingPolicyKey;
         readonly decision: "approved" | "rejected";
@@ -313,105 +419,6 @@ const makeRegistrationHttpHandlers = () =>
         );
 
       return handlers
-        .handle("create", ({ headers, payload }) =>
-          Effect.gen(function* createRegistration() {
-            const details = toCompanyRegistrationDetails(payload);
-            const submittedBy = yield* submittedByAuthUserId(details).pipe(
-              Effect.catchTag("IdentityUserNotFound", () => Effect.void)
-            );
-            const { storeKey } = resolveStore({
-              locale: CommerceLocale.make(headers["x-context-locale"]),
-            });
-            const registration = yield* submitRegistrationForReview(
-              submittedBy === undefined
-                ? { details, storeKey }
-                : { details, storeKey, submittedByAuthUserId: submittedBy }
-            ).pipe(Effect.withSpan("registration.api.create.submit"));
-            yield* Effect.annotateCurrentSpan({
-              "registration.id": String(registration.id),
-            });
-
-            return new CreateRegistrationResponse({
-              registrationId: registration.id,
-              status: "awaiting_approval",
-              storeKey: registration.storeKey,
-            });
-          }).pipe(
-            // oxlint-disable-next-line promise/prefer-await-to-callbacks -- This is an Effect error-channel handler, not Promise control flow.
-            Effect.catchTags({
-              AccessTokenVerificationFailure: (error) =>
-                logRegistrationAuthenticationFailure(error).pipe(
-                  Effect.andThen(
-                    error.reason === "unavailable"
-                      ? Effect.fail(
-                          registrationUnavailable(headers["x-context-locale"])
-                        )
-                      : Effect.die(error)
-                  )
-                ),
-              IdentityUserLookupFailure: (error) =>
-                isRecoverableIdentityUserLookupFailure(error)
-                  ? Effect.fail(error)
-                  : Effect.die(error),
-              RegistrationPersistenceFailure:
-                retainRecoverableRegistrationInfrastructureFailure,
-              RegistrationQueryFailure:
-                retainRecoverableRegistrationInfrastructureFailure,
-            }),
-            Effect.tapCause((cause) =>
-              cause.reasons.some(
-                (reason) =>
-                  Cause.isDieReason(reason) ||
-                  (Cause.isFailReason(reason) &&
-                    (reason.error._tag === "RegistrationPersistenceFailure" ||
-                      isRegistrationEligibilityProviderError(reason.error)))
-              )
-                ? Effect.logError("Failed to create registration", cause)
-                : Effect.void
-            ),
-            Effect.annotateLogs({
-              operation: "registration.api.create",
-              service: "registration-api",
-            }),
-            Effect.annotateSpans({
-              "registration.operation": "create",
-            }),
-            Effect.withSpan("registration.api.create"),
-            Effect.withLogSpan("registration.api.create"),
-            Effect.mapError((error) => {
-              switch (error._tag) {
-                case "RegistrationApiError": {
-                  return error;
-                }
-                case "RegistrationIntakeValidationError": {
-                  return projectRegistrationIntakeValidation(
-                    error,
-                    headers["x-context-locale"]
-                  );
-                }
-                case "RegistrationPersistenceFailure": {
-                  return toRegistrationCreateApiError(error);
-                }
-                case "CommerceAccountUnavailable":
-                case "IdentityUserLookupFailure":
-                case "RegistrationQueryFailure": {
-                  return toRegistrationInternalApiError();
-                }
-                case "RegistrationWorkflowStartUnavailable": {
-                  return registrationUnavailable(headers["x-context-locale"]);
-                }
-                case "RegistrationWorkflowStartOutcomeUnknown": {
-                  return registrationSubmissionOutcomeUnknown(
-                    headers["x-context-locale"]
-                  );
-                }
-                default: {
-                  return error satisfies never;
-                }
-              }
-            })
-          )
-        )
         .handle("list", ({ query }) => {
           const input: ListRegistrationsInput = {};
           if (query.status !== undefined) {
@@ -427,7 +434,7 @@ const makeRegistrationHttpHandlers = () =>
             Object.assign(input, { limit: query.limit });
           }
 
-          return queries.list(input).pipe(
+          return registrations.list(input).pipe(
             Effect.map((result) => {
               const items = result.items.map((item) =>
                 toRegistrationDetailResponse(item.registration)
@@ -536,8 +543,25 @@ const makeRegistrationHttpHandlers = () =>
     })
   );
 
-const makeRegistrationHttpApiLayer = <E, ReviewError>(
-  dependencies: RegistrationHttpDependencies<E, ReviewError>
+export const makeRegistrationSubmissionLayer = <E>(dependencies: {
+  readonly customerAuthenticationLayer: RegistrationAuthenticationLayer;
+  readonly layer: RegistrationRuntimeLayer<E>;
+}) =>
+  HttpApiBuilder.layer(RegistrationSubmissionApi).pipe(
+    Layer.provide(
+      makeSubmissionHandlers().pipe(
+        Layer.provide(dependencies.customerAuthenticationLayer)
+      )
+    ),
+    Layer.provide(registrationSchemaErrorMiddlewareLayer),
+    Layer.provide(unexpectedHttpErrorsLayer),
+    Layer.provide(dependencies.layer),
+    HttpRouter.provideRequest(dependencies.layer),
+    Layer.provide(HttpServer.layerServices)
+  );
+
+export const makeRegistrationReviewLayer = <E, ReviewError>(
+  dependencies: RegistrationReviewDependencies<E, ReviewError>
 ) => {
   const { reviewerAccessLayer } = dependencies;
   const registrationReadAccessLayer =
@@ -548,24 +572,14 @@ const makeRegistrationHttpApiLayer = <E, ReviewError>(
     registrationDecisionAccessMiddlewareLayer.pipe(
       Layer.provide(reviewerAccessLayer)
     );
-  return HttpApiBuilder.layer(RegistrationHttpApi).pipe(
-    Layer.provide(
-      makeRegistrationHttpHandlers().pipe(
-        Layer.provide(dependencies.customerAuthenticationLayer)
-      )
-    ),
+  return HttpApiBuilder.layer(RegistrationReviewApi).pipe(
+    Layer.provide(makeReviewHandlers()),
     Layer.provide(registrationSchemaErrorMiddlewareLayer),
     Layer.provide(registrationReadAccessLayer),
     Layer.provide(registrationDecisionAccessLayer),
     Layer.provide(unexpectedHttpErrorsLayer),
-    Layer.provideMerge(dependencies.layer),
+    Layer.provide(dependencies.layer),
+    HttpRouter.provideRequest(dependencies.layer),
     Layer.provide(HttpServer.layerServices)
   );
 };
-
-export const makeRegistrationHttpHandler = <E, ReviewError>(
-  dependencies: RegistrationHttpDependencies<E, ReviewError>
-) =>
-  HttpRouter.toWebHandler(makeRegistrationHttpApiLayer(dependencies), {
-    disableLogger: true,
-  });

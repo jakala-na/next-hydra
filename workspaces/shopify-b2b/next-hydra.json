@@ -7,7 +7,7 @@
   },
   "addOns": [
     "admin-app",
-    "commerce-shopify-api",
+    "commerce-storefront-api",
     "commerce-order-workflow",
     "customer-impersonation",
     "commerce-shopping-lists",

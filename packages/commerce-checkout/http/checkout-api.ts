@@ -200,3 +200,5 @@ export class CheckoutHttpApi extends HttpApi.make("checkout-http-api")
       version: "1.0.0",
     })
   ) {}
+
+export const StorefrontCheckoutApi = CheckoutHttpApi.prefix("/api/storefront");

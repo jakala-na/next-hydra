@@ -1,6 +1,6 @@
-# Optional commerce HTTP API
+# Storefront API
 
-Select `commerce-commercetools-api` or `commerce-shopify-api` to install the selected provider's API at `/api/commerce`, including `/openapi.json`. The Order read endpoints are part of that API add-on. They run independently of `commerce-order-workflow` and application email delivery; onboarding and Admin continue to follow the selected buying recipe. The existing complete commercetools backend assembly also mounts these operations at its API origin.
+Select `commerce-storefront-api` to install the selected provider's API at `/api/storefront`, including `/openapi.json`. The Order read endpoints are part of that API add-on. They run independently of `commerce-order-workflow` and application email delivery; onboarding and Admin continue to follow the selected buying recipe. The existing complete commercetools backend assembly also mounts these operations at its API origin.
 
 Core owns the HTTP schemas and public errors. The selected buying recipe supplies the B2C or B2B Order programs; the provider supplies verified buyer context and its `OrderQueries` implementation. B2C reads the signed-in Customer's personal Orders. B2B reads the selected Business Unit's shared Orders after verifying membership independently of shopping Store eligibility and checking `company.orders.read`. The request cannot supply a Customer ID or change the installed buying flavor.
 
@@ -27,7 +27,7 @@ Listing accepts these additional query parameters, combined with AND:
 | `createdBefore` | Exclusive UTC timestamp; must be later than `createdFrom` |
 | `payment`, `fulfillment`, `cancellation` | Independent domain status values, enumerated by OpenAPI |
 
-For example, `GET /api/commerce/orders?allStores=true&limit=20&payment=paid&createdFrom=2026-10-01T00:00:00Z`. Pass the same filters, Store selection, locale and buyer context when following `nextCursor`; restart pagination after changing them. A bounded provider scan can return an empty page with a cursor, so continue until `nextCursor` is absent. There is no exact total.
+For example, `GET /api/storefront/orders?allStores=true&limit=20&payment=paid&createdFrom=2026-10-01T00:00:00Z`. Pass the same filters, Store selection, locale and buyer context when following `nextCursor`; restart pagination after changing them. A bounded provider scan can return an empty page with a cursor, so continue until `nextCursor` is absent. There is no exact total.
 
 Pass an Order's opaque `id` back unchanged, URL-encoded once as a path segment. Do not substitute its display number or parse provider ID formats.
 
@@ -54,8 +54,8 @@ Invalid query parameters or mismatched cursors return 400. Missing/invalid ident
 
 ## Cart discount codes
 
-`PATCH /api/commerce/cart/discount-codes` accepts `{ "action": "add", "code": "WELCOME" }` or `"action": "remove"` and returns fresh `CartPublicState`, with the same buyer headers and Cart credentials as other Cart mutations. Requests cannot choose a Customer or Cart ID. Applied codes expose `applicable`; a false value means no eligible discount currently applies. Rejected codes return the standard mutation failure. Native automatic offers and allocations are returned in `cart.discounts`, while `subtotalPrice` is merchandise before Cart discounts and `totalPrice` is the native payable total. No additional API add-on is needed beyond the existing provider Commerce API recipe.
+`PATCH /api/storefront/cart/discount-codes` accepts `{ "action": "add", "code": "WELCOME" }` or `"action": "remove"` and returns fresh `CartPublicState`, with the same buyer headers and Cart credentials as other Cart mutations. Requests cannot choose a Customer or Cart ID. Applied codes expose `applicable`; a false value means no eligible discount currently applies. Rejected codes return the standard mutation failure. Native automatic offers and allocations are returned in `cart.discounts`, while `subtotalPrice` is merchandise before Cart discounts and `totalPrice` is the native payable total. No additional API add-on is needed beyond the existing provider Storefront API recipe.
 
 ## Address book
 
-`makeAddressBookApiGroup` and `addressBookHttpPrograms.list` describe the authenticated `GET /address-book` operation and project domain read failures to public HTTP errors. Hosts supply verified customer/company context and the provider Address Book layer. The commercetools commerce API recipe mounts it at `/api/commerce/address-book`. It accepts the buying context selected by the recipe. The endpoint works independently of company registration and checkout.
+`makeAddressBookApiGroup` and `addressBookHttpPrograms.list` describe the authenticated `GET /address-book` operation and project domain read failures to public HTTP errors. Hosts supply verified customer/company context and the provider Address Book layer. The commercetools commerce API recipe mounts it at `/api/storefront/address-book`. It accepts the buying context selected by the recipe. The endpoint works independently of company registration and checkout.

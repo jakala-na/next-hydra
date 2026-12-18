@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { StoreKey } from "@repo/commerce-core/store";
 import { Effect, Redacted, Schema } from "effect";
+import { OpenApi } from "effect/http-api";
 
 import {
   AddressLine,
@@ -24,6 +25,8 @@ import {
   CreateRegistrationRequest,
   ListRegistrationsQuery,
   RegistrationApiError,
+  RegistrationReviewApi,
+  RegistrationSubmissionApi,
   RegistrationDecisionAcceptedResponse,
   RegistrationDecisionRequest,
   RegistrationDecisionResponse,
@@ -162,6 +165,33 @@ describe("Registration REST contract mappers", () => {
     expect(Schema.is(RegistrationApiError)(error)).toBeTruthy();
     expect(error.message).toBe(
       "The registration service is temporarily unavailable."
+    );
+  });
+});
+
+const operations = ({ paths }: OpenApi.OpenAPISpec) =>
+  new Set(
+    Object.entries(paths).flatMap(([path, methods]) =>
+      Object.keys(methods).map((method) => `${method.toUpperCase()} ${path}`)
+    )
+  );
+
+describe("Company registration HTTP contracts", () => {
+  it("allows submission through the storefront", () => {
+    expect(operations(OpenApi.fromApi(RegistrationSubmissionApi))).toEqual(
+      new Set(["POST /api/storefront/registrations"])
+    );
+  });
+
+  it("puts reviewer operations under Admin", () => {
+    expect(operations(OpenApi.fromApi(RegistrationReviewApi))).toEqual(
+      new Set([
+        "GET /api/admin/registrations",
+        "GET /api/admin/registrations/{registrationId}",
+        "POST /api/admin/registrations/{registrationId}/approve",
+        "POST /api/admin/registrations/{registrationId}/invitation/revoke",
+        "POST /api/admin/registrations/{registrationId}/reject",
+      ])
     );
   });
 });

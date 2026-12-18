@@ -60,7 +60,7 @@ const fixture = (
     authentication: fulfillmentAdminAuthenticationLayer.pipe(
       Layer.provide(verifier)
     ),
-    basePath: "/api/commerce/fulfillment",
+    basePath: "/api/admin/fulfillment",
     fulfillment: fulfill,
   });
   const request = async (
@@ -69,19 +69,16 @@ const fixture = (
     token = "valid-admin-token"
   ) =>
     await transport.handler(
-      new Request(
-        `https://store.example.test/api/commerce/fulfillment${path}`,
-        {
-          body: payload === undefined ? undefined : JSON.stringify(payload),
-          headers: {
-            authorization: `Bearer ${token}`,
-            "content-type": "application/json",
-            "x-project-key": "forged-project",
-            "x-user-permissions": "fulfillment.manage",
-          },
-          method: payload === undefined ? "GET" : "POST",
-        }
-      )
+      new Request(`https://store.example.test/api/admin/fulfillment${path}`, {
+        body: payload === undefined ? undefined : JSON.stringify(payload),
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+          "x-project-key": "forged-project",
+          "x-user-permissions": "fulfillment.manage",
+        },
+        method: payload === undefined ? "GET" : "POST",
+      })
     );
   return { ...transport, request, writes };
 };

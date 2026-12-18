@@ -25,17 +25,17 @@ describe("commercetools commerce OpenAPI", () => {
 
   it("documents the storefront route prefix", () => {
     const spec = OpenApi.fromApi(
-      CommercetoolsCommerceHttpApi.prefix("/api/commerce")
+      CommercetoolsCommerceHttpApi.prefix("/api/storefront")
     );
     expect(Object.keys(spec.paths)).toEqual([
-      "/api/commerce/cart",
-      "/api/commerce/cart/items",
-      "/api/commerce/cart/discount-codes",
-      "/api/commerce/products",
-      "/api/commerce/products/{slug}",
-      "/api/commerce/orders",
-      "/api/commerce/orders/{id}",
-      "/api/commerce/address-book",
+      "/api/storefront/cart",
+      "/api/storefront/cart/items",
+      "/api/storefront/cart/discount-codes",
+      "/api/storefront/products",
+      "/api/storefront/products/{slug}",
+      "/api/storefront/orders",
+      "/api/storefront/orders/{id}",
+      "/api/storefront/address-book",
     ]);
   });
 });

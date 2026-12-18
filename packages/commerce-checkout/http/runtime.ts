@@ -472,7 +472,9 @@ const makeCheckoutHttpHandlers = (basePath: `/${string}`) => {
   );
 };
 
-const makeCheckoutHttpApiLayer = (dependencies: CheckoutHttpDependencies) => {
+export const makeCheckoutHttpApiLayer = (
+  dependencies: CheckoutHttpDependencies
+) => {
   const api = CheckoutHttpApi.prefix(dependencies.basePath ?? "/");
   return HttpApiBuilder.layer(api).pipe(
     Layer.provide(makeCheckoutHttpHandlers(dependencies.basePath ?? "/")),

@@ -1,6 +1,6 @@
 # Shopify B2B
 
-This workspace combines Shopify B2B with Contentstack and Clerk. It includes hosted checkout, company purchasing, registration/approval, Algolia Product/Content search, shopping lists, commerce HTTP APIs, Order workflows, Admin and customer impersonation. Fulfillment uses Shopify's native UI.
+This workspace combines Shopify B2B with Contentstack and Clerk. It includes hosted checkout, company purchasing, registration/approval, Algolia Product/Content search, shopping lists, the Storefront API, Order workflows, Admin and customer impersonation. Fulfillment uses Shopify's native UI.
 
 ```sh
 pnpm --filter create-next-hydra compose shopify-b2b

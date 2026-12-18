@@ -2,7 +2,7 @@
 import { accessTokenVerifierLayer } from "@repo/auth/access-token";
 import { authUsersLayer } from "@repo/auth/users";
 import { customerAccountKeys } from "@repo/commerce-provider/customer-account/keys";
-import { makeShopifyHttpHandler } from "@repo/commerce-provider/http/runtime";
+import { makeShopifyHttpLayer } from "@repo/commerce-provider/http/runtime";
 import { keys } from "@repo/commerce-provider/keys";
 
 /*{% if enabled.permissionAdapter %}*/
@@ -17,7 +17,7 @@ import {
 } from "@repo/commerce-b2c/orders/programs";
 /*{% endif %}*/
 
-const commerceHttp = makeShopifyHttpHandler({
+export const commerceHttp = makeShopifyHttpLayer({
   authUsersLayer,
   authenticationLayer: accessTokenVerifierLayer(),
   customerEnvironment: customerAccountKeys(),
@@ -38,9 +38,3 @@ const commerceHttp = makeShopifyHttpHandler({
   /*{% endif %}*/
   storefrontEnvironment: keys(),
 });
-
-export const GET = async (request: Request) =>
-  await commerceHttp.handler(request);
-export const POST = GET;
-export const PATCH = GET;
-export const DELETE = GET;

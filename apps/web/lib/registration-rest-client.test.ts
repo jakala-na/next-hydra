@@ -113,7 +113,9 @@ describe("registration REST client", () => {
       );
 
       const [input = ""] = fetch.mock.calls[0] ?? [];
-      expect(new Request(input).url).toBe(`${expectedOrigin}/registrations`);
+      expect(new Request(input).url).toBe(
+        `${expectedOrigin}/api/storefront/registrations`
+      );
     }
   );
 

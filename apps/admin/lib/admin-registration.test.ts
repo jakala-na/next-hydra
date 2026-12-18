@@ -13,7 +13,7 @@ const input = {
   registrationId: "registration-1",
 };
 const registrationRequest = HttpClientRequest.post(
-  "https://registration.test/registrations/registration-1/approve"
+  "https://registration.test/api/admin/registrations/registration-1/approve"
 );
 
 const transportFailure = (code: string) =>

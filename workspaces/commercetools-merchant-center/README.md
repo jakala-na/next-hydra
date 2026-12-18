@@ -23,7 +23,7 @@ NEXT_PUBLIC_API_URL=https://your-public-api.example.com
 
 ## Configure the backend
 
-The registration API already exists; Merchant Center calls its existing `/registrations` endpoints through the commercetools gateway. Configure `apps/api/.env.local`, then start the API before `ct-admin`:
+The registration API already exists; Merchant Center calls its existing `/api/admin/registrations` endpoints through the commercetools gateway. Configure `apps/api/.env.local`, then start the API before `ct-admin`:
 
 ```sh
 pnpm --dir workspaces/commercetools-merchant-center --filter api dev:public

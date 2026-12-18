@@ -1,6 +1,6 @@
-# Commerce HTTP API for native clients
+# Storefront API for native clients
 
-Select `commerce-shopify-api` to install `/api/commerce` in `apps/api`. Deploy it alongside the storefront and configure its site token verifier, Shopify Storefront, Customer Account and Admin credentials. Keep `SHOPIFY_STOREFRONT_ORIGIN` pointed at the website. The API uses the selected B2C or B2B order programs.
+Select `commerce-storefront-api` to install `/api/storefront` in `apps/api`. Deploy it alongside the storefront and configure its site token verifier, Shopify Storefront, Customer Account and Admin credentials. Keep `SHOPIFY_STOREFRONT_ORIGIN` pointed at the website. The API uses the selected B2C or B2B order programs.
 
 The API can accompany a guest web storefront while serving authenticated native clients. Shared identity-provider setup is installed independently of browser OAuth routes; those routes belong to the authenticated web storefront recipes.
 
@@ -33,7 +33,7 @@ The trusted ingress must overwrite the configured `SHOPIFY_BUYER_IP_HEADER` (Ver
 
 ## Endpoints
 
-All paths below are relative to `/api/commerce`.
+All paths below are relative to `/api/storefront`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |

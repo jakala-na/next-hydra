@@ -452,7 +452,7 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
       headers.set(CART_SESSION_HEADER, selectedCartSession);
     }
     const response = await transport.handler(
-      new Request(`${origin}/api/commerce${path}`, {
+      new Request(`${origin}/api/storefront${path}`, {
         body:
           options.body === undefined ? undefined : JSON.stringify(options.body),
         headers,

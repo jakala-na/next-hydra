@@ -10,12 +10,12 @@ Commerce Core owns the schemas, OrderFulfillment Effect capability, permissions,
 
 - In `apps/api`, configure the existing commercetools runtime credentials with `view_orders` and `manage_orders`.
 - Also configure the **Admin** identity application's verifier: the selected provider's `ADMIN_WORKOS_*` or `ADMIN_CLERK_*` credentials. These are independent of the customer identity pool. Follow the auth provider's Admin verifier instructions, including issuer/audience/authorized-party configuration.
-- In `apps/admin`, configure the same isolated Admin identity application and set `FULFILLMENT_API_URL=https://<api-host>/api/commerce/fulfillment`.
+- In `apps/admin`, configure the same isolated Admin identity application and set `FULFILLMENT_API_URL=https://<api-host>/api/admin/fulfillment`.
 - Grant operators `fulfillment.read` and/or `fulfillment.manage` in that Admin identity application's permissions. Reads and mutations enforce their own permission. Navigation is presentation only. The Admin manifest receives only this screen's declared permissions; storefront permissions are unchanged.
 
 The API runs in `apps/api`, independently of company registration. A warehouse client can use it without installing Admin. It uses bearer authentication; it does not accept the storefront cookie as merchant authority.
 
-The lower-level `commerce-commercetools-fulfillment` recipe installs native reads/updates and exports `commercetoolsFulfillmentLayer` from `@repo/commerce-provider/fulfillment`. It installs no HTTP route. A different host can compose it with `commerce-fulfillment-http`, provide its own `FulfillmentAuthentication` Layer, and mount `makeFulfillmentHttpHandler`. The default `commerce-commercetools-fulfillment-api` recipe adds the Admin verifier and storefront route to those capabilities.
+The lower-level `commerce-commercetools-fulfillment` recipe installs native reads/updates and exports `commercetoolsFulfillmentLayer` from `@repo/commerce-provider/fulfillment`. It installs no HTTP route. A different host can compose it with `commerce-fulfillment-http`, provide its own `FulfillmentAuthentication` Layer, and mount `makeFulfillmentHttpHandler`. The default `commerce-commercetools-fulfillment-api` recipe adds the Admin verifier and routes under `/api/admin/fulfillment`. The API application serves the schema at `/api/admin/openapi.json`.
 
 ## HTTP contract
 

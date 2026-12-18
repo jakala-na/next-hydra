@@ -307,7 +307,9 @@ const RegistrationInvitationRevocationErrors = [
   PublicRegistrationWorkflowInvitationResumeOutcomeUnknown,
 ] as const;
 
-export class RegistrationApiGroup extends HttpApiGroup.make("registrations")
+export class RegistrationSubmissionGroup extends HttpApiGroup.make(
+  "registrationSubmission"
+)
   .add(
     HttpApiEndpoint.post("create", "/registrations", {
       error: RegistrationCreateErrors,
@@ -316,7 +318,13 @@ export class RegistrationApiGroup extends HttpApiGroup.make("registrations")
       },
       payload: CreateRegistrationRequest,
       success: CreateRegistrationResponse.pipe(HttpApiSchema.status("Created")),
-    }),
+    })
+  )
+  .middleware(RegistrationSchemaErrorMiddleware)
+  .annotateMerge(OpenApi.annotations({ title: "Company registration" })) {}
+
+export class RegistrationReviewGroup extends HttpApiGroup.make("registrations")
+  .add(
     HttpApiEndpoint.get("list", "/registrations", {
       error: RegistrationReadErrors,
       query: ListRegistrationsQuery,
@@ -358,22 +366,19 @@ export class RegistrationApiGroup extends HttpApiGroup.make("registrations")
     ).middleware(RegistrationDecisionAccessMiddleware)
   )
   .middleware(RegistrationSchemaErrorMiddleware)
-  .annotateMerge(
-    OpenApi.annotations({
-      description: "Effect registration submission and approval endpoints",
-      title: "Registrations",
-    })
-  ) {}
+  .annotateMerge(OpenApi.annotations({ title: "Registration review" })) {}
 
-export class RegistrationHttpApi extends HttpApi.make("registration-http-api")
-  .add(RegistrationApiGroup)
+export class RegistrationSubmissionApi extends HttpApi.make(
+  "registration-submission"
+)
+  .add(RegistrationSubmissionGroup)
   .middleware(UnexpectedHttpErrors)
-  .annotateMerge(
-    OpenApi.annotations({
-      title: "Registration HTTP API",
-      version: "1.0.0",
-    })
-  ) {}
+  .prefix("/api/storefront") {}
+
+export class RegistrationReviewApi extends HttpApi.make("registration-review")
+  .add(RegistrationReviewGroup)
+  .middleware(UnexpectedHttpErrors)
+  .prefix("/api/admin") {}
 
 export const toCompanyRegistrationDetails = (
   input: CreateRegistrationRequest

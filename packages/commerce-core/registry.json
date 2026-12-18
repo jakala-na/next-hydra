@@ -1107,6 +1107,32 @@
       ]
     },
     {
+      "name": "commerce-storefront-api",
+      "type": "registry:item",
+      "title": "Storefront API",
+      "description": "Expose catalog, cart, orders and the selected checkout integration to other clients.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/commerce-storefront-api",
+          "kind": "add-on",
+          "compatibility": { "requires": ["next-hydra/commerce/core"] },
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/commerce/commercetools"],
+              "items": ["commerce-commercetools-api"]
+            },
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/commerce/shopify"],
+              "items": ["commerce-shopify-api"]
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
       "name": "commerce-order-history-web",
       "type": "registry:item",
       "title": "Order history web views",
@@ -1412,7 +1438,7 @@
               "id": "commerce.fulfillment.admin",
               "title": "Connect the fulfillment API",
               "order": 10,
-              "detail": "Set FULFILLMENT_API_URL in apps/admin to the API application’s HTTPS /api/commerce/fulfillment endpoint. Use a separate Admin identity application and grant fulfillment.read and fulfillment.manage to the desired operators. Each page/action and the API enforce permissions independently. See packages/commerce-core/fulfillment/README.md."
+              "detail": "Set FULFILLMENT_API_URL in apps/admin to the API application’s HTTPS /api/admin/fulfillment endpoint. Use a separate Admin identity application and grant fulfillment.read and fulfillment.manage to the desired operators. Each page/action and the API enforce permissions independently. See packages/commerce-core/fulfillment/README.md."
             }
           ]
         }

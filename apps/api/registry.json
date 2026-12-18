@@ -84,32 +84,17 @@
       "files": []
     },
     {
-      "name": "commerce-checkout-api",
+      "name": "commerce-blended-http-runtime",
       "type": "registry:item",
-      "title": "Custom checkout api integration",
+      "title": "Blended purchasing runtime",
       "registryDependencies": ["commerce-checkout-http"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/checkout/api",
+          "id": "next-hydra/commerce/blended-http-runtime",
           "kind": "recipe"
         }
       },
       "files": [
-        {
-          "path": "app/checkout/[[...rest]]/route.ts",
-          "target": "~/apps/api/app/checkout/[[...rest]]/route.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/checkout/http.ts",
-          "target": "~/apps/api/lib/checkout/http.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/checkout/runtime.ts",
-          "target": "~/apps/api/lib/checkout/runtime.ts",
-          "type": "registry:file"
-        },
         {
           "path": "lib/commerce/runtime.ts",
           "target": "~/apps/api/lib/commerce/runtime.ts",
@@ -231,6 +216,37 @@
               "slot": "variables",
               "module": "packages/email/registry/env/api-example.ts",
               "export": "email"
+            },
+            {
+              "target": "apps/api/app/api/storefront/[[...rest]]/route.ts",
+              "slot": "layers",
+              "module": "@/lib/registration/submission",
+              "export": "registrationSubmission"
+            },
+            {
+              "target": "apps/api/lib/storefront-api.ts",
+              "slot": "apis",
+              "module": "@repo/company-registration/http/registration-api",
+              "export": "RegistrationSubmissionApi"
+            },
+            {
+              "target": "apps/api/app/api/admin/[[...rest]]/route.ts",
+              "slot": "layers",
+              "module": "@/lib/registration/http-runtime",
+              "export": "registrationReview"
+            },
+            {
+              "target": "apps/api/lib/admin-api.ts",
+              "slot": "apis",
+              "module": "@repo/company-registration/http/registration-api",
+              "export": "RegistrationReviewApi"
+            }
+          ],
+          "templates": [
+            {
+              "source": "apps/api/registry/templates/application-api.template.ts",
+              "target": "apps/api/lib/openapi.ts",
+              "slots": {}
             }
           ]
         }
@@ -257,11 +273,6 @@
           "type": "registry:file"
         },
         {
-          "path": "app/registrations/[[...rest]]/route.ts",
-          "target": "~/apps/api/app/registrations/[[...rest]]/route.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "lib/auth/bearer-token.ts",
           "target": "~/apps/api/lib/auth/bearer-token.ts",
           "type": "registry:file"
@@ -274,11 +285,6 @@
         {
           "path": "lib/company-member-invitations/runtime.ts",
           "target": "~/apps/api/lib/company-member-invitations/runtime.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/openapi-docs.ts",
-          "target": "~/apps/api/lib/openapi-docs.ts",
           "type": "registry:file"
         },
         {
@@ -320,12 +326,19 @@
           "path": "workflows/register-company.ts",
           "target": "~/apps/api/workflows/register-company.ts",
           "type": "registry:file"
+        },
+        {
+          "path": "lib/registration/submission.ts",
+          "target": "~/apps/api/lib/registration/submission.ts",
+          "type": "registry:file"
         }
       ],
       "registryDependencies": [
         "email-resend-setup",
         "commerce-api-base",
-        "commerce-api-workflow"
+        "commerce-api-workflow",
+        "storefront-http-router",
+        "admin-http-router"
       ]
     },
     {
@@ -542,6 +555,70 @@
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "storefront-http-router",
+      "type": "registry:item",
+      "title": "Storefront HTTP router",
+      "registryDependencies": ["commerce-api-base"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/storefront-http-router",
+          "kind": "recipe"
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "apps/api/registry/templates/storefront-route.template.ts",
+              "target": "apps/api/app/api/storefront/[[...rest]]/route.ts",
+              "slots": { "layers": "members" }
+            },
+            {
+              "source": "apps/api/registry/templates/storefront-api.template.ts",
+              "target": "apps/api/lib/storefront-api.ts",
+              "slots": { "apis": "members" }
+            },
+            {
+              "source": "apps/api/registry/templates/storefront-openapi.template.ts",
+              "target": "apps/api/app/api/storefront/openapi.json/route.ts",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "admin-http-router",
+      "type": "registry:item",
+      "title": "Admin HTTP router",
+      "registryDependencies": ["commerce-api-base"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/admin-http-router",
+          "kind": "recipe"
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "apps/api/registry/templates/admin-route.template.ts",
+              "target": "apps/api/app/api/admin/[[...rest]]/route.ts",
+              "slots": { "layers": "members" }
+            },
+            {
+              "source": "apps/api/registry/templates/admin-api.template.ts",
+              "target": "apps/api/lib/admin-api.ts",
+              "slots": { "apis": "members" }
+            },
+            {
+              "source": "apps/api/registry/templates/admin-openapi.template.ts",
+              "target": "apps/api/app/api/admin/openapi.json/route.ts",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }

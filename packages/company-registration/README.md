@@ -6,7 +6,7 @@ The package owns company registration fields, validation, form UI, review and pr
 
 The `commerce-registration-company-web` recipe installs the company route, approval receipt and application action/HTTP wiring. Its route is rendered from the Commerce Core-owned shared registration template, binding the package page directly to the existing application submit action. The `commerce-registration-blended-web` recipe combines company and personal registration and supplies links between them. Templates contain route wiring; they do not define required fields or approval policy.
 
-Public `/register`, `/register/awaiting-approval` and `/registrations` locations and registration payloads retain their existing behavior.
+The form at `/register` calls a Server Action that posts to `/api/storefront/registrations`. The API starts the workflow and the website sends the applicant to `/register/awaiting-approval`. Standalone Admin and Merchant Center use `/api/admin/registrations` to list and review applications, approve or reject them, and revoke invitations. Both routes run in `apps/api` so the same deployment can resume the workflow.
 
 ```sh
 pnpm --filter @repo/company-registration test

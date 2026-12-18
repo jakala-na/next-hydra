@@ -116,5 +116,8 @@ export class CommercetoolsCommerceHttpApi extends HttpApi.make("commerce-api")
   .middleware(CommerceHttpSchemaErrors)
   .middleware(UnexpectedHttpErrors)
   .annotateMerge(
-    OpenApi.annotations({ title: "Commerce", version: "1.0.0" })
+    OpenApi.annotations({ title: "Storefront API", version: "1.0.0" })
   ) {}
+
+export const StorefrontCommerceApi =
+  CommercetoolsCommerceHttpApi.prefix("/api/storefront");

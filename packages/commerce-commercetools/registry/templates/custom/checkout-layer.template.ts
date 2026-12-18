@@ -1,7 +1,6 @@
 /*{% echo imports %}*/
-import { accessTokenVerifierLayer } from "@repo/auth/access-token";
 import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
-import { makeCheckoutHttpHandler } from "@repo/commerce-checkout/http/runtime";
+import { makeCheckoutHttpApiLayer } from "@repo/commerce-checkout/http/runtime";
 import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
 import {
   addressBookLayer,
@@ -15,7 +14,11 @@ import {
 } from "@repo/payments-stripe/server/commercetools";
 import { Layer } from "effect";
 
-import { CommerceBaseApp, purchasingMode } from "@/lib/http-commerce";
+import {
+  CommerceBaseApp,
+  purchasingMode,
+  storefrontHttp,
+} from "@/lib/http-commerce";
 
 const payments = {
   b2b: commercetoolsStripeCheckoutPaymentsLayer,
@@ -36,11 +39,7 @@ const commerceApp = makeCheckoutApp({
   ),
 });
 
-const checkout = makeCheckoutHttpHandler({
-  authenticationLayer: accessTokenVerifierLayer(),
-  basePath: "/api",
+export const checkoutLayer = makeCheckoutHttpApiLayer({
+  ...storefrontHttp,
   commerceApp,
 });
-
-export const GET = async (request: Request) => await checkout.handler(request);
-export const POST = GET;

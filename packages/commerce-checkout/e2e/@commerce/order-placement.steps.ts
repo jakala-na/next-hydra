@@ -39,7 +39,7 @@ When(
       timeout: 15_000,
     });
 
-    const replay = await apiRequest.post("/api/checkout/orders", {
+    const replay = await apiRequest.post("/api/storefront/checkout/orders", {
       data: {
         cart: { id: input.cartId },
       },

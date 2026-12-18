@@ -602,7 +602,7 @@ describe("commercetools commerce HTTP API", () => {
   );
 
   it("mounts the cart lifecycle at the configured prefix only", async () => {
-    const f = fixture(false, "/api/commerce");
+    const f = fixture(false, "/api/storefront");
     try {
       const added = await readCart(
         f.send("/cart/items", "POST", item, personal)

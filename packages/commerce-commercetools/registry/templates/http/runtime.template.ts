@@ -1,4 +1,6 @@
 /*{% echo imports %}*/
+import { accessTokenVerifierLayer } from "@repo/auth/access-token";
+
 /*{% if enabled.blended %}*/
 /*{% echo slots.blended | prepend: 'export const { CommerceBaseApp, purchasingMode, orderPrograms } = ' | append: ';' %}*/
 /*{% else %}*/
@@ -66,3 +68,8 @@ export const CommerceBaseApp = makeCommerceBaseApp({
   productDiscoveryLayer: Layer.orDie(productDiscoveryLayer),
 });
 /*{% endif %}*/
+
+export const storefrontHttp = {
+  authenticationLayer: accessTokenVerifierLayer(),
+  basePath: "/api/storefront",
+} as const;

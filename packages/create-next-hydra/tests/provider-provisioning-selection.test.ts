@@ -14,7 +14,7 @@ for (const commerce of ["shopify", "commercetools"] as const) {
     for (const purchasing of ["b2b", "b2c"] as const) {
       for (const withSearch of [true, false]) {
         it.effect(
-          `resolves the standard stack as ${commerce}/${auth}/${purchasing}/search=${withSearch}`,
+          `resolves the stack as ${commerce}/${auth}/${purchasing}/search=${withSearch}`,
           () =>
             Effect.gen(function* () {
               const registry = yield* Effect.promise(
@@ -50,6 +50,32 @@ for (const commerce of ["shopify", "commercetools"] as const) {
               expect(names.includes("search-algolia")).toBe(withSearch);
               expect(names).toContain(`commerce-${commerce}`);
               expect(names).toContain(`auth-${auth}`);
+              const definitions = yield* readTemplateDefinitions(
+                selected.selectedItems
+              );
+              const bindings = [...definitions.values()].flatMap(
+                ({ slotBindings }) => slotBindings ?? []
+              );
+              for (const [namespace, layer, contract] of [
+                [
+                  "storefront",
+                  "registrationSubmission",
+                  "RegistrationSubmissionApi",
+                ],
+                ["admin", "registrationReview", "RegistrationReviewApi"],
+              ] as const) {
+                const contributions = bindings
+                  .filter(
+                    ({ target }) =>
+                      target ===
+                        `apps/api/app/api/${namespace}/[[...rest]]/route.ts` ||
+                      target === `apps/api/lib/${namespace}-api.ts`
+                  )
+                  .map((binding) => binding.export);
+                expect(new Set(contributions)).toEqual(
+                  new Set(purchasing === "b2b" ? [layer, contract] : [])
+                );
+              }
               if (commerce === "shopify") {
                 expect(names).toContain("commerce-shopify-customer-routes");
                 expect(names).toContain(`auth-${auth}-shopify`);
@@ -70,30 +96,14 @@ for (const commerce of ["shopify", "commercetools"] as const) {
   }
 }
 
-for (const [commerce, checkout, addOn, path] of [
-  ["shopify", "hosted", "commerce-shopify-api", "commerce"],
-  ["commercetools", "hosted", "commerce-commercetools-api", "commerce"],
-  ["commercetools", "custom", "commerce-commercetools-api", "commerce"],
-  [
-    "commercetools",
-    "custom",
-    "commerce-commercetools-checkout-api",
-    "checkout",
-  ],
-  [
-    "commercetools",
-    "custom",
-    "commerce-fulfillment-api",
-    "commerce/fulfillment",
-  ],
-  [
-    "commercetools",
-    "custom",
-    "commerce-fulfillment-admin",
-    "commerce/fulfillment",
-  ],
+for (const [commerce, checkout, addOn, namespace] of [
+  ["shopify", "hosted", "commerce-storefront-api", "storefront"],
+  ["commercetools", "hosted", "commerce-storefront-api", "storefront"],
+  ["commercetools", "custom", "commerce-storefront-api", "storefront"],
+  ["commercetools", "custom", "commerce-fulfillment-api", "admin"],
+  ["commercetools", "custom", "commerce-fulfillment-admin", "admin"],
 ] as const) {
-  it.effect(`mounts ${addOn} in the API app for ${checkout} checkout`, () =>
+  it.effect(`mounts ${addOn} for ${commerce} with ${checkout} checkout`, () =>
     Effect.gen(function* () {
       const registry = yield* Effect.promise(
         async () =>
@@ -113,11 +123,19 @@ for (const [commerce, checkout, addOn, path] of [
       const targets = [...definitions.values()].flatMap(({ templates }) =>
         (templates ?? []).map(({ target }) => target)
       );
-      expect(selection.selectedItems.map(({ name }) => name)).toContain(
-        "commerce-api-base"
+      const rootPath = `apps/api/app/api/${namespace}`;
+      expect(
+        targets.filter((path) => path.startsWith("apps/api/app/api/"))
+      ).toEqual(
+        expect.arrayContaining([
+          `${rootPath}/[[...rest]]/route.ts`,
+          `${rootPath}/openapi.json/route.ts`,
+        ])
       );
-      expect(targets).toContain(
-        `apps/api/app/api/${path}/[[...rest]]/route.ts`
+      const customCheckout =
+        namespace === "storefront" && checkout === "custom";
+      expect(targets.includes("apps/api/lib/storefront-checkout.ts")).toBe(
+        customCheckout
       );
       const credentials = [...definitions.values()].flatMap(
         ({ slotBindings }) =>
@@ -130,14 +148,7 @@ for (const [commerce, checkout, addOn, path] of [
           commerce === "shopify" ? ["storefront", "shopifyAdmin"] : ["commerce"]
         )
       );
-      if (path === "checkout") {
-        expect(credentials).toContain("payments");
-      }
-      if (path !== "commerce/fulfillment") {
-        expect(targets).toContain(
-          `apps/api/app/api/${path}/openapi.json/route.ts`
-        );
-      }
+      expect(credentials.includes("payments")).toBe(customCheckout);
     })
   );
 }

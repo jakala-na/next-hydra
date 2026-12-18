@@ -230,7 +230,7 @@ describe("Effect recipe prompts", () => {
               true
             );
             const output = frames.join("\n");
-            expect(output).toContain("HTTP API");
+            expect(output).toContain("Storefront API");
             expect(output).not.toContain("Navigation search");
             expect(output).not.toContain("CMS navigation filter");
             expect(output).not.toMatch(/company registration/iu);

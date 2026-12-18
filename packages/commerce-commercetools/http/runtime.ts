@@ -321,7 +321,7 @@ const accountSessionLayer = <Services>(
     })
   );
 
-export const makeCommerceHttpHandler = <StableServices>(
+export const makeCommerceHttpLayer = <StableServices>(
   dependencies: CommerceHttpDependencies<StableServices>
 ) => {
   const api = CommercetoolsCommerceHttpApi.prefix(dependencies.basePath ?? "/");
@@ -359,31 +359,35 @@ export const makeCommerceHttpHandler = <StableServices>(
       )
     )
   );
-  return HttpRouter.toWebHandler(
-    HttpApiBuilder.layer(api).pipe(
-      Layer.provide(addressHandlers),
-      Layer.provide(orderHandlers),
-      Layer.provide(orderHttpQueriesLayer),
-      Layer.provide(
-        dependencies.ordersLayer ??
-          orderQueriesLayer.pipe(Layer.provide(commercetoolsRestClientLayer))
-      ),
-      Layer.provide(cartHandlers),
-      Layer.provide(catalogHandlers),
-      Layer.provide(
-        HttpApiMiddleware.layerSchemaErrorTransform(
-          CommerceHttpSchemaErrors,
-          (error) => Effect.fail(invalidInput(error.cause))
-        )
-      ),
-      Layer.provide(sessionLayer(dependencies)),
-      Layer.provide(accountSessionLayer(dependencies)),
-      Layer.provide(dependencies.accountContextLayer ?? accountContextLayer),
-      Layer.provide(unexpectedHttpErrorsLayer),
-      Layer.provide(dependencies.authenticationLayer),
-      Layer.provide(dependencies.commerceApp.layer),
-      Layer.provide(HttpServer.layerServices)
+  return HttpApiBuilder.layer(api).pipe(
+    Layer.provide(addressHandlers),
+    Layer.provide(orderHandlers),
+    Layer.provide(orderHttpQueriesLayer),
+    Layer.provide(
+      dependencies.ordersLayer ??
+        orderQueriesLayer.pipe(Layer.provide(commercetoolsRestClientLayer))
     ),
-    { disableLogger: true }
+    Layer.provide(cartHandlers),
+    Layer.provide(catalogHandlers),
+    Layer.provide(
+      HttpApiMiddleware.layerSchemaErrorTransform(
+        CommerceHttpSchemaErrors,
+        (error) => Effect.fail(invalidInput(error.cause))
+      )
+    ),
+    Layer.provide(sessionLayer(dependencies)),
+    Layer.provide(accountSessionLayer(dependencies)),
+    Layer.provide(dependencies.accountContextLayer ?? accountContextLayer),
+    Layer.provide(unexpectedHttpErrorsLayer),
+    Layer.provide(dependencies.authenticationLayer),
+    Layer.provide(dependencies.commerceApp.layer),
+    Layer.provide(HttpServer.layerServices)
   );
 };
+
+export const makeCommerceHttpHandler = <StableServices>(
+  dependencies: CommerceHttpDependencies<StableServices>
+) =>
+  HttpRouter.toWebHandler(makeCommerceHttpLayer(dependencies), {
+    disableLogger: true,
+  });

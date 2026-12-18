@@ -147,7 +147,7 @@ jobs:
             selection: >-
               --cms contentstack --auth clerk --commerce commercetools --search algolia
               --recipe commerce.purchasing=b2c --recipe commerce.checkout=custom --recipe administration.host=admin
-              --add-on admin-app --add-on commerce-commercetools-api --add-on commerce-commercetools-checkout-api
+              --add-on admin-app --add-on commerce-storefront-api
               --add-on commerce-commercetools-connect-proxy --add-on commerce-order-workflow
               --add-on commerce-fulfillment-api --add-on commerce-fulfillment-admin
               --add-on customer-impersonation --add-on commerce-shopping-lists --add-on commerce-data

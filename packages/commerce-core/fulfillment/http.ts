@@ -144,11 +144,15 @@ const access = (
         }),
     };
   });
-export const makeFulfillmentHttpHandler = <E, E2>(dependencies: {
+interface FulfillmentHttpDependencies<E, E2> {
   readonly authentication: Layer.Layer<FulfillmentAuthentication, E>;
   readonly fulfillment: Layer.Layer<OrderFulfillment, E2>;
   readonly basePath?: `/${string}`;
-}) => {
+}
+
+export const makeFulfillmentHttpLayer = <E, E2>(
+  dependencies: FulfillmentHttpDependencies<E, E2>
+) => {
   const api = FulfillmentHttpApi.prefix(dependencies.basePath ?? "/");
   const handlers = HttpApiBuilder.group(api, "fulfillment", (group) =>
     group
@@ -183,50 +187,56 @@ export const makeFulfillmentHttpHandler = <E, E2>(dependencies: {
         )
       )
   );
+  return HttpApiBuilder.layer(api).pipe(
+    Layer.provide(handlers),
+    Layer.provide(
+      Layer.effect(
+        FulfillmentServices,
+        Effect.gen(function* () {
+          const service = yield* OrderFulfillment;
+          return FulfillmentServices.of((program) =>
+            program.pipe(Effect.provideService(OrderFulfillment, service))
+          );
+        })
+      )
+    ),
+    Layer.provide(
+      Layer.effect(FulfillmentReadAccess, access(FULFILLMENT_READ_PERMISSION))
+    ),
+    Layer.provide(
+      Layer.effect(
+        FulfillmentManageAccess,
+        access(FULFILLMENT_MANAGE_PERMISSION)
+      )
+    ),
+    Layer.provide(
+      HttpApiMiddleware.layerSchemaErrorTransform(
+        FulfillmentSchemaErrors,
+        (error) =>
+          Effect.fail(
+            makeInputInvalid({
+              issues: makeSchemaErrorIssues(
+                error.cause,
+                "Invalid fulfillment input."
+              ),
+              message: "Invalid fulfillment input.",
+            })
+          )
+      )
+    ),
+    Layer.provide(dependencies.fulfillment),
+    Layer.provide(dependencies.authentication),
+    Layer.provide(unexpectedHttpErrorsLayer),
+    Layer.provide(HttpServer.layerServices),
+    Layer.orDie
+  );
+};
+
+export const makeFulfillmentHttpHandler = <E, E2>(
+  dependencies: FulfillmentHttpDependencies<E, E2>
+) => {
   const transport = HttpRouter.toWebHandler(
-    HttpApiBuilder.layer(api).pipe(
-      Layer.provide(handlers),
-      Layer.provide(
-        Layer.effect(
-          FulfillmentServices,
-          Effect.gen(function* () {
-            const service = yield* OrderFulfillment;
-            return FulfillmentServices.of((program) =>
-              program.pipe(Effect.provideService(OrderFulfillment, service))
-            );
-          })
-        )
-      ),
-      Layer.provide(
-        Layer.effect(FulfillmentReadAccess, access(FULFILLMENT_READ_PERMISSION))
-      ),
-      Layer.provide(
-        Layer.effect(
-          FulfillmentManageAccess,
-          access(FULFILLMENT_MANAGE_PERMISSION)
-        )
-      ),
-      Layer.provide(
-        HttpApiMiddleware.layerSchemaErrorTransform(
-          FulfillmentSchemaErrors,
-          (error) =>
-            Effect.fail(
-              makeInputInvalid({
-                issues: makeSchemaErrorIssues(
-                  error.cause,
-                  "Invalid fulfillment input."
-                ),
-                message: "Invalid fulfillment input.",
-              })
-            )
-        )
-      ),
-      Layer.provide(dependencies.fulfillment),
-      Layer.provide(dependencies.authentication),
-      Layer.provide(unexpectedHttpErrorsLayer),
-      Layer.provide(HttpServer.layerServices),
-      Layer.orDie
-    )
+    makeFulfillmentHttpLayer(dependencies)
   );
   return {
     dispose: transport.dispose,

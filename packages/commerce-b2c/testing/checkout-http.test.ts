@@ -1121,12 +1121,12 @@ describe("Checkout REST API", () => {
     const layer = b2cLayer(cart());
     const { handler, dispose } = makeCheckoutHttpHandler({
       authenticationLayer: makeAuthenticationLayer(layer),
-      basePath: "/api",
+      basePath: "/api/storefront",
       commerceApp: makeTestCommerceApp(layer),
     });
     try {
       const response = await handler(
-        new Request("https://store.example/api/checkout/current", {
+        new Request("https://store.example/api/storefront/checkout/current", {
           headers: { ...b2cHeaders, "x-context-locale": "en-US" },
         }),
         emptyContext()
