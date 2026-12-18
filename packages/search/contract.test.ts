@@ -11,7 +11,7 @@ describe(searchFacetLabels, () => {
         { facetLabels: { category: { bottles: "Gourdes" } } },
       ])
     ).toEqual({
-      category: { "outdoor-packs": "Sacs de randonnée", bottles: "Gourdes" },
+      category: { bottles: "Gourdes", "outdoor-packs": "Sacs de randonnée" },
     });
   });
 

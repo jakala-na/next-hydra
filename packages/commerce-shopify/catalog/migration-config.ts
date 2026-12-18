@@ -13,7 +13,9 @@ import {
   MigrationDefinitionRegistry,
   toMigrationDefinitionGroupId,
 } from "migrate-sdk";
+import type { AnySelfContainedMigrationDefinition } from "migrate-sdk";
 import { defineMigrationCliConfig } from "migrate-sdk/cli";
+import type { MigrationCliConfig } from "migrate-sdk/cli";
 import { FileMigrationStore } from "migrate-sdk/stores/file";
 
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- CLI registry assembly.
@@ -43,7 +45,9 @@ export const defineCatalogMigrationConfig = async (
       readonly profile: DeliveryProfileInput;
     };
   }
-) => {
+): Promise<
+  MigrationCliConfig<readonly AnySelfContainedMigrationDefinition[]>
+> => {
   const environmentFile = new URL(".env", import.meta.url);
   if (!options.environment && existsSync(environmentFile)) {
     loadEnvFile(fileURLToPath(environmentFile));
@@ -65,10 +69,10 @@ export const defineCatalogMigrationConfig = async (
   });
   const readers = shopifyCatalogReaders(options.catalogs);
   const registry = makeCatalogRegistry({
-    readers,
-    publicationId: environment.SHOPIFY_CATALOG_PUBLICATION_ID,
-    locationId: environment.SHOPIFY_CATALOG_LOCATION_ID,
     destination: makeCatalogDestination({ readers, settings: catalogSettings }),
+    locationId: environment.SHOPIFY_CATALOG_LOCATION_ID,
+    publicationId: environment.SHOPIFY_CATALOG_PUBLICATION_ID,
+    readers,
     store: catalogMigrationStore,
   });
   const { shipping } = options;
@@ -101,15 +105,15 @@ export const defineCatalogMigrationConfig = async (
   }
 
   const readSetup = Effect.try({
-    try: () => loadCompanyCatalogSetup(company, options.catalogs),
     catch: (cause) =>
       new DestinationError({
         cause,
         message: "Unable to read the company catalog source",
       }),
+    try: () => loadCompanyCatalogSetup(company, options.catalogs),
   });
   const setup = Effect.runSync(readSetup);
-  const bindings = Schema.decodeUnknownSync(
+  const bindings = Schema.decodeSync(
     Schema.fromJsonString(CompanyCatalogBindings)
   )(readFileSync(company.bindingsFile, "utf-8"), { onExcessProperty: "error" });
   validateCompanyCatalogBindings(bindings, setup.plans);
@@ -128,9 +132,13 @@ export const defineCatalogMigrationConfig = async (
       setup.storeSetup.key
     ),
     group: companyGroup,
-    readPlans: readSetup.pipe(Effect.map(({ plans }) => plans)),
+    locationInput: (key) =>
+      bindings.companies.find(
+        ({ businessUnitKey }) => businessUnitKey === key
+      ) ?? null,
     policies: bindings.pricingGroups,
     products,
+    readPlans: readSetup.pipe(Effect.map(({ plans }) => plans)),
     resolveBinding: (key) => {
       const binding = bindings.companies.find(
         ({ businessUnitKey }) => businessUnitKey === key
@@ -143,12 +151,8 @@ export const defineCatalogMigrationConfig = async (
             })
           );
     },
-    locationInput: (key) =>
-      bindings.companies.find(
-        ({ businessUnitKey }) => businessUnitKey === key
-      ) ?? null,
-    storeSetupKey: setup.storeSetup.key,
     store: catalogMigrationStore,
+    storeSetupKey: setup.storeSetup.key,
   });
   return defineMigrationCliConfig({
     registry: MigrationDefinitionRegistry.make({

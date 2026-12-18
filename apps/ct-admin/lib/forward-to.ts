@@ -28,14 +28,18 @@ export const merchantCenterForwardFetch = ({
     throw new Error("Configure a public HTTPS API endpoint.");
   }
   const basePath = base.pathname.replace(/\/$/u, "");
+  const resourcePath =
+    resource === "registrations"
+      ? `${basePath}/api/admin/registrations`
+      : `${basePath}/impersonation`;
   return async (input, init) => {
     const request = new Request(input, init);
     const target = new URL(request.url);
     if (
       target.origin !== base.origin ||
       !(
-        target.pathname === `${basePath}/${resource}` ||
-        target.pathname.startsWith(`${basePath}/${resource}/`)
+        target.pathname === resourcePath ||
+        target.pathname.startsWith(`${resourcePath}/`)
       )
     ) {
       throw new Error("The request is outside the configured API resource.");

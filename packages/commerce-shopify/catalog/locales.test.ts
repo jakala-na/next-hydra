@@ -96,8 +96,8 @@ const localized = <
 ) => ({
   ...record,
   translations: {
-    "en-CA": { title: record.title, description: record.description },
-    "fr-CA": { title: "Titre", description: "Description" },
+    "en-CA": { description: record.description, title: record.title },
+    "fr-CA": { description: "Description", title: "Titre" },
   },
 });
 
@@ -162,7 +162,7 @@ describe("Shopify catalog language provisioning", () => {
           ]);
           expect(target.writes).toEqual(["enable:fr", "publish:fr"]);
         } finally {
-          rmSync(directory, { recursive: true, force: true });
+          rmSync(directory, { force: true, recursive: true });
         }
       })
   );

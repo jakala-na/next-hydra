@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import {
   AccessTokenInvalid,
   AccessTokenVerificationFailure,
@@ -71,7 +73,15 @@ import {
   RegistrationTransitionConflict,
 } from "@repo/company-registration/services/registrations";
 import { VatValidator } from "@repo/company-registration/services/vat-validator";
-import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
+import {
+  Context,
+  DateTime,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schema,
+} from "effect";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const HTTP_OK = 200;
@@ -143,14 +153,18 @@ const makeAwaitingRegistration = (
 ) =>
   new AwaitingApprovalRegistration({
     _tag: "AwaitingApprovalRegistration",
-    createdAt: new Date("2026-03-22T00:00:00.000Z"),
+    createdAt: DateTime.toDateUtc(
+      DateTime.makeUnsafe("2026-03-22T00:00:00.000Z")
+    ),
     details: toCompanyRegistrationDetails(
       new CreateRegistrationRequest(payload)
     ),
     id: RegistrationId.make(registrationId),
     status: "awaiting_approval",
     storeKey: StoreKey.make("default-store"),
-    updatedAt: new Date("2026-03-22T00:00:00.000Z"),
+    updatedAt: DateTime.toDateUtc(
+      DateTime.makeUnsafe("2026-03-22T00:00:00.000Z")
+    ),
   });
 
 const makeApprovedRegistration = (
@@ -171,7 +185,9 @@ const makeApprovedRegistration = (
         }),
         name: "Registration Reviewer",
       }),
-      decidedAt: new Date("2026-03-22T00:00:01.000Z"),
+      decidedAt: DateTime.toDateUtc(
+        DateTime.makeUnsafe("2026-03-22T00:00:01.000Z")
+      ),
       decision: "approved",
     }),
     details: awaiting.details,
@@ -180,7 +196,9 @@ const makeApprovedRegistration = (
     onboarding: { status: "invited" },
     status: "approved",
     storeKey: awaiting.storeKey,
-    updatedAt: new Date("2026-03-22T00:00:01.000Z"),
+    updatedAt: DateTime.toDateUtc(
+      DateTime.makeUnsafe("2026-03-22T00:00:01.000Z")
+    ),
   });
 };
 
@@ -248,8 +266,10 @@ const makeApiLayer = (
   > = {
     createAwaitingApproval: ({ details, storeKey, submittedByAuthUserId }) =>
       Effect.sync(() => {
-        const registrationId = RegistrationId.make(crypto.randomUUID());
-        const createdAt = new Date("2026-03-22T00:00:00.000Z");
+        const registrationId = RegistrationId.make(randomUUID());
+        const createdAt = DateTime.toDateUtc(
+          DateTime.makeUnsafe("2026-03-22T00:00:00.000Z")
+        );
         const registrationFields = {
           _tag: "AwaitingApprovalRegistration",
           createdAt,
@@ -305,7 +325,9 @@ const makeApiLayer = (
           id: current.id,
           status: "approval_processing",
           storeKey: current.storeKey,
-          updatedAt: new Date("2026-03-22T00:00:01.000Z"),
+          updatedAt: DateTime.toDateUtc(
+            DateTime.makeUnsafe("2026-03-22T00:00:01.000Z")
+          ),
         });
 
         registrations.set(String(registrationId), processing);
@@ -348,7 +370,9 @@ const makeApiLayer = (
               : { status: transition.status },
           status: "approved",
           storeKey: current.storeKey,
-          updatedAt: new Date("2026-03-22T00:00:02.000Z"),
+          updatedAt: DateTime.toDateUtc(
+            DateTime.makeUnsafe("2026-03-22T00:00:02.000Z")
+          ),
         });
         registrations.set(String(transition.registrationId), updated);
         return updated;
@@ -456,12 +480,18 @@ const makeApiLayer = (
           : Effect.succeed(
               new RevokedInvitation({
                 _tag: "RevokedInvitation",
-                createdAt: new Date("2026-03-22T00:00:01.000Z"),
-                expiresAt: new Date("2026-04-21T00:00:01.000Z"),
+                createdAt: DateTime.toDateUtc(
+                  DateTime.makeUnsafe("2026-03-22T00:00:01.000Z")
+                ),
+                expiresAt: DateTime.toDateUtc(
+                  DateTime.makeUnsafe("2026-04-21T00:00:01.000Z")
+                ),
                 id: input.invitationId,
                 intent: input.intent,
                 issuedBy: input.issuedBy,
-                revokedAt: new Date("2026-03-22T00:00:02.000Z"),
+                revokedAt: DateTime.toDateUtc(
+                  DateTime.makeUnsafe("2026-03-22T00:00:02.000Z")
+                ),
                 revokedBy: input.revokedBy,
               })
             ),
@@ -502,8 +532,9 @@ const makeHandler = async (
   reviewerAuthenticationLayerOverride?: Layer.Layer<AccessTokenVerifier>,
   reviewerAccessLayer?: Layer.Layer<RegistrationReviewAccess>
 ) => {
-  const { makeRegistrationHttpHandler } =
-    await import("../lib/registration/http");
+  const { makeRegistrationReviewLayer, makeRegistrationSubmissionLayer } =
+    await import("@repo/company-registration/http/handler");
+  const { HttpRouter } = await import("effect/http");
   const defaultAuthenticationLayer = Layer.succeed(
     AccessTokenVerifier,
     AccessTokenVerifier.of({
@@ -588,19 +619,28 @@ const makeHandler = async (
     })
   );
 
-  return makeRegistrationHttpHandler({
-    customerAuthenticationLayer:
-      customerAuthenticationLayerOverride ?? defaultAuthenticationLayer,
-    layer: layer.pipe(Layer.provideMerge(workflowLayer)),
-    reviewerAccessLayer:
-      reviewerAccessLayer ??
-      organizationRegistrationReviewAccessLayer.pipe(
-        Layer.provide(
-          reviewerAuthenticationLayerOverride ?? defaultAuthenticationLayer
-        ),
-        Layer.provide(reviewerIdentityLayer)
-      ),
-  });
+  const runtime = layer.pipe(Layer.provideMerge(workflowLayer));
+  return HttpRouter.toWebHandler(
+    Layer.merge(
+      makeRegistrationSubmissionLayer({
+        customerAuthenticationLayer:
+          customerAuthenticationLayerOverride ?? defaultAuthenticationLayer,
+        layer: runtime,
+      }),
+      makeRegistrationReviewLayer({
+        layer: runtime,
+        reviewerAccessLayer:
+          reviewerAccessLayer ??
+          organizationRegistrationReviewAccessLayer.pipe(
+            Layer.provide(
+              reviewerAuthenticationLayerOverride ?? defaultAuthenticationLayer
+            ),
+            Layer.provide(reviewerIdentityLayer)
+          ),
+      })
+    ),
+    { disableLogger: true }
+  );
 };
 
 const emptyContext = () => Context.makeUnsafe<unknown>(new Map());
@@ -613,7 +653,7 @@ describe("Registration REST API", () => {
     workflowMocks.start.mockReset();
   });
 
-  test("POST /registrations creates an Effect registration and starts the workflow", async () => {
+  test("POST /api/storefront/registrations creates an Effect registration and starts the workflow", async () => {
     const [defaultStorefront] = storeConfiguration;
     if (defaultStorefront === undefined) {
       throw new Error("Expected at least one configured Store");
@@ -629,7 +669,7 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("POST", "/registrations", registrationPayload, {
+        request("POST", "/api/storefront/registrations", registrationPayload, {
           "x-context-locale": storefront.locale,
         }),
         emptyContext()
@@ -652,13 +692,13 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations rejects unsupported storefront locales", async () => {
+  test("POST /api/storefront/registrations rejects unsupported storefront locales", async () => {
     const api = makeApiLayer();
     const { dispose, handler } = await makeHandler(api.layer);
 
     try {
       const response = await handler(
-        request("POST", "/registrations", registrationPayload, {
+        request("POST", "/api/storefront/registrations", registrationPayload, {
           "x-context-locale": "xx-XX",
         }),
         emptyContext()
@@ -677,7 +717,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations maps preflight provider failures to the typed internal error", async () => {
+  test("POST /api/storefront/registrations maps preflight provider failures to the typed internal error", async () => {
     workflowMocks.start.mockResolvedValue({ id: "run-123" });
     const api = makeApiLayer([], {
       hasCustomerWithEmailFailure: new CommerceAccountUnavailable({
@@ -688,7 +728,7 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("POST", "/registrations", registrationPayload),
+        request("POST", "/api/storefront/registrations", registrationPayload),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -708,7 +748,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations keeps recoverable identity provider outages typed", async () => {
+  test("POST /api/storefront/registrations keeps recoverable identity provider outages typed", async () => {
     workflowMocks.start.mockResolvedValue({ id: "run-123" });
     const api = makeApiLayer([], {
       hasIdentityUserWithEmailFailure: new IdentityUserLookupFailure({
@@ -722,7 +762,7 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("POST", "/registrations", registrationPayload),
+        request("POST", "/api/storefront/registrations", registrationPayload),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -742,7 +782,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations treats identity provider client failures as defects", async () => {
+  test("POST /api/storefront/registrations treats identity provider client failures as defects", async () => {
     workflowMocks.start.mockResolvedValue({ id: "run-123" });
     const api = makeApiLayer([], {
       hasIdentityUserWithEmailFailure: new IdentityUserLookupFailure({
@@ -756,7 +796,7 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("POST", "/registrations", registrationPayload),
+        request("POST", "/api/storefront/registrations", registrationPayload),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -776,14 +816,14 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations compensates a failed workflow start and recommends retry", async () => {
+  test("POST /api/storefront/registrations compensates a failed workflow start and recommends retry", async () => {
     workflowMocks.start.mockRejectedValue(new Error("workflow unavailable"));
     const api = makeApiLayer();
     const { dispose, handler } = await makeHandler(api.layer);
 
     try {
       const response = await handler(
-        request("POST", "/registrations", registrationPayload),
+        request("POST", "/api/storefront/registrations", registrationPayload),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -805,7 +845,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations rejects duplicate pending registration emails as field errors", async () => {
+  test("POST /api/storefront/registrations rejects duplicate pending registration emails as field errors", async () => {
     workflowMocks.start.mockResolvedValue({ id: "run-123" });
     const existing = makeAwaitingRegistration(crypto.randomUUID(), {
       ...registrationPayload,
@@ -816,7 +856,7 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("POST", "/registrations", {
+        request("POST", "/api/storefront/registrations", {
           ...registrationPayload,
           email: " ADA@example.com ",
         }),
@@ -841,14 +881,14 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations rejects invalid VAT ids as field errors", async () => {
+  test("POST /api/storefront/registrations rejects invalid VAT ids as field errors", async () => {
     workflowMocks.start.mockResolvedValue({ id: "run-123" });
     const api = makeApiLayer([], { invalidVatIds: ["VAT-123"] });
     const { dispose, handler } = await makeHandler(api.layer);
 
     try {
       const response = await handler(
-        request("POST", "/registrations", registrationPayload),
+        request("POST", "/api/storefront/registrations", registrationPayload),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -870,7 +910,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations can return multiple validation reasons", async () => {
+  test("POST /api/storefront/registrations can return multiple validation reasons", async () => {
     workflowMocks.start.mockResolvedValue({ id: "run-123" });
     const existing = makeAwaitingRegistration(crypto.randomUUID(), {
       ...registrationPayload,
@@ -881,7 +921,7 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("POST", "/registrations", registrationPayload),
+        request("POST", "/api/storefront/registrations", registrationPayload),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -908,7 +948,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations can return field and unsupported country form validation reasons together", async () => {
+  test("POST /api/storefront/registrations can return field and unsupported country form validation reasons together", async () => {
     workflowMocks.start.mockResolvedValue({ id: "run-123" });
     const api = makeApiLayer([], {
       invalidVatIds: ["VAT-123"],
@@ -918,7 +958,7 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("POST", "/registrations", registrationPayload),
+        request("POST", "/api/storefront/registrations", registrationPayload),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -945,14 +985,14 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations rejects existing customer emails as field errors", async () => {
+  test("POST /api/storefront/registrations rejects existing customer emails as field errors", async () => {
     workflowMocks.start.mockResolvedValue({ id: "run-123" });
     const api = makeApiLayer([], { hasCustomerWithEmail: true });
     const { dispose, handler } = await makeHandler(api.layer);
 
     try {
       const response = await handler(
-        request("POST", "/registrations", registrationPayload),
+        request("POST", "/api/storefront/registrations", registrationPayload),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -974,14 +1014,14 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations rejects existing WorkOS user emails as field errors", async () => {
+  test("POST /api/storefront/registrations rejects existing WorkOS user emails as field errors", async () => {
     workflowMocks.start.mockResolvedValue({ id: "run-123" });
     const api = makeApiLayer([], { hasIdentityUserWithEmail: true });
     const { dispose, handler } = await makeHandler(api.layer);
 
     try {
       const response = await handler(
-        request("POST", "/registrations", registrationPayload),
+        request("POST", "/api/storefront/registrations", registrationPayload),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -1003,7 +1043,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  describe("POST /registrations optional identity binding", () => {
+  describe("POST /api/storefront/registrations optional identity binding", () => {
     test("verifies customer registration tokens against the customer identity pool", async () => {
       workflowMocks.start.mockResolvedValue({ id: "run-123" });
       const api = makeApiLayer([], {
@@ -1043,9 +1083,14 @@ describe("Registration REST API", () => {
 
       try {
         const response = await handler(
-          request("POST", "/registrations", registrationPayload, {
-            authorization: "Bearer customer-token",
-          }),
+          request(
+            "POST",
+            "/api/storefront/registrations",
+            registrationPayload,
+            {
+              authorization: "Bearer customer-token",
+            }
+          ),
           emptyContext()
         );
         const body = Schema.decodeUnknownSync(CreateRegistrationResponse)(
@@ -1073,7 +1118,7 @@ describe("Registration REST API", () => {
 
       try {
         const response = await handler(
-          request("POST", "/registrations", registrationPayload),
+          request("POST", "/api/storefront/registrations", registrationPayload),
           emptyContext()
         );
         const body = Schema.decodeUnknownSync(CreateRegistrationResponse)(
@@ -1114,7 +1159,7 @@ describe("Registration REST API", () => {
 
       try {
         const response = await handler(
-          request("POST", "/registrations", registrationPayload),
+          request("POST", "/api/storefront/registrations", registrationPayload),
           emptyContext()
         );
         const body = await response.text();
@@ -1128,7 +1173,7 @@ describe("Registration REST API", () => {
     });
   });
 
-  test("GET /registrations lists registrations without loading a reviewer profile", async () => {
+  test("GET /api/admin/registrations lists registrations without loading a reviewer profile", async () => {
     const registration = makeAwaitingRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration], {
       identityUserGetFailure: new IdentityUserNotFound({
@@ -1140,7 +1185,10 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("GET", "/registrations?status=awaiting_approval&search=Hydra"),
+        request(
+          "GET",
+          "/api/admin/registrations?status=awaiting_approval&search=Hydra"
+        ),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -1168,7 +1216,7 @@ describe("Registration REST API", () => {
     { expectedStatus: HTTP_SERVICE_UNAVAILABLE, reason: "unavailable" },
     { expectedStatus: HTTP_INTERNAL_SERVER_ERROR, reason: "invalidData" },
   ] as const)(
-    "GET /registrations classifies $reason query failures",
+    "GET /api/admin/registrations classifies $reason query failures",
     async ({ expectedStatus, reason }) => {
       const api = makeApiLayer([], {
         listFailure: new RegistrationQueryFailure({
@@ -1182,7 +1230,7 @@ describe("Registration REST API", () => {
 
       try {
         const response = await handler(
-          request("GET", "/registrations", undefined, {
+          request("GET", "/api/admin/registrations", undefined, {
             authorization: "Bearer read-token",
           }),
           emptyContext()
@@ -1205,14 +1253,16 @@ describe("Registration REST API", () => {
   );
 
   test.each(["", "1234567admin-token"])(
-    "GET /registrations rejects missing or malformed access token %j",
+    "GET /api/admin/registrations rejects missing or malformed access token %j",
     async (authorization) => {
       const api = makeApiLayer();
       const { dispose, handler } = await makeHandler(api.layer);
 
       try {
         const response = await handler(
-          request("GET", "/registrations", undefined, { authorization }),
+          request("GET", "/api/admin/registrations", undefined, {
+            authorization,
+          }),
           emptyContext()
         );
 
@@ -1223,13 +1273,13 @@ describe("Registration REST API", () => {
     }
   );
 
-  test("GET /registrations requires registration.read permission", async () => {
+  test("GET /api/admin/registrations requires registration.read permission", async () => {
     const api = makeApiLayer();
     const { dispose, handler } = await makeHandler(api.layer);
 
     try {
       const response = await handler(
-        request("GET", "/registrations", undefined, {
+        request("GET", "/api/admin/registrations", undefined, {
           authorization: "Bearer decide-token",
         }),
         emptyContext()
@@ -1242,12 +1292,12 @@ describe("Registration REST API", () => {
   });
 
   describe("registration review permission capability", () => {
-    test("GET /registrations denies review grants without an active Admin organization", async () => {
+    test("GET /api/admin/registrations denies review grants without an active Admin organization", async () => {
       const api = makeApiLayer();
       const { dispose, handler } = await makeHandler(api.layer);
       try {
         const response = await handler(
-          request("GET", "/registrations", undefined, {
+          request("GET", "/api/admin/registrations", undefined, {
             authorization: "Bearer no-organization-token",
           }),
           emptyContext()
@@ -1263,7 +1313,7 @@ describe("Registration REST API", () => {
       const { dispose, handler } = await makeHandler(api.layer);
       try {
         const response = await handler(
-          request("GET", "/registrations", undefined, {
+          request("GET", "/api/admin/registrations", undefined, {
             authorization: "Bearer permission-check-failed-token",
           }),
           emptyContext()
@@ -1275,13 +1325,13 @@ describe("Registration REST API", () => {
     });
   });
 
-  test("GET /registrations maps invalid cursors to bad requests", async () => {
+  test("GET /api/admin/registrations maps invalid cursors to bad requests", async () => {
     const api = makeApiLayer();
     const { dispose, handler } = await makeHandler(api.layer);
 
     try {
       const response = await handler(
-        request("GET", "/registrations?cursor=not-a-cursor"),
+        request("GET", "/api/admin/registrations?cursor=not-a-cursor"),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -1296,14 +1346,14 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("GET /registrations/:id loads a registration through Registrations", async () => {
+  test("GET /api/admin/registrations/:id loads a registration through Registrations", async () => {
     const registration = makeAwaitingRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration]);
     const { dispose, handler } = await makeHandler(api.layer);
 
     try {
       const response = await handler(
-        request("GET", `/registrations/${registration.id}`),
+        request("GET", `/api/admin/registrations/${registration.id}`),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -1331,7 +1381,7 @@ describe("Registration REST API", () => {
     const { dispose, handler } = await makeHandler(api.layer);
     try {
       const detail = await handler(
-        request("GET", `/registrations/${registration.id}`),
+        request("GET", `/api/admin/registrations/${registration.id}`),
         emptyContext()
       );
       await expect(detail.json()).resolves.toMatchObject({
@@ -1339,7 +1389,7 @@ describe("Registration REST API", () => {
       });
 
       const response = await handler(
-        request("POST", `/registrations/${registration.id}/approve`, {
+        request("POST", `/api/admin/registrations/${registration.id}/approve`, {
           ...reviewerPayload,
           purchasingPolicyKey: policy.key,
         }),
@@ -1360,7 +1410,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/approve resumes the deterministic workflow hook", async () => {
+  test("POST /api/admin/registrations/:id/approve resumes the deterministic workflow hook", async () => {
     workflowMocks.resumeReview.mockResolvedValue(undefined);
     const registration = makeAwaitingRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration]);
@@ -1370,7 +1420,7 @@ describe("Registration REST API", () => {
       const response = await handler(
         request(
           "POST",
-          `/registrations/${registration.id}/approve`,
+          `/api/admin/registrations/${registration.id}/approve`,
           reviewerPayload
         ),
         emptyContext()
@@ -1425,7 +1475,7 @@ describe("Registration REST API", () => {
       const response = await handler(
         request(
           "POST",
-          `/registrations/${registration.id}/approve`,
+          `/api/admin/registrations/${registration.id}/approve`,
           reviewerPayload
         ),
         emptyContext()
@@ -1449,7 +1499,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/approve requires registration.decide permission", async () => {
+  test("POST /api/admin/registrations/:id/approve requires registration.decide permission", async () => {
     workflowMocks.resumeReview.mockResolvedValue(undefined);
     const registration = makeAwaitingRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration]);
@@ -1459,7 +1509,7 @@ describe("Registration REST API", () => {
       const response = await handler(
         request(
           "POST",
-          `/registrations/${registration.id}/approve`,
+          `/api/admin/registrations/${registration.id}/approve`,
           reviewerPayload,
           { authorization: "Bearer read-token" }
         ),
@@ -1473,7 +1523,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/approve rejects a token whose identity no longer exists", async () => {
+  test("POST /api/admin/registrations/:id/approve rejects a token whose identity no longer exists", async () => {
     workflowMocks.resumeReview.mockResolvedValue(undefined);
     const registration = makeAwaitingRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration], {
@@ -1488,7 +1538,7 @@ describe("Registration REST API", () => {
       const response = await handler(
         request(
           "POST",
-          `/registrations/${registration.id}/approve`,
+          `/api/admin/registrations/${registration.id}/approve`,
           reviewerPayload
         ),
         emptyContext()
@@ -1501,7 +1551,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/approve reports identity provider failures as unavailable", async () => {
+  test("POST /api/admin/registrations/:id/approve reports identity provider failures as unavailable", async () => {
     workflowMocks.resumeReview.mockResolvedValue(undefined);
     const registration = makeAwaitingRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration], {
@@ -1518,7 +1568,7 @@ describe("Registration REST API", () => {
       const response = await handler(
         request(
           "POST",
-          `/registrations/${registration.id}/approve`,
+          `/api/admin/registrations/${registration.id}/approve`,
           reviewerPayload
         ),
         emptyContext()
@@ -1531,7 +1581,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/approve treats identity provider client failures as defects", async () => {
+  test("POST /api/admin/registrations/:id/approve treats identity provider client failures as defects", async () => {
     workflowMocks.resumeReview.mockResolvedValue(undefined);
     const registration = makeAwaitingRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration], {
@@ -1548,7 +1598,7 @@ describe("Registration REST API", () => {
       const response = await handler(
         request(
           "POST",
-          `/registrations/${registration.id}/approve`,
+          `/api/admin/registrations/${registration.id}/approve`,
           reviewerPayload
         ),
         emptyContext()
@@ -1570,7 +1620,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/approve moves accepted decisions out of awaiting approval list", async () => {
+  test("POST /api/admin/registrations/:id/approve moves accepted decisions out of awaiting approval list", async () => {
     workflowMocks.resumeReview.mockResolvedValue(undefined);
     const registration = makeAwaitingRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration]);
@@ -1580,14 +1630,14 @@ describe("Registration REST API", () => {
       await handler(
         request(
           "POST",
-          `/registrations/${registration.id}/approve`,
+          `/api/admin/registrations/${registration.id}/approve`,
           reviewerPayload
         ),
         emptyContext()
       );
 
       const response = await handler(
-        request("GET", "/registrations?status=awaiting_approval"),
+        request("GET", "/api/admin/registrations?status=awaiting_approval"),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -1599,7 +1649,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/reject does not resume workflow when transition conflicts", async () => {
+  test("POST /api/admin/registrations/:id/reject does not resume workflow when transition conflicts", async () => {
     workflowMocks.resumeReview.mockResolvedValue(undefined);
     const registration = makeApprovedRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration]);
@@ -1609,7 +1659,7 @@ describe("Registration REST API", () => {
       const response = await handler(
         request(
           "POST",
-          `/registrations/${registration.id}/reject`,
+          `/api/admin/registrations/${registration.id}/reject`,
           reviewerPayload
         ),
         emptyContext()
@@ -1624,7 +1674,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/invitation/revoke persists and publishes revocation", async () => {
+  test("POST /api/admin/registrations/:id/invitation/revoke persists and publishes revocation", async () => {
     workflowMocks.resumeInvitation.mockResolvedValue(undefined);
     const registration = makeApprovedRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration]);
@@ -1632,7 +1682,10 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("POST", `/registrations/${registration.id}/invitation/revoke`),
+        request(
+          "POST",
+          `/api/admin/registrations/${registration.id}/invitation/revoke`
+        ),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -1654,11 +1707,13 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/invitation/revoke preserves InvitationExpired", async () => {
+  test("POST /api/admin/registrations/:id/invitation/revoke preserves InvitationExpired", async () => {
     const registration = makeApprovedRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration], {
       invitationRevokeFailure: new InvitationExpired({
-        expiredAt: new Date("2026-04-21T00:00:01.000Z"),
+        expiredAt: DateTime.toDateUtc(
+          DateTime.makeUnsafe("2026-04-21T00:00:01.000Z")
+        ),
         invitationId: requiredInvitationId(registration),
         message: "Invitation expired",
       }),
@@ -1667,7 +1722,10 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("POST", `/registrations/${registration.id}/invitation/revoke`),
+        request(
+          "POST",
+          `/api/admin/registrations/${registration.id}/invitation/revoke`
+        ),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -1686,7 +1744,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/invitation/revoke preserves InvitationNotFound", async () => {
+  test("POST /api/admin/registrations/:id/invitation/revoke preserves InvitationNotFound", async () => {
     const registration = makeApprovedRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration], {
       invitationRevokeFailure: new InvitationNotFound({
@@ -1698,7 +1756,10 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("POST", `/registrations/${registration.id}/invitation/revoke`),
+        request(
+          "POST",
+          `/api/admin/registrations/${registration.id}/invitation/revoke`
+        ),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -1716,7 +1777,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/invitation/revoke preserves InvitationConflict", async () => {
+  test("POST /api/admin/registrations/:id/invitation/revoke preserves InvitationConflict", async () => {
     const registration = makeApprovedRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration], {
       invitationRevokeFailure: new InvitationConflict({
@@ -1727,7 +1788,10 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("POST", `/registrations/${registration.id}/invitation/revoke`),
+        request(
+          "POST",
+          `/api/admin/registrations/${registration.id}/invitation/revoke`
+        ),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -1745,7 +1809,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/invitation/revoke preserves onboarding conflicts", async () => {
+  test("POST /api/admin/registrations/:id/invitation/revoke preserves onboarding conflicts", async () => {
     const invited = makeApprovedRegistration(crypto.randomUUID());
     const registration = new ApprovedRegistration({
       _tag: "ApprovedRegistration",
@@ -1767,7 +1831,10 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("POST", `/registrations/${registration.id}/invitation/revoke`),
+        request(
+          "POST",
+          `/api/admin/registrations/${registration.id}/invitation/revoke`
+        ),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -1788,7 +1855,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/invitation/revoke preserves an unknown resume outcome", async () => {
+  test("POST /api/admin/registrations/:id/invitation/revoke preserves an unknown resume outcome", async () => {
     workflowMocks.resumeInvitation.mockRejectedValueOnce(
       new TypeError("response lost")
     );
@@ -1798,7 +1865,10 @@ describe("Registration REST API", () => {
 
     try {
       const response = await handler(
-        request("POST", `/registrations/${registration.id}/invitation/revoke`),
+        request(
+          "POST",
+          `/api/admin/registrations/${registration.id}/invitation/revoke`
+        ),
         emptyContext()
       );
       const body: unknown = await response.json();
@@ -1817,7 +1887,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/invitation/revoke requires decision permission", async () => {
+  test("POST /api/admin/registrations/:id/invitation/revoke requires decision permission", async () => {
     const registration = makeApprovedRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration]);
     const { dispose, handler } = await makeHandler(api.layer);
@@ -1826,7 +1896,7 @@ describe("Registration REST API", () => {
       const response = await handler(
         request(
           "POST",
-          `/registrations/${registration.id}/invitation/revoke`,
+          `/api/admin/registrations/${registration.id}/invitation/revoke`,
           undefined,
           { authorization: "Bearer read-token" }
         ),
@@ -1840,7 +1910,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/approve can redeliver a saved decision after an uncertain wake", async () => {
+  test("POST /api/admin/registrations/:id/approve can redeliver a saved decision after an uncertain wake", async () => {
     workflowMocks.resumeReview
       .mockRejectedValueOnce(new TypeError("fetch failed"))
       .mockResolvedValue(undefined);
@@ -1852,7 +1922,7 @@ describe("Registration REST API", () => {
       const response = await handler(
         request(
           "POST",
-          `/registrations/${registration.id}/approve`,
+          `/api/admin/registrations/${registration.id}/approve`,
           reviewerPayload
         ),
         emptyContext()
@@ -1877,7 +1947,7 @@ describe("Registration REST API", () => {
         "ApprovalProcessingRegistration"
       );
       const detail = await handler(
-        request("GET", `/registrations/${registration.id}`),
+        request("GET", `/api/admin/registrations/${registration.id}`),
         emptyContext()
       );
       await expect(detail.json()).resolves.toMatchObject({
@@ -1886,7 +1956,11 @@ describe("Registration REST API", () => {
       });
 
       const retry = await handler(
-        request("POST", `/registrations/${registration.id}/approve`, {}),
+        request(
+          "POST",
+          `/api/admin/registrations/${registration.id}/approve`,
+          {}
+        ),
         emptyContext()
       );
       expect(retry.status).toBe(HTTP_OK);
@@ -1897,7 +1971,7 @@ describe("Registration REST API", () => {
     }
   });
 
-  test("POST /registrations/:id/reject resumes the deterministic workflow hook", async () => {
+  test("POST /api/admin/registrations/:id/reject resumes the deterministic workflow hook", async () => {
     workflowMocks.resumeReview.mockResolvedValue(undefined);
     const registration = makeAwaitingRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration]);
@@ -1907,7 +1981,7 @@ describe("Registration REST API", () => {
       const response = await handler(
         request(
           "POST",
-          `/registrations/${registration.id}/reject`,
+          `/api/admin/registrations/${registration.id}/reject`,
           reviewerPayload
         ),
         emptyContext()
@@ -1957,7 +2031,7 @@ describe("Registration REST API", () => {
       const response = await handler(
         request(
           "POST",
-          `/registrations/${registration.id}/approve`,
+          `/api/admin/registrations/${registration.id}/approve`,
           {
             reason: "Reviewed",
             reviewer: {

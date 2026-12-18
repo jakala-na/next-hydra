@@ -1,3 +1,4 @@
+import "./scripts/stack-registry.mjs";
 import { createMDX } from "fumadocs-mdx/next";
 
 const withMDX = createMDX();

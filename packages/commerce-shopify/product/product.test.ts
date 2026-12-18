@@ -93,9 +93,9 @@ describe("Shopify product discovery", () => {
             expect(cards).toHaveLength(1);
             expect(cards[0]).toMatchObject({
               id,
-              title: "Jacket",
-              slug: "jacket",
               options: [{ name: "Color", value: "Blue" }],
+              slug: "jacket",
+              title: "Jacket",
             });
           })
         ),
@@ -108,10 +108,10 @@ describe("Shopify product discovery", () => {
                   ...variant(id, "Blue"),
                   __typename: "ProductVariant",
                   product: {
-                    id: "product",
-                    handle: "jacket",
-                    title: "Jacket",
                     featuredImage: null,
+                    handle: "jacket",
+                    id: "product",
+                    title: "Jacket",
                   },
                 },
                 null,
@@ -146,8 +146,8 @@ describe("Shopify product discovery", () => {
                   color: "#BD3D36",
                   image: {
                     previewImage: {
-                      url: "https://cdn.shopify.com/red-swatch.png",
                       altText: "Red fabric",
+                      url: "https://cdn.shopify.com/red-swatch.png",
                     },
                   },
                 },
@@ -171,8 +171,8 @@ describe("Shopify product discovery", () => {
       swatch: {
         color: "#BD3D36",
         image: {
-          url: "https://cdn.shopify.com/red-swatch.png",
           altText: "Red fabric",
+          url: "https://cdn.shopify.com/red-swatch.png",
         },
       },
     });
@@ -646,9 +646,10 @@ it.effect(
         layer((request) =>
           Effect.sync((): Schema.Json => {
             if (request.query.includes("query CardPriceVariants(")) {
-              seen.push(
-                Schema.decodeUnknownSync(Schema.String)(request.variables.after)
-              );
+              const cursor = request.variables.after;
+              if (Schema.is(Schema.String)(cursor)) {
+                seen.push(cursor);
+              }
               return {
                 node: {
                   id: "product-1",

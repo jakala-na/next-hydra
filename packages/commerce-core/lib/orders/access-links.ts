@@ -105,7 +105,7 @@ const makeOrderAccessLinks = (configuration: {
         }).pipe(
           Effect.flatMap((value) => Schema.decodeEffect(payload)(value)),
           Effect.map(Option.some),
-          Effect.catch(() => Effect.succeed(Option.none<EmailOrderAccess>()))
+          Effect.orElseSucceed(() => Option.none<EmailOrderAccess>())
         );
         return decoded;
       }),

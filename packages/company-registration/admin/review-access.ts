@@ -48,8 +48,6 @@ export const organizationRegistrationReviewAccessLayer = Layer.effect(
       return verified;
     });
     return RegistrationReviewAccess.of({
-      check: (token, permission) =>
-        checkPermission(token, permission).pipe(Effect.asVoid),
       authorize: Effect.fn("OrganizationRegistrationReviewAccess.authorize")(
         function* authorize(token, permission) {
           const verified = yield* checkPermission(token, permission);
@@ -68,6 +66,8 @@ export const organizationRegistrationReviewAccessLayer = Layer.effect(
           return registrationReviewerActorFromIdentityUser(identity);
         }
       ),
+      check: (token, permission) =>
+        checkPermission(token, permission).pipe(Effect.asVoid),
     });
   })
 );

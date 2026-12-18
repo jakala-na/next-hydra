@@ -1,4 +1,3 @@
-/*{% echo imports %}*/
 import { createHash, randomUUID } from "node:crypto";
 
 import { AuthContext } from "@repo/auth-contract/e2e/auth-context";
@@ -20,7 +19,8 @@ import { ProductDriver } from "@repo/commerce-core/e2e/drivers/product.driver";
 import { ShippingOptionsTestControl } from "@repo/commerce-core/e2e/shipping-options-test-control";
 import type { commerceAccountsLayer as CommerceAccountsLayer } from "@repo/commerce-provider/commerce-accounts";
 import type { commercetoolsClientsLayer as CommercetoolsClientsLayer } from "@repo/commerce-provider/provider";
-import type * as RegistrationProvider from "@repo/commerce-provider/registration";
+/*{% echo imports %}*/
+import type { registrationPersistenceLayer as RegistrationPersistenceLayer } from "@repo/commerce-provider/registration";
 import type {
   CommercetoolsRestClient,
   makeCommercetoolsJanitorFromApiRoot as MakeCommercetoolsJanitorFromApiRoot,
@@ -30,7 +30,7 @@ import type {
   shippingOptionsTestControlLayer as ShippingOptionsTestControlLayer,
 } from "@repo/commerce-provider/testing";
 import { CompanyMemberInvitationsDriver } from "@repo/company-registration/e2e/drivers/company-member-invitations.driver";
-import type * as RegistrationApi from "@repo/company-registration/e2e/drivers/registration-api.driver";
+import type { RegistrationApiDriver as RegistrationDriver } from "@repo/company-registration/e2e/drivers/registration-api.driver";
 import type { RegistrationTestData } from "@repo/company-registration/e2e/fixtures";
 import {
   provisionScenarioCompany,
@@ -301,6 +301,13 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
       await checkoutScenario.dispose();
     }
   },
+  companyMemberInvitations: async ({ page, registration }, provide) => {
+    await provide(
+      new CompanyMemberInvitationsDriver(page, (email) => {
+        registration.trackCompanyMemberInvitation(email);
+      })
+    );
+  },
   e2eServices: [
     async ({ browserName: _browserName }, provide) => {
       const [
@@ -331,9 +338,9 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
         importLiveModule<CommerceProviderModule>(
           "@repo/commerce-provider/provider"
         ),
-        importLiveModule<typeof RegistrationProvider>(
-          "@repo/commerce-provider/registration"
-        ),
+        importLiveModule<{
+          readonly registrationPersistenceLayer: typeof RegistrationPersistenceLayer;
+        }>("@repo/commerce-provider/registration"),
         importLiveModule<CommerceProviderTestingModule>(
           "@repo/commerce-provider/testing"
         ),
@@ -409,29 +416,6 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
             );
           },
           deleteRegistration: janitor.deleteRegistration,
-          findRegistrationIds: async ({ companyName, email }) => {
-            const registrations = await runtime.runPromise(Registrations);
-            const ids: string[] = [];
-            let cursor: string | undefined;
-            for (;;) {
-              // oxlint-disable-next-line no-await-in-loop -- The next page needs the current cursor.
-              const page = await runtime.runPromise(
-                registrations.list({ cursor, search: email })
-              );
-              for (const { registration } of page.items) {
-                if (
-                  Redacted.value(registration.details.email) === email &&
-                  registration.details.companyName === companyName
-                ) {
-                  ids.push(registration.id);
-                }
-              }
-              if (page.nextCursor === undefined) {
-                return ids;
-              }
-              cursor = page.nextCursor;
-            }
-          },
           expectCardCaptured: async (
             providerReference,
             expectedMinorAmount
@@ -456,6 +440,29 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
             await runtime.runPromise(
               services.shippingOptions.expectShippingOptions(input)
             );
+          },
+          findRegistrationIds: async ({ companyName, email }) => {
+            const registrations = await runtime.runPromise(Registrations);
+            const ids: string[] = [];
+            let cursor: string | undefined;
+            for (;;) {
+              // oxlint-disable-next-line no-await-in-loop -- The next page needs the current cursor.
+              const page = await runtime.runPromise(
+                registrations.list({ cursor, search: email })
+              );
+              for (const { registration } of page.items) {
+                if (
+                  Redacted.value(registration.details.email) === email &&
+                  registration.details.companyName === companyName
+                ) {
+                  ids.push(registration.id);
+                }
+              }
+              if (page.nextCursor === undefined) {
+                return ids;
+              }
+              cursor = page.nextCursor;
+            }
           },
           getNetTerms: netTerms.get,
           getOrder: orders.getForCheckout,
@@ -488,23 +495,6 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
     },
     { scope: "worker" },
   ],
-  companyMemberInvitations: async ({ page, registration }, provide) => {
-    await provide(
-      new CompanyMemberInvitationsDriver(page, (email) => {
-        registration.trackCompanyMemberInvitation(email);
-      })
-    );
-  },
-  registrationApi: async ({ apiRequest, registration }, provide) => {
-    const { RegistrationApiDriver } = await importLiveModule<
-      typeof RegistrationApi
-    >("@repo/company-registration/e2e/drivers/registration-api.driver");
-    await provide(
-      new RegistrationApiDriver(apiRequest, (submission) =>
-        registration.trackRegistrationAttempt(submission)
-      )
-    );
-  },
   registration: async ({ e2eServices, registrationTestData }, provide) => {
     const { StoreKey } = await import("@repo/commerce-core/store");
     const registration = new RegistrationContext({
@@ -524,6 +514,16 @@ export const test = base.extend<E2EFixtures, E2EWorkerFixtures>({
     } finally {
       await registration.dispose();
     }
+  },
+  registrationApi: async ({ apiRequest, registration }, provide) => {
+    const { RegistrationApiDriver } = await importLiveModule<{
+      readonly RegistrationApiDriver: typeof RegistrationDriver;
+    }>("@repo/company-registration/e2e/drivers/registration-api.driver");
+    await provide(
+      new RegistrationApiDriver(apiRequest, (submission) =>
+        registration.trackRegistrationAttempt(submission)
+      )
+    );
   },
   registrationScenario: async ({ browserName: _browserName }, provide) => {
     await provide(createRegistrationScenario());

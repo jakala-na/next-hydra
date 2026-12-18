@@ -46,10 +46,10 @@ const ProjectEnvironment = Schema.Struct({
 });
 const CatalogEnvironment = Schema.Struct({
   COMMERCETOOLS_CATALOG_DISTRIBUTION_CHANNEL_ID: Schema.NonEmptyString,
+  COMMERCETOOLS_CATALOG_STORE_KEY: Schema.NonEmptyString,
   COMMERCETOOLS_CATALOG_SUPPLY_CHANNEL_ID: Schema.optionalKey(
     Schema.NonEmptyString
   ),
-  COMMERCETOOLS_CATALOG_STORE_KEY: Schema.NonEmptyString,
 });
 // Caching the lazy credential boundary lets plan/list operate without credentials.
 const makeProjectClient = (
@@ -65,28 +65,28 @@ const makeProjectClient = (
                 "Configure commercetools project credentials in catalog/.env",
             })
         ),
-        Effect.map((environment) => {
+        Effect.map((settings) => {
           const connection = new ClientBuilder()
-            .withProjectKey(environment.COMMERCETOOLS_PROJECT_KEY)
+            .withProjectKey(settings.COMMERCETOOLS_PROJECT_KEY)
             .withClientCredentialsFlow({
               credentials: {
-                clientId: environment.COMMERCETOOLS_CLIENT_ID,
-                clientSecret: environment.COMMERCETOOLS_CLIENT_SECRET,
+                clientId: settings.COMMERCETOOLS_CLIENT_ID,
+                clientSecret: settings.COMMERCETOOLS_CLIENT_SECRET,
               },
-              host: `https://auth.${environment.COMMERCETOOLS_REGION}.commercetools.com`,
+              host: `https://auth.${settings.COMMERCETOOLS_REGION}.commercetools.com`,
               httpClient: fetch,
-              projectKey: environment.COMMERCETOOLS_PROJECT_KEY,
-              scopes: environment.COMMERCETOOLS_SCOPE.split(" "),
+              projectKey: settings.COMMERCETOOLS_PROJECT_KEY,
+              scopes: settings.COMMERCETOOLS_SCOPE.split(" "),
             })
             .withHttpMiddleware({
               enableRetry: false,
-              host: `https://api.${environment.COMMERCETOOLS_REGION}.commercetools.com`,
+              host: `https://api.${settings.COMMERCETOOLS_REGION}.commercetools.com`,
               httpClient: fetch,
             })
             .build();
           return makeCatalogSdk(
             createApiBuilderFromCtpClient(connection),
-            environment.COMMERCETOOLS_PROJECT_KEY
+            settings.COMMERCETOOLS_PROJECT_KEY
           );
         })
       )
@@ -122,9 +122,9 @@ export const defineCatalogMigrationConfig = (
     );
     return {
       ...client,
-      storeKey: target.COMMERCETOOLS_CATALOG_STORE_KEY,
       distributionChannelId:
         target.COMMERCETOOLS_CATALOG_DISTRIBUTION_CHANNEL_ID,
+      storeKey: target.COMMERCETOOLS_CATALOG_STORE_KEY,
       supplyChannelId: target.COMMERCETOOLS_CATALOG_SUPPLY_CHANNEL_ID,
     };
   });
@@ -149,8 +149,8 @@ export const defineCatalogMigrationConfig = (
   });
   const readers = catalogReaders(options.catalogs);
   const registry = makeCatalogRegistry({
-    readers,
     destination: makeCatalogDestination(catalogClient, undefined, readers),
+    readers,
     store: catalogMigrationStore,
   });
   const { shipping } = options;
@@ -161,14 +161,14 @@ export const defineCatalogMigrationConfig = (
           Effect.gen(function* () {
             const read = readShippingSetup(shipping.file);
             yield* read;
-            const taxCategoryKey = yield* Schema.decodeUnknownEffect(
+            const taxCategoryKey = yield* Schema.decodeEffect(
               Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]{2,256}$/u))
             )(shipping.taxCategoryKey);
             return makeShippingMigrations({
               client: projectClient.pipe(Effect.map(({ apiRoot }) => apiRoot)),
-              taxCategoryKey,
               read,
               store: catalogMigrationStore,
+              taxCategoryKey,
             });
           })
         );
@@ -183,15 +183,15 @@ export const defineCatalogMigrationConfig = (
   }
 
   const readSetup = Effect.try({
-    try: () => loadCompanyCatalogSetup(company, options.catalogs),
     catch: (cause) =>
       new DestinationError({
         cause,
         message: "Unable to read the company catalog source",
       }),
+    try: () => loadCompanyCatalogSetup(company, options.catalogs),
   });
   const setup = Effect.runSync(readSetup);
-  const bindings = Schema.decodeUnknownSync(
+  const bindings = Schema.decodeSync(
     Schema.fromJsonString(CompanyCatalogBindings)
   )(readFileSync(company.bindingsFile, "utf-8"), { onExcessProperty: "error" });
   validateCompanyCatalogBindings(bindings, setup.plans);
@@ -201,8 +201,8 @@ export const defineCatalogMigrationConfig = (
       client: catalogClient,
       readSetup: readSetup.pipe(
         Effect.map(({ storeSetup, plans }) => ({
-          stores: storeSetup.stores,
           plans,
+          stores: storeSetup.stores,
         }))
       ),
       store: catalogMigrationStore,
@@ -223,8 +223,8 @@ export const defineCatalogMigrationConfig = (
     channels: projectSetup.channels,
     client: catalogClient,
     group,
-    readPlans: readSetup.pipe(Effect.map(({ plans }) => plans)),
     products: sourceProducts,
+    readPlans: readSetup.pipe(Effect.map(({ plans }) => plans)),
     store: catalogMigrationStore,
   });
   const companyDefinitions = Effect.runSync(
@@ -233,11 +233,11 @@ export const defineCatalogMigrationConfig = (
       channels: projectSetup.channels,
       client: catalogClient,
       group,
-      readPlans: readSetup.pipe(Effect.map(({ plans }) => plans)),
       products: sourceProducts,
-      storeSetupKey: setup.storeSetup.key,
+      readPlans: readSetup.pipe(Effect.map(({ plans }) => plans)),
       sourceCatalog: setup.storeSetup.sourceCatalog,
       store: catalogMigrationStore,
+      storeSetupKey: setup.storeSetup.key,
       stores: projectSetup.stores,
     })
   );

@@ -1,26 +1,19 @@
 /*{% echo imports %}*/
-import { accessTokenVerifierLayer } from "@repo/auth/access-token";
-import { makeCommerceHttpHandler } from "@repo/commerce-provider/http/runtime";
+import { makeCommerceHttpLayer } from "@repo/commerce-provider/http/runtime";
 
 import {
   CommerceBaseApp,
   orderPrograms,
   purchasingMode,
-} from "@/lib/app-runtime";
+  storefrontHttp,
+} from "@/lib/http-commerce";
 
-const commerceHttp = makeCommerceHttpHandler({
-  authenticationLayer: accessTokenVerifierLayer(),
+export const commerceHttp = makeCommerceHttpLayer({
+  ...storefrontHttp,
+  commerceApp: CommerceBaseApp,
+  orderPrograms,
   /*{% if enabled.permissionAdapter %}*/
   permissionAdapterLayer: {/*{{ slots.permissionAdapter }}*/},
   /*{% endif %}*/
-  orderPrograms,
   purchasingMode,
-  commerceApp: CommerceBaseApp,
-  basePath: "/api/commerce",
 });
-
-export const GET = async (request: Request) =>
-  await commerceHttp.handler(request);
-export const POST = GET;
-export const PATCH = GET;
-export const DELETE = GET;

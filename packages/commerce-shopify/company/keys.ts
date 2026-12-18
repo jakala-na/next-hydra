@@ -15,9 +15,9 @@ export type CompanyRoleBindings = typeof CompanyRoleBindings.Type;
 
 /** Native role IDs explicitly define who may invite; display names never authorize. */
 export const companyRoleBindings = (): CompanyRoleBindings => {
-  const roles = Schema.decodeUnknownSync(
-    Schema.fromJsonString(CompanyRoleBindings)
-  )(process.env.SHOPIFY_COMPANY_ROLE_BINDINGS ?? "[]");
+  const roles = Schema.decodeSync(Schema.fromJsonString(CompanyRoleBindings))(
+    process.env.SHOPIFY_COMPANY_ROLE_BINDINGS ?? "[]"
+  );
   if (
     new Set(roles.map((role) => role.companyId)).size !== roles.length ||
     roles.some((role) => role.adminRoleIds.includes(role.buyerRoleId))

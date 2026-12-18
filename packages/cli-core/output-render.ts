@@ -54,16 +54,16 @@ export function renderPhase(
   style: OutputStyle
 ): string {
   const labels = {
-    working: "WORKING",
+    cancelled: "CANCELLED",
     done: "OK",
     failed: "FAIL",
-    cancelled: "CANCELLED",
+    working: "WORKING",
   };
   const colors = {
-    working: "cyan",
+    cancelled: "yellow",
     done: "green",
     failed: "red",
-    cancelled: "yellow",
+    working: "cyan",
   } as const;
   // Wrap before styling so escape sequences never count toward line width.
   const text = wrap(
@@ -85,14 +85,14 @@ export function renderReport(
     ? { ...outerStyle, width: outerStyle.width - 4 }
     : outerStyle;
   const labels = {
-    ready: "READY",
     "action-required": "ACTION REQUIRED",
     plan: "DRY RUN",
+    ready: "READY",
   };
   const colors = {
-    ready: "green",
     "action-required": "yellow",
     plan: "cyan",
+    ready: "green",
   } as const;
   const lines = [
     "",

@@ -36,16 +36,16 @@ const record = {
   title: "Outdoor daypack",
   variants: [
     {
-      variantID: "456",
-      price: 49.95,
       inventory_available: true,
-      market_pricing_eur: { price: 45.5, compare_at_price: 0 },
+      market_pricing_eur: { compare_at_price: 0, price: 45.5 },
+      price: 49.95,
+      variantID: "456",
     },
     {
-      variantID: "457",
-      price: 89.95,
       inventory_available: false,
-      market_pricing_eur: { price: 72.5, compare_at_price: 0 },
+      market_pricing_eur: { compare_at_price: 0, price: 72.5 },
+      price: 89.95,
+      variantID: "457",
     },
   ],
   variants_min_price: 49.95,
@@ -58,13 +58,13 @@ describe("Shopify public catalog search", () => {
       .mockResolvedValue({
         results: [
           {
-            hits: [],
             facets: {
               categoryLabels: {
                 [encodeLabel("outdoor-packs", "Packs")]: 1,
                 [encodeLabel("outdoor-packs", "Sacs")]: 1,
               },
             },
+            hits: [],
           },
         ],
       });
@@ -92,20 +92,20 @@ describe("Shopify public catalog search", () => {
   it("requires a fresh collection snapshot instead of guessing labels from handles", () => {
     expect(() =>
       projectShopifyRecord(record, {
+        categories: [],
         currency: "USD",
         locale: "en-US",
         shopCurrency: "USD",
-        categories: [],
       })
     ).toThrow("run search provision again");
     expect(() =>
       projectShopifyRecord(
         { ...record, collection_ids: undefined },
         {
+          categories,
           currency: "USD",
           locale: "en-US",
           shopCurrency: "USD",
-          categories,
         }
       )
     ).toThrow("requires native collection_ids");
@@ -117,24 +117,24 @@ describe("Shopify public catalog search", () => {
       .mockResolvedValue({
         results: [
           {
-            hits: [],
             facets: {
               category: { "outdoor-packs": 3 },
               categoryLabels: {
                 [encodeLabel("outdoor-packs", "Sacs de randonnée")]: 3,
               },
             },
+            hits: [],
           },
           {
-            hits: [],
             facets: {
               category: { bottles: 2 },
               categoryLabels: { [encodeLabel("bottles", "Gourdes")]: 2 },
             },
+            hits: [],
           },
           {
-            hits: [],
             facets: { category: { private: 1 } },
+            hits: [],
             userData: [{ banner: "CMS content" }],
           },
         ],
@@ -170,8 +170,8 @@ describe("Shopify public catalog search", () => {
       )
     ).toEqual({
       category: {
-        "outdoor-packs": "Sacs de randonnée",
         bottles: "Gourdes",
+        "outdoor-packs": "Sacs de randonnée",
       },
     });
     expect(response.results[0]).toMatchObject({
@@ -183,12 +183,12 @@ describe("Shopify public catalog search", () => {
     expect(search).toHaveBeenCalledWith({
       requests: [
         expect.objectContaining({
-          filters: 'priceAudienceIds:"group:gold"',
           facets: ["category", "categoryLabels"],
+          filters: 'priceAudienceIds:"group:gold"',
         }),
         expect.objectContaining({
-          filters: 'priceAudienceIds:"group:gold"',
           facets: ["category", "categoryLabels"],
+          filters: 'priceAudienceIds:"group:gold"',
         }),
         expect.objectContaining({ indexName: "content" }),
       ],
@@ -198,21 +198,21 @@ describe("Shopify public catalog search", () => {
   it("executes the deployable transformation and returns the shared domain hit through the actual search adapter", async () => {
     const source = await shopifyTransformationSource();
     const context = {
+      categories,
       currency: "USD",
       locale: "en-US",
       shopCurrency: "USD",
-      categories,
     };
     const document: unknown = await vm.runInNewContext(
       `${source}; transform(record, helper)`,
       {
-        record,
         helper: {
           secrets: {
             get: (name: string) =>
               name === "CONFIGURATION" ? JSON.stringify(context) : undefined,
           },
         },
+        record,
       }
     );
     const hit = decodeProductSearchHit(document);
@@ -299,18 +299,18 @@ describe("Shopify public catalog search", () => {
     const localized = projectShopifyRecord(
       { ...record, handle: "sac-a-dos", title: "Sac à dos" },
       {
-        currency: "EUR",
-        locale: "fr-FR",
-        shopCurrency: "USD",
         categories: [
           { id: "42", key: "outdoor-packs", label: "Sacs de randonnée" },
         ],
+        currency: "EUR",
+        locale: "fr-FR",
+        shopCurrency: "USD",
       }
     );
     expect(localized).toMatchObject({
+      categories: [{ key: "outdoor-packs", label: "Sacs de randonnée" }],
       objectID: record.objectID,
       price: 45.5,
-      categories: [{ key: "outdoor-packs", label: "Sacs de randonnée" }],
       productCard: {
         slug: "sac-a-dos",
         startingPrice: { centAmount: 4550, currencyCode: "EUR" },
@@ -321,12 +321,12 @@ describe("Shopify public catalog search", () => {
       projectShopifyRecord(
         { ...record, market_pricing_eur: undefined },
         {
-          currency: "EUR",
-          locale: "fr-FR",
-          shopCurrency: "USD",
           categories: [
             { id: "42", key: "outdoor-packs", label: "Sacs de randonnée" },
           ],
+          currency: "EUR",
+          locale: "fr-FR",
+          shopCurrency: "USD",
         }
       )
     ).toThrow("missing market pricing");
@@ -334,10 +334,10 @@ describe("Shopify public catalog search", () => {
 
   it("uses the same product minimum for displayed prices, filtering and sorting with native product availability", async () => {
     const context = {
+      categories,
       currency: "USD",
       locale: "en-US",
       shopCurrency: "USD",
-      categories,
     };
     const available = projectShopifyRecord(record, context);
     const unavailable = projectShopifyRecord(
@@ -410,12 +410,12 @@ describe("Shopify public catalog search", () => {
         objectID: "123",
       },
       {
-        currency: "EUR",
-        locale: "fr-FR",
-        shopCurrency: "USD",
         categories: [
           { id: "42", key: "outdoor-packs", label: "Sacs de randonnée" },
         ],
+        currency: "EUR",
+        locale: "fr-FR",
+        shopCurrency: "USD",
       }
     );
     expect(product.productCard).toMatchObject({
@@ -427,10 +427,10 @@ describe("Shopify public catalog search", () => {
       projectShopifyRecord(
         { ...record, variants_min_price: undefined },
         {
+          categories,
           currency: "USD",
           locale: "en-US",
           shopCurrency: "USD",
-          categories,
         }
       )
     ).toThrow("product minimum price");
@@ -438,73 +438,73 @@ describe("Shopify public catalog search", () => {
 
   it.each([
     {
-      label: "a regular-priced single variant",
-      marketVariants: [{ price: 21.95, compare_at_price: 0 }],
       expectedReference: undefined,
+      label: "a regular-priced single variant",
+      marketVariants: [{ compare_at_price: 0, price: 21.95 }],
     },
     {
+      expectedReference: 3000,
       label: "a sale on the cheapest variant",
       marketVariants: [
-        { price: 21.95, compare_at_price: 30 },
-        { price: 25, compare_at_price: 28 },
+        { compare_at_price: 30, price: 21.95 },
+        { compare_at_price: 28, price: 25 },
       ],
-      expectedReference: 3000,
     },
     {
+      expectedReference: 2800,
       label: "tied sale prices with different reference prices",
       marketVariants: [
-        { price: 21.95, compare_at_price: 30 },
-        { price: 21.95, compare_at_price: 28 },
+        { compare_at_price: 30, price: 21.95 },
+        { compare_at_price: 28, price: 21.95 },
       ],
-      expectedReference: 2800,
     },
     {
+      expectedReference: undefined,
       label: "a regular-priced variant tied for the cheapest price",
       marketVariants: [
-        { price: 21.95, compare_at_price: 30 },
-        { price: 21.95, compare_at_price: 0 },
+        { compare_at_price: 30, price: 21.95 },
+        { compare_at_price: 0, price: 21.95 },
       ],
-      expectedReference: undefined,
     },
   ])(
     "projects contextual variant price pairs for $label through the deployable transformer",
     async ({ marketVariants, expectedReference }) => {
       const context = {
+        categories,
         currency: "EUR",
         locale: "fr-FR",
         shopCurrency: "USD",
-        categories,
       };
       const input = {
         ...record,
         market_pricing_eur: {
-          variants_min_price: 21.95,
-          variants_max_price: Math.max(
-            ...marketVariants.map(({ price }) => price)
-          ),
           variants_compare_at_price_min: Math.min(
             ...marketVariants.map(({ compare_at_price }) => compare_at_price)
           ),
+          variants_max_price: Math.max(
+            ...marketVariants.map(({ price }) => price)
+          ),
+          variants_min_price: 21.95,
         },
         variants: marketVariants.map((market, index) => ({
-          variantID: String(456 + index),
-          price: 100 + index,
           compare_at_price: 150 + index,
-          market_pricing_eur: market,
           inventory_available: true,
+          market_pricing_eur: market,
+          price: 100 + index,
+          variantID: String(456 + index),
         })),
       };
       const source = await shopifyTransformationSource();
       const document: unknown = await vm.runInNewContext(
         `${source}; transform(record, helper)`,
         {
-          record: input,
           helper: {
             secrets: {
               get: (name: string) =>
                 name === "CONFIGURATION" ? JSON.stringify(context) : undefined,
             },
           },
+          record: input,
         }
       );
       const hit = decodeProductSearchHit(document);

@@ -25,10 +25,10 @@ export default mergeConfig(
           ),
         },
         {
-          find: /^@repo\/commerce-provider(?=\/|$)/u,
-          replacement: "@repo/commerce-provider",
           // Resolve the selected package's exports before the shared @repo directory alias.
           customResolver: (specifier) => applicationRequire.resolve(specifier),
+          find: /^@repo\/commerce-provider(?=\/|$)/u,
+          replacement: "@repo/commerce-provider",
         },
         { find: "@", replacement: path.resolve(import.meta.dirname, ".") },
       ],

@@ -43,20 +43,20 @@ const customerScope = new StorefrontCustomerCheckoutScope({
   locale: CommerceLocale.make("en-US"),
 });
 const cart = {
-  taxMode: "Disabled",
   cartState: "Active",
   customerId: undefined,
   id: cartId,
   paymentInfo: { payments: [{ id: paymentReference, typeId: "payment" }] },
+  taxMode: "Disabled",
   totalPrice,
   version: 7,
 };
 const order = {
-  taxMode: "Disabled",
   cart: { id: cartId, typeId: "cart" },
   id: "order-from-provider",
   orderNumber: `checkout-${cartId}`,
   paymentInfo: { payments: [{ id: paymentReference, typeId: "payment" }] },
+  taxMode: "Disabled",
   totalPrice,
 };
 const notFound = () =>
@@ -503,7 +503,7 @@ describe("personal Order authority", () => {
     const result = await Effect.runPromise(
       Orders.pipe(
         Effect.flatMap((orders) =>
-          orders.place({ cartId, paymentReference, totalPrice, scope })
+          orders.place({ cartId, paymentReference, scope, totalPrice })
         ),
         Effect.provide(ordersLayerFrom(apiRoot))
       )

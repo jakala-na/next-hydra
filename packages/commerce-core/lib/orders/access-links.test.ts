@@ -22,7 +22,7 @@ const configuration = {
 };
 const layer = orderAccessLinksLayerWith(configuration);
 const tokenFrom = (url: Redacted.Redacted) =>
-  Schema.decodeUnknownSync(Schema.toCodecJson(OrderAccessToken))(
+  Schema.decodeSync(Schema.toCodecJson(OrderAccessToken))(
     new URL(Redacted.value(url)).searchParams.get("token")
   );
 
@@ -38,15 +38,12 @@ describe("email Order access links", () => {
         );
       }).pipe(
         Effect.provide(orderAccessLinksLayer),
-        Effect.provide(
-          ConfigProvider.layer(
-            ConfigProvider.fromUnknown({
-              COMMERCE_ORDER_ACCESS_SECRET: Redacted.value(
-                configuration.secret
-              ),
-              NEXT_PUBLIC_WEB_URL: configuration.origin,
-            })
-          )
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromUnknown({
+            COMMERCE_ORDER_ACCESS_SECRET: Redacted.value(configuration.secret),
+            NEXT_PUBLIC_WEB_URL: configuration.origin,
+          })
         )
       )
   );

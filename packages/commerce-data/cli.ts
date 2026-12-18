@@ -13,7 +13,7 @@ import { catalogJsonSchema, decodeCatalog } from "./catalog/model";
 import { decodeStoreSetup, storeSetupJsonSchema } from "./catalog/stores";
 
 const readJson = async (file: string) =>
-  Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))(
+  Schema.decodeSync(Schema.fromJsonString(Schema.Json))(
     await readFile(path.resolve(file), "utf-8")
   );
 
@@ -22,8 +22,8 @@ const printCatalogResult = (summary: string) =>
     `${renderReport(
       {
         outcome: "ready",
-        summary,
         sections: [],
+        summary,
         tasks: [],
       },
       {

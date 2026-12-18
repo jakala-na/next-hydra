@@ -191,18 +191,18 @@ const makeInvitationStore = (): Pick<
         return invitation;
       }),
     prepareRegistration: (input) =>
-      Effect.sync(() => {
+      Effect.gen(function* () {
         const existing = records.get(input.intent.registrationId);
         if (existing) {
-          return { invitation: existing, created: false };
+          return { created: false, invitation: existing };
         }
         const invitation = new RegistrationInvitationRequest({
           // oxlint-disable-next-line typescript/no-misused-spread -- This fixture copies schema fields into a fresh Schema class instance.
           ...input,
-          createdAt: new Date(),
+          createdAt: yield* DateTime.nowAsDate,
         });
         records.set(input.intent.registrationId, invitation);
-        return { invitation, created: true };
+        return { created: true, invitation };
       }),
   };
 };

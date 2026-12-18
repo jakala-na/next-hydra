@@ -30,8 +30,8 @@ describe("shared cache revalidation", () => {
     const response = await handle(
       post(
         JSON.stringify({
-          tags: ["commerce:product-lists", "node:1", "node:1"],
           paths: ["/en/products", "/en/products"],
+          tags: ["commerce:product-lists", "node:1", "node:1"],
         })
       )
     );

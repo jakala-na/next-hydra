@@ -41,7 +41,7 @@ describe("Domain provisioning", () => {
         directory,
         stores
       );
-      const cycle = Schema.decodeUnknownSync(
+      const cycle = yield* Schema.decodeEffect(
         Schema.Array(BusinessUnitSourceInput)
       )([
         {
@@ -90,7 +90,7 @@ describe("Domain provisioning", () => {
       "commercetools-business-unit-uuid",
     ]) {
       expect(
-        Schema.decodeUnknownSync(BusinessUnit)({ ...input, businessUnitId: id })
+        Schema.decodeSync(BusinessUnit)({ ...input, businessUnitId: id })
           .businessUnitId
       ).toBe(id);
     }

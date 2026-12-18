@@ -41,11 +41,11 @@ const ProductSkus = Schema.Struct({
   variants: Schema.Array(Schema.Struct({ sku: Schema.NonEmptyString })),
 });
 const FixedPrice = Schema.Struct({
-  scope: Schema.NonEmptyString,
-  productKey: Schema.NonEmptyString,
-  sku: Schema.NonEmptyString,
   centAmount: Schema.Int,
   currency: Schema.NonEmptyString,
+  productKey: Schema.NonEmptyString,
+  scope: Schema.NonEmptyString,
+  sku: Schema.NonEmptyString,
   topology: Schema.NonEmptyString,
   variantRevision: Schema.String,
 });
@@ -74,12 +74,12 @@ const priceRevision = (item: typeof FixedPrice.Type) =>
   ]);
 
 const versionedRecord = <A, I>(schema: Schema.Codec<A, I>) =>
-  Schema.Struct({ revision: Schema.String, record: schema });
+  Schema.Struct({ record: schema, revision: Schema.String });
 
 const saveRecord = (
   record: Readonly<Record<string, Schema.Json>>,
   revision: string
-) => Tracking.setRecord({ revision, record });
+) => Tracking.setRecord({ record, revision });
 
 export const makeCompanyCatalogMigrations = (options: {
   readonly group: string;
@@ -109,8 +109,8 @@ export const makeCompanyCatalogMigrations = (options: {
         ...new Set(plans.map(({ assignment }) => assignment.businessUnitKey)),
       ];
       const products = new Map(
-        plans.flatMap(({ products }) =>
-          products.map((product) => [product.key, product] as const)
+        plans.flatMap(({ products: sourceProducts }) =>
+          sourceProducts.map((product) => [product.key, product] as const)
         )
       );
       const scopes = new Map(
@@ -148,43 +148,48 @@ export const makeCompanyCatalogMigrations = (options: {
       ]);
       const locationRevision = (key: string) =>
         fingerprint([topology, options.locationInput(key)]);
-      const priceItems = [...scopes].flatMap(([scope, { binding, plans }]) => {
-        const [plan] = plans;
-        if (!plan) {
-          return [];
-        }
-        const productsBySku = new Map(
-          plans.flatMap(({ products }) =>
-            products.flatMap(({ key, variants }) =>
-              variants.map(({ sku }) => [sku, key] as const)
+      const priceItems = [...scopes].flatMap(
+        ([scope, { binding, plans: scopePlans }]) => {
+          const [plan] = scopePlans;
+          if (!plan) {
+            return [];
+          }
+          const productsBySku = new Map(
+            scopePlans.flatMap(({ products: sourceProducts }) =>
+              sourceProducts.flatMap(({ key, variants }) =>
+                variants.map(({ sku }) => [sku, key] as const)
+              )
             )
-          )
-        );
-        const pricesBySku = new Map(
-          plan.priceList.prices.map(({ sku, centAmount }) => [sku, centAmount])
-        );
-        return Array.from(productsBySku, ([sku, productKey]) => ({
-          key: priceKey(scope, sku),
-          item: {
-            scope,
-            sku,
-            productKey,
-            centAmount: pricesBySku.get(sku) ?? -1,
-            currency: binding.currency,
-            topology,
-            variantRevision: variantRevisions.get(productKey) ?? "",
-          },
-        }));
-      });
+          );
+          const pricesBySku = new Map(
+            plan.priceList.prices.map(({ sku, centAmount }) => [
+              sku,
+              centAmount,
+            ])
+          );
+          return Array.from(productsBySku, ([sku, productKey]) => ({
+            item: {
+              centAmount: pricesBySku.get(sku) ?? -1,
+              currency: binding.currency,
+              productKey,
+              scope,
+              sku,
+              topology,
+              variantRevision: variantRevisions.get(productKey) ?? "",
+            },
+            key: priceKey(scope, sku),
+          }));
+        }
+      );
       return {
-        plans,
         buyers,
+        locationRevision,
+        plans,
+        priceItems,
         products,
+        scopeItems: sourceKeys(scopes.keys()),
         scopes,
         topology,
-        locationRevision,
-        priceItems,
-        scopeItems: sourceKeys(scopes.keys()),
       };
     })
   );
@@ -233,23 +238,12 @@ export const makeCompanyCatalogMigrations = (options: {
       return value;
     });
   const locations = MigrationDefinition.make({
-    id: "b2b-company-locations",
     dependencies: {
       required: options.businessUnits?.map(({ id }) => id) ?? [],
     },
     execution: { process: { concurrency: 1 } },
     group,
-    source: source(
-      CompanyLocation,
-      ({ buyers, locationRevision }) =>
-        buyers.map((key) => ({
-          key,
-          item: { businessUnitKey: key, revision: locationRevision(key) },
-        })),
-      () => null
-    ),
-    store,
-    tracking: versionedTracking("locations", Locations),
+    id: "b2b-company-locations",
     process: Effect.fn("ShopifyCompanyCatalog.locations")(function* ({
       item: {
         item: {
@@ -261,6 +255,17 @@ export const makeCompanyCatalogMigrations = (options: {
       const ids = yield* destination.readCompanyLocations(binding);
       yield* saveRecord({ ids }, revision);
     }),
+    source: source(
+      CompanyLocation,
+      ({ buyers, locationRevision }) =>
+        buyers.map((key) => ({
+          item: { businessUnitKey: key, revision: locationRevision(key) },
+          key,
+        })),
+      () => null
+    ),
+    store,
+    tracking: versionedTracking("locations", Locations),
   });
   const locationIds = Effect.fn("ShopifyCompanyCatalog.trackedLocations")(
     function* (
@@ -283,21 +288,10 @@ export const makeCompanyCatalogMigrations = (options: {
     }
   );
   const variants = MigrationDefinition.make({
-    id: "b2b-company-product-variants",
     dependencies: { required: [options.products.id] },
     execution: { process: { concurrency: 1 } },
     group,
-    source: source(
-      ProductSkus,
-      ({ products }) =>
-        Array.from(products, ([key, product]) => ({
-          key,
-          item: { key, variants: product.variants.map(({ sku }) => ({ sku })) },
-        })),
-      () => null
-    ),
-    store,
-    tracking: versionedTracking("product-variants", Variants),
+    id: "b2b-company-product-variants",
     process: Effect.fn("ShopifyCompanyCatalog.productVariants")(function* ({
       item: {
         item: { payload: product },
@@ -310,15 +304,23 @@ export const makeCompanyCatalogMigrations = (options: {
       const ids = yield* destination.readProductVariants(product, id);
       yield* saveRecord({ ids }, variantRevision(product.variants));
     }),
+    source: source(
+      ProductSkus,
+      ({ products }) =>
+        Array.from(products, ([key, product]) => ({
+          item: { key, variants: product.variants.map(({ sku }) => ({ sku })) },
+          key,
+        })),
+      () => null
+    ),
+    store,
+    tracking: versionedTracking("product-variants", Variants),
   });
   const preflight = MigrationDefinition.make({
-    id: "b2b-company-pricing-preflight",
     dependencies: { required: [locations.id] },
     execution: { process: { concurrency: 1 } },
     group,
-    source: source(Schema.String, () => sourceKeys([options.storeSetupKey])),
-    store,
-    tracking: versionedTracking("pricing-preflight", Resource),
+    id: "b2b-company-pricing-preflight",
     process: Effect.fn("ShopifyCompanyCatalog.pricingPreflight")(function* ({
       item: {
         item: { payload: key },
@@ -331,6 +333,9 @@ export const makeCompanyCatalogMigrations = (options: {
       );
       yield* saveRecord({ id: key }, topology);
     }),
+    source: source(Schema.String, () => sourceKeys([options.storeSetupKey])),
+    store,
+    tracking: versionedTracking("pricing-preflight", Resource),
   });
   const scope = Effect.fn("ShopifyCompanyCatalog.scope")(function* (
     key: string,
@@ -347,16 +352,15 @@ export const makeCompanyCatalogMigrations = (options: {
     locationRevision: Pricing["locationRevision"]
   ) =>
     locationIds(members, locationRevision).pipe(
-      Effect.map((locations) => [...new Set([...locations.values()].flat())])
+      Effect.map((companyLocations) => [
+        ...new Set([...companyLocations.values()].flat()),
+      ])
     );
   const markets = MigrationDefinition.make({
-    id: "b2b-company-markets",
     dependencies: { required: [preflight.id, locations.id] },
     execution: { process: { concurrency: 1 } },
     group,
-    source: source(Schema.String, ({ scopeItems }) => scopeItems),
-    store,
-    tracking: versionedTracking("markets", Resource),
+    id: "b2b-company-markets",
     process: Effect.fn("ShopifyCompanyCatalog.market")(function* (
       {
         item: {
@@ -375,15 +379,15 @@ export const makeCompanyCatalogMigrations = (options: {
       );
       yield* saveRecord({ id }, topology);
     }),
+    source: source(Schema.String, ({ scopeItems }) => scopeItems),
+    store,
+    tracking: versionedTracking("markets", Resource),
   });
   const catalogs = MigrationDefinition.make({
-    id: "b2b-company-catalogs",
     dependencies: { required: [markets.id, locations.id] },
     execution: { process: { concurrency: 1 } },
     group,
-    source: source(Schema.String, ({ scopeItems }) => scopeItems),
-    store,
-    tracking: versionedTracking("catalogs", Resource),
+    id: "b2b-company-catalogs",
     process: Effect.fn("ShopifyCompanyCatalog.catalog")(function* (
       {
         item: {
@@ -407,15 +411,15 @@ export const makeCompanyCatalogMigrations = (options: {
         : null;
       yield* saveRecord({ id }, topology);
     }),
+    source: source(Schema.String, ({ scopeItems }) => scopeItems),
+    store,
+    tracking: versionedTracking("catalogs", Resource),
   });
   const priceLists = MigrationDefinition.make({
-    id: "b2b-company-price-lists",
     dependencies: { required: [markets.id, catalogs.id] },
     execution: { process: { concurrency: 1 } },
     group,
-    source: source(Schema.String, ({ scopeItems }) => scopeItems),
-    store,
-    tracking: versionedTracking("price-lists", Resource),
+    id: "b2b-company-price-lists",
     process: Effect.fn("ShopifyCompanyCatalog.priceList")(function* (
       {
         item: {
@@ -451,19 +455,15 @@ export const makeCompanyCatalogMigrations = (options: {
       );
       yield* saveRecord({ id }, topology);
     }),
+    source: source(Schema.String, ({ scopeItems }) => scopeItems),
+    store,
+    tracking: versionedTracking("price-lists", Resource),
   });
   const fixedPrices = MigrationDefinition.make({
-    id: "b2b-company-fixed-prices",
     dependencies: { required: [priceLists.id, variants.id] },
     execution: { process: { concurrency: 1 } },
     group,
-    source: source(
-      FixedPrice,
-      ({ priceItems }) => priceItems,
-      () => null
-    ),
-    store,
-    tracking: versionedTracking("fixed-prices", Resource),
+    id: "b2b-company-fixed-prices",
     process: Effect.fn("ShopifyCompanyCatalog.fixedPrice")(function* ({
       item: {
         item: { payload: item },
@@ -492,17 +492,21 @@ export const makeCompanyCatalogMigrations = (options: {
       yield* destination.setFixedPrice(id, variant, centAmount, currency);
       yield* saveRecord({ id }, priceRevision(item));
     }),
+    source: source(
+      FixedPrice,
+      ({ priceItems }) => priceItems,
+      () => null
+    ),
+    store,
+    tracking: versionedTracking("fixed-prices", Resource),
   });
   const memberships = MigrationDefinition.make({
-    id: "b2b-company-market-memberships",
     dependencies: {
       required: [markets.id, catalogs.id, fixedPrices.id, locations.id],
     },
     execution: { process: { concurrency: 1 } },
     group,
-    source: source(Schema.String, ({ scopeItems }) => scopeItems),
-    store,
-    tracking: versionedTracking("market-memberships", Resource),
+    id: "b2b-company-market-memberships",
     process: Effect.fn("ShopifyCompanyCatalog.marketMembership")(function* ({
       item: {
         item: { payload: key },
@@ -511,12 +515,13 @@ export const makeCompanyCatalogMigrations = (options: {
       const { topology, scopes, scopeItems, priceItems, locationRevision } =
         yield* read;
       // All managed price Catalogs must be drafted before company locations move.
-      for (const scope of scopeItems) {
-        yield* tracked(catalogs, scope.key, topology);
+      for (const priceScope of scopeItems) {
+        yield* tracked(catalogs, priceScope.key, topology);
       }
       yield* Effect.forEach(
         priceItems.filter(({ item }) => item.scope === key),
-        ({ key, item }) => tracked(fixedPrices, key, priceRevision(item)),
+        ({ key: itemKey, item }) =>
+          tracked(fixedPrices, itemKey, priceRevision(item)),
         { discard: true }
       );
       const { binding, plans } = yield* scope(key, scopes);
@@ -532,15 +537,15 @@ export const makeCompanyCatalogMigrations = (options: {
       }
       yield* saveRecord({ id }, topology);
     }),
+    source: source(Schema.String, ({ scopeItems }) => scopeItems),
+    store,
+    tracking: versionedTracking("market-memberships", Resource),
   });
   const activation = MigrationDefinition.make({
-    id: "b2b-company-catalog-activation",
     dependencies: { required: [catalogs.id, memberships.id, priceLists.id] },
     execution: { process: { concurrency: 1 } },
     group,
-    source: source(Schema.String, ({ scopeItems }) => scopeItems),
-    store,
-    tracking: versionedTracking("catalog-activation", Resource),
+    id: "b2b-company-catalog-activation",
     process: Effect.fn("ShopifyCompanyCatalog.catalogActivation")(function* ({
       item: {
         item: { payload: key },
@@ -548,8 +553,8 @@ export const makeCompanyCatalogMigrations = (options: {
     }) {
       const { topology, scopes, scopeItems } = yield* read;
       // Keep company prices unavailable until all membership moves have settled.
-      for (const scope of scopeItems) {
-        yield* tracked(memberships, scope.key, topology);
+      for (const priceScope of scopeItems) {
+        yield* tracked(memberships, priceScope.key, topology);
       }
       const { binding, plans } = yield* scope(key, scopes);
       const {
@@ -569,6 +574,9 @@ export const makeCompanyCatalogMigrations = (options: {
       }
       yield* saveRecord({ id }, topology);
     }),
+    source: source(Schema.String, ({ scopeItems }) => scopeItems),
+    store,
+    tracking: versionedTracking("catalog-activation", Resource),
   });
   return [
     locations,

@@ -286,16 +286,16 @@ const customerCartFixture = () => {
         });
         lineWrites += 1;
         quantity = 2;
-        return Schema.decodeSync(Schema.Json)({
+        return yield* Schema.decodeEffect(Schema.Json)({
           cartLinesUpdate: { cart: cart(), userErrors: [], warnings: [] },
-        });
+        }).pipe(Effect.orDie);
       }
       if (request.query.includes("cartBuyerIdentityUpdate(")) {
         attempts += 1;
         if (outcome !== "rejected") {
-          const identity = Schema.decodeUnknownSync(
+          const identity = yield* Schema.decodeUnknownEffect(
             Schema.Struct({ customerAccessToken: Schema.NullOr(Schema.String) })
-          )(request.variables.buyerIdentity);
+          )(request.variables.buyerIdentity).pipe(Effect.orDie);
           customerId = identity.customerAccessToken
             ? "gid://shopify/Customer/1"
             : null;
@@ -304,15 +304,17 @@ const customerCartFixture = () => {
         if (outcome !== "success") {
           return yield* new ShopifyRequestFailure({ reason: "unavailable" });
         }
-        return Schema.decodeUnknownSync(Schema.Json)({
+        return yield* Schema.decodeEffect(Schema.Json)({
           cartBuyerIdentityUpdate: {
             cart: cart(),
             userErrors: [],
             warnings: [],
           },
-        });
+        }).pipe(Effect.orDie);
       }
-      return Schema.decodeUnknownSync(Schema.Json)({ cart: cart() });
+      return yield* Schema.decodeEffect(Schema.Json)({ cart: cart() }).pipe(
+        Effect.orDie
+      );
     })
   );
   const context = b2cPurchasingContextLayer(

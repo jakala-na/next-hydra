@@ -12,7 +12,7 @@ export function TerminalCommand({ command }: { command: string }) {
 
   return (
     <TerminalWindow
-      className="mx-auto max-w-xl"
+      className="@container mx-auto max-w-xl"
       action={
         <button
           type="button"
@@ -28,7 +28,7 @@ export function TerminalCommand({ command }: { command: string }) {
         </button>
       }
     >
-      <div className="flex items-center gap-2 px-4 py-3 font-mono text-sm">
+      <div className="flex items-center gap-2 px-2 py-3 font-mono text-xs @min-[18rem]:px-4 @min-[18rem]:text-sm">
         <span className="text-fd-muted-foreground">$</span>
         <span className="text-fd-foreground">{command}</span>
       </div>

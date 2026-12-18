@@ -60,7 +60,7 @@ When(
     const slug = shopifyFixture("E2E_SHOPIFY_COMPANY_PRODUCT_SLUG");
     await page.goto(`/en-US/products/${encodeURIComponent(slug)}`);
     await expect(
-      page.getByRole("heading", { name, exact: true })
+      page.getByRole("heading", { exact: true, name })
     ).toBeVisible();
   }
 );

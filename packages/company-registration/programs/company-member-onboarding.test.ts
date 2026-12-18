@@ -6,7 +6,7 @@ import {
 import { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-member-provisioning";
 import { StoreKey } from "@repo/commerce-core/store";
 import { StoreConflict, VersionedKeyValueStore } from "@repo/versioned-store";
-import { Effect, Layer, Redacted } from "effect";
+import { DateTime, Effect, Layer, Redacted } from "effect";
 
 import { CompanyActor } from "../domain/actors";
 import {
@@ -189,8 +189,8 @@ const prepareInvitation = Effect.gen(function* () {
   yield* records.recordIssued(
     new PendingCompanyMemberInvitation({
       _tag: "PendingInvitation",
-      createdAt: new Date(0),
-      expiresAt: new Date(60_000),
+      createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
+      expiresAt: DateTime.toDateUtc(DateTime.makeUnsafe(60_000)),
       id: providerInvitationId,
       intent: new CompanyMemberIntent({
         businessUnitId: account.businessUnitId,
@@ -216,7 +216,7 @@ describe("company member onboarding", () => {
         expect(account.businessUnitId).toBe(businessUnitId);
 
         const membership = yield* acceptCompanyMemberInvitation({
-          acceptedAt: new Date(59_000),
+          acceptedAt: DateTime.toDateUtc(DateTime.makeUnsafe(59_000)),
           acceptedIdentity: acceptedIdentityEvidenceWithoutNames,
           reference: {
             providerInvitationId,
@@ -249,7 +249,7 @@ describe("company member onboarding", () => {
     Effect.gen(function* () {
       yield* prepareInvitation;
       yield* acceptCompanyMemberInvitation({
-        acceptedAt: new Date(59_000),
+        acceptedAt: DateTime.toDateUtc(DateTime.makeUnsafe(59_000)),
         acceptedIdentity: acceptedIdentityEvidence,
         reference: {
           companyMemberInvitationId,
@@ -273,7 +273,7 @@ describe("company member onboarding", () => {
       Effect.gen(function* () {
         yield* prepareInvitation;
         const first = yield* acceptCompanyMemberInvitation({
-          acceptedAt: new Date(59_000),
+          acceptedAt: DateTime.toDateUtc(DateTime.makeUnsafe(59_000)),
           acceptedIdentity: acceptedIdentityEvidence,
           reference: {
             companyMemberInvitationId,
@@ -282,7 +282,7 @@ describe("company member onboarding", () => {
         });
         const accounts = yield* CommerceAccounts;
         const replay = yield* acceptCompanyMemberInvitation({
-          acceptedAt: new Date(59_500),
+          acceptedAt: DateTime.toDateUtc(DateTime.makeUnsafe(59_500)),
           acceptedIdentity: acceptedIdentityEvidenceWithoutNames,
           reference: {
             companyMemberInvitationId,
@@ -328,7 +328,7 @@ describe("company member onboarding", () => {
         });
 
         const failure = yield* acceptCompanyMemberInvitation({
-          acceptedAt: new Date(59_000),
+          acceptedAt: DateTime.toDateUtc(DateTime.makeUnsafe(59_000)),
           acceptedIdentity: acceptedIdentityEvidence,
           reference: {
             companyMemberInvitationId,
@@ -348,7 +348,7 @@ describe("company member onboarding", () => {
         yield* prepareInvitation;
 
         const membership = yield* acceptCompanyMemberInvitation({
-          acceptedAt: new Date(59_999),
+          acceptedAt: DateTime.toDateUtc(DateTime.makeUnsafe(59_999)),
           acceptedIdentity: acceptedIdentityEvidence,
           reference: {
             companyMemberInvitationId,
@@ -368,11 +368,11 @@ describe("company member onboarding", () => {
         const records = yield* Invitations;
         yield* records.markExpired({
           companyMemberInvitationId,
-          expiredAt: new Date(60_000),
+          expiredAt: DateTime.toDateUtc(DateTime.makeUnsafe(60_000)),
         });
 
         const membership = yield* acceptCompanyMemberInvitation({
-          acceptedAt: new Date(59_999),
+          acceptedAt: DateTime.toDateUtc(DateTime.makeUnsafe(59_999)),
           acceptedIdentity: acceptedIdentityEvidence,
           reference: {
             companyMemberInvitationId,
@@ -391,7 +391,7 @@ describe("company member onboarding", () => {
       yield* prepareInvitation;
 
       const failure = yield* acceptCompanyMemberInvitation({
-        acceptedAt: new Date(60_000),
+        acceptedAt: DateTime.toDateUtc(DateTime.makeUnsafe(60_000)),
         acceptedIdentity: acceptedIdentityEvidence,
         reference: {
           companyMemberInvitationId,
@@ -414,7 +414,7 @@ describe("company member onboarding", () => {
         const records = yield* Invitations;
 
         const accepted = yield* records.markAccepted({
-          acceptedAt: new Date(1),
+          acceptedAt: DateTime.toDateUtc(DateTime.makeUnsafe(1)),
           acceptedIdentity,
           companyMemberInvitationId,
         });
@@ -432,7 +432,7 @@ describe("company member onboarding", () => {
       Effect.gen(function* () {
         yield* prepareInvitation;
         const input = {
-          acceptedAt: new Date(59_000),
+          acceptedAt: DateTime.toDateUtc(DateTime.makeUnsafe(59_000)),
           acceptedIdentity: acceptedIdentityEvidence,
           reference: {
             companyMemberInvitationId,

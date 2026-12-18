@@ -1,3 +1,5 @@
+import { Schema } from "effect";
+
 import {
   StorefrontAnonymousCheckoutScope,
   StorefrontCustomerCheckoutScope,
@@ -22,7 +24,7 @@ export const toCheckoutScope = (
   const { principal, store } = context;
   const { locale } = store;
 
-  if (principal instanceof AnonymousCommercePrincipal) {
+  if (Schema.is(AnonymousCommercePrincipal)(principal)) {
     return new StorefrontAnonymousCheckoutScope({
       anonymousCartId: principal.anonymousCartId,
       channel: "storefrontAnonymous",
@@ -39,7 +41,7 @@ export const toCheckoutScope = (
     });
   }
 
-  if (principal instanceof CustomerCommercePrincipal) {
+  if (Schema.is(CustomerCommercePrincipal)(principal)) {
     return new StorefrontCustomerCheckoutScope({
       businessUnitId: principal.businessUnitId,
       businessUnitKey: principal.businessUnitKey,

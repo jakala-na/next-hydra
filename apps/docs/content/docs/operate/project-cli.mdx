@@ -3,13 +3,13 @@ title: Project CLI
 description: Commands inside your project that set up your services and keep your code in step with them.
 ---
 
-Your project has its own command-line tool, in `apps/cli`. It contains only the commands for the services you chose.
+You’ve changed an article field in the CMS. How does the Next.js app learn its new name? Run the project’s `cms generate` command. It’s part of `apps/cli`, a tool built from the services you chose when you created this project.
 
 ```bash
 pnpm --filter cli cli --help
 ```
 
-This is a different tool from `create-next-hydra`. That one creates projects. This one works inside a project.
+Run these commands from the project root. Use `create-next-hydra` to start a new project or reopen its setup guide. Use `pnpm --filter cli cli` to work on the project in front of you.
 
 ## Commands
 
@@ -31,11 +31,11 @@ These are the ones you need most. Add `--help` to any command to see its options
 
 ## Use keys from a file
 
-A command reads its keys from `apps/cli/.env`. To use another file, put `--env-file` before the command:
+A command reads its keys from `apps/cli/.env`. To use another file, put `--env-file` before the command. This example provisions a commercetools project and writes the storefront credentials to a Git-ignored file.
 
 ```bash
 pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
-  commerce project provision --output "$PWD/commerce.env"
+  commerce project provision --output "$PWD/.env.commerce.local"
 ```
 
 Use `$PWD` for files in the root of the project. Without it, the path starts in `apps/cli`.

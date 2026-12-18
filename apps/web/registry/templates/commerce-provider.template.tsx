@@ -12,9 +12,9 @@ import {
 
 const cartActions = {
   addToCart,
+  changeCartDiscountCode,
   changeCartItemsQuantity,
   removeCartItem,
-  changeCartDiscountCode,
 };
 
 export async function CommerceProvider({

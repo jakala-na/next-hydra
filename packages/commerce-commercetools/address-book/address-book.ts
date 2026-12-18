@@ -47,7 +47,7 @@ export { toCommercetoolsAddressKey } from "./address-book-key";
 
 const CommercetoolsError = Schema.Struct({
   code: Schema.optional(Schema.String),
-  statusCode: Schema.optional(Schema.Number),
+  statusCode: Schema.optional(Schema.Finite),
 });
 
 const decodeCommercetoolsError = (error: unknown) =>
@@ -235,7 +235,7 @@ const listEntries = (
         : undefined;
 
       if (!(reference && hasAddressType(businessUnit, address))) {
-        return Effect.succeed(undefined);
+        return Effect.succeed(Option.none<AddressBookEntry>());
       }
 
       return toAddressBookEntry(
@@ -243,14 +243,10 @@ const listEntries = (
         address,
         reference,
         operation
-      ).pipe(Effect.map((entry): AddressBookEntry | undefined => entry));
+      ).pipe(Effect.map(Option.some));
     },
     { concurrency: "unbounded" }
-  ).pipe(
-    Effect.map((entries) =>
-      entries.filter((entry): entry is AddressBookEntry => entry !== undefined)
-    )
-  );
+  ).pipe(Effect.map((entries) => entries.flatMap(Option.toArray)));
 
 class CommercetoolsAddressBookWriteFailure {
   readonly _tag = "CommercetoolsAddressBookWriteFailure";
@@ -267,14 +263,14 @@ const updateActions = (
   const addressKey = toCommercetoolsAddressKey(input.reference);
   const types = normalizeAddressTypes(input.types, input);
   const address = {
-    key: addressKey,
-    streetName: input.address.addressLine1,
-    streetNumber: "",
     additionalStreetInfo: input.address.addressLine2,
-    postalCode: input.address.postalCode,
     city: input.address.city,
     country: input.address.country,
+    key: addressKey,
+    postalCode: input.address.postalCode,
     region: input.address.region,
+    streetName: input.address.addressLine1,
+    streetNumber: "",
   };
   const actions: AddressUpdateAction[] = [{ action: "addAddress", address }];
 

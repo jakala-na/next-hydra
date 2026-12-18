@@ -28,27 +28,28 @@ describe("Complete B2C provisioning group", () => {
         const writes: string[] = [];
         let identityConflicts = true;
         const targets: CustomerProvisioningTargets = {
-          catalogDefinitions: (_, store) => [
-            MigrationDefinition.make({
-              group: "catalog",
-              id: "catalog",
-              process: () =>
-                Effect.sync(() => {
-                  writes.push("catalog");
+          catalogDefinitions: (_, store) =>
+            Effect.succeed([
+              MigrationDefinition.make({
+                group: "catalog",
+                id: "catalog",
+                process: () =>
+                  Effect.sync(() => {
+                    writes.push("catalog");
+                  }),
+                source: InMemorySource.make({
+                  identity: SourceIdentity.make({
+                    id: "catalog-key",
+                    schema: SourceIdentity.key("key", Schema.NonEmptyString),
+                  }),
+                  items: [
+                    { identityKey: "catalog", item: "catalog", version: "v1" },
+                  ],
+                  sourceSchema: Schema.String,
                 }),
-              source: InMemorySource.make({
-                identity: SourceIdentity.make({
-                  id: "catalog-key",
-                  schema: SourceIdentity.key("key", Schema.NonEmptyString),
-                }),
-                items: [
-                  { identityKey: "catalog", item: "catalog", version: "v1" },
-                ],
-                sourceSchema: Schema.String,
+                store,
               }),
-              store,
-            }),
-          ],
+            ]),
           customers: {
             entity: Customer,
             reference: (entity) => ({
@@ -85,7 +86,6 @@ describe("Complete B2C provisioning group", () => {
         const profile = yield* prepareCustomerProfile(
           {
             auth: {
-              setRoles: () => Effect.void,
               setGrant: (input) =>
                 Effect.sync(() => {
                   expect(input.scope).toEqual({
@@ -96,6 +96,7 @@ describe("Complete B2C provisioning group", () => {
                   writes.push("grant");
                   return input;
                 }),
+              setRoles: () => Effect.void,
               target: "auth:test",
               upsertUser: (input) =>
                 Effect.sync(() => {
@@ -124,10 +125,10 @@ describe("Complete B2C provisioning group", () => {
           withDependencies: true,
         });
         expect({
-          catalog: planned.includedDefinitionIds.some((id) => id === "catalog"),
           businessUnit: planned.includedDefinitionIds.some((id) =>
             id.includes("business-unit")
           ),
+          catalog: planned.includedDefinitionIds.some((id) => id === "catalog"),
         }).toEqual({ businessUnit: false, catalog: true });
         expect(writes).toEqual([]);
         yield* provisionMigrationGroup(registry, "provision").pipe(Effect.flip);

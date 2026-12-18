@@ -35,41 +35,39 @@ it.effect(
     })
 );
 
-for (const kind of ["provider", "preset"]) {
-  it.effect(
-    `refuses incomplete ${kind} metadata even when it is not selected`,
-    () =>
-      Effect.gen(function* () {
-        const layer = yield* memoryWorkspace("application");
-        yield* Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const registry = yield* fs.readFileString("/source/registry.json");
-          yield* fs.writeFileString(
-            "/source/registry.json",
-            applyEdits(
+it.effect(
+  "refuses incomplete provider metadata even when it is not selected",
+  () =>
+    Effect.gen(function* () {
+      const layer = yield* memoryWorkspace("application");
+      yield* Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const registry = yield* fs.readFileString("/source/registry.json");
+        yield* fs.writeFileString(
+          "/source/registry.json",
+          applyEdits(
+            registry,
+            modify(
               registry,
-              modify(
-                registry,
-                ["items", 0, "meta", "nextHydra", "kind"],
-                kind,
-                {}
-              )
+              ["items", 0, "meta", "nextHydra", "kind"],
+              "provider",
+              {}
             )
-          );
-          const workspace = yield* (yield* Workspaces).fresh({
-            destination: "/application",
-            name: "invalid-site",
-            selection: { addOns: [], providers: {} },
-            source: { kind: "working-tree", root: "/source" },
-          });
-          expect(
-            yield* workspace.materialize({ install: "skip" }).pipe(Effect.flip)
-          ).toMatchObject({ _tag: "InvalidComposition" });
-          expect(yield* fs.exists("/application")).toBeFalsy();
-        }).pipe(Effect.provide(layer));
-      })
-  );
-}
+          )
+        );
+        const workspace = yield* (yield* Workspaces).fresh({
+          destination: "/application",
+          name: "invalid-site",
+          selection: { addOns: [], providers: {} },
+          source: { kind: "working-tree", root: "/source" },
+        });
+        expect(
+          yield* workspace.materialize({ install: "skip" }).pipe(Effect.flip)
+        ).toMatchObject({ _tag: "InvalidComposition" });
+        expect(yield* fs.exists("/application")).toBeFalsy();
+      }).pipe(Effect.provide(layer));
+    })
+);
 
 it.effect(
   "rejects provider binding metadata on an add-on before publishing any files",

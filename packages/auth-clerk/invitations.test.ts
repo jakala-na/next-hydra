@@ -25,7 +25,7 @@ import {
 import type { Invitations } from "@repo/company-registration/services/company-invitations";
 import type { InvitationExpired } from "@repo/company-registration/services/invitations";
 import { InvitationIssueOutcomeUnknown } from "@repo/company-registration/services/invitations";
-import { Cause, Effect, Exit, Redacted, Schema } from "effect";
+import { Cause, DateTime, Effect, Exit, Redacted, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -136,27 +136,27 @@ const makeInvitationStore = (): Pick<
         if (!current) {
           throw new Error("Invitation has not been prepared");
         }
-        const invitation = new RegistrationInvitationRequest({
+        const pendingInvitation = new RegistrationInvitationRequest({
           // oxlint-disable-next-line typescript/no-misused-spread -- This fixture reconstructs a Schema class immediately after copying its fields.
           ...current,
           providerInvitationId: input.providerInvitationId,
         });
-        records.set(input.registrationId, invitation);
-        return invitation;
+        records.set(input.registrationId, pendingInvitation);
+        return pendingInvitation;
       }),
     prepareRegistration: (input) =>
-      Effect.sync(() => {
+      Effect.gen(function* () {
         const existing = records.get(input.intent.registrationId);
         if (existing) {
-          return { invitation: existing, created: false };
+          return { created: false, invitation: existing };
         }
-        const invitation = new RegistrationInvitationRequest({
+        const pendingInvitation = new RegistrationInvitationRequest({
           // oxlint-disable-next-line typescript/no-misused-spread -- This fixture copies schema fields into a fresh Schema class instance.
           ...input,
-          createdAt: new Date(),
+          createdAt: yield* DateTime.nowAsDate,
         });
-        records.set(input.intent.registrationId, invitation);
-        return { invitation, created: true };
+        records.set(input.intent.registrationId, pendingInvitation);
+        return { created: true, invitation: pendingInvitation };
       }),
   };
 };
@@ -309,7 +309,7 @@ describe(makeClerkInvitationCapabilities, () => {
     expect(issued.intent).toBe(intent);
     expect(issued.id).toBe(InvitationId.make("invitation-1"));
     expect(issued.expiresAt).toStrictEqual(
-      new Date("2026-01-31T00:00:00.000Z")
+      DateTime.toDateUtc(DateTime.makeUnsafe("2026-01-31T00:00:00.000Z"))
     );
   });
 
@@ -442,7 +442,7 @@ describe(makeClerkInvitationCapabilities, () => {
 
     expect(delivery.status).toBe("pending");
     expect(delivery.expiresAt).toStrictEqual(
-      new Date("2026-01-31T00:00:00.000Z")
+      DateTime.toDateUtc(DateTime.makeUnsafe("2026-01-31T00:00:00.000Z"))
     );
     expect(Redacted.value(delivery.inviteeEmail)).toBe("invitee@example.com");
   });
@@ -678,7 +678,9 @@ describe(makeClerkInvitationCapabilities, () => {
 
     expect(failure).toMatchObject({
       _tag: "InvitationExpired",
-      expiredAt: new Date("2026-01-31T00:00:00.000Z"),
+      expiredAt: DateTime.toDateUtc(
+        DateTime.makeUnsafe("2026-01-31T00:00:00.000Z")
+      ),
     } satisfies Partial<InvitationExpired>);
   });
 

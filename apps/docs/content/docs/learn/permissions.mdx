@@ -3,7 +3,9 @@ title: Roles and permissions
 description: Decide what each person may do, for customers in a company and for your staff.
 ---
 
-A **permission** allows one action, such as inviting a colleague. A **role** is a group of permissions with a name.
+Maya can see the orders her crew placed, but she can’t invite a new buyer. Where would you look first?
+
+Start with her role in the company she’s currently buying for. A **role** groups the actions a person can take. Each action, like inviting a colleague, has its own **permission**.
 
 ## Roles in a company
 
@@ -37,22 +39,15 @@ export const companyRolePermissions = {
 };
 ```
 
-To let buyers invite colleagues, add `company.members.invite` to the buyer's list.
+Notice that buyers and approvers share the same list. If you want only buyers to gain `company.members.invite`, give the buyer role a separate list. Editing the shared list would grant it to approvers too.
 
 ## Check a permission in your own feature
 
-List the actions of your feature, then ask before you do something:
+Suppose you’re adding a downloadable order report. Decide whether everyone who can read orders should also be able to export them. If the answer is yes, reuse `company.orders.read`. If the answer is no, define a separate permission and grant it to the appropriate roles.
 
-```ts
-import { defineAuthorization } from "@repo/auth-contract/permissions";
+Follow `hasCompanyPermission` in `packages/commerce-b2b/permissions.ts`. It gets the signed-in user and current company from the request and runs the permission check for that pair. The check returns an Effect. Run it with the request’s permissions before using the resulting boolean.
 
-const reportPermissions = ["company.reports.read"] as const;
-
-const authorization = defineAuthorization(reportPermissions);
-const allowed = authorization.has("company.reports.read");
-```
-
-Check on the server, not only in the page. Hiding a button does not stop a request. `packages/auth-contract/README.md` shows how to connect the check to the signed-in person.
+Enforce the decision in the server action that returns the report. Hiding the download button alone leaves the action callable. Test with a buyer who belongs to two companies but can export for only one.
 
 ## Your staff
 

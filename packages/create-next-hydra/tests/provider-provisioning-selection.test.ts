@@ -6,6 +6,7 @@ import { Effect } from "effect";
 import { loadRegistry } from "shadcn/registry";
 
 import { selectRegistryItems } from "../src/selection.ts";
+import { readTemplateDefinitions } from "../src/templates.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 for (const commerce of ["shopify", "commercetools"] as const) {
@@ -13,7 +14,7 @@ for (const commerce of ["shopify", "commercetools"] as const) {
     for (const purchasing of ["b2b", "b2c"] as const) {
       for (const withSearch of [true, false]) {
         it.effect(
-          `resolves the standard stack as ${commerce}/${auth}/${purchasing}/search=${withSearch}`,
+          `resolves the stack as ${commerce}/${auth}/${purchasing}/search=${withSearch}`,
           () =>
             Effect.gen(function* () {
               const registry = yield* Effect.promise(
@@ -49,6 +50,32 @@ for (const commerce of ["shopify", "commercetools"] as const) {
               expect(names.includes("search-algolia")).toBe(withSearch);
               expect(names).toContain(`commerce-${commerce}`);
               expect(names).toContain(`auth-${auth}`);
+              const definitions = yield* readTemplateDefinitions(
+                selected.selectedItems
+              );
+              const bindings = [...definitions.values()].flatMap(
+                ({ slotBindings }) => slotBindings ?? []
+              );
+              for (const [namespace, layer, contract] of [
+                [
+                  "storefront",
+                  "registrationSubmission",
+                  "RegistrationSubmissionApi",
+                ],
+                ["admin", "registrationReview", "RegistrationReviewApi"],
+              ] as const) {
+                const contributions = bindings
+                  .filter(
+                    ({ target }) =>
+                      target ===
+                        `apps/api/app/api/${namespace}/[[...rest]]/route.ts` ||
+                      target === `apps/api/lib/${namespace}-api.ts`
+                  )
+                  .map((binding) => binding.export);
+                expect(new Set(contributions)).toEqual(
+                  new Set(purchasing === "b2b" ? [layer, contract] : [])
+                );
+              }
               if (commerce === "shopify") {
                 expect(names).toContain("commerce-shopify-customer-routes");
                 expect(names).toContain(`auth-${auth}-shopify`);
@@ -69,40 +96,59 @@ for (const commerce of ["shopify", "commercetools"] as const) {
   }
 }
 
-it.effect("selects one checkout HTTP contribution for either route mount", () =>
-  Effect.gen(function* () {
-    const registry = yield* Effect.promise(
-      async () =>
-        await loadRegistry({ cwd: root, registryFile: "registry.json" })
-    );
-    const providers = {
-      auth: "workos",
-      cms: "contentstack",
-      commerce: "commercetools",
-    };
-    const storefront = yield* selectRegistryItems(registry, {
-      providers,
-      addOns: ["commerce-commercetools-checkout-api"],
-      recipes: {
-        "commerce.purchasing": ["b2c"],
-        "commerce.checkout": ["custom"],
-      },
-    });
-    const legacy = yield* selectRegistryItems(registry, {
-      providers,
-      addOns: [],
-    });
-    const webNames = storefront.selectedItems.map(({ name }) => name);
-    const legacyNames = legacy.selectedItems.map(({ name }) => name);
-
-    expect(webNames).toContain("commerce-commercetools-checkout-api");
-    expect(webNames).not.toContain("commerce-checkout-api");
-    expect(legacyNames).toContain("commerce-commercetools-checkout-api");
-    expect(legacyNames).toContain("commerce-checkout-api");
-    for (const names of [webNames, legacyNames]) {
+for (const [commerce, checkout, addOn, namespace] of [
+  ["shopify", "hosted", "commerce-storefront-api", "storefront"],
+  ["commercetools", "hosted", "commerce-storefront-api", "storefront"],
+  ["commercetools", "custom", "commerce-storefront-api", "storefront"],
+  ["commercetools", "custom", "commerce-fulfillment-api", "admin"],
+  ["commercetools", "custom", "commerce-fulfillment-admin", "admin"],
+] as const) {
+  it.effect(`mounts ${addOn} for ${commerce} with ${checkout} checkout`, () =>
+    Effect.gen(function* () {
+      const registry = yield* Effect.promise(
+        async () =>
+          await loadRegistry({ cwd: root, registryFile: "registry.json" })
+      );
+      const selection = yield* selectRegistryItems(registry, {
+        addOns: [addOn],
+        providers: { auth: "clerk", cms: "drupal", commerce },
+        recipes: {
+          "commerce.checkout": [checkout],
+          "commerce.purchasing": ["b2c"],
+        },
+      });
+      const definitions = yield* readTemplateDefinitions(
+        selection.selectedItems
+      );
+      const targets = [...definitions.values()].flatMap(({ templates }) =>
+        (templates ?? []).map(({ target }) => target)
+      );
+      const rootPath = `apps/api/app/api/${namespace}`;
       expect(
-        names.filter((name) => name === "commerce-checkout-http")
-      ).toHaveLength(1);
-    }
-  }).pipe(Effect.provide(NodeServices.layer))
-);
+        targets.filter((path) => path.startsWith("apps/api/app/api/"))
+      ).toEqual(
+        expect.arrayContaining([
+          `${rootPath}/[[...rest]]/route.ts`,
+          `${rootPath}/openapi.json/route.ts`,
+        ])
+      );
+      const customCheckout =
+        namespace === "storefront" && checkout === "custom";
+      expect(targets.includes("apps/api/lib/storefront-checkout.ts")).toBe(
+        customCheckout
+      );
+      const credentials = [...definitions.values()].flatMap(
+        ({ slotBindings }) =>
+          (slotBindings ?? [])
+            .filter(({ target }) => target === "apps/api/.env.example")
+            .map((binding) => binding.export)
+      );
+      expect(credentials).toEqual(
+        expect.arrayContaining(
+          commerce === "shopify" ? ["storefront", "shopifyAdmin"] : ["commerce"]
+        )
+      );
+      expect(credentials.includes("payments")).toBe(customCheckout);
+    })
+  );
+}

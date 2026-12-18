@@ -14,9 +14,9 @@ const inputModel = () => ({
       attributes: [
         {
           key: "roast",
-          type: "enum",
-          required: true,
           labels: { "en-US": "Roast" },
+          required: true,
+          type: "enum",
           values: [
             {
               key: "dark-roast",
@@ -26,25 +26,25 @@ const inputModel = () => ({
         },
         {
           key: "grams",
-          type: "integer",
-          required: true,
           labels: { "en-US": "Weight" },
-          minimum: 1,
           maximum: 1000,
+          minimum: 1,
+          required: true,
+          type: "integer",
         },
         {
           key: "notes",
-          type: "text",
-          list: true,
-          required: false,
           labels: { "en-US": "Tasting notes" },
+          list: true,
           minLength: 2,
+          required: false,
+          type: "text",
         },
         {
           key: "accessory",
-          type: "product-reference",
-          required: false,
           labels: { "en-US": "Accessory" },
+          required: false,
+          type: "product-reference",
         },
       ],
       description: "Coffee beans",
@@ -77,16 +77,16 @@ const inputCatalog = () => ({
       translations: {},
       variants: [
         {
-          sku: "BEANS-DARK",
           attributes: {
-            roast: { key: "dark-roast", label: "Dark" },
             grams: 250,
             notes: ["Cocoa", "Nuts"],
+            roast: { key: "dark-roast", label: "Dark" },
           },
-          optionValues: { roast: "dark-roast" },
           images: [],
-          quantity: 5,
+          optionValues: { roast: "dark-roast" },
           price: { regular: { centAmount: 1299, currencyCode: "USD" } },
+          quantity: 5,
+          sku: "BEANS-DARK",
         },
       ],
     },

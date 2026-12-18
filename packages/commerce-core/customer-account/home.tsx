@@ -70,8 +70,8 @@ export async function CustomerAccountHome({
     <CustomerAccountHomeView
       user={session.user}
       labels={{
-        title: t("title"),
         details: t("details"),
+        title: t("title"),
       }}
     />
   );

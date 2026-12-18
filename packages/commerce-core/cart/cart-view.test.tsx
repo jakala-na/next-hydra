@@ -28,7 +28,7 @@ const messages = getMessageCatalog("en-US");
 
 const roots: ReturnType<typeof createRoot>[] = [];
 const cartState = (quantity: number): CartPublicState =>
-  Schema.decodeUnknownSync(CartPublicState)({
+  Schema.decodeSync(CartPublicState)({
     cart: {
       checkoutDetails: {},
       id: "cart-1",
@@ -435,9 +435,9 @@ describe("Connected cart presentation", () => {
       cart: {
         ...initial.cart,
         tax: {
-          status: "known",
-          includedInPrice: "yes",
           amount: { centAmount: 250, currencyCode: "USD" },
+          includedInPrice: "yes",
+          status: "known",
         },
         totalPriceEstimated: false,
       },

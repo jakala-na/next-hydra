@@ -32,11 +32,11 @@ export class VerifiedAccessToken extends Schema.Class<VerifiedAccessToken>(
   organizationId: Schema.optional(Schema.NonEmptyString),
   /** Application grants copied only from authenticated token claims. */
   permissionGrants: Schema.optional(Schema.Json),
-  /** Scoped roles copied only from authenticated token claims. */
-  roleAssignments: Schema.optional(Schema.Json),
   permissions: AuthPermissionAdapterSchema.pipe(
     Schema.withConstructorDefault(Effect.succeed(noPermissions))
   ),
+  /** Scoped roles copied only from authenticated token claims. */
+  roleAssignments: Schema.optional(Schema.Json),
   sessionId: Schema.optional(Schema.NonEmptyString),
 }) {}
 

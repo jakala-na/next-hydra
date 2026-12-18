@@ -13,18 +13,18 @@ const HTTP_UNAUTHORIZED_STATUS_CODE = 401;
 
 const CommercetoolsErrorDetail = Schema.Struct({
   code: Schema.optional(Schema.String),
-  currentVersion: Schema.optional(Schema.Number),
+  currentVersion: Schema.optional(Schema.Finite),
   extensions: Schema.optional(
     Schema.Struct({
       code: Schema.optional(Schema.String),
-      currentVersion: Schema.optional(Schema.Number),
+      currentVersion: Schema.optional(Schema.Finite),
     })
   ),
 });
 
 const CommercetoolsErrorBody = Schema.Struct({
   code: Schema.optional(Schema.String),
-  currentVersion: Schema.optional(Schema.Number),
+  currentVersion: Schema.optional(Schema.Finite),
   errors: Schema.optional(Schema.Array(CommercetoolsErrorDetail)),
 });
 
@@ -32,10 +32,10 @@ const CommercetoolsErrorEnvelope = Schema.Struct({
   body: Schema.optional(Schema.Unknown),
   cause: Schema.optional(Schema.Unknown),
   code: Schema.optional(Schema.String),
-  currentVersion: Schema.optional(Schema.Number),
+  currentVersion: Schema.optional(Schema.Finite),
   extensions: Schema.optional(CommercetoolsErrorDetail),
   graphQLErrors: Schema.optional(Schema.Array(CommercetoolsErrorDetail)),
-  statusCode: Schema.optional(Schema.Number),
+  statusCode: Schema.optional(Schema.Finite),
 });
 
 type CommercetoolsErrorEnvelope = typeof CommercetoolsErrorEnvelope.Type;
@@ -53,12 +53,12 @@ export class CommercetoolsConcurrentModification extends Schema.TaggedError<Comm
   "CommercetoolsConcurrentModification",
   {
     cause: Schema.Defect(),
-    currentVersion: Schema.Number,
+    currentVersion: Schema.Finite,
   }
 ) {}
 
 export const commercetoolsFailureCause = (error: unknown) =>
-  error instanceof CommercetoolsRequestFailure ? error.cause : error;
+  Schema.is(CommercetoolsRequestFailure)(error) ? error.cause : error;
 
 const decodeEnvelope = (error: unknown) =>
   Option.getOrUndefined(

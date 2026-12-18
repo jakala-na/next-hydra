@@ -33,23 +33,22 @@ const generate = Command.make(
   "generate",
   {
     id: Argument.String("schema"),
-    schemasDirectory,
     name: Flag.String("name").pipe(Flag.withDefault("migration")),
+    schemasDirectory,
   },
-  ({ id, schemasDirectory, name }) =>
+  ({ id, schemasDirectory: schemaRoot, name }) =>
     Effect.gen(function* () {
       const path = yield* Path.Path;
       const schemas = yield* discoverDatabaseSchemas(
-        path.resolve(root, schemasDirectory)
+        path.resolve(root, schemaRoot)
       );
-      const entry = schemas.find((entry) => entry.id === id);
+      const entry = schemas.find((candidate) => candidate.id === id);
       if (!entry) {
         return yield* new DatabaseSchemaError({
           message: `Database schema ${id} is not installed`,
         });
       }
-      const migrationName =
-        yield* Schema.decodeUnknownEffect(DatabaseSchemaId)(name);
+      const migrationName = yield* Schema.decodeEffect(DatabaseSchemaId)(name);
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const handle = yield* spawner.spawn(
         ChildProcess.make(
@@ -67,7 +66,7 @@ const generate = Command.make(
             cwd: root,
             env: {
               DATABASE_SCHEMA: id,
-              DATABASE_SCHEMAS_DIRECTORY: path.resolve(root, schemasDirectory),
+              DATABASE_SCHEMAS_DIRECTORY: path.resolve(root, schemaRoot),
             },
             extendEnv: true,
             stderr: "inherit",

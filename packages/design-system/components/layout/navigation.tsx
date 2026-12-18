@@ -37,13 +37,13 @@ export function Navigation({ navigationItems }: NavigationProps) {
     <nav className="hidden items-center lg:flex">
       <NavigationMenu>
         <NavigationMenuList>
-          {navigationItems.map((item, index) => {
+          {navigationItems.map((item) => {
             const hasChildren =
               Array.isArray(item.children) && item.children.length > 0;
 
             if (hasChildren) {
               return (
-                <NavigationMenuItem key={index}>
+                <NavigationMenuItem key={item.href ?? item.title}>
                   <NavigationMenuTrigger>{item.title}</NavigationMenuTrigger>
                   <NavigationMenuContent>
                     <div className="w-[400px] p-2">
@@ -58,8 +58,8 @@ export function Navigation({ navigationItems }: NavigationProps) {
                           </Link>
                         </NavigationMenuLink>
                       )}
-                      {item.children?.map((child, childIndex) => (
-                        <NavigationMenuLink asChild key={childIndex}>
+                      {item.children?.map((child) => (
+                        <NavigationMenuLink asChild key={child.href}>
                           <Link
                             // SAFETY: CMS navigation points to catch-all application routes or external URLs.
                             href={child.href as Route}

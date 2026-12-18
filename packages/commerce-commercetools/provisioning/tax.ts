@@ -45,9 +45,9 @@ export const TaxRate = Schema.Struct({
 export const CommercetoolsTaxConfig = Schema.Struct({
   classes: Schema.NonEmptyArray(
     Schema.Struct({
-      taxClassKey: Schema.NonEmptyString,
-      taxCategoryKey: NativeKey,
       rates: Schema.NonEmptyArray(TaxRate),
+      taxCategoryKey: NativeKey,
+      taxClassKey: Schema.NonEmptyString,
     })
   ),
   countryTaxRateFallbackEnabled: Schema.optionalKey(Schema.Boolean),
@@ -207,7 +207,7 @@ const ensureTaxCategory = (
           await api
             .taxCategories()
             .withId({ ID: current.id })
-            .post({ body: { version: current.version, actions } })
+            .post({ body: { actions, version: current.version } })
             .execute()
       );
       yield* recordCatalogChange("tax-category.update", body);
@@ -268,13 +268,13 @@ const assignProductTaxCategory = (
             .withId({ ID: product.id })
             .post({
               body: {
-                version: product.version,
                 actions: [
                   {
                     action: "setTaxCategory",
-                    taxCategory: { typeId: "tax-category", id },
+                    taxCategory: { id, typeId: "tax-category" },
                   },
                 ],
+                version: product.version,
               },
             })
             .execute()
@@ -308,13 +308,13 @@ const assignShippingTaxCategory = (
             .withId({ ID: shipping.id })
             .post({
               body: {
-                version: shipping.version,
                 actions: [
                   {
                     action: "changeTaxCategory",
-                    taxCategory: { typeId: "tax-category", id },
+                    taxCategory: { id, typeId: "tax-category" },
                   },
                 ],
+                version: shipping.version,
               },
             })
             .execute()
@@ -382,10 +382,7 @@ export const applyTaxSetup = (
     }
   });
 
-const categoryKey = (
-  config: typeof CommercetoolsTaxConfig.Type,
-  taxClassKey: string
-) => {
+const categoryKey = (config: CommercetoolsTaxConfig, taxClassKey: string) => {
   const mapping = config.classes.find(
     (entry) => entry.taxClassKey === taxClassKey
   );
@@ -419,7 +416,7 @@ export const withTaxSetup = <T extends CustomerProvisioningTargets>(
     );
     const config = yield* loadConfig;
     const readConfig = readSourceFile(loadConfig);
-    const readTax = Effect.all({ setup: tax.read, config: readConfig }).pipe(
+    const readTax = Effect.all({ config: readConfig, setup: tax.read }).pipe(
       Effect.mapError(
         (cause) =>
           new DestinationError({ cause, message: "Unable to read tax sources" })
@@ -446,17 +443,25 @@ export const withTaxSetup = <T extends CustomerProvisioningTargets>(
       catalogDefinitions: (
         catalog: ProvisioningCatalog,
         store: ProvisioningStore
-      ) => {
-        const definitions = targets.catalogDefinitions(catalog, store);
-        const categories = Effect.runSync(
-          makeJsonMigration({
-            id: "commercetools-tax-categories",
+      ) =>
+        Effect.gen(function* () {
+          const definitions = yield* targets.catalogDefinitions(catalog, store);
+          const categories = yield* makeJsonMigration({
+            destination: {
+              entity: ProvisionedResource,
+              reference: (resource) => resource,
+              write: (input) =>
+                ensureTaxCategory(client, input).pipe(
+                  Effect.map((id) => ({ id, key: input.taxClassKey }))
+                ),
+            },
             group: "provision",
+            id: "commercetools-tax-categories",
             input: {
-              schema: CategoryInput,
+              key: ({ taxClassKey }) => taxClassKey,
               read: readTax.pipe(
-                Effect.map(({ config, setup }) =>
-                  config.classes.map((mapping) => {
+                Effect.map(({ config: taxConfig, setup }) =>
+                  taxConfig.classes.map((mapping) => {
                     const classification = setup.classes.find(
                       ({ key }) => key === mapping.taxClassKey
                     );
@@ -469,40 +474,13 @@ export const withTaxSetup = <T extends CustomerProvisioningTargets>(
                   })
                 )
               ),
-              key: ({ taxClassKey }) => taxClassKey,
-            },
-            destination: {
-              entity: ProvisionedResource,
-              reference: (resource) => resource,
-              write: (input) =>
-                ensureTaxCategory(client, input).pipe(
-                  Effect.map((id) => ({ id, key: input.taxClassKey }))
-                ),
+              schema: CategoryInput,
             },
             revision: "tax-category-v1",
             store,
-          })
-        );
-        const shipping = Effect.runSync(
-          makeJsonMigration({
-            id: "commercetools-shipping-tax-assignments",
-            group: "provision",
+          });
+          const shipping = yield* makeJsonMigration({
             dependencies: [categories],
-            input: {
-              schema: Schema.Struct({
-                ...CommercetoolsTaxConfig.fields.shippingMethods.value.fields,
-                taxCategoryKey: NativeKey,
-              }),
-              read: readConfig.pipe(
-                Effect.map((config) =>
-                  config.shippingMethods.map((item) => ({
-                    ...item,
-                    taxCategoryKey: categoryKey(config, item.taxClassKey),
-                  }))
-                )
-              ),
-              key: ({ shippingMethodKey }) => shippingMethodKey,
-            },
             destination: {
               entity: ProvisionedResource,
               reference: (resource) => resource,
@@ -520,23 +498,27 @@ export const withTaxSetup = <T extends CustomerProvisioningTargets>(
                   return { id, key: input.shippingMethodKey };
                 }),
             },
-            revision: "shipping-tax-v1",
-            store,
-          })
-        );
-        const project = Effect.runSync(
-          makeJsonMigration({
-            id: "commercetools-project-tax-settings",
             group: "provision",
+            id: "commercetools-shipping-tax-assignments",
             input: {
-              schema: Schema.Boolean,
+              key: ({ shippingMethodKey }) => shippingMethodKey,
               read: readConfig.pipe(
-                Effect.map(({ countryTaxRateFallbackEnabled: fallback }) =>
-                  fallback === undefined ? [] : [fallback]
+                Effect.map((taxConfig) =>
+                  taxConfig.shippingMethods.map((item) => ({
+                    ...item,
+                    taxCategoryKey: categoryKey(taxConfig, item.taxClassKey),
+                  }))
                 )
               ),
-              key: () => "country-tax-rate-fallback",
+              schema: Schema.Struct({
+                ...CommercetoolsTaxConfig.fields.shippingMethods.value.fields,
+                taxCategoryKey: NativeKey,
+              }),
             },
+            revision: "shipping-tax-v1",
+            store,
+          });
+          const project = yield* makeJsonMigration({
             destination: {
               entity: ProvisionedResource,
               reference: (resource) => resource,
@@ -548,96 +530,113 @@ export const withTaxSetup = <T extends CustomerProvisioningTargets>(
                   })
                 ),
             },
+            group: "provision",
+            id: "commercetools-project-tax-settings",
+            input: {
+              key: () => "country-tax-rate-fallback",
+              read: readConfig.pipe(
+                Effect.map(({ countryTaxRateFallbackEnabled: fallback }) =>
+                  fallback === undefined ? [] : [fallback]
+                )
+              ),
+              schema: Schema.Boolean,
+            },
             revision: "project-tax-v1",
             store,
-          })
-        );
-        return [
-          ...definitions,
-          categories,
-          shipping,
-          project,
-          makeTaxDefinition({
-            apply: (products) =>
-              Effect.gen(function* () {
-                const { setup } = yield* readTax;
-                const lookup = yield* MigrationReferenceLookup;
-                for (const [key, id] of products) {
-                  const assignment = setup.products.find(
-                    ({ productKey }) => productKey === key
-                  );
-                  if (!assignment) {
-                    return yield* new DestinationError({
-                      message: `Missing Product tax assignment: ${key}`,
-                    });
-                  }
-                  const category = yield* lookup
-                    .lookup({
-                      definition: categories,
-                      sourceIdentityKey: assignment.taxClassKey,
-                    })
-                    .pipe(
-                      Effect.mapError(
-                        (cause) =>
-                          new DestinationError({
-                            cause,
-                            message: `Could not resolve Tax Category ${assignment.taxClassKey}`,
-                          })
-                      )
-                    );
-                  if (category?.status !== "migrated") {
-                    return yield* new DestinationError({
-                      message: `Tax Category is unavailable: ${assignment.taxClassKey}`,
-                    });
-                  }
-                  yield* assignProductTaxCategory(
-                    client,
-                    key,
-                    id,
-                    category.trackingRecord.id
-                  );
-                }
-              }),
-            dependencies: [categories],
-            productDefinitions: definitions.filter(
-              ({ id }) => id === `${catalog.files.catalogName}-products`
-            ),
-            readProducts: Effect.all({
-              catalog: readCatalog,
-              tax: readTax,
-            }).pipe(
-              Effect.map(({ catalog, tax: { setup, config } }) =>
-                Object.entries(catalog.catalogs).flatMap(([name, source]) => {
-                  const definition = definitions.find(
-                    ({ id }) => id === `${name}-products`
-                  );
-                  if (!definition) {
-                    throw new Error(
-                      `Missing catalog Product definition: ${name}`
-                    );
-                  }
-                  return source.products.map(({ key }) => {
+          });
+          return [
+            ...definitions,
+            categories,
+            shipping,
+            project,
+            makeTaxDefinition({
+              apply: (products) =>
+                Effect.gen(function* () {
+                  const { setup } = yield* readTax;
+                  const lookup = yield* MigrationReferenceLookup;
+                  for (const [key, id] of products) {
                     const assignment = setup.products.find(
                       ({ productKey }) => productKey === key
                     );
-                    return {
-                      definition,
+                    if (!assignment) {
+                      return yield* new DestinationError({
+                        message: `Missing Product tax assignment: ${key}`,
+                      });
+                    }
+                    const category = yield* lookup
+                      .lookup({
+                        definition: categories,
+                        sourceIdentityKey: assignment.taxClassKey,
+                      })
+                      .pipe(
+                        Effect.mapError(
+                          (cause) =>
+                            new DestinationError({
+                              cause,
+                              message: `Could not resolve Tax Category ${assignment.taxClassKey}`,
+                            })
+                        )
+                      );
+                    if (category?.status !== "migrated") {
+                      return yield* new DestinationError({
+                        message: `Tax Category is unavailable: ${assignment.taxClassKey}`,
+                      });
+                    }
+                    yield* assignProductTaxCategory(
+                      client,
                       key,
-                      versionInputs: [
-                        assignment?.taxClassKey ?? null,
-                        config.classes.find(
-                          (item) => item.taxClassKey === assignment?.taxClassKey
-                        )?.taxCategoryKey ?? null,
-                      ],
-                    };
-                  });
-                })
-              )
-            ),
-            revision: ["commercetools-product-tax-v2"],
-            store,
-          }),
-        ];
-      },
+                      id,
+                      category.trackingRecord.id
+                    );
+                  }
+                }),
+              dependencies: [categories],
+              productDefinitions: definitions.filter(
+                ({ id }) => id === `${catalog.files.catalogName}-products`
+              ),
+              readProducts: Effect.all({
+                catalog: readCatalog,
+                tax: readTax,
+              }).pipe(
+                Effect.map(
+                  ({
+                    catalog: sourceCatalog,
+                    tax: { setup, config: taxConfig },
+                  }) =>
+                    Object.entries(sourceCatalog.catalogs).flatMap(
+                      ([name, source]) => {
+                        const definition = definitions.find(
+                          ({ id }) => id === `${name}-products`
+                        );
+                        if (!definition) {
+                          throw new Error(
+                            `Missing catalog Product definition: ${name}`
+                          );
+                        }
+                        return source.products.map(({ key }) => {
+                          const assignment = setup.products.find(
+                            ({ productKey }) => productKey === key
+                          );
+                          return {
+                            definition,
+                            key,
+                            versionInputs: [
+                              assignment?.taxClassKey ?? null,
+                              taxConfig.classes.find(
+                                (item) =>
+                                  item.taxClassKey === assignment?.taxClassKey
+                              )?.taxCategoryKey ?? null,
+                            ],
+                          };
+                        });
+                      }
+                    )
+                )
+              ),
+              revision: ["commercetools-product-tax-v2"],
+              store,
+            }),
+          ];
+        }),
     };
   });

@@ -3,6 +3,18 @@ title: create-next-hydra
 description: All options for creating a project, with or without questions.
 ---
 
+Use the [stack builder](/#compose) to choose providers and add-ons in the browser. Select **Command** to see the flags, then **Copy install command** to run it locally.
+
+## Preview your choices
+
+Run the interactive prompts with `--dry-run` to see what a project will include and which services you’ll need to set up. This is a useful way to compare two stacks before anyone opens a trial account.
+
+```bash
+pnpm create next-hydra@latest my-site --dry-run
+```
+
+Check the selection summary at the top and the setup steps below it. A dry run leaves the destination untouched. To create the project, run the command again without `--dry-run`.
+
 ## Create a project
 
 ```bash
@@ -22,7 +34,6 @@ The command asks for every choice you did not give. The directory must be new or
 | `--without` | `commerce`, `auth`, `search`. Answers "None". |
 | `--recipe` | An answer to a [recipe question](/docs/learn/recipes), as `<question>=<answer>` |
 | `--add-on` | An [add-on](#add-ons), or the address of your own |
-| `--preset` | A [preset](/docs/learn/add-ons#presets). Replaces the choices of services. |
 
 You can repeat `--without`, `--recipe` and `--add-on`.
 
@@ -36,17 +47,17 @@ You can repeat `--without`, `--recipe` and `--add-on`.
 
 ### How it runs
 
-| Option          | What it does                                             |
-| --------------- | -------------------------------------------------------- |
-| `--yes`         | Asks nothing. You must give every required choice.       |
-| `--dry-run`     | Shows the result and the setup guide, and writes nothing |
-| `--json`        | Prints the result of a dry run as JSON                   |
-| `--json-errors` | Prints errors as JSON                                    |
-| `--no-install`  | Does not install the dependencies                        |
-| `--commit`      | Makes the first commit                                   |
-| `--skip-git`    | Does not create a Git repository                         |
-| `--ref`         | Uses a branch, tag or commit of next-hydra               |
-| `--repo-url`    | Uses another repository, such as your fork               |
+| Option | What it does |
+| --- | --- |
+| `--yes` | Asks nothing. You must give every required choice. |
+| `--dry-run` | Previews your selection and setup guide without creating a project |
+| `--json` | Prints the result of a dry run as JSON |
+| `--json-errors` | Prints errors as JSON |
+| `--no-install` | Does not install the dependencies |
+| `--commit` | Makes the first commit |
+| `--skip-git` | Does not create a Git repository |
+| `--ref` | Uses a branch, tag or commit of next-hydra |
+| `--repo-url` | Uses another repository, such as your fork |
 
 ### Examples
 
@@ -70,7 +81,7 @@ pnpm create next-hydra@latest my-store --yes \
 
 ## Add-ons
 
-Use these names with `--add-on`. [Add-ons and presets](/docs/learn/add-ons) describes what each one does.
+Repeat `--add-on` for each feature you want. The [add-on guide](/docs/learn/add-ons) explains which ones work together.
 
 | Name | Add-on |
 | --- | --- |
@@ -80,13 +91,16 @@ Use these names with `--add-on`. [Add-ons and presets](/docs/learn/add-ons) desc
 | `commerce-order-workflow` | Order workflows |
 | `customer-impersonation` | Customer impersonation |
 | `commerce-fulfillment-admin` | Fulfillment screen in Admin |
-| `commerce-fulfillment-api` | Fulfillment HTTP API |
-| `commerce-commercetools-api`, `commerce-shopify-api` | Commerce HTTP API |
-| `commerce-commercetools-checkout-api` | Checkout HTTP API |
+| `commerce-fulfillment-api` | Fulfillment API |
+| `commerce-storefront-api` | Storefront API |
 | `commerce-commercetools-catalog-events` | Catalog cache updates |
 | `commerce-commercetools-connect-proxy` | commercetools Connect event delivery |
 | `storybook` | Storybook |
 | `email-preview` | Email preview |
+
+B2B includes [company registration](/docs/learn/add-ons#what-b2b-includes) on the Storefront and Admin APIs. You can leave both API add-ons off and still submit and review applications.
+
+Use `commerce-storefront-api` to expose shopping and supported checkout operations to other clients. Use `commerce-fulfillment-api` to manage shipments under `/api/admin/fulfillment`. The Admin fulfillment screen includes that API automatically.
 
 ## See what is available
 
@@ -94,7 +108,7 @@ Use these names with `--add-on`. [Add-ons and presets](/docs/learn/add-ons) desc
 pnpm dlx create-next-hydra@latest catalog
 ```
 
-This lists all providers, recipes, add-ons and presets as JSON.
+This lists all providers, recipes and add-ons as JSON.
 
 | Option      | What it does                                   |
 | ----------- | ---------------------------------------------- |

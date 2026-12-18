@@ -7,7 +7,7 @@ import {
   readProfileDocument,
   sourceRevision,
 } from "@repo/commerce-data/migrate";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
 import {
@@ -66,49 +66,12 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
           {
             ...targets,
             ...units,
-            projectSetupMigrations: (setup, store, definitions) =>
-              Effect.gen(function* () {
-                const name = setup.files.catalogName;
-                const products = definitions.find(
-                  ({ id }) => id === catalogProductsId(name)
-                );
-                if (!products || !setup.storeSetup) {
-                  return yield* new DestinationError({
-                    message: `Missing Product migration for ${name}`,
-                  });
-                }
-                const project = yield* makeProjectSetupMigrations({
-                  bindings,
-                  client: base.catalogClient,
-                  readSetup: readCatalog.pipe(
-                    Effect.flatMap(({ storeSetup, plans }) =>
-                      storeSetup
-                        ? Effect.succeed({ stores: storeSetup.stores, plans })
-                        : Effect.fail(
-                            new DestinationError({
-                              message: "Missing company Store setup",
-                            })
-                          )
-                    )
-                  ),
-                  store,
-                });
-                const stock = makeMarketInventoryMigration({
-                  bindings,
-                  catalog: name,
-                  channels: project.channels,
-                  client: base.catalogClient,
-                  group: "provision",
-                  readPlans,
-                  products,
-                  store,
-                });
-                return {
-                  ...project,
-                  definitions: [...project.definitions, stock],
-                };
-              }),
-            companyCatalogMigrations: (setup, units, definitions, store) =>
+            companyCatalogMigrations: (
+              setup,
+              businessUnits,
+              definitions,
+              store
+            ) =>
               Effect.gen(function* () {
                 const { storeSetup } = setup;
                 const name = setup.files.catalogName;
@@ -132,21 +95,63 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
                   channels,
                   client: base.catalogClient,
                   group: "provision",
-                  readPlans,
                   products,
-                  storeSetupKey: storeSetup.key,
+                  readPlans,
                   sourceCatalog: name,
                   store,
+                  storeSetupKey: storeSetup.key,
                   stores,
-                  units,
+                  units: businessUnits,
                 });
+              }),
+            projectSetupMigrations: (setup, store, definitions) =>
+              Effect.gen(function* () {
+                const name = setup.files.catalogName;
+                const products = definitions.find(
+                  ({ id }) => id === catalogProductsId(name)
+                );
+                if (!products || !setup.storeSetup) {
+                  return yield* new DestinationError({
+                    message: `Missing Product migration for ${name}`,
+                  });
+                }
+                const project = yield* makeProjectSetupMigrations({
+                  bindings,
+                  client: base.catalogClient,
+                  readSetup: readCatalog.pipe(
+                    Effect.flatMap(({ storeSetup, plans }) =>
+                      storeSetup
+                        ? Effect.succeed({ plans, stores: storeSetup.stores })
+                        : Effect.fail(
+                            new DestinationError({
+                              message: "Missing company Store setup",
+                            })
+                          )
+                    )
+                  ),
+                  store,
+                });
+                const stock = makeMarketInventoryMigration({
+                  bindings,
+                  catalog: name,
+                  channels: project.channels,
+                  client: base.catalogClient,
+                  group: "provision",
+                  products,
+                  readPlans,
+                  store,
+                });
+                return {
+                  ...project,
+                  definitions: [...project.definitions, stock],
+                };
               }),
           },
           sourceRevision(["native-business-unit-customer-groups-v1", bindings])
         );
       }).pipe(
         Effect.mapError((cause) =>
-          cause instanceof DestinationError
+          Schema.is(DestinationError)(cause)
             ? cause
             : new DestinationError({
                 message:

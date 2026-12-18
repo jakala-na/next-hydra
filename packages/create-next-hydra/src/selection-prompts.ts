@@ -6,6 +6,7 @@ import type { Selection } from "./model.ts";
 import { recipeValues } from "./recipe-groups.ts";
 import {
   inspectRegistryItems,
+  providerFlags,
   recipeChoiceGroups,
   registryIndex,
   selectRegistryItems,
@@ -72,17 +73,6 @@ export const promptProviders = Effect.fn("Selection.promptProviders")(
       if (providers[slot] !== undefined) {
         continue;
       }
-      if (!interactive) {
-        return yield* new InvalidComposition({
-          code: "PROVIDER_SLOT_UNANSWERED",
-          details: { slot },
-          recovery: [
-            `Choose --${slot} <provider>, or explicitly omit it with --without ${slot} when compatible. Run catalog --details for supported options.`,
-          ],
-          message:
-            "Select every provider slot or leave it empty with --without, or use --preset.",
-        });
-      }
       const requirements = new Set<string>();
       const pending = ["app-web", ...Object.values(providers)];
       const seen = new Set<string>();
@@ -104,6 +94,24 @@ export const promptProviders = Effect.fn("Selection.promptProviders")(
       if (requirements.has("required") && requirements.has("forbidden")) {
         return yield* new InvalidComposition({
           message: `The selected recipes both require and forbid a ${slot} provider.`,
+        });
+      }
+      if (!interactive) {
+        const flags = requirements.has("forbidden")
+          ? []
+          : providerFlags(index.metadataByName, slot);
+        if (!requirements.has("required")) {
+          flags.push(`--without ${slot}`);
+        }
+        return yield* new InvalidComposition({
+          code: "PROVIDER_SLOT_UNANSWERED",
+          details: { slot },
+          recovery: [
+            flags.length
+              ? `Choose ${new Intl.ListFormat("en", { type: "disjunction" }).format(flags)}.`
+              : `No ${slot} provider is available in this registry.`,
+          ],
+          message: `Missing choice for ${providerSlotText[slot].label}.`,
         });
       }
       if (requirements.has("forbidden")) {

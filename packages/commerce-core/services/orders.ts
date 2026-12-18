@@ -99,10 +99,6 @@ export class Orders extends Context.Service<
             )
           );
         return Orders.of({
-          validateCart: () =>
-            seed.validationFailure === undefined
-              ? Effect.void
-              : Effect.fail(seed.validationFailure),
           find: Effect.fn("Orders.memory.find")((input) =>
             Ref.get(orders).pipe(
               Effect.flatMap((current) =>
@@ -154,6 +150,10 @@ export class Orders extends Context.Service<
               return order;
             })
           ),
+          validateCart: () =>
+            seed.validationFailure === undefined
+              ? Effect.void
+              : Effect.fail(seed.validationFailure),
         });
       })
     );

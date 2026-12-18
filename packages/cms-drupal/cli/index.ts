@@ -62,20 +62,6 @@ const generateFromConfig = Effect.gen(function* () {
   const graphqlUri = yield* Config.option(Config.String("DRUPAL_GRAPHQL_URI"));
 
   yield* Effect.tryPromise({
-    try: async () => {
-      await generateDrupalGraphql({
-        authUri: getDrupalAuthUri({
-          DRUPAL_BASE_URL: baseUrl,
-          DRUPAL_AUTH_URI: Option.getOrUndefined(authUri) || undefined,
-        }),
-        graphqlUri: getDrupalGraphqlUri({
-          DRUPAL_BASE_URL: baseUrl,
-          DRUPAL_GRAPHQL_URI: Option.getOrUndefined(graphqlUri) || undefined,
-        }),
-        clientId,
-        clientSecret: Redacted.value(clientSecret),
-      });
-    },
     catch: () =>
       new DrupalProvisioningError({
         cause: new Error(
@@ -83,6 +69,20 @@ const generateFromConfig = Effect.gen(function* () {
         ),
         message: "Could not generate GraphQL files for the Drupal site",
       }),
+    try: async () => {
+      await generateDrupalGraphql({
+        authUri: getDrupalAuthUri({
+          DRUPAL_AUTH_URI: Option.getOrUndefined(authUri) || undefined,
+          DRUPAL_BASE_URL: baseUrl,
+        }),
+        clientId,
+        clientSecret: Redacted.value(clientSecret),
+        graphqlUri: getDrupalGraphqlUri({
+          DRUPAL_BASE_URL: baseUrl,
+          DRUPAL_GRAPHQL_URI: Option.getOrUndefined(graphqlUri) || undefined,
+        }),
+      });
+    },
   });
 });
 
@@ -162,10 +162,10 @@ export const createCmsCommand = <E, R>(
     ({ appDirectory, baseUrl, ...destinationFlags }) =>
       withCommandOutput(
         {
-          title: "Provision CMS",
           context: `Drupal · ${appDirectory}`,
           failureNote:
             "Nothing is published until Drupal installs and GraphQL generation succeeds. Rerunning provision reinstalls the DDEV site with new credentials.",
+          title: "Provision CMS",
         },
         (style) =>
           Effect.scoped(
@@ -293,8 +293,8 @@ export const createCmsCommand = <E, R>(
                 (directory) =>
                   prepareDrupalContent({
                     appDirectory: options.appDirectory,
-                    transport: options.transport,
                     directory,
+                    transport: options.transport,
                   }),
                 configProvider
               )

@@ -2,7 +2,6 @@ import { Console, Effect, Option, Path, Stdio } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 
 import { InvalidComposition } from "./errors.ts";
-import type { SelectionRequest } from "./model.ts";
 import { acquireRegistry, registryInstructions } from "./registry.ts";
 import {
   selectionFlags,
@@ -15,15 +14,12 @@ import {
   promptProviders,
   promptRecipes,
 } from "./selection-prompts.ts";
-import {
-  registryIndex,
-  resolveSelection,
-  selectRegistryItems,
-} from "./selection.ts";
+import { registryIndex, selectRegistryItems } from "./selection.ts";
 import {
   groupSetupInstructions,
   printSetupInstructions,
 } from "./setup-instructions.ts";
+import { setupReceiptFilename } from "./setup-receipt.ts";
 import { Workspaces } from "./workspaces.ts";
 
 export const createCommand = (cwd: string, version = "unknown") =>
@@ -60,7 +56,10 @@ export const createCommand = (cwd: string, version = "unknown") =>
       verbose: Flag.Boolean("verbose").pipe(Flag.withDefault(false)),
       yes: Flag.Boolean("yes").pipe(
         Flag.withAlias("y"),
-        Flag.withDefault(false)
+        Flag.withDefault(false),
+        Flag.withDescription(
+          "Skip prompts. Choose a provider or use --without for each slot. Include any required --recipe choices."
+        )
       ),
     },
     (options) =>
@@ -118,20 +117,17 @@ export const createCommand = (cwd: string, version = "unknown") =>
                     },
                   }
                 : console;
-              const request: SelectionRequest =
-                "preset" in explicit
-                  ? explicit
-                  : {
-                      ...explicit,
-                      providers: yield* promptProviders(
-                        sourceRegistry,
-                        explicit.providers,
-                        options.without,
-                        interactive
-                      ).pipe(
-                        Effect.provideService(Console.Console, selectionConsole)
-                      ),
-                    };
+              const request = {
+                ...explicit,
+                providers: yield* promptProviders(
+                  sourceRegistry,
+                  explicit.providers,
+                  options.without,
+                  interactive
+                ).pipe(
+                  Effect.provideService(Console.Console, selectionConsole)
+                ),
+              };
               const acquired = yield* acquireRegistry(source.root, {
                 inspect: true,
                 registry: sourceRegistry,
@@ -142,10 +138,8 @@ export const createCommand = (cwd: string, version = "unknown") =>
                 acquired.registry,
                 acquired.references
               );
-              let resolved = yield* resolveSelection(index, request);
               const legacy =
                 options.recipes.length === 0 &&
-                !Option.isSome(options.preset) &&
                 options.addOns.some(
                   (reference) =>
                     index.metadataByName.get(
@@ -153,27 +147,22 @@ export const createCommand = (cwd: string, version = "unknown") =>
                     )?.legacyRecipeSelection === true
                 );
               if (legacy) {
-                resolved = {
-                  addOns: resolved.addOns,
-                  providers: resolved.providers,
-                };
                 yield* Console.log(
                   "Keeping the explicitly requested legacy recipe assembly. Use --recipe for new buying-context and checkout choices."
                 ).pipe(
                   Effect.provideService(Console.Console, selectionConsole)
                 );
               }
-              const selection =
-                resolved.recipes === undefined
-                  ? resolved
-                  : yield* promptRecipes(
-                      acquired.registry,
-                      resolved,
-                      interactive,
-                      acquired.references
-                    ).pipe(
-                      Effect.provideService(Console.Console, selectionConsole)
-                    );
+              const selection = legacy
+                ? { addOns: request.addOns, providers: request.providers }
+                : yield* promptRecipes(
+                    acquired.registry,
+                    request,
+                    interactive,
+                    acquired.references
+                  ).pipe(
+                    Effect.provideService(Console.Console, selectionConsole)
+                  );
               yield* printSelection(
                 acquired.registry,
                 selection,
@@ -254,11 +243,21 @@ export const createCommand = (cwd: string, version = "unknown") =>
                 yield* Console.warn(result.git.warning);
               }
               yield* printSetupInstructions(result.instructions);
+              const cliVersion = version === "unknown" ? "latest" : version;
               yield* Console.log(
-                `Setup steps saved to ${path.join(result.destination, "setup-steps.json")}. Read them again with create-next-hydra setup <project-directory> --json.`
-              );
-              yield* Console.log(
-                `Created ${result.destination}. Dependencies ${result.dependencies}. ${options.install ? "Run pnpm dev from the project directory." : "Run pnpm install from the project directory before development or provisioning commands."}`
+                [
+                  `Created ${result.destination}.`,
+                  result.dependencies === "pending"
+                    ? "Run pnpm install in the project directory before setup."
+                    : "Dependencies installed.",
+                  result.instructions.length
+                    ? "Follow the setup steps above before starting the app."
+                    : "",
+                  `Setup saved to ${setupReceiptFilename}. Reopen the guide from the project directory with`,
+                  `  pnpm dlx create-next-hydra@${cliVersion} setup .`,
+                ]
+                  .filter(Boolean)
+                  .join("\n")
               );
             })
         );

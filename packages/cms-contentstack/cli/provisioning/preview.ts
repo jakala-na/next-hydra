@@ -4,12 +4,12 @@ import { Effect, Redacted, Schema } from "effect";
 
 import type { ContentstackStack } from "./model";
 
-class ContentstackPreviewError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "ContentstackPreviewError";
-  }
-}
+export class ContentstackPreviewError extends Schema.TaggedError<ContentstackPreviewError>()(
+  "ContentstackPreviewError",
+  { message: Schema.String }
+) {}
+const previewError = (message: string) =>
+  new ContentstackPreviewError({ message });
 
 const PreviewUrl = Schema.Struct({
   locale: Schema.NonEmptyString,
@@ -40,11 +40,9 @@ export const reconcileContentstackPreviewUrls = ({
 }) =>
   Effect.tryPromise({
     catch: (cause) =>
-      cause instanceof ContentstackPreviewError
+      Schema.is(ContentstackPreviewError)(cause)
         ? cause
-        : new ContentstackPreviewError(
-            "Could not reconcile Contentstack environment URLs."
-          ),
+        : previewError("Could not reconcile Contentstack environment URLs."),
     try: async (signal) => {
       const origin = URL.parse(frontendOrigin);
       if (
@@ -55,16 +53,14 @@ export const reconcileContentstackPreviewUrls = ({
         origin.search ||
         origin.hash
       ) {
-        throw new ContentstackPreviewError("Use the storefront HTTPS origin.");
+        throw previewError("Use the storefront HTTPS origin.");
       }
       if (!environment.trim() || environment === "." || environment === "..") {
-        throw new ContentstackPreviewError(
-          "Specify the web app's Contentstack environment."
-        );
+        throw previewError("Specify the web app's Contentstack environment.");
       }
       const host = getContentstackEndpoint(region, "contentManagement", true);
       if (!isHost(host)) {
-        throw new ContentstackPreviewError("Unsupported stack region.");
+        throw previewError("Unsupported stack region.");
       }
       const endpoint = new URL(
         `/v3/environments/${encodeURIComponent(environment)}`,
@@ -86,7 +82,7 @@ export const reconcileContentstackPreviewUrls = ({
           signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
         });
         if (!response.ok) {
-          throw new ContentstackPreviewError(
+          throw previewError(
             `Contentstack preview: ${init.method} environment returned HTTP ${response.status}.`
           );
         }
@@ -94,9 +90,7 @@ export const reconcileContentstackPreviewUrls = ({
           await response.json()
         );
         if (result.name !== environment) {
-          throw new ContentstackPreviewError(
-            "Environment did not match the request."
-          );
+          throw previewError("Environment did not match the request.");
         }
         return result.urls ?? [];
       };
@@ -121,7 +115,6 @@ export const reconcileContentstackPreviewUrls = ({
       if (!matches(existing)) {
         const locales = new Set(desired.map(({ locale }) => locale));
         await request({
-          method: "PUT",
           body: JSON.stringify({
             environment: {
               name: environment,
@@ -133,11 +126,10 @@ export const reconcileContentstackPreviewUrls = ({
               ],
             },
           }),
+          method: "PUT",
         });
         if (!matches(await request({ method: "GET" }))) {
-          throw new ContentstackPreviewError(
-            "Could not verify the updated URLs."
-          );
+          throw previewError("Could not verify the updated URLs.");
         }
       }
       return desired;

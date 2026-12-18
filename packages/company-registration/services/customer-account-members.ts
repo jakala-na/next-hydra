@@ -173,20 +173,19 @@ export const customerAccountMembersLayer = Layer.effect(
             roles: toRegistrationCompanyRoles(input.roles),
           })
         ).pipe(
-          Effect.catchTag("IdentityUserLookupFailure", (error) =>
-            isRecoverableIdentityUserLookupFailure(error)
-              ? Effect.fail(
-                  new CustomerAccountIdentityLookupFailure({
-                    cause: error.cause,
-                    message: error.message,
-                    reason: "unavailable",
-                  })
-                )
-              : Effect.die(error)
-          ),
-          Effect.catchTag("InvitationPolicyError", (error) =>
-            Effect.fail(policyFailure(error))
-          )
+          Effect.catchTags({
+            IdentityUserLookupFailure: (error) =>
+              isRecoverableIdentityUserLookupFailure(error)
+                ? Effect.fail(
+                    new CustomerAccountIdentityLookupFailure({
+                      cause: error.cause,
+                      message: error.message,
+                      reason: "unavailable",
+                    })
+                  )
+                : Effect.die(error),
+            InvitationPolicyError: (error) => Effect.fail(policyFailure(error)),
+          })
         );
 
         return invitation._tag === "CompanyMemberProvisioned"

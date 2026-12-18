@@ -1,9 +1,9 @@
 ---
 title: Publish your add-ons
-description: Share add-ons, providers and presets from your own repository or web server.
+description: Share add-ons and providers from your own repository or web server.
 ---
 
-You have an [add-on](/docs/cookbook/create-add-on) that works on your computer. Now share it with your team or with everyone.
+Your [add-on](/docs/cookbook/create-add-on) works locally. How will the next developer get the same version? If the code is public, a tagged GitHub release is enough. If your team keeps its components private, [use an authenticated registry](#from-a-private-registry). Either way, try the published reference in a fresh project before you share it.
 
 ## From a public GitHub repository
 
@@ -64,33 +64,15 @@ An add-on can use a recipe from another repository. Write the full address in `r
 
 ## Share your usual choices
 
-If your team always starts with the same services, publish a [preset](/docs/learn/add-ons#presets). It is an item with answers in place of files:
-
-```json
-{
-  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
-  "name": "content-site",
-  "type": "registry:item",
-  "title": "Acme content site",
-  "meta": {
-    "nextHydra": {
-      "id": "acme/preset/content-site",
-      "kind": "preset",
-      "selections": {
-        "providers": { "cms": "next-hydra/cms/drupal" },
-        "addOns": ["acme/next-hydra-add-ons/announcement-bar#v1.0.0"]
-      }
-    }
-  }
-}
-```
+Choose the built-in services in the [stack builder](/#compose). Copy the install command and add your registry item with `--add-on`. For example, a Drupal site with the announcement bar from this guide needs just one extra flag.
 
 ```bash
 pnpm create next-hydra@latest my-site --yes \
-  --preset acme/next-hydra-add-ons/content-site#v1.0.0
+  --cms drupal --without auth --without commerce --without search \
+  --add-on acme/next-hydra-add-ons/announcement-bar#v1.0.0
 ```
 
-A preset for a store also has `recipes`, such as `{ "commerce.purchasing": ["b2c"], "commerce.checkout": ["custom"] }`.
+Save the full command in your team’s README. The builder’s **Copy link** shares the built-in choices only.
 
 ## Limits
 

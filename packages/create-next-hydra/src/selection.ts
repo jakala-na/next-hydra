@@ -1,12 +1,9 @@
-import { isDeepStrictEqual } from "node:util";
-
 import { Array as EffectArray, Effect, Order, Result, Schema } from "effect";
 import type { RegistryItem } from "shadcn/schema";
 
 import { IncompatibleSelection, InvalidComposition } from "./errors.ts";
 import { relativeFile } from "./files.ts";
-import { Selection, SelectionRequest } from "./model.ts";
-import { DependencySection } from "./packages.ts";
+import type { Selection } from "./model.ts";
 import type {
   PackageRequirement,
   PackageRequirementTarget,
@@ -26,6 +23,12 @@ const manifestTarget = Effect.fn("Composition.manifestTarget")(function* (
     : `${yield* relativeFile(cwd)}/package.json`;
 });
 
+export const DependencySection = Schema.Literals([
+  "dependencies",
+  "devDependencies",
+  "optionalDependencies",
+]);
+const equalGroups = Schema.toEquivalence(RecipeGroup);
 const SlotRequirement = Schema.Literals(["required", "optional", "forbidden"]);
 const ProviderSlot = Schema.Literals(["auth", "cms", "commerce", "search"]);
 export const providerAliases = {
@@ -41,7 +44,6 @@ const officialReferences = {
   contentstack: "next-hydra/cms/contentstack",
   drupal: "next-hydra/cms/drupal",
   shopify: "next-hydra/commerce/shopify",
-  standard: "next-hydra/preset/standard",
   workos: "next-hydra/auth/workos",
 } as const;
 const Metadata = Schema.Struct({
@@ -82,7 +84,7 @@ const Metadata = Schema.Struct({
   ),
   deprecated: Schema.optionalKey(Schema.NonEmptyString),
   id: Schema.NonEmptyString,
-  kind: Schema.Literals(["provider", "package", "recipe", "add-on", "preset"]),
+  kind: Schema.Literals(["provider", "package", "recipe", "add-on"]),
   packages: Schema.optionalKey(
     Schema.Array(
       Schema.Struct({
@@ -119,13 +121,6 @@ const Metadata = Schema.Struct({
     })
   ),
   recipeGroups: Schema.optionalKey(Schema.Array(RecipeGroup)),
-  selections: Schema.optionalKey(
-    Schema.Struct({
-      addOns: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
-      providers: Schema.optionalKey(Selection.fields.providers),
-      recipes: Selection.fields.recipes,
-    })
-  ),
   slot: Schema.optionalKey(ProviderSlot),
   typeScriptAliases: Schema.optionalKey(
     Schema.Array(
@@ -137,9 +132,27 @@ const Metadata = Schema.Struct({
     )
   ),
 });
+export function providerFlags(
+  metadataByName: ReadonlyMap<string, typeof Metadata.Type>,
+  slot: keyof Selection["providers"]
+) {
+  return [...metadataByName.values()]
+    .filter((item) => item.kind === "provider" && item.slot === slot)
+    .map(({ id }) => {
+      const alias = Object.entries(officialReferences).find(
+        ([, reference]) => reference === id
+      )?.[0];
+      return `--${slot} ${alias ?? id}`;
+    });
+}
+
 const validateProviderRequirements = Effect.fn(
   "Composition.validateProviderRequirements"
-)(function* (metadata: typeof Metadata.Type, selection: Selection) {
+)(function* (
+  metadata: typeof Metadata.Type,
+  selection: Selection,
+  metadataByName: ReadonlyMap<string, typeof Metadata.Type>
+) {
   for (const slot of ["auth", "cms", "commerce", "search"] as const) {
     const requirement = metadata.providerSlots?.[slot];
     const present = selection.providers[slot] !== undefined;
@@ -147,12 +160,20 @@ const validateProviderRequirements = Effect.fn(
       (requirement === "required" && !present) ||
       (requirement === "forbidden" && present)
     ) {
+      const flags = providerFlags(metadataByName, slot);
+      let recovery = `Omit this provider with --without ${slot}.`;
+      if (requirement === "required") {
+        recovery = flags.length
+          ? `Choose ${flags.join(" or ")} instead of --without ${slot}.`
+          : `This registry has no ${slot} provider. Choose a different registry or remove the selection that requires it.`;
+      }
       return yield* new InvalidComposition({
         code:
           requirement === "required"
             ? "PROVIDER_REQUIRED"
             : "PROVIDER_FORBIDDEN",
         details: { selection: metadata.id, slot, requirement },
+        recovery: [recovery],
         message: `${metadata.id} ${requirement === "required" ? "requires" : "forbids"} ${slot === "auth" ? "an" : "a"} ${slot} provider`,
       });
     }
@@ -200,7 +221,11 @@ const resolvePackageBindings = Effect.fn("Composition.resolvePackageBindings")(
     for (const item of selectedItems) {
       const metadata = metadataByName.get(item.name);
       if (metadata) {
-        yield* validateProviderRequirements(metadata, selection);
+        yield* validateProviderRequirements(
+          metadata,
+          selection,
+          metadataByName
+        );
       }
       for (const alias of metadata?.typeScriptAliases ?? []) {
         aliases.push({
@@ -392,22 +417,6 @@ export const registryIndex = Effect.fn("Composition.registryIndex")(function* (
           message: `${metadata.id}: a provider requires both a slot and binding`,
         });
       }
-      if (
-        (metadata.kind === "preset") !==
-        (metadata.selections !== undefined)
-      ) {
-        return yield* new InvalidComposition({
-          message: `${metadata.id}: selections belong to presets and are required for them`,
-        });
-      }
-      if (
-        metadata.kind === "preset" &&
-        (metadata.providerDependencies?.length ?? 0) > 0
-      ) {
-        return yield* new InvalidComposition({
-          message: `${metadata.id}: a preset cannot declare provider dependencies`,
-        });
-      }
       for (const requirement of metadata.packages ?? []) {
         if (
           Object.values(providerAliases).some(
@@ -448,76 +457,6 @@ export const registryIndex = Effect.fn("Composition.registryIndex")(function* (
   }
   return { items, metadataByName, references };
 });
-
-export const resolveSelection = Effect.fn("Composition.resolveSelection")(
-  function* (
-    index: Effect.Success<ReturnType<typeof registryIndex>>,
-    request: SelectionRequest
-  ) {
-    const decoded = yield* Schema.decodeEffect(SelectionRequest)(request, {
-      onExcessProperty: "error",
-    });
-    if (!("preset" in decoded)) {
-      return decoded;
-    }
-    const metadata = index.metadataByName.get(
-      index.references.get(decoded.preset) ?? ""
-    );
-    if (metadata?.kind !== "preset" || !metadata.selections) {
-      return yield* new InvalidComposition({
-        code: "UNKNOWN_PRESET",
-        details: {
-          requested: decoded.preset,
-          available: [...index.metadataByName.values()]
-            .filter((item) => item.kind === "preset")
-            .map((item) => item.id),
-        },
-        message: `${decoded.preset} is not a preset`,
-      });
-    }
-    const presetRecipes = metadata.selections.recipes;
-    const requestedRecipes = decoded.recipes;
-    for (const [id, values] of [
-      ...Object.entries(presetRecipes ?? {}),
-      ...Object.entries(requestedRecipes ?? {}),
-    ]) {
-      if (new Set(values).size !== values.length) {
-        return yield* new InvalidComposition({
-          message: `Repeated recipe choices in ${id}.`,
-        });
-      }
-    }
-    const recipes =
-      presetRecipes === undefined && requestedRecipes === undefined
-        ? undefined
-        : Object.fromEntries(
-            [
-              ...new Set([
-                ...Object.keys(presetRecipes ?? {}),
-                ...Object.keys(requestedRecipes ?? {}),
-              ]),
-            ].map((id) => [
-              id,
-              [
-                ...new Set([
-                  ...(recipeValues(presetRecipes, id) ?? []),
-                  ...(recipeValues(requestedRecipes, id) ?? []),
-                ]),
-              ],
-            ])
-          );
-    let result: Selection = {
-      addOns: [
-        ...new Set([...(metadata.selections.addOns ?? []), ...decoded.addOns]),
-      ],
-      providers: metadata.selections.providers ?? {},
-    };
-    if (recipes !== undefined) {
-      result = { ...result, recipes };
-    }
-    return result;
-  }
-);
 
 export const selectedConditionalDependencies = (
   metadata: typeof Metadata.Type | undefined,
@@ -582,7 +521,7 @@ export const selectedRecipeGroups = Effect.fn(
       seen.add(name);
       for (const group of index.metadataByName.get(name)?.recipeGroups ?? []) {
         const previous = groups.get(group.id);
-        if (previous && !isDeepStrictEqual(previous, group)) {
+        if (previous && !equalGroups(previous, group)) {
           return yield* new InvalidComposition({
             message: `Conflicting recipe group declarations: ${group.id}`,
           });
@@ -696,19 +635,11 @@ export const recipeReferences = Effect.fn("Composition.recipeReferences")(
 
 const expandRegistryItems = Effect.fn("Composition.selectRegistryItems")(
   function* (
-    registry: RegistryCatalog,
-    request: SelectionRequest,
-    acquiredReferences: ReadonlyMap<string, string> = new Map(),
+    index: Effect.Success<ReturnType<typeof registryIndex>>,
+    selection: Selection,
     incomplete = false
   ) {
-    const { items, metadataByName, references } = yield* registryIndex(
-      registry,
-      acquiredReferences
-    );
-    const selection = yield* resolveSelection(
-      { items, metadataByName, references },
-      request
-    );
+    const { items, metadataByName, references } = index;
     const groups = yield* selectedRecipeGroups(
       { items, metadataByName, references },
       selection
@@ -813,11 +744,6 @@ const expandRegistryItems = Effect.fn("Composition.selectRegistryItems")(
       selectedItems.push(item);
       pending.push(...(item.registryDependencies ?? []));
       const metadata = metadataByName.get(name);
-      if (metadata?.kind === "preset") {
-        return yield* new InvalidComposition({
-          message: `${metadata.id} is a preset, not a materializable selection; resolve its selections first`,
-        });
-      }
       for (const recipeReference of selectedConditionalDependencies(
         metadata,
         selection,
@@ -881,26 +807,31 @@ const expandRegistryItems = Effect.fn("Composition.selectRegistryItems")(
 /** Validate a complete selection before any workspace files are materialized. */
 export const selectRegistryItems = (
   registry: RegistryCatalog,
-  request: SelectionRequest,
+  request: Selection,
   references: ReadonlyMap<string, string> = new Map()
-) => expandRegistryItems(registry, request, references);
+) =>
+  registryIndex(registry, references).pipe(
+    Effect.flatMap((index) => expandRegistryItems(index, request))
+  );
 
 /** Inspect a prompt candidate while permitting unanswered recipe groups. */
 export const inspectRegistryItems = (
   registry: RegistryCatalog,
-  request: SelectionRequest,
+  request: Selection,
   references: ReadonlyMap<string, string> = new Map()
-) => expandRegistryItems(registry, request, references, true);
+) =>
+  registryIndex(registry, references).pipe(
+    Effect.flatMap((index) => expandRegistryItems(index, request, true))
+  );
 
 /** Evaluate prompt choices with the same graph rules as full composition. */
 export const recipeChoiceGroups = Effect.fn("Composition.recipeChoiceGroups")(
   function* (
     registry: RegistryCatalog,
-    request: SelectionRequest,
+    selection: Selection,
     references: ReadonlyMap<string, string> = new Map()
   ) {
     const index = yield* registryIndex(registry, references);
-    const selection = yield* resolveSelection(index, request);
     const groups = yield* selectedRecipeGroups(index, selection);
     yield* recipeReferences(groups, selection, true);
     return yield* Effect.all(
@@ -930,3 +861,24 @@ export const recipeChoiceGroups = Effect.fn("Composition.recipeChoiceGroups")(
     );
   }
 );
+
+/** Resolve interactive choices against a single local registry, without filesystem access. */
+export function createSelectionResolver(registry: RegistryCatalog) {
+  const index = Effect.runSync(registryIndex(registry));
+  return (request: Selection) => {
+    const resolve = Effect.gen(function* () {
+      const groups = yield* selectedRecipeGroups(index, request);
+      const recipes = Object.fromEntries(
+        groups.map(({ id, choices }) => [
+          id,
+          recipeValues(request.recipes, id) ?? [choices[0].value],
+        ])
+      );
+      const selection = { ...request, recipes };
+      const { selectedItems } = yield* expandRegistryItems(index, selection);
+      return { selection, items: selectedItems.map(({ name }) => name) };
+    });
+    const result = Effect.runSync(Effect.result(resolve));
+    return Result.isSuccess(result) ? result.success : undefined;
+  };
+}

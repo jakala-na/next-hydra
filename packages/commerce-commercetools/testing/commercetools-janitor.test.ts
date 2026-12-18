@@ -76,8 +76,8 @@ describe("makeCommercetoolsJanitor", () => {
         operations.push(`delete-carts:${businessUnitKey}`);
         return Promise.resolve();
       },
-      deleteInvitations: () => Promise.resolve(),
       deleteCustomer: () => Promise.resolve(),
+      deleteInvitations: () => Promise.resolve(),
       getBusinessUnit: (businessUnitId) =>
         Promise.resolve({
           associates: [],
@@ -113,12 +113,12 @@ describe("makeCommercetoolsJanitor", () => {
         operations.push(`delete-carts:${businessUnitKey}`);
         return Promise.resolve();
       },
-      deleteInvitations: (businessUnitId) => {
-        operations.push(`delete-invitations:${businessUnitId}`);
-        return Promise.resolve();
-      },
       deleteCustomer: (customer) => {
         operations.push(`delete-customer:${customer.id}:${customer.version}`);
+        return Promise.resolve();
+      },
+      deleteInvitations: (businessUnitId) => {
+        operations.push(`delete-invitations:${businessUnitId}`);
         return Promise.resolve();
       },
       getBusinessUnit: (businessUnitId) =>
@@ -163,7 +163,6 @@ describe("makeCommercetoolsJanitor", () => {
         return Promise.resolve();
       },
       deleteCartsForBusinessUnit: () => Promise.resolve(),
-      deleteInvitations: () => Promise.resolve(),
       deleteCustomer: (customer) => {
         if (customer.id === "customer-member") {
           memberDeletionAttempts += 1;
@@ -176,6 +175,7 @@ describe("makeCommercetoolsJanitor", () => {
         deletedCustomerIds.add(customer.id);
         return Promise.resolve();
       },
+      deleteInvitations: () => Promise.resolve(),
       getBusinessUnit: (businessUnitId) =>
         Promise.resolve(
           businessUnitExists
@@ -251,11 +251,11 @@ describe("makeCommercetoolsJanitor", () => {
         return Promise.resolve();
       },
       deleteCartsForBusinessUnit: () => Promise.resolve(),
-      deleteInvitations: () => Promise.resolve(),
       deleteCustomer: (customer) => {
         deletedCustomerIds.add(customer.id);
         return Promise.resolve();
       },
+      deleteInvitations: () => Promise.resolve(),
       getBusinessUnit: (businessUnitId) =>
         Promise.resolve(businessUnits.get(businessUnitId) ?? null),
       getCustomer: (customerId) =>

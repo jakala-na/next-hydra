@@ -20,10 +20,11 @@ import {
 
 const startProgram = () =>
   startCheckout().pipe(
-    Effect.catchTag("CartPolicyFailure", Effect.die),
-    Effect.catchTag("CartProviderFailure", (error) =>
-      error.reason === "unavailable" ? Effect.fail(error) : Effect.die(error)
-    ),
+    Effect.catchTags({
+      CartPolicyFailure: Effect.die,
+      CartProviderFailure: (error) =>
+        error.reason === "unavailable" ? Effect.fail(error) : Effect.die(error),
+    }),
     Effect.tapError((error) =>
       Effect.logError("Checkout could not start", error)
     )

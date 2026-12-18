@@ -42,7 +42,7 @@ export async function OrderConfirmationPage({
       <h1 className="text-2xl font-semibold">{t("orderReceived")}</h1>
       <p>{t("orderNumber", { number: order.number ?? order.id })}</p>
       <p>{total}</p>
-      <p role="status">{t(order.paymentStatus)}</p>
+      <output className="block">{t(order.paymentStatus)}</output>
     </section>
   );
 }

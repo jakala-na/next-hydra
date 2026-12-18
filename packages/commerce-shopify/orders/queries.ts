@@ -315,7 +315,10 @@ export const orderQueriesLayerWith = (admin: ShopifyCompanyAdmin["Service"]) =>
                   new Set(fulfilled.map((line) => line.lineItemId)).size !==
                     fulfilled.length ||
                   fulfilled.some(
-                    (line) => !lines.some((item) => item.id === line.lineItemId)
+                    (line) =>
+                      !lines.some(
+                        (candidate) => candidate.id === line.lineItemId
+                      )
                   )
                 ) {
                   return yield* fail("findById", "invalidData");

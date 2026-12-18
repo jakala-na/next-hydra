@@ -42,6 +42,7 @@ async function loadBusinessUnitSwitcherData(
           );
 
         return {
+          b2cSelected: context.principal._tag === "B2CPurchasingPrincipal",
           currentBusinessUnitId:
             context.principal._tag === "CustomerCommercePrincipal"
               ? context.principal.businessUnitId
@@ -53,7 +54,6 @@ async function loadBusinessUnitSwitcherData(
               roles,
             })
           ),
-          b2cSelected: context.principal._tag === "B2CPurchasingPrincipal",
         };
       }).pipe(
         Effect.tapError((error) =>

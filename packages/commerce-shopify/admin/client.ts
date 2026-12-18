@@ -79,7 +79,7 @@ export const makeCatalogAdmin = (
         return fail(message);
       })
     );
-    const envelope = yield* Schema.decodeUnknownEffect(
+    const envelope = yield* Schema.decodeEffect(
       Schema.fromJsonString(
         Schema.Struct({
           data: Schema.optionalKey(
@@ -147,7 +147,7 @@ export const makeCatalogAdmin = (
       Effect.mapError(() => fail(`${operation}: invalid mutation errors`))
     );
     if (errors.length > 0) {
-      const message = `${operation}: ${errors.map(({ message }) => message).join("; ")}`;
+      const message = `${operation}: ${errors.map(({ message: detail }) => detail).join("; ")}`;
       if (
         (operation === "companyCreate" && payload.company === null) ||
         (operation === "companyLocationCreate" &&

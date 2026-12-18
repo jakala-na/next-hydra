@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { CommerceAccounts } from "@repo/commerce-core/services/commerce-accounts";
 import { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-member-provisioning";
 import { StoreKey } from "@repo/commerce-core/store";
-import { Effect, Layer, Option, Redacted } from "effect";
+import { DateTime, Effect, Layer, Option, Redacted } from "effect";
 
 import { CompanyActor } from "../domain/actors";
 import {
@@ -109,8 +109,8 @@ const prepareInvitation = Effect.gen(function* () {
   yield* records.recordIssued(
     new PendingCompanyMemberInvitation({
       _tag: "PendingInvitation",
-      createdAt: new Date(0),
-      expiresAt: new Date(60_000),
+      createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
+      expiresAt: DateTime.toDateUtc(DateTime.makeUnsafe(60_000)),
       id: providerInvitationId,
       intent: new CompanyMemberIntent({
         businessUnitId: account.businessUnitId,
@@ -133,8 +133,11 @@ describe("invitation lifecycle events", () => {
     () =>
       Effect.gen(function* () {
         const result = yield* dispatchCompanyMemberInvitationEvent({
+          event: {
+            event: "revoked",
+            revokedAt: DateTime.toDateUtc(DateTime.makeUnsafe(30_000)),
+          },
           invitationId: InvitationId.make("unrelated-invitation"),
-          event: { event: "revoked", revokedAt: new Date(30_000) },
         });
         expect(Option.isNone(result)).toBeTruthy();
       }).pipe(
@@ -142,9 +145,9 @@ describe("invitation lifecycle events", () => {
           Layer.mergeAll(
             Invitations.layerMemory,
             Layer.succeed(CompanyMemberProvisioning, {
+              addMember: () => Effect.die("Unrelated events cannot provision"),
               canAddMember: () =>
                 Effect.die("Unrelated events cannot provision"),
-              addMember: () => Effect.die("Unrelated events cannot provision"),
             }),
             Layer.succeed(CompanyMemberIdentityProjection, {
               projectAcceptedInvitation: () =>
@@ -165,7 +168,7 @@ describe("invitation lifecycle events", () => {
       const input = {
         event: {
           event: "revoked" as const,
-          revokedAt: new Date(30_000),
+          revokedAt: DateTime.toDateUtc(DateTime.makeUnsafe(30_000)),
         },
         invitationId: providerInvitationId,
       };
@@ -177,7 +180,7 @@ describe("invitation lifecycle events", () => {
       const invitation = yield* records.getById(companyMemberInvitationId);
       expect(invitation).toMatchObject({
         _tag: "RevokedInvitation",
-        revokedAt: new Date(30_000),
+        revokedAt: DateTime.toDateUtc(DateTime.makeUnsafe(30_000)),
       });
     }).pipe(Effect.provide(layer))
   );
@@ -190,7 +193,7 @@ describe("invitation lifecycle events", () => {
 
         const membership = yield* dispatchInvitationLifecycleEvent({
           event: {
-            acceptedAt: new Date(59_000),
+            acceptedAt: DateTime.toDateUtc(DateTime.makeUnsafe(59_000)),
             acceptedIdentity: {
               authUserId: AuthUserId.make("auth-member-1"),
               email: Email.make("member@example.com"),

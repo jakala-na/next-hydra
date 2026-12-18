@@ -21,7 +21,9 @@ describe("Merchant Center registration transport", () => {
     const [input, options] = network.mock.calls[0] ?? [];
     expect(input).toBe(`${environment.mcApiUrl}/proxy/forward-to`);
     const headers = new Headers(options?.headers);
-    expect(headers.get("X-Forward-To")).toContain(`${endpoint}/registrations?`);
+    expect(headers.get("X-Forward-To")).toContain(
+      `${endpoint}/api/admin/registrations?`
+    );
     expect(Object.fromEntries(headers)).toMatchObject({
       authorization: "Bearer test-merchant-session",
       "x-forward-to-claims": "permissions",

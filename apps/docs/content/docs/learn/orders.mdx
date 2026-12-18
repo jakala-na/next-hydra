@@ -3,7 +3,7 @@ title: Orders
 description: What customers see after a purchase, and how you add your own steps.
 ---
 
-An **order** records what the customer bought, at what price and for which address. It does not change when you later edit or delete the product.
+A customer calls about a jacket they bought last month. It’s on sale now, and the customer wants to know what they paid. Open the order. It preserves the item and price at the time of purchase, even if you’ve since removed the jacket from the catalog.
 
 ## What customers see
 
@@ -32,8 +32,10 @@ Your commerce platform processes orders in its own way, and many stores need not
 
 With Shopify, turn off Shopify's own emails for the same events, so that customers do not get two.
 
-**Fulfillment screen in Admin** lets your staff pack and ship orders from the Admin app. It works with commercetools.
+With commercetools, **Fulfillment in Admin** adds `/fulfillment` to the Admin app. Staff can pack part of an order, record a shipment and enter its tracking number. You still book the shipment and buy the label through your carrier.
+
+Set `FULFILLMENT_API_URL` in the Admin app to `https://api.example.com/api/admin/fulfillment`. Use your API host in place of `api.example.com`. Configure the Admin token verifier in `apps/api`. Grant staff `fulfillment.read` to view orders and `fulfillment.manage` to record changes.
 
 ## Next
 
-You have seen all the main ideas. The [cookbook](/docs/cookbook) puts them to use.
+Try placing a [test order with a card](/docs/cookbook/b2c-store) or [buying on behalf of a company](/docs/cookbook/b2b-store).

@@ -17,8 +17,8 @@ import { env } from "../../env";
 import { registrationRepositoryLayer } from "./repository-runtime";
 
 const registrationEmailsLayer = layerRegistrationEmails({
-  reviewUrl: env.REGISTRATION_REVIEW_URL,
   approverEmail: env.REGISTRATION_APPROVER_EMAIL,
+  reviewUrl: env.REGISTRATION_REVIEW_URL,
   webUrl: env.NEXT_PUBLIC_WEB_URL,
 }).pipe(Layer.provide(layerResendEmailProvider));
 

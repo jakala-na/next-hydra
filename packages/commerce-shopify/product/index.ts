@@ -138,7 +138,7 @@ export const productDiscoveryLayerWith = <R>(
                   async (sdk, signal) =>
                     await sdk.graphql(variantCardsQuery, {
                       signal,
-                      variables: { ids: page, buyer },
+                      variables: { buyer, ids: page },
                     })
                 )
                 .pipe(
@@ -157,21 +157,21 @@ export const productDiscoveryLayerWith = <R>(
                   ? mapMoney(node.compareAtPrice, store)
                   : undefined;
                 cards.push(
-                  yield* Schema.decodeUnknownEffect(ProductVariantCard)({
+                  yield* Schema.decodeEffect(ProductVariantCard)({
                     availability: { availableForSale: node.availableForSale },
                     featuredImage: image
-                      ? { url: image.url, altText: image.altText ?? undefined }
+                      ? { altText: image.altText ?? undefined, url: image.url }
                       : undefined,
                     id: node.id,
-                    productId: node.product.id,
-                    slug: node.product.handle,
-                    title: node.product.title,
-                    sku: node.sku || undefined,
                     options: visibleOptions(node.selectedOptions),
                     price:
                       compareAt && compareAt.centAmount > effective.centAmount
-                        ? { regular: compareAt, discounted: effective }
+                        ? { discounted: effective, regular: compareAt }
                         : { regular: effective },
+                    productId: node.product.id,
+                    sku: node.sku || undefined,
+                    slug: node.product.handle,
+                    title: node.product.title,
                   })
                 );
               }
@@ -182,8 +182,8 @@ export const productDiscoveryLayerWith = <R>(
             (cause) =>
               new ProductDiscoveryFailure({
                 cause,
-                operation: "findVariantCards",
                 message: "Shopify saved Product lookup failed",
+                operation: "findVariantCards",
               })
           )
         ),
@@ -285,9 +285,7 @@ export const productDiscoveryLayerWith = <R>(
               const response = yield* request.pipe(
                 execute,
                 Effect.flatMap((data) =>
-                  Schema.decodeUnknownEffect(CardsResponse)(data).pipe(
-                    Effect.orDie
-                  )
+                  Schema.decodeEffect(CardsResponse)(data).pipe(Effect.orDie)
                 )
               );
               const connection: typeof CardConnection.Type | null | undefined =
@@ -303,19 +301,23 @@ export const productDiscoveryLayerWith = <R>(
                   let pricePage = product.priceVariants.pageInfo;
                   const cursors = new Set<string>();
                   while (pricePage.hasNextPage) {
-                    const after = pricePage.endCursor;
-                    if (!after || cursors.has(after)) {
+                    const priceCursor = pricePage.endCursor;
+                    if (!priceCursor || cursors.has(priceCursor)) {
                       return yield* Effect.die(
                         "Shopify returned an invalid card price cursor"
                       );
                     }
-                    cursors.add(after);
+                    cursors.add(priceCursor);
                     const data = yield* client
                       .execute(
                         async (sdk, signal) =>
                           await sdk.graphql(cardPriceVariantsQuery, {
                             signal,
-                            variables: { after, buyer, id: product.id },
+                            variables: {
+                              after: priceCursor,
+                              buyer,
+                              id: product.id,
+                            },
                           })
                       )
                       .pipe(execute);
@@ -381,9 +383,7 @@ export const productDiscoveryLayerWith = <R>(
                 .pipe(
                   execute,
                   Effect.flatMap((data) =>
-                    Schema.decodeUnknownEffect(PagesResponse)(data).pipe(
-                      Effect.orDie
-                    )
+                    Schema.decodeEffect(PagesResponse)(data).pipe(Effect.orDie)
                   )
                 );
               pages.push(

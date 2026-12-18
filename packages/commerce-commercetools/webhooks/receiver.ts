@@ -8,6 +8,7 @@ export class EventConsumerFailure extends Schema.TaggedError<EventConsumerFailur
   "EventConsumerFailure",
   {
     consumer: Schema.String,
+    downstreamStatus: Schema.optional(Schema.Int),
     message: Schema.String,
     operation: Schema.String,
     reason: Schema.Literals([
@@ -18,7 +19,6 @@ export class EventConsumerFailure extends Schema.TaggedError<EventConsumerFailur
       "invalidEvent",
     ]),
     status: Schema.Literals([400, 503]),
-    downstreamStatus: Schema.optional(Schema.Int),
   }
 ) {}
 
@@ -72,8 +72,8 @@ export const handleCommercetoolsWebhook = async (
       if (!("event" in decoded) || decoded.event === undefined) {
         return decoded.status;
       }
-      for (const consumer of consumers.filter((consumer) =>
-        accepts(consumer, decoded.event)
+      for (const consumer of consumers.filter((candidate) =>
+        accepts(candidate, decoded.event)
       )) {
         yield* consumer.handle(decoded.event);
       }
@@ -83,11 +83,11 @@ export const handleCommercetoolsWebhook = async (
         Effect.logError("Commerce event consumer failed").pipe(
           Effect.annotateLogs({
             consumer: error.consumer,
+            downstreamStatus: error.downstreamStatus,
             message: error.message,
             operation: error.operation,
             reason: error.reason,
             status: error.status,
-            downstreamStatus: error.downstreamStatus,
           }),
           Effect.as(error.status)
         )

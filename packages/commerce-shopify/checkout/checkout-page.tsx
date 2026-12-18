@@ -13,9 +13,9 @@ export async function checkoutResult(
   if (destination === "emptyCart") {
     const t = await getTranslations({ locale, namespace: "web.cart" });
     return (
-      <p role="status" className="mx-auto max-w-4xl px-4 py-8">
+      <output className="mx-auto block max-w-4xl px-4 py-8">
         {t("empty.heading")}
-      </p>
+      </output>
     );
   }
   if (destination === "cartPolicy") {

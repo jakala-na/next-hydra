@@ -9,9 +9,9 @@ import { prepareRedirectTheme } from "./redirect-theme";
 
 const settings = JSON.stringify({
   current: {
-    storefront_hostname: "old.example.com",
     custom_redirects: "/old > /new",
     integrate_with_customer_accounts: true,
+    storefront_hostname: "old.example.com",
   },
 });
 
@@ -19,7 +19,7 @@ const settings = JSON.stringify({
 const createTheme = async () => {
   const root = await mkdtemp(path.join(tmpdir(), "redirect-theme-test-"));
   onTestFinished(async () => {
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { force: true, recursive: true });
   });
   const source = path.join(root, "source");
   await mkdir(path.join(source, "config"), { recursive: true });
@@ -34,10 +34,10 @@ const createTheme = async () => {
     "{{ content_for_layout }}"
   );
   return {
-    source,
-    output: path.join(root, "prepared"),
-    origin: "https://frontend.example.com",
     dryRun: false,
+    origin: "https://frontend.example.com",
+    output: path.join(root, "prepared"),
+    source,
   };
 };
 
@@ -64,9 +64,9 @@ describe("redirect theme preparation", () => {
     await expect(readSettings(options.source)).resolves.toBe(settings);
     expect(JSON.parse(await readSettings(options.output))).toEqual({
       current: {
-        storefront_hostname: "frontend.example.com",
         custom_redirects: "/old > /new",
         integrate_with_customer_accounts: true,
+        storefront_hostname: "frontend.example.com",
       },
     });
   });
@@ -96,10 +96,10 @@ describe("redirect theme preparation", () => {
     await expect(
       Effect.runPromise(
         prepareRedirectTheme({
-          source: "/unused",
-          output: "/unused-output",
-          origin,
           dryRun: false,
+          origin,
+          output: "/unused-output",
+          source: "/unused",
         })
       )
     ).rejects.toThrow(/HTTPS origin/u);

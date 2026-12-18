@@ -49,6 +49,9 @@ jobs:
       - name: Check generated registry manifests
         run: pnpm registry:check
 
+      - name: Test stack builder commands and links
+        run: pnpm --filter docs test
+
       - name: Test registry composition
         run: pnpm --filter create-next-hydra test
 
@@ -133,9 +136,29 @@ jobs:
           pnpm exec oxlint --quiet
 
   new-application:
-    name: New application
+    name: New application / ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: commercetools B2C with add-ons
+            selection: >-
+              --cms contentstack --auth clerk --commerce commercetools --search algolia
+              --recipe commerce.purchasing=b2c --recipe commerce.checkout=custom --recipe administration.host=admin
+              --add-on admin-app --add-on commerce-storefront-api
+              --add-on commerce-commercetools-connect-proxy --add-on commerce-order-workflow
+              --add-on commerce-fulfillment-api --add-on commerce-fulfillment-admin
+              --add-on customer-impersonation --add-on commerce-shopping-lists --add-on commerce-data
+          - name: Drupal
+            selection: --cms drupal --without auth --without commerce --without search
+          - name: Shopify B2C
+            selection: >-
+              --cms contentstack --auth clerk --commerce shopify --without search --recipe commerce.purchasing=b2c --recipe commerce.checkout=hosted
+          - name: commercetools B2B
+            selection: >-
+              --cms contentstack --auth workos --commerce commercetools --search algolia --recipe commerce.purchasing=b2b --recipe commerce.checkout=custom --recipe administration.host=admin
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -161,15 +184,18 @@ jobs:
       - name: Build composition tooling
         run: pnpm --filter create-next-hydra build
 
-      - name: Create an application from the standard preset
+      - name: Create an application
+        env:
+          SELECTION: ${{ matrix.selection }}
         run: |
           git switch --create new-application-source
-          node packages/create-next-hydra/dist/cli.js "$RUNNER_TEMP/application" --yes --preset standard --install \
+          read -r -a args <<< "$SELECTION"
+          node packages/create-next-hydra/dist/cli.js "$RUNNER_TEMP/application" --yes "${args[@]}" --install \
             --repo-url "file://$GITHUB_WORKSPACE" --ref new-application-source
 
       # First, because a new project has no generated files yet.
       - name: Lint it
-        run: pnpm --dir "$RUNNER_TEMP/application" lint --quiet
+        run: pnpm --dir "$RUNNER_TEMP/application" lint --max-warnings=0
 
       - name: Typecheck and test it
         run: pnpm --dir "$RUNNER_TEMP/application" exec turbo run typecheck test --concurrency=50% --continue=dependencies-successful

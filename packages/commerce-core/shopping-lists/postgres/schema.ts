@@ -18,20 +18,20 @@ const date = (name: string) =>
 export const shoppingLists = pgTable(
   "commerce_shopping_lists",
   {
+    authUserId: text("auth_user_id"),
+    businessUnitId: text("business_unit_id"),
+    createdAt: date("created_at").notNull(),
+    createdBy: text("created_by"),
+    description: jsonb("description").$type<Readonly<Record<string, string>>>(),
     id: text("id").primaryKey(),
-    storeKey: text("store_key").notNull(),
+    name: jsonb("name").$type<Readonly<Record<string, string>>>().notNull(),
     purpose: text("purpose")
       .$type<ShoppingListPurpose>()
       .notNull()
       .default("shopping"),
-    businessUnitId: text("business_unit_id"),
-    authUserId: text("auth_user_id"),
-    name: jsonb("name").$type<Readonly<Record<string, string>>>().notNull(),
-    description: jsonb("description").$type<Readonly<Record<string, string>>>(),
     revision: uuid("revision").notNull(),
-    createdAt: date("created_at").notNull(),
+    storeKey: text("store_key").notNull(),
     updatedAt: date("updated_at").notNull(),
-    createdBy: text("created_by"),
     updatedBy: text("updated_by"),
   },
   (t) => [
@@ -67,13 +67,13 @@ export const shoppingLists = pgTable(
 export const shoppingListItems = pgTable(
   "commerce_shopping_list_items",
   {
+    addedAt: date("added_at").notNull(),
     id: text("id").primaryKey(),
     listId: text("list_id")
       .notNull()
       .references(() => shoppingLists.id, { onDelete: "cascade" }),
-    variantId: text("variant_id").notNull(),
     quantity: bigint("quantity", { mode: "number" }).notNull(),
-    addedAt: date("added_at").notNull(),
+    variantId: text("variant_id").notNull(),
   },
   (t) => [
     check("commerce_shopping_list_quantity_check", sql`${t.quantity} > 0`),

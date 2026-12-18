@@ -58,6 +58,8 @@ const contextLayer: CommerceContextLayer = (request) => {
 
 const makeApp = () =>
   makeCommerceBaseApp({
+    commerceContextLayer: contextLayer,
+    currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
     layer: Layer.mergeAll(
       CartPolicies.layerEmpty,
       Carts.layerMemory({
@@ -73,8 +75,6 @@ const makeApp = () =>
       }),
       CommerceAccounts.layerMemory
     ),
-    commerceContextLayer: contextLayer,
-    currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
     productDiscoveryLayer: ProductDiscovery.testLayer(),
   });
 

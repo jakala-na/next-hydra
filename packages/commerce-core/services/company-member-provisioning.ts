@@ -22,11 +22,11 @@ export class CompanyMemberProvisioning extends Context.Service<
     Effect.gen(function* () {
       const accounts = yield* CommerceAccounts;
       return CompanyMemberProvisioning.of({
+        addMember: accounts.addAssociate,
         canAddMember: ({ email }) =>
           accounts
             .hasCustomerWithEmail(email)
             .pipe(Effect.map((exists) => !exists)),
-        addMember: accounts.addAssociate,
       });
     })
   );

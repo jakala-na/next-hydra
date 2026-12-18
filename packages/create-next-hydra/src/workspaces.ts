@@ -52,7 +52,6 @@ import type {
   FileExplanation,
   DiffReport,
   MaterializationReport,
-  SelectionRequest,
   Selection,
   SourceInputs,
 } from "./model.ts";
@@ -88,7 +87,7 @@ export interface FreshRequest {
   readonly inspection?: RegistryInspection;
   readonly source: SourceRequest;
   readonly destination: string;
-  readonly selection: SelectionRequest;
+  readonly selection: Selection;
   readonly name: string;
 }
 export interface NamedWorkspaceRef {

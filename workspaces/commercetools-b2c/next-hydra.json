@@ -12,8 +12,7 @@
   },
   "addOns": [
     "admin-app",
-    "commerce-commercetools-api",
-    "commerce-commercetools-checkout-api",
+    "commerce-storefront-api",
     "commerce-commercetools-connect-proxy",
     "commerce-order-workflow",
     "commerce-fulfillment-api",

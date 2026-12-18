@@ -74,7 +74,7 @@ export const readCustomerProfile = ({
       if ((result.errors?.length ?? 0) > 0) {
         throw new Error("Customer profile unavailable");
       }
-      const { customer } = Schema.decodeUnknownSync(CustomerResponse)(
+      const { customer } = await Schema.decodeUnknownPromise(CustomerResponse)(
         result.data
       );
       return {

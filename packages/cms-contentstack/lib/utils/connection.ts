@@ -56,9 +56,6 @@ export const getEdgesFromConnection = <T>(
 
   return connection.edges.filter(
     (edge): edge is NonNullable<typeof edge> & { node: NonNullable<T> } =>
-      edge !== null &&
-      edge !== undefined &&
-      edge.node !== null &&
-      edge.node !== undefined
+      edge?.node !== undefined && edge.node !== null
   );
 };

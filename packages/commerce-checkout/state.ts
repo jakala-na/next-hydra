@@ -219,8 +219,8 @@ export const buildCheckoutState = Effect.fn("buildCheckoutState")(function* ({
               source: "checkoutPolicy" as const,
               targets: [
                 {
-                  type: "checkoutStep" as const,
                   step: "paymentOptions" as const,
+                  type: "checkoutStep" as const,
                 },
               ],
             },

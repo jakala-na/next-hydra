@@ -48,29 +48,29 @@ const deleteAddress = gql(`mutation CustomerAddressRemove($id:ID!) {
   removed: customerAddressDelete(addressId:$id) { deletedAddressId userErrors { code message } }
 }`);
 const NativeAddress = Schema.Struct({
-  id: Schema.NonEmptyString,
   address1: Schema.NullOr(Schema.String),
   address2: Schema.NullOr(Schema.String),
   city: Schema.NullOr(Schema.String),
+  company: Schema.NullOr(Schema.String),
   countryCode: Schema.NullOr(CountryCode),
+  firstName: Schema.NullOr(Schema.String),
+  id: Schema.NonEmptyString,
+  lastName: Schema.NullOr(Schema.String),
+  phoneNumber: Schema.NullOr(Schema.String),
   zip: Schema.NullOr(Schema.String),
   zoneCode: Schema.NullOr(Schema.String),
-  firstName: Schema.NullOr(Schema.String),
-  lastName: Schema.NullOr(Schema.String),
-  company: Schema.NullOr(Schema.String),
-  phoneNumber: Schema.NullOr(Schema.String),
 });
 const Addresses = Schema.Struct({
   customer: Schema.Struct({
-    id: Schema.NonEmptyString,
-    defaultAddress: Schema.NullOr(Schema.Struct({ id: Schema.NonEmptyString })),
     addresses: Schema.Struct({
       nodes: Schema.Array(NativeAddress),
       pageInfo: Schema.Struct({
-        hasNextPage: Schema.Boolean,
         endCursor: Schema.NullOr(Schema.String),
+        hasNextPage: Schema.Boolean,
       }),
     }),
+    defaultAddress: Schema.NullOr(Schema.Struct({ id: Schema.NonEmptyString })),
+    id: Schema.NonEmptyString,
   }),
 });
 const AddressesEnvelope = Schema.Struct({
@@ -94,7 +94,7 @@ const isUnsupportedCustomerAddressCountry = Schema.is(
   Schema.Literals(["AQ", "AS", "FM", "GU", "MH", "MP", "PR", "PW", "VI"])
 );
 const referenceFor = (id: string) =>
-  Schema.decodeUnknownSync(AddressBookReference)(
+  Schema.decodeSync(AddressBookReference)(
     `shopify_${Buffer.from(id).toString("base64url")}`
   );
 const unavailable = (operation: AddressBookOperation) =>
@@ -125,7 +125,6 @@ const entry = (
   defaultId: string | undefined
 ) =>
   new AddressBookEntry({
-    reference: referenceFor(address.id),
     address: {
       addressLine1: address.address1 ?? "",
       addressLine2: address.address2 ?? undefined,
@@ -134,8 +133,9 @@ const entry = (
       postalCode: address.zip ?? "",
       region: address.zoneCode ?? undefined,
     },
-    defaultShipping: address.id === defaultId,
     defaultBilling: address.id === defaultId,
+    defaultShipping: address.id === defaultId,
+    reference: referenceFor(address.id),
     types: ["shipping", "billing"],
   });
 
@@ -154,7 +154,6 @@ export const customerAddressBookLayerWith = ({
       const client = createCustomerAccountClient({
         fetch: async (input, init) =>
           await fetchApi(input, { ...init, cache: "no-store" }),
-        shopId: environment.SHOPIFY_SHOP_ID,
         requestContext: createShopifyRequestContext({
           i18n: storefrontContext(context.store),
           request: {
@@ -162,6 +161,7 @@ export const customerAddressBookLayerWith = ({
             url: environment.SHOPIFY_STOREFRONT_ORIGIN,
           },
         }),
+        shopId: environment.SHOPIFY_SHOP_ID,
       });
       const identity = (operation: AddressBookOperation, writable = false) =>
         Effect.gen(function* () {
@@ -246,11 +246,11 @@ export const customerAddressBookLayerWith = ({
           const entries = yield* Effect.try(() =>
             nodes.map((address) => entry(address, defaultId))
           );
-          return { entries, nodes, defaultId };
+          return { defaultId, entries, nodes };
         }).pipe(
           Effect.catchTags({
-            UnknownError: () => Effect.fail(unavailable(operation)),
             SchemaError: () => Effect.fail(unavailable(operation)),
+            UnknownError: () => Effect.fail(unavailable(operation)),
           })
         );
       const save = Effect.fn("ShopifyAddressBook.save")(function* (
@@ -306,9 +306,9 @@ export const customerAddressBookLayerWith = ({
           addressRegionCode(countryCode, input.address.region)
         ).pipe(
           Effect.filterOrFail(
-            (region) =>
+            (candidate) =>
               regions.length === 0 ||
-              regions.some(({ code }) => code === region),
+              regions.some(({ code }) => code === candidate),
             () =>
               addressBookMutationRejected({
                 message: "Choose a valid state or province for this country.",
@@ -329,23 +329,23 @@ export const customerAddressBookLayerWith = ({
           address1: input.address.addressLine1,
           address2: input.address.addressLine2 ?? null,
           city: input.address.city,
+          company: previous?.company ?? null,
           countryCode,
-          zip: input.address.postalCode,
-          zoneCode: region ?? null,
           firstName: previous ? previous.firstName : current.customer.firstName,
           lastName: previous ? previous.lastName : current.customer.lastName,
-          company: previous?.company ?? null,
           phoneNumber: previous?.phoneNumber ?? null,
+          zip: input.address.postalCode,
+          zoneCode: region ?? null,
         };
         const result = yield* Effect.tryPromise(async () =>
           previous
             ? await client.graphql(updateAddress, {
                 accessToken: current.token,
                 variables: {
-                  id: previous.id,
                   address,
                   defaultAddress:
                     operation === "edit" ? undefined : input.defaultShipping,
+                  id: previous.id,
                 },
               })
             : await client.graphql(createAddress, {
@@ -393,31 +393,6 @@ export const customerAddressBookLayerWith = ({
         return confirmed;
       });
       return AddressBook.of({
-        list: () =>
-          Effect.gen(function* () {
-            const current = yield* identity("list");
-            return (yield* list("list", current.token, current.customer.id))
-              .entries;
-          }),
-        get: (reference) =>
-          Effect.gen(function* () {
-            const current = yield* identity("get");
-            const result = yield* list(
-              "get",
-              current.token,
-              current.customer.id
-            );
-            const found = result.entries.find(
-              (address) => address.reference === reference
-            );
-            return found ?? (yield* missing(reference));
-          }),
-        save: (input) =>
-          save(input, "save").pipe(
-            Effect.catchTag("AddressBookEntryNotFound", () =>
-              Effect.fail(denied("save"))
-            )
-          ),
         change: Effect.fn("ShopifyAddressBook.change")(
           function* (reference, change) {
             const { operation } = change;
@@ -499,7 +474,7 @@ export const customerAddressBookLayerWith = ({
               async () =>
                 await client.graphql(updateAddress, {
                   accessToken: current.token,
-                  variables: { id: previous.id, defaultAddress: true },
+                  variables: { defaultAddress: true, id: previous.id },
                 })
             ).pipe(Effect.mapError(() => uncertain(reference)));
             if ((result.errors?.length ?? 0) > 0) {
@@ -527,6 +502,31 @@ export const customerAddressBookLayerWith = ({
             }
           }
         ),
+        get: (reference) =>
+          Effect.gen(function* () {
+            const current = yield* identity("get");
+            const result = yield* list(
+              "get",
+              current.token,
+              current.customer.id
+            );
+            const found = result.entries.find(
+              (address) => address.reference === reference
+            );
+            return found ?? (yield* missing(reference));
+          }),
+        list: () =>
+          Effect.gen(function* () {
+            const current = yield* identity("list");
+            return (yield* list("list", current.token, current.customer.id))
+              .entries;
+          }),
+        save: (input) =>
+          save(input, "save").pipe(
+            Effect.catchTag("AddressBookEntryNotFound", () =>
+              Effect.fail(denied("save"))
+            )
+          ),
       });
     })
   );

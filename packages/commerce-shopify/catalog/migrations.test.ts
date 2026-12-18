@@ -16,7 +16,6 @@ const fixture = (catalogs?: CatalogSources) => {
   let rejectOnce: string | undefined;
   let rejectedSku: string | undefined;
   const destination: CatalogDestination = {
-    addCollectionProduct: () => Effect.succeed(undefined),
     addCategories: (name, key, id, categoryIds) =>
       Effect.sync(() => {
         expect(id).toBe(remote.get(key));
@@ -25,7 +24,7 @@ const fixture = (catalogs?: CatalogSources) => {
         ).toBeTruthy();
         return undefined;
       }),
-    createImage: (key, image) => Effect.succeed(`file:${key}:${image.url}`),
+    addCollectionProduct: () => Effect.succeed(undefined),
     assignGallery: (_name, _key, _id, sku) => Effect.succeed(`variant-${sku}`),
     assignReferences: (_name, product, id, relatedIds) =>
       Effect.sync(() => {
@@ -34,6 +33,20 @@ const fixture = (catalogs?: CatalogSources) => {
           product.relatedProductKeys.map((key) => remote.get(key))
         );
         return undefined;
+      }),
+    createImage: (key, image) => Effect.succeed(`file:${key}:${image.url}`),
+    ensureCollection: (name) =>
+      Effect.sync(() => {
+        operations.push(`${name}:collection`);
+        return `${name}-collection`;
+      }),
+    ensureDefinition: (definition) => Effect.succeed(definition.key),
+    ensureLocale: () => Effect.succeed([]),
+    ensureStoreAttribution: () => Effect.succeed("attribution"),
+    preflight: () =>
+      Effect.sync(() => {
+        operations.push("preflight");
+        return "location";
       }),
     publish: (id) =>
       Effect.sync(() => {
@@ -48,6 +61,11 @@ const fixture = (catalogs?: CatalogSources) => {
       Effect.sync(() => {
         operations.push(`translate:${product.key}`);
       }),
+    upsertCategory: (name, category) =>
+      Effect.sync(() => {
+        operations.push(`category:${category.key}`);
+        return `${name}:${category.key}`;
+      }),
     upsertInventory: (_name, _key, _id, sku) =>
       Effect.suspend(() => {
         operations.push(`inventory:${sku}`);
@@ -56,24 +74,6 @@ const fixture = (catalogs?: CatalogSources) => {
           return new DestinationError({ message: "Inventory write failed" });
         }
         return Effect.succeed(`inventory-${sku}`);
-      }),
-    ensureCollection: (name) =>
-      Effect.sync(() => {
-        operations.push(`${name}:collection`);
-        return `${name}-collection`;
-      }),
-    ensureDefinition: (definition) => Effect.succeed(definition.key),
-    ensureLocale: () => Effect.succeed([]),
-    ensureStoreAttribution: () => Effect.succeed("attribution"),
-    preflight: () =>
-      Effect.sync(() => {
-        operations.push("preflight");
-        return "location";
-      }),
-    upsertCategory: (name, category) =>
-      Effect.sync(() => {
-        operations.push(`category:${category.key}`);
-        return `${name}:${category.key}`;
       }),
     upsertProduct: (name, product) =>
       Effect.suspend(() => {
@@ -114,11 +114,11 @@ const fixture = (catalogs?: CatalogSources) => {
     });
   return {
     operations,
-    rejectNext: (key: string) => {
-      rejectOnce = key;
-    },
     rejectInventory: (sku: string) => {
       rejectedSku = sku;
+    },
+    rejectNext: (key: string) => {
+      rejectOnce = key;
     },
     remote,
     run,

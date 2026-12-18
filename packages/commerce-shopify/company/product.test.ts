@@ -29,13 +29,13 @@ describe("Shopify company product prices", () => {
     () =>
       Effect.gen(function* () {
         const native = storefrontFixture((request) =>
-          Effect.sync(() => {
-            const location = Schema.decodeUnknownSync(
+          Effect.gen(function* () {
+            const location = yield* Schema.decodeUnknownEffect(
               Schema.Struct({
                 companyLocationId: Schema.String,
                 customerAccessToken: Schema.String,
               })
-            )(request.variables.buyer);
+            )(request.variables.buyer).pipe(Effect.orDie);
             expect(location).toMatchObject({
               customerAccessToken: "customer-token",
             });
@@ -112,7 +112,7 @@ describe("Shopify company product prices", () => {
   );
 });
 
-const bindings = Schema.decodeUnknownSync(ShopifyPurchasingPolicyBindings)([
+const bindings = Schema.decodeSync(ShopifyPurchasingPolicyBindings)([
   {
     currency: "USD",
     key: "gold-policy",

@@ -22,14 +22,14 @@ const providerGraphqlErrorSchema = Schema.Struct({
   locations: Schema.optional(
     Schema.Array(
       Schema.Struct({
-        column: Schema.Number,
-        line: Schema.Number,
+        column: Schema.Finite,
+        line: Schema.Finite,
       })
     )
   ),
   message: Schema.String,
   path: Schema.optional(
-    Schema.Array(Schema.Union([Schema.String, Schema.Number]))
+    Schema.Array(Schema.Union([Schema.String, Schema.Finite]))
   ),
 });
 
@@ -55,9 +55,9 @@ const commercetoolsHttpErrorSchema = Schema.Struct({
   error: Schema.optional(Schema.Unknown),
   headers: Schema.optional(Schema.Record(Schema.String, Schema.Unknown)),
   message: Schema.optional(Schema.String),
-  retryCount: Schema.optional(Schema.Number),
-  status: Schema.optional(Schema.Number),
-  statusCode: Schema.optional(Schema.Number),
+  retryCount: Schema.optional(Schema.Finite),
+  status: Schema.optional(Schema.Finite),
+  statusCode: Schema.optional(Schema.Finite),
 });
 
 type CommercetoolsHttpError = typeof commercetoolsHttpErrorSchema.Type;

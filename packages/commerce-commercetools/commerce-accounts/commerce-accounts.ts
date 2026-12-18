@@ -77,7 +77,7 @@ const NOT_FOUND_STATUS_CODE = 404;
 const B2C_ACCOUNTS_CONTAINER = "customer-personal-accounts";
 
 const CommercetoolsStatusCodeError = Schema.Struct({
-  statusCode: Schema.Number,
+  statusCode: Schema.Finite,
 });
 
 const isNotFoundError = (error: unknown) =>
@@ -243,13 +243,13 @@ const toCustomerDraft = (
   const { details } = registration;
 
   return {
-    key,
     authenticationMode: "ExternalAuth",
+    companyName: details.companyName,
     email: Redacted.value(details.email),
     firstName: Redacted.value(details.contactFirstName),
-    lastName: Redacted.value(details.contactLastName),
-    companyName: details.companyName,
     isEmailVerified: true,
+    key,
+    lastName: Redacted.value(details.contactLastName),
     vatId:
       details.vatId === undefined ? undefined : Redacted.value(details.vatId),
   };
@@ -754,7 +754,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
         ),
     }).pipe(
       Effect.catch((error) =>
-        error instanceof CommerceAccountUnavailable
+        Schema.is(CommerceAccountUnavailable)(error)
           ? Effect.fail(error)
           : failAccountRequest(
               "Failed to associate Commercetools business unit with Store",
@@ -829,7 +829,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
           never,
           CommerceAccountUnavailable | CommerceCustomerEmailConflict
         > => {
-          if (error instanceof CommerceAccountUnavailable) {
+          if (Schema.is(CommerceAccountUnavailable)(error)) {
             return Effect.fail(error);
           }
           const cause = commercetoolsFailureCause(error);
@@ -1087,7 +1087,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
         ),
     }).pipe(
       Effect.catch((error) =>
-        error instanceof CommerceAccountUnavailable
+        Schema.is(CommerceAccountUnavailable)(error)
           ? Effect.fail(error)
           : failAccountRequest(
               "Failed to add Commercetools business unit associate",
@@ -1173,7 +1173,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
           authUserId: input.acceptedIdentity.authUserId,
           businessUnitId: input.businessUnitId,
           customerId: toCommerceCustomerId(customer),
-          roles: Schema.decodeUnknownSync(CompanyRoles)([
+          roles: yield* Schema.decodeUnknownEffect(CompanyRoles)([
             ...new Set([
               ...directCompanyRolesForCustomer(
                 businessUnit,
@@ -1193,7 +1193,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
               ),
               ...input.roles,
             ]),
-          ]),
+          ]).pipe(Effect.orDie),
         });
       }
     ),
@@ -1391,7 +1391,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
                     },
                   },
                 ],
-                version: Schema.decodeUnknownSync(Schema.NumberFromString)(
+                version: Schema.decodeSync(Schema.FiniteFromString)(
                   input.expectedRevision
                 ),
               },

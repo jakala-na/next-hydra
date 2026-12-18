@@ -17,10 +17,10 @@ describe("OAuth setup reports", () => {
       action: "created" as const,
       applicationId: "app",
       clientId: "client",
+      clientSecret: "private-client-credential",
       discoveryUrl: "https://identity.example/.well-known/openid-configuration",
       output: "oauth.env",
       redirectUri: "https://shop.example/callback",
-      clientSecret: "private-client-credential",
     };
     const output = renderReport(clerkOAuthReport(receipt, false), {
       color: false,

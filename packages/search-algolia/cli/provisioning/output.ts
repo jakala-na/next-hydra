@@ -1,20 +1,20 @@
 export const searchSteps = {
-  destination: {
-    group: "Search",
-    title: "Check the credential destination",
-    interactive: true,
-  },
   contentKey: {
     group: "Search",
     title: "Create or update the scoped content write key",
   },
-  searchKey: {
+  destination: {
     group: "Search",
-    title: "Create or update the scoped runtime search key",
+    interactive: true,
+    title: "Check the credential destination",
   },
   publication: {
     group: "Search",
     title: "Publish search and content credentials",
+  },
+  searchKey: {
+    group: "Search",
+    title: "Create or update the scoped runtime search key",
   },
 } as const;
 

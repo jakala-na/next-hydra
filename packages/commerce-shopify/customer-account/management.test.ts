@@ -22,35 +22,35 @@ import { customerProfilesLayerWith } from "./profiles";
 
 const environment = {
   SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID: "client",
-  SHOPIFY_SHOP_ID: "123",
   SHOPIFY_CUSTOMER_SESSION_SECRET: "secret-at-least-thirty-two-characters",
+  SHOPIFY_SHOP_ID: "123",
   SHOPIFY_STOREFRONT_ORIGIN: "https://store.example",
 };
 const NativeAddress = Schema.Struct({
-  id: Schema.String,
   address1: Schema.NullOr(Schema.String),
   address2: Schema.NullOr(Schema.String),
   city: Schema.NullOr(Schema.String),
+  company: Schema.NullOr(Schema.String),
   countryCode: Schema.NullOr(Schema.String),
+  firstName: Schema.NullOr(Schema.String),
+  id: Schema.String,
+  lastName: Schema.NullOr(Schema.String),
+  phoneNumber: Schema.NullOr(Schema.String),
   zip: Schema.NullOr(Schema.String),
   zoneCode: Schema.NullOr(Schema.String),
-  firstName: Schema.NullOr(Schema.String),
-  lastName: Schema.NullOr(Schema.String),
-  company: Schema.NullOr(Schema.String),
-  phoneNumber: Schema.NullOr(Schema.String),
 });
 const nativeAddress = (id: number): typeof NativeAddress.Type => ({
-  id: `gid://shopify/CustomerAddress/${id}`,
   address1: `${id} Main Street`,
   address2: "Suite 2",
   city: "New York",
+  company: "Recipient company",
   countryCode: "US",
+  firstName: "Native recipient",
+  id: `gid://shopify/CustomerAddress/${id}`,
+  lastName: "Buyer",
+  phoneNumber: "+12125550123",
   zip: "10001",
   zoneCode: "NY",
-  firstName: "Native recipient",
-  lastName: "Buyer",
-  company: "Recipient company",
-  phoneNumber: "+12125550123",
 });
 const principal = new B2CPurchasingPrincipal({
   authUserId: AuthUserId.make("site-user"),
@@ -65,7 +65,6 @@ const save = (
   } = {}
 ) =>
   new SaveAddressBookEntryInput({
-    reference: AddressBookReference.make(reference),
     address: {
       addressLine1: "20 Oak Street",
       addressLine2: "Unit 4",
@@ -74,9 +73,10 @@ const save = (
       postalCode: "10002",
       region: options.region ?? "NY",
     },
-    types: ["shipping", "billing"],
-    defaultShipping: options.defaultShipping ?? false,
     defaultBilling: false,
+    defaultShipping: options.defaultShipping ?? false,
+    reference: AddressBookReference.make(reference),
+    types: ["shipping", "billing"],
   });
 const fixture = (
   anonymous = false,
@@ -90,8 +90,8 @@ const fixture = (
   let lastName = "Buyer";
   let cached = {
     email: "buyer@example.com",
-    id: String(principal.customerId),
     firstName,
+    id: String(principal.customerId),
     lastName,
   };
   let addresses = [...initialAddresses];
@@ -126,16 +126,16 @@ const fixture = (
       return Response.json({
         data: {
           customer: {
-            id: customerId,
-            defaultAddress: defaultId === undefined ? null : { id: defaultId },
             addresses: {
               nodes: after ? addresses.slice(1) : addresses.slice(0, 1),
               pageInfo: {
+                endCursor: "second-page",
                 hasNextPage:
                   repeatCursor || (after === null && addresses.length > 1),
-                endCursor: "second-page",
               },
             },
+            defaultAddress: defaultId === undefined ? null : { id: defaultId },
+            id: customerId,
           },
         },
       });
@@ -164,8 +164,8 @@ const fixture = (
     }
     const variables = Schema.decodeUnknownSync(
       Schema.Struct({
-        id: Schema.optionalKey(Schema.String),
         defaultAddress: Schema.Boolean,
+        id: Schema.optionalKey(Schema.String),
       })
     )(request.variables);
     const id =
@@ -193,32 +193,32 @@ const fixture = (
   const sessions = Layer.succeed(
     ShopifyCustomerAccounts,
     ShopifyCustomerAccounts.of({
+      accountDestination: () => Effect.succeed(undefined),
+      cartAccessToken: Effect.succeed(Redacted.make("token")),
+      checkoutDestination: () => Effect.succeed(undefined),
+      completeCartSynchronization: Effect.void,
+      handle: () => Effect.die("Authentication is exercised by session tests"),
       profile: Effect.sync(() => ({ ...cached, firstName, lastName })),
       read: Effect.sync(() => ({
-        authUserId: "site-user",
-        scope: "test",
-        customer: cached,
         accessToken: Redacted.make("token"),
+        authUserId: "site-user",
         cartSynchronizationPending: false,
+        customer: cached,
+        scope: "test",
       })),
-      cartAccessToken: Effect.succeed(Redacted.make("token")),
-      completeCartSynchronization: Effect.void,
       refreshProfile: Effect.sync(() => {
         cached = { ...cached, firstName, lastName };
         return cached;
       }),
-      handle: () => Effect.die("Authentication is exercised by session tests"),
-      accountDestination: () => Effect.succeed(undefined),
-      checkoutDestination: () => Effect.succeed(undefined),
     })
   );
   const context = Layer.succeed(
     CommerceContext,
     CommerceContext.of({
-      principal: anonymous ? new AnonymousCommercePrincipal({}) : principal,
-      store: resolveStore({ locale: CommerceLocale.make("en-US") }),
       customerPrincipal: () => Effect.succeed(principal),
       customerProfile: () => Effect.die("Not used by this adapter"),
+      principal: anonymous ? new AnonymousCommercePrincipal({}) : principal,
+      store: resolveStore({ locale: CommerceLocale.make("en-US") }),
     })
   );
   const layer = Layer.mergeAll(
@@ -230,24 +230,24 @@ const fixture = (
     )
   );
   return {
+    anotherCustomer: () => {
+      customerId = "gid://shopify/Customer/2";
+    },
     layer,
-    writes,
-    reads,
+    loseFinalRead: () => {
+      failAfterWrite = true;
+    },
     loseWrite: () => {
       lostWrite = true;
     },
+    reads,
     rejectWrite: () => {
       rejected = true;
-    },
-    loseFinalRead: () => {
-      failAfterWrite = true;
     },
     repeatCursor: () => {
       repeatCursor = true;
     },
-    anotherCustomer: () => {
-      customerId = "gid://shopify/Customer/2";
-    },
+    writes,
   };
 };
 
@@ -312,12 +312,12 @@ describe("Shopify customer account management", () => {
         const updated = yield* AddressBook.save(save(second.reference));
         expect(updated.reference).toBe(second.reference);
         expect(f.writes[0]?.variables).toMatchObject({
-          id: "gid://shopify/CustomerAddress/2",
           address: {
             address1: "20 Oak Street",
             firstName: "Native recipient",
             phoneNumber: "+12125550123",
           },
+          id: "gid://shopify/CustomerAddress/2",
         });
         expect(yield* AddressBook.get(second.reference)).toEqual(updated);
       }).pipe(Effect.provide(f.layer));
@@ -346,8 +346,8 @@ describe("Shopify customer account management", () => {
           ...nativeAddress(1),
           address1: null,
           city: null,
-          zip: null,
           countryCode: null,
+          zip: null,
         },
       ]);
       return Effect.gen(function* () {

@@ -78,9 +78,9 @@ describe("Shopping list form feedback", () => {
             displayMessage: "This list changed. Refresh before saving.",
             error: toShoppingListActionError(
               new ShoppingListFailure({
+                message: "Conflict",
                 operation: "update",
                 reason: "conflict",
-                message: "Conflict",
               })
             ),
           },
@@ -130,8 +130,8 @@ describe("Shopping list form feedback", () => {
         Deferred.succeed(pending, {
           _tag: "Success",
           success: {
-            locale: "en-US",
             destination: "/en-US/account/shopping-lists/list-1",
+            locale: "en-US",
           },
         })
       );

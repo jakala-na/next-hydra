@@ -140,7 +140,6 @@ const providerVersion = 8;
 const unitPriceCentAmount = 2500;
 
 const rawActiveCart = {
-  taxMode: "Disabled",
   billingAddress: null,
   businessUnit: null,
   cartState: "Active",
@@ -152,6 +151,7 @@ const rawActiveCart = {
   shippingAddress: null,
   shippingMode: "Multiple",
   store: { key: "us-store" },
+  taxMode: "Disabled",
   totalLineItemQuantity: 0,
   totalPrice: { centAmount: 0, currencyCode: "USD" },
   version: currentVersion,
@@ -1686,11 +1686,11 @@ describe("Native Cart tax amounts", () => {
           lineItems: [
             {
               ...rawCartLineItem,
+              perMethodTaxRate: [{ taxRate: { includedInPrice } }],
               price: {
                 discounted: null,
                 value: amount(includedInPrice ? 12_000 : 10_000),
               },
-              perMethodTaxRate: [{ taxRate: { includedInPrice } }],
               taxRate: null,
               totalPrice: amount(includedInPrice ? 12_000 : 10_000),
             },
@@ -1716,9 +1716,9 @@ describe("Native Cart tax amounts", () => {
             amount(includedInPrice ? 12_000 : 10_000)
           );
           expect(result.tax).toEqual({
-            status: "known",
             amount: amount(2000),
             includedInPrice: includedInPrice ? "yes" : "no",
+            status: "known",
           });
         }).pipe(Effect.provide(clients.layer))
       );
@@ -2007,22 +2007,22 @@ describe("Deleted discount code recovery", () => {
 describe("Native discount combinations", () => {
   it.each([
     {
-      chosenDiscountType: "CartDiscount",
       allocation: 3000,
+      chosenDiscountType: "CartDiscount",
       subtotal: 10_000,
       total: 7000,
       unit: 10_000,
     },
     {
-      chosenDiscountType: "ProductDiscount",
       allocation: 0,
+      chosenDiscountType: "ProductDiscount",
       subtotal: 8000,
       total: 8000,
       unit: 8000,
     },
     {
-      chosenDiscountType: undefined,
       allocation: 1000,
+      chosenDiscountType: undefined,
       subtotal: 8000,
       total: 7000,
       unit: 8000,
@@ -2042,27 +2042,27 @@ describe("Native discount combinations", () => {
           lineItems: [
             {
               ...rawCartLineItem,
-              price: {
-                value: amount(10_000),
-                discounted: { value: amount(8000) },
-              },
               discountedPricePerQuantity:
                 allocation === 0
                   ? []
                   : [
                       {
-                        quantity: 1,
                         discountedPrice: {
                           includedDiscounts: [
                             {
-                              discountRef: { id: "offer" },
                               discount: { name: "Offer" },
+                              discountRef: { id: "offer" },
                               discountedAmount: amount(allocation),
                             },
                           ],
                         },
+                        quantity: 1,
                       },
                     ],
+              price: {
+                discounted: { value: amount(8000) },
+                value: amount(10_000),
+              },
               totalPrice: amount(total),
             },
           ],
@@ -2116,12 +2116,12 @@ it.effect(
             ...rawCartLineItem,
             discountedPricePerQuantity: [
               {
-                quantity: 2,
                 discountedPrice: {
                   includedDiscounts: [portion("line-offer", 250)],
                 },
+                quantity: 2,
               },
-              { quantity: 1, discountedPrice: { includedDiscounts: [] } },
+              { discountedPrice: { includedDiscounts: [] }, quantity: 1 },
             ],
             quantity: 3,
             totalPrice: amount(7000),

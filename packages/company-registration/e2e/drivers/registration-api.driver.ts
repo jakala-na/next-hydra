@@ -24,7 +24,7 @@ export class RegistrationApiDriver {
 
   async submit(input: RegistrationSubmission): Promise<RegistrationReference> {
     const recordId = this.#recordAttempt(input);
-    const response = await this.#request.post("/registrations", {
+    const response = await this.#request.post("/api/storefront/registrations", {
       data: {
         address: {
           city: "New York",

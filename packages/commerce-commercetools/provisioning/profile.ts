@@ -6,7 +6,7 @@ import type {
   ProvisioningCatalog,
   ProvisioningStore,
 } from "@repo/commerce-data/migrate";
-import { Config, ConfigProvider, Effect, Option } from "effect";
+import { Config, ConfigProvider, Effect, Option, Schema } from "effect";
 import { DestinationError } from "migrate-sdk";
 
 import { makeCatalogDestination, makeCatalogSdk } from "../catalog/destination";
@@ -69,15 +69,17 @@ export const prepareTargets = (config: ConfigProvider.ConfigProvider) =>
           [catalog.files.catalogName]: () =>
             loadCatalogFile(catalog.catalogFile),
         };
-        return makeCatalogRegistry({
-          readers,
-          destination: makeCatalogDestination(
-            catalogClient,
-            undefined,
-            readers
-          ),
-          store,
-        }).definitions();
+        return Effect.sync(() =>
+          makeCatalogRegistry({
+            destination: makeCatalogDestination(
+              catalogClient,
+              undefined,
+              readers
+            ),
+            readers,
+            store,
+          }).definitions()
+        );
       },
       client,
       customers: makeCustomerDestination(client),
@@ -92,7 +94,7 @@ export const prepareB2CProfile = (options: ProfilePreparation) =>
     return yield* prepareCustomerProfile(options, targets);
   }).pipe(
     Effect.mapError((cause) =>
-      cause instanceof DestinationError
+      Schema.is(DestinationError)(cause)
         ? cause
         : new DestinationError({
             message:

@@ -90,8 +90,7 @@ const matchesPricingMarket = Effect.fn("ShopifyProduct.matchesPricingMarket")(
         market.status !== "ACTIVE" ||
         market.conditions?.conditionTypes.length !== 1 ||
         market.conditions.conditionTypes[0] !== "COMPANY_LOCATION" ||
-        !condition ||
-        condition.applicationLevel !== "SPECIFIC" ||
+        condition?.applicationLevel !== "SPECIFIC" ||
         market.catalogs.pageInfo.hasNextPage ||
         market.catalogs.nodes.length !== 1 ||
         catalog?.id !== policy.pricingCatalogId ||

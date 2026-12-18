@@ -40,7 +40,7 @@ describe("Contentstack content CLI", () => {
         "--management-token-alias"
       );
       const file = path.join(directory, "entries.json");
-      const entries = Schema.decodeUnknownSync(
+      const entries = Schema.decodeSync(
         Schema.fromJsonString(Schema.Array(ContentEntry))
       )(readFileSync(file, "utf-8"));
       // The default navigation links to this entry.

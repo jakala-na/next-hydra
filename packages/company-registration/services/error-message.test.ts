@@ -1,6 +1,7 @@
 import { CommerceAccountUnavailable } from "@repo/commerce-core/services/commerce-accounts";
 import { EmailProviderFailure } from "@repo/email";
 import { StoreConflict, StoreError } from "@repo/versioned-store";
+import { DateTime } from "effect";
 import { describe, expect, it } from "vitest";
 
 import { InvitationId, RegistrationId } from "../domain/identity";
@@ -36,7 +37,9 @@ describe("workflow-facing tagged error messages", () => {
     new EmailProviderFailure({ cause, message, operation: "send" }),
     new InvitationConflict({ message }),
     new InvitationExpired({
-      expiredAt: new Date("2026-02-01T00:00:00.000Z"),
+      expiredAt: DateTime.toDateUtc(
+        DateTime.makeUnsafe("2026-02-01T00:00:00.000Z")
+      ),
       invitationId,
       message,
     }),

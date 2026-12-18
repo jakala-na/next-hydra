@@ -20,7 +20,7 @@ const NOT_FOUND_STATUS_CODE = 404;
 const CUSTOM_OBJECT_PAGE_SIZE = 500;
 
 const CommercetoolsStatusCodeError = Schema.Struct({
-  statusCode: Schema.Number,
+  statusCode: Schema.Finite,
 });
 
 const ErrorMessage = Schema.Struct({

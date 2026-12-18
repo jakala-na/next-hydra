@@ -191,7 +191,7 @@ export const makeCompanyCatalogDestination = (
     schema: A,
     raw: Schema.Json | undefined
   ) =>
-    Schema.decodeUnknownEffect(schema)(raw).pipe(
+    Schema.decodeEffect(schema)(raw).pipe(
       Effect.mapError(() =>
         fail("Shopify returned an invalid or incomplete B2B setup resource")
       )

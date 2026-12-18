@@ -133,7 +133,6 @@ const toVerifiedAccessToken = (
     authUserId: AuthUserId.make(authentication.userId),
     organizationId: authentication.organizationId,
     permissionGrants: authentication.permissionGrants,
-    roleAssignments: authentication.roleAssignments,
     permissions: {
       has: (permission: string) => {
         const clerkPermission = domainPermissionToClerkPermission(permission);
@@ -143,6 +142,7 @@ const toVerifiedAccessToken = (
           : authentication.hasPermission(clerkPermission);
       },
     },
+    roleAssignments: authentication.roleAssignments,
   });
 
   return authentication.sessionId === undefined
@@ -152,8 +152,8 @@ const toVerifiedAccessToken = (
         authUserId: token.authUserId,
         organizationId: token.organizationId,
         permissionGrants: token.permissionGrants,
-        roleAssignments: token.roleAssignments,
         permissions: token.permissions,
+        roleAssignments: token.roleAssignments,
         sessionId: authentication.sessionId,
       });
 };

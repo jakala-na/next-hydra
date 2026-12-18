@@ -48,9 +48,13 @@ export function CompanyProfileSkeleton() {
     <CustomerAreaContentSkeleton context>
       <div className="grid gap-6">
         <Skeleton className="h-5 w-44" />
-        {[2, 6, 6].map((count, section) => (
-          <section key={`section-${section}`} className="grid gap-4">
-            {section > 0 ? <Skeleton className="h-6 w-36" /> : null}
+        {[
+          { count: 2, name: "company" },
+          { count: 6, name: "billing" },
+          { count: 6, name: "shipping" },
+        ].map(({ count, name }) => (
+          <section key={name} className="grid gap-4">
+            {name === "company" ? null : <Skeleton className="h-6 w-36" />}
             <div className="grid gap-4 sm:grid-cols-2">
               {Array.from({ length: count }, (_, index) => (
                 <div key={`field-${index}`} className="grid gap-2">

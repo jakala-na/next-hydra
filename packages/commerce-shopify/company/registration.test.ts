@@ -52,14 +52,14 @@ const roles = {
 };
 const details = new CompanyRegistrationDetails({
   address: new CompanyAddress({
-    streetName: Redacted.make(AddressLine.make("1 Main Street"), {
-      label: "addressLine",
-    }),
     city: Redacted.make(City.make("London"), { label: "city" }),
+    country: CountryCode.make("GB"),
     postalCode: Redacted.make(PostalCode.make("SW1A 1AA"), {
       label: "postalCode",
     }),
-    country: CountryCode.make("GB"),
+    streetName: Redacted.make(AddressLine.make("1 Main Street"), {
+      label: "addressLine",
+    }),
   }),
   companyName: CompanyName.make("Equipment Supply"),
   contactFirstName: Redacted.make(PersonName.make("Buyer"), {
@@ -117,16 +117,15 @@ describe("Shopify company administration", () => {
       Effect.gen(function* () {
         const source = fixture();
         const policy = {
+          currency: "USD",
           key: CompanyPurchasingPolicyKey.make("gold-earthworks"),
           label: "Gold dealers / Earthworks",
-          storeKey: StoreKey.make("default-store"),
           locale: CommerceLocale.make("en-US"),
-          currency: "USD",
           pricingGroupKey: "gold-dealers",
+          storeKey: StoreKey.make("default-store"),
         };
         let attempts = 0;
         const purchasing = Layer.succeed(CompanyPurchasingPolicies, {
-          list: () => Effect.succeed([policy]),
           assign: ({ policy: approved }) =>
             Effect.gen(function* () {
               expect({ approved, writes: source.writes }).toEqual({
@@ -140,6 +139,7 @@ describe("Shopify company administration", () => {
                 });
               }
             }),
+          list: () => Effect.succeed([policy]),
         });
         yield* Effect.gen(function* () {
           const registrations = yield* Registrations;
@@ -156,8 +156,8 @@ describe("Shopify company administration", () => {
           expect(source.writes).toEqual([]);
           const failure = yield* approveRegistration({
             actor: reviewer,
-            registrationId: pending.id,
             purchasingPolicyKey: policy.key,
+            registrationId: pending.id,
           }).pipe(Effect.flip);
           expect(failure._tag).toBe("CommerceAccountUnavailable");
           const saved = yield* registrations.get(pending.id);
@@ -167,8 +167,8 @@ describe("Shopify company administration", () => {
           ).toEqual(policy);
           yield* approveRegistration({
             actor: reviewer,
-            registrationId: pending.id,
             purchasingPolicyKey: policy.key,
+            registrationId: pending.id,
           });
           expect({ attempts, writes: source.writes }).toEqual({
             attempts: 2,

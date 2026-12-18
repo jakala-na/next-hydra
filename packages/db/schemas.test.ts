@@ -11,8 +11,8 @@ describe("database schema generation configuration", () => {
       const directory = yield* fs.makeTempDirectoryScoped();
       const config = {
         id: "customers",
-        schema: ["../customers/schema.ts"],
         migrations: "../customers/migrations",
+        schema: ["../customers/schema.ts"],
       };
       yield* fs.writeFileString(
         path.join(directory, "customers.json"),
@@ -42,8 +42,8 @@ describe("database schema generation configuration", () => {
           path.join(directory, `${name}.json`),
           JSON.stringify({
             id: "customers",
-            schema: ["schema.ts"],
             migrations: "migrations",
+            schema: ["schema.ts"],
           })
         );
       }

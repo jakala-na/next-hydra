@@ -148,7 +148,10 @@ export const prepareBusinessUnitProfile = (
             options.auth,
             store
           );
-          const catalogDefinitions = targets.catalogDefinitions(catalog, store);
+          const catalogDefinitions = yield* targets.catalogDefinitions(
+            catalog,
+            store
+          );
           const definitions: AnySelfContainedMigrationDefinition[] = [
             ...common.definitions,
             ...catalogDefinitions,
@@ -229,12 +232,12 @@ export const prepareBusinessUnitProfile = (
               group: "provision",
               id: `business-unit-${sourceRevision(unitKey)}`,
               input: {
+                key: (input) => input.key,
                 read: readUnits.pipe(
-                  Effect.map((units) =>
-                    units.filter(({ key }) => key === unitKey)
+                  Effect.map((businessUnits) =>
+                    businessUnits.filter(({ key }) => key === unitKey)
                   )
                 ),
-                key: (input) => input.key,
                 schema: BusinessUnitSourceInput,
               },
               revision: "business-unit-v1",
@@ -286,9 +289,9 @@ export const prepareBusinessUnitProfile = (
             group: "provision",
             id: "business-unit-memberships",
             input: {
-              read: readMemberships,
               key: (input) =>
                 JSON.stringify([input.businessUnitKey, input.customerKey]),
+              read: readMemberships,
               schema: BusinessUnitMembershipSourceInput,
             },
             revision: "business-unit-membership-v1",
@@ -350,29 +353,31 @@ export const prepareBusinessUnitProfile = (
             group: "provision",
             id: "business-unit-auth-roles",
             input: {
+              key: (input) =>
+                JSON.stringify([input.businessUnitKey, input.customerKey]),
               read: Effect.all({
                 identityLinks: readIdentityLinks,
                 memberships: readMemberships,
               }).pipe(
-                Effect.map(({ identityLinks, memberships }) => {
-                  const authUsersByCustomer = new Map(
-                    identityLinks.map(({ authUserKey, customerKey }) => [
-                      customerKey,
-                      authUserKey,
-                    ])
-                  );
-                  return memberships.flatMap((input) => {
-                    const authUserKey = authUsersByCustomer.get(
-                      input.customerKey
+                Effect.map(
+                  ({ identityLinks, memberships: unitMemberships }) => {
+                    const authUsersByCustomer = new Map(
+                      identityLinks.map(({ authUserKey, customerKey }) => [
+                        customerKey,
+                        authUserKey,
+                      ])
                     );
-                    return authUserKey === undefined
-                      ? []
-                      : [{ ...input, authUserKey }];
-                  });
-                })
+                    return unitMemberships.flatMap((input) => {
+                      const authUserKey = authUsersByCustomer.get(
+                        input.customerKey
+                      );
+                      return authUserKey === undefined
+                        ? []
+                        : [{ ...input, authUserKey }];
+                    });
+                  }
+                )
               ),
-              key: (input) =>
-                JSON.stringify([input.businessUnitKey, input.customerKey]),
               schema: Schema.Struct({
                 ...BusinessUnitMembershipSourceInput.fields,
                 authUserKey: Schema.NonEmptyString,

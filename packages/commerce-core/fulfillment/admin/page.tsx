@@ -1,12 +1,11 @@
 import "server-only";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { FetchHttpClient } from "effect/http";
 import Link from "next/link";
 
 import type { OrderAddress } from "../../domain/order-history";
 import { OrderId } from "../../domain/order-identity";
 import type { FulfillmentOrder } from "../model";
-import { FulfillmentListInput } from "../model";
 import type { FulfillmentAction } from "./actions";
 import { fulfillmentErrorMessage } from "./actions";
 import { fulfillmentHttpClient } from "./client";
@@ -177,13 +176,12 @@ export async function FulfillmentAdminPage({
     ? await Effect.runPromise(
         Effect.gen(function* () {
           const client = yield* fulfillmentHttpClient(accessToken);
-          const input = yield* Schema.decodeEffect(FulfillmentListInput)({
-            after,
-            limit: 20,
-            orderNumber,
-          });
           const page = yield* client.fulfillment.list({
-            query: input,
+            query: {
+              limit: 20,
+              ...(after && { after }),
+              ...(orderNumber && { orderNumber }),
+            },
             responseMode: "decoded-only",
           });
           const order = id

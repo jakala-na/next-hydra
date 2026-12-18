@@ -12,9 +12,7 @@ const configuration = {
 } as const;
 
 const loadConfig = (values: Record<string, string>) =>
-  Effect.gen(function* () {
-    return yield* CommercetoolsConfig;
-  }).pipe(
+  CommercetoolsConfig.pipe(
     Effect.provide(
       CommercetoolsConfig.layer.pipe(
         Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(values)))

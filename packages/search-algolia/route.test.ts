@@ -175,7 +175,6 @@ describe("Algolia search proxy", () => {
     search.mockClear();
     const rejected = await handler(
       new Request(`https://shop.example.test/api/search/${locale}`, {
-        method: "POST",
         body: JSON.stringify({
           requests: [
             {
@@ -184,6 +183,7 @@ describe("Algolia search proxy", () => {
             },
           ],
         }),
+        method: "POST",
       })
     );
     expect(rejected.status).toBe(400);

@@ -422,13 +422,13 @@ const projectCartLineItemSummaryAttribute = Effect.fn(
     attributesRaw,
     { locale }
   ).read;
-  const values = Schema.decodeUnknownSync(
+  const values = yield* Schema.decodeUnknownEffect(
     Schema.Record(Schema.String, Schema.Json)
-  )(attributes);
+  )(attributes).pipe(Effect.orDie);
   const parts = keys.flatMap((key) => {
     const value = values[key];
     const attribute = type.attributes.find(
-      (attribute) => attribute.key === key
+      (candidate) => candidate.key === key
     );
     if (attribute === undefined || value === undefined) {
       return [];
@@ -441,7 +441,12 @@ const projectCartLineItemSummaryAttribute = Effect.fn(
           )
         : localizedTextForLocale(
             Object.fromEntries(
-              native.labelAllLocales.map(({ locale, value }) => [locale, value])
+              native.labelAllLocales.map(
+                ({ locale: language, value: optionValue }) => [
+                  language,
+                  optionValue,
+                ]
+              )
             ),
             locale
           );
@@ -463,7 +468,7 @@ const projectCartLineItemSummaryAttribute = Effect.fn(
   if (parts.length === 0) {
     return undefined;
   }
-  return yield* Schema.decodeUnknownEffect(CartLineItemSummaryAttribute)({
+  return yield* Schema.decodeEffect(CartLineItemSummaryAttribute)({
     label: parts.map(({ label }) => label).join(" / "),
     value: parts.map(({ value }) => value).join(" / "),
   });
@@ -887,7 +892,7 @@ const toCommercetoolsCart = (
       if (
         entry.shippingKey === null ||
         entry.shippingAddress === null ||
-        entry.shippingInfo === null ||
+        entry.shippingInfo?.shippingMethodRef === undefined ||
         entry.shippingInfo.shippingMethodRef === null
       ) {
         throw new Error(
@@ -976,10 +981,6 @@ const toCommercetoolsCart = (
 
     const cart: ProjectedCommercetoolsCart = {
       ...parsedData,
-      productDiscountsApplied:
-        parsedData.discountTypeCombination?.__typename !== "BestDeal" ||
-        parsedData.discountTypeCombination.chosenDiscountType !==
-          "CartDiscount",
       billingAddress,
       checkoutDetails: checkoutDetailsWithShipping,
       customerId: parsedData.customerId ?? undefined,
@@ -1019,10 +1020,12 @@ const toCommercetoolsCart = (
       paymentIds:
         parsedData.paymentInfo?.paymentRefs.map((payment) => payment.id) ?? [],
       payments,
+      productDiscountsApplied:
+        parsedData.discountTypeCombination?.__typename !== "BestDeal" ||
+        parsedData.discountTypeCombination.chosenDiscountType !==
+          "CartDiscount",
       shipping,
       shippingAddress,
-      totalLineItemQuantity: parsedData.totalLineItemQuantity ?? 0,
-      taxMode: parsedData.taxMode,
       taxIncludedInPrice: (() => {
         const rates = [
           ...parsedData.lineItems.flatMap((line) => [
@@ -1045,6 +1048,7 @@ const toCommercetoolsCart = (
           ? rates[0]?.includedInPrice
           : undefined;
       })(),
+      taxMode: parsedData.taxMode,
       taxedPrice:
         parsedData.taxedPrice === null || parsedData.taxedPrice === undefined
           ? null
@@ -1072,6 +1076,7 @@ const toCommercetoolsCart = (
                       ),
                     },
             },
+      totalLineItemQuantity: parsedData.totalLineItemQuantity ?? 0,
       totalPrice: {
         centAmount: parsedData.totalPrice.centAmount,
         currencyCode: parsedData.totalPrice.currencyCode,
@@ -1191,8 +1196,8 @@ export const toCart = (
       ),
       currencyCode: cart.totalPrice.currencyCode,
     },
-    totalLineItemQuantity: cart.totalLineItemQuantity,
     tax: taxForCart(cart),
+    totalLineItemQuantity: cart.totalLineItemQuantity,
     totalPrice: payableTotal(cart),
     totalPriceEstimated:
       (cart.taxMode !== "Disabled" &&
@@ -1734,10 +1739,8 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
           input.store.locale,
           operation
         ).pipe(
-          Effect.catch(() =>
-            Effect.fail(
-              writeOutcomeUnknown(operation, CartId.make(response.body.id))
-            )
+          Effect.mapError(() =>
+            writeOutcomeUnknown(operation, CartId.make(response.body.id))
           )
         );
         const target: CartTarget = {
@@ -1801,7 +1804,7 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
       ) {
         const operation = "createAnonymous" as const;
         const result = yield* Effect.tryPromise({
-          catch: (cause) => cause,
+          catch: (cause) => ({ cause }),
           try: async () =>
             await client.mutation(CreateCartMutation, {
               currency: input.store.currency,
@@ -1809,7 +1812,7 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
               shippingMode,
               storeKey: input.store.storeKey,
             }),
-        }).pipe(Effect.catch((error) => failedCreate(operation, error)));
+        }).pipe(Effect.catch(({ cause }) => failedCreate(operation, cause)));
 
         if (result.error !== undefined) {
           return yield* failedMutation(operation, undefined, result.error);
@@ -1859,11 +1862,7 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
             cartId,
             input.store.locale,
             operation
-          ).pipe(
-            Effect.catch(() =>
-              Effect.fail(writeOutcomeUnknown(operation, cartId))
-            )
-          );
+          ).pipe(Effect.mapError(() => writeOutcomeUnknown(operation, cartId)));
 
           return yield* toCart(cart, operation);
         }

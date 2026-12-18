@@ -17,16 +17,16 @@ const secret = "test-only-signing-secret";
 describe("auth provision command output", () => {
   it.each([
     {
-      provider: "clerk",
-      label: "Clerk",
-      key: "CLERK_WEBHOOK_SECRET",
       action: "created",
+      key: "CLERK_WEBHOOK_SECRET",
+      label: "Clerk",
+      provider: "clerk",
     },
     {
-      provider: "workos",
-      label: "WorkOS",
-      key: "WORKOS_WEBHOOK_SECRET",
       action: "unchanged",
+      key: "WORKOS_WEBHOOK_SECRET",
+      label: "WorkOS",
+      provider: "workos",
     },
   ] as const)(
     "shows a safe framed receipt for $provider ($action)",
@@ -43,7 +43,6 @@ describe("auth provision command output", () => {
           const layer = Layer.succeed(
             AuthWebhookProvisioner,
             AuthWebhookProvisioner.of({
-              runtimeEnvironment: authWebhookRuntimeEnvironment(key),
               provision: ({ apiUrl }) =>
                 Effect.sync(() => {
                   inputs.push(apiUrl);
@@ -59,6 +58,7 @@ describe("auth provision command output", () => {
                     signingSecretEnvironmentVariable: key,
                   });
                 }),
+              runtimeEnvironment: authWebhookRuntimeEnvironment(key),
             })
           );
           const exit = yield* Command.runWith(makeAuthCommand(layer), {
@@ -92,11 +92,11 @@ describe("auth provision command output", () => {
           });
         })
       ).pipe(
-        Effect.provide(NodeServices.layer),
-        Effect.provide(TestConsole.layer),
-        Effect.provide(
-          Stdio.layerTest({ stdoutIsTerminal: Effect.succeed(false) })
-        ),
+        Effect.provide([
+          NodeServices.layer,
+          TestConsole.layer,
+          Stdio.layerTest({ stdoutIsTerminal: Effect.succeed(false) }),
+        ]),
         Effect.runPromise
       );
     }
@@ -114,18 +114,18 @@ describe("auth provision command output", () => {
         const layer = Layer.succeed(
           AuthWebhookProvisioner,
           AuthWebhookProvisioner.of({
-            runtimeEnvironment: authWebhookRuntimeEnvironment(
-              "WORKOS_WEBHOOK_SECRET"
-            ),
             provision: () =>
               Effect.fail(
                 new AuthProvisioningOutcomeUnknown({
-                  provider: "workos",
-                  operation: "create webhook",
-                  message: "Creation outcome unknown",
                   cause: new Error("Connection closed"),
+                  message: "Creation outcome unknown",
+                  operation: "create webhook",
+                  provider: "workos",
                 })
               ),
+            runtimeEnvironment: authWebhookRuntimeEnvironment(
+              "WORKOS_WEBHOOK_SECRET"
+            ),
           })
         );
         const exit = yield* Command.runWith(makeAuthCommand(layer), {
@@ -148,11 +148,11 @@ describe("auth provision command output", () => {
         expect(yield* fs.exists(outputFile)).toBeFalsy();
       })
     ).pipe(
-      Effect.provide(NodeServices.layer),
-      Effect.provide(TestConsole.layer),
-      Effect.provide(
-        Stdio.layerTest({ stdoutIsTerminal: Effect.succeed(false) })
-      ),
+      Effect.provide([
+        NodeServices.layer,
+        TestConsole.layer,
+        Stdio.layerTest({ stdoutIsTerminal: Effect.succeed(false) }),
+      ]),
       Effect.runPromise
     );
   });

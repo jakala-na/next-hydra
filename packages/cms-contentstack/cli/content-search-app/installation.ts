@@ -216,16 +216,16 @@ export const installOrUpdateContentSearchApp = Effect.fn(
   yield* installation.setServerConfig(options.serverConfiguration);
 
   return {
-    environment: options.environment,
-    indexName: options.indexName,
-    installationUid,
-    status,
     configuredMappings: options.configuration.scopedMappings
       .filter(({ environments }) => environments.includes(options.environment))
       .map(({ ct_uid, fields }) => ({
         contentTypeUid: ct_uid,
         fields: [...fields],
       })),
+    environment: options.environment,
+    indexName: options.indexName,
+    installationUid,
+    status,
   } satisfies InstalledContentSearchApp;
 });
 
@@ -454,8 +454,8 @@ export const provisionContentSearchAppInstallation = Effect.fn(
   return yield* installer.installOrUpdate({
     configuration: contentSearchAppInstallationConfiguration({
       branch: config.branch,
-      environment: config.environment,
       contentTypes,
+      environment: config.environment,
     }),
     environment: config.environment,
     indexName: options.indexName,

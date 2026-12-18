@@ -159,7 +159,7 @@ export const clerkImpersonationLayerWith = (client: ClerkImpersonationClient) =>
           const offset =
             cursor === undefined
               ? 0
-              : yield* Schema.decodeUnknownEffect(
+              : yield* Schema.decodeEffect(
                   Schema.FiniteFromString.check(
                     Schema.isInt(),
                     Schema.isGreaterThanOrEqualTo(0),

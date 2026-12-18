@@ -42,12 +42,10 @@ export async function ImpersonationAdminPage({
         : undefined;
       return { error: undefined, history, users };
     }).pipe(
-      Effect.catch(() =>
-        Effect.succeed({
-          error:
-            "Customer impersonation could not be loaded. Check access and API configuration.",
-        })
-      ),
+      Effect.orElseSucceed(() => ({
+        error:
+          "Customer impersonation could not be loaded. Check access and API configuration.",
+      })),
       Effect.provide(FetchHttpClient.layer)
     )
   );

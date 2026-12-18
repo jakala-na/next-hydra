@@ -13,9 +13,9 @@ describe("native custom product models", () => {
           attributes: [
             {
               key: "roast",
-              type: "enum",
-              required: true,
               labels: { "en-US": "Roast" },
+              required: true,
+              type: "enum",
               values: [
                 {
                   key: "dark-roast",
@@ -25,10 +25,10 @@ describe("native custom product models", () => {
             },
             {
               key: "notes",
-              type: "text",
+              labels: { "en-US": "Notes" },
               list: true,
               required: false,
-              labels: { "en-US": "Notes" },
+              type: "text",
             },
           ],
           description: "Beans",

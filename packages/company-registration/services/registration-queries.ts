@@ -1,5 +1,5 @@
 import { StoreFailureReason } from "@repo/versioned-store";
-import { Effect, Option, Redacted, Schema } from "effect";
+import { DateTime, Effect, Option, Redacted, Schema } from "effect";
 
 import { InvitationId } from "../domain/identity";
 import type { AuthUserId, RedactedEmail } from "../domain/identity";
@@ -254,7 +254,7 @@ export const decodeRegistrationQueryCursor = (
     if (
       (decoded.sort.field === "lastModifiedAt" ||
         decoded.sort.field === "createdAt") &&
-      Number.isNaN(new Date(decoded.sort.value).getTime())
+      Option.isNone(DateTime.make(decoded.sort.value))
     ) {
       return undefined;
     }
@@ -272,23 +272,8 @@ export const parseRegistrationQueryCursor = (
   RegistrationQueryCursor | undefined,
   RegistrationQueryInvalidCursor
 > => {
-  if (!cursor) {
-    return Effect.sync(() => undefined);
-  }
-
-  const decoded = decodeRegistrationQueryCursor(cursor);
-
-  if (!decoded) {
-    return Effect.fail(
-      new RegistrationQueryInvalidCursor({
-        cursor,
-        message: `Invalid registration query cursor for list: ${cursor}`,
-        operation: "list",
-      })
-    );
-  }
-
-  if (!cursorMatchesSort(decoded, sort)) {
+  const decoded = cursor ? decodeRegistrationQueryCursor(cursor) : undefined;
+  if (cursor && (!decoded || !cursorMatchesSort(decoded, sort))) {
     return Effect.fail(
       new RegistrationQueryInvalidCursor({
         cursor,

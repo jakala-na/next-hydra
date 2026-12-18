@@ -1,6 +1,9 @@
 "use client";
 
-import * as RadioGroup from "@radix-ui/react-radio-group";
+import {
+  Root as RadioGroup,
+  Item as RadioGroupItem,
+} from "@radix-ui/react-radio-group";
 import { cn } from "@repo/design-system/lib/utils";
 import { useTranslations } from "@repo/i18n";
 import Image from "next/image";
@@ -38,7 +41,7 @@ export function ProductOptionSelector({
           <legend className="mb-2 font-medium text-muted-foreground text-sm">
             {option.label}
           </legend>
-          <RadioGroup.Root
+          <RadioGroup
             aria-label={option.label}
             value={option.value ?? ""}
             onValueChange={(value) => {
@@ -50,7 +53,7 @@ export function ProductOptionSelector({
               const id = `${prefix}-${encodeURIComponent(option.key)}-${encodeURIComponent(value.key)}`;
               const unavailable = !value.exists || !value.available;
               return (
-                <RadioGroup.Item
+                <RadioGroupItem
                   key={value.key}
                   id={id}
                   value={value.key}
@@ -93,10 +96,10 @@ export function ProductOptionSelector({
                         : t("combinationUnavailable")}
                     </span>
                   )}
-                </RadioGroup.Item>
+                </RadioGroupItem>
               );
             })}
-          </RadioGroup.Root>
+          </RadioGroup>
         </fieldset>
       ))}
     </div>

@@ -70,7 +70,7 @@ const expectFailureRoundTrips = (
 ) => {
   for (const failure of failures) {
     const encoded = { _tag: "Failure", failure };
-    const decoded = Schema.decodeUnknownSync(schema)(encoded);
+    const decoded = Schema.decodeSync(schema)(encoded);
 
     expect(Schema.encodeUnknownSync(schema)(decoded)).toStrictEqual(encoded);
   }

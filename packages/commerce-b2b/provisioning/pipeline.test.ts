@@ -52,23 +52,23 @@ describe("Complete B2B provisioning group", () => {
         const { priceLists, pricingGroups, assortments, ...header } =
           original.storeSetup;
         const documents = {
-          "setup.json": {
-            catalogName: original.files.catalogName,
-            catalogFile: "catalog.json",
-            storesFile: "stores.json",
-            assignmentsFile: "assignments.json",
-            priceListsFile: "price-lists.json",
-            pricingGroupsFile: "pricing-groups.json",
-            assortmentsFile: "assortments.json",
-          },
-          "catalog.json": original.catalogs[original.files.catalogName],
-          "stores.json": header,
           "assignments.json": {
             assignments: original.plans.map(({ assignment }) => assignment),
           },
+          "assortments.json": assortments,
+          "catalog.json": original.catalogs[original.files.catalogName],
           "price-lists.json": priceLists,
           "pricing-groups.json": pricingGroups,
-          "assortments.json": assortments,
+          "setup.json": {
+            assignmentsFile: "assignments.json",
+            assortmentsFile: "assortments.json",
+            catalogFile: "catalog.json",
+            catalogName: original.files.catalogName,
+            priceListsFile: "price-lists.json",
+            pricingGroupsFile: "pricing-groups.json",
+            storesFile: "stores.json",
+          },
+          "stores.json": header,
         };
         for (const [name, value] of Object.entries(documents)) {
           yield* fs.writeFileString(
@@ -142,39 +142,44 @@ describe("Complete B2B provisioning group", () => {
                 writes.push("membership");
                 return BusinessUnitMembership.make(input);
               }),
-            catalogDefinitions: (_, store) => [
-              MigrationDefinition.make({
-                group: "catalog",
-                id: "test-catalog",
-                process: () =>
-                  catalogFails
-                    ? Effect.fail(
-                        new DestinationError({ message: "catalog failed" })
-                      )
-                    : Effect.gen(function* () {
-                        writes.push("catalog");
-                        yield* Tracking.setRecord({
-                          id: "catalog",
-                          key: "catalog",
-                        });
-                      }),
-                source: InMemorySource.make({
-                  identity: SourceIdentity.make({
-                    id: "test-catalog-key",
-                    schema: SourceIdentity.key("key", Schema.NonEmptyString),
+            catalogDefinitions: (_, store) =>
+              Effect.succeed([
+                MigrationDefinition.make({
+                  group: "catalog",
+                  id: "test-catalog",
+                  process: () =>
+                    catalogFails
+                      ? Effect.fail(
+                          new DestinationError({ message: "catalog failed" })
+                        )
+                      : Effect.gen(function* () {
+                          writes.push("catalog");
+                          yield* Tracking.setRecord({
+                            id: "catalog",
+                            key: "catalog",
+                          });
+                        }),
+                  source: InMemorySource.make({
+                    identity: SourceIdentity.make({
+                      id: "test-catalog-key",
+                      schema: SourceIdentity.key("key", Schema.NonEmptyString),
+                    }),
+                    items: [
+                      {
+                        identityKey: "catalog",
+                        item: "catalog",
+                        version: "v1",
+                      },
+                    ],
+                    sourceSchema: Schema.String,
                   }),
-                  items: [
-                    { identityKey: "catalog", item: "catalog", version: "v1" },
-                  ],
-                  sourceSchema: Schema.String,
+                  store,
+                  tracking: Tracking.record({
+                    id: "test-catalog-reference@v1",
+                    schema: ProvisionedResource,
+                  }),
                 }),
-                store,
-                tracking: Tracking.record({
-                  id: "test-catalog-reference@v1",
-                  schema: ProvisionedResource,
-                }),
-              }),
-            ],
+              ]),
             companyCatalogMigrations: (
               catalog,
               unitDefinitions,

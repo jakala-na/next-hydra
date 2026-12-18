@@ -39,8 +39,8 @@ export const orderCursorCodec = <A, I extends Schema.Json>(
   return {
     decode:
       input.after === undefined
-        ? Effect.succeed(undefined)
-        : Schema.decodeUnknownEffect(document)(
+        ? Effect.void
+        : Schema.decodeEffect(document)(
             Buffer.from(input.after, "base64url").toString("utf-8")
           ).pipe(
             Effect.map((value) => value.payload),

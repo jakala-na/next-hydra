@@ -116,7 +116,7 @@ export const contentstackRecipeLayer = Layer.effect(
               if (!entryLocales.has(locale)) {
                 yield* fileSystem.remove(
                   path.join(entriesDirectory, type, locale),
-                  { recursive: true, force: true }
+                  { force: true, recursive: true }
                 );
               }
             }
@@ -209,19 +209,19 @@ export const contentstackRecipeLayer = Layer.effect(
                 }
                 const entries = yield* fileSystem.readFileString(entriesPath);
                 const materialized = yield* Effect.try({
-                  try: () =>
-                    applyBlockRecipe({
-                      contentType,
-                      entries,
-                      recipe: recipeSource,
-                      locale,
-                    }),
                   catch: (cause) =>
                     recipeError(
                       "render",
                       `Could not apply Contentstack block recipe ${target.id} for ${locale}`,
                       cause
                     ),
+                  try: () =>
+                    applyBlockRecipe({
+                      contentType,
+                      entries,
+                      locale,
+                      recipe: recipeSource,
+                    }),
                 });
                 if (locale === target.entryLocale) {
                   yield* fileSystem.writeFileString(

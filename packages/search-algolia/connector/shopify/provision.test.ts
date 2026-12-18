@@ -13,8 +13,9 @@ import { ShopifyTaskInput } from "./task-input";
 
 const api = {
   createDestination: vi.fn<ShopifySearchClient["createDestination"]>(),
-  customPost: vi.fn<ShopifySearchClient["customPost"]>(),
   createTransformation: vi.fn<ShopifySearchClient["createTransformation"]>(),
+  customPost: vi.fn<ShopifySearchClient["customPost"]>(),
+  customPut: vi.fn<ShopifySearchClient["customPut"]>(),
   getRun: vi.fn<ShopifySearchClient["getRun"]>(),
   listAuthentications: vi.fn<ShopifySearchClient["listAuthentications"]>(),
   listDestinations: vi.fn<ShopifySearchClient["listDestinations"]>(),
@@ -22,7 +23,6 @@ const api = {
   listSources: vi.fn<ShopifySearchClient["listSources"]>(),
   listTasks: vi.fn<ShopifySearchClient["listTasks"]>(),
   listTransformations: vi.fn<ShopifySearchClient["listTransformations"]>(),
-  customPut: vi.fn<ShopifySearchClient["customPut"]>(),
   runTask: vi.fn<ShopifySearchClient["runTask"]>(),
   updateDestination: vi.fn<ShopifySearchClient["updateDestination"]>(),
   updateTransformation: vi.fn<ShopifySearchClient["updateTransformation"]>(),
@@ -58,24 +58,24 @@ const nativeTask = {
     b2bCatalogs: null,
     markets: [
       {
-        id: "market-us",
-        name: "United States",
         baseCurrency: "USD",
         countries: ["US"],
         countryCurrencyMapping: { US: "USD" },
+        id: "market-us",
         indexName: "shopify_products",
         isMainIndex: true,
         locale: "en",
+        name: "United States",
       },
       {
-        id: "market-europe",
-        name: "Europe",
         baseCurrency: "EUR",
         countries: ["FR"],
         countryCurrencyMapping: { FR: "EUR" },
+        id: "market-europe",
         indexName: "shopify_products_europe_en",
         isMainIndex: false,
         locale: "en",
+        name: "Europe",
       },
     ],
     metafields: null,
@@ -93,9 +93,9 @@ const taskResponse = async (
     requester: {
       // oxlint-disable-next-line eslint/require-await -- Deterministic asynchronous SDK transport fixture.
       send: async () => ({
-        status: 200,
-        isTimedOut: false,
         content: JSON.stringify({ pagination, tasks }),
+        isTimedOut: false,
+        status: 200,
       }),
     },
   }).listTasks({ itemsPerPage: 100, page: 1 });
@@ -185,11 +185,11 @@ const prepare = (
           contexts: [
             {
               ...storefronts[0],
-              storeKey: "public",
-              locale: "en-US",
-              currency: "USD",
               country: "US",
+              currency: "USD",
               language: "EN",
+              locale: "en-US",
+              storeKey: "public",
             },
           ],
           domain: "demo.myshopify.com",
@@ -235,8 +235,8 @@ describe("managed Shopify source provisioning", () => {
           nativeTask,
           {
             ...nativeTask,
-            taskID: "app-full-sync-task",
             subscriptionAction: "replace",
+            taskID: "app-full-sync-task",
           },
         ])
     );
@@ -282,19 +282,19 @@ describe("managed Shopify source provisioning", () => {
 
   it.each([
     {
-      label: "an empty index",
       hits: [],
-      sampledProducts: 0,
+      label: "an empty index",
       mismatchedProducts: 0,
+      sampledProducts: 0,
       warning: "No public products found",
     },
     {
-      label: "missing Shopify membership",
       hits: [
-        { productCard: { id: "gid://shopify/Product/101" }, categories: [] },
+        { categories: [], productCard: { id: "gid://shopify/Product/101" } },
       ],
-      sampledProducts: 1,
+      label: "missing Shopify membership",
       mismatchedProducts: 1,
+      sampledProducts: 1,
       warning: "enable Algolia on Collection pages",
     },
   ])(
@@ -337,8 +337,8 @@ describe("managed Shopify source provisioning", () => {
         expect(warn.mock.calls.flat().join(" ")).toContain(warning);
         const verification = {
           index: indexName,
-          sampledProducts,
           mismatchedProducts,
+          sampledProducts,
         };
         expect(log).toHaveBeenCalledWith(
           `workspace-search-verification-v1 ${JSON.stringify(verification)}`
@@ -366,15 +366,15 @@ describe("managed Shopify source provisioning", () => {
       prepared.provision(graph).pipe(Effect.provide(administration))
     );
     expect({
-      configuredIndices: configureIndex.mock.calls.length,
       categoryLocales: loadCategories.mock.calls,
+      configuredIndices: configureIndex.mock.calls.length,
       connectors: receipt.connectors,
       destinationUpdates: api.updateDestination.mock.calls.length,
       runs: api.runTask.mock.calls,
       taskReplacements: api.customPut.mock.calls.length,
     }).toEqual({
-      configuredIndices: 3,
       categoryLocales: [[["en-US"]]],
+      configuredIndices: 3,
       connectors: 1,
       destinationUpdates: 0,
       runs: [[{ taskID: "owned-task" }]],
@@ -394,7 +394,6 @@ describe("managed Shopify source provisioning", () => {
     expect(api.customPost.mock.calls).toMatchObject([
       [
         {
-          path: "2/tasks",
           body: {
             destinationID: "owned-destination",
             input: {
@@ -409,16 +408,11 @@ describe("managed Shopify source provisioning", () => {
             sourceID: "shop-source",
             subscriptionAction: "save",
           },
+          path: "2/tasks",
         },
       ],
     ]);
     expect({
-      secrets: configureSecrets.mock.calls.map(([configuration]) => ({
-        name: configuration.name,
-        categories: decodeCategories(configuration.values.CONFIGURATION ?? "")
-          .categories,
-      })),
-      transformations: api.createTransformation.mock.calls,
       distinct: configureIndex.mock.calls.map(
         ([configuration]) => configuration.settings.distinct
       ),
@@ -432,20 +426,26 @@ describe("managed Shopify source provisioning", () => {
           facet
         )
       ),
+      secrets: configureSecrets.mock.calls.map(([configuration]) => ({
+        categories: decodeCategories(configuration.values.CONFIGURATION ?? "")
+          .categories,
+        name: configuration.name,
+      })),
+      transformations: api.createTransformation.mock.calls,
     }).toMatchObject({
+      distinct: [false, false, false],
+      facets: [true, true, true, true],
       secrets: [
         {
-          name: "Commerce search / demo--products--public--en-US configuration",
           categories: [
             { id: "42", key: "outdoor-packs", label: "Outdoor packs" },
           ],
+          name: "Commerce search / demo--products--public--en-US configuration",
         },
       ],
       transformations: [
         [{ authenticationIDs: ["configuration-authentication"] }],
       ],
-      distinct: [false, false, false],
-      facets: [true, true, true, true],
     });
   });
 
@@ -471,22 +471,22 @@ describe("managed Shopify source provisioning", () => {
     expect(resolveMarket).toHaveBeenCalledOnce();
     expect(api.customPost.mock.calls[0]?.[0]).toMatchObject({
       body: {
-        sourceID: "shop-source",
-        subscriptionAction: "save",
         input: {
           markets: [
             {
-              id: "106619273523",
-              name: "United States",
               baseCurrency: "USD",
               countries: ["US"],
               countryCurrencyMapping: { US: "USD" },
+              id: "106619273523",
               indexName: "demo--products--public--en-US",
               isMainIndex: true,
               locale: "en",
+              name: "United States",
             },
           ],
         },
+        sourceID: "shop-source",
+        subscriptionAction: "save",
       },
     });
     const input = Schema.decodeUnknownSync(ShopifyTaskInput)(
@@ -534,10 +534,10 @@ describe("managed Shopify source provisioning", () => {
     api.listEvents.mockResolvedValue({
       events: [
         {
-          eventID: "event",
-          runID: "initial-run",
           batchSize: 1,
+          eventID: "event",
           publishedAt: timestamps.createdAt,
+          runID: "initial-run",
           status: "failed",
           type: "transform",
         },

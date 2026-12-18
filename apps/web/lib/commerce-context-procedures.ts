@@ -22,7 +22,7 @@ export const selectBusinessUnitProgram = Effect.fn(
   "BuyingContext.selectBusinessUnit"
 )(function* (businessUnitId: string) {
   const selectedBusinessUnitId = Option.getOrUndefined(
-    Schema.decodeUnknownOption(CommerceBusinessUnitId)(businessUnitId)
+    Schema.decodeOption(CommerceBusinessUnitId)(businessUnitId)
   );
   if (selectedBusinessUnitId === undefined) {
     return null;

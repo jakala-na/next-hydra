@@ -37,8 +37,8 @@ const config: StorybookConfig = {
     "../stories/**/*.mdx",
     "../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)",
   ],
-  viteFinal: (config) =>
-    mergeConfig(config, {
+  viteFinal: (viteConfig) =>
+    mergeConfig(viteConfig, {
       resolve: {
         alias: { "@logtail/next": logtailShimPath, "@repo": repoPackagesPath },
       },

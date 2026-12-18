@@ -16,8 +16,8 @@ describe("Commerce content search recipe", () => {
     ]);
     expect(contentTypes.map(({ uid }) => uid)).toEqual(["landing_page"]);
     const projection = createContentstackSearchProjection({
-      contentTypes,
       branch: "main",
+      contentTypes,
       environment: "production",
       indexName: "content",
     });

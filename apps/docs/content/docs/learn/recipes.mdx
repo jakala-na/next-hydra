@@ -1,15 +1,21 @@
 ---
 title: Recipes and choices
-description: Recipes connect the parts you chose. Some of them ask you a question first.
+description: See which features come together and when you’ll need to make a choice.
 ---
 
-A **recipe** adds files or settings that connect two or more parts of your project. Most recipes work without asking you anything.
+When you choose Algolia, the CLI doesn’t ask whether you want search on mobile too. Your project gets a search box in both versions of the header, a results page and a command for setting up the search index. A **recipe** tells Next Hydra how to put those pieces together.
 
-For example, when you choose Drupal and Shopify, a recipe adds a page block that shows products. Drupal alone does not need that block, and Shopify alone has no pages to put it on. The recipe belongs to the two together.
+Some recipes depend on two choices. Choose Drupal and a commerce platform, for example, and your editors get a block for featuring products on a page. A site with Drupal alone has no catalog, so it skips that block.
 
-## When a recipe asks you
+## Why a store asks who’s buying
 
-Sometimes there is more than one good way to connect the parts. Then you get a question. A store asks up to three:
+Imagine two stores selling the same jacket. At one, a shopper picks a size and pays by card. At the other, a buyer orders 40 jackets for a landscaping company. Before that first order, someone on your team needs to approve the company and decide which prices it gets.
+
+That’s why choosing a commerce platform is only the first decision. Each new storefront uses one buying model. Choose B2B and you’ll get a registration form, an API to handle requests and a place for staff to review them. If your team already works in commercetools Merchant Center, they can review requests there.
+
+## Choosing a storefront
+
+You’ll see up to three questions. When there’s only one compatible answer, the CLI selects it for you.
 
 | Question | Choices | When you see it |
 | --- | --- | --- |
@@ -17,7 +23,21 @@ Sometimes there is more than one good way to connect the parts. Then you get a q
 | How should customers check out? | Custom checkout (in your storefront), hosted checkout | With any commerce platform |
 | Which admin app will staff use? | Admin app, Merchant Center | With B2B, or customer impersonation |
 
-This is how it looks with Shopify:
+## Which choices work together
+
+|         | Shopify         | commercetools             |
+| ------- | --------------- | ------------------------- |
+| **B2C** | Hosted checkout | Custom or hosted checkout |
+| **B2B** | Hosted checkout | Custom checkout           |
+
+- **B2C** is for people who buy for themselves.
+- **B2B** is for people who buy for a company. [Customers and companies](/docs/learn/customers) describes the difference.
+- **Custom checkout** runs on your own site, with card payments through Stripe.
+- **Hosted checkout** runs on a page or form from your commerce platform.
+
+## What the CLI shows you
+
+Here’s what you’ll see if you choose Shopify and Clerk.
 
 <Terminal>
 
@@ -32,7 +52,7 @@ This is how it looks with Shopify:
 
 </Terminal>
 
-If only one answer is possible, you do not have to choose it. After this question, Shopify prints:
+Both buying models use Shopify’s hosted checkout, so the CLI confirms the choice and moves on.
 
 <Terminal>
 
@@ -42,27 +62,9 @@ Selected Hosted checkout (by Shopify) (required).
 
 </Terminal>
 
-## Which choices work together
+## What if my choices conflict?
 
-|         | Shopify         | commercetools             |
-| ------- | --------------- | ------------------------- |
-| **B2C** | Hosted checkout | Custom or hosted checkout |
-| **B2B** | Hosted checkout | Custom checkout           |
-
-- **B2C** is for people who buy for themselves.
-- **B2B** is for people who buy for a company. [Customers and companies](/docs/learn/customers) describes the difference.
-- **Custom checkout** runs on your own site, with card payments through Stripe.
-- **Hosted checkout** runs on a page or form from your commerce platform.
-
-## Why one choice brings more
-
-Some parts cannot work alone. When you choose one, the project also gets what it needs:
-
-- A **store** needs sign-in, so "None" is not an answer to "How will people sign in?"
-- **B2B** needs a place where staff approve new companies. It adds company registration, the API app and an admin app.
-- **Search** adds product and category lists only when there is a store.
-
-You do not have to remember these rules. The questions only show choices that work, and the command checks everything before it writes any file.
+Suppose a script requests B2B with hosted checkout on commercetools. That combination isn’t available. The CLI checks the same rules as the interactive prompts and stops before it writes the project. Keep B2B and choose custom checkout, or revisit the commerce platform if hosted checkout is essential.
 
 ## Choose without questions
 
@@ -79,4 +81,4 @@ pnpm create next-hydra@latest my-store --yes \
 
 ## Next
 
-[Add-ons and presets](/docs/learn/add-ons) covers the optional features.
+[Choose add-ons](/docs/learn/add-ons) for features like shopping lists or Storybook.

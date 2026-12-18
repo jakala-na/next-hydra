@@ -35,11 +35,7 @@ import { collectFiles, relativeFile, writeFile } from "./files.ts";
 import { formatSource } from "./formatting.ts";
 import { scopeApplicationHosts } from "./hosting.ts";
 import { initialLocalization, localizationPath } from "./localization.ts";
-import type {
-  FileOrigin,
-  PreparedWorkspace,
-  SelectionRequest,
-} from "./model.ts";
+import type { FileOrigin, PreparedWorkspace, Selection } from "./model.ts";
 import { packageCatalog } from "./package-catalog.ts";
 import { completePackages } from "./packages.ts";
 import type { RegistryInspection } from "./registry.ts";
@@ -65,7 +61,7 @@ export interface PreparationRequest {
   readonly customerWorkspace?: boolean;
   readonly initializeLocalization?: boolean;
   readonly source: WorkspaceSource;
-  readonly selection: SelectionRequest;
+  readonly selection: Selection;
   readonly name: string;
   readonly port?: number;
 }

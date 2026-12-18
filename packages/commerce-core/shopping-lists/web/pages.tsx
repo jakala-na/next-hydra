@@ -77,7 +77,7 @@ export async function ShoppingListsPage({
   readonly query: ShoppingListSearch;
 }) {
   const t = await messages(locale);
-  const parsed = Schema.decodeUnknownOption(selectionSchema)(query);
+  const parsed = Schema.decodeOption(selectionSchema)(query);
   if (Option.isNone(parsed)) {
     return (
       <CustomerAreaContent title={t("title")} description={t("description")}>
@@ -95,20 +95,20 @@ export async function ShoppingListsPage({
       const principal = context.buyer;
       if (!principal) {
         return yield* new CommerceRequestContextNotFound({
-          reason: "noPrincipal",
           message: "Sign in to manage shopping lists.",
+          reason: "noPrincipal",
         });
       }
       const lists = yield* ShoppingLists;
       const scope = {
-        businessUnitId: principal.businessUnit?.id ?? "",
         authUserId: principal.authUserId,
+        businessUnitId: principal.businessUnit?.id ?? "",
         locale,
         storeKey: context.store.storeKey,
       };
       if (id !== undefined) {
         const target = {
-          id: yield* Schema.decodeUnknownEffect(ShoppingListId)(id),
+          id: yield* Schema.decodeEffect(ShoppingListId)(id),
           storeKey: scope.storeKey,
         };
         const list = yield* lists.get(principal, target);
@@ -166,14 +166,14 @@ export async function ShoppingListsPage({
                   fields={{ ...fields, ...targetFields(list) }}
                   name={name}
                   labels={{
-                    rename: t("editName"),
-                    name: t("name"),
-                    save: t("rename"),
-                    delete: t("delete"),
-                    confirmDelete: t("confirmDelete"),
-                    deleteDescription: t("deleteDescription"),
-                    renameDescription: t("renameDescription"),
                     cancel: t("cancel"),
+                    confirmDelete: t("confirmDelete"),
+                    delete: t("delete"),
+                    deleteDescription: t("deleteDescription"),
+                    name: t("name"),
+                    rename: t("editName"),
+                    renameDescription: t("renameDescription"),
+                    save: t("rename"),
                     ...formLabels(t),
                   }}
                 />
@@ -225,11 +225,7 @@ export async function ShoppingListsPage({
             </CardContent>
           </Card>
           {scope.businessUnitId.length > 0 ? (
-            <div
-              className="flex flex-wrap gap-1"
-              role="group"
-              aria-label={t("ownership")}
-            >
+            <nav className="flex flex-wrap gap-1" aria-label={t("ownership")}>
               {(["mine", "others", "all"] as const).map((value) => (
                 <Button
                   key={value}
@@ -248,7 +244,7 @@ export async function ShoppingListsPage({
                   </Link>
                 </Button>
               ))}
-            </div>
+            </nav>
           ) : null}
           {page?.items.length === 0 ? <p>{t("empty")}</p> : null}
           <ul className="grid gap-3">

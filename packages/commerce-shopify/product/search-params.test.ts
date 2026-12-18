@@ -7,16 +7,16 @@ describe(withShopifyProductSearchParams, () => {
     await expect(
       withShopifyProductSearchParams(
         Promise.resolve({
-          option_values: "123,456",
-          "option.size": "L",
           country: "US",
+          "option.size": "L",
+          option_values: "123,456",
         })
       )
     ).resolves.toEqual({
+      country: "US",
+      "option.size": "L",
       option_values:
         "gid://shopify/ProductOptionValue/123,gid://shopify/ProductOptionValue/456",
-      "option.size": "L",
-      country: "US",
     });
   });
 

@@ -7,10 +7,8 @@ export const migrationPlanReport = (
   source: string
 ): CommandReport => ({
   outcome: "plan",
-  summary: "Migration plan prepared. No destination reads or writes.",
   sections: [
     {
-      title: "Inputs and migration order",
       facts: [
         { label: "Source", value: source },
         ...definitions.map((value, index) => ({
@@ -18,8 +16,10 @@ export const migrationPlanReport = (
           value,
         })),
       ],
+      title: "Inputs and migration order",
     },
   ],
+  summary: "Migration plan prepared. No destination reads or writes.",
   tasks: [],
 });
 
@@ -28,22 +28,22 @@ export const migrationRunReport = (
   stateDirectory: string
 ): CommandReport => ({
   outcome: "ready",
-  summary: "Provisioning completed successfully.",
   sections: [
     {
-      title: "Migration run",
       facts: [
         { label: "Run", value: summary.runId },
         { label: "State directory", value: stateDirectory },
       ],
+      title: "Migration run",
     },
     {
-      title: "Stages",
       facts: summary.definitions.map((definition) => ({
         label: definition.definitionId,
         value: definition.status,
       })),
+      title: "Stages",
     },
   ],
+  summary: "Provisioning completed successfully.",
   tasks: [],
 });

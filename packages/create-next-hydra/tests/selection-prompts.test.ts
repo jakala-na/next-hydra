@@ -6,7 +6,7 @@ import { Effect, Layer, Option, Queue, Terminal } from "effect";
 import { TestConsole } from "effect/testing";
 import { loadRegistry } from "shadcn/registry";
 
-import { promptRecipes } from "../src/selection-prompts.ts";
+import { promptProviders, promptRecipes } from "../src/selection-prompts.ts";
 import type { RegistryCatalog } from "../src/shadcn.ts";
 
 const registry = (purchasingMax = 1): RegistryCatalog => ({
@@ -160,6 +160,40 @@ const addOnWithChoices: RegistryCatalog = {
   ],
 };
 
+it.effect(
+  "offers a sign-in opt-out only when the selected services allow it",
+  () =>
+    Effect.gen(function* () {
+      const catalog = yield* Effect.promise(
+        async () =>
+          await loadRegistry({
+            cwd: fileURLToPath(new URL("../../../", import.meta.url)),
+            registryFile: "registry.json",
+          })
+      );
+      const site = yield* promptProviders(
+        catalog,
+        { cms: "drupal" },
+        ["commerce"],
+        false
+      ).pipe(Effect.flip);
+      const store = yield* promptProviders(
+        catalog,
+        { cms: "drupal", commerce: "shopify" },
+        [],
+        false
+      ).pipe(Effect.flip);
+      expect(site).toMatchObject({
+        code: "PROVIDER_SLOT_UNANSWERED",
+        recovery: ["Choose --auth clerk, --auth workos, or --without auth."],
+      });
+      expect(store).toMatchObject({
+        code: "PROVIDER_SLOT_UNANSWERED",
+        recovery: ["Choose --auth clerk or --auth workos."],
+      });
+    }).pipe(Effect.provide([keyboard([]), TestConsole.layer]))
+);
+
 describe("Effect recipe prompts", () => {
   for (const commerce of ["shopify", "commercetools"]) {
     for (const purchasing of ["b2c", "b2b"]) {
@@ -196,7 +230,7 @@ describe("Effect recipe prompts", () => {
               true
             );
             const output = frames.join("\n");
-            expect(output).toContain("HTTP API");
+            expect(output).toContain("Storefront API");
             expect(output).not.toContain("Navigation search");
             expect(output).not.toContain("CMS navigation filter");
             expect(output).not.toMatch(/company registration/iu);

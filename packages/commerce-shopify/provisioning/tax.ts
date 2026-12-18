@@ -27,15 +27,15 @@ export const ShopifyTaxConfig = Schema.Struct({
     })
   ),
   expectedShopSettings: Schema.Struct({
-    taxesIncluded: Schema.Boolean,
     taxShipping: Schema.Boolean,
+    taxesIncluded: Schema.Boolean,
   }),
   productCategories: Schema.Array(
     Schema.Struct({
-      productKey: Schema.NonEmptyString,
       categoryId: Schema.String.check(
         Schema.isPattern(/^gid:\/\/shopify\/TaxonomyCategory\/[^/]+$/u)
       ),
+      productKey: Schema.NonEmptyString,
     })
   ),
 });
@@ -87,7 +87,7 @@ export const applyTaxSetup = <R>(
           )(data.shop)
         ),
         Effect.mapError((cause) =>
-          cause instanceof DestinationError
+          Schema.is(DestinationError)(cause)
             ? cause
             : new DestinationError({
                 cause,
@@ -209,7 +209,7 @@ export const withTaxSetup = <T extends CustomerProvisioningTargets>(
     );
     const config = yield* loadConfig;
     const readConfig = readSourceFile(loadConfig);
-    const readTax = Effect.all({ setup: tax.read, config: readConfig }).pipe(
+    const readTax = Effect.all({ config: readConfig, setup: tax.read }).pipe(
       Effect.mapError(
         (cause) =>
           new DestinationError({ cause, message: "Unable to read tax sources" })
@@ -236,73 +236,80 @@ export const withTaxSetup = <T extends CustomerProvisioningTargets>(
       catalogDefinitions: (
         catalog: ProvisioningCatalog,
         store: ProvisioningStore
-      ) => {
-        const definitions = targets.catalogDefinitions(catalog, store);
-        return [
-          ...definitions,
-          makeTaxDefinition({
-            apply: (products) =>
-              readTax.pipe(
-                Effect.flatMap(({ setup, config }) =>
-                  Effect.forEach(
-                    setup.products.filter(({ productKey }) =>
-                      products.has(productKey)
-                    ),
-                    (assignment) =>
-                      applyTaxSetup(
-                        admin,
-                        { ...setup, products: [assignment] },
-                        config,
-                        products
+      ) =>
+        Effect.gen(function* () {
+          const definitions = yield* targets.catalogDefinitions(catalog, store);
+          return [
+            ...definitions,
+            makeTaxDefinition({
+              apply: (products) =>
+                readTax.pipe(
+                  Effect.flatMap(({ setup, config: taxConfig }) =>
+                    Effect.forEach(
+                      setup.products.filter(({ productKey }) =>
+                        products.has(productKey)
                       ),
-                    { discard: true }
+                      (assignment) =>
+                        applyTaxSetup(
+                          admin,
+                          { ...setup, products: [assignment] },
+                          taxConfig,
+                          products
+                        ),
+                      { discard: true }
+                    )
                   )
+                ),
+              dependencies: [],
+              productDefinitions: definitions.filter(
+                ({ id }) => id === `${catalog.files.catalogName}-products`
+              ),
+              readProducts: Effect.all({
+                catalog: readCatalog,
+                tax: readTax,
+              }).pipe(
+                Effect.map(
+                  ({
+                    catalog: sourceCatalog,
+                    tax: { setup, config: taxConfig },
+                  }) =>
+                    Object.entries(sourceCatalog.catalogs).flatMap(
+                      ([name, source]) => {
+                        const definition = definitions.find(
+                          ({ id }) => id === `${name}-products`
+                        );
+                        if (!definition) {
+                          throw new Error(
+                            `Missing catalog Product definition: ${name}`
+                          );
+                        }
+                        return source.products.map(({ key, variants }) => {
+                          const taxClassKey = setup.products.find(
+                            ({ productKey }) => productKey === key
+                          )?.taxClassKey;
+                          return {
+                            definition,
+                            key,
+                            versionInputs: [
+                              variants.map(({ sku }) => sku),
+                              taxConfig.expectedShopSettings,
+                              taxConfig.classes.find(
+                                (item) => item.taxClassKey === taxClassKey
+                              ) ?? null,
+                              taxConfig.productCategories.find(
+                                ({ productKey }) => productKey === key
+                              ) ?? null,
+                            ],
+                          };
+                        });
+                      }
+                    )
                 )
               ),
-            dependencies: [],
-            productDefinitions: definitions.filter(
-              ({ id }) => id === `${catalog.files.catalogName}-products`
-            ),
-            readProducts: Effect.all({
-              catalog: readCatalog,
-              tax: readTax,
-            }).pipe(
-              Effect.map(({ catalog, tax: { setup, config } }) =>
-                Object.entries(catalog.catalogs).flatMap(([name, source]) => {
-                  const definition = definitions.find(
-                    ({ id }) => id === `${name}-products`
-                  );
-                  if (!definition) {
-                    throw new Error(
-                      `Missing catalog Product definition: ${name}`
-                    );
-                  }
-                  return source.products.map(({ key, variants }) => {
-                    const taxClassKey = setup.products.find(
-                      ({ productKey }) => productKey === key
-                    )?.taxClassKey;
-                    return {
-                      definition,
-                      key,
-                      versionInputs: [
-                        variants.map(({ sku }) => sku),
-                        config.expectedShopSettings,
-                        config.classes.find(
-                          (item) => item.taxClassKey === taxClassKey
-                        ) ?? null,
-                        config.productCategories.find(
-                          ({ productKey }) => productKey === key
-                        ) ?? null,
-                      ],
-                    };
-                  });
-                })
-              )
-            ),
-            revision: ["shopify-tax-v2"],
-            store,
-          }),
-        ];
-      },
+              revision: ["shopify-tax-v2"],
+              store,
+            }),
+          ];
+        }),
     };
   });

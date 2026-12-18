@@ -1,12 +1,12 @@
-# Commerce HTTP API for native clients
+# Storefront API for native clients
 
-Select `commerce-shopify-api` with the Shopify provider. It installs thin routes at the storefront origin under `/api/commerce`; it does not require a separate API deployment, custom checkout, company registration, or reviewer application. The selected storefront recipe supplies the explicit `purchasingMode` in its existing application runtime. B2B and B2C remain separate compositions. `makeShopifyHttpHandler` is package-owned and can also be composed into another Next.js HTTP host with the same `/api/commerce` prefix.
+Select `commerce-storefront-api` to install `/api/storefront` in `apps/api`. Deploy it alongside the storefront and configure its site token verifier, Shopify Storefront, Customer Account and Admin credentials. Keep `SHOPIFY_STOREFRONT_ORIGIN` pointed at the website. The API uses the selected B2C or B2B order programs.
 
 The API can accompany a guest web storefront while serving authenticated native clients. Shared identity-provider setup is installed independently of browser OAuth routes; those routes belong to the authenticated web storefront recipes.
 
 Core owns cart/catalog/Order HTTP schemas and transport programs; the buying domain supplies Order authorization. Shopify owns customer-token validation, native company access, private cart persistence and the hosted-checkout endpoint. The selected Auth Provider supplies bearer verification and `AuthUsers`, a lookup of the verified token subject and primary-email verification status. This lookup does not depend on company onboarding.
 
-Authenticated recipes also require `SHOPIFY_STORE_DOMAIN` and runtime Admin credentials to persist private identity records. Configure `SHOPIFY_ADMIN_CLIENT_ID` and `SHOPIFY_ADMIN_CLIENT_SECRET` for lazy token acquisition and renewal, or `SHOPIFY_ADMIN_ACCESS_TOKEN` alone for a separately managed token. See [runtime Admin credentials](../README.md#runtime-admin-credentials). Use credentials from the same Shopify app that owns the existing company identity records. B2C does not require company registration or company administration routes.
+Both B2C and B2B require `SHOPIFY_STORE_DOMAIN` and runtime Admin credentials to persist private identity records. Configure `SHOPIFY_ADMIN_CLIENT_ID` and `SHOPIFY_ADMIN_CLIENT_SECRET` for lazy token acquisition and renewal, or `SHOPIFY_ADMIN_ACCESS_TOKEN` alone for a separately managed token. See [runtime Admin credentials](../README.md#runtime-admin-credentials). Use credentials from the same Shopify app that owns the existing company identity records. B2C does not require company registration or company administration routes.
 
 ## Request authentication and context
 
@@ -33,7 +33,7 @@ The trusted ingress must overwrite the configured `SHOPIFY_BUYER_IP_HEADER` (Ver
 
 ## Endpoints
 
-All paths below are relative to `/api/commerce`.
+All paths below are relative to `/api/storefront`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |

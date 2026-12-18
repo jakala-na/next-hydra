@@ -29,7 +29,7 @@ export const variantAttributes = (
   productType?: string
 ) =>
   Object.entries(
-    Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Json))(
+    Schema.decodeSync(Schema.Record(Schema.String, Schema.Json))(
       variant.attributes
     )
   ).map(([name, value]) => {
@@ -41,10 +41,10 @@ export const variantAttributes = (
         : productTypeDefinition(productType).attributes.find(
             (attribute) => attribute.key === name
           );
-    const encode = (value: Schema.Json) =>
+    const encode = (rawValue: Schema.Json) =>
       definition?.type === "enum"
-        ? Schema.decodeUnknownSync(ProductAttributeEnumValue)(value).key
-        : value;
+        ? Schema.decodeUnknownSync(ProductAttributeEnumValue)(rawValue).key
+        : rawValue;
     return {
       name,
       value: definition?.list
@@ -110,9 +110,9 @@ export const productDraft = (
   const variants = product.variants.map(
     (variant): ProductVariantDraftInput => ({
       attributes: variantAttributes(variant, product.productType).filter(
-        ({ name }) =>
+        ({ name: fieldName }) =>
           productTypeDefinition(product.productType).attributes.find(
-            (attribute) => attribute.key === name
+            (attribute) => attribute.key === fieldName
           )?.type !== "product-reference"
       ),
       images: variant.images.map(nativeImage),

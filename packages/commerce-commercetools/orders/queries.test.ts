@@ -34,7 +34,7 @@ const company = new CustomerCommercePrincipal({
   customerId: customer.customerId,
   roles: ["buyer"],
 });
-const input = Schema.decodeUnknownSync(ListOrdersInput)({
+const input = Schema.decodeSync(ListOrdersInput)({
   limit: 2,
   locale: "en-US",
   stores: { _tag: "AllStores" },
@@ -46,10 +46,10 @@ const money = {
   type: "centPrecision",
 } as const;
 const usd = (centAmount: number) => ({
-  type: "centPrecision",
-  fractionDigits: 2,
-  currencyCode: "USD",
   centAmount,
+  currencyCode: "USD",
+  fractionDigits: 2,
+  type: "centPrecision",
 });
 const order = (overrides = {}) => ({
   createdAt: "2026-10-20T10:00:00Z",
@@ -67,7 +67,7 @@ const order = (overrides = {}) => ({
   totalPrice: money,
   ...overrides,
 });
-const detailInput = Schema.decodeUnknownSync(FindOrderDetailInput)({
+const detailInput = Schema.decodeSync(FindOrderDetailInput)({
   id: "order-1",
   locale: "en-US",
   stores: { _tag: "AllStores" },
@@ -239,17 +239,16 @@ describe("commercetools order history", () => {
           ).toContain("lineItems[*].productType");
           const line = {
             id: "jacket",
-            productId: "product-1",
             name: { "fr-FR": "Veste" },
-            quantity: 1,
-            totalPrice: money,
+            productId: "product-1",
             productType: {
-              typeId: "product-type",
               id: "type-1",
               obj: { key: "outdoor-product" },
+              typeId: "product-type",
             },
+            quantity: 1,
+            totalPrice: money,
             variant: {
-              id: 1,
               attributes: [
                 { name: "size", value: { key: "L", label: "L" } },
                 {
@@ -257,13 +256,14 @@ describe("commercetools order history", () => {
                   value: {
                     key: "old-blue",
                     label: {
-                      "fr-FR": "Bleu historique",
                       "en-US": "Recorded blue",
+                      "fr-FR": "Bleu historique",
                     },
                   },
                 },
                 { name: "material", value: "Cotton" },
               ],
+              id: 1,
             },
           };
           return order({
@@ -272,7 +272,7 @@ describe("commercetools order history", () => {
               {
                 ...line,
                 id: "deleted-type",
-                productType: { typeId: "product-type", id: "removed-type" },
+                productType: { id: "removed-type", typeId: "product-type" },
               },
             ],
           });
@@ -285,59 +285,43 @@ describe("commercetools order history", () => {
     "reads company financial observations from native totals, discounts and Payments",
     () => {
       const taxed = (net: number, tax: number) => ({
+        taxPortions: [],
+        totalGross: usd(net + tax),
         totalNet: usd(net),
         totalTax: usd(tax),
-        totalGross: usd(net + tax),
-        taxPortions: [],
       });
       const line = {
-        id: "jacket",
-        productId: "product-1",
-        productType: { typeId: "product-type", id: "type-1" },
-        name: { "en-US": "Recorded jacket" },
-        quantity: 2,
-        variant: { id: 1 },
-        price: { value: usd(6000), discounted: { value: usd(5500) } },
-        totalPrice: usd(10_000),
-        taxedPrice: taxed(9000, 1800),
         discountedPricePerQuantity: [
           {
-            quantity: 2,
             discountedPrice: {
               includedDiscounts: [{ discountedAmount: usd(500) }],
             },
+            quantity: 2,
           },
         ],
+        id: "jacket",
+        name: { "en-US": "Recorded jacket" },
+        price: { discounted: { value: usd(5500) }, value: usd(6000) },
+        productId: "product-1",
+        productType: { id: "type-1", typeId: "product-type" },
+        quantity: 2,
+        taxedPrice: taxed(9000, 1800),
+        totalPrice: usd(10_000),
+        variant: { id: 1 },
       };
       const native = order({
         businessUnit: { key: company.businessUnitKey },
-        totalPrice: usd(11_700),
-        taxedPrice: taxed(11_700, 2340),
-        taxedShippingPrice: taxed(1800, 360),
-        discountOnTotalPrice: { discountedAmount: usd(1300) },
-        lineItems: [line],
         customLineItems: [
           {
             id: "service",
             name: { "en-US": "Service" },
             quantity: 1,
-            totalPrice: usd(1000),
             taxedPrice: taxed(900, 180),
+            totalPrice: usd(1000),
           },
         ],
-        shippingMode: "Multiple",
-        shipping: [
-          {
-            shippingInfo: {
-              price: usd(1500),
-              discountedPrice: {
-                value: usd(1000),
-                includedDiscounts: [{ discountedAmount: usd(500) }],
-              },
-            },
-          },
-          { shippingInfo: { price: usd(1000) } },
-        ],
+        discountOnTotalPrice: { discountedAmount: usd(1300) },
+        lineItems: [line],
         paymentInfo: {
           payments: [
             {
@@ -345,33 +329,49 @@ describe("commercetools order history", () => {
               obj: {
                 id: "payment-1",
                 transactions: [
-                  { type: "Charge", state: "Success", amount: usd(14_040) },
-                  { type: "Refund", state: "Success", amount: usd(2040) },
-                  { type: "Charge", state: "Pending", amount: usd(99_999) },
+                  { amount: usd(14_040), state: "Success", type: "Charge" },
+                  { amount: usd(2040), state: "Success", type: "Refund" },
+                  { amount: usd(99_999), state: "Pending", type: "Charge" },
                 ],
               },
             },
           ],
         },
+        shipping: [
+          {
+            shippingInfo: {
+              discountedPrice: {
+                includedDiscounts: [{ discountedAmount: usd(500) }],
+                value: usd(1000),
+              },
+              price: usd(1500),
+            },
+          },
+          { shippingInfo: { price: usd(1000) } },
+        ],
+        shippingMode: "Multiple",
+        taxedPrice: taxed(11_700, 2340),
+        taxedShippingPrice: taxed(1800, 360),
+        totalPrice: usd(11_700),
       });
       return Effect.gen(function* () {
         const result = Option.getOrThrow(
           yield* (yield* OrderQueries).findById(company, detailInput)
         );
         expect(result.amounts).toMatchObject({
-          subtotal: {
-            money: { amount: "99.00", currencyCode: "USD" },
-            taxIncluded: "no",
-          },
+          discounts: { amount: "38.00" },
+          outstanding: { amount: "0.00" },
+          paidBeforeRefunds: { amount: "140.40" },
+          refunded: { amount: "20.40" },
           shipping: {
             money: { amount: "18.00", currencyCode: "USD" },
             taxIncluded: "no",
           },
+          subtotal: {
+            money: { amount: "99.00", currencyCode: "USD" },
+            taxIncluded: "no",
+          },
           tax: { amount: "23.40" },
-          discounts: { amount: "38.00" },
-          paidBeforeRefunds: { amount: "140.40" },
-          refunded: { amount: "20.40" },
-          outstanding: { amount: "0.00" },
         });
         expect(result.total.money.amount).toBe("140.40");
         expect(
@@ -394,7 +394,6 @@ describe("commercetools order history", () => {
     "reports a personal order's balance from successful charges across Payments",
     () => {
       const native = order({
-        paymentState: "BalanceDue",
         paymentInfo: {
           payments: [
             {
@@ -403,9 +402,9 @@ describe("commercetools order history", () => {
                 id: "one",
                 transactions: [
                   {
-                    type: "Charge",
-                    state: "Success",
                     amount: { ...money, centAmount: 2345 },
+                    state: "Success",
+                    type: "Charge",
                   },
                 ],
               },
@@ -416,24 +415,25 @@ describe("commercetools order history", () => {
                 id: "two",
                 transactions: [
                   {
-                    type: "Charge",
-                    state: "Success",
                     amount: { ...money, centAmount: 1000 },
+                    state: "Success",
+                    type: "Charge",
                   },
-                  { type: "Charge", state: "Failure", amount: money },
+                  { amount: money, state: "Failure", type: "Charge" },
                 ],
               },
             },
           ],
         },
+        paymentState: "BalanceDue",
       });
       return Effect.gen(function* () {
         const result = Option.getOrThrow(
           yield* (yield* OrderQueries).findById(customer, detailInput)
         );
         expect(result.amounts).toMatchObject({
-          paidBeforeRefunds: { amount: "3.345", currencyCode: "BHD" },
           outstanding: { amount: "9.000", currencyCode: "BHD" },
+          paidBeforeRefunds: { amount: "3.345", currencyCode: "BHD" },
         });
       }).pipe(Effect.provide(fixture(() => native)));
     }
@@ -445,28 +445,28 @@ describe("commercetools order history", () => {
       const native = order({
         customLineItems: [
           {
-            id: "service",
-            name: { "en-US": "Service" },
-            quantity: 3,
-            totalPrice: money,
             discountedPricePerQuantity: [
               {
-                quantity: 3,
                 discountedPrice: {
                   includedDiscounts: [
                     {
                       discountedAmount: {
-                        type: "highPrecision",
-                        fractionDigits: 4,
-                        currencyCode: "BHD",
                         centAmount: 125,
+                        currencyCode: "BHD",
+                        fractionDigits: 4,
                         preciseAmount: 1250,
+                        type: "highPrecision",
                       },
                     },
                   ],
                 },
+                quantity: 3,
               },
             ],
+            id: "service",
+            name: { "en-US": "Service" },
+            quantity: 3,
+            totalPrice: money,
           },
         ],
         paymentInfo: { payments: [{ id: "unavailable" }] },
@@ -499,7 +499,6 @@ describe("commercetools order history", () => {
         Effect.provide(
           fixture(() =>
             order({
-              paymentState: "BalanceDue",
               paymentInfo: {
                 payments: [
                   {
@@ -507,17 +506,18 @@ describe("commercetools order history", () => {
                     obj: {
                       id: "payment",
                       transactions: [
-                        { type: "Charge", state: "Success", amount: money },
+                        { amount: money, state: "Success", type: "Charge" },
                         {
-                          type: "Refund",
-                          state: "Success",
                           amount: { ...money, centAmount: 1000 },
+                          state: "Success",
+                          type: "Refund",
                         },
                       ],
                     },
                   },
                 ],
               },
+              paymentState: "BalanceDue",
             })
           )
         )
@@ -537,32 +537,32 @@ describe("commercetools order history", () => {
           fixture(() =>
             order({
               discountTypeCombination: {
-                type: "BestDeal",
                 chosenDiscountType: "CartDiscount",
+                type: "BestDeal",
               },
               lineItems: [
                 {
-                  id: "item",
-                  productId: "product",
-                  productType: { id: "type" },
-                  name: { "en-US": "Item" },
-                  variant: { id: 1 },
-                  quantity: 1,
-                  price: {
-                    value: money,
-                    discounted: { value: { ...money, centAmount: 12_000 } },
-                  },
-                  totalPrice: money,
                   discountedPricePerQuantity: [
                     {
-                      quantity: 1,
                       discountedPrice: {
                         includedDiscounts: [
                           { discountedAmount: { ...money, centAmount: 1000 } },
                         ],
                       },
+                      quantity: 1,
                     },
                   ],
+                  id: "item",
+                  name: { "en-US": "Item" },
+                  price: {
+                    discounted: { value: { ...money, centAmount: 12_000 } },
+                    value: money,
+                  },
+                  productId: "product",
+                  productType: { id: "type" },
+                  quantity: 1,
+                  totalPrice: money,
+                  variant: { id: 1 },
                 },
               ],
             })
@@ -580,9 +580,9 @@ describe("commercetools order history", () => {
             yield* (yield* OrderQueries).findById(customer, detailInput)
           );
           expect(result.fulfillments[0]).toMatchObject({
-            status: "fulfilled",
             deliveryStatus:
               shipmentState === "Delivered" ? "delivered" : "inTransit",
+            status: "fulfilled",
             tracking: [{ carrier: "UPS", number: "outbound" }],
           });
         }).pipe(
@@ -591,7 +591,6 @@ describe("commercetools order history", () => {
               order({
                 shipmentState,
                 shippingInfo: {
-                  price: money,
                   deliveries: [
                     {
                       id: "delivery-1",
@@ -606,13 +605,14 @@ describe("commercetools order history", () => {
                         {
                           trackingData: {
                             carrier: "UPS",
-                            trackingId: "return",
                             isReturn: true,
+                            trackingId: "return",
                           },
                         },
                       ],
                     },
                   ],
+                  price: money,
                 },
               })
             )
@@ -630,8 +630,8 @@ describe("commercetools order history", () => {
         );
         expect(result.status.fulfillment).toBe("unknown");
         expect(result.fulfillments[0]).toMatchObject({
-          status: "unknown",
           deliveryStatus: "unknown",
+          status: "unknown",
         });
       }).pipe(
         Effect.provide(
@@ -639,8 +639,8 @@ describe("commercetools order history", () => {
             order({
               shipmentState: "Partial",
               shippingInfo: {
-                price: money,
                 deliveries: [{ id: "delivery-1", items: [], parcels: [] }],
+                price: money,
               },
             })
           )
@@ -678,7 +678,7 @@ describe("commercetools order history", () => {
       let calls = 0;
       return Effect.gen(function* () {
         const queries = yield* OrderQueries;
-        const selected = Schema.decodeUnknownSync(ListOrdersInput)({
+        const selected = yield* Schema.decodeEffect(ListOrdersInput)({
           ...input,
           filters: {
             createdBefore: "2026-11-01T00:00:00Z",
@@ -687,7 +687,7 @@ describe("commercetools order history", () => {
             payment: "paid",
             purchaseOrderNumber: "PO-42",
           },
-        });
+        }).pipe(Effect.orDie);
         const first = yield* queries.list(company, selected);
         expect(first.items.map((item) => item.id)).toEqual([
           "order-8",
@@ -740,10 +740,10 @@ describe("commercetools order history", () => {
       let calls = 0;
       return Effect.gen(function* () {
         const queries = yield* OrderQueries;
-        const selected = Schema.decodeUnknownSync(ListOrdersInput)({
+        const selected = yield* Schema.decodeEffect(ListOrdersInput)({
           ...input,
           filters: { purchaseOrderNumber: "missing" },
-        });
+        }).pipe(Effect.orDie);
         const page = yield* queries.list(customer, selected);
         expect(page.items).toHaveLength(0);
         expect(page.nextCursor).toBeDefined();

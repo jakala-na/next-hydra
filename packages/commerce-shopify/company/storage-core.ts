@@ -11,14 +11,14 @@ import {
 import type { Versioned, VersionedStoreKey } from "@repo/versioned-store";
 import { Effect, Layer, Option, Schema } from "effect";
 
-export type CompanyStorageRequest = (
+export type CompanyStorageRequest<E> = (
   query: string,
   variables?: Readonly<Record<string, Schema.Json>>
-) => Effect.Effect<Record<string, Schema.Json>, unknown>;
+) => Effect.Effect<Record<string, Schema.Json>, E>;
 const decodeCompanyResource = <S extends Schema.Top>(
   schema: S,
   value: Schema.Json | undefined
-) => Schema.decodeUnknownEffect(schema)(value);
+) => Schema.decodeEffect(schema)(value);
 class CompanyStorageTransportFailure extends Schema.TaggedError<CompanyStorageTransportFailure>()(
   "CompanyStorageTransportFailure",
   {}
@@ -60,9 +60,9 @@ const failure = (
     reason: "unavailable",
   });
 /** App-owned Shop metafields are private. Deletion uses CAS tombstones to preserve concurrency guarantees. */
-export const companyStorageLayerWith = (
+export const companyStorageLayerWith = <E>(
   collection: string,
-  request: CompanyStorageRequest
+  request: CompanyStorageRequest<E>
 ) =>
   Layer.sync(VersionedKeyValueStore, () => {
     const admin = {
@@ -196,8 +196,8 @@ export const companyStorageLayerWith = (
             if (stored.key !== key || stored.encoded !== null) {
               return yield* new StoreConflict({
                 key,
-                operation: "insert",
                 message: "Company record already exists",
+                operation: "insert",
               });
             }
           }
@@ -247,7 +247,7 @@ export const companyStorageLayerWith = (
           while (true) {
             const data: Record<string, Schema.Json> = yield* admin.request(
               `query CompanyStorageValues($namespace:String!,$after:String) { shop { metafields(namespace:$namespace,first:100,after:$after) { nodes { ${fields} } pageInfo { hasNextPage endCursor } } } }`,
-              { namespace, after }
+              { after, namespace }
             );
             const shop: typeof PageResponse.Type = yield* decodeCompanyResource(
               PageResponse,

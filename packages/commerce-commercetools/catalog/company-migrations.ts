@@ -36,8 +36,8 @@ const Unit = Schema.Struct({
   storeKeys: Schema.Array(Schema.NonEmptyString),
 });
 const CompanyGroup = Schema.Struct({
-  key: Schema.NonEmptyString,
   groupKey: Schema.NonEmptyString,
+  key: Schema.NonEmptyString,
 });
 const Price = Schema.Struct({
   centAmount: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
@@ -127,8 +127,8 @@ export const makeCompanyCatalogMigrations = (options: {
             });
             assignments.set(storeKey, { key: storeKey, selectionKey });
             companies.set(companyKey, {
-              key: companyKey,
               groupKey: binding.customerGroupKey,
+              key: companyKey,
             });
             const stores = unitStores.get(companyKey) ?? new Set();
             stores.add(storeKey);
@@ -158,25 +158,18 @@ export const makeCompanyCatalogMigrations = (options: {
             }
           }
           return {
-            groups,
-            selections,
-            assortments,
             assignments,
+            assortments,
             companies,
-            unitStores,
+            groups,
             prices,
+            selections,
+            unitStores,
           };
         })
       )
     );
     const customerGroups = yield* makeJsonMigration({
-      id: "commercetools-company-customer-groups",
-      group,
-      input: {
-        schema: Group,
-        read: readRows.pipe(Effect.map(({ groups }) => [...groups.values()])),
-        key: ({ key }) => key,
-      },
       destination: {
         entity: ProvisionedResource,
         reference: (entity) => entity,
@@ -185,19 +178,17 @@ export const makeCompanyCatalogMigrations = (options: {
             .ensureCustomerGroup(key, name)
             .pipe(Effect.map(({ id }) => ({ id, key }))),
       },
+      group,
+      id: "commercetools-company-customer-groups",
+      input: {
+        key: ({ key }) => key,
+        read: readRows.pipe(Effect.map(({ groups }) => [...groups.values()])),
+        schema: Group,
+      },
       revision: "customer-group-v1",
       store,
     });
     const productSelections = yield* makeJsonMigration({
-      id: "commercetools-company-product-selections",
-      group,
-      input: {
-        schema: Selection,
-        read: readRows.pipe(
-          Effect.map(({ selections }) => [...selections.values()])
-        ),
-        key: ({ key }) => key,
-      },
       destination: {
         entity: ProvisionedResource,
         reference: (entity) => entity,
@@ -209,20 +200,20 @@ export const makeCompanyCatalogMigrations = (options: {
             )
           ),
       },
+      group,
+      id: "commercetools-company-product-selections",
+      input: {
+        key: ({ key }) => key,
+        read: readRows.pipe(
+          Effect.map(({ selections }) => [...selections.values()])
+        ),
+        schema: Selection,
+      },
       revision: "company-product-selection-v1",
       store,
     });
     const selectionProducts = yield* makeJsonMigration({
-      id: "commercetools-company-selection-products",
-      group,
       dependencies: [productSelections, options.products],
-      input: {
-        schema: Assortment,
-        read: readRows.pipe(
-          Effect.map(({ assortments }) => [...assortments.values()])
-        ),
-        key: ({ key }) => key,
-      },
       destination: {
         entity: ProvisionedResource,
         reference: (entity) => entity,
@@ -240,20 +231,20 @@ export const makeCompanyCatalogMigrations = (options: {
             )
           ),
       },
+      group,
+      id: "commercetools-company-selection-products",
+      input: {
+        key: ({ key }) => key,
+        read: readRows.pipe(
+          Effect.map(({ assortments }) => [...assortments.values()])
+        ),
+        schema: Assortment,
+      },
       revision: "company-selection-products-v1",
       store,
     });
     const storeSelections = yield* makeJsonMigration({
-      id: "commercetools-company-store-selections",
-      group,
       dependencies: [selectionProducts, options.stores],
-      input: {
-        schema: StoreSelection,
-        read: readRows.pipe(
-          Effect.map(({ assignments }) => [...assignments.values()])
-        ),
-        key: ({ key }) => key,
-      },
       destination: {
         entity: ProvisionedResource,
         reference: (entity) => entity,
@@ -272,18 +263,20 @@ export const makeCompanyCatalogMigrations = (options: {
             )
           ),
       },
+      group,
+      id: "commercetools-company-store-selections",
+      input: {
+        key: ({ key }) => key,
+        read: readRows.pipe(
+          Effect.map(({ assignments }) => [...assignments.values()])
+        ),
+        schema: StoreSelection,
+      },
       revision: "company-store-selection-v1",
       store,
     });
     const fixedPrices = yield* makeJsonMigration({
-      id: "commercetools-company-fixed-prices",
-      group,
       dependencies: [options.products, options.channels, customerGroups],
-      input: {
-        schema: Price,
-        read: readRows.pipe(Effect.map(({ prices }) => [...prices.values()])),
-        key: priceKey,
-      },
       destination: {
         entity: ProvisionedResource,
         reference: (entity) => entity,
@@ -311,27 +304,20 @@ export const makeCompanyCatalogMigrations = (options: {
             )
           ),
       },
+      group,
+      id: "commercetools-company-fixed-prices",
+      input: {
+        key: priceKey,
+        read: readRows.pipe(Effect.map(({ prices }) => [...prices.values()])),
+        schema: Price,
+      },
       revision: "company-fixed-price-v1",
       store,
     });
     const standaloneUnits =
       options.units === undefined
         ? yield* makeJsonMigration({
-            id: "commercetools-catalog-business-units",
-            group,
             dependencies: [options.stores],
-            input: {
-              schema: Unit,
-              read: readRows.pipe(
-                Effect.map(({ unitStores }) =>
-                  [...unitStores].map(([key, stores]) => ({
-                    key,
-                    storeKeys: EffectArray.sort(stores, Order.String),
-                  }))
-                )
-              ),
-              key: ({ key }) => key,
-            },
             destination: {
               entity: ProvisionedResource,
               reference: (entity) => entity,
@@ -351,26 +337,31 @@ export const makeCompanyCatalogMigrations = (options: {
                   )
                 ),
             },
+            group,
+            id: "commercetools-catalog-business-units",
+            input: {
+              key: ({ key }) => key,
+              read: readRows.pipe(
+                Effect.map(({ unitStores }) =>
+                  [...unitStores].map(([key, stores]) => ({
+                    key,
+                    storeKeys: EffectArray.sort(stores, Order.String),
+                  }))
+                )
+              ),
+              schema: Unit,
+            },
             revision: "catalog-business-unit-v1",
             store,
           })
         : undefined;
     const companyAssignments = yield* makeJsonMigration({
-      id: "commercetools-company-group-assignments",
-      group,
       dependencies: [
         customerGroups,
         ...(standaloneUnits
           ? [standaloneUnits]
           : new Set(options.units?.values())),
       ],
-      input: {
-        schema: CompanyGroup,
-        read: readRows.pipe(
-          Effect.map(({ companies }) => [...companies.values()])
-        ),
-        key: ({ key }) => key,
-      },
       destination: {
         entity: ProvisionedResource,
         reference: (entity) => entity,
@@ -390,6 +381,15 @@ export const makeCompanyCatalogMigrations = (options: {
             yield* destination.assignCustomerGroup(unit.id, customerGroup.id);
             return unit;
           }),
+      },
+      group,
+      id: "commercetools-company-group-assignments",
+      input: {
+        key: ({ key }) => key,
+        read: readRows.pipe(
+          Effect.map(({ companies }) => [...companies.values()])
+        ),
+        schema: CompanyGroup,
       },
       revision: "company-group-assignment-v1",
       store,

@@ -10,8 +10,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
-  robots: { index: false, follow: false },
   referrer: "no-referrer",
+  robots: { follow: false, index: false },
 };
 
 async function OrderPage({

@@ -78,10 +78,11 @@ export const openCartHttpSession = ({
           decipher.update(bytes.subarray(28)),
           decipher.final(),
         ]).toString("utf-8");
-        state = Schema.decodeSync(sessionSchema)(value);
-        if (state.expiresAt <= now) {
-          throw new Error("Expired cart session");
+        const parsed = Schema.decodeOption(sessionSchema)(value);
+        if (Option.isNone(parsed) || parsed.value.expiresAt <= now) {
+          throw new Error("Invalid or expired cart session");
         }
+        state = parsed.value;
       }
       let { cart } = state;
       return {

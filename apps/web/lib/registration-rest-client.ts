@@ -1,6 +1,6 @@
 import "server-only";
 import { resolveRegistrationApiBaseUrl } from "@repo/company-registration/http/client";
-import { RegistrationHttpApi } from "@repo/company-registration/http/registration-api";
+import { RegistrationSubmissionApi } from "@repo/company-registration/http/registration-api";
 import { Context, Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
@@ -26,7 +26,7 @@ export const makeRegistrationRestClient = Effect.fn(
     publicApiUrl
   );
 
-  return yield* HttpApiClient.make(RegistrationHttpApi, {
+  return yield* HttpApiClient.make(RegistrationSubmissionApi, {
     baseUrl: resolvedBaseUrl,
     transformClient: HttpClient.mapRequest((request) => {
       const acceptedRequest = HttpClientRequest.acceptJson(request);
@@ -39,64 +39,16 @@ export const makeRegistrationRestClient = Effect.fn(
   }).pipe(
     Effect.map((client) => ({
       registrations: {
-        approve: (
+        create: (
           request: Omit<
             NonNullable<
-              Parameters<typeof client.registrations.approve>[number]
+              Parameters<typeof client.registrationSubmission.create>[number]
             >,
             "responseMode"
           >
         ) =>
           exposeRegistrationResponseError(
-            client.registrations.approve({
-              ...request,
-              responseMode: "decoded-only",
-            })
-          ),
-        create: (
-          request: Omit<
-            NonNullable<Parameters<typeof client.registrations.create>[number]>,
-            "responseMode"
-          >
-        ) =>
-          exposeRegistrationResponseError(
-            client.registrations.create({
-              ...request,
-              responseMode: "decoded-only",
-            })
-          ),
-        get: (
-          request: Omit<
-            NonNullable<Parameters<typeof client.registrations.get>[number]>,
-            "responseMode"
-          >
-        ) =>
-          exposeRegistrationResponseError(
-            client.registrations.get({
-              ...request,
-              responseMode: "decoded-only",
-            })
-          ),
-        list: (
-          request: Omit<
-            NonNullable<Parameters<typeof client.registrations.list>[number]>,
-            "responseMode"
-          >
-        ) =>
-          exposeRegistrationResponseError(
-            client.registrations.list({
-              ...request,
-              responseMode: "decoded-only",
-            })
-          ),
-        reject: (
-          request: Omit<
-            NonNullable<Parameters<typeof client.registrations.reject>[number]>,
-            "responseMode"
-          >
-        ) =>
-          exposeRegistrationResponseError(
-            client.registrations.reject({
+            client.registrationSubmission.create({
               ...request,
               responseMode: "decoded-only",
             })

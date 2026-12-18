@@ -3,7 +3,7 @@ import { Config, Context, Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
 
-import { RegistrationHttpApi } from "./registration-api";
+import { RegistrationReviewApi } from "./registration-api";
 import {
   classifyRegistrationResponse,
   exposeRegistrationResponseError,
@@ -59,7 +59,7 @@ export const makeRegistrationRestClient = Effect.fn(
 ) {
   const resolvedBaseUrl = yield* resolveRegistrationApiBaseUrl(baseUrl);
 
-  return yield* HttpApiClient.make(RegistrationHttpApi, {
+  return yield* HttpApiClient.make(RegistrationReviewApi, {
     baseUrl: resolvedBaseUrl,
     transformClient: HttpClient.mapRequest((request) => {
       const acceptedRequest = HttpClientRequest.acceptJson(request);

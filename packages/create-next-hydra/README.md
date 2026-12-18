@@ -13,7 +13,7 @@ pnpm dlx create-next-hydra@latest catalog --details > catalog-details.json
 pnpm dlx create-next-hydra@latest catalog --details --no-json
 ```
 
-`catalog` prints JSON by default. It describes the registry's Providers, Presets, Add-ons and Composition Recipe groups without needing a destination or a complete selection. `--details` includes declared requirements, conflicts, conditional dependencies and graph edges; `--no-json` renders a terminal summary. Provider-specific recipe group variants retain their declaring owners rather than becoming a universal compatibility matrix.
+`catalog` prints JSON by default. It describes the registry's Providers, Add-ons and Composition Recipe groups without needing a destination or a complete selection. `--details` includes declared requirements, conflicts, conditional dependencies and graph edges; `--no-json` renders a terminal summary. Provider-specific recipe group variants retain their declaring owners rather than becoming a universal compatibility matrix.
 
 Use `--repo-url` and `--ref` on catalog discovery as well as creation when working from another repository or a local committed checkout. The JSON report includes the resolved source commit so subsequent commands can use that exact `--ref`.
 
@@ -49,7 +49,7 @@ For agents: discover the current source's catalog, map the user's intent, and as
 
 Fresh creation accepts `--json-errors`; creation previews with `--json`, default JSON `catalog`, and `setup --json` also render failures as JSON on stderr. Failures return a nonzero exit status and contain `error.code`, `message`, `details` and `recovery`. Human diagnostics display the same stable code and explanation. Parser errors retain Effect CLI's native command help.
 
-Examples include `PROVIDER_SLOT_UNANSWERED`, `PROVIDER_REQUIRED`, `PROVIDER_SELECTED_AND_EXCLUDED`, `PRESET_PROVIDER_CONFLICT`, `UNKNOWN_PROVIDER`, `UNKNOWN_ADD_ON`, `INVALID_RECIPE_SYNTAX`, `UNKNOWN_RECIPE_GROUP`, `UNKNOWN_RECIPE_CHOICE`, `RECIPE_REQUIRED`, `RECIPE_CARDINALITY` and `INCOMPATIBLE_SELECTION`. Required/conflicting selection IDs, active groups, requested values and available values are included where applicable. Source-acquisition causes remain private; public phase/operation information guides recovery.
+Examples include `PROVIDER_SLOT_UNANSWERED`, `PROVIDER_REQUIRED`, `PROVIDER_SELECTED_AND_EXCLUDED`, `UNKNOWN_PROVIDER`, `UNKNOWN_ADD_ON`, `INVALID_RECIPE_SYNTAX`, `UNKNOWN_RECIPE_GROUP`, `UNKNOWN_RECIPE_CHOICE`, `RECIPE_REQUIRED`, `RECIPE_CARDINALITY` and `INCOMPATIBLE_SELECTION`. Required/conflicting selection IDs, active groups, requested values and available values are included where applicable. Source-acquisition causes remain private; public phase/operation information guides recovery.
 
 Selection validation occurs before publication. A later installation or write failure can leave application files in place: inspect the reported phase and destination before retrying. In particular, fix dependency installation in the existing workspace instead of rerunning fresh creation over it.
 
@@ -63,7 +63,7 @@ pnpm dlx create-next-hydra@latest my-project
 
 Search is an optional Provider Slot. Selecting Algolia installs desktop and mobile header autocomplete, search pages, the proxy runtime, and the `search` CLI command together through registry recipes. Search also works for CMS-only sites. No additional header-search checkbox is needed. The legacy `app-web-navigation-search` Add-on only filters CMS navigation links; existing explicit selections remain supported, but new prompts omit it.
 
-For a non-interactive scaffold, select a Provider or explicitly omit each optional slot, or use a Preset:
+For a non-interactive scaffold, select a Provider for each required slot and use `--without` for optional services you’re skipping.
 
 ```bash
 pnpm dlx create-next-hydra@latest my-project --yes \
@@ -73,8 +73,6 @@ pnpm dlx create-next-hydra@latest my-project --yes \
   --search algolia \
   --recipe commerce.purchasing=b2c \
   --recipe commerce.checkout=custom
-
-pnpm dlx create-next-hydra@latest my-project --yes --preset standard
 
 pnpm dlx create-next-hydra@latest content-site --yes \
   --cms contentstack --without auth --without commerce --without search
@@ -198,7 +196,7 @@ Keep source in its normal package or application directory and place a `registry
 
 A Selection Definition declares:
 
-- its stable ID and whether it is a Provider, Package, Recipe, Add-on, or Preset;
+- its stable ID and whether it is a Provider, Package, Recipe or Add-on;
 - a Provider Slot and one package `binding` when it is a Provider;
 - an optional `binding.sourcePath` for resolving a Provider to its package inside the materialized workspace;
 - `providerDependencies` for packages installed by the selection that consume a Provider Slot;
@@ -381,7 +379,7 @@ create-next-hydra shop \
 
 `--recipe` is repeatable. Missing required choices fail in noninteractive mode; `--yes` does not choose a buying context. A sole supported checkout is selected and reported automatically. Optional capabilities use Effect MultiSelect checkboxes; API exposure and company registration/approval remain optional. Registration/approval installs its API and Admin applications explicitly.
 
-Named definitions and presets use the same `recipes` map:
+Named workspaces use a `recipes` map:
 
 ```json
 "recipes": {

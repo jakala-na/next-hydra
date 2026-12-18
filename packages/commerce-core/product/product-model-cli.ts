@@ -22,7 +22,7 @@ product-model schema [--output schema.json]
 `;
 
 const readJson = async (file: string) =>
-  Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))(
+  Schema.decodeSync(Schema.fromJsonString(Schema.Json))(
     await readFile(path.resolve(file), "utf-8")
   );
 

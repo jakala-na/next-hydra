@@ -40,7 +40,7 @@ const company = new CustomerCommercePrincipal({
   customerId: customer.customerId,
   roles: ["buyer"],
 });
-const input = Schema.decodeUnknownSync(ListOrdersInput)({
+const input = Schema.decodeSync(ListOrdersInput)({
   limit: 2,
   locale: "en-US",
   stores: { _tag: "AllStores" },
@@ -88,7 +88,7 @@ describe("Shopify order history", () => {
     recipient: Redacted.make("buyer@example.test", { label: "email" }),
     storeKey: StoreKey.make("origin"),
   });
-  const emailInput = Schema.decodeUnknownSync(FindOrderDetailInput)({
+  const emailInput = Schema.decodeSync(FindOrderDetailInput)({
     id: "order-1",
     locale: "en-US",
     stores: { _tag: "AllStores" },
@@ -246,10 +246,10 @@ describe("Shopify order history", () => {
     () =>
       Effect.gen(function* () {
         const queries = yield* OrderQueries;
-        const selected = Schema.decodeUnknownSync(ListOrdersInput)({
+        const selected = yield* Schema.decodeUnknownEffect(ListOrdersInput)({
           ...input,
           stores: { _tag: "SingleStore", storeKey: "other-store" },
-        });
+        }).pipe(Effect.orDie);
         const result = yield* queries.list(customer, selected);
         expect(result.items).toHaveLength(0);
         expect(result.nextCursor).toBeDefined();
@@ -281,7 +281,7 @@ describe("Shopify order history", () => {
       let calls = 0;
       return Effect.gen(function* () {
         const queries = yield* OrderQueries;
-        const selected = Schema.decodeUnknownSync(ListOrdersInput)({
+        const selected = yield* Schema.decodeEffect(ListOrdersInput)({
           ...input,
           filters: {
             fulfillment: "unfulfilled",
@@ -289,7 +289,7 @@ describe("Shopify order history", () => {
             payment: "paid",
             purchaseOrderNumber: "PO-42",
           },
-        });
+        }).pipe(Effect.orDie);
         const first = yield* queries.list(company, selected);
         expect(first.items.map((item) => item.id)).toEqual([
           "match-1",
@@ -355,7 +355,7 @@ describe("Shopify order history", () => {
       Effect.gen(function* () {
         const result = yield* (yield* OrderQueries).list(
           customer,
-          Schema.decodeUnknownSync(ListOrdersInput)({
+          yield* Schema.decodeEffect(ListOrdersInput)({
             ...input,
             filters: {
               createdBefore: "2026-11-01T00:00:00Z",
@@ -364,7 +364,7 @@ describe("Shopify order history", () => {
               payment: "paid",
               purchaseOrderNumber: "PO-42",
             },
-          })
+          }).pipe(Effect.orDie)
         );
         expect(result.items.map((item) => item.id)).toEqual(["order-1"]);
       }).pipe(
@@ -399,10 +399,10 @@ describe("Shopify order history", () => {
       let calls = 0;
       return Effect.gen(function* () {
         const queries = yield* OrderQueries;
-        const selected = Schema.decodeUnknownSync(ListOrdersInput)({
+        const selected = yield* Schema.decodeEffect(ListOrdersInput)({
           ...input,
           filters: { purchaseOrderNumber: "missing" },
-        });
+        }).pipe(Effect.orDie);
         const first = yield* queries.list(company, selected);
         expect(first.items).toHaveLength(0);
         expect(first.nextCursor).toBeDefined();
@@ -492,11 +492,11 @@ describe("Shopify order history", () => {
       Effect.gen(function* () {
         const result = yield* (yield* OrderQueries).findById(
           customer,
-          Schema.decodeUnknownSync(FindOrderDetailInput)({
+          yield* Schema.decodeEffect(FindOrderDetailInput)({
             id: "order-1",
             locale: "en-US",
             stores: { _tag: "AllStores" },
-          })
+          }).pipe(Effect.orDie)
         );
         expect(Option.isNone(result)).toBeTruthy();
       }).pipe(
@@ -515,11 +515,11 @@ describe("Shopify order history", () => {
       Effect.gen(function* () {
         const result = yield* (yield* OrderQueries).findById(
           customer,
-          Schema.decodeUnknownSync(FindOrderDetailInput)({
+          yield* Schema.decodeEffect(FindOrderDetailInput)({
             id: "order-1",
             locale: "fr-FR",
             stores: { _tag: "AllStores" },
-          })
+          }).pipe(Effect.orDie)
         );
         expect(Option.isSome(result)).toBeTruthy();
         if (Option.isSome(result)) {
@@ -595,11 +595,11 @@ describe("Shopify order history", () => {
         const queries = yield* OrderQueries;
         const result = yield* queries.findById(
           customer,
-          Schema.decodeUnknownSync(FindOrderDetailInput)({
+          yield* Schema.decodeEffect(FindOrderDetailInput)({
             id: "order-1",
             locale: "en-US",
             stores: { _tag: "AllStores" },
-          })
+          }).pipe(Effect.orDie)
         );
         expect(Option.isSome(result)).toBeTruthy();
         if (Option.isSome(result)) {

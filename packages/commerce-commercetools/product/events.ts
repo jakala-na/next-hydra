@@ -33,11 +33,13 @@ export const catalogEventConsumer: CommerceEventConsumer = {
         const webOrigin =
           webBinding ||
           (yield* Effect.try({
-            try: () => relatedPreviewOrigin("RELATED_WEB_PROJECT_ID"),
             catch: () =>
-              new Error(
+              failure(
+                "configuration",
+                "catalog.revalidation.configure",
                 "No matching Vercel storefront preview for catalog revalidation."
               ),
+            try: () => relatedPreviewOrigin("RELATED_WEB_PROJECT_ID"),
           }));
         const endpoint =
           webOrigin || (yield* Config.NonEmptyString("REVALIDATION_ENDPOINT"));

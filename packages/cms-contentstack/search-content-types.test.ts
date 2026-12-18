@@ -12,11 +12,11 @@ import type { SearchContentType } from "./recipe/search/types";
 import { createContentstackSearch } from "./search-provider";
 
 const product: SearchContentType = {
-  uid: "product_editorial",
-  label: "Product editorial",
-  searchTextRoot: "product_editorials",
-  mappingFields: ["name", "description"],
   instructions: [],
+  label: "Product editorial",
+  mappingFields: ["name", "description"],
+  searchTextRoot: "product_editorials",
+  uid: "product_editorial",
 };
 const contentTypes = resolveSearchContentTypes([
   landingPageSearchType,
@@ -46,32 +46,32 @@ describe("recipe-owned searchable content", () => {
     ).toContain("product_editorials.catalog.fr-CA");
     const configuration = contentSearchAppInstallationConfiguration({
       branch: "catalog",
-      environment: "preview",
       contentTypes,
+      environment: "preview",
     });
     expect(configuration.scopedMappings).toContainEqual({
-      ct_uid: "product_editorial",
-      fields: ["name", "description"],
       branches: ["catalog"],
+      ct_uid: "product_editorial",
       environments: ["preview"],
+      fields: ["name", "description"],
     });
     const { tasks } = search.createContentIndexingHandoff("preview--content");
     const mapping = tasks.find(
       ({ id }) => id === "cms.contentstack.mapping.product_editorial"
     );
     expect({
-      title: mapping?.title,
       detailNamesRoot: mapping?.detail?.includes("product_editorials"),
       initialSyncCount: tasks.filter(
         ({ id }) => id === "cms.contentstack.initial-sync"
       ).length,
+      title: mapping?.title,
       verificationNamesType: tasks
         .find(({ id }) => id === "cms.contentstack.verify-records")
         ?.detail?.includes("Product editorial (product_editorial)"),
     }).toEqual({
-      title: "Configure content mappings: Product editorial",
       detailNamesRoot: true,
       initialSyncCount: 1,
+      title: "Configure content mappings: Product editorial",
       verificationNamesType: true,
     });
   });
@@ -79,14 +79,21 @@ describe("recipe-owned searchable content", () => {
   it("retains an unapplied type's mapping task when the app receipt covers only another type", async () => {
     const configuration = contentSearchAppInstallationConfiguration({
       branch: "main",
-      environment: "production",
       contentTypes: [landingPageSearchType],
+      environment: "production",
     });
     const receipt = await installOrUpdateContentSearchApp({
       configuration,
       environment: "production",
       indexName: "content",
-      stackApiKey: "test-stack",
+      marketplace: {
+        installApp: () => Effect.succeed({ installationUid: "test-install" }),
+        installation: () => ({
+          setConfiguration: () => Effect.void,
+          setServerConfig: () => Effect.void,
+        }),
+        listInstallations: () => Effect.succeed([]),
+      },
       serverConfiguration: contentSearchAppServerConfiguration({
         apiKey: "test-key",
         applicationId: "test-app",
@@ -101,14 +108,7 @@ describe("recipe-owned searchable content", () => {
         environment: "production",
         indexName: "content",
       }),
-      marketplace: {
-        listInstallations: () => Effect.succeed([]),
-        installApp: () => Effect.succeed({ installationUid: "test-install" }),
-        installation: () => ({
-          setConfiguration: () => Effect.void,
-          setServerConfig: () => Effect.void,
-        }),
-      },
+      stackApiKey: "test-stack",
     }).pipe(Effect.runPromise);
     const { tasks } = createContentstackSearch(
       contentTypes

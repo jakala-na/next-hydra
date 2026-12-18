@@ -26,8 +26,8 @@ const form = () => {
   const data = new FormData();
   for (const [key, value] of Object.entries({
     _tag: "SetQuantity",
-    businessUnitId: "",
     authUserId: principal.authUserId,
+    businessUnitId: "",
     expectedRevision: "1",
     id: "list",
     lineItemId: "line",
@@ -53,9 +53,9 @@ const actionFor = (
               outcome._tag === "CommerceRequestContextNotFound"
                 ? null
                 : new AuthUser({
-                    id: principal.authUserId,
                     email: null,
                     firstName: null,
+                    id: principal.authUserId,
                     lastName: null,
                     profilePictureUrl: null,
                   }),
@@ -139,7 +139,7 @@ describe("Shopping list action boundary", () => {
 
   it("saves using only verified buyer context and list storage", async () => {
     const now = new Date("2026-11-04T00:00:00Z");
-    const list = Schema.decodeUnknownSync(ShoppingList)({
+    const list = Schema.decodeSync(ShoppingList)({
       createdAt: now,
       id: "list",
       items: [],

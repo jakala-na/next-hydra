@@ -538,7 +538,8 @@
               "slot": "preparation",
               "module": "@repo/commerce-provider/customer-account/logout",
               "export": "LOGOUT_CONTINUATION_PATH",
-              "as": "redirectUrl"
+              "as": "redirectUrl",
+              "order": 10
             },
             {
               "target": "apps/web/components/layout/account-menu.tsx",
@@ -552,7 +553,8 @@
               "slot": "signOutOptions",
               "module": "@repo/commerce-provider/customer-account/logout",
               "export": "LOGOUT_CONTINUATION_PATH",
-              "as": "redirectUrl"
+              "as": "redirectUrl",
+              "order": 10
             }
           ]
         }

@@ -206,7 +206,7 @@ export const checkoutClientLayer = Layer.effect(
                 Date.parse(session.expiryAt) <= now ||
                 !Number.isFinite(Date.parse(session.expiryAt))
               ) {
-                return yield* Effect.fail(new CheckoutSessionInvalid());
+                return yield* new CheckoutSessionInvalid();
               }
               return {
                 expiryAt: session.expiryAt,

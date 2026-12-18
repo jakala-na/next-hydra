@@ -214,8 +214,8 @@ const enrollmentWrite = vi.fn<
 const apiRoot = {
   businessUnits: mocks.businessUnits,
   customObjects: () => ({
-    withContainerAndKey: () => ({ get: () => ({ execute: enrollmentRead }) }),
     post: enrollmentWrite,
+    withContainerAndKey: () => ({ get: () => ({ execute: enrollmentRead }) }),
   }),
   customers: mocks.customers,
   inStoreKeyWithStoreKeyValue: mocks.inStore,
@@ -315,12 +315,12 @@ describe("layerCommercetoolsCommerceAccounts", () => {
         expect(mocks.customerCreate).toHaveBeenCalledWith({
           body: {
             authenticationMode: "ExternalAuth",
-            externalId: acceptedIdentity.authUserId,
-            isEmailVerified: false,
             email: "ada@example.com",
+            externalId: acceptedIdentity.authUserId,
             firstName: "Ada",
-            lastName: "Lovelace",
+            isEmailVerified: false,
             key: `auth-customer-${acceptedIdentity.authUserId}`,
+            lastName: "Lovelace",
           },
         });
         expect(mocks.businessUnitCreate).not.toHaveBeenCalled();
@@ -801,11 +801,8 @@ describe("layerCommercetoolsCommerceAccounts", () => {
             results: [
               {
                 id: "business-unit-1",
-                key: "business-unit-key-1",
-                name: "Industrial Supply",
                 inheritedAssociates: [
                   {
-                    customer: { id: "customer-1", typeId: "customer" },
                     associateRoleAssignments: [
                       {
                         associateRole: {
@@ -818,8 +815,11 @@ describe("layerCommercetoolsCommerceAccounts", () => {
                         },
                       },
                     ],
+                    customer: { id: "customer-1", typeId: "customer" },
                   },
                 ],
+                key: "business-unit-key-1",
+                name: "Industrial Supply",
               },
             ],
           },

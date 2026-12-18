@@ -28,21 +28,21 @@ it.effect(
   () =>
     Effect.gen(function* () {
       const lists = yield* ShoppingLists;
-      yield* lists.list(buyer, { storeKey, ownership: "mine", limit: 20 });
+      yield* lists.list(buyer, { limit: 20, ownership: "mine", storeKey });
     }).pipe(
       Effect.provide(
         withShoppingListAuthorization(
           Layer.succeed(ShoppingLists, {
-            get: unused,
             create: unused,
-            update: unused,
             delete: unused,
+            get: unused,
             list: (principal, input) =>
               Effect.sync(() => {
                 expect(principal).toEqual(buyer);
                 expect(input.storeKey).toBe(storeKey);
                 return { items: [] };
               }),
+            update: unused,
           })
         )
       )
@@ -52,18 +52,18 @@ it.effect("rejects company purchasing before accessing Customer lists", () =>
   Effect.gen(function* () {
     const lists = yield* ShoppingLists;
     const failure = yield* lists
-      .list(company, { storeKey, ownership: "mine", limit: 20 })
+      .list(company, { limit: 20, ownership: "mine", storeKey })
       .pipe(Effect.flip);
     expect(failure).toMatchObject({ reason: "accessDenied" });
   }).pipe(
     Effect.provide(
       withShoppingListAuthorization(
         Layer.succeed(ShoppingLists, {
-          get: unused,
           create: unused,
-          update: unused,
           delete: unused,
+          get: unused,
           list: unused,
+          update: unused,
         })
       )
     )
@@ -75,24 +75,24 @@ it.effect(
     const observed: string[] = [];
     const layer = withShoppingListAuthorization(
       Layer.succeed(ShoppingLists, {
-        get: unused,
         create: unused,
-        update: unused,
         delete: unused,
+        get: unused,
         list: (principal) =>
           Effect.sync(() => {
             observed.push(principal.authUserId);
             return { items: [] };
           }),
+        update: unused,
       })
     );
     return Effect.gen(function* () {
       const lists = yield* ShoppingLists;
-      yield* lists.list(buyer, { storeKey, ownership: "mine", limit: 20 });
+      yield* lists.list(buyer, { limit: 20, ownership: "mine", storeKey });
       const other = {
         authUserId: AuthUserId.make("another-actor"),
       };
-      yield* lists.list(other, { storeKey, ownership: "mine", limit: 20 });
+      yield* lists.list(other, { limit: 20, ownership: "mine", storeKey });
       expect(observed).toEqual(["actor", "another-actor"]);
     }).pipe(Effect.provide(layer));
   }

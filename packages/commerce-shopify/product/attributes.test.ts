@@ -28,7 +28,7 @@ const frenchStore = new Store({
   locale: CommerceLocale.make("fr-FR"),
   storeKey: store.storeKey,
 });
-const outdoor = Schema.decodeUnknownSync(ProductTypeKey)("outdoor-product");
+const outdoor = Schema.decodeSync(ProductTypeKey)("outdoor-product");
 
 describe("Shopify typed catalog attributes", () => {
   it.each(["b2b", "b2c"] as const)(

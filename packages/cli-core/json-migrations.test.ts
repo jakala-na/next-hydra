@@ -216,8 +216,8 @@ describe("Domain provisioning", () => {
       const directory = yield* fs.makeTempDirectoryScoped();
       const input = `${directory}/customers.json`;
       const rows = Array.from({ length: 51 }, (_, index) => ({
-        key: `customer-${index}`,
         email: "before@example.test",
+        key: `customer-${index}`,
       }));
       yield* fs.writeFileString(input, JSON.stringify(rows));
       const writes: string[] = [];
@@ -227,15 +227,6 @@ describe("Domain provisioning", () => {
             directory: `${directory}/state`,
           });
           const definition = yield* makeJsonMigration({
-            id: "customers",
-            group: "provision",
-            store,
-            revision: "v1",
-            input: {
-              schema: Input,
-              key: (item) => item.key,
-              read: readSourceFile(readJsonInputs(Input, input)),
-            },
             destination: {
               entity: Entity,
               reference: ({ id, key }) => ({ id, key }),
@@ -245,6 +236,15 @@ describe("Domain provisioning", () => {
                   return { ...item, id: item.key };
                 }),
             },
+            group: "provision",
+            id: "customers",
+            input: {
+              key: (item) => item.key,
+              read: readSourceFile(readJsonInputs(Input, input)),
+              schema: Input,
+            },
+            revision: "v1",
+            store,
           });
           const registry = MigrationDefinitionRegistry.make({
             definitions: [definition],
@@ -268,7 +268,7 @@ describe("Domain provisioning", () => {
       yield* fs.writeFileString(
         input,
         JSON.stringify([
-          { key: "inserted", email: "new@example.test" },
+          { email: "new@example.test", key: "inserted" },
           { ...first, email: "after@example.test" },
           ...rest,
         ])

@@ -40,8 +40,8 @@ const PriceFormat_Sale: React.FC<PriceFormat_SaleProps> = ({
         effectivePrice *
           10 **
             (new Intl.NumberFormat("en", {
-              style: "currency",
               currency: currencyCode,
+              style: "currency",
             }).resolvedOptions().maximumFractionDigits ?? 2)
       )}
     >

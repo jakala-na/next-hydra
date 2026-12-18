@@ -4,7 +4,14 @@ import { StoreKey } from "@repo/commerce-core/store";
 import { Database } from "@repo/db";
 import { migrateDatabase } from "@repo/db/migrations";
 import { sql } from "@repo/db/orm";
-import { Effect, Exit, Layer, ManagedRuntime, Redacted } from "effect";
+import {
+  DateTime,
+  Effect,
+  Exit,
+  Layer,
+  ManagedRuntime,
+  Redacted,
+} from "effect";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { CompanyActor, RegistrationReviewerActor } from "../domain/actors";
@@ -120,7 +127,7 @@ suite("Postgres company account persistence", () => {
         const approved = yield* registrations.markApproved({
           decision: new ApprovedDecision({
             actor: reviewer,
-            decidedAt: new Date(),
+            decidedAt: yield* DateTime.nowAsDate,
             decision: "approved",
           }),
           invitationId: InvitationId.make("delivery-lifecycle"),
@@ -232,7 +239,7 @@ suite("Postgres company account persistence", () => {
           return yield* (yield* Registrations).markApproved({
             decision: new ApprovedDecision({
               actor: reviewer,
-              decidedAt: new Date(),
+              decidedAt: yield* DateTime.nowAsDate,
               decision: "approved",
             }),
             invitationId: InvitationId.make("race-delivery"),
@@ -245,7 +252,7 @@ suite("Postgres company account persistence", () => {
           return yield* (yield* Registrations).markRejected({
             decision: new RejectedDecision({
               actor: reviewer,
-              decidedAt: new Date(),
+              decidedAt: yield* DateTime.nowAsDate,
               decision: "rejected",
             }),
             registrationId: created.id,
@@ -273,8 +280,10 @@ suite("Postgres company account persistence", () => {
           roles: ["admin"],
         });
         const invitation = new PendingCompanyMemberInvitation({
-          createdAt: new Date(),
-          expiresAt: new Date(Date.now() + 60_000),
+          createdAt: yield* DateTime.nowAsDate,
+          expiresAt: DateTime.toDateUtc(
+            DateTime.add(yield* DateTime.now, { minutes: 1 })
+          ),
           id: InvitationId.make("native-member-delivery"),
           intent: new CompanyMemberIntent({
             businessUnitId,
@@ -312,7 +321,7 @@ suite("Postgres company account persistence", () => {
             .companyMemberInvitationId
         ).toBe(invitation.intent.companyMemberInvitationId);
         const accepted = yield* invitations.markAccepted({
-          acceptedAt: new Date(),
+          acceptedAt: yield* DateTime.nowAsDate,
           acceptedIdentity: new AcceptedAuthIdentity({
             authUserId: AuthUserId.make("member"),
             email: invitation.intent.inviteeEmail,

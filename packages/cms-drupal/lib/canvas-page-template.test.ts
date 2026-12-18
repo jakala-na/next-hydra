@@ -8,33 +8,33 @@ import {
 } from "./canvas-page-template";
 
 const shellElement = {
-  type: "js.site-shell",
-  props: { headerAndFooter: "full" },
   children: [],
+  props: { headerAndFooter: "full" },
   slots: {
     content: ["hero"],
     postFooter: ["footer-text"],
     preHeader: ["announcement"],
   },
+  type: "js.site-shell",
 };
 
 const page: JsonRenderSpec = {
-  root: "wrapper",
   elements: {
-    wrapper: { type: "renderless-container", props: {}, children: ["shell"] },
-    shell: shellElement,
-    hero: { type: "js.hero", props: { title: "CMS page" }, children: [] },
-    "footer-text": {
-      type: "js.text",
-      props: { text: "Shared footer" },
-      children: [],
-    },
     announcement: {
-      type: "js.text",
-      props: { text: "Shared announcement" },
       children: [],
+      props: { text: "Shared announcement" },
+      type: "js.text",
     },
+    "footer-text": {
+      children: [],
+      props: { text: "Shared footer" },
+      type: "js.text",
+    },
+    hero: { children: [], props: { title: "CMS page" }, type: "js.hero" },
+    shell: shellElement,
+    wrapper: { children: ["shell"], props: {}, type: "renderless-container" },
   },
+  root: "wrapper",
 };
 
 describe("native Canvas page templates", () => {
@@ -67,9 +67,9 @@ describe("native Canvas page templates", () => {
       return;
     }
     expect(result.elements[result.root]).toEqual({
-      type: "renderless-container",
-      props: {},
       children: ["hero"],
+      props: {},
+      type: "renderless-container",
     });
   });
 });

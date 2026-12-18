@@ -99,11 +99,11 @@ describe("Drupal provision command", () => {
       };
     }).pipe(
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, processes),
-      Effect.provide(NodeServices.layer),
-      Effect.provide(TestConsole.layer),
-      Effect.provide(
-        Stdio.layerTest({ stdoutIsTerminal: Effect.succeed(false) })
-      ),
+      Effect.provide([
+        NodeServices.layer,
+        TestConsole.layer,
+        Stdio.layerTest({ stdoutIsTerminal: Effect.succeed(false) }),
+      ]),
       Effect.runPromise
     );
     return { ...output, commands };

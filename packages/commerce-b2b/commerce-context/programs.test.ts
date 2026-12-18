@@ -56,9 +56,9 @@ it.effect(
           connect: () => Effect.void,
           getCookies: () =>
             Effect.succeed({
+              delete: () => undefined,
               get: () =>
                 selection === undefined ? undefined : { value: selection },
-              delete: () => undefined,
               set: (_name, value) => {
                 writes.push(value);
                 selection = value;

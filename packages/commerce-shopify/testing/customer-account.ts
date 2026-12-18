@@ -30,19 +30,19 @@ export const customerAccountFixture = (
   identity: ShopifyCustomerIdentity | undefined = companyCustomerIdentity
 ) =>
   Layer.succeed(ShopifyCustomerAccounts, {
+    accountDestination: () => Effect.succeed(undefined),
     cartAccessToken: identity?.accessToken
       ? Effect.succeed(identity.accessToken)
       : Effect.die("A customer token is required"),
-    accountDestination: () => Effect.succeed(undefined),
     checkoutDestination: () => Effect.succeed(undefined),
     completeCartSynchronization: Effect.void,
-    refreshProfile:
+    handle: () => Effect.succeed({ destination: "/", synchronizeCart: false }),
+    profile:
       identity === undefined
         ? Effect.die("A customer identity is required")
         : Effect.succeed(identity.customer),
-    handle: () => Effect.succeed({ destination: "/", synchronizeCart: false }),
     read: Effect.succeed(identity),
-    profile:
+    refreshProfile:
       identity === undefined
         ? Effect.die("A customer identity is required")
         : Effect.succeed(identity.customer),

@@ -56,9 +56,9 @@ const collectionTarget = <A extends VersionedEntry>(
     requestCleanup(`List ${name}`, () => collection.get({ queryArgs })).pipe(
       Effect.map(({ results }) =>
         results.map((item) => ({
+          hierarchy: options.hierarchy?.(item),
           id: item.id,
           key: item.key,
-          hierarchy: options.hierarchy?.(item),
           remove: Effect.suspend(() => remove(item)),
         }))
       )
@@ -80,7 +80,7 @@ const byId = (name: string, collection: CollectionById, dataErasure?: false) =>
 const ignoreMissing = <A>(effect: Effect.Effect<A, ProjectCleanupError>) =>
   effect.pipe(
     Effect.catch((error) =>
-      error.status === 404 ? Effect.succeed(undefined) : Effect.fail(error)
+      error.status === 404 ? Effect.void : Effect.fail(error)
     )
   );
 
@@ -381,8 +381,8 @@ export const cleanupTargets = (
     reviews: byId("reviews", api.reviews()),
     "shipping-methods": byId("shipping-methods", api.shippingMethods()),
     "shopping-lists": byId("shopping-lists", api.shoppingLists()),
-    "standalone-prices": byId("standalone-prices", api.standalonePrices()),
     "staged-quotes": byId("staged-quotes", api.stagedQuotes()),
+    "standalone-prices": byId("standalone-prices", api.standalonePrices()),
     stores: byId("stores", api.stores()),
     "tax-categories": byId("tax-categories", api.taxCategories()),
     types: byId("types", api.types()),

@@ -53,28 +53,27 @@ export type CatalogSettings = typeof CatalogSettings.Type;
 export const settingsFromEnvironment = (
   environment: Readonly<Record<string, string | undefined>>
 ) =>
-  Effect.gen(function* () {
-    const settings = yield* prepareAdminSettings(
-      ConfigProvider.fromUnknown(environment)
-    );
-    return settings.pipe(
-      Effect.flatMap((credentials) =>
-        Schema.decodeUnknownEffect(CatalogSettings)({
-          ...credentials,
-          locationId: environment.SHOPIFY_CATALOG_LOCATION_ID,
-          publicationId: environment.SHOPIFY_CATALOG_PUBLICATION_ID,
-        }).pipe(
-          Effect.mapError(
-            () =>
-              new DestinationError({
-                message:
-                  "Configure the catalog myshopify.com domain and publication ID in catalog/.env",
-              })
+  prepareAdminSettings(ConfigProvider.fromUnknown(environment)).pipe(
+    Effect.map((settings) =>
+      settings.pipe(
+        Effect.flatMap((credentials) =>
+          Schema.decodeUnknownEffect(CatalogSettings)({
+            ...credentials,
+            locationId: environment.SHOPIFY_CATALOG_LOCATION_ID,
+            publicationId: environment.SHOPIFY_CATALOG_PUBLICATION_ID,
+          }).pipe(
+            Effect.mapError(
+              () =>
+                new DestinationError({
+                  message:
+                    "Configure the catalog myshopify.com domain and publication ID in catalog/.env",
+                })
+            )
           )
         )
       )
-    );
-  });
+    )
+  );
 
 const Metafield = Schema.Struct({
   key: Schema.String,
@@ -735,7 +734,7 @@ export const makeCatalogDestination = (options: {
       );
       const file = yield* Schema.decodeUnknownEffect(
         Schema.NullOr(
-          Schema.Struct({ id: Schema.String, fileStatus: Schema.String })
+          Schema.Struct({ fileStatus: Schema.String, id: Schema.String })
         )
       )(result.node).pipe(
         Effect.mapError(() => fail(`Invalid Shopify image response for ${id}`))
@@ -1095,7 +1094,7 @@ export const makeCatalogDestination = (options: {
         );
       } else {
         const available = level.quantities.find(
-          (quantity) => quantity.name === "available"
+          (stockLevel) => stockLevel.name === "available"
         )?.quantity;
         if (available === undefined) {
           return yield* fail(
@@ -1146,11 +1145,11 @@ export const makeCatalogDestination = (options: {
     );
   });
   return {
-    addCollectionProduct,
     addCategories,
+    addCollectionProduct,
     assignGallery,
-    createImage,
     assignReferences,
+    createImage,
     ensureCollection,
     ensureDefinition,
     ensureLocale,

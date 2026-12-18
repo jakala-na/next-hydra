@@ -45,22 +45,22 @@ describe(authProvisioningReport, () => {
       new AuthProvisioningReceipt({
         ...receiptData,
         action: "unchanged",
-        provider: "workos",
-        endpointUrl: "https://api.example.test/api/webhooks/workos",
         credentials: {
-          destination: "vercel",
           deploymentRequired: true,
-          publicationMode: "create",
+          destination: "vercel",
           environments: ["preview:auth"],
           projects: [
             {
               application: "api",
-              projectId: "api-project",
               organizationId: "org",
+              projectId: "api-project",
               variables: ["WORKOS_WEBHOOK_SECRET"],
             },
           ],
+          publicationMode: "create",
         },
+        endpointUrl: "https://api.example.test/api/webhooks/workos",
+        provider: "workos",
       }),
       authWebhookRuntimeEnvironment("WORKOS_WEBHOOK_SECRET")
     );

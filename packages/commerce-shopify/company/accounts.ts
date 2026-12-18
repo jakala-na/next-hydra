@@ -72,10 +72,10 @@ const Response = Schema.Struct({
     companyContacts: Schema.Struct({
       nodes: Schema.Array(
         Schema.Struct({
-          id: Schema.String,
           company: Schema.NullOr(
             Schema.Struct({ id: Schema.String, name: Schema.String })
           ),
+          id: Schema.String,
           locations: Schema.Struct({
             nodes: Schema.Array(
               Schema.Struct({
@@ -90,8 +90,8 @@ const Response = Schema.Struct({
         })
       ),
       pageInfo: Schema.Struct({
-        hasNextPage: Schema.Boolean,
         endCursor: Schema.NullOr(Schema.String),
+        hasNextPage: Schema.Boolean,
       }),
     }),
     id: Schema.String,
@@ -256,6 +256,11 @@ export const companyBuyerAccountsLayerWith = ({
                       );
                   if (binding) {
                     const nativeRoles = yield* Effect.tryPromise({
+                      catch: () =>
+                        new CommerceAccountUnavailable({
+                          message:
+                            "Shopify company permissions could not be verified",
+                        }),
                       try: async (signal) => {
                         const result = await client.graphql(companyRoleQuery, {
                           accessToken,
@@ -270,11 +275,6 @@ export const companyBuyerAccountsLayerWith = ({
                         }
                         return result.data;
                       },
-                      catch: () =>
-                        new CommerceAccountUnavailable({
-                          message:
-                            "Shopify company permissions could not be verified",
-                        }),
                     }).pipe(
                       Effect.flatMap(
                         Schema.decodeUnknownEffect(CompanyRoleResponse)

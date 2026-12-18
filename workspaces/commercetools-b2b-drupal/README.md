@@ -1,6 +1,6 @@
 # Commercetools B2B storefront with Drupal
 
-Exercises explicit B2B purchasing with application-managed checkout, Drupal, WorkOS and Algolia search. Company registration, approval and their API/Admin applications are included automatically. Includes commerce and checkout HTTP APIs, custom Order workflows with Connect proxy integration, and the Admin impersonation and fulfillment screens.
+Exercises explicit B2B purchasing with application-managed checkout, Drupal, WorkOS and Algolia search. Company registration, approval and their API/Admin applications are included automatically. Includes the Storefront API with custom checkout, custom Order workflows with Connect proxy integration, and the Admin impersonation and fulfillment screens.
 
 From the canonical repository root:
 

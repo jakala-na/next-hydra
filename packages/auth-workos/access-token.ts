@@ -25,6 +25,12 @@ export {
   validateRequiredAccessTokenPermissions,
 } from "@repo/auth-contract/access-token";
 
+const invalidActorClaims = () =>
+  new AccessTokenInvalid({
+    message: "Invalid WorkOS actor claims",
+    reason: "invalidClaims",
+  });
+
 const DEFAULT_WORKOS_API_HOSTNAME = "api.workos.com";
 const WORKOS_JWKS_COOLDOWN_DURATION_MS = 300_000;
 const HTTP_REQUEST_TIMEOUT = 408;
@@ -216,29 +222,25 @@ const makeWorkosAccessTokenVerifier = ({
         ),
         Effect.flatMap((payload) =>
           Effect.try({
-            catch: () =>
-              new AccessTokenInvalid({
-                message: "Invalid WorkOS actor claims",
-                reason: "invalidClaims",
-              }),
+            catch: invalidActorClaims,
             try: () => {
               const verifiedTokenFields = {
                 actor: workosTokenActor(payload.act),
                 authUserId: payload.sub,
                 organizationId: payload.org_id,
                 permissionGrants: payload.app_permissions,
-                roleAssignments: payload.app_roles,
                 permissions: authPermissionsFrom(payload.permissions ?? []),
+                roleAssignments: payload.app_roles,
               };
 
               return payload.sid === undefined
-                ? Schema.decodeSync(VerifiedAccessToken)(verifiedTokenFields)
-                : Schema.decodeSync(VerifiedAccessToken)({
-                    ...verifiedTokenFields,
-                    sessionId: payload.sid,
-                  });
+                ? verifiedTokenFields
+                : { ...verifiedTokenFields, sessionId: payload.sid };
             },
-          })
+          }).pipe(
+            Effect.flatMap(Schema.decodeEffect(VerifiedAccessToken)),
+            Effect.mapError(invalidActorClaims)
+          )
         ),
         Effect.flatMap((verifiedToken) =>
           validateRequiredAccessTokenPermissions(

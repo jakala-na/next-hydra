@@ -28,7 +28,7 @@ const platform = Layer.effect(
 ).pipe(Layer.provideMerge(NodeServices.layer));
 
 it.live(
-  "creates and installs from the caller's relative repository with a preset and Git opt-out",
+  "creates and installs from the caller's relative repository with explicit add-ons and Git opt-out",
   () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -63,8 +63,18 @@ it.live(
         "--yes",
         "--repo-url",
         ".",
-        "--preset",
-        "example/preset/site",
+        "--without",
+        "cms",
+        "--without",
+        "auth",
+        "--without",
+        "commerce",
+        "--without",
+        "search",
+        "--add-on",
+        "branding",
+        "--add-on",
+        "instrumentation",
         "--skip-git",
       ]);
       expect(
@@ -96,6 +106,9 @@ it.live(
         "Upload the brand assets before publishing.",
         "┌─ app-web",
         "Configure the site URL before starting the application.",
+        "Dependencies installed.",
+        "Follow the setup steps above before starting the app.",
+        "pnpm dlx create-next-hydra@0.3.0 setup .",
       ].filter((fragment) => !output.includes(fragment));
       expect(missing).toStrictEqual([]);
       expect(output).not.toContain(

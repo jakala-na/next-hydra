@@ -25,7 +25,7 @@ type DrupalTokenProviderOptions<Mode extends DrupalAccessMode> = {
 const decodeToken = Schema.decodeUnknownOption(
   Schema.Struct({
     access_token: Schema.NonEmptyString,
-    expires_in: Schema.optional(Schema.Number),
+    expires_in: Schema.optional(Schema.Finite),
     token_type: Schema.optional(Schema.String),
   })
 );

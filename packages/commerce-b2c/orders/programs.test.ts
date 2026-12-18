@@ -19,7 +19,7 @@ const principal = new B2CPurchasingPrincipal({
   authUserId: AuthUserId.make("user"),
   customerId: CommerceCustomerId.make("customer"),
 });
-const input = Schema.decodeUnknownSync(ListOrdersInput)({
+const input = Schema.decodeSync(ListOrdersInput)({
   limit: 20,
   locale: "en-US",
   stores: { _tag: "AllStores" },
@@ -30,8 +30,8 @@ const context = (actor: CommercePrincipal) =>
     customerProfile: () => Effect.die("unused"),
     principal: actor,
     store: new Store({
-      locale: CommerceLocale.make("en-US"),
       currency: CurrencyCode.make("USD"),
+      locale: CommerceLocale.make("en-US"),
       storeKey: StoreKey.make("test-store"),
     }),
   });

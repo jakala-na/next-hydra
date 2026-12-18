@@ -61,9 +61,7 @@ const registrationFailures = [
 
 describe("public registration action schemas", () => {
   it("decodes and transforms untrusted form values", () => {
-    const input = Schema.decodeUnknownSync(RegistrationFormInputSchema)(
-      validInput
-    );
+    const input = Schema.decodeSync(RegistrationFormInputSchema)(validInput);
 
     expect(input).toStrictEqual({
       address: {
@@ -85,7 +83,7 @@ describe("public registration action schemas", () => {
 
   it("requires company details for a company access request", () => {
     expect(
-      Schema.decodeUnknownOption(RegistrationFormInputSchema)({
+      Schema.decodeOption(RegistrationFormInputSchema)({
         ...validInput,
         companyName: " ",
       })._tag
@@ -101,7 +99,7 @@ describe("public registration action schemas", () => {
 
   it("rejects malformed form values", () => {
     expect(() =>
-      Schema.decodeUnknownSync(RegistrationFormInputSchema)({
+      Schema.decodeSync(RegistrationFormInputSchema)({
         ...validInput,
         email: "not-an-email",
       })
@@ -110,7 +108,7 @@ describe("public registration action schemas", () => {
 
   it("enforces conditional region validation in the shared schema", () => {
     expect(() =>
-      Schema.decodeUnknownSync(RegistrationFormInputSchema)({
+      Schema.decodeSync(RegistrationFormInputSchema)({
         ...validInput,
         address: {
           ...validInput.address,
@@ -126,9 +124,7 @@ describe("public registration action schemas", () => {
         registrationId: RegistrationId.make("registration-1"),
       })
     );
-    const decoded = Schema.decodeUnknownSync(RegistrationFormResultSchema)(
-      encoded
-    );
+    const decoded = Schema.decodeSync(RegistrationFormResultSchema)(encoded);
 
     expect(encoded).toStrictEqual({
       _tag: "Success",
@@ -141,9 +137,7 @@ describe("public registration action schemas", () => {
     const encoded = Schema.encodeSync(RegistrationFormResultSchema)(
       Result.fail(validationFailure)
     );
-    const decoded = Schema.decodeUnknownSync(RegistrationFormResultSchema)(
-      encoded
-    );
+    const decoded = Schema.decodeSync(RegistrationFormResultSchema)(encoded);
 
     expect(encoded).toMatchObject({
       _tag: "Failure",
@@ -168,9 +162,7 @@ describe("public registration action schemas", () => {
     const encoded = Schema.encodeSync(RegistrationFormResultSchema)(
       Result.fail(failure)
     );
-    const decoded = Schema.decodeUnknownSync(RegistrationFormResultSchema)(
-      encoded
-    );
+    const decoded = Schema.decodeSync(RegistrationFormResultSchema)(encoded);
 
     expect(
       Schema.encodeSync(RegistrationFormResultSchema)(decoded)

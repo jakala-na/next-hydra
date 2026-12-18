@@ -1,6 +1,10 @@
 import { NodeServices } from "@effect/platform-node";
 import { Cause, Console, Effect, Exit, Layer, Stdio } from "effect";
-import * as TestConsole from "effect/testing/TestConsole";
+import {
+  errorLines,
+  layer as testConsoleLayer,
+  logLines,
+} from "effect/testing/TestConsole";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -17,29 +21,29 @@ const step = { group: "CMS", title: "Configure the content index" };
 function capture() {
   const events: string[] = [];
   const spinner = {
-    text: "",
     start: () => {
       events.push("start");
     },
     stop: () => {
       events.push("stop");
     },
+    text: "",
   };
   const output = makeProgress({
-    style: { width: 80, color: false },
+    spinner: () => spinner,
+    style: { color: false, width: 80 },
     write: (text) =>
       Effect.sync(() => {
         events.push(text);
       }),
-    spinner: () => spinner,
   });
-  return { events, spinner, output };
+  return { events, output, spinner };
 }
 
 describe("command progress lifecycle", () => {
   it.each([
-    { stdoutTty: true, stderrTty: false },
-    { stdoutTty: false, stderrTty: true },
+    { stderrTty: false, stdoutTty: true },
+    { stderrTty: true, stdoutTty: false },
   ])(
     "styles receipt and progress independently with stdout=$stdoutTty and stderr=$stderrTty",
     async ({ stdoutTty, stderrTty }) => {
@@ -58,9 +62,9 @@ describe("command progress lifecycle", () => {
         const output = await Effect.gen(function* () {
           yield* withCommandOutput(
             {
-              title: "Set up search",
               context: "Review",
               failureNote: "Stopped",
+              title: "Set up search",
             },
             (style) =>
               phase(step, Effect.void).pipe(
@@ -69,8 +73,8 @@ describe("command progress lifecycle", () => {
                     renderReport(
                       {
                         outcome: "ready",
-                        summary: "Provisioned.",
                         sections: [],
+                        summary: "Provisioned.",
                         tasks: [],
                       },
                       style
@@ -80,15 +84,15 @@ describe("command progress lifecycle", () => {
               )
           );
           return {
-            stdout: (yield* TestConsole.logLines).join("\n"),
-            stderr: (yield* TestConsole.errorLines).join("\n"),
+            stderr: (yield* errorLines).join("\n"),
+            stdout: (yield* logLines).join("\n"),
           };
         }).pipe(
           Effect.provide(
             Layer.mergeAll(
               NodeServices.layer,
               Stdio.layerTest({ stdoutIsTerminal: Effect.succeed(stdoutTty) }),
-              TestConsole.layer
+              testConsoleLayer
             )
           ),
           Effect.runPromise
@@ -141,13 +145,13 @@ describe("command progress lifecycle", () => {
         throw new Error("Expected the operation to fail");
       }
       expect({
-        interrupted: Cause.hasInterrupts(exit.cause),
         defect: Cause.hasDies(exit.cause),
         failure: kind === "failure" ? Cause.squash(exit.cause) : undefined,
+        interrupted: Cause.hasInterrupts(exit.cause),
       }).toEqual({
-        interrupted: kind === "interruption",
         defect: kind === "defect",
         failure: kind === "failure" ? error : undefined,
+        interrupted: kind === "interruption",
       });
       expect(events.slice(0, 2)).toEqual(["start", "stop"]);
       expect(events[2]).toContain(
@@ -173,21 +177,21 @@ describe("command progress lifecycle", () => {
     const text = renderReport(
       {
         outcome: "action-required",
-        summary: "Content indexing requires your action.",
         sections: [],
+        summary: "Content indexing requires your action.",
         tasks: [
           {
-            id: "cms.sync",
-            title: "Start the initial content sync",
-            where: "Drupal application root",
+            commands: [command],
             detail:
               "Rebuild the tracker before indexing the published content.",
-            commands: [command],
+            id: "cms.sync",
+            title: "Start the initial content sync",
             verify: "Published records appear in Algolia.",
+            where: "Drupal application root",
           },
         ],
       },
-      { width: 36, color: false }
+      { color: false, width: 36 }
     );
     for (const fragment of [`\n     $ ${command}\n`, "Your next steps"]) {
       expect(text).toContain(fragment);

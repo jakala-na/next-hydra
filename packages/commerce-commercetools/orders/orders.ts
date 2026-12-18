@@ -351,9 +351,6 @@ export const ordersLayerFrom = (apiRoot: ByProjectKeyRequestBuilder) =>
   Layer.succeed(
     Orders,
     Orders.of({
-      validateCart: Effect.fn("CommercetoolsOrders.validateCart")((input) =>
-        readOrderableCart(apiRoot, input).pipe(Effect.asVoid)
-      ),
       find: Effect.fn("CommercetoolsOrders.find")((input) =>
         findOrder(apiRoot, input)
       ),
@@ -380,6 +377,9 @@ export const ordersLayerFrom = (apiRoot: ByProjectKeyRequestBuilder) =>
           })
         );
       }),
+      validateCart: Effect.fn("CommercetoolsOrders.validateCart")((input) =>
+        readOrderableCart(apiRoot, input).pipe(Effect.asVoid)
+      ),
     })
   );
 

@@ -64,11 +64,6 @@ const store = new Store({
 });
 
 const cart: CartSnapshot = {
-  tax: {
-    status: "known",
-    amount: { centAmount: 0, currencyCode: "USD" },
-    includedInPrice: "no",
-  },
   checkoutDetails: {},
   id: CartId.make("cart-1"),
   lineItems: [
@@ -87,6 +82,11 @@ const cart: CartSnapshot = {
   ],
   status: "active",
   storeKey: store.storeKey,
+  tax: {
+    amount: { centAmount: 0, currencyCode: "USD" },
+    includedInPrice: "no",
+    status: "known",
+  },
   totalLineItemQuantity: 1,
   totalPrice: { centAmount: 2500, currencyCode: "USD" },
 };
@@ -133,10 +133,10 @@ const provideCheckout = <A, E>(
     Orders.layerMemory()
   );
   const commerceContext = Layer.succeed(CommerceContext, {
-    store,
-    principal: anonymous,
     customerPrincipal: noCustomer,
     customerProfile: noCustomer,
+    principal: anonymous,
+    store,
   });
   const addressBook = addressBookOverride ?? addressBookWithoutEntries;
   const currentCart = CurrentCart.layer(currentCartCookieOverride).pipe(
@@ -164,10 +164,10 @@ const provideCustomerCheckout = <A, E>(
     customers: [{ authUserId, customerId: profile.customerId }],
   });
   const commerceContext = Layer.succeed(CommerceContext, {
-    store,
-    principal,
     customerPrincipal: () => Effect.succeed(principal),
     customerProfile: () => Effect.succeed(profile),
+    principal,
+    store,
   });
   const customerCart: CartSnapshot = {
     ...cart,
@@ -685,8 +685,8 @@ describe(CheckoutSession, () => {
     () => {
       const partial = new AddressBookEntry({
         address: { addressLine1: "20 Oak Street", city: "", postalCode: "" },
-        defaultShipping: true,
         defaultBilling: false,
+        defaultShipping: true,
         reference: AddressBookReference.make("partial"),
         types: ["shipping"],
       });
@@ -704,8 +704,8 @@ describe(CheckoutSession, () => {
           const error = yield* CheckoutSession.saveDeliveryDetails({
             cart: { id: cart.id },
             deliveryDetails: {
-              type: "addressBook",
               addressBookReference: partial.reference,
+              type: "addressBook",
             },
           }).pipe(Effect.flip);
           expect(error._tag).toBe(

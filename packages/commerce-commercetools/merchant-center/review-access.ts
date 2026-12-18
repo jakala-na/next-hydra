@@ -34,8 +34,8 @@ const registrationReviewAccessLayer = Layer.effect(
       const principal = yield* exchange.authenticate(token).pipe(
         Effect.mapError((error) =>
           ({
-            unauthorized: registrationUnauthorized,
             forbidden: registrationForbidden,
+            unauthorized: registrationUnauthorized,
             unavailable: registrationAuthenticationUnavailable,
           })[error.reason]()
         )
@@ -71,8 +71,6 @@ const registrationReviewAccessLayer = Layer.effect(
       return { authUserId, subject: principal.subject };
     });
     return RegistrationReviewAccess.of({
-      check: (token, permission) =>
-        checkPermission(token, permission).pipe(Effect.asVoid),
       authorize: Effect.fn("MerchantCenterRegistrationReviewAccess.authorize")(
         function* authorize(token, permission) {
           const { authUserId, subject } = yield* checkPermission(
@@ -86,6 +84,8 @@ const registrationReviewAccessLayer = Layer.effect(
           });
         }
       ),
+      check: (token, permission) =>
+        checkPermission(token, permission).pipe(Effect.asVoid),
     });
   })
 );

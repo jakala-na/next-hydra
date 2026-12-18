@@ -158,7 +158,7 @@ export class ShopifyCommerceHttpApi extends HttpApi.make(
   .middleware(ShopifyHttpSchemaErrors)
   .middleware(ShopifyHttpIdentity)
   .middleware(UnexpectedHttpErrors)
-  .prefix("/api/commerce")
+  .prefix("/api/storefront")
   .annotateMerge(
-    OpenApi.annotations({ title: "Commerce API", version: "1.0.0" })
+    OpenApi.annotations({ title: "Storefront API", version: "1.0.0" })
   ) {}

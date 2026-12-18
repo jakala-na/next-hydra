@@ -6,16 +6,16 @@ describe(buildAlgoliaCommercetoolsProductSource, () => {
   it("derives typed connector fields and locale-specific facets from explicit Product Type schemas", () => {
     const source = buildAlgoliaCommercetoolsProductSource([
       {
-        key: "equipment",
         attributes: [
           {
+            attributeConstraint: "SameForAll",
             name: "capacity",
             type: { name: "number" },
-            attributeConstraint: "SameForAll",
           },
           { name: "model", type: { name: "number" } },
           { name: "color", type: { name: "lenum" } },
         ],
+        key: "equipment",
       },
     ]);
     expect(source).toContain('readonly "capacity"?: number;');

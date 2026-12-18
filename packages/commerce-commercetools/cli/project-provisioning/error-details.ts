@@ -15,8 +15,8 @@ const ResourceErrorBody = Schema.Struct({
       code: Schema.String.check(
         Schema.isPattern(/^[A-Za-z][A-Za-z0-9_]{0,79}$/u)
       ),
-      message: Schema.optionalKey(Schema.String),
       detailedErrorMessage: Schema.optionalKey(Schema.String),
+      message: Schema.optionalKey(Schema.String),
     })
   ),
 });
@@ -36,8 +36,8 @@ export const decodeResourceError = (cause: unknown) => {
     ?.replaceAll(/\s+/gu, " ")
     .slice(0, 400);
   return {
-    status: details?.statusCode ?? details?.status,
     detail: error && (message ? `${error.code}: ${message}` : error.code),
+    status: details?.statusCode ?? details?.status,
   };
 };
 

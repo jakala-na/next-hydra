@@ -135,7 +135,7 @@
           "minLength": 1
         },
         "kind": {
-          "enum": ["provider", "add-on", "preset", "package", "recipe"]
+          "enum": ["provider", "add-on", "package", "recipe"]
         },
         "slot": {
           "enum": ["auth", "cms", "commerce", "search"]
@@ -306,45 +306,6 @@
             }
           }
         },
-        "selections": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "providers": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "auth": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "cms": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "commerce": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "search": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "addOns": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "minLength": 1
-              },
-              "uniqueItems": true
-            },
-            "recipes": {
-              "$ref": "#/$defs/recipeSelections"
-            }
-          }
-        },
         "conditionalDependencies": {
           "type": "array",
           "items": {
@@ -442,10 +403,7 @@
             "required": ["kind"]
           },
           "then": {
-            "required": ["binding", "slot"],
-            "not": {
-              "required": ["selections"]
-            }
+            "required": ["binding", "slot"]
           }
         },
         {
@@ -465,40 +423,6 @@
                 },
                 {
                   "required": ["binding"]
-                },
-                {
-                  "required": ["selections"]
-                }
-              ]
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "kind": {
-                "const": "preset"
-              }
-            },
-            "required": ["kind"]
-          },
-          "then": {
-            "required": ["selections"],
-            "not": {
-              "anyOf": [
-                {
-                  "required": ["slot"]
-                },
-                {
-                  "required": ["binding"]
-                },
-                {
-                  "properties": {
-                    "providerDependencies": {
-                      "minItems": 1
-                    }
-                  },
-                  "required": ["providerDependencies"]
                 }
               ]
             }

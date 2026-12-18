@@ -9,7 +9,7 @@ const ids = Array.from({ length: 600 }, (_, i) => i + 1);
 const native = {
   _bp: Object.fromEntries<{ cu: string; p: number }>([
     ...ids.map((id) => [`c_${id}`, { cu: "USD", p: 70 }] as const),
-    ["c_999", { p: 85, cu: "USD" }],
+    ["c_999", { cu: "USD", p: 85 }],
   ]),
   clids: [...ids, 999],
   handle: "excavator",
@@ -17,8 +17,8 @@ const native = {
   objectID: "99",
   title: "Excavator",
   variants: [
-    { variantID: "42", price: 90, inventory_available: true },
-    { variantID: "43", price: 100, inventory_available: false },
+    { inventory_available: true, price: 90, variantID: "42" },
+    { inventory_available: false, price: 100, variantID: "43" },
   ],
   variants_min_price: 90,
 };
@@ -27,14 +27,14 @@ const context = {
   locale: "en-US",
   priceGroups: [
     {
-      key: "gold",
       companyLocationIds: ids.map(
         (id) => `gid://shopify/CompanyLocation/${id}`
       ),
+      key: "gold",
     },
     {
-      key: "standard",
       companyLocationIds: ["gid://shopify/CompanyLocation/999"],
+      key: "standard",
     },
   ],
   shopCurrency: "USD",
@@ -46,13 +46,13 @@ describe("pricing-group transformer fanout", () => {
     const result: unknown = await vm.runInNewContext(
       `${code}; transform(record, helper)`,
       {
-        record: native,
         helper: {
           secrets: {
             get: (name: string) =>
               name === "CONFIGURATION" ? JSON.stringify(context) : undefined,
           },
         },
+        record: native,
       }
     );
     expect(result).toEqual(projectShopifyRecords(native, context));

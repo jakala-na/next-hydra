@@ -23,9 +23,9 @@ const ChannelSetup = Schema.Struct({
   roles: Schema.Array(ChannelRole),
 });
 const StoreSetup = Schema.Struct({
+  distributionChannelKey: Schema.NonEmptyString,
   key: Schema.NonEmptyString,
   names: Schema.Record(Schema.NonEmptyString, Schema.NonEmptyString),
-  distributionChannelKey: Schema.NonEmptyString,
   supplyChannelKey: Schema.NonEmptyString,
 });
 
@@ -128,6 +128,7 @@ export const makeProjectSetupMigrations = (options: {
             }
             const { distributionChannelKey, supplyChannelKey } = binding;
             storesByKey.set(plan.store.storeKey, {
+              distributionChannelKey,
               key: plan.store.storeKey,
               names: Object.fromEntries(
                 EffectArray.sortWith(
@@ -141,7 +142,6 @@ export const makeProjectSetupMigrations = (options: {
                   displayName ?? storeKey,
                 ])
               ),
-              distributionChannelKey,
               supplyChannelKey,
             });
             const channels = [
@@ -154,7 +154,7 @@ export const makeProjectSetupMigrations = (options: {
               rolesByChannel.set(key, roles);
             }
           }
-          return { storesByKey, rolesByChannel };
+          return { rolesByChannel, storesByKey };
         })
       )
     );
@@ -188,6 +188,7 @@ export const makeProjectSetupMigrations = (options: {
       group: "project-setup",
       id: "commercetools-channels",
       input: {
+        key: (item) => item.key,
         read: readRows.pipe(
           Effect.map(({ rolesByChannel }) =>
             Array.from(rolesByChannel, ([key, roles]) => ({
@@ -196,7 +197,6 @@ export const makeProjectSetupMigrations = (options: {
             }))
           )
         ),
-        key: (item) => item.key,
         schema: ChannelSetup,
       },
       revision: "commercetools-channels-v1",
@@ -228,10 +228,10 @@ export const makeProjectSetupMigrations = (options: {
             ];
             if (!current) {
               const store = yield* write.stores.create({
-                key: input.key,
-                name: input.names,
-                languages: declaredLanguages,
                 distributionChannels,
+                key: input.key,
+                languages: declaredLanguages,
+                name: input.names,
                 supplyChannels,
               });
               return { id: store.id, key: store.key };
@@ -256,7 +256,7 @@ export const makeProjectSetupMigrations = (options: {
                     },
                     { action: "setName", name },
                   ],
-                  selector: { kind: "key", key: input.key },
+                  selector: { key: input.key, kind: "key" },
                   version: current.version,
                 });
               }
@@ -279,10 +279,10 @@ export const makeProjectSetupMigrations = (options: {
       group: "project-setup",
       id: "commercetools-stores",
       input: {
+        key: (item) => item.key,
         read: readRows.pipe(
           Effect.map(({ storesByKey }) => [...storesByKey.values()])
         ),
-        key: (item) => item.key,
         schema: StoreSetup,
       },
       revision: "commercetools-stores-v2",

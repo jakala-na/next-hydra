@@ -296,13 +296,6 @@ export const makeCommercetoolsJanitorFromApiRoot = (
     deleteCartsForBusinessUnit: async (businessUnitKey) => {
       await deleteCartsForBusinessUnit(apiRoot, businessUnitKey);
     },
-    deleteInvitations: async (businessUnitId) => {
-      await deleteInvitations(
-        apiRoot,
-        companyMemberInvitationContainer,
-        businessUnitId
-      );
-    },
     deleteCustomer: async (customer) => {
       try {
         await apiRoot
@@ -315,6 +308,13 @@ export const makeCommercetoolsJanitorFromApiRoot = (
           throw error;
         }
       }
+    },
+    deleteInvitations: async (businessUnitId) => {
+      await deleteInvitations(
+        apiRoot,
+        companyMemberInvitationContainer,
+        businessUnitId
+      );
     },
     getBusinessUnit: async (businessUnitId) => {
       try {

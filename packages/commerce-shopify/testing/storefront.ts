@@ -26,7 +26,7 @@ export const storefrontFixture = (
     },
     fetchApi: async (_input, init) => {
       const body = Schema.decodeUnknownSync(Schema.String)(init?.body);
-      const request = Schema.decodeUnknownSync(RequestBody)(body);
+      const request = Schema.decodeSync(RequestBody)(body);
       const data = await Effect.runPromise(respond(request));
       return new Response(
         Schema.encodeSync(Schema.fromJsonString(Schema.Json))({ data })

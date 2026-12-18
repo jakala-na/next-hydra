@@ -48,7 +48,6 @@ export const customerProfilesLayerWith = ({
       const client = createCustomerAccountClient({
         fetch: async (input, init) =>
           await fetchApi(input, { ...init, cache: "no-store" }),
-        shopId: environment.SHOPIFY_SHOP_ID,
         requestContext: createShopifyRequestContext({
           i18n: storefrontContext(
             resolveStore({ locale: CommerceLocale.make(routing.defaultLocale) })
@@ -58,6 +57,7 @@ export const customerProfilesLayerWith = ({
             url: environment.SHOPIFY_STOREFRONT_ORIGIN,
           },
         }),
+        shopId: environment.SHOPIFY_SHOP_ID,
       });
       return CustomerProfiles.of({
         save: (identity, names) =>

@@ -10,7 +10,7 @@ import {
   toProductJsonLd,
 } from "./presentation";
 
-const detail = Schema.decodeUnknownSync(ProductDetail)({
+const detail = Schema.decodeSync(ProductDetail)({
   categories: [{ id: "category-1", name: "Cranes", slug: "cranes" }],
   defaultVariantId: "variant-2",
   description: "Heavy lifting equipment",
@@ -109,7 +109,7 @@ describe("Product presentation", () => {
   });
 
   it("maps a Product Card without exposing domain Money internals", () => {
-    const card = Schema.decodeUnknownSync(ProductCard)({
+    const card = Schema.decodeSync(ProductCard)({
       availableForSale: true,
       description: "Heavy lifting equipment",
       featuredImage: {
@@ -156,10 +156,10 @@ describe("Product presentation", () => {
           availableQuantity: 3,
           currencyCode: "USD",
           id: "variant-1",
-          optionValues: { model: "100" },
           imageUrl: "https://images.example.com/variant-1.jpg",
           isInStock: true,
           label: "100",
+          optionValues: { model: "100" },
           options: [{ name: "Model", value: "100" }],
           price: 100,
           salePrice: 90,
@@ -167,10 +167,10 @@ describe("Product presentation", () => {
         },
         {
           id: "variant-2",
-          optionValues: { model: "200" },
           imageUrl: "https://images.example.com/variant-2.jpg",
           isInStock: false,
           label: "200",
+          optionValues: { model: "200" },
           options: [{ name: "Model", value: "200" }],
           value: "variant-2",
         },

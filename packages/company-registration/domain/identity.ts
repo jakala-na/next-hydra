@@ -2,7 +2,7 @@ import {
   CommerceBusinessUnitId as CommerceBusinessUnitIdSchema,
   CommerceCustomerId as CommerceCustomerIdSchema,
 } from "@repo/commerce-core/domain/commerce-account";
-import { Redacted, Schema, SchemaGetter } from "effect";
+import { Crypto, Effect, Option, Redacted, Schema, SchemaGetter } from "effect";
 
 export const CommerceBusinessUnitId = CommerceBusinessUnitIdSchema;
 export const CommerceCustomerId = CommerceCustomerIdSchema;
@@ -65,6 +65,15 @@ export type RedactedPersonName = typeof RedactedPersonName.Type;
 
 export const AuthUserId = Schema.String.pipe(Schema.brand("AuthUserId"));
 export type AuthUserId = typeof AuthUserId.Type;
+
+// Workflow functions cannot import Node built-ins. Use the runtime's Crypto
+// service when present and the Web Crypto implementation otherwise.
+export const nextRegistrationUuid = Effect.gen(function* () {
+  const service = yield* Effect.serviceOption(Crypto.Crypto);
+  return yield* Option.isSome(service)
+    ? service.value.randomUUIDv4().pipe(Effect.orDie)
+    : Effect.sync(crypto.randomUUID.bind(crypto));
+});
 
 export const RegistrationId = Schema.String.pipe(
   Schema.brand("RegistrationId")

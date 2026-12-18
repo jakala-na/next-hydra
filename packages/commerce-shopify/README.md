@@ -112,7 +112,7 @@ E2E_SHOPIFY_CHECKOUT_ORIGIN='https://<sandbox-checkout-host>' \
 
 ## HTTP API for mobile clients
 
-Select the optional `commerce-shopify-api` recipe to expose catalog, authorized company locations, cart operations and hosted-checkout start under the storefront origin's `/api/commerce`. Core owns the shared shopping contracts; Shopify and the selected Auth Provider supply request credentials and native operations. Both Clerk and WorkOS are supported without installing company registration for B2C. See the [HTTP integration guide](http/README.md) for mobile OAuth, headers, opaque cart sessions and current completion scope.
+Select the optional `commerce-storefront-api` recipe to expose catalog, authorized company locations, cart operations and hosted-checkout start at `/api/storefront` on the API origin. Core owns the shared shopping contracts; Shopify and the selected Auth Provider supply request credentials and native operations. Both Clerk and WorkOS are supported without installing company registration for B2C. See the [HTTP integration guide](http/README.md) for mobile OAuth, headers, opaque cart sessions and current completion scope.
 
 ## Customer account management
 
@@ -316,7 +316,7 @@ An empty configuration explicitly retains manual assignment. No automatic policy
 
 New compositions use `recipes: { "commerce.purchasing": ["b2c"], "commerce.checkout": ["hosted"] }` in their workspace definition, or pass `--recipe commerce.purchasing=b2c` during creation. The CLI selects and reports hosted checkout as the sole supported implementation. B2B uses `commerce.purchasing=b2b`; B2C and B2B cannot be selected together in the current integration.
 
-B2C and B2B both include Shopify Plus Customer Account OAuth. B2B also installs company registration and approval with its API and Admin applications. The commerce HTTP API remains an independent add-on. Older B2C customer-account selections resolve to the same B2C assembly.
+B2C and B2B both include Shopify Plus Customer Account OAuth. B2B also installs company registration and approval with its API and Admin applications. The Storefront API remains an independent add-on. Older B2C customer-account selections resolve to the same B2C assembly.
 
 ## Promotions
 

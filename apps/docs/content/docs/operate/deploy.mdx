@@ -3,7 +3,7 @@ title: Deploy
 description: Put the site, the API and the Admin app online.
 ---
 
-The applications are Next.js apps, so you can host them wherever [Next.js runs](https://nextjs.org/docs/app/getting-started/deploying). This page uses Vercel, because the project is already configured for it.
+Start by looking in `apps`. A content site may need just one Next.js deployment. A store with company registration may need three. This guide uses Vercel for the Next.js apps. You can also [host them yourself](#host-it-yourself).
 
 ## 1. Push your project
 
@@ -19,13 +19,19 @@ Create one Vercel project for each application you have, from the same repositor
 | API         | `apps/api`     |
 | Admin       | `apps/admin`   |
 
-Vercel finds the other settings itself. `apps/cli` and `apps/drupal` do not run on Vercel.
+Keep `apps/cli` as a local tool. Host Drupal separately. If you chose Merchant Center, follow `apps/ct-admin/README.md` to host and register the custom application with commercetools.
+
+For B2B, deploy `apps/api` even if you skipped the API add-ons. The site starts the registration workflow there. Admin or Merchant Center sends the reviewer’s decision to the same deployment.
+
+B2C stores also need `apps/api` if you selected the [Storefront API or Fulfillment API](/docs/learn/add-ons#when-do-you-need-an-api). Check the routes you installed at `/api/storefront/openapi.json` or `/api/admin/openapi.json` on the API host.
 
 ## 3. Add the environment variables
 
 Add the same variables as on your computer, with the values for production. Set `NEXT_PUBLIC_WEB_URL` to the public address of the site, and `NEXT_PUBLIC_API_URL` to the address of the API.
 
-The setup commands can do part of this for you. Link each application to its Vercel project, and use `--store vercel` in place of `--output`:
+For the Shopify Storefront API, set the Storefront, Customer Account and Admin credentials in `apps/api`. Even a B2C store needs Admin access to read order history. Set `SHOPIFY_STOREFRONT_ORIGIN` to the website’s HTTPS origin, such as `https://shop.example.com`.
+
+For a new commercetools environment, the setup command can also publish the credentials it creates. This provisions the commerce project, so skip this step if you only need to transfer existing keys. Link each application to its Vercel project, and use `--store vercel` in place of `--output`:
 
 ```bash
 (cd apps/web && vercel link)
@@ -51,10 +57,9 @@ If you use Drupal, host it separately. `apps/drupal/README.md` has the steps for
 
 ## Before you go live
 
-- Place an order with test keys on the public address. Then switch to live keys.
-- Publish a page in the CMS and check that it appears.
-- Replace the sample products, pages and customers.
-- Check the tax rates and shipping methods in your commerce platform. The sample tax rates are only for testing.
+On **every site**, replace the sample pages. Preview a draft, publish it and open the public page in another browser. If you chose search, find that page by its new title. Test sign-in and sign-out if visitors have accounts.
+
+For **stores**, replace the sample products and customers. Check shipping and taxes for each market, place a test order on the public address and verify it in your commerce platform. For B2B, accept an invitation and check that the API receives the event. Switch to live payment credentials only after those checks pass.
 
 ## Host it yourself
 

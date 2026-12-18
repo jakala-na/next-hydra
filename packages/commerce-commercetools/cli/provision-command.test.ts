@@ -38,18 +38,15 @@ async function run(failCreation = false, keepBootstrapClient = false) {
       ],
     }),
     CommercetoolsProjectAdministration.layerFrom({
-      prepareProject: Effect.succeed(
-        new PreparedProject({ projectKey, searchIndexingStatus: "Activated" })
-      ),
       createRuntimeClient: ({ name, scope }) =>
         Effect.suspend(() => {
           requested.push(name);
           return failCreation
             ? Effect.fail(
                 new RuntimeClientCreationOutcomeUnknown({
+                  cause: new Error("Timeout"),
                   clientName: name,
                   message: "Creation outcome unknown",
-                  cause: new Error("Timeout"),
                 })
               )
             : Effect.succeed(
@@ -68,6 +65,9 @@ async function run(failCreation = false, keepBootstrapClient = false) {
         Effect.sync(() => {
           deleted.push(id);
         }),
+      prepareProject: Effect.succeed(
+        new PreparedProject({ projectKey, searchIndexingStatus: "Activated" })
+      ),
     }),
     RuntimeProjectSetup.layerFrom({
       setup: () =>
@@ -77,14 +77,14 @@ async function run(failCreation = false, keepBootstrapClient = false) {
       prepare: ({ manifest }) =>
         Effect.succeed({
           destination: "local",
-          path: "/private/commerce.env",
           manifest,
+          path: "/private/commerce.env",
         }),
       publish: () =>
         Effect.succeed({
           destination: "local",
-          path: "/private/commerce.env",
           mode: 0o600,
+          path: "/private/commerce.env",
         }),
     })
   );
@@ -103,11 +103,11 @@ async function run(failCreation = false, keepBootstrapClient = false) {
       ...(keepBootstrapClient ? ["--keep-bootstrap-client"] : []),
     ]).pipe(Effect.exit);
     return {
+      deleted,
       exit,
       requested,
-      deleted,
-      stdout: (yield* TestConsole.logLines).join("\n"),
       stderr: (yield* TestConsole.errorLines).join("\n"),
+      stdout: (yield* TestConsole.logLines).join("\n"),
     };
   }).pipe(
     Effect.provide(

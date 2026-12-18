@@ -84,7 +84,7 @@ const validateSearchFacets = (type: ProductTypeDefinition) => {
   }
   for (const key of keys) {
     const attribute = type.attributes.find(
-      (attribute) => attribute.key === key
+      (candidate) => candidate.key === key
     );
     if (attribute === undefined || attribute.type === "product-reference") {
       throw new Error(`Invalid search facet: ${type.key}.${key}`);
@@ -141,8 +141,8 @@ export const decodeProductModel = (value: unknown): ProductModel => {
           throw new Error(`Duplicate enum value: ${attribute.key}`);
         }
         const labels = new Set<string>();
-        for (const value of attribute.values) {
-          const label = value.labels[model.defaultLocale];
+        for (const optionValue of attribute.values) {
+          const label = optionValue.labels[model.defaultLocale];
           if (label === undefined || labels.has(label)) {
             throw new Error(
               `Missing or ambiguous enum label: ${attribute.key}`
@@ -190,11 +190,11 @@ export const decodeProductModel = (value: unknown): ProductModel => {
     }
     for (const key of [...type.variantOptions, ...(type.cartSummary ?? [])]) {
       const attribute = type.attributes.find(
-        (attribute) => attribute.key === key
+        (candidate) => candidate.key === key
       );
       if (
+        attribute?.list ||
         attribute === undefined ||
-        attribute.list ||
         !["text", "number", "integer", "enum"].includes(attribute.type)
       ) {
         throw new Error(`Invalid variant option: ${type.key}.${key}`);
@@ -271,11 +271,14 @@ export const attributeSchema = (attribute: ProductAttributeDefinition) => {
       )
     : scalar;
 };
-export const attributesSchema = (type: ProductTypeDefinition, input = false) =>
+export const attributesSchema = (
+  type: ProductTypeDefinition,
+  isInput = false
+) =>
   Schema.Struct(
     Object.fromEntries(
       type.attributes
-        .filter(({ key }) => !input || key !== "relatedProducts")
+        .filter(({ key }) => !isInput || key !== "relatedProducts")
         .map((attribute) => {
           const schema = attributeSchema(attribute);
           return [

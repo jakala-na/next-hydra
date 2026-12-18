@@ -76,7 +76,7 @@
               "slot": "blocks",
               "module": "./blocks/hero-section",
               "export": "HeroSection",
-              "order": 0
+              "order": 5
             },
             {
               "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
@@ -90,7 +90,7 @@
               "slot": "blocks",
               "module": "./blocks/rich-text",
               "export": "RichText",
-              "order": 5
+              "order": 10
             },
             {
               "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
@@ -728,7 +728,7 @@
               "slot": "blocks",
               "module": "./blocks/dynamic-product-collection",
               "export": "DynamicProductCollection",
-              "order": 10
+              "order": 0
             },
             {
               "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
@@ -867,14 +867,14 @@
               "slot": "types",
               "module": "./recipe/search/landing-page.ts",
               "export": "landingPageSearchType",
-              "order": 0
+              "order": 5
             },
             {
               "target": "packages/cms-contentstack/search-content-types.ts",
               "slot": "types",
               "module": "./recipe/search/article",
               "export": "articleSearchType",
-              "order": 10
+              "order": 0
             }
           ],
           "templates": [

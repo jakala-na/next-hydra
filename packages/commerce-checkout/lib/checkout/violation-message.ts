@@ -65,8 +65,8 @@ export const checkoutViolationMessage = (
       const maxQuantity = violation.parameters?.maxQuantity;
 
       if (
-        !Schema.is(Schema.Number)(excessQuantity) ||
-        !Schema.is(Schema.Number)(maxQuantity)
+        !Schema.is(Schema.Finite)(excessQuantity) ||
+        !Schema.is(Schema.Finite)(maxQuantity)
       ) {
         return t("violations.generic");
       }

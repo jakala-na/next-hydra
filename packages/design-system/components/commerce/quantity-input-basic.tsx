@@ -44,7 +44,7 @@ const QuantityInputBasic = ({
     setDraft(e.target.value);
 
     // If the input is a valid number, update the parent component
-    const value = Number.parseInt(e.target.value);
+    const value = Math.trunc(e.target.valueAsNumber);
     if (value >= min && (max === null || value <= max)) {
       onChange(value);
     }
@@ -52,7 +52,7 @@ const QuantityInputBasic = ({
 
   const handleBlur = () => {
     // When the field loses focus, bring the typed value into range
-    const value = Number.parseInt(inputValue);
+    const value = Math.trunc(Number(inputValue));
     setDraft(null);
     if (Number.isNaN(value) || value < min) {
       onChange(min);

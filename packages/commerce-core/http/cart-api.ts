@@ -58,7 +58,7 @@ export const cartHttpPrograms = {
       ),
       Effect.map(toCartPublicState)
     ),
-  changeDiscountCode: (input: typeof ChangeCartDiscountCodeInputSchema.Type) =>
+  changeDiscountCode: (input: ChangeCartDiscountCodeInputSchema) =>
     CurrentCart.changeDiscountCode(input).pipe(
       retainExpectedCartMutationFailures("changeDiscountCode"),
       Effect.catchTag("CartProviderFailure", () =>

@@ -124,15 +124,15 @@ export const resumeRegistrationInvitationHook = async (
 const toPlainRegistrationDetailResponse = (
   registration: RegistrationDetailResponse
 ) => ({
-  registrationId: String(registration.registrationId),
-  status: registration.status,
+  address: { ...registration.address },
   companyName: registration.companyName,
   companyPhone: registration.companyPhone,
-  vatId: registration.vatId,
   contactFirstName: registration.contactFirstName,
   contactLastName: registration.contactLastName,
   email: registration.email,
-  address: { ...registration.address },
+  registrationId: String(registration.registrationId),
+  status: registration.status,
+  vatId: registration.vatId,
   ...(registration.invitationId
     ? { invitationId: String(registration.invitationId) }
     : {}),
@@ -173,8 +173,8 @@ const toAcceptedAuthIdentity = (
     ),
   });
 
-const runWorkflowStep = async <A>(
-  effect: Effect.Effect<A, unknown, Layer.Success<typeof registrationLayer>>,
+const runWorkflowStep = async <A, E>(
+  effect: Effect.Effect<A, E, Layer.Success<typeof registrationLayer>>,
   input: RegistrationWorkflowInput,
   step: string,
   annotations: Record<string, string> = {}

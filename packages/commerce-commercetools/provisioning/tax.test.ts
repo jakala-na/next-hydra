@@ -11,7 +11,7 @@ import {
   validateTaxConfig,
 } from "./tax";
 
-const setup = Schema.decodeUnknownSync(CatalogTaxSetup)({
+const setup = Schema.decodeSync(CatalogTaxSetup)({
   classes: [{ key: "goods", name: "Goods" }],
   products: [{ productKey: "bottle", taxClassKey: "goods" }],
 });
@@ -23,9 +23,9 @@ const rate = {
   name: "Demo rate",
   state: "NY",
 };
-const config = Schema.decodeUnknownSync(CommercetoolsTaxConfig)({
+const config = Schema.decodeSync(CommercetoolsTaxConfig)({
   classes: [
-    { taxClassKey: "goods", taxCategoryKey: "goods-tax", rates: [rate] },
+    { rates: [rate], taxCategoryKey: "goods-tax", taxClassKey: "goods" },
   ],
   countryTaxRateFallbackEnabled: false,
   shippingMethods: [
@@ -48,7 +48,7 @@ const fixture = (responses: readonly Schema.Json[]) => {
       body:
         request.method === "GET"
           ? undefined
-          : Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))(
+          : Schema.decodeSync(Schema.fromJsonString(Schema.Json))(
               await request.text()
             ),
       method: request.method,
@@ -83,7 +83,7 @@ layer(testTracking)("Commercetools tax provisioning", (it) => {
           validateTaxConfig(setup, config);
         }).not.toThrow();
         expect(() =>
-          Schema.decodeUnknownSync(CommercetoolsTaxConfig)({
+          Schema.decodeSync(CommercetoolsTaxConfig)({
             ...config,
             classes: [
               { ...config.classes[0], rates: [{ ...rate, amount: 0 }] },
@@ -200,12 +200,12 @@ layer(testTracking)("Commercetools tax provisioning", (it) => {
                 rates: [
                   { id: "rate-1", ...rate, amount: 0 },
                   {
-                    id: "other-rate",
-                    key: "other",
-                    country: "DE",
-                    name: "Other",
                     amount: 0.2,
+                    country: "DE",
+                    id: "other-rate",
                     includedInPrice: true,
+                    key: "other",
+                    name: "Other",
                   },
                 ],
                 version: 8,
@@ -227,7 +227,7 @@ layer(testTracking)("Commercetools tax provisioning", (it) => {
         );
         expect(requests.find(({ method }) => method === "POST")?.body).toEqual({
           actions: [
-            { action: "replaceTaxRate", taxRateKey: rate.key, taxRate: rate },
+            { action: "replaceTaxRate", taxRate: rate, taxRateKey: rate.key },
           ],
           version: 8,
         });

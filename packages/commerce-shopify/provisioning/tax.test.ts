@@ -5,11 +5,11 @@ import { Effect, Schema } from "effect";
 import { makeCatalogAdmin } from "../admin/client";
 import { applyTaxSetup, ShopifyTaxConfig, validateTaxConfig } from "./tax";
 
-const setup = Schema.decodeUnknownSync(CatalogTaxSetup)({
+const setup = Schema.decodeSync(CatalogTaxSetup)({
   classes: [{ key: "goods", name: "Goods" }],
   products: [{ productKey: "bottle", taxClassKey: "goods" }],
 });
-const config = Schema.decodeUnknownSync(ShopifyTaxConfig)({
+const config = Schema.decodeSync(ShopifyTaxConfig)({
   classes: [{ taxClassKey: "goods", taxable: true }],
   expectedShopSettings: { taxShipping: true, taxesIncluded: false },
   productCategories: [],
@@ -31,7 +31,7 @@ const fixture = (
   const writes: { operation: string; variables: Schema.Json }[] = [];
   const fetcher: typeof fetch = async (input, init) => {
     const request = new Request(input, init);
-    const body = Schema.decodeUnknownSync(
+    const body = Schema.decodeSync(
       Schema.fromJsonString(
         Schema.Struct({
           query: Schema.String,
@@ -43,8 +43,8 @@ const fixture = (
       return Response.json({
         data: {
           shop: {
-            taxesIncluded: options.taxesIncluded ?? false,
             taxShipping: true,
+            taxesIncluded: options.taxesIncluded ?? false,
           },
         },
       });
@@ -55,8 +55,8 @@ const fixture = (
           product: options.missing
             ? null
             : {
-                id: "gid://shopify/Product/1",
                 category,
+                id: "gid://shopify/Product/1",
                 variants: {
                   nodes: [{ id: "gid://shopify/ProductVariant/2", taxable }],
                   pageInfo: { hasNextPage: options.truncated ?? false },

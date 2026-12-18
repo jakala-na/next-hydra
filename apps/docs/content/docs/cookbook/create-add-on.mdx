@@ -3,17 +3,23 @@ title: Create an add-on
 description: Package a small feature, place it in the site and install it in a new project.
 ---
 
-Let's create an add-on that shows an announcement above every page. You write one component and one JSON file that says where it goes.
+Your team puts an announcement above the header on every site it builds. The first time, you edit the layout. By the third project, you’re copying the same component and looking for the same line in the layout again.
 
-An add-on is useful when you need a feature in many projects. For a feature in one project, add the code directly to that project.
+Let’s turn that change into an add-on. Someone creating the next project will be able to select it and get this banner above every page.
+
+<div className="my-6 rounded-lg bg-fd-primary px-4 py-3 text-center text-sm font-medium text-fd-primary-foreground">
+  Free shipping on orders over $50
+</div>
+
+If you only need the banner on one site, you can stop after writing the component and import it directly in your layout.
 
 ## How the registry works
 
-next-hydra reads its parts from a **registry**: JSON files that describe items, such as add-ons, recipes and providers. Each item lists the files to copy and what else it needs.
+Next Hydra reads a **registry** to find the available add-ons, recipes and providers. Each item lists the files to copy and what else it needs.
 
 The format is the [shadcn registry](https://ui.shadcn.com/docs/registry), with extra settings under `meta.nextHydra`. The official items use the same format as yours.
 
-You can keep your items in any folder or repository. You do not need a copy of next-hydra.
+You can keep your items in any folder or repository. You can build the add-on without cloning Next Hydra.
 
 ## 1. Write the component
 
@@ -38,7 +44,11 @@ This is an ordinary React component. It wraps the page and shows a line above it
 
 ## 2. Describe the add-on
 
-Create `registry.json` next to the folder:
+There’s one wrinkle. Several features can change the layout, so copying your own version of the entire file could erase someone else’s work. Instead, you’ll use a **slot**, a named place in a shared template where an add-on can contribute code.
+
+The `providers` slot in `document-shell.tsx` wraps the page in a component. Your banner accepts `children`, so it fits that slot. Look for the `slotBindings` entry near the bottom of the file below. It tells the CLI which component to import and where to use it.
+
+Create `registry.json` alongside the `announcement-bar` folder.
 
 ```json title="registry.json"
 {
@@ -86,11 +96,9 @@ Create `registry.json` next to the folder:
 | `kind` | `add-on` makes it something people can choose. |
 | `slotBindings` | Places your component in a file that many features share. |
 
-## 3. Understand slots
+## 3. Choose a slot
 
-Many features change the same file. The page layout, for example, gets a cart from the store and an account menu from sign-in. If each add-on replaced the whole file, only one of them could work.
-
-So shared files have **slots**: named places where an item can add its part. Your add-on uses the `providers` slot of `document-shell.tsx`, which wraps the whole page.
+If your feature only adds a new file, such as a route, you can skip the binding. If it needs to appear inside an existing file, choose a slot that accepts what you’re contributing. For example, a floating help button can go in `toolbar` because it doesn’t need to wrap the page.
 
 These are useful slots in `apps/web`:
 
@@ -104,8 +112,6 @@ These are useful slots in `apps/web`:
 | `next.config.ts` | `configuration` | Change the Next.js settings |
 
 Other applications have slots too, such as `screens` in the Admin app and `commands` in the project's CLI. The `registry.json` files in the [next-hydra repository](https://github.com/jakala-na/next-hydra) list every slot.
-
-If your feature only adds new files, such as a page, you do not need a slot.
 
 ## 4. Build it
 
@@ -147,7 +153,7 @@ Open `apps/web/components/layout/document-shell.tsx` in the new project. Your co
 </AnnouncementBar>
 ```
 
-The slots are gone. The project does not need them, because its choices are already made. Follow [Getting started](/docs/getting-started) from step 3 to see the line on the site.
+The CLI filled the template when it created the project. The team can now edit the banner like any other React component. To see it in the browser, follow [Getting started](/docs/getting-started#3-install-drupal) from step 3, using `bar-site` as your project name.
 
 ## Add more to your add-on
 

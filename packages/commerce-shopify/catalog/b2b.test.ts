@@ -35,7 +35,7 @@ const setup = {
     ["earthworks", "warehouse"].includes(assignment.businessUnitKey)
   ),
 };
-const bindings = Schema.decodeUnknownSync(CompanyCatalogBindings)({
+const bindings = Schema.decodeSync(CompanyCatalogBindings)({
   companies: [
     { businessUnitKey: "earthworks", companyId: "gid://shopify/Company/1" },
     { businessUnitKey: "warehouse", companyId: "gid://shopify/Company/2" },
@@ -125,10 +125,10 @@ const fixture = (
       catalogs: [
         {
           id: "foreign",
-          title: "Other prices",
-          status: "ACTIVE",
+          priceList: { currency: "USD", id: "foreign-prices" },
           publication: null,
-          priceList: { id: "foreign-prices", currency: "USD" },
+          status: "ACTIVE",
+          title: "Other prices",
         },
       ],
       currency: "USD",
@@ -141,7 +141,7 @@ const fixture = (
 
   // oxlint-disable-next-line complexity -- The in-process native API fixture dispatches its resource routes in one place.
   const fetchApi: typeof fetch = async (_url, init) => {
-    const { query, variables } = Schema.decodeUnknownSync(Request)(
+    const { query, variables } = Schema.decodeSync(Request)(
       await new Response(init?.body).text()
     );
     const operation = /^\s*(?:query|mutation)\s+(?<operation>\w+)/u.exec(query)
@@ -345,8 +345,9 @@ const fixture = (
   };
   const store = InMemoryMigrationStore.layer();
   const publication = MigrationDefinition.make({
-    id: "b2b-publication",
     group: "b2b",
+    id: "b2b-publication",
+    process: (entry) => Tracking.setRecord({ id: `product-${entry.item}` }),
     source: InMemorySource.make({
       identity: SourceIdentity.make({
         id: "test-product",
@@ -359,7 +360,6 @@ const fixture = (
       })),
       sourceSchema: Schema.String,
     }),
-    process: (entry) => Tracking.setRecord({ id: `product-${entry.item}` }),
     store,
     tracking: Tracking.record({
       id: "test-product",
@@ -387,9 +387,10 @@ const fixture = (
         const definitions = makeCompanyCatalogMigrations({
           destination,
           group: "b2b-companies",
-          readPlans: Effect.succeed(plans),
+          locationInput: (key) => key,
           policies: bindings.pricingGroups,
           products: publication,
+          readPlans: Effect.succeed(plans),
           resolveBinding: (key) => {
             const binding = bindings.companies.find(
               ({ businessUnitKey }) => key === businessUnitKey
@@ -400,9 +401,8 @@ const fixture = (
                   new DestinationError({ message: "Missing fixture binding" })
                 );
           },
-          locationInput: (key) => key,
-          storeSetupKey: setup.storeSetup.key,
           store,
+          storeSetupKey: setup.storeSetup.key,
         });
         const registry = MigrationDefinitionRegistry.make({
           definitions: [publication, ...definitions],
@@ -418,8 +418,11 @@ const fixture = (
       }),
     markets,
     operations,
-    prices,
     priceAttempts,
+    prices,
+    rejectPrice: (id: string) => {
+      rejectedPrice = id;
+    },
     states: (id: string) =>
       MigrationStore.pipe(
         Effect.flatMap((state) =>
@@ -427,9 +430,6 @@ const fixture = (
         ),
         Effect.provide(store)
       ),
-    rejectPrice: (id: string) => {
-      rejectedPrice = id;
-    },
   };
 };
 const goldPlans = () =>
@@ -457,7 +457,6 @@ describe("Shopify company Market provisioning", () => {
             ({ sourceIdentity }) => sourceIdentity.key === "gold-dealers/USD"
           )
         ).toMatchObject({
-          status: "migrated",
           journal: {
             process: {
               entries: [
@@ -475,6 +474,7 @@ describe("Shopify company Market provisioning", () => {
               ],
             },
           },
+          status: "migrated",
         });
         yield* source.apply(goldPlans());
         yield* source.apply(goldPlans());

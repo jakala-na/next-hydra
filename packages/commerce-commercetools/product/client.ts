@@ -165,14 +165,14 @@ export class CommercetoolsProductDiscoveryClient extends Context.Service<
       CommercetoolsProductDiscoveryClient.of({
         findCategoryBySlug: (input) =>
           handlers.findCategoryBySlug?.(input) ?? Effect.succeed(null),
-        listCategories: (locale) =>
-          handlers.listCategories?.(locale) ?? Effect.succeed([]),
         findProductBySlug: (input) =>
           handlers.findProductBySlug?.(input) ?? Effect.succeed(null),
-        listProductProjections: (input) =>
-          handlers.listProductProjections?.(input) ?? Effect.succeed([]),
+        listCategories: (locale) =>
+          handlers.listCategories?.(locale) ?? Effect.succeed([]),
         listProductPages: (input) =>
           handlers.listProductPages?.(input) ?? Effect.succeed([]),
+        listProductProjections: (input) =>
+          handlers.listProductProjections?.(input) ?? Effect.succeed([]),
         resolveProductContext: (input) =>
           handlers.resolveProductContext?.(input) ??
           Effect.succeed({

@@ -28,17 +28,8 @@ const fixture = (withRoleBindings = false) => {
   const requests: Schema.Json[] = [];
   const layer = companyBuyerAccountsLayerWith({
     environment,
-    roleBindings: withRoleBindings
-      ? [
-          {
-            companyId: "gid://shopify/Company/1",
-            buyerRoleId: "gid://shopify/CompanyContactRole/1",
-            adminRoleIds: ["gid://shopify/CompanyContactRole/2"],
-          },
-        ]
-      : [],
     fetchApi: async (_url, init) => {
-      const request = Schema.decodeUnknownSync(
+      const request = Schema.decodeSync(
         Schema.fromJsonString(
           Schema.Struct({
             query: Schema.String,
@@ -83,11 +74,11 @@ const fixture = (withRoleBindings = false) => {
             companyContacts: {
               nodes: [
                 {
-                  id: "gid://shopify/CompanyContact/1",
                   company: {
                     id: "gid://shopify/Company/1",
                     name: "Earthworks",
                   },
+                  id: "gid://shopify/CompanyContact/1",
                   locations: {
                     nodes: locations,
                     pageInfo: { hasNextPage: truncated },
@@ -101,6 +92,15 @@ const fixture = (withRoleBindings = false) => {
         },
       });
     },
+    roleBindings: withRoleBindings
+      ? [
+          {
+            adminRoleIds: ["gid://shopify/CompanyContactRole/2"],
+            buyerRoleId: "gid://shopify/CompanyContactRole/1",
+            companyId: "gid://shopify/Company/1",
+          },
+        ]
+      : [],
   }).pipe(Layer.provide(customerAccountFixture()));
   return {
     layer,

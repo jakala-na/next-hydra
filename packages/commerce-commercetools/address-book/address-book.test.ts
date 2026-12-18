@@ -150,9 +150,9 @@ describe("addressBookLayer", () => {
         body: businessUnit({
           addresses: [
             {
+              country: "US",
               id: "address-1",
               key: toCommercetoolsAddressKey(reference),
-              country: "US",
               state: "NY",
             },
           ],
@@ -161,15 +161,15 @@ describe("addressBookLayer", () => {
       return Effect.gen(function* () {
         const entries = yield* AddressBook.list();
         expect(entries[0]).toMatchObject({
-          reference,
-          defaultShipping: true,
           address: {
             addressLine1: "",
             city: "",
-            postalCode: "",
             country: "US",
+            postalCode: "",
             region: "NY",
           },
+          defaultShipping: true,
+          reference,
         });
       }).pipe(Effect.provide(addressBookLayerFor(api.apiRoot)));
     }
@@ -569,9 +569,9 @@ describe("personal Customer Address Book", () => {
         body: businessUnit({
           addresses: [
             {
+              country: "HK",
               id: "address-1",
               key: toCommercetoolsAddressKey(reference),
-              country: "HK",
               streetName: "20 Harbour Road",
             },
           ],
@@ -582,8 +582,8 @@ describe("personal Customer Address Book", () => {
         expect(entries[0]?.address).toMatchObject({
           addressLine1: "20 Harbour Road",
           city: "",
-          postalCode: "",
           country: "HK",
+          postalCode: "",
         });
       }).pipe(
         Effect.provide(
@@ -637,14 +637,14 @@ describe("personal Customer Address Book", () => {
               {
                 action: "addAddress",
                 address: {
-                  key: toCommercetoolsAddressKey(reference),
+                  additionalStreetInfo: address.addressLine2,
+                  city: address.city,
                   country: "US",
+                  key: toCommercetoolsAddressKey(reference),
+                  postalCode: address.postalCode,
+                  region: address.region,
                   streetName: address.addressLine1,
                   streetNumber: "",
-                  additionalStreetInfo: address.addressLine2,
-                  postalCode: address.postalCode,
-                  city: address.city,
-                  region: address.region,
                 },
               },
               {

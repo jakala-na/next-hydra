@@ -16,8 +16,8 @@ interface CatalogStub {
 
 const catalog = vi.hoisted(
   (): CatalogStub => ({
-    unavailable: false,
     products: [],
+    unavailable: false,
   })
 );
 // oxlint-disable-next-line anti-slop/no-module-mocking, vitest/prefer-import-in-mock -- The component reads translations from the request; keys stand in for text, so the stub is not a full translator.
@@ -46,9 +46,9 @@ vi.mock(import("./form"), () => ({
 // oxlint-disable-next-line anti-slop/no-module-mocking, vitest/prefer-import-in-mock -- A server component cannot receive its runtime, and the stub provides only the catalog service.
 vi.mock("../../product/catalog-runtime", () => ({
   CatalogRuntime: {
-    run: async (
+    run: async <A, E>(
       _locale: string,
-      effect: Effect.Effect<unknown, unknown, ProductDiscovery>
+      effect: Effect.Effect<A, E, ProductDiscovery>
     ) => {
       if (catalog.unavailable) {
         throw new Error("Catalog context unavailable");
@@ -71,29 +71,29 @@ vi.mock("../../product/catalog-runtime", () => ({
   },
 }));
 
-const list = Schema.decodeUnknownSync(ShoppingList)({
-  id: "list",
-  revision: "r1",
-  storeKey: "store",
-  purpose: "shopping",
-  name: { en: "Weekly" },
-  ownership: { _tag: "Customer", authUserId: "site-user" },
+const list = Schema.decodeSync(ShoppingList)({
   createdAt: new Date(),
-  updatedAt: new Date(),
+  id: "list",
   items: [
     {
-      id: "line",
-      variantId: "opaque-variant",
-      quantity: 2,
       addedAt: new Date(),
+      id: "line",
+      quantity: 2,
+      variantId: "opaque-variant",
     },
   ],
+  name: { en: "Weekly" },
+  ownership: { _tag: "Customer", authUserId: "site-user" },
+  purpose: "shopping",
+  revision: "r1",
+  storeKey: "store",
+  updatedAt: new Date(),
 });
 const render = async () => {
   const element = await ShoppingListItems({
-    locale: "en-US",
-    list,
     fields: {},
+    list,
+    locale: "en-US",
   });
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(element);
@@ -109,19 +109,19 @@ describe("Saved product rows", () => {
   it("shows product identity, selected options and the saved quantity", async () => {
     catalog.products = [
       {
-        id: "opaque-variant",
-        productId: "product",
-        slug: "trail-jacket",
-        title: "Trail jacket",
+        availability: { availableForSale: true },
         featuredImage: {
-          url: "https://images.example.com/jacket.png",
           altText: "Blue trail jacket",
+          url: "https://images.example.com/jacket.png",
         },
+        id: "opaque-variant",
         options: [
           { name: "Color", value: "Blue" },
           { name: "Size", value: "Large" },
         ],
-        availability: { availableForSale: true },
+        productId: "product",
+        slug: "trail-jacket",
+        title: "Trail jacket",
       },
     ];
     const view = await render();
@@ -154,7 +154,7 @@ describe("Saved product rows", () => {
   it("keeps rows editable when catalog context fails", async () => {
     catalog.unavailable = true;
     const view = await render();
-    expect(view.querySelector('[role="status"]')?.textContent).toBe(
+    expect(view.querySelector("output")?.textContent).toBe(
       "catalogUnavailable"
     );
     expect(view.textContent).toContain("productDetailsUnavailable");

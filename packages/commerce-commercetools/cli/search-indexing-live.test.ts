@@ -236,9 +236,9 @@ describe(createCommercetoolsSearchIndexingSource, () => {
       }
       if (request.url.includes("/stores/key=equipment")) {
         return Response.json({
+          distributionChannels: [{ id: "sales", typeId: "channel" }],
           id: "store-1",
           key: "equipment",
-          distributionChannels: [{ typeId: "channel", id: "sales" }],
         });
       }
       if (request.url.includes("/customer-groups/")) {
@@ -253,8 +253,8 @@ describe(createCommercetoolsSearchIndexingSource, () => {
     );
     const context = await Effect.runPromise(
       source.resolveContext({
-        storeKeys: ["equipment"],
         priceCustomerGroupIds: ["gold-id", "standard-id"],
+        storeKeys: ["equipment"],
       })
     );
     expect({
@@ -262,14 +262,14 @@ describe(createCommercetoolsSearchIndexingSource, () => {
       stores: context.stores,
     }).toEqual({
       groups: ["gold-id", "standard-id"],
-      stores: [{ storeKey: "equipment", publicPriceChannelIds: ["sales"] }],
+      stores: [{ publicPriceChannelIds: ["sales"], storeKey: "equipment" }],
     });
     wrongIdentity = true;
     const error = await Effect.runPromise(
       source
         .resolveContext({
-          storeKeys: ["equipment"],
           priceCustomerGroupIds: ["gold-id"],
+          storeKeys: ["equipment"],
         })
         .pipe(Effect.flip)
     );

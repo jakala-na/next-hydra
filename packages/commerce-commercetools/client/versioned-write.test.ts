@@ -102,7 +102,11 @@ describe(retryVersionedWrite, () => {
     "retries once with the input selected by conflict resolution",
     () => {
       const attempt = vi
-        .fn<(input: { version: number }) => Effect.Effect<string, unknown>>()
+        .fn<
+          (input: {
+            version: number;
+          }) => Effect.Effect<string, typeof restConflict>
+        >()
         .mockReturnValueOnce(Effect.fail(restConflict))
         .mockReturnValueOnce(Effect.succeed("saved"));
 
@@ -135,7 +139,11 @@ describe(retryVersionedWrite, () => {
     "preserves a conflict when the operation is not safe to retry",
     () => {
       const attempt = vi
-        .fn<(input: { version: number }) => Effect.Effect<string, unknown>>()
+        .fn<
+          (input: {
+            version: number;
+          }) => Effect.Effect<string, typeof restConflict>
+        >()
         .mockReturnValueOnce(Effect.fail(restConflict));
 
       return Effect.gen(function* () {
@@ -156,7 +164,7 @@ describe(retryVersionedWrite, () => {
   it.effect("does not resolve non-concurrent failures", () => {
     const failure = new Error("provider unavailable");
     const attempt = vi
-      .fn<(input: { version: number }) => Effect.Effect<string, unknown>>()
+      .fn<(input: { version: number }) => Effect.Effect<string, Error>>()
       .mockReturnValueOnce(Effect.fail(failure));
     const resolveConflict = vi.fn<
       () => Effect.Effect<PreserveVersionedWriteConflict>

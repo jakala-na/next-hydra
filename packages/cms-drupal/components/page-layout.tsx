@@ -19,6 +19,29 @@ type Props = {
   locale: Locale;
 };
 
+function SiteShell(
+  { header, footer }: Pick<Props, "header" | "footer">,
+  {
+    preHeader,
+    postHeader,
+    content,
+    preFooter,
+    postFooter,
+  }: CanvasComponentProps<"site-shell">
+) {
+  return (
+    <>
+      {preHeader}
+      {header}
+      {postHeader}
+      {content}
+      {preFooter}
+      {footer}
+      {postFooter}
+    </>
+  );
+}
+
 /** Shared native template around CMS and application routes.
  * Page editing marks only routed content; template editing marks shared slots.
  */
@@ -54,32 +77,13 @@ export async function CmsPageLayout({
       "The Canvas site page template is missing. Install the base recipe."
     );
   }
-  function SiteShell({
-    preHeader,
-    postHeader,
-    content,
-    preFooter,
-    postFooter,
-  }: CanvasComponentProps<"site-shell">) {
-    return (
-      <>
-        {preHeader}
-        {header}
-        {postHeader}
-        {content}
-        {preFooter}
-        {footer}
-        {postFooter}
-      </>
-    );
-  }
   // Shared chrome renders outside editor mode while a page is edited.
   return (
     <CanvasComponentTree
       tree={withApplicationContent(shell)}
       components={{
         "application-content": (): ReactNode => children,
-        "site-shell": SiteShell,
+        "site-shell": SiteShell.bind(null, { footer, header }),
       }}
     />
   );

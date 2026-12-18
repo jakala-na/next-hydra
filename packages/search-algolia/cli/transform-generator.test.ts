@@ -52,7 +52,7 @@ describe(buildAlgoliaCommercetoolsTransformationSource, () => {
                   min: 8000,
                   priceValues: [
                     { id: "public", value: 10_000 },
-                    { id: "gold", value: 6000, customerGroupID: "gold-id" },
+                    { customerGroupID: "gold-id", id: "gold", value: 6000 },
                     {
                       customerGroupID: "contractors-id",
                       id: "contractors",

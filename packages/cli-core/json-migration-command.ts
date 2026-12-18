@@ -62,10 +62,10 @@ export const makeJsonProvisionCommand = <A, I, B, BI, E, R>(options: {
     ({ input, plan, stateDirectory }) =>
       withCommandOutput(
         {
-          title: "Provision data",
           context: options.id,
           failureNote:
             "Earlier writes may remain. Inspect the recorded Migrate run before retrying.",
+          title: "Provision data",
         },
         (style) =>
           Effect.gen(function* () {
@@ -84,8 +84,8 @@ export const makeJsonProvisionCommand = <A, I, B, BI, E, R>(options: {
               group: "provision",
               id: options.id,
               input: {
-                read: readSourceFile(readJsonInputs(options.schema, input)),
                 key: options.key,
+                read: readSourceFile(readJsonInputs(options.schema, input)),
                 schema: options.schema,
               },
               revision: options.revision,

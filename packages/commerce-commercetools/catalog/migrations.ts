@@ -43,13 +43,13 @@ const IdTracking = Tracking.record({
   schema: Schema.Struct({ id: Schema.String }),
 });
 const CategoryMembership = Schema.Struct({
-  productKey: Schema.NonEmptyString,
   categoryKeys: Schema.Array(Schema.NonEmptyString),
+  productKey: Schema.NonEmptyString,
 });
 const InventoryItem = Schema.Struct({
   productKey: Schema.NonEmptyString,
-  sku: Schema.NonEmptyString,
   quantity: Schema.Int,
+  sku: Schema.NonEmptyString,
 });
 
 export const catalogSelectionProductsId = (name: CatalogName) =>
@@ -79,7 +79,7 @@ export const trackedId = (
     return reference.trackingRecord.id;
   }).pipe(
     Effect.mapError((cause) =>
-      cause instanceof DestinationError
+      Schema.is(DestinationError)(cause)
         ? cause
         : new DestinationError({
             cause,
@@ -107,12 +107,12 @@ export const makeCatalogRegistry = (options: {
       : catalogReaders());
   const makeCatalog = (name: CatalogName) => {
     const read = Effect.try({
-      try: catalogByName(readers, name),
       catch: (cause) =>
         new DestinationError({
           cause,
           message: `Unable to read catalog ${name}`,
         }),
+      try: catalogByName(readers, name),
     });
     const source = <A>(
       schema: Schema.Codec<A, unknown>,
@@ -141,9 +141,9 @@ export const makeCatalogRegistry = (options: {
             products.some(({ productType }) => productType === key)
           )
           .map((draft) => ({
+            inputs: Schema.decodeUnknownSync(Schema.Json)(draft),
             item: draft.key,
             key: draft.key,
-            inputs: Schema.decodeUnknownSync(Schema.Json)(draft),
           }))
       ),
       store,
@@ -158,11 +158,11 @@ export const makeCatalogRegistry = (options: {
           .pipe(Effect.flatMap((id) => Tracking.setRecord({ id }))),
       source: source(Schema.String, ({ products }) => [
         {
-          key: name,
-          item: name,
           inputs: products.flatMap(({ variants }) =>
             variants.map(({ sku }) => sku)
           ),
+          item: name,
+          key: name,
         },
       ]),
       store,
@@ -176,12 +176,14 @@ export const makeCatalogRegistry = (options: {
         destination
           .upsertCategory(name, entry.item.item.payload)
           .pipe(Effect.flatMap((id) => Tracking.setRecord({ id }))),
-      source: source(CatalogCategory, ({ categories, defaultLocale }) =>
-        categories.map((item) => ({
-          item,
-          key: item.key,
-          inputs: defaultLocale,
-        }))
+      source: source(
+        CatalogCategory,
+        ({ categories: sourceCategories, defaultLocale }) =>
+          sourceCategories.map((item) => ({
+            inputs: defaultLocale,
+            item,
+            key: item.key,
+          }))
       ),
       store,
       tracking: IdTracking,
@@ -204,12 +206,12 @@ export const makeCatalogRegistry = (options: {
       ),
       source: source(CatalogProductContent, ({ products, defaultLocale }) =>
         products.map((product) => ({
-          key: product.key,
-          item: catalogProductContent(product),
           inputs: [
             defaultLocale,
             JSON.stringify(productTypeDefinition(product.productType)),
           ],
+          item: catalogProductContent(product),
+          key: product.key,
         }))
       ),
       store,
@@ -237,8 +239,8 @@ export const makeCatalogRegistry = (options: {
       ),
       source: source(CategoryMembership, ({ products }) =>
         products.map((product) => ({
+          item: { categoryKeys: product.categoryKeys, productKey: product.key },
           key: product.key,
-          item: { productKey: product.key, categoryKeys: product.categoryKeys },
         }))
       ),
       store,
@@ -276,9 +278,9 @@ export const makeCatalogRegistry = (options: {
       ),
       source: source(CatalogProductReferences, ({ products }) =>
         products.map((product) => ({
-          key: product.key,
-          item: catalogProductReferences(product),
           inputs: JSON.stringify(productTypeDefinition(product.productType)),
+          item: catalogProductReferences(product),
+          key: product.key,
         }))
       ),
       store,
@@ -305,8 +307,8 @@ export const makeCatalogRegistry = (options: {
       source: source(InventoryItem, ({ products }) =>
         products.flatMap((product) =>
           product.variants.map(({ sku, quantity }) => ({
+            item: { productKey: product.key, quantity, sku },
             key: sku,
-            item: { productKey: product.key, sku, quantity },
           }))
         )
       ),

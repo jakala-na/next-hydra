@@ -181,57 +181,6 @@ const fixture = (
     productDiscoveryLayer: ProductDiscovery.testLayer(),
   });
   const transport = makeCommerceHttpHandler({
-    addressBookLayer: Layer.effect(
-      AddressBook,
-      Effect.gen(function* () {
-        const { principal } = yield* CommerceContext;
-        return AddressBook.of({
-          change: () => Effect.die("Address changes are not used in this test"),
-          list: () =>
-            Effect.sync(() => {
-              addressReads.push(
-                principal._tag === "CustomerCommercePrincipal"
-                  ? principal.businessUnitId
-                  : "personal"
-              );
-            }).pipe(
-              Effect.andThen(
-                addressFailure === undefined
-                  ? Effect.succeed([])
-                  : Effect.fail(addressFailure)
-              )
-            ),
-          get: () => Effect.die("Unused address detail"),
-          save: () => Effect.die("Unused address write"),
-        });
-      })
-    ),
-    authenticationLayer: Layer.succeed(AccessTokenVerifier, {
-      verify: (token) =>
-        token === "valid"
-          ? Effect.succeed(
-              new VerifiedAccessToken({
-                authUserId: TokenAuthUserId.make("user-1"),
-                permissionGrants: {
-                  version: 1,
-                  grants: [
-                    {
-                      scope: { type: "business-unit", id: "company-1" },
-                      permissions: ["company.orders.read"],
-                    },
-                  ],
-                },
-              })
-            )
-          : Effect.fail(
-              new AccessTokenInvalid({
-                message: "Invalid",
-                reason: "invalidToken",
-              })
-            ),
-    }),
-    basePath,
-    commerceApp: commerce,
     accountContextLayer: Layer.unwrap(
       CommerceAccounts.pipe(
         Effect.map((account) =>
@@ -254,15 +203,66 @@ const fixture = (
         )
       )
     ).pipe(Layer.provide(accounts)),
+    addressBookLayer: Layer.effect(
+      AddressBook,
+      Effect.gen(function* () {
+        const { principal } = yield* CommerceContext;
+        return AddressBook.of({
+          change: () => Effect.die("Address changes are not used in this test"),
+          get: () => Effect.die("Unused address detail"),
+          list: () =>
+            Effect.sync(() => {
+              addressReads.push(
+                principal._tag === "CustomerCommercePrincipal"
+                  ? principal.businessUnitId
+                  : "personal"
+              );
+            }).pipe(
+              Effect.andThen(
+                addressFailure === undefined
+                  ? Effect.succeed([])
+                  : Effect.fail(addressFailure)
+              )
+            ),
+          save: () => Effect.die("Unused address write"),
+        });
+      })
+    ),
+    authenticationLayer: Layer.succeed(AccessTokenVerifier, {
+      verify: (token) =>
+        token === "valid"
+          ? Effect.succeed(
+              new VerifiedAccessToken({
+                authUserId: TokenAuthUserId.make("user-1"),
+                permissionGrants: {
+                  grants: [
+                    {
+                      permissions: ["company.orders.read"],
+                      scope: { id: "company-1", type: "business-unit" },
+                    },
+                  ],
+                  version: 1,
+                },
+              })
+            )
+          : Effect.fail(
+              new AccessTokenInvalid({
+                message: "Invalid",
+                reason: "invalidToken",
+              })
+            ),
+    }),
+    basePath,
+    commerceApp: commerce,
     orderPrograms:
       purchasingMode === "b2b"
         ? { company: orderPrograms }
         : { personal: orderPrograms },
-    purchasingMode,
     ordersLayer: Layer.succeed(OrderQueries, {
       findById: () => Effect.die("Unused native Order fixture"),
       list: () => Effect.die("Unused native Order fixture"),
     }),
+    purchasingMode,
   });
   let cookie: string | undefined;
   const send = async (
@@ -326,16 +326,16 @@ const readCart = async (response: Promise<Response>) => {
 describe("commercetools commerce HTTP API", () => {
   it.each([
     {
-      purchasingMode: "b2c",
       headers: personal,
       otherHeaders: company,
       owner: "personal",
+      purchasingMode: "b2c",
     },
     {
-      purchasingMode: "b2b",
       headers: company,
       otherHeaders: personal,
       owner: "company-1",
+      purchasingMode: "b2b",
     },
   ] as const)(
     "lists the $purchasingMode address book without constructing a Cart",
@@ -350,21 +350,21 @@ describe("commercetools commerce HTTP API", () => {
         );
         const body: unknown = await personalResponse.json();
         expect({
-          status: personalResponse.status,
           body,
           cache: personalResponse.headers.get("cache-control"),
-        }).toEqual({ status: 200, body: [], cache: "private, no-store" });
+          status: personalResponse.status,
+        }).toEqual({ body: [], cache: "private, no-store", status: 200 });
         await expect(
           statusOf(f.send("/address-book", "GET", undefined, otherHeaders))
         ).resolves.toBe(403);
         expect({
-          reads: f.addressReads,
           cartContexts: f.contexts,
           cookie: f.cookie(),
+          reads: f.addressReads,
         }).toEqual({
-          reads: [owner],
           cartContexts: [],
           cookie: undefined,
+          reads: [owner],
         });
       } finally {
         await f.transport.dispose();
@@ -602,7 +602,7 @@ describe("commercetools commerce HTTP API", () => {
   );
 
   it("mounts the cart lifecycle at the configured prefix only", async () => {
-    const f = fixture(false, "/api/commerce");
+    const f = fixture(false, "/api/storefront");
     try {
       const added = await readCart(
         f.send("/cart/items", "POST", item, personal)

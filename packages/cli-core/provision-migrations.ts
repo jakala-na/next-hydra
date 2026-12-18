@@ -21,10 +21,10 @@ export class ProvisioningRunFailed extends Schema.TaggedError<ProvisioningRunFai
 ) {}
 
 /** Await SDK completion inside its scope; starting a run is not provisioning success. */
-export const provisionMigrationGroup = (
-  registry: MigrationDefinitionRegistry<
-    readonly AnySelfContainedMigrationDefinition[]
-  >,
+export const provisionMigrationGroup = <
+  Definitions extends readonly AnySelfContainedMigrationDefinition[],
+>(
+  registry: MigrationDefinitionRegistry<Definitions>,
   group: string
 ): Effect.Effect<MigrationRunSummary, ProvisioningRunFailed> =>
   Effect.scoped(

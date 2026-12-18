@@ -34,23 +34,23 @@ const target = {
   storeKey: StoreKey.make("store"),
 };
 const row = (overrides = {}) => ({
+  createdAt: "2026-11-03T00:00:00.000Z",
+  customer: { id: "buyer", typeId: "customer" },
   id: "list",
-  version: 1,
-  name: { en: "Weekly", fr: "Hebdomadaire" },
-  customer: { typeId: "customer", id: "buyer" },
-  store: { typeId: "store", key: "store" },
-  textLineItems: [],
+  lastModifiedAt: "2026-11-03T00:00:00.000Z",
   lineItems: [
     {
+      addedAt: "2026-11-03T00:00:00.000Z",
       id: "line",
       productId: "product",
-      variantId: 2,
       quantity: 2,
-      addedAt: "2026-11-03T00:00:00.000Z",
+      variantId: 2,
     },
   ],
-  createdAt: "2026-11-03T00:00:00.000Z",
-  lastModifiedAt: "2026-11-03T00:00:00.000Z",
+  name: { en: "Weekly", fr: "Hebdomadaire" },
+  store: { key: "store", typeId: "store" },
+  textLineItems: [],
+  version: 1,
   ...overrides,
 });
 type Request = {
@@ -66,7 +66,7 @@ const fixture = (read: (request: Request) => object) =>
           execute: async (request: Request) =>
             await Promise.resolve({
               body: request.uri.includes("/customers?")
-                ? { results: [{ id: "buyer", externalId: buyer.authUserId }] }
+                ? { results: [{ externalId: buyer.authUserId, id: "buyer" }] }
                 : read(request),
               statusCode: 200,
             }),
@@ -81,8 +81,8 @@ describe("native commercetools ShoppingLists", () => {
     () =>
       Effect.gen(function* () {
         const list = yield* (yield* ShoppingLists).get(company, {
-          storeKey: target.storeKey,
           purpose: "favorites",
+          storeKey: target.storeKey,
         });
         expect(Option.getOrThrow(list).purpose).toBe("favorites");
       }).pipe(
@@ -97,8 +97,8 @@ describe("native commercetools ShoppingLists", () => {
             return {
               results: [
                 row({
-                  key: "favorites_company_store_company-id_buyer",
                   businessUnit: { key: "company-key", typeId: "business-unit" },
+                  key: "favorites_company_store_company-id_buyer",
                 }),
               ],
             };
@@ -111,10 +111,10 @@ describe("native commercetools ShoppingLists", () => {
     () =>
       Effect.gen(function* () {
         const list = yield* (yield* ShoppingLists).create(buyer, {
-          storeKey: target.storeKey,
-          purpose: "favorites",
-          name: { fr: "Favoris" },
           items: [],
+          name: { fr: "Favoris" },
+          purpose: "favorites",
+          storeKey: target.storeKey,
         });
         expect(list.purpose).toBe("favorites");
       }).pipe(
@@ -154,8 +154,8 @@ describe("native commercetools ShoppingLists", () => {
         Effect.provide(
           fixture(() => {
             throw Object.assign(new Error("Permission refused"), {
-              statusCode: 400,
               body: { errors: [{ code: "AssociateMissingPermission" }] },
+              statusCode: 400,
             });
           })
         )
@@ -167,9 +167,9 @@ describe("native commercetools ShoppingLists", () => {
       Effect.gen(function* () {
         const error = yield* (yield* ShoppingLists)
           .create(buyer, {
-            storeKey: target.storeKey,
-            name: { en: "Weekly" },
             items: [],
+            name: { en: "Weekly" },
+            storeKey: target.storeKey,
           })
           .pipe(Effect.flip);
         expect(error).toMatchObject({
@@ -185,8 +185,8 @@ describe("native commercetools ShoppingLists", () => {
         const error = yield* (yield* ShoppingLists)
           .update(buyer, {
             ...target,
-            expectedRevision: ShoppingListRevision.make("1"),
             actions: [{ _tag: "SetName", locale: "en", value: "Changed" }],
+            expectedRevision: ShoppingListRevision.make("1"),
           })
           .pipe(Effect.flip);
         expect(error).toMatchObject({
@@ -211,8 +211,8 @@ describe("native commercetools ShoppingLists", () => {
         expect(list.revision).toBe("1");
         expect(list.items[0]).toMatchObject({
           id: "line",
-          variantId: variantReference("product", 2),
           quantity: 2,
+          variantId: variantReference("product", 2),
         });
       }).pipe(Effect.provide(fixture(() => row())))
   );
@@ -238,8 +238,8 @@ describe("native commercetools ShoppingLists", () => {
       );
       expect(found.ownership).toEqual({
         _tag: "BusinessUnit",
-        businessUnitId: "company-id",
         authUserId: buyer.authUserId,
+        businessUnitId: "company-id",
       });
     }).pipe(
       Effect.provide(
@@ -262,12 +262,12 @@ describe("native commercetools ShoppingLists", () => {
     () =>
       Effect.gen(function* () {
         const created = yield* (yield* ShoppingLists).create(buyer, {
-          storeKey: target.storeKey,
-          name: { en: "Weekly" },
           items: [
-            { variantId: variantReference("product", 2), quantity: 2 },
-            { variantId: variantReference("product", 2), quantity: 3 },
+            { quantity: 2, variantId: variantReference("product", 2) },
+            { quantity: 3, variantId: variantReference("product", 2) },
           ],
+          name: { en: "Weekly" },
+          storeKey: target.storeKey,
         });
         expect(created.items[0]?.quantity).toBe(5);
       }).pipe(
@@ -276,7 +276,7 @@ describe("native commercetools ShoppingLists", () => {
             expect(uri).toContain("/in-store/key=store/shopping-lists");
             expect(body).toMatchObject({
               customer: { id: "buyer" },
-              lineItems: [{ productId: "product", variantId: 2, quantity: 5 }],
+              lineItems: [{ productId: "product", quantity: 5, variantId: 2 }],
             });
             return row({ lineItems: [{ ...row().lineItems[0], quantity: 5 }] });
           })
@@ -289,7 +289,6 @@ describe("native commercetools ShoppingLists", () => {
       Effect.gen(function* () {
         const changed = yield* (yield* ShoppingLists).update(buyer, {
           ...target,
-          expectedRevision: ShoppingListRevision.make("1"),
           actions: [
             { _tag: "SetName", locale: "en", value: "Replenishment" },
             {
@@ -298,6 +297,7 @@ describe("native commercetools ShoppingLists", () => {
               quantity: 7,
             },
           ],
+          expectedRevision: ShoppingListRevision.make("1"),
         });
         expect(changed.revision).toBe("2");
       }).pipe(
@@ -307,7 +307,6 @@ describe("native commercetools ShoppingLists", () => {
               return row();
             }
             expect(body).toEqual({
-              version: 1,
               actions: [
                 {
                   action: "changeName",
@@ -319,6 +318,7 @@ describe("native commercetools ShoppingLists", () => {
                   quantity: 7,
                 },
               ],
+              version: 1,
             });
             return row({ version: 2 });
           })
@@ -330,8 +330,8 @@ describe("native commercetools ShoppingLists", () => {
       const error = yield* (yield* ShoppingLists)
         .update(buyer, {
           ...target,
-          expectedRevision: ShoppingListRevision.make("1"),
           actions: [{ _tag: "SetName", locale: "en", value: "Stale" }],
+          expectedRevision: ShoppingListRevision.make("1"),
         })
         .pipe(Effect.flip);
       expect(error.reason).toBe("conflict");
@@ -349,13 +349,13 @@ describe("native commercetools ShoppingLists", () => {
     () =>
       Effect.gen(function* () {
         const page = yield* (yield* ShoppingLists).list(company, {
-          storeKey: target.storeKey,
-          ownership: "others",
-          limit: 2,
           cursor: JSON.stringify({
-            id: "cursor-list",
             createdAt: "2026-11-03T00:00:00.000Z",
+            id: "cursor-list",
           }),
+          limit: 2,
+          ownership: "others",
+          storeKey: target.storeKey,
         });
         expect(page.items).toHaveLength(0);
       }).pipe(

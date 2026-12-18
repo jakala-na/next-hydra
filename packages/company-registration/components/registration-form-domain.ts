@@ -57,6 +57,18 @@ export const registrationFormInputToDetails = (
     companyName: CompanyName.make(input.companyName),
     ...(companyPhone ? { companyPhone } : {}),
     ...(vatId ? { vatId } : {}),
+    address: new CompanyAddress({
+      streetName: Redacted.make(AddressLine.make(input.address.streetName), {
+        label: "addressLine",
+      }),
+      ...(additionalStreetInfo ? { additionalStreetInfo } : {}),
+      city: Redacted.make(City.make(input.address.city), { label: "city" }),
+      postalCode: Redacted.make(PostalCode.make(input.address.postalCode), {
+        label: "postalCode",
+      }),
+      ...(region ? { region } : {}),
+      country: CountryCode.make(input.address.country),
+    }),
     contactFirstName: Redacted.make(PersonName.make(input.contactFirstName), {
       label: "personName",
     }),
@@ -64,17 +76,5 @@ export const registrationFormInputToDetails = (
       label: "personName",
     }),
     email: Redacted.make(Email.make(input.email), { label: "email" }),
-    address: new CompanyAddress({
-      streetName: Redacted.make(AddressLine.make(input.address.streetName), {
-        label: "addressLine",
-      }),
-      ...(additionalStreetInfo ? { additionalStreetInfo } : {}),
-      postalCode: Redacted.make(PostalCode.make(input.address.postalCode), {
-        label: "postalCode",
-      }),
-      city: Redacted.make(City.make(input.address.city), { label: "city" }),
-      ...(region ? { region } : {}),
-      country: CountryCode.make(input.address.country),
-    }),
   });
 };

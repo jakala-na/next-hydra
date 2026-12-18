@@ -21,8 +21,8 @@ export const decodeCommerceAuthUserId = (
   rawAuthUserId: string | undefined
 ): Effect.Effect<AuthUserId | undefined, CommerceRequestFailure> =>
   rawAuthUserId === undefined
-    ? Effect.succeed(undefined)
-    : Schema.decodeUnknownEffect(AuthUserId)(rawAuthUserId).pipe(
+    ? Effect.succeed(rawAuthUserId)
+    : Schema.decodeEffect(AuthUserId)(rawAuthUserId).pipe(
         Effect.mapError(
           (cause) =>
             new CommerceRequestFailure({

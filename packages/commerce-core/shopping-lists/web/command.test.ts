@@ -24,12 +24,12 @@ const companyBuyer = {
     key: CommerceBusinessUnitKey.make("company-a"),
   },
 };
-const store = Schema.decodeUnknownSync(Store)({
+const store = Schema.decodeSync(Store)({
   currency: "USD",
   locale: routing.defaultLocale,
   storeKey: "store-a",
 });
-const saved = Schema.decodeUnknownSync(ShoppingList)({
+const saved = Schema.decodeSync(ShoppingList)({
   createdAt: new Date(),
   id: "saved-list",
   items: [],
@@ -42,8 +42,8 @@ const saved = Schema.decodeUnknownSync(ShoppingList)({
 });
 const unused = () => Effect.die("Unexpected ShoppingLists operation");
 const scope = {
-  businessUnitId: "",
   authUserId: buyer.authUserId,
+  businessUnitId: "",
   locale: store.locale,
   storeKey: "store-a",
 };

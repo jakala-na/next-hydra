@@ -7,7 +7,7 @@ Most stores already manage products in commercetools or Shopify. In that case, y
 
 Use the import when you start with an empty platform, move from another system, or want a test catalog you can create again.
 
-You need a project with the **Demo catalog and data import** add-on.
+For the import steps, choose **Demo catalog and data import** when you create the project. You can still describe your product types and generate the code in step 1 without it.
 
 ## 1. Describe your product types
 
@@ -135,7 +135,9 @@ Copy `packages/commerce-b2c/provisioning` to a folder of your own, such as `data
 }
 ```
 
-The command needs the same settings as the [sample import](/docs/cookbook/b2c-store#4-import-the-sample-products). Look at the plan, then run it again without `--plan`:
+This example uses the B2C profile. For commercetools, use the credentials and channel IDs from the [sample import](/docs/cookbook/b2c-store#4-import-the-sample-products). For Shopify, use the [Headless publication](/docs/cookbook/shopify-store#2-give-the-storefront-access-to-a-product), inventory location and Admin credentials described in `packages/commerce-shopify/catalog/README.md`.
+
+Preview the plan. Look for `HOUSE-DARK` in the catalog input and confirm the destination before you rerun without `--plan`.
 
 ```bash
 pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \

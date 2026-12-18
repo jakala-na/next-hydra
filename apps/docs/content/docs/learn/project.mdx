@@ -3,7 +3,15 @@ title: Your project
 description: What is in the repository you get, how it fits together and what you can change.
 ---
 
-Your project is an ordinary repository with several applications and shared packages. It uses [pnpm workspaces](https://pnpm.io/workspaces) and [Turborepo](https://turborepo.com).
+Say you want to change the headline on your homepage. If it’s the wording, open the CMS. If it’s the font size, open `packages/design-system/components/cms/blocks/hero-section.tsx`. If the heading is missing altogether, look at how your CMS package reads the field and passes it to the component.
+
+That division of work runs through the repository. Applications live in `apps`. The code they share lives in `packages`. [pnpm workspaces](https://pnpm.io/workspaces) links them together, and [Turborepo](https://turborepo.com) runs tasks such as builds and tests across them.
+
+## What you own
+
+You can edit any file, including the packages. Next Hydra creates the project once. Future releases leave your code alone, and you decide which [updates](/docs/updates) to bring over.
+
+If you’re still experimenting with services, [preview your choices](/docs/learn/providers#try-a-different-stack) first. Once you start customizing your site, switching providers means changing code.
 
 ## Applications
 
@@ -11,12 +19,14 @@ Applications are in `apps`. You get only the ones your choices need.
 
 | Application | What it is | When you get it |
 | --- | --- | --- |
-| `web` | The site your customers visit | Always |
+| `web` | Your public website | Always |
 | `cli` | Commands that set up and manage your services | Always |
 | `drupal` | The Drupal CMS | With Drupal |
-| `api` | Company registration and messages from other services | With B2B, and with add-ons that need it |
+| `api` | Company registration workflows, APIs for other clients and event handlers | With B2B, the Storefront API, the Fulfillment API, or a workflow or integration that runs on the API server |
 | `admin` | An app for your staff | With B2B when you choose the Admin app, or with an add-on |
 | `ct-admin` | Staff screens inside Merchant Center | When you choose Merchant Center |
+| `storybook` | A place to work on components in isolation | With the Storybook add-on |
+| `email` | Previews of transactional emails | With the email preview add-on |
 
 ## Packages
 
@@ -26,37 +36,26 @@ Packages are in `packages`. Each one has one job:
 | --- | --- |
 | `design-system` | Components and styles |
 | `cms-drupal`, `cms-contentstack` | The connection to your CMS |
+| `search`, `search-algolia` | Search pages, results and the Algolia integration |
+| `auth-clerk`, `auth-workos` | Visitor sign-in and sessions |
 | `commerce-core` | Products, cart and orders, for any commerce platform |
 | `commerce-commercetools`, `commerce-shopify` | The connection to your commerce platform |
 | `commerce-b2c`, `commerce-b2b` | Buying as a person, or for a company |
 | `site-config` | Languages, stores and currencies |
-| `i18n` | Translated texts |
+| `i18n` | Translations |
 
 Most packages have a README that explains their settings.
 
 ## How the site finds its provider
 
-The site does not import Drupal or Shopify directly. It uses a fixed name for each job:
+Open the page route in `apps/web`. Even if you picked Drupal, the import says `@repo/cms`.
 
 ```ts title="apps/web"
 import { Page } from "@repo/cms/components/page";
-import { keys } from "@repo/auth/keys";
 ```
 
-In a project with Drupal, `@repo/cms` points to `packages/cms-drupal`. In a project with Contentstack, the same name points to `packages/cms-contentstack`. This is why the pages in `apps/web` look the same in every project.
-
-## What you own
-
-You own all of the code from the first commit. Change any file you like, including the packages.
-
-This also means that new versions of next-hydra do not change your project. `create-next-hydra` creates a project once and does not update it later. [Platform updates](/docs/updates) tell you what is new, and you decide what to bring over.
-
-<Callout title="Adding a service later">
-  You cannot add a provider to an existing project with a command. Choose the
-  services you expect to need when you create the project. If you are not sure,
-  create a second project with the new choice and compare the two.
-</Callout>
+In a project with Drupal, `@repo/cms` points to `packages/cms-drupal`. In a project with Contentstack, the same name points to `packages/cms-contentstack`. To follow that import in your own project, look up `@repo/cms` in `apps/web/package.json`.
 
 ## Next
 
-[Providers](/docs/learn/providers) describes the four jobs and the services for each.
+[Choosing providers](/docs/learn/providers) walks through the choices that determine which packages you’ll see.

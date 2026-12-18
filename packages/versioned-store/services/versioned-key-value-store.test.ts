@@ -1,4 +1,5 @@
 import {
+  DateTime,
   Effect,
   Exit,
   Formatter,
@@ -34,13 +35,13 @@ class ExampleRecord extends Schema.Class<ExampleRecord>("ExampleRecord")({
 
 const key = VersionedStoreKey.make("example-1");
 const example = new ExampleRecord({
-  createdAt: new Date(0),
+  createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
   email: Redacted.make("ada@example.com", { label: "email" }),
   id: key,
 });
 
 const updatedExample = new ExampleRecord({
-  createdAt: new Date(1),
+  createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(1)),
   email: Redacted.make("grace@example.com", { label: "email" }),
   id: key,
 });

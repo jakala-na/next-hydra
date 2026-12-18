@@ -28,7 +28,7 @@ export const assertGeneratedModel = () => {
 const readCatalog = (file: string | URL) => {
   assertGeneratedModel();
   return validateCatalog(
-    Schema.decodeUnknownSync(Schema.fromJsonString(CatalogSchema))(
+    Schema.decodeSync(Schema.fromJsonString(CatalogSchema))(
       readFileSync(file, "utf-8"),
       { onExcessProperty: "error" }
     ),
@@ -97,7 +97,7 @@ export const loadStoreSetup = (
   catalogs: CatalogSources,
   file?: string | URL
 ) => {
-  const input = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))(
+  const input = Schema.decodeSync(Schema.fromJsonString(Schema.Json))(
     readFileSync(
       file ?? new URL("../demo/b2b-stores.json", import.meta.url),
       "utf-8"
@@ -112,7 +112,7 @@ export const loadCompanyCatalogSetup = (
 ) => {
   const catalogs = loadCatalogSources(files);
   const storeSetup = loadStoreSetup(catalogs, storesFile);
-  const assignments = Schema.decodeUnknownSync(
+  const assignments = Schema.decodeSync(
     Schema.fromJsonString(CompanyCatalogAssignments)
   )(readFileSync(assignmentsFile, "utf-8"), { onExcessProperty: "error" });
   return {

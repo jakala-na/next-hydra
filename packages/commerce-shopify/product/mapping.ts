@@ -38,7 +38,7 @@ export const mapProductCard = (product: ShopifyProductCard, store: Store) => {
       regular = reference;
     }
   }
-  return Schema.decodeUnknownSync(ProductCard)({
+  return Schema.decodeSync(ProductCard)({
     availableForSale: product.availableForSale,
     description: product.description,
     featuredImage: product.featuredImage
@@ -125,10 +125,10 @@ export const mapProductDetail = (
         const image = nativeValue?.swatch?.image?.previewImage;
         const swatch =
           color || image
-            ? Schema.decodeUnknownSync(ProductOptionSwatch)({
+            ? Schema.decodeSync(ProductOptionSwatch)({
                 color: color ?? undefined,
                 image: image
-                  ? { url: image.url, altText: image.altText ?? undefined }
+                  ? { altText: image.altText ?? undefined, url: image.url }
                   : undefined,
               })
             : value.swatch;

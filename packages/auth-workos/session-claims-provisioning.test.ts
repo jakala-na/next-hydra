@@ -42,7 +42,7 @@ describe("WorkOS session claim provisioning", () => {
       );
       if (init?.method === "PUT") {
         const body = await new Response(init.body).text();
-        ({ content } = Schema.decodeUnknownSync(
+        ({ content } = Schema.decodeSync(
           Schema.fromJsonString(Schema.Struct({ content: Schema.String }))
         )(body));
       }

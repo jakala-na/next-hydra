@@ -1,5 +1,8 @@
 import { NextCommerce } from "@repo/commerce-b2b/bindings";
-import * as companyOrders from "@repo/commerce-b2b/orders/programs";
+import {
+  listOrders as listCompanyOrders,
+  findOrderDetail as findCompanyOrderDetail,
+} from "@repo/commerce-b2b/orders/programs";
 import {
   OrderDetailPage as Detail,
   OrderListingPage as Listing,
@@ -10,7 +13,10 @@ import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import type { Locale } from "@repo/i18n/types";
 import { Effect } from "effect";
 
-import * as customerOrders from "./programs";
+import {
+  listOrders as listCustomerOrders,
+  findOrderDetail as findCustomerOrderDetail,
+} from "./programs";
 
 /** Installed only with the existing complete, blended purchasing composition. */
 export const OrderListingPage = ({
@@ -29,8 +35,8 @@ export const OrderListingPage = ({
         Effect.gen(function* () {
           const { principal } = yield* CommerceContext;
           return yield* principal._tag === "B2CPurchasingPrincipal"
-            ? customerOrders.listOrders(input)
-            : companyOrders.listOrders(input);
+            ? listCustomerOrders(input)
+            : listCompanyOrders(input);
         }).pipe(NextCommerce.provideContext(locale), presentOrderRead)
       )
     }
@@ -55,8 +61,8 @@ export const OrderDetailPage = ({
         Effect.gen(function* () {
           const { principal } = yield* CommerceContext;
           return yield* principal._tag === "B2CPurchasingPrincipal"
-            ? customerOrders.findOrderDetail(input)
-            : companyOrders.findOrderDetail(input);
+            ? findCustomerOrderDetail(input)
+            : findCompanyOrderDetail(input);
         }).pipe(NextCommerce.provideContext(locale), presentOrderRead)
       )
     }

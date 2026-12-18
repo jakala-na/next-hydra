@@ -27,9 +27,7 @@ export const algoliaIndexAdministration = (
       async () => await search.getSettings({ indexName })
     ).pipe(
       Effect.catch((error) =>
-        isMissingIndex(error.cause)
-          ? Effect.succeed(undefined)
-          : Effect.fail(error)
+        isMissingIndex(error.cause) ? Effect.void : Effect.fail(error)
       )
     );
     if (existing !== undefined) {

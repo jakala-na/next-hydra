@@ -57,17 +57,6 @@
           ]
         }
       }
-    },
-    {
-      "name": "site",
-      "type": "registry:item",
-      "meta": {
-        "nextHydra": {
-          "id": "example/preset/site",
-          "kind": "preset",
-          "selections": { "providers": {}, "addOns": ["article"] }
-        }
-      }
     }
   ]
 }

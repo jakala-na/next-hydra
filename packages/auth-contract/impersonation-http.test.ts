@@ -1,4 +1,4 @@
-import { Effect, Layer } from "effect";
+import { Data, Effect, Layer } from "effect";
 import { describe, expect, it } from "vitest";
 
 import { AuthUserId } from "./access-token";
@@ -14,6 +14,10 @@ import {
 } from "./impersonation-http";
 import { AuthUser } from "./session";
 import { AuthUsers } from "./users";
+
+class ProviderFailure extends Data.TaggedError("ProviderFailure")<{
+  message: string;
+}> {}
 
 const user = new AuthUser({
   email: "customer@example.test",
@@ -134,24 +138,36 @@ describe("Impersonation merchant HTTP contract", () => {
     const api = makeImpersonationHttpHandler({
       authentication: Layer.effect(
         ImpersonationAuthentication,
-        Effect.fail(new Error("Private provider initialization detail"))
+        Effect.fail(
+          new ProviderFailure({
+            message: "Private provider initialization detail",
+          })
+        )
       ),
       services: Layer.mergeAll(
         Layer.effect(
           AuthUsers,
-          Effect.fail(new Error("Private provider detail"))
+          Effect.fail(
+            new ProviderFailure({ message: "Private provider detail" })
+          )
         ),
         Layer.effect(
           AuthImpersonation,
-          Effect.fail(new Error("Private provider detail"))
+          Effect.fail(
+            new ProviderFailure({ message: "Private provider detail" })
+          )
         ),
         Layer.effect(
           ImpersonationAudit,
-          Effect.fail(new Error("Private provider detail"))
+          Effect.fail(
+            new ProviderFailure({ message: "Private provider detail" })
+          )
         ),
         Layer.effect(
           ImpersonationDirectory,
-          Effect.fail(new Error("Private provider detail"))
+          Effect.fail(
+            new ProviderFailure({ message: "Private provider detail" })
+          )
         )
       ),
     });

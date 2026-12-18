@@ -15,7 +15,7 @@ describe("order money presentation", () => {
     (amount, currencyCode, expected) => {
       expect(
         formatOrderMoney(
-          Schema.decodeUnknownSync(OrderMoney)({ amount, currencyCode }),
+          Schema.decodeSync(OrderMoney)({ amount, currencyCode }),
           "en-US"
         )
       ).toBe(expected);
@@ -32,9 +32,9 @@ it.effect(
       return undefined;
     });
     const cause = Object.assign(new Error("Native order query failed"), {
-      statusCode: 503,
       request: { headers: { authorization: "secret-token" } },
       response: { body: "private-provider-payload" },
+      statusCode: 503,
     });
     return Effect.gen(function* () {
       const result = yield* presentOrderRead(

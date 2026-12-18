@@ -12,7 +12,7 @@ const stack = new ContentstackStack({
 });
 const frontendOrigin = "https://store.example.test";
 const environment = "development";
-const options = { stack, region: "EU", environment, frontendOrigin };
+const options = { environment, frontendOrigin, region: "EU", stack };
 const other = { locale: "zz", url: "https://other.example.test" };
 const expected = localization.locales.map((locale: string) => ({
   locale: locale.toLowerCase(),

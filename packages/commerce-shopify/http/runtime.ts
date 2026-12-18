@@ -235,10 +235,11 @@ const identityLayer = (dependencies: ShopifyHttpDependencies) =>
                         companyBuyerAccountsLayer
                       ).pipe(Layer.provide(session.layer))
                     ),
-                    Effect.catchTag("CommerceAccountUnavailable", () =>
-                      Effect.fail(unavailable())
-                    ),
-                    Effect.catchTag("ConfigError", (error) => Effect.die(error))
+                    Effect.catchTags({
+                      CommerceAccountUnavailable: () =>
+                        Effect.fail(unavailable()),
+                      ConfigError: Effect.die,
+                    })
                   )
                 : [];
             if (
@@ -460,64 +461,62 @@ const checkoutHandlers = HttpApiBuilder.group(
     )
 );
 
-export const makeShopifyHttpHandler = (
-  dependencies: ShopifyHttpDependencies
-) => {
+export const makeShopifyHttpLayer = (dependencies: ShopifyHttpDependencies) => {
   const orders = orderHttpPrograms(dependencies.orderPrograms);
-  return HttpRouter.toWebHandler(
-    HttpApiBuilder.layer(ShopifyCommerceHttpApi).pipe(
-      Layer.provide(
-        HttpApiBuilder.group(ShopifyCommerceHttpApi, "orders", (handlers) =>
-          handlers
-            .handle("list", ({ query }) => orders.list(query))
-            .handle("detail", ({ params, query }) =>
-              orders.detail(params.id, query)
-            )
-        )
-      ),
-      Layer.provide(orderHttpQueriesLayer),
-      Layer.provide(dependencies.ordersLayer ?? orderQueriesLayer),
-      Layer.provide(cartHandlers),
-      Layer.provide(checkoutHandlers),
-      Layer.provide(
-        HttpApiBuilder.group(ShopifyCommerceHttpApi, "catalog", (handlers) =>
-          handlers
-            .handle("list", ({ query }) => productHttpPrograms.list(query))
-            .handle("detail", ({ params }) =>
-              productHttpPrograms.detail(params.slug)
-            )
-        )
-      ),
-      Layer.provide(
-        HttpApiBuilder.group(ShopifyCommerceHttpApi, "companies", (handlers) =>
-          handlers.handle("list", () =>
-            ShopifyHttpSession.pipe(
-              Effect.map((session) => session.memberships)
-            )
+  return HttpApiBuilder.layer(ShopifyCommerceHttpApi).pipe(
+    Layer.provide(
+      HttpApiBuilder.group(ShopifyCommerceHttpApi, "orders", (handlers) =>
+        handlers
+          .handle("list", ({ query }) => orders.list(query))
+          .handle("detail", ({ params, query }) =>
+            orders.detail(params.id, query)
           )
-        )
-      ),
-      Layer.provide(
-        HttpApiMiddleware.layerSchemaErrorTransform(
-          ShopifyHttpSchemaErrors,
-          (error) => Effect.fail(invalidInput(error.cause))
-        )
-      ),
-      Layer.provide(buyerLayer(dependencies)),
-      Layer.provide(cartLayer(dependencies)),
-      Layer.provide(
-        identityLayer(dependencies).pipe(
-          Layer.provide(
-            dependencies.identityStoreLayer ??
-              versionedKeyValueStoreLayer({ container: "identities" })
-          )
-        )
-      ),
-      Layer.provide(unexpectedHttpErrorsLayer),
-      Layer.provide(dependencies.authenticationLayer),
-      Layer.provide(dependencies.authUsersLayer),
-      Layer.provide(HttpServer.layerServices)
+      )
     ),
-    { disableLogger: true }
+    Layer.provide(orderHttpQueriesLayer),
+    Layer.provide(dependencies.ordersLayer ?? orderQueriesLayer),
+    Layer.provide(cartHandlers),
+    Layer.provide(checkoutHandlers),
+    Layer.provide(
+      HttpApiBuilder.group(ShopifyCommerceHttpApi, "catalog", (handlers) =>
+        handlers
+          .handle("list", ({ query }) => productHttpPrograms.list(query))
+          .handle("detail", ({ params }) =>
+            productHttpPrograms.detail(params.slug)
+          )
+      )
+    ),
+    Layer.provide(
+      HttpApiBuilder.group(ShopifyCommerceHttpApi, "companies", (handlers) =>
+        handlers.handle("list", () =>
+          ShopifyHttpSession.pipe(Effect.map((session) => session.memberships))
+        )
+      )
+    ),
+    Layer.provide(
+      HttpApiMiddleware.layerSchemaErrorTransform(
+        ShopifyHttpSchemaErrors,
+        (error) => Effect.fail(invalidInput(error.cause))
+      )
+    ),
+    Layer.provide(buyerLayer(dependencies)),
+    Layer.provide(cartLayer(dependencies)),
+    Layer.provide(
+      identityLayer(dependencies).pipe(
+        Layer.provide(
+          dependencies.identityStoreLayer ??
+            versionedKeyValueStoreLayer({ container: "identities" })
+        )
+      )
+    ),
+    Layer.provide(unexpectedHttpErrorsLayer),
+    Layer.provide(dependencies.authenticationLayer),
+    Layer.provide(dependencies.authUsersLayer),
+    Layer.provide(HttpServer.layerServices)
   );
 };
+
+export const makeShopifyHttpHandler = (dependencies: ShopifyHttpDependencies) =>
+  HttpRouter.toWebHandler(makeShopifyHttpLayer(dependencies), {
+    disableLogger: true,
+  });

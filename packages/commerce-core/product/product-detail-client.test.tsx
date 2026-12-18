@@ -82,8 +82,8 @@ const optionProduct = (
         key: "size",
         label: "Size",
         values: [
-          { key: "S", label: "Small", id: "value:small" },
-          { key: "L", label: "Large", id: "value:large" },
+          { id: "value:small", key: "S", label: "Small" },
+          { id: "value:large", key: "L", label: "Large" },
         ],
       },
       {
@@ -91,15 +91,15 @@ const optionProduct = (
         label: "Color",
         values: [
           {
+            id: "value:black",
             key: "black",
             label: "Black",
-            id: "value:black",
             swatch: { color: "#202124" },
           },
           {
+            id: "value:blue",
             key: "blue",
             label: "Blue",
-            id: "value:blue",
             swatch: { color: "#315D84" },
           },
         ],
@@ -108,19 +108,19 @@ const optionProduct = (
     variants: [
       {
         ...variant("opaque:black-small", "Small / Black", 10),
-        optionValues: { size: "S", color: "black" },
         imageUrl: "/black-small.png",
+        optionValues: { color: "black", size: "S" },
       },
       {
         ...variant("opaque:blue-small", "Small / Blue", 20),
-        optionValues: { size: "S", color: "blue" },
         imageUrl: "/blue-small.png",
         isInStock: false,
+        optionValues: { color: "blue", size: "S" },
       },
       {
         ...variant("opaque:blue-large", "Large / Blue", 30),
-        optionValues: { size: "L", color: "blue" },
         imageUrl: "/blue-large.png",
+        optionValues: { color: "blue", size: "L" },
       },
     ],
   };
@@ -342,16 +342,16 @@ describe("Product detail cart actions", () => {
     });
     expect(button("Add to Cart").disabled).toBeFalsy();
     expect({
-      query: Object.fromEntries(new URLSearchParams(window.location.search)),
       hash: window.location.hash,
+      query: Object.fromEntries(new URLSearchParams(window.location.search)),
     }).toEqual({
+      hash: "#details",
       query: {
-        "option.size": "L",
-        "option.color": "blue",
         country: "US",
+        "option.color": "blue",
+        "option.size": "L",
         utm_source: "email",
       },
-      hash: "#details",
     });
     await act(async () => {
       button("Add to Cart").click();
@@ -370,7 +370,7 @@ describe("Product detail cart actions", () => {
       "/products/jacket?option.size=S&option.color=blue"
     );
     mount(vi.fn<AddToCartAction>())(
-      optionProduct({ "option.size": "S", "option.color": "blue" })
+      optionProduct({ "option.color": "blue", "option.size": "S" })
     );
     expect(
       [
@@ -422,7 +422,7 @@ describe("Product detail cart actions", () => {
     ).toEqual(["Large", "Blue"]);
     expect(
       Object.fromEntries(new URLSearchParams(window.location.search))
-    ).toEqual({ "option.size": "L", "option.color": "blue", country: "US" });
+    ).toEqual({ country: "US", "option.color": "blue", "option.size": "L" });
   });
 
   it("round-trips selection through the URL and browser history while retaining unrelated parameters", () => {
@@ -477,8 +477,8 @@ describe("Product detail cart actions", () => {
       })
     )({
       ...product("jacket"),
-      initialSelection: { optionValues: {}, variantId: resolvedVariantId },
       initialQuery: { variant: resolvedVariantId },
+      initialSelection: { optionValues: {}, variantId: resolvedVariantId },
       variants: [
         variant("1", "Small", 10),
         variant(resolvedVariantId, "Large", 20),
@@ -486,15 +486,15 @@ describe("Product detail cart actions", () => {
     });
     const location = new URL(window.location.href);
     expect({
-      pathname: location.pathname,
-      variant: location.searchParams.get("variant"),
       country: location.searchParams.get("country"),
       hash: location.hash,
+      pathname: location.pathname,
+      variant: location.searchParams.get("variant"),
     }).toEqual({
-      pathname: "/products/jacket",
-      variant: resolvedVariantId,
       country: "US",
       hash: "#details",
+      pathname: "/products/jacket",
+      variant: resolvedVariantId,
     });
     act(() => {
       button("Small").click();
@@ -537,10 +537,10 @@ describe("Product detail cart actions", () => {
       });
       render(initial, "visible");
       expect({
-        variant: new URLSearchParams(window.location.search).get("variant"),
         selected: document.querySelector('[role="radio"][data-state="checked"]')
           ?.id,
-      }).toEqual({ variant: restoredVariant, selected: restoredVariant });
+        variant: new URLSearchParams(window.location.search).get("variant"),
+      }).toEqual({ selected: restoredVariant, variant: restoredVariant });
       await act(async () => {
         button("Add to Cart").click();
         await Promise.resolve();

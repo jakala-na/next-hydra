@@ -176,10 +176,10 @@ export const createCmsCommand = <E, R>(
 
       return withCommandOutput(
         {
-          title: "Provision CMS",
           context: `Contentstack · ${contentstackEnvironment}`,
           failureNote:
             "Earlier stack changes may remain. Inspect the failed phase and provider error before retrying.",
+          title: "Provision CMS",
         },
         (style) =>
           asUserError(provisionContentstack(provisioningOptions)).pipe(
@@ -216,10 +216,10 @@ export const createCmsCommand = <E, R>(
           const stack = yield* cli.resolveStack(managementTokenAlias);
           const { region } = yield* cli.runtimeEndpoints();
           const urls = yield* reconcileContentstackPreviewUrls({
-            stack,
-            region,
             environment,
             frontendOrigin,
+            region,
+            stack,
           });
           yield* Console.log(
             `Contentstack preview URLs verified for ${stack.apiKey} / ${environment}`
@@ -335,13 +335,13 @@ export const createCmsCommand = <E, R>(
             "setup",
             {
               ...contentSetupFlags,
-              managementTokenAlias: managementTokenAliasFlag().pipe(
-                Flag.optional
-              ),
               branch: Flag.String("branch").pipe(Flag.withDefault("main")),
               contentstackEnvironment: Flag.String(
                 "contentstack-environment"
               ).pipe(Flag.withDefault("development")),
+              managementTokenAlias: managementTokenAliasFlag().pipe(
+                Flag.optional
+              ),
             },
             (options) =>
               setupContent(
@@ -362,8 +362,8 @@ export const createCmsCommand = <E, R>(
                       prepareContentstackContent({
                         alias,
                         branch: options.branch,
-                        environment: options.contentstackEnvironment,
                         directory,
+                        environment: options.contentstackEnvironment,
                       }).pipe(Effect.provide(contentstackLayer)),
                   }),
                 configProvider

@@ -70,7 +70,7 @@ export const categoryClientMethods = (
           message: "Commercetools category request failed",
         }),
       try: async () =>
-        await client.query(categoriesQuery, { locale, offset, limit, where }),
+        await client.query(categoriesQuery, { limit, locale, offset, where }),
     });
     if (response.error || !response.data) {
       return yield* new CommercetoolsProductRequestFailure({

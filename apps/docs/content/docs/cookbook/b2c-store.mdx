@@ -3,13 +3,15 @@ title: B2C store
 description: Create a store for consumers with Drupal, commercetools, Clerk and card payments, and fill it with sample products.
 ---
 
-This recipe builds a store where people browse products, pay by card and see their orders. It takes the site from [Getting started](/docs/getting-started) and adds a store.
+Your first customer is going to buy a jacket. By the end of this guide you’ll have picked a size, paid with a test card and found the order in commercetools Merchant Center.
 
-You create a new project here, because the store changes many parts of the site.
+We’ll use Drupal for the homepage and run checkout in Next.js with Stripe. We’ll skip Algolia so you can try the whole purchase from a product featured on the homepage. If you want Shopify to handle checkout, follow [the Shopify Plus guide](/docs/cookbook/shopify-store).
+
+This is a new project. You can keep the site from [Getting started](/docs/getting-started) alongside it.
 
 ## Before you begin
 
-You need everything from Getting started, and an account with each of these services. They all have a free trial or a test mode.
+Install [Node.js, pnpm, Docker and DDEV](/docs/getting-started#before-you-begin) first. Use test accounts for the following services.
 
 | Service | Used for |
 | --- | --- |
@@ -45,7 +47,13 @@ Choose **Demo catalog and data import** with the space bar. It brings sample pro
 
 ## 2. Follow the Drupal steps
 
-Do steps 1 to 3 under **CMS · Drupal** in your setup guide. They are the same as in [Getting started](/docs/getting-started#3-install-drupal). Do not start the site yet.
+Run the rest of the commands from your new project.
+
+```bash
+cd my-store
+```
+
+Complete steps 1 to 3 under **CMS · Drupal** in your setup guide. They are the same as in [Getting started](/docs/getting-started#3-install-drupal). Do not start the site yet.
 
 ## 3. Prepare commercetools
 
@@ -65,10 +73,12 @@ Then let the project set up commercetools:
 ```bash
 pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
   commerce project provision --keep-bootstrap-client \
-  --output "$PWD/commerce.env"
+  --output "$PWD/.env.commerce.local"
 ```
 
-This command adds your languages, countries and currencies, adds the types the store needs, and turns on product search. It also creates a second API client with fewer rights, for the site. The values of that client are in `commerce.env`.
+The command configures languages, countries, currencies and product search in commercetools. That last setting lets the site query the catalog for products to feature. The search box and filtered listings shoppers see are a separate [site search](/docs/learn/search) choice.
+
+Check the **Credentials** line in the output. You should have a new file, `.env.commerce.local`, with a less privileged API client for your storefront. Keep the original client in `.env.bootstrap.local` for the import.
 
 `--keep-bootstrap-client` keeps your first client, because the import needs it. You can delete it in Merchant Center when you finish.
 
@@ -81,7 +91,7 @@ The key must match the `storeKey` in `packages/site-config/localization.ts`. [St
 
 ## 4. Import the sample products
 
-The import uses your first API client under other names, and also needs the two channels and your Clerk keys. Add these lines to `.env.bootstrap.local`:
+Reuse the project key, client ID and secret from the first client under the names below. Set the region to match your project, then copy the two channel IDs from Merchant Center and the test keys from Clerk. Add these entries to `.env.bootstrap.local`.
 
 ```dotenv title=".env.bootstrap.local"
 COMMERCETOOLS_PROJECT_KEY=
@@ -109,14 +119,16 @@ pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
 
 Run it again without `--plan` to import. It adds the products, a few sample customers and a tax rate for testing. If the import stops, correct the problem and run the same command. It continues where it stopped, because it keeps its progress in `.migrate`.
 
-Last, add a shipping method in Merchant Center, under **Settings → Project settings → Shipping methods**. Use the tax category `standard` and a zone with your country. Without one, customers cannot finish checkout.
+Before you move on, look for the imported products in Merchant Center. If the products are there but have no stock or prices, check the supply and distribution channels you assigned to the store.
+
+Finally, add a shipping method in Merchant Center, under **Settings → Project settings → Shipping methods**. Use the tax category `standard` and a zone with your country. Without one, customers cannot finish checkout.
 
 ## 5. Add your keys to the site
 
 Add the commercetools values to the settings of the site:
 
 ```bash
-cat commerce.env >> apps/web/.env.local
+cat .env.commerce.local >> apps/web/.env.local
 ```
 
 Then open `apps/web/.env.local` and add your Clerk and Stripe keys:
@@ -132,16 +144,19 @@ Use the test keys of both services.
 
 ## 6. Run the store
 
+Stop any other Drupal frontend on port 3001. You only need to trust the local certificate once per computer.
+
 ```bash
+pnpm exec portless trust
 pnpm --filter @repo/drupal dev:web
 ```
 
-Open `https://web.my-store.localhost`. If a value is missing, the site does not start, and the message names the variable.
+Open `https://web.my-store.localhost`. Look for the featured products on the homepage. There’s no search box in this project. If the page loads but the products are missing, compare the store key and channel IDs you used for the import with the ones in Merchant Center.
 
 ## 7. Buy something
 
-1. Open a product from the homepage. Choose a size and a color, and add it to the cart.
-2. Go to checkout and fill in the steps.
+1. Open the Trail jacket from a product block on the homepage. If the block features a different selection, pick another item with sizes and colors. Choose a variant and add it to the cart.
+2. Go to checkout and enter a delivery address in your shipping zone. If no shipping options appear, check that the shipping method has a rate for your zone in Merchant Center.
 3. Pay with the test card `4242 4242 4242 4242`, any future date and any code.
 
 You see the confirmation page. The order is now in Merchant Center, under **Orders**.

@@ -20,7 +20,7 @@ export type Migration = {
 const MigrationRecord = Schema.Struct({
   appliedAt: Schema.String,
   appliedBy: Schema.optional(Schema.String),
-  version: Schema.optional(Schema.Number),
+  version: Schema.optional(Schema.Finite),
 });
 
 export type AppliedMigration = {

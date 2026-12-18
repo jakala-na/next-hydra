@@ -49,8 +49,8 @@ function LaunchForm({
     gcTime: 0,
     mutationFn: async () =>
       await client.launch({
-        userId: AuthUserId.make(userId),
         reason: reason.trim(),
+        userId: AuthUserId.make(userId),
       }),
     retry: false,
   });

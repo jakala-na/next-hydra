@@ -41,8 +41,8 @@ const query = graphql(`
 
 async function load(url: string, locale: Locale, preview?: string) {
   const result = await graphqlClient(preview).query(query, {
-    url,
     locale: transformLocale(locale),
+    url,
   });
   if (result.error) {
     throw result.error;

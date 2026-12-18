@@ -26,8 +26,8 @@ import {
 } from "./registration-rest-client";
 
 const AWAITING_APPROVAL_HREF = "/register/awaiting-approval";
-const registrationRequest = HttpClientRequest.get(
-  "https://registration.test/registrations"
+const registrationRequest = HttpClientRequest.post(
+  "https://registration.test/api/storefront/registrations"
 );
 
 const transportFailure = (cause: unknown) =>
@@ -88,14 +88,9 @@ const makeHarness = (options: {
   }) => void;
 }) => {
   const redirects: { href: string; locale: Locale }[] = [];
-  // SAFETY: Test stub supplies only the registrations.create handler exercised by these cases.
   const client: RegistrationHttpApiClient = {
     registrations: {
-      approve: () => Effect.die("unused"),
       create: options.create,
-      get: () => Effect.die("unused"),
-      list: () => Effect.die("unused"),
-      reject: () => Effect.die("unused"),
     },
   };
 

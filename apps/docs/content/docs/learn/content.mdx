@@ -3,7 +3,7 @@ title: Content
 description: How pages get from your CMS to the site, and how editors preview and publish them.
 ---
 
-Your CMS holds the pages. The site asks the CMS for each page when a visitor opens it, and keeps a copy to answer the next visitors quickly.
+In [Getting started](/docs/getting-started), you changed a headline in Drupal and saw the result in Next.js. You didn’t have to find a matching file in the app. So how did the site know which page to show and when to refresh it?
 
 ## Pages and addresses
 
@@ -18,7 +18,7 @@ With Drupal, editors can also build pages in Drupal Canvas, with the components 
 
 ## Blocks
 
-A **block** is one section of a landing page. The CMS stores its fields, and a component in your project shows it. One file lists which component belongs to which block:
+Open a landing page in the CMS. You can move the hero above a list of articles because each section is a separate **block**. Editors control the order and the content. React components control how each block looks. In a Drupal project, this file connects the two.
 
 ```ts title="packages/cms-drupal/components/component-registry.ts"
 export const componentMap = {
@@ -28,18 +28,16 @@ export const componentMap = {
 } as const;
 ```
 
-To add your own block:
+The third entry appears only in stores. To see the first one in action, [customize the homepage hero](/docs/cookbook/customize-hero). When you’re ready to add a block of your own in Drupal, follow the same path.
 
 1. Create the block type and its fields in the CMS.
 2. Run `pnpm --filter cli cli cms generate --env-file <settings-file>`, so your code knows the new fields.
 3. Write a component in `components/blocks` of the CMS package. Copy `hero-section.tsx` as a start.
-4. Add the component to the list above, and its fragment to `landing-page-query.ts`.
-
-The third block in the example shows products. It is there only in projects with a store.
+4. Register the component in the list above. Add its fragment to both the query and the fragment list in `components/pages/landing-page-query.ts`.
 
 ## Publishing
 
-The site keeps pages it has already loaded. When an editor publishes a change, the CMS calls `/api/revalidate` on your site, and the site forgets the old copy. The next visitor gets the new page.
+Fetching a page from the CMS on every visit would make readers wait for the same content over and over. Next.js caches the page instead. When an editor publishes a change, the CMS calls `/api/revalidate` to tell the site which cached content has gone stale. The next request can then pick up the new headline.
 
 The CMS and the site share a secret for this call, `REVALIDATION_SECRET`. If edits do not appear, check first that both sides have the same value.
 
@@ -63,4 +61,4 @@ You can write pages as JSON files and import them, for example when you move fro
 
 ## Next
 
-[Stores and languages](/docs/learn/stores) explains how the site chooses a language and a currency.
+If the headline has changed on the page but still appears under its old title in a search result, [site search](/docs/learn/search) explains why.

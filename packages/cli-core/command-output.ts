@@ -1,4 +1,13 @@
-import { Cause, Console, Context, Effect, Exit, Stdio, Terminal } from "effect";
+import {
+  Cause,
+  Config,
+  Console,
+  Context,
+  Effect,
+  Exit,
+  Stdio,
+  Terminal,
+} from "effect";
 import ora from "ora";
 
 import type { ProgressStep } from "./output-model";
@@ -27,8 +36,8 @@ export const CommandProgress = Context.Reference<Progress>(
   "@repo/cli-core/CommandProgress",
   {
     defaultValue: () => ({
-      phase: (_step, operation) => operation,
       note: () => Effect.void,
+      phase: (_step, operation) => operation,
     }),
   }
 );
@@ -87,7 +96,6 @@ export function makeProgress(options: {
     );
   };
   return {
-    phase: run,
     note: (message) =>
       Effect.suspend(() => {
         const spinner = activeSpinner;
@@ -98,6 +106,7 @@ export function makeProgress(options: {
         }
         return options.write(`  ${message}`);
       }),
+    phase: run,
   };
 }
 
@@ -114,28 +123,31 @@ export const withCommandOutput = <A, E, R>(
     const terminal = yield* Terminal.Terminal;
     const tty = yield* stdio.stdoutIsTerminal;
     const columns = yield* terminal.columns;
-    const color = tty && !process.env.NO_COLOR && process.env.TERM !== "dumb";
+    const { ci, noColor, term } = yield* Config.all({
+      ci: Config.String("CI").pipe(Config.withDefault("")),
+      noColor: Config.String("NO_COLOR").pipe(Config.withDefault("")),
+      term: Config.String("TERM").pipe(Config.withDefault("")),
+    }).pipe(Effect.orDie);
+    const supportsColor = !noColor && term !== "dumb";
+    const color = tty && supportsColor;
     const style = { color, width: Math.max(36, Math.min(columns || 80, 88)) };
     const progressStyle = {
       ...style,
-      color:
-        process.stderr.isTTY &&
-        !process.env.NO_COLOR &&
-        process.env.TERM !== "dumb",
+      color: process.stderr.isTTY && supportsColor,
     };
     const output = makeProgress({
-      style: progressStyle,
-      write: (text) => Console.error(text),
       spinner:
-        progressStyle.color && !process.env.CI
+        progressStyle.color && !ci
           ? (text) =>
               ora({
-                text,
-                stream: process.stderr,
-                discardStdin: false,
                 color: "cyan",
+                discardStdin: false,
+                stream: process.stderr,
+                text,
               })
           : undefined,
+      style: progressStyle,
+      write: (text) => Console.error(text),
     });
     yield* Console.error(
       renderIntro(options.title, options.context, progressStyle)

@@ -256,13 +256,6 @@ type ContextMiddlewareOperation<ContextIn, ContextOut, Requires> = {
   ) => Effect.Effect<ContextOut, never, Requires>;
 };
 
-type ProvisionOperation<Context, Provides, Failure, Requires> = {
-  readonly _tag: "Provide";
-  readonly layer: (
-    context: Context
-  ) => Layer.Layer<Provides, Failure, Requires>;
-};
-
 /**
  * Per-execution action context. Register all Context middleware before calling
  * ActionClient.provide so every failure sees one complete Context.
@@ -277,15 +270,6 @@ export interface ActionContextMiddleware<
     ContextOut,
     Requires
   >;
-}
-
-interface ActionProvision<
-  Context extends object,
-  Provides,
-  Failure = never,
-  Requires = never,
-> {
-  readonly operation: ProvisionOperation<Context, Provides, Failure, Requires>;
 }
 
 export type ActionMiddleware<
@@ -544,134 +528,21 @@ export interface ActionClient<
   >;
 }
 
-type AnyActionMiddleware = ActionMiddleware<object, object, unknown>;
+// Keep each middleware's input and each Layer's requirements in the closure
+// where the client adds them. Preparing an action resolves its context, but
+// Layer acquisition waits until the request has passed input validation.
+type ActionSetup<Context, Services, Failure, RuntimeServices> = Effect.Effect<
+  {
+    readonly context: Context;
+    readonly provide: <Value>(
+      program: Effect.Effect<Value, never, Services>,
+      recover: (failure: Failure) => Effect.Effect<Value>
+    ) => Effect.Effect<Value, never, RuntimeServices>;
+  },
+  never,
+  RuntimeServices
+>;
 
-type AnyActionProvision = ActionProvision<object, unknown, unknown, unknown>;
-
-type AnyActionStep = AnyActionMiddleware | AnyActionProvision;
-
-type AnyActionContext = Parameters<
-  AnyActionMiddleware["operation"]["resolve"]
->[0];
-
-const isActionProvision = (step: AnyActionStep): step is AnyActionProvision =>
-  step.operation._tag === "Provide";
-
-interface PreparedAction<Context> {
-  readonly context: Context;
-  readonly provisions: readonly AnyActionProvision[];
-}
-
-const prepareActionSteps = (
-  steps: readonly AnyActionStep[],
-  index: number,
-  context: AnyActionContext
-): Effect.Effect<PreparedAction<AnyActionContext>, never, unknown> => {
-  const current = steps[index];
-
-  if (current === undefined) {
-    return Effect.succeed({ context, provisions: [] });
-  }
-
-  if (current.operation._tag === "Context") {
-    return current.operation
-      .resolve(context)
-      .pipe(
-        Effect.flatMap((nextContext) =>
-          prepareActionSteps(steps, index + 1, nextContext)
-        )
-      );
-  }
-
-  const provisions = steps.slice(index);
-
-  if (!provisions.every(isActionProvision)) {
-    return Effect.die(
-      new Error("Action context must be configured before provide")
-    );
-  }
-
-  return Effect.succeed({
-    context,
-    provisions,
-  });
-};
-
-/* oxlint-disable typescript/no-unsafe-type-assertion -- Public action steps are erased only for heterogeneous traversal. */
-const prepareAction = <Context extends object, RuntimeServices>(
-  steps: readonly AnyActionStep[]
-): Effect.Effect<PreparedAction<Context>, never, RuntimeServices> => {
-  const prepared = prepareActionSteps(steps, 0, {});
-
-  // SAFETY: ActionClient.use proves the ordered middleware chain produces Context.
-  const withContext = prepared as Effect.Effect<
-    PreparedAction<Context>,
-    never,
-    unknown
-  >;
-
-  // SAFETY: ActionClient.use also proves every middleware requirement is in RuntimeServices.
-  return withContext as Effect.Effect<
-    PreparedAction<Context>,
-    never,
-    RuntimeServices
-  >;
-};
-
-const provideActionLayers = (
-  provisions: readonly AnyActionProvision[],
-  index: number,
-  context: AnyActionContext,
-  program: Effect.Effect<unknown, never, unknown>,
-  recover: (cause: unknown) => Effect.Effect<unknown>
-): Effect.Effect<unknown, never, unknown> => {
-  const current = provisions[index];
-
-  return current === undefined
-    ? program
-    : provideActionLayers(
-        provisions,
-        index + 1,
-        context,
-        program,
-        recover
-      ).pipe(
-        Effect.provide(current.operation.layer(context), { local: true }),
-        // Recover at each nesting level so earlier Layers stay scoped around
-        // mapping, encoding, and presenting a later Layer's acquisition error.
-        // oxlint-disable-next-line promise/prefer-await-to-callbacks, promise/prefer-await-to-then -- This is an Effect combinator, not Promise control flow.
-        Effect.catch(recover)
-      );
-};
-
-/* oxlint-disable typescript/no-unnecessary-type-parameters -- ProvisionFailure restores the public failure type at this erased Layer seam. */
-const provideAction = <Success, ProvisionFailure, Services, RuntimeServices>(
-  provisions: readonly AnyActionProvision[],
-  context: AnyActionContext,
-  program: Effect.Effect<Success, never, Services>,
-  recover: (error: ProvisionFailure) => Effect.Effect<Success>
-): Effect.Effect<Success, never, RuntimeServices> => {
-  const recoverUnknown = (cause: unknown): Effect.Effect<unknown> =>
-    // SAFETY: ActionClient.provide proves every acquisition failure belongs to ProvisionFailure.
-    recover(cause as ProvisionFailure);
-  const provided = provideActionLayers(
-    provisions,
-    0,
-    context,
-    program,
-    recoverUnknown
-  );
-
-  // SAFETY: provideActionLayers preserves the program's Success value.
-  const withSuccess = provided as Effect.Effect<Success, never, unknown>;
-
-  // SAFETY: ActionClient.provide proves all Layer requirements are in RuntimeServices.
-  return withSuccess as Effect.Effect<Success, never, RuntimeServices>;
-};
-/* oxlint-enable typescript/no-unnecessary-type-parameters */
-/* oxlint-enable typescript/no-unsafe-type-assertion */
-
-/* oxlint-disable typescript/no-unnecessary-type-parameters -- ClientFailure connects provided Layer failures to the procedure mapper. */
 const makeProcedure = <
   Name extends string,
   Services,
@@ -700,7 +571,12 @@ const makeProcedure = <
     input: Input["Type"],
     context: Context
   ) => Effect.Effect<Output["Type"], ProgramFailure, Services>;
-  readonly steps: readonly AnyActionStep[];
+  readonly setup: ActionSetup<
+    Context,
+    Services,
+    ClientFailure,
+    RuntimeServices
+  >;
   readonly runtime: ManagedRuntime.ManagedRuntime<RuntimeServices, never>;
 }): ActionProcedure<Name, Input, Output, Error, RuntimeServices, Context> => {
   const errorSchema = makeActionErrorSchema(options.error);
@@ -739,8 +615,8 @@ const makeProcedure = <
       context: Context
     ) => Effect.Effect<Value>
   ): Effect.Effect<Value, never, RuntimeServices> =>
-    prepareAction<Context, RuntimeServices>(options.steps).pipe(
-      Effect.flatMap(({ context, provisions }) =>
+    options.setup.pipe(
+      Effect.flatMap(({ context, provide }) =>
         decodeInput(input, context).pipe(
           Effect.flatMap((decoded) => {
             if (Result.isFailure(decoded)) {
@@ -760,14 +636,7 @@ const makeProcedure = <
               Effect.flatMap((result) => finalize(result, context))
             );
 
-            return provideAction<
-              Value,
-              ClientFailure,
-              Services,
-              RuntimeServices
-            >(
-              provisions,
-              context,
+            return provide(
               program,
               // oxlint-disable-next-line promise/prefer-await-to-callbacks -- Layer recovery is an Effect callback, not Promise control flow.
               (error) =>
@@ -950,7 +819,7 @@ const makeClient = <
   Phase extends "Context" | "Provided",
 >(
   runtime: ManagedRuntime.ManagedRuntime<RuntimeServices, never>,
-  steps: readonly AnyActionStep[],
+  setup: ActionSetup<Context, Services, Failure, RuntimeServices>,
   phase: Phase
 ): ActionClient<Services, Failure, RuntimeServices, Context, Phase> => {
   const procedure = <const Name extends string>(
@@ -1015,7 +884,7 @@ const makeClient = <
                   name,
                   output,
                   runtime,
-                  steps,
+                  setup,
                 }),
             });
 
@@ -1043,7 +912,7 @@ const makeClient = <
                   name,
                   output,
                   runtime,
-                  steps,
+                  setup,
                 }),
               mapError: <ProgramFailure>(
                 mapper: (
@@ -1077,19 +946,14 @@ const makeClient = <
       throw new Error("Action context must be configured before provide");
     }
 
-    const actionMiddleware: AnyActionMiddleware = {
-      operation: {
-        _tag: "Context",
-        resolve: (context) => {
-          /* oxlint-disable typescript/no-unsafe-type-assertion -- The public signature proves each traversal context matches this middleware input. */
-          // SAFETY: prepareActionSteps invokes middleware in the order enforced by ActionClient.use.
-          const middlewareContext = context as Context;
-          /* oxlint-enable typescript/no-unsafe-type-assertion */
-
-          return next.operation.resolve(middlewareContext);
-        },
-      },
-    };
+    // The context phase cannot contain any provisions.
+    const extended = setup.pipe(
+      Effect.flatMap(({ context, provide: run }) =>
+        run(next.operation.resolve(context), Effect.die).pipe(
+          Effect.map((resolved) => ({ context: resolved, provide: run }))
+        )
+      )
+    );
 
     return makeClient<
       Services,
@@ -1097,7 +961,7 @@ const makeClient = <
       RuntimeServices,
       Context & AddedContext,
       Phase
-    >(runtime, [...steps, actionMiddleware], phase);
+    >(runtime, extended, phase);
   };
   /* oxlint-enable typescript/no-unnecessary-type-parameters */
 
@@ -1112,22 +976,25 @@ const makeClient = <
     Context,
     "Provided"
   > => {
-    const provision: ActionProvision<
+    const extended: ActionSetup<
       Context,
-      Provides,
-      ProvisionFailure,
-      Requires
-    > = {
-      operation: { _tag: "Provide", layer },
-    };
-
-    /* oxlint-disable typescript/no-unsafe-type-assertion -- The public signature proves the provision before erasure. */
-    const nextSteps = [
-      ...steps,
-      // SAFETY: ActionClient.provide checked the provision before heterogeneous storage.
-      provision as AnyActionProvision,
-    ];
-    /* oxlint-enable typescript/no-unsafe-type-assertion */
+      Services | Provides,
+      Failure | ProvisionFailure,
+      RuntimeServices
+    > = setup.pipe(
+      Effect.map(({ context, provide: run }) => ({
+        context,
+        // Recover inside earlier Layers so the error presenter can use them.
+        provide: (program, recover) =>
+          run(
+            program.pipe(
+              Effect.provide(layer(context), { local: true }),
+              Effect.catch(recover)
+            ),
+            recover
+          ),
+      }))
+    );
 
     return makeClient<
       Services | Provides,
@@ -1135,7 +1002,7 @@ const makeClient = <
       RuntimeServices,
       Context,
       "Provided"
-    >(runtime, nextSteps, "Provided");
+    >(runtime, extended, "Provided");
   };
 
   return { procedure, provide, use };
@@ -1150,7 +1017,11 @@ const makeActionClient = <RuntimeServices>(
     RuntimeServices,
     EmptyActionContext,
     "Context"
-  >(runtime, [], "Context");
+  >(
+    runtime,
+    Effect.succeed({ context: {}, provide: (program) => program }),
+    "Context"
+  );
 
 export const ActionClient = {
   make: makeActionClient,

@@ -28,8 +28,7 @@ describe("Permission Grant source vocabulary", () => {
   it("keeps an empty storefront manifest from accepting Admin permissions", () => {
     const schema = permissionGrantInputFor([]);
     expect(
-      Schema.decodeUnknownSync(schema)({ ...grant, permissions: [] })
-        .permissions
+      Schema.decodeSync(schema)({ ...grant, permissions: [] }).permissions
     ).toEqual([]);
     expect(() => Schema.decodeUnknownSync(schema)(grant)).toThrow(/Expected/u);
     expect(jsonInputSchema(schema)).toHaveProperty("type", "array");

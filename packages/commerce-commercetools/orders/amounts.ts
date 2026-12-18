@@ -18,7 +18,7 @@ const nativeAmount = (money: TypedMoney) => {
   ) {
     throw new Error("Invalid native order amount or scale");
   }
-  return { units: BigInt(value), digits, currencyCode: money.currencyCode };
+  return { currencyCode: money.currencyCode, digits, units: BigInt(value) };
 };
 const decimal = (units: bigint, digits: number) => {
   const unsigned = (units < 0n ? -units : units)
@@ -177,7 +177,7 @@ const paymentAmounts = (order: Order) => {
     outstanding = remaining;
   }
   // Refunds do not establish a new debt: the Order and return/credit records can differ.
-  return { paidBeforeRefunds, refunded, outstanding };
+  return { outstanding, paidBeforeRefunds, refunded };
 };
 
 const shippingNetTerms = (
@@ -250,15 +250,15 @@ export const orderAmounts = (order: Order) => {
     };
   }
   return {
-    subtotal,
+    discounts: discounts(order, shipping),
     shipping:
       shipping.length > 0 || order.taxedShippingPrice
         ? shippingAmount
         : undefined,
+    subtotal,
     tax: order.taxedPrice?.totalTax
       ? orderMoney(order.taxedPrice.totalTax)
       : undefined,
-    discounts: discounts(order, shipping),
     ...paymentAmounts(order),
   };
 };

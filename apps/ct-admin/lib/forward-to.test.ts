@@ -29,7 +29,7 @@ describe("Merchant Center gateway transport", () => {
       projectKey: "demo-project",
     });
 
-    await transport(`${endpoint}/registrations`);
+    await transport(`${endpoint}/api/admin/registrations`);
 
     expect(
       Object.fromEntries(new Headers(network.mock.calls[0]?.[1]?.headers))
@@ -49,7 +49,7 @@ describe("Merchant Center gateway transport", () => {
       network,
       "registrations",
       authentication
-    )(`${endpoint}/registrations/r-1/approve`, {
+    )(`${endpoint}/api/admin/registrations/r-1/approve`, {
       body: JSON.stringify({ reason: "Reviewed" }),
       method: "POST",
     });
@@ -58,10 +58,22 @@ describe("Merchant Center gateway transport", () => {
     expect(authentication.token("demo-project")).toBe("test-merchant-session");
   });
 
+  it("keeps the staff token out of storefront submissions", async () => {
+    const network = vi.fn<typeof fetch>();
+    await expect(
+      makeTransport(network)(`${endpoint}/api/storefront/registrations`, {
+        method: "POST",
+      })
+    ).rejects.toThrow("outside");
+    expect(network).not.toHaveBeenCalled();
+  });
+
   it("refuses another destination before forwarding credentials", async () => {
     const network = vi.fn<typeof fetch>();
     await expect(
-      makeTransport(network)("https://other.example.com/registrations")
+      makeTransport(network)(
+        "https://other.example.com/api/admin/registrations"
+      )
     ).rejects.toThrow("outside");
     expect(network).not.toHaveBeenCalled();
   });
@@ -69,9 +81,9 @@ describe("Merchant Center gateway transport", () => {
   it("keeps registration requests outside an impersonation connection", async () => {
     const network = vi.fn<typeof fetch>();
     const transport = makeTransport(network, "impersonation");
-    await expect(transport(`${endpoint}/registrations`)).rejects.toThrow(
-      "outside"
-    );
+    await expect(
+      transport(`${endpoint}/api/admin/registrations`)
+    ).rejects.toThrow("outside");
     expect(network).not.toHaveBeenCalled();
   });
 });

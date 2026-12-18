@@ -4,32 +4,32 @@ const body = (text: string): RichText => [
   { children: [{ text }], type: "paragraph" },
 ];
 const english = {
-  intro:
-    "Explore equipment, practical guides and support for your next project.",
-  readGuide: "Read our guide",
-  tagline: "Built for your business",
-  hero: "Equipment and expertise for every job",
-  home: "Home",
-  maintenance:
-    "Inspect equipment before every shift, track operating conditions, and follow up on maintenance findings.",
-  summary: "Turn inspections and service intervals into a repeatable routine.",
   checklist: "A practical preventive maintenance checklist",
   guides: "Equipment guides",
+  hero: "Equipment and expertise for every job",
+  home: "Home",
+  intro:
+    "Explore equipment, practical guides and support for your next project.",
+  maintenance:
+    "Inspect equipment before every shift, track operating conditions, and follow up on maintenance findings.",
+  readGuide: "Read our guide",
+  summary: "Turn inspections and service intervals into a repeatable routine.",
+  tagline: "Built for your business",
 };
 
 const frenchCanadian = {
-  intro:
-    "Découvrez de l’équipement, des guides pratiques et du soutien pour votre prochain projet.",
-  readGuide: "Lire notre guide",
-  tagline: "Pensé pour votre entreprise",
-  hero: "De l’équipement et de l’expertise pour tous vos travaux",
-  home: "Accueil",
-  maintenance:
-    "Inspectez l’équipement avant chaque quart de travail, notez les conditions d’utilisation et donnez suite aux problèmes relevés.",
-  summary:
-    "Intégrez les inspections et les intervalles d’entretien à une routine facile à suivre.",
   checklist: "Une liste de vérification pratique pour l’entretien préventif",
   guides: "Guides sur l’équipement",
+  hero: "De l’équipement et de l’expertise pour tous vos travaux",
+  home: "Accueil",
+  intro:
+    "Découvrez de l’équipement, des guides pratiques et du soutien pour votre prochain projet.",
+  maintenance:
+    "Inspectez l’équipement avant chaque quart de travail, notez les conditions d’utilisation et donnez suite aux problèmes relevés.",
+  readGuide: "Lire notre guide",
+  summary:
+    "Intégrez les inspections et les intervalles d’entretien à une routine facile à suivre.",
+  tagline: "Pensé pour votre entreprise",
 };
 
 const copyFor = (locale: string) =>

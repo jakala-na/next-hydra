@@ -17,11 +17,11 @@ export const Customer = Schema.Struct({
   lastName: Schema.NullOr(Schema.String),
 });
 const Envelope = Schema.Struct({
-  expiresAt: Schema.Finite,
-  customer: Schema.optional(Customer),
   cartSynchronizationPending: Schema.optional(Schema.Boolean),
+  customer: Schema.optional(Customer),
   // The SDK owns its internal session shape. Validate JSON at this storage boundary.
   data: Schema.Record(Schema.String, Schema.Json),
+  expiresAt: Schema.Finite,
 });
 const EnvelopeJson = Schema.fromJsonString(Envelope);
 const CHUNK_SIZE = 3800;

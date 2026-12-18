@@ -1,7 +1,7 @@
 import { ProductId, ProductSlug } from "@repo/commerce-core/product";
 import type { ProductPage } from "@repo/commerce-core/product";
 import type { StoreKey } from "@repo/commerce-core/store";
-import { Cache, Data, Duration, Effect, Exit, Layer } from "effect";
+import { Cache, Data, Duration, Effect, Exit, Layer, Schema } from "effect";
 
 import { CommercetoolsGraphQLClient } from "../client/graphql-client";
 import { readBusinessUnitCustomerGroups } from "../company/purchasing";
@@ -413,6 +413,54 @@ export const commercetoolsProductDiscoveryClientLayerWith = ({
           }
           return yield* toProjection(hit.product);
         }),
+        listProductPages: Effect.fn(
+          "CommercetoolsProductDiscoveryClient.listProductPages"
+        )(function* ({ context, locale }) {
+          const pages: ProductPage[] = [];
+          let offset = 0;
+          let total = 0;
+          do {
+            const pageOffset = offset;
+            const response = yield* requestProductData(() =>
+              client.query(listProductPagesQuery, {
+                limit: PRODUCT_SEARCH_PAGE_LIMIT,
+                locale,
+                offset: pageOffset,
+                query: storeVariantFilter(context),
+                sort: [{ field: "id", order: "asc" }],
+              })
+            );
+            const page = response.data?.productsSearch;
+            if (page === undefined || page === null) {
+              return yield* new CommercetoolsProductRequestFailure({
+                message:
+                  "Commercetools Product Search response was missing data",
+              });
+            }
+            for (const { product } of page.results) {
+              const slug = product.masterData.current?.slug;
+              // A Product without a slug has no page in this language.
+              if (slug) {
+                pages.push({
+                  id: ProductId.make(product.id),
+                  slug: ProductSlug.make(slug),
+                });
+              }
+            }
+            ({ total } = page);
+            if (page.results.length === 0) {
+              break;
+            }
+            offset += page.results.length;
+          } while (offset < Math.min(total, PRODUCT_SEARCH_RESULT_LIMIT));
+          if (total > PRODUCT_SEARCH_RESULT_LIMIT) {
+            yield* Effect.logWarning(
+              "Commercetools Product Search lists at most 10000 Products; the sitemap omits the rest",
+              { total }
+            );
+          }
+          return pages;
+        }),
         listProductProjections: Effect.fn(
           "CommercetoolsProductDiscoveryClient.listProductProjections"
         )(function* (input) {
@@ -485,54 +533,6 @@ export const commercetoolsProductDiscoveryClientLayerWith = ({
           }
           return products;
         }),
-        listProductPages: Effect.fn(
-          "CommercetoolsProductDiscoveryClient.listProductPages"
-        )(function* ({ context, locale }) {
-          const pages: ProductPage[] = [];
-          let offset = 0;
-          let total = 0;
-          do {
-            const pageOffset = offset;
-            const response = yield* requestProductData(() =>
-              client.query(listProductPagesQuery, {
-                limit: PRODUCT_SEARCH_PAGE_LIMIT,
-                locale,
-                offset: pageOffset,
-                query: storeVariantFilter(context),
-                sort: [{ field: "id", order: "asc" }],
-              })
-            );
-            const page = response.data?.productsSearch;
-            if (page === undefined || page === null) {
-              return yield* new CommercetoolsProductRequestFailure({
-                message:
-                  "Commercetools Product Search response was missing data",
-              });
-            }
-            for (const { product } of page.results) {
-              const slug = product.masterData.current?.slug;
-              // A Product without a slug has no page in this language.
-              if (slug) {
-                pages.push({
-                  id: ProductId.make(product.id),
-                  slug: ProductSlug.make(slug),
-                });
-              }
-            }
-            ({ total } = page);
-            if (page.results.length === 0) {
-              break;
-            }
-            offset += page.results.length;
-          } while (offset < Math.min(total, PRODUCT_SEARCH_RESULT_LIMIT));
-          if (total > PRODUCT_SEARCH_RESULT_LIMIT) {
-            yield* Effect.logWarning(
-              "Commercetools Product Search lists at most 10000 Products; the sitemap omits the rest",
-              { total }
-            );
-          }
-          return pages;
-        }),
         resolveProductContext: Effect.fn(
           "CommercetoolsProductDiscoveryClient.resolveProductContext"
         )((input: ResolveCommercetoolsProductContextInput) =>
@@ -557,7 +557,7 @@ export const commercetoolsProductDiscoveryClientLayerWith = ({
             const [distributionChannel] = distributionChannels;
             if (
               distributionChannels.length !== 1 ||
-              distributionChannel === undefined ||
+              distributionChannel?.key === undefined ||
               distributionChannel.key === null
             ) {
               return yield* new CommercetoolsProductRequestFailure({
@@ -586,7 +586,7 @@ export const commercetoolsProductDiscoveryClientLayerWith = ({
               : { ...context, customerGroupId };
           }).pipe(
             Effect.mapError((cause) =>
-              cause instanceof CommercetoolsProductRequestFailure
+              Schema.is(CommercetoolsProductRequestFailure)(cause)
                 ? cause
                 : new CommercetoolsProductRequestFailure({
                     cause,

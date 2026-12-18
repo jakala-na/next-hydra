@@ -60,13 +60,15 @@ export const prepareTargets = (config: ConfigProvider.ConfigProvider) =>
           [catalog.files.catalogName]: () =>
             loadCatalogFile(catalog.catalogFile),
         };
-        return makeCatalogRegistry({
-          readers,
-          locationId: target.locationId,
-          publicationId: target.publicationId,
-          destination: makeCatalogDestination({ readers, settings }),
-          store,
-        }).definitions();
+        return Effect.sync(() =>
+          makeCatalogRegistry({
+            destination: makeCatalogDestination({ readers, settings }),
+            locationId: target.locationId,
+            publicationId: target.publicationId,
+            readers,
+            store,
+          }).definitions()
+        );
       },
       customers: makeCustomerDestination(settings),
       linkIdentity: makeIdentityLinkDestination(admin),
@@ -81,7 +83,7 @@ export const prepareB2CProfile = (options: ProfilePreparation) =>
     return yield* prepareCustomerProfile(options, targets);
   }).pipe(
     Effect.mapError((cause) =>
-      cause instanceof DestinationError
+      Schema.is(DestinationError)(cause)
         ? cause
         : new DestinationError({
             message:

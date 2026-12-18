@@ -35,7 +35,7 @@ const CatalogReport = Schema.fromJsonString(
     catalog: Schema.Struct({
       edges: Schema.optional(Schema.Array(Schema.Unknown)),
       nodes: Schema.optional(Schema.NonEmptyArray(Schema.Unknown)),
-      presets: Schema.Array(Schema.Struct({ id: Schema.String })),
+      addOns: Schema.Array(Schema.Struct({ id: Schema.String })),
     }),
     format: Schema.Literal("workspace-catalog"),
     version: Schema.Literal(1),
@@ -84,8 +84,18 @@ it.live(
         "--yes",
         "--repo-url",
         source,
-        "--preset",
-        "example/preset/site",
+        "--without",
+        "cms",
+        "--without",
+        "auth",
+        "--without",
+        "commerce",
+        "--without",
+        "search",
+        "--add-on",
+        "branding",
+        "--add-on",
+        "instrumentation",
         "--no-install",
         "--skip-git",
       ];
@@ -137,8 +147,8 @@ it.live(
       const detailed = yield* Schema.decodeUnknownEffect(CatalogReport)(
         output[1]
       );
-      expect(basic.catalog.presets).toContainEqual({
-        id: "example/preset/site",
+      expect(basic.catalog.addOns).toContainEqual({
+        id: "example/add-ons/with-tracking",
       });
       expect(basic.catalog.nodes).toBeUndefined();
       expect(Object.keys(detailed.catalog)).toEqual(
@@ -205,21 +215,38 @@ it.live(
           },
         })
       );
-      yield* Command.runWith(command(directory), { version: "1.2.3" })([
-        destination,
-        "--yes",
-        "--repo-url",
-        source,
-        "--preset",
-        "example/preset/site",
-        "--add-on",
-        "@example/banner",
-        "--no-install",
-        "--skip-git",
-      ]);
+      yield* Command.runWith(command(directory, "1.2.3"), { version: "1.2.3" })(
+        [
+          destination,
+          "--yes",
+          "--repo-url",
+          source,
+          "--without",
+          "cms",
+          "--without",
+          "auth",
+          "--without",
+          "commerce",
+          "--without",
+          "search",
+          "--add-on",
+          "branding",
+          "--add-on",
+          "instrumentation",
+          "--add-on",
+          "@example/banner",
+          "--no-install",
+          "--skip-git",
+        ]
+      );
       expect(
         yield* fs.readFileString(`${destination}/apps/web/banner.ts`)
       ).toBe("export const banner = 'Campaign';\n");
       expect(yield* fs.exists(`${destination}/components.json`)).toBeFalsy();
+      const summary = (yield* TestConsole.logLines).at(-1);
+      expect(summary).toContain(
+        "Run pnpm install in the project directory before setup."
+      );
+      expect(summary).toContain("pnpm dlx create-next-hydra@1.2.3 setup .");
     }).pipe(Effect.provide([platform, TestConsole.layer]))
 );

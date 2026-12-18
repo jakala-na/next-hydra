@@ -228,10 +228,10 @@ const fixture = () => {
   return {
     counts: () => ({ companyCreates, locationCreates, roleAssignments }),
     destination: makeBusinessUnitProvisioner(admin),
-    link: makeIdentityLinkDestination(admin),
     failCompanyLookup: () => {
       failLookupResponse = true;
     },
+    link: makeIdentityLinkDestination(admin),
     search: (visible: boolean) => {
       hideSearch = !visible;
     },
@@ -246,7 +246,7 @@ layer(testTracking)("Shopify setup destinations", (it) => {
     () =>
       Effect.gen(function* () {
         const target = fixture();
-        const input = Schema.decodeSync(BusinessUnitInput)({
+        const input = yield* Schema.decodeEffect(BusinessUnitInput)({
           key: "company",
           label: "Company",
           storeKeys: ["trade"],
@@ -254,15 +254,17 @@ layer(testTracking)("Shopify setup destinations", (it) => {
         const parent = yield* target.destination.upsertUnit(input);
         const child = yield* target.destination.upsertUnit({
           ...input,
-          key: Schema.decodeSync(BusinessUnitInput)({
+          key: (yield* Schema.decodeEffect(BusinessUnitInput)({
             key: "warehouse",
             label: "Warehouse",
             storeKeys: ["trade"],
-          }).key,
+          })).key,
           parentId: parent.businessUnitId,
         });
         yield* target.destination.upsertUnit(input, parent.businessUnitId);
-        const membership = Schema.decodeSync(BusinessUnitMembershipInput)({
+        const membership = yield* Schema.decodeEffect(
+          BusinessUnitMembershipInput
+        )({
           businessUnitId: child.businessUnitId,
           customerId: "gid://shopify/Customer/1",
         });
@@ -273,7 +275,7 @@ layer(testTracking)("Shopify setup destinations", (it) => {
           locationCreates: 1,
           roleAssignments: 1,
         });
-        const identity = Schema.decodeSync(CustomerIdentityLink)({
+        const identity = yield* Schema.decodeEffect(CustomerIdentityLink)({
           authUserId: "auth-1",
           customerId: "gid://shopify/Customer/1",
         });
@@ -282,7 +284,7 @@ layer(testTracking)("Shopify setup destinations", (it) => {
         expect(
           yield* target
             .link(
-              Schema.decodeSync(CustomerIdentityLink)({
+              yield* Schema.decodeEffect(CustomerIdentityLink)({
                 authUserId: "auth-1",
                 customerId: "gid://shopify/Customer/2",
               })
@@ -296,7 +298,7 @@ layer(testTracking)("Shopify setup destinations", (it) => {
     () =>
       Effect.gen(function* () {
         const target = fixture();
-        const input = Schema.decodeSync(BusinessUnitInput)({
+        const input = yield* Schema.decodeEffect(BusinessUnitInput)({
           key: "company",
           label: "Company",
           storeKeys: ["trade"],
@@ -312,7 +314,7 @@ layer(testTracking)("Shopify setup destinations", (it) => {
     () =>
       Effect.gen(function* () {
         const target = fixture();
-        const input = Schema.decodeSync(BusinessUnitInput)({
+        const input = yield* Schema.decodeEffect(BusinessUnitInput)({
           key: "company",
           label: "Company",
           storeKeys: ["trade"],

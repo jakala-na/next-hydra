@@ -128,8 +128,8 @@ const run = <A, E>(
 const storeResponse = {
   data: {
     store: {
-      id: "store-1",
       distributionChannels: [{ id: "distribution-channel-1", key: "sales" }],
+      id: "store-1",
       supplyChannels: [
         { id: "supply-channel-1", key: "stock-1" },
         { id: "supply-channel-2", key: "stock-2" },
@@ -171,6 +171,7 @@ describe("Commercetools Product Discovery", () => {
             customerGroupId: undefined,
             customerGroupIds: undefined,
             distributionChannelId: "distribution-channel-1",
+            locale: "en-US",
             query: {
               filter: [
                 { exact: { field: "variants.stores", value: "store-1" } },
@@ -184,7 +185,6 @@ describe("Commercetools Product Discovery", () => {
                 },
               ],
             },
-            locale: "en-US",
             supplyChannelIds: ["supply-channel-1", "supply-channel-2"],
           });
         })
@@ -264,6 +264,7 @@ describe("Commercetools Product Discovery", () => {
           );
 
           expect(query.mock.calls[1]?.[1]).toMatchObject({
+            limit: 3,
             query: {
               filter: [
                 { exact: { field: "variants.stores", value: "store-1" } },
@@ -274,7 +275,6 @@ describe("Commercetools Product Discovery", () => {
               { field: "name", language: "en-US", order: "asc" },
               { field: "id", order: "asc" },
             ],
-            limit: 3,
           });
         })
     );
@@ -296,8 +296,8 @@ describe("Commercetools Product Discovery", () => {
         );
 
         expect(query.mock.calls[1]?.[1]).toMatchObject({
-          query: { exact: { field: "variants.stores", value: "store-1" } },
           limit: 3,
+          query: { exact: { field: "variants.stores", value: "store-1" } },
         });
       })
     );
@@ -373,8 +373,8 @@ describe("Commercetools Product Discovery", () => {
         query.mockResolvedValueOnce({
           data: {
             store: {
-              id: "company-store",
               distributionChannels: [{ id: "sales", key: "sales" }],
+              id: "company-store",
               supplyChannels: [],
             },
           },
@@ -382,11 +382,11 @@ describe("Commercetools Product Discovery", () => {
         const context = yield* CommercetoolsProductDiscoveryClient.pipe(
           Effect.flatMap((client) =>
             client.resolveProductContext({
-              storeKey: store.storeKey,
-              locale: store.locale,
+              businessUnitId: CommerceBusinessUnitId.make("company"),
               currency: store.currency,
               customerId: CommerceCustomerId.make("employee"),
-              businessUnitId: CommerceBusinessUnitId.make("company"),
+              locale: store.locale,
+              storeKey: store.storeKey,
             })
           ),
           Effect.provide(productClientLayer)
@@ -413,8 +413,8 @@ describe("Commercetools Product Discovery", () => {
         );
         expect(query).toHaveBeenCalledTimes(2);
         expect(query.mock.calls[1]?.[1]).toMatchObject({
-          customerGroupIds: [],
           customerGroupId: undefined,
+          customerGroupIds: [],
         });
       })
   );
@@ -435,8 +435,8 @@ describe("Commercetools Product Discovery", () => {
         );
         expect(query).toHaveBeenCalledTimes(2);
         expect(query.mock.calls[1]?.[1]).toMatchObject({
-          customerGroupIds: ["gold-id", "regional-id"],
           customerGroupId: undefined,
+          customerGroupIds: ["gold-id", "regional-id"],
         });
       })
   );

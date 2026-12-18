@@ -39,7 +39,7 @@ describe(ProductDiscovery, () => {
   );
 
   it.effect("supplies domain inputs and deterministic cards to callers", () => {
-    const card = Schema.decodeUnknownSync(ProductCard)({
+    const card = Schema.decodeSync(ProductCard)({
       availableForSale: true,
       id: "product-1",
       slug: "crawler-crane",
@@ -105,7 +105,7 @@ describe(ProductDiscovery, () => {
 
 describe(ListProductCardsInput, () => {
   it("decodes only positive integer limits", () => {
-    const input = Schema.decodeUnknownSync(ListProductCardsInput)({
+    const input = Schema.decodeSync(ListProductCardsInput)({
       categoryId: "category-1",
       excludeProductId: "product-2",
       limit: COLLECTION_LIMIT,
@@ -117,10 +117,10 @@ describe(ListProductCardsInput, () => {
       limit: COLLECTION_LIMIT,
     });
     expect(() =>
-      Schema.decodeUnknownSync(ListProductCardsInput)({ limit: 0 })
+      Schema.decodeSync(ListProductCardsInput)({ limit: 0 })
     ).toThrow("greater than 0");
     expect(() =>
-      Schema.decodeUnknownSync(ListProductCardsInput)({ limit: 1.5 })
+      Schema.decodeSync(ListProductCardsInput)({ limit: 1.5 })
     ).toThrow("an integer");
   });
 });

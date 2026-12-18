@@ -74,8 +74,8 @@ if (import.meta.main) {
       deliveryToken
     );
   } catch {
-    console.error(
-      "Contentstack GraphQL generation failed. Check the stack, environment, and composed queries."
+    process.stderr.write(
+      "Contentstack GraphQL generation failed. Check the stack, environment, and composed queries.\n"
     );
     process.exitCode = 1;
   }

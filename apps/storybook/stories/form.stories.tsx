@@ -12,7 +12,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { ComponentProps } from "react";
 import { useForm } from "react-hook-form";
 import { action } from "storybook/actions";
-import * as z from "zod";
+import { z } from "zod";
 
 const formSchema = z.object({
   username: z.string().min(2, {

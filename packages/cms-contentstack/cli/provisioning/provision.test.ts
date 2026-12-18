@@ -104,15 +104,15 @@ const layersFor = (events: string[], version = CONTENTSTACK_CLI_VERSION) =>
         }),
     }),
     ContentstackRuntimeCredentialInput.layerFrom({
-      verify: () =>
-        Effect.sync(() => {
-          events.push("generate-and-verify-delivery");
-        }),
       acquire: (_apiKey, environment, runtimeEndpoints) =>
         Effect.sync(() => {
           events.push(`credentials:${environment}`);
           expect(runtimeEndpoints).toBe(endpoints);
           return credentials;
+        }),
+      verify: () =>
+        Effect.sync(() => {
+          events.push("generate-and-verify-delivery");
         }),
     }),
     RuntimeEnvironmentPublisher.layerFrom({
@@ -203,13 +203,13 @@ describe(provisionContentstack, () => {
         expect.objectContaining({ method: "GET" })
       );
       expect(receipt).toMatchObject({
-        previewUrlsConfigured: true,
         apiKey,
         credentials: credentialReceipt,
         environments: ["development", "production"],
         imported: true,
         livePreviewConfigurationRequired: true,
         migrationsApplied: 2,
+        previewUrlsConfigured: true,
         region: "EU",
       });
     });

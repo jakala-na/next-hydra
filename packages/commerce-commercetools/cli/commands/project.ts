@@ -104,10 +104,10 @@ export const createProjectCommand = <E, R>(
 
       return withCommandOutput(
         {
-          title: "Provision Commerce",
           context: "commercetools",
           failureNote:
             "Earlier project changes may remain. Read the failed phase and provider error before retrying.",
+          title: "Provision Commerce",
         },
         (style) =>
           asUserError(program).pipe(

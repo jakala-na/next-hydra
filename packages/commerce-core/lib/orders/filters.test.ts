@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { OrderFilters, OrderSummary } from "../../domain/order-history";
 import { matchesOrderFilters } from "./filters";
 
-const order = Schema.decodeUnknownSync(OrderSummary)({
+const order = Schema.decodeSync(OrderSummary)({
   createdAt: "2026-10-20T10:00:00Z",
   id: "order-1",
   number: "R-1001",
@@ -24,7 +24,7 @@ const order = Schema.decodeUnknownSync(OrderSummary)({
 
 describe("Order filters", () => {
   it("combines exact identifiers, a UTC range and independent statuses", () => {
-    const filters = Schema.decodeUnknownSync(OrderFilters)({
+    const filters = Schema.decodeSync(OrderFilters)({
       cancellation: "notCancelled",
       createdBefore: "2026-10-21T00:00:00Z",
       createdFrom: "2026-10-20T10:00:00Z",
@@ -52,7 +52,7 @@ describe("Order filters", () => {
 
   it("rejects inverted ranges and unknown status values", () => {
     expect(() =>
-      Schema.decodeUnknownSync(OrderFilters)({
+      Schema.decodeSync(OrderFilters)({
         createdBefore: "2026-10-21T00:00:00Z",
         createdFrom: "2026-10-22T00:00:00Z",
       })

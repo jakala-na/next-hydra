@@ -249,12 +249,14 @@ export const setupContent = <E, R, E2, R2>(
     const assetVersions = yield* attempt(() =>
       Object.fromEntries(
         profile.assets.map((asset) => {
-          const source = assetPath(options.directory, asset.source);
+          const assetSource = assetPath(options.directory, asset.source);
           return [
             asset.key,
-            /^https?:\/\//u.test(source)
-              ? source
-              : createHash("sha256").update(readFileSync(source)).digest("hex"),
+            /^https?:\/\//u.test(assetSource)
+              ? assetSource
+              : createHash("sha256")
+                  .update(readFileSync(assetSource))
+                  .digest("hex"),
           ];
         })
       )

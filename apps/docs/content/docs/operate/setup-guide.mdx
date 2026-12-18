@@ -3,17 +3,19 @@ title: Setup guide
 description: Your project prints the exact steps for the services you chose. Here is how to read them.
 ---
 
-Creating a project only writes code to your computer. It does not create accounts, products or pages in your services. The setup guide tells you how to do that.
+Your project is on disk, but where will the first page come from? If you chose Drupal, you’ll install a local site with sample articles. With Contentstack, you’ll connect an existing stack and import content. The setup guide picks up at exactly that point, with instructions for the services you chose.
 
 ## Open the guide
 
-The guide is printed when the project is created. To see it again, run this from the project:
+The installer prints the guide and saves a copy in your project. If you used `--no-install`, run `pnpm install` in the project directory before following the setup steps.
+
+You can reopen the guide from the directory that contains `setup-steps.json`.
 
 ```bash
 pnpm dlx create-next-hydra@latest setup .
 ```
 
-The steps are also in `setup-steps.json`, in the root of the project. Add `--json` to the command to get them in a form that scripts and agents can read.
+The guide records the choices you made at creation. Reading it won’t run any setup commands. Add `--json` if a script or coding agent needs the original selection and instructions.
 
 ## Read a step
 
@@ -37,7 +39,7 @@ The guide has one part for each service. This is the part for Stripe:
 
 </Terminal>
 
-- The parts are in the order you should do them. Search comes after commerce, for example, because it reads your products.
+- Check the prerequisites for each section before running its commands. For example, Shopify B2B needs its Postgres connection before you can install registration tables, and product search needs a catalog to index.
 - Replace everything in `<angle brackets>` with your own value.
 - Steps marked **Optional** can wait. The site runs without them.
 - The README in each step has the details, such as which rights an API key needs.
@@ -56,7 +58,7 @@ If a step stops halfway, read the message. It says what failed and how to contin
 
 Many commands create keys and write them to a file that you name with `--output`. They never print keys on the screen. Copy the values into the settings of your applications, as [Environment variables](/docs/operate/environment-variables) describes.
 
-Use the full path for the file, such as `"$PWD/commerce.env"`. Otherwise it ends up in `apps/cli`, because the commands run there.
+Use the full path for the file, such as `"$PWD/.env.commerce.local"`. Otherwise it ends up in `apps/cli`, because the commands run there.
 
 ## Let an agent do it
 

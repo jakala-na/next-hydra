@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  variable: "--font-mono",
+  variable: "--font-jetbrains",
 });
 
 const inter = Inter({
@@ -19,7 +19,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={cn(inter.className, "font-mono", jetbrainsMono.variable)}
+      className={cn(inter.className, jetbrainsMono.variable)}
       suppressHydrationWarning
     >
       <body className="flex min-h-screen flex-col">

@@ -75,7 +75,7 @@ const run = async (
       } else if (answer !== undefined) {
         yield* Queue.offer(input, {
           input: answer === "enter" ? Option.none() : Option.some(answer),
-          key: { name: answer, ctrl: false, meta: false, shift: false },
+          key: { ctrl: false, meta: false, name: answer, shift: false },
         });
       }
       const exit = yield* command.pipe(
@@ -83,11 +83,11 @@ const run = async (
           Terminal.Terminal,
           Terminal.make({
             ...terminal,
-            readInput: Effect.succeed(input),
             display: (value) =>
               Effect.sync(() => {
                 prompt.push(value);
               }),
+            readInput: Effect.succeed(input),
           })
         ),
         Effect.exit
@@ -141,10 +141,10 @@ describe("commercetools cleanup CLI", () => {
   });
 
   it.each([
-    { flag: "--yes", args: ["orders", "--yes", "--no-yes"] },
+    { args: ["orders", "--yes", "--no-yes"], flag: "--yes" },
     {
-      flag: "--dry-run",
       args: ["--no-dry-run", "orders", "--dry-run", "--yes"],
+      flag: "--dry-run",
     },
   ])(
     "rejects repeated $flag before making requests",
@@ -366,13 +366,13 @@ describe("commercetools cleanup CLI", () => {
         ? list([{ id: "sample-order", version: 1 }])
         : Response.json(
             {
-              message: "Could not delete Order",
               errors: [
                 {
                   code: "ReferenceExists",
                   message: "The Order still has a reference.",
                 },
               ],
+              message: "Could not delete Order",
             },
             { status: 400 }
           )

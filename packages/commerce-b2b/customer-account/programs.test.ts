@@ -351,9 +351,9 @@ describe("customer account programs", () => {
         const roster = yield* CommerceCompanyMemberships.pipe(
           Effect.flatMap((service) => service.getRoster(businessUnitId))
         );
-        expect(roster.members.map((member) => member.customerId)).toEqual([
-          customerId,
-        ]);
+        expect(
+          roster.members.map((rosterMember) => rosterMember.customerId)
+        ).toEqual([customerId]);
       }).pipe(Effect.provide(layer(["admin", "buyer"], memberships, members)));
     }
   );

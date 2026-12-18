@@ -28,7 +28,7 @@ describe("Domain provisioning", () => {
           "--output",
           output,
         ]);
-        const document = yield* Schema.decodeUnknownEffect(
+        const document = yield* Schema.decodeEffect(
           Schema.fromJsonString(
             Schema.Struct({ type: Schema.Literal("array") })
           )
@@ -46,8 +46,8 @@ describe("Domain provisioning", () => {
         yield* fs.writeFileString(input, '[{"key":"customer"}]');
         const schema = Schema.Struct({ key: Schema.NonEmptyString });
         const entitySchema = Schema.Struct({
-          key: Schema.NonEmptyString,
           id: Schema.NonEmptyString,
+          key: Schema.NonEmptyString,
         });
         let writes = 0;
         const output: unknown[][] = [];

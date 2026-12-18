@@ -8,10 +8,18 @@ import {
   InvitationExpired,
   InvitationNotFound,
 } from "@repo/auth-contract/invitations";
-import { Clock, Context, Effect, Layer, Option, Redacted, Ref } from "effect";
+import {
+  DateTime,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Ref,
+} from "effect";
 
 import type { Actor, CompanyActor } from "../domain/actors";
-import { InvitationId } from "../domain/identity";
+import { InvitationId, nextRegistrationUuid } from "../domain/identity";
 import type { AcceptedAuthIdentity, RegistrationId } from "../domain/identity";
 import {
   AcceptedInvitation,
@@ -137,9 +145,7 @@ type InvitationIssueInput =
   | RegistrationInvitationIssueInput
   | CompanyMemberInvitationIssueInput;
 
-const nowDate = Clock.currentTimeMillis.pipe(
-  Effect.map((time) => new Date(time))
-);
+const nowDate = DateTime.nowAsDate;
 const memoryInvitationLifetimeMilliseconds = 30 * 24 * 60 * 60 * 1000;
 
 const findRegistrationApprovalInvitation = (
@@ -231,12 +237,12 @@ export const invitationCapabilitiesLayerMemory = Layer.effectContext(
     const persistPendingInvitation = Effect.fn(
       "InvitationCapabilities.persistPending"
     )(function* (input: InvitationIssueInput) {
-      const id = InvitationId.make(
-        yield* Effect.sync(() => crypto.randomUUID())
-      );
+      const id = InvitationId.make(yield* nextRegistrationUuid);
       const createdAt = yield* nowDate;
-      const expiresAt = new Date(
-        createdAt.getTime() + memoryInvitationLifetimeMilliseconds
+      const expiresAt = DateTime.toDateUtc(
+        DateTime.add(DateTime.fromDateUnsafe(createdAt), {
+          milliseconds: memoryInvitationLifetimeMilliseconds,
+        })
       );
       const invitation = new PendingInvitation({
         _tag: "PendingInvitation",

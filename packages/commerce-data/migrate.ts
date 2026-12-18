@@ -95,12 +95,12 @@ import { CatalogTaxSetup, validateCatalogTaxSetup } from "./tax";
 
 export const ProfileFiles = Schema.Struct({
   assignmentsFile: Schema.optionalKey(Schema.NonEmptyString),
+  assortmentsFile: Schema.optionalKey(Schema.NonEmptyString),
   catalogFile: Schema.NonEmptyString,
   catalogName: CatalogName,
-  storesFile: Schema.optionalKey(Schema.NonEmptyString),
   priceListsFile: Schema.optionalKey(Schema.NonEmptyString),
   pricingGroupsFile: Schema.optionalKey(Schema.NonEmptyString),
-  assortmentsFile: Schema.optionalKey(Schema.NonEmptyString),
+  storesFile: Schema.optionalKey(Schema.NonEmptyString),
 });
 export const readProfileDocument = <A, I>(
   schema: Schema.Codec<A, I>,
@@ -109,21 +109,22 @@ export const readProfileDocument = <A, I>(
   FileSystem.FileSystem.pipe(
     Effect.flatMap((fs) => fs.readFileString(file)),
     Effect.flatMap((json) =>
-      Schema.decodeUnknownEffect(
-        Schema.fromJsonString(Schema.toCodecJson(schema))
-      )(json, { onExcessProperty: "error" })
+      Schema.decodeEffect(Schema.fromJsonString(Schema.toCodecJson(schema)))(
+        json,
+        { onExcessProperty: "error" }
+      )
     )
   );
 /** Validates catalog and pricing references before a registry can execute. */
 export const loadProvisioningCatalog = (directory: string) =>
   Effect.gen(function* () {
     yield* Effect.try({
-      try: assertGeneratedModel,
       catch: () =>
         new DestinationError({
           message:
             "Generate the domain product model before provisioning: pnpm --filter @repo/commerce-core product-model generate",
         }),
+      try: assertGeneratedModel,
     });
     const path = yield* Path.Path;
     const files = yield* readProfileDocument(
@@ -178,7 +179,7 @@ export const loadProvisioningCatalog = (directory: string) =>
           AssortmentInput,
           path.resolve(directory, files.assortmentsFile)
         );
-        storeSetupRaw = { ...header, priceLists, pricingGroups, assortments };
+        storeSetupRaw = { ...header, assortments, priceLists, pricingGroups };
       } else {
         storeSetupRaw = yield* readProfileDocument(
           Schema.Json,
@@ -240,7 +241,10 @@ export interface CustomerProvisioningTargets {
   readonly catalogDefinitions: (
     catalog: ProvisioningCatalog,
     store: ProvisioningStore
-  ) => readonly AnySelfContainedMigrationDefinition[];
+  ) => Effect.Effect<
+    readonly AnySelfContainedMigrationDefinition[],
+    DestinationError
+  >;
 }
 export const sourceRevision = (value: unknown) =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -291,13 +295,13 @@ export const makeCustomerProfileMigrations = (
       group: "provision",
       id: "auth-users",
       input: {
+        key: (input) => input.key,
         read: readSourceFile(
           readJsonInputs(
             AuthUserInput,
             nodePath.resolve(directory, "auth-users.json")
           )
         ),
-        key: (input) => input.key,
         schema: AuthUserInput,
       },
       revision: "auth-user-v1",
@@ -308,13 +312,13 @@ export const makeCustomerProfileMigrations = (
       group: "provision",
       id: "customers",
       input: {
+        key: (input) => input.key,
         read: readSourceFile(
           readJsonInputs(
             CustomerInput,
             nodePath.resolve(directory, "customers.json")
           )
         ),
-        key: (input) => input.key,
         schema: CustomerInput,
       },
       revision: "customer-v1",
@@ -344,13 +348,13 @@ export const makeCustomerProfileMigrations = (
       group: "provision",
       id: "customer-identity-links",
       input: {
+        key: (input) => input.authUserKey,
         read: readSourceFile(
           readJsonInputs(
             CustomerIdentityLinkInput,
             nodePath.resolve(directory, "customer-identity-links.json")
           )
         ),
-        key: (input) => input.authUserKey,
         schema: CustomerIdentityLinkInput,
       },
       revision: "customer-identity-link-v1",
@@ -407,8 +411,8 @@ export const makePermissionGrantMigration = (options: {
     group: "provision",
     id: "storefront-permission-grants",
     input: {
-      read: readSourceFile(readJsonInputs(PermissionGrantInput, options.file)),
       key: (input) => input.key,
+      read: readSourceFile(readJsonInputs(PermissionGrantInput, options.file)),
       schema: PermissionGrantInput,
     },
     revision: options.revision,
@@ -533,7 +537,7 @@ export const prepareCustomerProfile = (
             options.auth,
             store
           );
-          const permissions = yield* makePermissionGrantMigration({
+          const permissionGrants = yield* makePermissionGrantMigration({
             auth: options.auth,
             dependencies: [common.identities],
             file: path.join(
@@ -565,8 +569,8 @@ export const prepareCustomerProfile = (
           return yield* completeProfileRegistry(
             [
               ...common.definitions,
-              permissions,
-              ...targets.catalogDefinitions(catalog, store),
+              permissionGrants,
+              ...(yield* targets.catalogDefinitions(catalog, store)),
             ],
             store,
             revision
@@ -607,10 +611,10 @@ export const prepareDataRegistry = (
     )({
       auth,
       bindingsFile: options.bindingsFile,
-      taxesFile: options.taxesFile,
-      taxConfigFile: options.taxConfigFile,
       config,
       directory: options.directory,
+      taxConfigFile: options.taxConfigFile,
+      taxesFile: options.taxesFile,
     });
     const path = yield* Path.Path;
     const namespace = sourceRevision([
@@ -644,13 +648,13 @@ export const makeSetupCommand = <E, R>(
     "setup",
     {
       bindingsFile: Flag.String("bindings").pipe(Flag.optional),
-      taxesFile: Flag.String("taxes").pipe(Flag.optional),
-      taxConfigFile: Flag.String("tax-config").pipe(Flag.optional),
       directory: Flag.String("directory"),
       plan: Flag.Boolean("plan").pipe(Flag.withDefault(false)),
       stateDirectory: Flag.String("state-directory").pipe(
         Flag.withDefault(".migrate")
       ),
+      taxConfigFile: Flag.String("tax-config").pipe(Flag.optional),
+      taxesFile: Flag.String("taxes").pipe(Flag.optional),
     },
     ({
       directory,
@@ -662,20 +666,20 @@ export const makeSetupCommand = <E, R>(
     }) =>
       withCommandOutput(
         {
-          title: "Set up commerce data",
           context: directory,
           failureNote:
             "Earlier stages may have completed. Inspect Migrate progress and the failed stage before retrying.",
+          title: "Set up commerce data",
         },
         (style) =>
           Effect.gen(function* () {
             const config = yield* source;
             const { registry } = yield* prepareDataRegistry(config, prepare, {
+              bindingsFile: Option.getOrUndefined(bindingsFile),
               directory,
               stateDirectory,
-              bindingsFile: Option.getOrUndefined(bindingsFile),
-              taxesFile: Option.getOrUndefined(taxesFile),
               taxConfigFile: Option.getOrUndefined(taxConfigFile),
+              taxesFile: Option.getOrUndefined(taxesFile),
             });
             if (plan) {
               const planned = yield* registry.planRun({
@@ -705,10 +709,10 @@ export const makeSetupCommand = <E, R>(
             Effect.mapError((cause) => {
               let userMessage =
                 "Setup failed. Check profile files and provider configuration.";
-              if (cause instanceof DestinationError) {
+              if (Schema.is(DestinationError)(cause)) {
                 userMessage = cause.message;
               }
-              if (cause instanceof ProvisioningRunFailed) {
+              if (Schema.is(ProvisioningRunFailed)(cause)) {
                 const failed = cause.failedDefinitions ?? [];
                 const stages = failed.length ? failed.join(", ") : "startup";
                 const diagnostics = (cause.failures ?? [])
@@ -763,7 +767,7 @@ export const loadTaxSetup = (options: ProfilePreparation) =>
     };
   }).pipe(
     Effect.mapError((cause) =>
-      cause instanceof DestinationError
+      Schema.is(DestinationError)(cause)
         ? cause
         : new DestinationError({
             cause,
@@ -782,11 +786,11 @@ interface ProductTaxSource {
 const ProductTaxItem = Schema.Struct({ definitionId: Schema.NonEmptyString });
 
 /** Each Product assignment can fail and retry independently. */
-export const makeTaxDefinition = (options: {
+export const makeTaxDefinition = <E = never>(options: {
   readonly dependencies: readonly AnySelfContainedMigrationDefinition[];
   readonly products?: readonly ProductTaxSource[];
   readonly productDefinitions?: readonly AnySelfContainedMigrationDefinition[];
-  readonly readProducts?: Effect.Effect<readonly ProductTaxSource[], unknown>;
+  readonly readProducts?: Effect.Effect<readonly ProductTaxSource[], E>;
   readonly revision: readonly Schema.Json[];
   readonly apply: (
     products: ReadonlyMap<string, string>
@@ -846,11 +850,11 @@ export const makeTaxDefinition = (options: {
     source: documentRows(
       ProductTaxItem,
       (options.readProducts ?? Effect.succeed(products)).pipe(
-        Effect.map((products) =>
-          products.map(({ key, definition, versionInputs }) => ({
-            key,
-            item: { definitionId: definition.id },
+        Effect.map((sourceProducts) =>
+          sourceProducts.map(({ key, definition, versionInputs }) => ({
             inputs: [options.revision, versionInputs ?? null],
+            item: { definitionId: definition.id },
+            key,
           }))
         )
       ),

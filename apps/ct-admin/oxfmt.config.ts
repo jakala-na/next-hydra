@@ -1,7 +1,13 @@
 import { defineConfig } from "oxfmt";
-import ultracite from "ultracite/oxfmt";
+
+import { applicationFormatConfig } from "../../tools/oxlint/formatting.ts";
 
 export default defineConfig({
-  ...ultracite,
-  ignorePatterns: ["**/gql/**", "**/.next/**", "**/node_modules/**"],
+  ...applicationFormatConfig,
+  ignorePatterns: [
+    ...(applicationFormatConfig.ignorePatterns ?? []),
+    "**/gql/**",
+    "**/.next/**",
+    "**/node_modules/**",
+  ],
 });

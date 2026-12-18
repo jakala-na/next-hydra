@@ -39,12 +39,12 @@ const t = (key: string) => {
   ]);
   return labels.get(key) ?? key;
 };
-const listingInput = Schema.decodeUnknownSync(ListOrdersInput)({
+const listingInput = Schema.decodeSync(ListOrdersInput)({
   limit: 20,
   locale: "en-US",
   stores: { _tag: "SingleStore", storeKey: "default-store" },
 });
-const detailInput = Schema.decodeUnknownSync(FindOrderDetailInput)({
+const detailInput = Schema.decodeSync(FindOrderDetailInput)({
   id: "gid://order/1",
   locale: "en-US",
   stores: { _tag: "AllStores" },
@@ -121,30 +121,30 @@ describe("order pages", () => {
       orderHistoryInput(
         listingInput.locale,
         {
+          from: "2026-10-20",
           number: "R-1001",
           purchaseOrderNumber: "PO-42",
-          from: "2026-10-20",
-          to: "2026-10-21",
           status: "fulfilled",
+          to: "2026-10-21",
         },
         "company"
       )
     );
     const { form, render } = mountHistory(active);
     expect(Object.fromEntries(new FormData(form()))).toMatchObject({
-      status: "fulfilled",
       number: "R-1001",
+      status: "fulfilled",
       to: "2026-10-21",
     });
     render(
       Option.getOrThrow(orderHistoryInput(listingInput.locale, {}, "company"))
     );
     expect(Object.fromEntries(new FormData(form()))).toMatchObject({
+      from: "",
       number: "",
       purchaseOrderNumber: "",
-      from: "",
-      to: "",
       status: "",
+      to: "",
     });
   });
 
@@ -245,7 +245,7 @@ describe("order pages", () => {
         input={listingInput}
         t={t}
         result={{
-          value: Schema.decodeUnknownSync(OrderPage)({
+          value: Schema.decodeSync(OrderPage)({
             items: [],
             nextCursor: "next",
           }),
@@ -257,16 +257,16 @@ describe("order pages", () => {
   });
 
   it("preserves filters in detail and pagination links while the search form starts a fresh page", () => {
-    const input = Schema.decodeUnknownSync(ListOrdersInput)({
+    const input = Schema.decodeSync(ListOrdersInput)({
       ...listingInput,
       after: "current-page",
       filters: {
+        cancellation: "notCancelled",
+        createdBefore: "2026-10-22T00:00:00Z",
+        createdFrom: "2026-10-20T00:00:00Z",
+        fulfillment: "unfulfilled",
         number: "R-1001",
         purchaseOrderNumber: "PO & 42",
-        cancellation: "notCancelled",
-        fulfillment: "unfulfilled",
-        createdFrom: "2026-10-20T00:00:00Z",
-        createdBefore: "2026-10-22T00:00:00Z",
       },
     });
     const html = renderToStaticMarkup(
@@ -289,11 +289,11 @@ describe("order pages", () => {
     const form = document.querySelector("form");
     const values = form ? Object.fromEntries(new FormData(form)) : {};
     expect(values).toMatchObject({
+      from: "2026-10-20",
       number: "R-1001",
       purchaseOrderNumber: "PO & 42",
-      from: "2026-10-20",
-      to: "2026-10-21",
       status: "unfulfilled",
+      to: "2026-10-21",
     });
     expect(form?.querySelector('[name="after"]')).toBeNull();
     const detail = new URL(
@@ -308,11 +308,11 @@ describe("order pages", () => {
     );
     expect(Object.fromEntries(detail.searchParams)).toMatchObject({
       after: "current-page",
+      from: "2026-10-20",
       number: "R-1001",
       purchaseOrderNumber: "PO & 42",
-      from: "2026-10-20",
-      to: "2026-10-21",
       status: "unfulfilled",
+      to: "2026-10-21",
     });
     expect(Object.fromEntries(next.searchParams)).toEqual({
       ...Object.fromEntries(detail.searchParams),
@@ -323,21 +323,21 @@ describe("order pages", () => {
   it("keeps already-applied discounts and refunds separate from the native total", () => {
     const order = Schema.decodeUnknownSync(OrderDetail)({
       ...summary,
-      total: {
-        money: { amount: "81.00", currencyCode: "USD" },
-        taxIncluded: "yes",
-      },
       amounts: {
+        discounts: { amount: "10.00", currencyCode: "USD" },
+        refunded: { amount: "5.00", currencyCode: "USD" },
         subtotal: {
           money: { amount: "75.00", currencyCode: "USD" },
           taxIncluded: "no",
         },
         tax: { amount: "6.00", currencyCode: "USD" },
-        discounts: { amount: "10.00", currencyCode: "USD" },
-        refunded: { amount: "5.00", currencyCode: "USD" },
       },
       fulfillments: [],
       lineItems: [],
+      total: {
+        money: { amount: "81.00", currencyCode: "USD" },
+        taxIncluded: "yes",
+      },
       updatedAt: summary.createdAt,
     });
     const html = renderToStaticMarkup(
@@ -386,10 +386,10 @@ describe("order pages", () => {
       <OrderDetailView
         locale="en-US"
         input={detailInput}
-        history={Schema.decodeUnknownSync(ListOrdersInput)({
+        history={Schema.decodeSync(ListOrdersInput)({
           ...listingInput,
           after: "current-page",
-          filters: { purchaseOrderNumber: "PO-42", cancellation: "cancelled" },
+          filters: { cancellation: "cancelled", purchaseOrderNumber: "PO-42" },
         })}
         t={t}
         result={{ value: Option.some(order) }}

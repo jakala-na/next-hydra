@@ -80,19 +80,19 @@ if (import.meta.main) {
     }
     await generateDrupalGraphql({
       authUri: getDrupalAuthUri({
-        DRUPAL_BASE_URL,
         DRUPAL_AUTH_URI: DRUPAL_AUTH_URI || undefined,
+        DRUPAL_BASE_URL,
       }),
+      clientId: DRUPAL_VIEWER_CLIENT_ID,
+      clientSecret: DRUPAL_VIEWER_CLIENT_SECRET,
       graphqlUri: getDrupalGraphqlUri({
         DRUPAL_BASE_URL,
         DRUPAL_GRAPHQL_URI: DRUPAL_GRAPHQL_URI || undefined,
       }),
-      clientId: DRUPAL_VIEWER_CLIENT_ID,
-      clientSecret: DRUPAL_VIEWER_CLIENT_SECRET,
     });
   } catch {
-    console.error(
-      "Drupal GraphQL generation failed. Check the endpoint, viewer credentials, and composed queries."
+    process.stderr.write(
+      "Drupal GraphQL generation failed. Check the endpoint, viewer credentials, and composed queries.\n"
     );
     process.exitCode = 1;
   }
