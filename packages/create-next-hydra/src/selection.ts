@@ -330,6 +330,7 @@ const resolveAssets = Effect.fn("Composition.resolveAssets")(function* (
     readonly owner: string;
   }[] = [];
   const patches = new Map<string, string>();
+  const patchVersions = new Map<string, string>();
   const ownedAssetTargets = new Set<string>();
   for (const [name, metadata] of metadataByName) {
     for (const asset of metadata.assets ?? []) {
@@ -358,13 +359,29 @@ const resolveAssets = Effect.fn("Composition.resolveAssets")(function* (
   }
   const assetTargets = new Set(assets.map((asset) => asset.target));
   for (const [dependency, target] of patches) {
+    const match =
+      /^(?<name>(?:@[\w.~-]+\/)?[\w.~-]+)@(?<version>\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?)$/u.exec(
+        dependency
+      )?.groups;
+    if (!match?.name || !match.version) {
+      return yield* new InvalidComposition({
+        message: `Patch ${target} requires an exact package version, got ${dependency}`,
+      });
+    }
+    const previousVersion = patchVersions.get(match.name);
+    if (previousVersion && previousVersion !== match.version) {
+      return yield* new InvalidComposition({
+        message: `Conflicting patch versions for ${match.name}: ${previousVersion} and ${match.version}`,
+      });
+    }
+    patchVersions.set(match.name, match.version);
     if (!assetTargets.has(target)) {
       return yield* new InvalidComposition({
         message: `${dependency} references ${target}, which is not a selected asset`,
       });
     }
   }
-  return { assets, ownedAssetTargets, patches };
+  return { assets, ownedAssetTargets, patches, patchVersions };
 });
 
 export const registryIndex = Effect.fn("Composition.registryIndex")(function* (

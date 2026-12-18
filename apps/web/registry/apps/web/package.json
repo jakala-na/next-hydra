@@ -32,7 +32,7 @@
     "@repo/rate-limit": "workspace:*",
     "@repo/security": "workspace:*",
     "@repo/seo": "workspace:*",
-    "@sentry/nextjs": "^10.22.0",
+    "@sentry/nextjs": "catalog:",
     "effect": "catalog:",
     "import-in-the-middle": "2.0.0",
     "require-in-the-middle": "8.0.1",

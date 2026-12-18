@@ -5,6 +5,12 @@ import { ChildProcessSpawner } from "effect/process";
 export const installedApplication = (directory: string) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
+    if (!(yield* fs.exists(`${directory}/pnpm-lock.yaml`))) {
+      yield* fs.writeFileString(
+        `${directory}/pnpm-lock.yaml`,
+        "lockfileVersion: '9.0'\n"
+      );
+    }
     yield* fs.makeDirectory(`${directory}/node_modules/.pnpm`, {
       recursive: true,
     });

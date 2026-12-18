@@ -7,7 +7,6 @@ import { Workspaces } from "./workspaces.ts";
 /** Any change to these can affect every workspace. */
 const sharedInputs = new Set([
   "package.json",
-  "pnpm-lock.yaml",
   "pnpm-workspace.yaml",
   "registry.json",
   "components.json",

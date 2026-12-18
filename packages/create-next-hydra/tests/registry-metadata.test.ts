@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem } from "effect";
 import { applyEdits, modify } from "jsonc-parser";
-import { parse, parseAllDocuments } from "yaml";
+import { parse } from "yaml";
 
 import { Workspaces } from "../src/workspaces.ts";
 import { memoryWorkspace } from "./fixtures/memory-workspace.ts";
@@ -222,8 +222,41 @@ it.effect(
     })
 );
 
+for (const [selector, expected] of [
+  ["example-client@^1.0.0", "requires an exact package version"],
+  [
+    "next@16.3.1",
+    "apps/web/package.json must pin patched dependency next to 16.3.1",
+  ],
+] as const) {
+  it.effect(`requires matching exact versions for ${selector}`, () =>
+    Effect.gen(function* () {
+      const layer = yield* memoryWorkspace("application");
+      yield* Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const registry = yield* fs.readFileString("/source/registry.json");
+        yield* fs.writeFileString(
+          "/source/registry.json",
+          registry.replaceAll("example-client@1.0.0", selector)
+        );
+        const workspace = yield* (yield* Workspaces).fresh({
+          destination: "/application",
+          name: "patched-site",
+          selection: { addOns: ["patched-client"], providers: {} },
+          source: { kind: "working-tree", root: "/source" },
+        });
+        const error = yield* workspace
+          .materialize({ install: "skip" })
+          .pipe(Effect.flip);
+        expect(error._tag).toBe("InvalidComposition");
+        expect(error.message).toContain(expected);
+      }).pipe(Effect.provide(layer));
+    })
+  );
+}
+
 it.effect(
-  "carries selected patch bytes, install declarations and lock resolution seeds together",
+  "contributes the patch asset and exact override for a selected transitive dependency",
   () =>
     Effect.gen(function* () {
       const layer = yield* memoryWorkspace("application");
@@ -239,19 +272,11 @@ it.effect(
         const settings: unknown = parse(
           yield* fs.readFileString("/application/pnpm-workspace.yaml")
         );
-        const lock: unknown = parseAllDocuments(
-          yield* fs.readFileString("/application/pnpm-lock.yaml")
-        )
-          .at(-1)
-          ?.toJS();
         expect(settings).toHaveProperty("patchedDependencies", {
           "example-client@1.0.0": "patches/client.patch",
         });
-        expect(lock).toHaveProperty("patchedDependencies", {
-          "example-client@1.0.0": {
-            hash: "retained-resolution",
-            path: "patches/client.patch",
-          },
+        expect(settings).toHaveProperty("overrides", {
+          "example-client": "1.0.0",
         });
         expect(yield* fs.readFile("/application/patches/client.patch")).toEqual(
           yield* fs.readFile("/source/client.patch")

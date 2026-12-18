@@ -472,25 +472,10 @@ describe("dependency synchronization", () => {
   );
 
   it.effect(
-    "recognizes pnpm normalization but reports a new dependency declaration as a file update",
+    "reports a new dependency declaration without rewriting the workspace lockfile",
     () =>
       Effect.gen(function* () {
-        const layer = yield* memoryWorkspace("application", {
-          processes: Layer.effect(
-            ChildProcessSpawner.ChildProcessSpawner,
-            packageManager(() =>
-              Effect.gen(function* () {
-                const fs = yield* FileSystem.FileSystem;
-                const lock = yield* fs.readFileString(`${root}/pnpm-lock.yaml`);
-                yield* fs.writeFileString(
-                  `${root}/pnpm-lock.yaml`,
-                  `${lock}\n# normalized by installer\n`
-                );
-                return yield* installed;
-              }).pipe(Effect.orDie)
-            )
-          ),
-        });
+        const layer = yield* memoryWorkspace("application", { processes });
         yield* Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           yield* (yield* named).sync({});
@@ -921,7 +906,7 @@ describe("dependency synchronization", () => {
           });
           expect(yield* workspace.sync({}).pipe(Effect.flip)).toMatchObject({
             _tag: "WorkspaceConflict",
-            paths: ["apps/web/package.json"],
+            paths: ["pnpm-lock.yaml", "apps/web/package.json"],
           });
           expect(
             yield* fs.readFileString(`${root}/apps/web/package.json`)
@@ -930,43 +915,37 @@ describe("dependency synchronization", () => {
       })
   );
 
-  it.effect("reinstalls when installed output evidence was removed", () =>
-    Effect.gen(function* () {
-      const layer = yield* memoryWorkspace("application", { processes });
-      yield* Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        yield* (yield* named).sync({});
-        yield* fs.remove(`${root}/node_modules/.modules.yaml`);
-        const result = yield* (yield* named).sync({});
-        expect(result.dependencies).toBe("current");
-        expect(
-          yield* fs.readFileString(`${root}/node_modules/.modules.yaml`)
-        ).toBe("layoutVersion: 5\n");
-      }).pipe(Effect.provide(layer));
-    })
-  );
+  for (const target of ["node_modules/.modules.yaml", "pnpm-lock.yaml"]) {
+    it.effect(`reinstalls when ${target} was removed from a workspace`, () =>
+      Effect.gen(function* () {
+        const layer = yield* memoryWorkspace("application", { processes });
+        yield* Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const workspace = yield* named;
+          yield* workspace.sync({});
+          const output = `${root}/${target}`;
+          const original = yield* fs.readFile(output);
+          yield* fs.remove(output);
+          const result = yield* workspace.sync({});
+          expect(result.dependencies).toBe("current");
+          expect(yield* fs.readFile(output)).toEqual(original);
+        }).pipe(Effect.provide(layer));
+      })
+    );
+  }
 
   it.effect(
-    "preserves pnpm normalization and reuses installation after a component-only edit",
+    "keeps the workspace lockfile and install when maintainer resolutions and a component change",
     () =>
       Effect.gen(function* () {
-        const normalize = Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          yield* fs.writeFileString(
-            `${root}/pnpm-lock.yaml`,
-            `${yield* fs.readFileString(`${root}/pnpm-lock.yaml`)}\n# normalized by installer\n`
-          );
-          return yield* installed;
-        }).pipe(Effect.orDie);
-        const layer = yield* memoryWorkspace("application", {
-          processes: Layer.effect(
-            ChildProcessSpawner.ChildProcessSpawner,
-            packageManager(() => normalize)
-          ),
-        });
+        const layer = yield* memoryWorkspace("application", { processes });
         yield* Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           yield* (yield* named).sync({});
+          yield* fs.writeFileString(
+            "/source/pnpm-lock.yaml",
+            "# Maintainer dependency update\n"
+          );
           const lockfile = yield* fs.readFileString(`${root}/pnpm-lock.yaml`);
           yield* fs.writeFileString(
             "/source/layout.template.tsx",

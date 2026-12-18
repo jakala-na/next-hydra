@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@repo/site-config": "workspace:*",
-    "next-intl": "^4.13.5"
+    "next-intl": "4.13.5"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

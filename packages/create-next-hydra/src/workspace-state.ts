@@ -82,6 +82,7 @@ const Receipt = Schema.Struct({
       Schema.Struct({
         inputs: Schema.String,
         kind: Schema.Literal("installation"),
+        lockfile: Schema.optionalKey(Schema.NullOr(Fingerprint)),
         stopped: Schema.Boolean,
       }),
     ])
@@ -331,7 +332,23 @@ const decodeReceipt = (
     if (decoded.pending !== null && !allowIncomplete) {
       return yield* new WorkspaceRecoveryRequired({ directory });
     }
-    return decoded;
+    // Older receipts tracked a copied lockfile as an owned source file.
+    // Relinquish it in place so pnpm can reuse the workspace's own resolutions.
+    const lock = decoded.entries.find(
+      (entry) => entry.target === "pnpm-lock.yaml"
+    );
+    if (!lock) {
+      return decoded;
+    }
+    const { pending } = decoded;
+    return {
+      ...decoded,
+      entries: decoded.entries.filter((entry) => entry !== lock),
+      pending:
+        pending?.kind === "installation"
+          ? { ...pending, lockfile: lock.applied }
+          : pending,
+    };
   });
 
 export interface WorkspaceWriteAccess {
@@ -359,15 +376,15 @@ export interface WorkspaceWriteAccess {
   readonly installation: Effect.Effect<Installation | null>;
   readonly appliedEntries: Effect.Effect<Receipt["entries"]>;
   readonly beginInstall: (
-    inputs: string
+    inputs: string,
+    lockfile: Fingerprint | null
   ) => Effect.Effect<void, WorkspaceStateError>;
   readonly installStopped: Effect.Effect<void, WorkspaceStateError>;
   readonly recoverInstall: (
     expectedRevision: number
   ) => Effect.Effect<void, WorkspaceStateError>;
   readonly finishInstall: (
-    evidence: Installation | null,
-    lockfile: Fingerprint
+    evidence: Installation | null
   ) => Effect.Effect<void, WorkspaceStateError>;
 }
 
@@ -697,7 +714,10 @@ export class WorkspaceState extends Context.Service<
                     revision: state.revision + 1,
                   });
                 });
-              const beginInstall = (inputs: string) =>
+              const beginInstall = (
+                inputs: string,
+                lockfile: Fingerprint | null
+              ) =>
                 Effect.gen(function* () {
                   const state = yield* Ref.get(current);
                   if (state.pending !== null) {
@@ -705,7 +725,12 @@ export class WorkspaceState extends Context.Service<
                   }
                   yield* record({
                     ...state,
-                    pending: { inputs, kind: "installation", stopped: false },
+                    pending: {
+                      inputs,
+                      kind: "installation",
+                      lockfile,
+                      stopped: false,
+                    },
                     revision: state.revision + 1,
                   });
                   yield* Ref.set(writer, true);
@@ -742,10 +767,7 @@ export class WorkspaceState extends Context.Service<
                     revision: state.revision + 1,
                   });
                 });
-              const finishInstall = (
-                installation: Installation | null,
-                lockfile: Fingerprint
-              ) =>
+              const finishInstall = (installation: Installation | null) =>
                 Effect.gen(function* () {
                   const state = yield* Ref.get(current);
                   if (
@@ -757,22 +779,8 @@ export class WorkspaceState extends Context.Service<
                   ) {
                     return yield* invalid();
                   }
-                  const previousLock = state.entries.find(
-                    (entry) => entry.target === "pnpm-lock.yaml"
-                  );
-                  if (!previousLock) {
-                    return yield* invalid();
-                  }
                   yield* record({
                     ...state,
-                    entries: state.entries.map((entry) =>
-                      entry.target === "pnpm-lock.yaml"
-                        ? { ...entry, applied: lockfile }
-                        : entry
-                    ),
-                    filesRevision:
-                      state.filesRevision +
-                      Number(!sameFingerprint(previousLock.applied, lockfile)),
                     installation,
                     pending: null,
                     revision: state.revision + 1,
