@@ -2,7 +2,7 @@ import { Console, Effect, Result } from "effect";
 import { Command, Flag } from "effect/cli";
 
 import { cliDiagnostic } from "./cli-diagnostics.ts";
-import type { SelectionRequest } from "./model.ts";
+import type { Selection } from "./model.ts";
 import type { RecipeGroup } from "./recipe-groups.ts";
 import { acquireRegistry } from "./registry.ts";
 import {
@@ -15,7 +15,6 @@ import {
   inspectRegistryItems,
   recipeChoiceGroups,
   registryIndex,
-  resolveSelection,
   selectRegistryItems,
 } from "./selection.ts";
 import type { RegistryCatalog } from "./shadcn.ts";
@@ -29,7 +28,7 @@ const byId = <T extends { readonly id: string }>(values: readonly T[]): T[] =>
 /** Discovery reads the same metadata and evaluates choices through composition. */
 export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
   registry: RegistryCatalog,
-  request?: SelectionRequest,
+  selection?: Selection,
   details?: boolean,
   references: ReadonlyMap<string, string> = new Map()
 ) {
@@ -61,7 +60,6 @@ export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
         ...(item.description ? { description: item.description } : {}),
         ...(metadata.slot ? { slot: metadata.slot } : {}),
         ...(metadata.deprecated ? { deprecated: metadata.deprecated } : {}),
-        ...(metadata.selections ? { selections: metadata.selections } : {}),
         ...(details === true
           ? {
               providerSlots: metadata.providerSlots ?? {},
@@ -75,7 +73,6 @@ export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
   });
   const catalog = {
     providers: byId(nodes.filter((node) => node.kind === "provider")),
-    presets: byId(nodes.filter((node) => node.kind === "preset")),
     addOns: byId(nodes.filter((node) => node.kind === "add-on")),
     recipeGroups: byId(
       [...groups.values()].map(({ group, owners }) => ({
@@ -134,10 +131,9 @@ export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
         }
       : {}),
   };
-  if (!request) {
+  if (!selection) {
     return { catalog };
   }
-  const selection = yield* resolveSelection(index, request);
   const recipeGroups = yield* recipeChoiceGroups(
     registry,
     selection,
@@ -204,12 +200,8 @@ export function renderCatalog(
   }
   lines.push(
     "  Use --without <slot> to omit a slot when the selected graph permits it.",
-    "Presets:"
+    "Recipe groups (active groups depend on the selected graph):"
   );
-  for (const preset of report.catalog.presets) {
-    lines.push(`  --preset ${preset.name}: ${preset.title}`);
-  }
-  lines.push("Recipe groups (active groups depend on the selected graph):");
   for (const group of report.catalog.recipeGroups) {
     lines.push(
       `  ${group.id}: ${group.min}..${group.max} choices${details ? `; declared by ${group.owners.join(", ")}` : ""}${group.autoSelectSingle ? "; auto-selects a sole compatible choice" : ""}`
@@ -285,7 +277,6 @@ export const catalogCommand = (cwd: string) =>
       Effect.gen(function* () {
         const request = yield* selectionRequestFromOptions(options);
         const hasContext =
-          "preset" in request ||
           Object.keys(request.providers).length > 0 ||
           request.addOns.length > 0 ||
           Object.keys(request.recipes ?? {}).length > 0 ||

@@ -18,16 +18,6 @@ export const Selection = Schema.Struct({
 });
 export type Selection = typeof Selection.Type;
 
-export const SelectionRequest = Schema.Union([
-  Selection,
-  Schema.Struct({
-    addOns: Selection.fields.addOns,
-    preset: Schema.NonEmptyString,
-    recipes: Selection.fields.recipes,
-  }),
-]);
-export type SelectionRequest = typeof SelectionRequest.Type;
-
 export const DevelopmentPort = Schema.Finite.check(
   Schema.isInt(),
   Schema.isBetween({ maximum: 65_533, minimum: 1024 })

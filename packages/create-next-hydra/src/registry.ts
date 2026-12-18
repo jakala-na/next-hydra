@@ -4,13 +4,13 @@ import { Effect, FileSystem, Path, Schema } from "effect";
 import type { RegistryItem } from "shadcn/schema";
 
 import { InvalidComposition } from "./errors.ts";
-import type { RegistryInstruction, SelectionRequest } from "./model.ts";
+import { Selection } from "./model.ts";
+import type { RegistryInstruction } from "./model.ts";
 import {
   registryIndex,
   inspectRegistryItems,
   selectedRecipeGroups,
   recipeReferences,
-  resolveSelection,
   selectedConditionalDependencies,
 } from "./selection.ts";
 import { SetupInstructions } from "./setup-instructions.ts";
@@ -68,7 +68,7 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
   cwd: string,
   request: {
     readonly registry: RegistryCatalog;
-    readonly selection: SelectionRequest;
+    readonly selection: Selection;
     readonly inspect?: boolean;
     /** The folder whose ShadCN registry settings apply. Defaults to `cwd`. */
     readonly registryConfigDirectory?: string;
@@ -157,13 +157,9 @@ export const acquireRegistry = Effect.fn("Registry.acquire")(function* (
       }
       return { index, name };
     });
-  if ("preset" in request.selection) {
-    yield* acquire(request.selection.preset);
-  }
-  const selection = yield* resolveSelection(
-    yield* registryIndex(registry, references),
-    request.selection
-  );
+  const selection = yield* Schema.decodeEffect(Selection)(request.selection, {
+    onExcessProperty: "error",
+  });
   const pending: string[] = [];
   const selectedAddOnIds = new Set<string>();
   const selectedProviderIds = new Set<string>();

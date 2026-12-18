@@ -79,35 +79,6 @@
           "type": "registry:file"
         }
       ]
-    },
-    {
-      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
-      "name": "next-hydra-standard",
-      "type": "registry:item",
-      "title": "Standard",
-      "description": "WorkOS, Contentstack, commercetools, and Algolia.",
-      "registryDependencies": [
-        "jakala-na/next-hydra/auth-workos",
-        "jakala-na/next-hydra/cms-contentstack",
-        "jakala-na/next-hydra/commerce-commercetools",
-        "jakala-na/next-hydra/search-algolia",
-        "app-web"
-      ],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/preset/standard",
-          "kind": "preset",
-          "selections": {
-            "providers": {
-              "auth": "workos",
-              "cms": "contentstack",
-              "commerce": "commercetools",
-              "search": "algolia"
-            },
-            "addOns": ["commerce-data"]
-          }
-        }
-      }
     }
   ],
   "include": [

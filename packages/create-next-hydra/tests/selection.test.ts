@@ -95,34 +95,32 @@ it.effect("rejects providers supplied as add-ons before materialization", () =>
   })
 );
 
-it.effect(
-  "expands a preset together with requested add-ons before validating the complete graph",
-  () =>
-    Effect.gen(function* () {
-      const layer = yield* memoryWorkspace("application");
-      yield* Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const workspace = yield* (yield* Workspaces).fresh({
-          destination: "/application",
-          name: "preset-site",
-          selection: {
-            addOns: ["with-tracking"],
-            preset: "example/preset/site",
-          },
-          source: { kind: "working-tree", root: "/source" },
-        });
-        yield* workspace.materialize({ install: "skip" });
-        expect(
-          yield* fs.readFileString("/application/apps/web/tracking.ts")
-        ).toBe('export const tracking = "enabled";\n');
-        expect(
-          yield* fs.readFile("/application/apps/web/public/brand.svg")
-        ).toEqual(yield* fs.readFile("/source/brand.svg"));
-        expect(
-          yield* fs.exists("/application/apps/web/configuration-support.ts")
-        ).toBeTruthy();
-      }).pipe(Effect.provide(layer));
-    })
+it.effect("resolves assets and dependencies across multiple add-ons", () =>
+  Effect.gen(function* () {
+    const layer = yield* memoryWorkspace("application");
+    yield* Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const workspace = yield* (yield* Workspaces).fresh({
+        destination: "/application",
+        name: "tracking-site",
+        selection: {
+          addOns: ["branding", "instrumentation", "with-tracking"],
+          providers: {},
+        },
+        source: { kind: "working-tree", root: "/source" },
+      });
+      yield* workspace.materialize({ install: "skip" });
+      expect(
+        yield* fs.readFileString("/application/apps/web/tracking.ts")
+      ).toBe('export const tracking = "enabled";\n');
+      expect(
+        yield* fs.readFile("/application/apps/web/public/brand.svg")
+      ).toEqual(yield* fs.readFile("/source/brand.svg"));
+      expect(
+        yield* fs.exists("/application/apps/web/configuration-support.ts")
+      ).toBeTruthy();
+    }).pipe(Effect.provide(layer));
+  })
 );
 
 it.effect(

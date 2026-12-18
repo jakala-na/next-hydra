@@ -8,7 +8,7 @@ Next Hydra uses ShadCN's registry protocol for distributing code, with `create-n
 
 ### Next Hydra composition on ShadCN — selected
 
-Next Hydra owns stack selection, intact registry-graph preflight, compatibility and target-conflict validation, the maintainer-only removal of files belonging to inactive selections, and package-specific `package.json` entries. ShadCN remains the registry transport and installation engine: Next Hydra prepares the exact validated artifacts, then ShadCN installs every copied file, including Provider-specific Next.js routes, from the workspace root using explicit final targets. This provides one supported workflow for maintainer development, initial scaffolding, Presets, and compatible Add-ons.
+Next Hydra owns stack selection, intact registry-graph preflight, compatibility and target-conflict validation, the maintainer-only removal of files belonging to inactive selections, and package-specific `package.json` entries. ShadCN remains the registry transport and installation engine: Next Hydra prepares the exact validated artifacts, then ShadCN installs every copied file, including Provider-specific Next.js routes, from the workspace root using explicit final targets. This provides one supported workflow for maintainer development, initial scaffolding, and compatible Add-ons.
 
 ### Better T Stack-style custom generator
 

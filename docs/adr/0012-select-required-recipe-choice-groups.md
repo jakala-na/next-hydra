@@ -20,7 +20,7 @@ Effect `Prompt.Select` handles exclusive choices. `Prompt.MultiSelect` handles c
 
 Optional Add-ons are inspected with unanswered groups permitted. After selecting Add-ons, the CLI asks the required groups they introduce, then validates the complete selection before materialization. Inspection acquires their external recipe choices within the same source lifetime.
 
-The CLI acquires the requested source revision and inspects its registry before asking registry-driven questions. Source lifetime belongs to the workspace operation, and inspected artifacts are retained for composition. Menus and materialization use the same graph and compatibility rules. Flags, presets and named definitions share those rules. Invalid selections fail before application files are published.
+The CLI acquires the requested source revision and inspects its registry before asking registry-driven questions. Source lifetime belongs to the workspace operation, and inspected artifacts are retained for composition. Menus and materialization use the same graph and compatibility rules. Flags and named definitions share those rules. Invalid selections fail before application files are published.
 
 Explicit flags use repeatable `--recipe <group>=<choice>` arguments. Noninteractive creation reports missing required choices rather than inferring a buying context. Provider-owned unavailable choices carry explanations; unsupported checkout implementations cannot become implicit fallbacks.
 

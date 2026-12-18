@@ -2,7 +2,6 @@ import { Console, Effect, Option, Path, Stdio } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 
 import { InvalidComposition } from "./errors.ts";
-import type { SelectionRequest } from "./model.ts";
 import { acquireRegistry, registryInstructions } from "./registry.ts";
 import {
   selectionFlags,
@@ -15,11 +14,7 @@ import {
   promptProviders,
   promptRecipes,
 } from "./selection-prompts.ts";
-import {
-  registryIndex,
-  resolveSelection,
-  selectRegistryItems,
-} from "./selection.ts";
+import { registryIndex, selectRegistryItems } from "./selection.ts";
 import {
   groupSetupInstructions,
   printSetupInstructions,
@@ -63,7 +58,7 @@ export const createCommand = (cwd: string, version = "unknown") =>
         Flag.withAlias("y"),
         Flag.withDefault(false),
         Flag.withDescription(
-          "Skip prompts. Choose a provider or use --without for each slot, or supply a preset. Include any required --recipe choices."
+          "Skip prompts. Choose a provider or use --without for each slot. Include any required --recipe choices."
         )
       ),
     },
@@ -122,20 +117,17 @@ export const createCommand = (cwd: string, version = "unknown") =>
                     },
                   }
                 : console;
-              const request: SelectionRequest =
-                "preset" in explicit
-                  ? explicit
-                  : {
-                      ...explicit,
-                      providers: yield* promptProviders(
-                        sourceRegistry,
-                        explicit.providers,
-                        options.without,
-                        interactive
-                      ).pipe(
-                        Effect.provideService(Console.Console, selectionConsole)
-                      ),
-                    };
+              const request = {
+                ...explicit,
+                providers: yield* promptProviders(
+                  sourceRegistry,
+                  explicit.providers,
+                  options.without,
+                  interactive
+                ).pipe(
+                  Effect.provideService(Console.Console, selectionConsole)
+                ),
+              };
               const acquired = yield* acquireRegistry(source.root, {
                 inspect: true,
                 registry: sourceRegistry,
@@ -146,10 +138,8 @@ export const createCommand = (cwd: string, version = "unknown") =>
                 acquired.registry,
                 acquired.references
               );
-              let resolved = yield* resolveSelection(index, request);
               const legacy =
                 options.recipes.length === 0 &&
-                !Option.isSome(options.preset) &&
                 options.addOns.some(
                   (reference) =>
                     index.metadataByName.get(
@@ -157,27 +147,22 @@ export const createCommand = (cwd: string, version = "unknown") =>
                     )?.legacyRecipeSelection === true
                 );
               if (legacy) {
-                resolved = {
-                  addOns: resolved.addOns,
-                  providers: resolved.providers,
-                };
                 yield* Console.log(
                   "Keeping the explicitly requested legacy recipe assembly. Use --recipe for new buying-context and checkout choices."
                 ).pipe(
                   Effect.provideService(Console.Console, selectionConsole)
                 );
               }
-              const selection =
-                resolved.recipes === undefined
-                  ? resolved
-                  : yield* promptRecipes(
-                      acquired.registry,
-                      resolved,
-                      interactive,
-                      acquired.references
-                    ).pipe(
-                      Effect.provideService(Console.Console, selectionConsole)
-                    );
+              const selection = legacy
+                ? { addOns: request.addOns, providers: request.providers }
+                : yield* promptRecipes(
+                    acquired.registry,
+                    request,
+                    interactive,
+                    acquired.references
+                  ).pipe(
+                    Effect.provideService(Console.Console, selectionConsole)
+                  );
               yield* printSelection(
                 acquired.registry,
                 selection,

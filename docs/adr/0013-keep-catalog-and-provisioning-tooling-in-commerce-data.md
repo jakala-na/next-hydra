@@ -46,4 +46,4 @@ Commerce Data is the `commerce-data` add-on. A composition that selects it also 
 - the CLI bindings that let `cms data setup` link content to imported categories;
 - the provider tests that read the starter catalogs.
 
-A composition without the add-on has none of these and no dependency on `@repo/commerce-data`. The `standard` preset and the commerce workspaces in this repository select it. `scripts/sync-registry-files.ts` assigns those folders to the data items as a whole, so a new import file cannot end up in the always-installed provider item.
+A composition without the add-on has none of these and no dependency on `@repo/commerce-data`. The commerce workspaces in this repository select it. `scripts/sync-registry-files.ts` assigns those folders to the data items as a whole, so a new import file cannot end up in the always-installed provider item.

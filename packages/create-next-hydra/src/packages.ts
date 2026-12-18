@@ -6,6 +6,7 @@ import type { RegistryItem } from "shadcn/schema";
 
 import { InvalidComposition } from "./errors.ts";
 import { eligiblePackageFile } from "./file-policy.ts";
+import type { DependencySection } from "./selection.ts";
 
 const Dependencies = Schema.Record(Schema.String, Schema.String);
 const Manifest = Schema.StructWithRest(
@@ -20,11 +21,6 @@ const Manifest = Schema.StructWithRest(
 );
 export const ManifestJson = Schema.fromJsonString(Manifest, { space: 2 });
 
-export const DependencySection = Schema.Literals([
-  "dependencies",
-  "devDependencies",
-  "optionalDependencies",
-]);
 export interface PackageRequirement {
   readonly target: string;
   readonly section: typeof DependencySection.Type;
