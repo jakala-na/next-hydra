@@ -93,10 +93,10 @@ export const mapCart = (
       ),
       currencyCode: store.currency,
     },
-    totalLineItemQuantity: cart.totalQuantity,
-    totalPrice: mapMoney(cart.cost.totalAmount, store),
     // Shopify finalizes taxes in hosted checkout, not the Storefront Cart API.
     tax: { status: "unknown" },
+    totalLineItemQuantity: cart.totalQuantity,
+    totalPrice: mapMoney(cart.cost.totalAmount, store),
     totalPriceEstimated: true,
   });
 };

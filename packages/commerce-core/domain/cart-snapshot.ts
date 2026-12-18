@@ -81,7 +81,7 @@ export type CartPolicyTarget = typeof CartPolicyTarget.Type;
 export const CartPolicyViolation = Schema.Struct({
   code: Schema.String,
   parameters: Schema.optional(
-    Schema.Record(Schema.String, Schema.Union([Schema.String, Schema.Number]))
+    Schema.Record(Schema.String, Schema.Union([Schema.String, Schema.Finite]))
   ),
   targets: Schema.Array(CartPolicyTarget),
 });
@@ -132,19 +132,16 @@ export type CurrentCartState = typeof CurrentCartState.Type;
 export type CurrentCartStateEncoded = typeof CurrentCartState.Encoded;
 
 export const CartTarget = Schema.Union([
-  Schema.Struct({
-    _tag: Schema.Literal("CustomerCartTarget"),
+  Schema.TaggedStruct("CustomerCartTarget", {
     customerId: CommerceCustomerId,
     id: CartId,
     store: Store,
   }),
-  Schema.Struct({
-    _tag: Schema.Literal("AnonymousCartTarget"),
+  Schema.TaggedStruct("AnonymousCartTarget", {
     id: CartId,
     store: Store,
   }),
-  Schema.Struct({
-    _tag: Schema.Literal("BusinessUnitCartTarget"),
+  Schema.TaggedStruct("BusinessUnitCartTarget", {
     businessUnitId: CommerceBusinessUnitId,
     businessUnitKey: CommerceBusinessUnitKey,
     customerId: CommerceCustomerId,

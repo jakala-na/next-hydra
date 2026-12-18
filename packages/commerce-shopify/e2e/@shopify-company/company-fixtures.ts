@@ -20,7 +20,7 @@ export async function selectPurchasingLocation(page: Page): Promise<void> {
   await expect(switcher).toBeVisible();
   if (!(await selected.isVisible())) {
     await switcher.getByRole("button").click();
-    await page.getByRole("menuitem", { name: location, exact: true }).click();
+    await page.getByRole("menuitem", { exact: true, name: location }).click();
   }
   await expect(selected).toBeVisible();
 }

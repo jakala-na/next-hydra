@@ -92,7 +92,7 @@ export const fixture = () => {
     // oxlint-disable-next-line complexity -- This native HTTP fixture dispatches independent GraphQL operations used by the company workflow tests.
     async (_url, init) => {
       expect(init?.cache).toBe("no-store");
-      const { query, variables } = Schema.decodeUnknownSync(
+      const { query, variables } = Schema.decodeSync(
         Schema.fromJsonString(
           Schema.Struct({
             query: Schema.String,
@@ -175,19 +175,19 @@ export const fixture = () => {
           externalId: fields.company.externalId,
           id: companyId,
           locations: {
-            nodes: [{ id: locationId, externalId: fields.company.externalId }],
+            nodes: [{ externalId: fields.company.externalId, id: locationId }],
             pageInfo: { hasNextPage: false },
           },
         };
         if (fields.companyContact) {
           customers.set(fields.companyContact.email, {
-            id: `gid://shopify/Customer/${customers.size + 1}`,
-            email: fields.companyContact.email,
             contact: {
-              id: "gid://shopify/CompanyContact/1",
               companyId,
+              id: "gid://shopify/CompanyContact/1",
               roles: new Map(),
             },
+            email: fields.companyContact.email,
+            id: `gid://shopify/Customer/${customers.size + 1}`,
           });
         }
         nativeInputs.push(variables.input ?? null);
@@ -213,7 +213,7 @@ export const fixture = () => {
         };
       } else if (query.includes("CompanyCustomer")) {
         const customer = [...customers.values()].find(
-          (customer) => customer.id === variables.id
+          (account) => account.id === variables.id
         );
         data = { customer: customer ? customerJson(customer) : null };
       } else if (query.includes("CompanyMemberRoster")) {
@@ -226,17 +226,17 @@ export const fixture = () => {
                 [...(customer.contact?.roles ?? [])]
                   .filter(([location]) => location === variables.id)
                   .map(([location, role]) => ({
-                    id: `assignment:${customer.id}:${location}`,
-                    updatedAt: "2026-10-23T00:00:00Z",
-                    role: { id: role },
                     companyContact: {
-                      id: customer.contact?.id ?? "",
                       customer: {
                         ...customerJson(customer),
                         firstName: "Test",
                         lastName: "Member",
                       },
+                      id: customer.contact?.id ?? "",
                     },
+                    id: `assignment:${customer.id}:${location}`,
+                    role: { id: role },
+                    updatedAt: "2026-10-23T00:00:00Z",
                   }))
               ),
               pageInfo: { endCursor: null, hasNextPage: false },
@@ -245,11 +245,12 @@ export const fixture = () => {
         };
       } else if (query.includes("CompanyMemberRevoke")) {
         const customer = [...customers.values()].find(
-          (customer) => customer.contact?.id === variables.contactId
+          (account) => account.contact?.id === variables.contactId
         );
         const location = [...(customer?.contact?.roles ?? [])].find(
-          ([location]) =>
-            `assignment:${customer?.id}:${location}` === variables.assignmentId
+          ([companyLocation]) =>
+            `assignment:${customer?.id}:${companyLocation}` ===
+            variables.assignmentId
         )?.[0];
         if (!customer?.contact || !location) {
           throw new Error("Fixture assignment was not found");
@@ -283,9 +284,9 @@ export const fixture = () => {
           },
         };
       } else if (query.includes("InvitationCustomer")) {
-        const email = Schema.decodeUnknownSync(
-          Schema.fromJsonString(Schema.String)
-        )(string(variables.query).slice(6));
+        const email = Schema.decodeSync(Schema.fromJsonString(Schema.String))(
+          string(variables.query).slice(6)
+        );
         const customer = customers.get(email);
         data = {
           customers: {

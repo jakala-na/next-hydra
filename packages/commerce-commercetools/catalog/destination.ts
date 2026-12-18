@@ -244,7 +244,7 @@ export const makeCatalogDestination = (
               },
             },
           ],
-          selector: { kind: "key", key: storeKey },
+          selector: { key: storeKey, kind: "key" },
           version: store.version,
         });
       }
@@ -319,7 +319,7 @@ export const makeCatalogDestination = (
         );
         yield* write.products.update({
           actions: [{ action: "publish" }],
-          selector: { kind: "id", id: created.id },
+          selector: { id: created.id, kind: "id" },
           version: created.version,
         });
         return created.id;
@@ -388,11 +388,13 @@ export const makeCatalogDestination = (
           .filter(
             ({ attributeConstraint }) => attributeConstraint === "SameForAll"
           )
-          .map(({ name }) => name)
+          .map(({ name: fieldName }) => fieldName)
       );
       const referenceAttributes = new Set(
         productTypeDefinition(product.productType)
-          .attributes.filter(({ type }) => type === "product-reference")
+          .attributes.filter(
+            ({ type: attributeType }) => attributeType === "product-reference"
+          )
           .map(({ key }) => key)
       );
       const firstAttributes = variantAttributes(
@@ -405,8 +407,9 @@ export const makeCatalogDestination = (
             action: "setAttributeInAllVariants",
             name: attributeName,
             staged,
-            value: firstAttributes.find(({ name }) => name === attributeName)
-              ?.value,
+            value: firstAttributes.find(
+              ({ name: fieldName }) => fieldName === attributeName
+            )?.value,
           });
         }
       }
@@ -416,7 +419,7 @@ export const makeCatalogDestination = (
           actions.push({
             action: "addVariant",
             attributes: variantAttributes(variant, product.productType).filter(
-              ({ name }) => !referenceAttributes.has(name)
+              ({ name: fieldName }) => !referenceAttributes.has(fieldName)
             ),
             images: variant.images.map(nativeImage),
             key: variantKey(name, variant.sku),
@@ -495,7 +498,7 @@ export const makeCatalogDestination = (
             [
               ...(found.attributes ?? []),
               ...(liveVariant.attributes ?? []),
-            ].map(({ name }) => name)
+            ].map(({ name: fieldName }) => fieldName)
           );
           for (const attribute of existingAttributeNames) {
             if (
@@ -519,7 +522,7 @@ export const makeCatalogDestination = (
       }
       yield* write.products.update({
         actions: nonEmptyUpdateActions(actions, product.key),
-        selector: { kind: "id", id: current.id },
+        selector: { id: current.id, kind: "id" },
         version: current.version,
       });
       return current.id;
@@ -533,8 +536,12 @@ export const makeCatalogDestination = (
       const { current: live, staged } = current.masterData;
       const actions: ProductUpdateAction[] = [];
       for (const categoryId of new Set(categoryIds)) {
-        const inLive = live.categories.some(({ id }) => id === categoryId);
-        const inStaged = staged.categories.some(({ id }) => id === categoryId);
+        const inLive = live.categories.some(
+          ({ id: resourceId }) => resourceId === categoryId
+        );
+        const inStaged = staged.categories.some(
+          ({ id: resourceId }) => resourceId === categoryId
+        );
         if (inLive && inStaged) {
           continue;
         }
@@ -553,7 +560,7 @@ export const makeCatalogDestination = (
       if (actions.length > 0) {
         yield* write.products.update({
           actions: nonEmptyUpdateActions(actions, id),
-          selector: { kind: "id", id },
+          selector: { id, kind: "id" },
           version: current.version,
         });
       }
@@ -601,19 +608,28 @@ export const makeCatalogDestination = (
           }
           const raw = variant.attributes[attribute.key];
           const resolve = (key: string) => {
-            const id = referenceIds[key];
-            if (id === undefined) {
-              throw new Error(`Unresolved product reference: ${key}`);
-            }
-            return { id, typeId: "product" };
+            const resourceId = referenceIds[key];
+            return resourceId === undefined
+              ? fail(`Unresolved product reference: ${key}`)
+              : Effect.succeed({ id: resourceId, typeId: "product" });
           };
           let value;
           if (raw !== undefined) {
+            const invalid = () =>
+              fail(`Invalid product reference: ${attribute.key}`);
             value = attribute.list
-              ? Schema.decodeUnknownSync(Schema.Array(Schema.String))(raw).map(
-                  resolve
+              ? yield* Schema.decodeUnknownEffect(Schema.Array(Schema.String))(
+                  raw
+                ).pipe(
+                  Effect.catch(invalid),
+                  Effect.flatMap((keys) =>
+                    Effect.forEach(keys, resolve, { concurrency: 1 })
+                  )
                 )
-              : resolve(Schema.decodeUnknownSync(Schema.String)(raw));
+              : yield* Schema.decodeUnknownEffect(Schema.String)(raw).pipe(
+                  Effect.catch(invalid),
+                  Effect.flatMap(resolve)
+                );
           }
           if (attribute.variantConstraint === "same") {
             referenceActions.push({
@@ -636,7 +652,7 @@ export const makeCatalogDestination = (
       if (referenceActions.length > 0) {
         yield* write.products.update({
           actions: nonEmptyUpdateActions(referenceActions, product.key),
-          selector: { kind: "id", id },
+          selector: { id, kind: "id" },
           version: current.version,
         });
       }
@@ -678,7 +694,7 @@ export const makeCatalogDestination = (
       if (inventory.quantityOnStock !== quantity) {
         yield* write.inventory.update({
           actions: [{ action: "changeQuantity", quantity }],
-          selector: { kind: "id", id: inventory.id },
+          selector: { id: inventory.id, kind: "id" },
           version: inventory.version,
         });
       }
@@ -714,7 +730,7 @@ export const makeCatalogDestination = (
           actions: [
             { action: "addProduct", product: { id, typeId: "product" } },
           ],
-          selector: { kind: "id", id: collection },
+          selector: { id: collection, kind: "id" },
           version: selection.version,
         });
       }

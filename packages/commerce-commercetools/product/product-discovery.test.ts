@@ -59,11 +59,11 @@ const commerceContextLayer = (authenticated = false) =>
   );
 
 const context = {
-  storeId: "store-1",
-  distributionChannelKey: "sales",
-  supplyChannelKeys: ["stock-1", "stock-2"],
   distributionChannelId: "distribution-channel-1",
+  distributionChannelKey: "sales",
+  storeId: "store-1",
   supplyChannelIds: ["supply-channel-1", "supply-channel-2"],
+  supplyChannelKeys: ["stock-1", "stock-2"],
 } as const;
 
 const variant = (
@@ -170,9 +170,9 @@ describe("Commercetools Product Discovery", () => {
               expect(cards).toHaveLength(1);
               expect(cards[0]).toMatchObject({
                 id: variantReference(productId, 2),
-                title: "Crawler crane",
-                slug: "crawler-crane",
                 sku: "second-sku",
+                slug: "crawler-crane",
+                title: "Crawler crane",
               });
             })
           )
@@ -212,9 +212,9 @@ describe("Commercetools Product Discovery", () => {
 
         expect(Option.isNone(result)).toBeTruthy();
         expect(receivedContext).toStrictEqual({
-          customerId: undefined,
           businessUnitId: undefined,
           currency: "USD",
+          customerId: undefined,
           locale: "en-US",
           storeKey: "default-store",
         });
@@ -261,8 +261,8 @@ describe("Commercetools Product Discovery", () => {
             resolveProductContext: () =>
               Effect.succeed({
                 ...context,
-                customerGroupIds: ["gold"],
                 customerGroupId: "employee-group",
+                customerGroupIds: ["gold"],
               }),
           }),
           true
@@ -304,9 +304,9 @@ describe("Commercetools Product Discovery", () => {
         );
         expect(result).toMatchObject({
           _tag: "ProductDiscoveryFailure",
-          operation: "searchAudience",
           message:
             "Company search requires one pricing Customer Group; multiple native assignments need a combined search audience",
+          operation: "searchAudience",
         });
       })
   );

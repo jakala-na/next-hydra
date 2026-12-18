@@ -48,8 +48,8 @@ export class ProjectSeedReceipt extends Schema.Class<ProjectSeedReceipt>(
 export class ProvisioningReceipt extends Schema.Class<ProvisioningReceipt>(
   "ProvisioningReceipt"
 )({
-  bootstrapClientRevoked: Schema.Boolean,
   bootstrapClientRetained: Schema.optionalKey(Schema.Literal(true)),
+  bootstrapClientRevoked: Schema.Boolean,
   credentials: RuntimeEnvironmentPublicationReceipt,
   project: PreparedProject,
   runtimeClientId: ApiClientId,

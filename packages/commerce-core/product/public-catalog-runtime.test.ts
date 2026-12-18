@@ -18,9 +18,7 @@ describe("Public catalog runtime", () => {
               locale: CommerceLocale.make("fr-FR"),
               storeKey: StoreKey.make("test-france"),
             }),
-            Effect.gen(function* () {
-              return yield* CommerceContext;
-            })
+            CommerceContext
           )
       );
       expect(context.store.currency).toBe("EUR");

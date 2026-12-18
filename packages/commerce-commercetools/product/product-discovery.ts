@@ -32,80 +32,6 @@ const productDiscoveryImplementationLayer = Layer.effect(
     });
 
     return ProductDiscovery.of({
-      findVariantCards: Effect.fn("ProductDiscovery.findVariantCards")(
-        function* (ids) {
-          if (ids.length === 0) {
-            return [];
-          }
-          const requested = new Set(ids);
-          const productIds = [
-            ...new Set(
-              ids.flatMap((id) => {
-                const reference = resolveVariantReference(id);
-                return Option.isSome(reference)
-                  ? [reference.value.productId]
-                  : [];
-              })
-            ),
-          ];
-          if (productIds.length === 0) {
-            return [];
-          }
-          const context = yield* resolveProductContext;
-          const products = yield* client.listProductProjections({
-            context,
-            currency: commerceContext.store.currency,
-            locale: commerceContext.store.locale,
-            limit: productIds.length,
-            productIds,
-          });
-          const cards = yield* Effect.all(
-            products.map((product) =>
-              product.allVariants.length === 0
-                ? Effect.succeed([])
-                : mapProductDetail(
-                    product,
-                    product.allVariants,
-                    commerceContext.store.locale
-                  ).pipe(Effect.map(toProductVariantCards))
-            )
-          );
-          return cards.flat().filter((card) => requested.has(card.id));
-        },
-        Effect.mapError(
-          (cause) =>
-            new ProductDiscoveryFailure({
-              cause,
-              message: "Commercetools saved Product lookup failed",
-              operation: "findVariantCards",
-            })
-        )
-      ),
-      findCategoryBySlug: (slug) =>
-        client
-          .findCategoryBySlug({ locale: commerceContext.store.locale, slug })
-          .pipe(
-            Effect.map(Option.fromNullishOr),
-            Effect.mapError(
-              (cause) =>
-                new ProductDiscoveryFailure({
-                  cause,
-                  message: "Commercetools category lookup failed",
-                  operation: "findCategoryBySlug",
-                })
-            )
-          ),
-      listCategories: () =>
-        client.listCategories(commerceContext.store.locale).pipe(
-          Effect.mapError(
-            (cause) =>
-              new ProductDiscoveryFailure({
-                cause,
-                message: "Commercetools category listing failed",
-                operation: "listCategories",
-              })
-          )
-        ),
       findBySlug: Effect.fn("ProductDiscovery.findBySlug")((slug) =>
         Effect.gen(function* () {
           const context = yield* resolveProductContext;
@@ -140,6 +66,69 @@ const productDiscoveryImplementationLayer = Layer.effect(
                 operation: "findBySlug",
               })
           )
+        )
+      ),
+      findCategoryBySlug: (slug) =>
+        client
+          .findCategoryBySlug({ locale: commerceContext.store.locale, slug })
+          .pipe(
+            Effect.map(Option.fromNullishOr),
+            Effect.mapError(
+              (cause) =>
+                new ProductDiscoveryFailure({
+                  cause,
+                  message: "Commercetools category lookup failed",
+                  operation: "findCategoryBySlug",
+                })
+            )
+          ),
+      findVariantCards: Effect.fn("ProductDiscovery.findVariantCards")(
+        function* (ids) {
+          if (ids.length === 0) {
+            return [];
+          }
+          const requested = new Set(ids);
+          const productIds = [
+            ...new Set(
+              ids.flatMap((id) => {
+                const reference = resolveVariantReference(id);
+                return Option.isSome(reference)
+                  ? [reference.value.productId]
+                  : [];
+              })
+            ),
+          ];
+          if (productIds.length === 0) {
+            return [];
+          }
+          const context = yield* resolveProductContext;
+          const products = yield* client.listProductProjections({
+            context,
+            currency: commerceContext.store.currency,
+            limit: productIds.length,
+            locale: commerceContext.store.locale,
+            productIds,
+          });
+          const cards = yield* Effect.all(
+            products.map((product) =>
+              product.allVariants.length === 0
+                ? Effect.succeed([])
+                : mapProductDetail(
+                    product,
+                    product.allVariants,
+                    commerceContext.store.locale
+                  ).pipe(Effect.map(toProductVariantCards))
+            )
+          );
+          return cards.flat().filter((card) => requested.has(card.id));
+        },
+        Effect.mapError(
+          (cause) =>
+            new ProductDiscoveryFailure({
+              cause,
+              message: "Commercetools saved Product lookup failed",
+              operation: "findVariantCards",
+            })
         )
       ),
       listCards: Effect.fn("ProductDiscovery.listCards")((input) =>
@@ -202,6 +191,17 @@ const productDiscoveryImplementationLayer = Layer.effect(
           )
         )
       ),
+      listCategories: () =>
+        client.listCategories(commerceContext.store.locale).pipe(
+          Effect.mapError(
+            (cause) =>
+              new ProductDiscoveryFailure({
+                cause,
+                message: "Commercetools category listing failed",
+                operation: "listCategories",
+              })
+          )
+        ),
       listPages: Effect.fn("ProductDiscovery.listPages")(
         function* () {
           return yield* client.listProductPages({
@@ -225,9 +225,9 @@ const productDiscoveryImplementationLayer = Layer.effect(
               if (context.customerGroupIds.length > 1) {
                 return Effect.fail(
                   new ProductDiscoveryFailure({
-                    operation: "searchAudience",
                     message:
                       "Company search requires one pricing Customer Group; multiple native assignments need a combined search audience",
+                    operation: "searchAudience",
                   })
                 );
               }

@@ -11,10 +11,10 @@ const customer = (
     ? Effect.succeed(principal)
     : Effect.fail(
         new ShoppingListFailure({
-          operation,
-          reason: "accessDenied",
           message:
             "Customer shopping lists require a customer purchasing context.",
+          operation,
+          reason: "accessDenied",
         })
       );
 
@@ -24,14 +24,6 @@ export const shoppingListsAuthorizationLayer = Layer.effect(
   Effect.gen(function* () {
     const lists = yield* ShoppingLists;
     return ShoppingLists.of({
-      list: Effect.fn("CustomerShoppingLists.list")(
-        function* (principal, input) {
-          return yield* lists.list(yield* customer(principal, "list"), input);
-        }
-      ),
-      get: Effect.fn("CustomerShoppingLists.get")(function* (principal, input) {
-        return yield* lists.get(yield* customer(principal, "get"), input);
-      }),
       create: Effect.fn("CustomerShoppingLists.create")(
         function* (principal, input) {
           return yield* lists.create(
@@ -40,18 +32,26 @@ export const shoppingListsAuthorizationLayer = Layer.effect(
           );
         }
       ),
-      update: Effect.fn("CustomerShoppingLists.update")(
-        function* (principal, input) {
-          return yield* lists.update(
-            yield* customer(principal, "update"),
-            input
-          );
-        }
-      ),
       delete: Effect.fn("CustomerShoppingLists.delete")(
         function* (principal, input) {
           return yield* lists.delete(
             yield* customer(principal, "delete"),
+            input
+          );
+        }
+      ),
+      get: Effect.fn("CustomerShoppingLists.get")(function* (principal, input) {
+        return yield* lists.get(yield* customer(principal, "get"), input);
+      }),
+      list: Effect.fn("CustomerShoppingLists.list")(
+        function* (principal, input) {
+          return yield* lists.list(yield* customer(principal, "list"), input);
+        }
+      ),
+      update: Effect.fn("CustomerShoppingLists.update")(
+        function* (principal, input) {
+          return yield* lists.update(
+            yield* customer(principal, "update"),
             input
           );
         }

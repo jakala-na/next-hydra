@@ -96,8 +96,8 @@ export class CommerceCompanyMember extends Schema.Class<CommerceCompanyMember>(
   "CommerceCompanyMember"
 )({
   authUserId: Schema.optional(Schema.String),
-  canRemove: Schema.optional(Schema.Boolean),
   businessUnitId: CommerceBusinessUnitId,
+  canRemove: Schema.optional(Schema.Boolean),
   customerId: CommerceCustomerId,
   directlyAssociated: Schema.Boolean,
   email: Schema.Redacted(Schema.String, { label: "email" }),

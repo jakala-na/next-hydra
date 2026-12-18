@@ -73,7 +73,7 @@ import {
   toRegistrationTransitionApiError,
 } from "./registration-api";
 
-type RegistrationRuntimeLayer = Layer.Layer<
+type RegistrationRuntimeLayer<E> = Layer.Layer<
   | CompanyRegistrationEligibility
   | CompanyPurchasingPolicies
   | Registrations
@@ -86,16 +86,19 @@ type RegistrationRuntimeLayer = Layer.Layer<
   | CompanyMemberInvitations
   | InvitationDeliveries
   | RegistrationWorkflow,
-  unknown
+  E
 >;
 type RegistrationAuthenticationLayer = Layer.Layer<
   AccessTokenVerifier,
   Config.ConfigError
 >;
-export interface RegistrationHttpDependencies {
+export interface RegistrationHttpDependencies<E, ReviewError> {
   readonly customerAuthenticationLayer: RegistrationAuthenticationLayer;
-  readonly layer: RegistrationRuntimeLayer;
-  readonly reviewerAccessLayer: Layer.Layer<RegistrationReviewAccess, unknown>;
+  readonly layer: RegistrationRuntimeLayer<E>;
+  readonly reviewerAccessLayer: Layer.Layer<
+    RegistrationReviewAccess,
+    ReviewError
+  >;
 }
 
 const unauthorized = registrationUnauthorized;
@@ -335,23 +338,21 @@ const makeRegistrationHttpHandlers = () =>
             });
           }).pipe(
             // oxlint-disable-next-line promise/prefer-await-to-callbacks -- This is an Effect error-channel handler, not Promise control flow.
-            Effect.catchTag("AccessTokenVerificationFailure", (error) =>
-              logRegistrationAuthenticationFailure(error).pipe(
-                Effect.andThen(
-                  error.reason === "unavailable"
-                    ? Effect.fail(
-                        registrationUnavailable(headers["x-context-locale"])
-                      )
-                    : Effect.die(error)
-                )
-              )
-            ),
-            Effect.catchTag("IdentityUserLookupFailure", (error) =>
-              isRecoverableIdentityUserLookupFailure(error)
-                ? Effect.fail(error)
-                : Effect.die(error)
-            ),
             Effect.catchTags({
+              AccessTokenVerificationFailure: (error) =>
+                logRegistrationAuthenticationFailure(error).pipe(
+                  Effect.andThen(
+                    error.reason === "unavailable"
+                      ? Effect.fail(
+                          registrationUnavailable(headers["x-context-locale"])
+                        )
+                      : Effect.die(error)
+                  )
+                ),
+              IdentityUserLookupFailure: (error) =>
+                isRecoverableIdentityUserLookupFailure(error)
+                  ? Effect.fail(error)
+                  : Effect.die(error),
               RegistrationPersistenceFailure:
                 retainRecoverableRegistrationInfrastructureFailure,
               RegistrationQueryFailure:
@@ -535,8 +536,8 @@ const makeRegistrationHttpHandlers = () =>
     })
   );
 
-const makeRegistrationHttpApiLayer = (
-  dependencies: RegistrationHttpDependencies
+const makeRegistrationHttpApiLayer = <E, ReviewError>(
+  dependencies: RegistrationHttpDependencies<E, ReviewError>
 ) => {
   const { reviewerAccessLayer } = dependencies;
   const registrationReadAccessLayer =
@@ -562,8 +563,8 @@ const makeRegistrationHttpApiLayer = (
   );
 };
 
-export const makeRegistrationHttpHandler = (
-  dependencies: RegistrationHttpDependencies
+export const makeRegistrationHttpHandler = <E, ReviewError>(
+  dependencies: RegistrationHttpDependencies<E, ReviewError>
 ) =>
   HttpRouter.toWebHandler(makeRegistrationHttpApiLayer(dependencies), {
     disableLogger: true,

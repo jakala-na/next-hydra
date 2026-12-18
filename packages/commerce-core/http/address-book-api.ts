@@ -77,8 +77,8 @@ export const addressBookHttpPrograms = {
       CommerceRequestContextNotFound: ({ reason }) =>
         Effect.fail(
           makeAddressBookContextUnavailable({
-            reason,
             message: "The selected customer or company context is unavailable.",
+            reason,
           })
         ),
     })
@@ -91,13 +91,13 @@ export const makeAddressBookApiGroup = <Headers extends Schema.Top>(
 ) =>
   HttpApiGroup.make("addressBook").add(
     HttpApiEndpoint.get("list", "/address-book", {
-      headers,
-      success: Schema.Array(AddressBookEntry),
       error: [
         AddressBookApiForbidden,
         AddressBookContextUnavailable,
         AddressBookApiError,
       ],
+      headers,
+      success: Schema.Array(AddressBookEntry),
     }).annotate(
       OpenApi.Summary,
       "List the selected customer or company address book"

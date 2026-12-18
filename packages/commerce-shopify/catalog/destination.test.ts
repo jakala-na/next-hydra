@@ -317,7 +317,7 @@ const adminFixture = (
     expect(new Headers(init?.headers).get("X-Shopify-Access-Token")).toBe(
       "admin-secret"
     );
-    const { query, variables } = Schema.decodeUnknownSync(Request)(
+    const { query, variables } = Schema.decodeSync(Request)(
       await new Response(init?.body).text()
     );
     const translation =
@@ -345,8 +345,8 @@ const adminFixture = (
       )(variables.files);
       const native = {
         __typename: "MediaImage",
-        id: `gid://shopify/MediaImage/${files.size + 1}`,
         fileStatus: "READY",
+        id: `gid://shopify/MediaImage/${files.size + 1}`,
       };
       files.set(file.filename, native);
       data = { fileCreate: { files: [native], userErrors: [] } };
@@ -565,29 +565,9 @@ const adminFixture = (
   return {
     destination: {
       ...destination,
-      upsertProduct: (name: string, product: typeof CatalogProduct.Type) =>
-        Effect.gen(function* () {
-          for (const image of productImages(product)) {
-            if (!fileIds.has(image.url)) {
-              fileIds.set(
-                image.url,
-                yield* destination.createImage(product.key, image)
-              );
-            }
-          }
-          productId = yield* destination.upsertProduct(
-            name,
-            product,
-            fileIds,
-            productId
-          );
-          return productId;
-        }),
-      ensureDefinitions: (name: "b2b" | "b2c") =>
-        ensureCatalogSetup(destination, name, schemaIds),
       completeProduct: (
         name: string,
-        product: typeof CatalogProduct.Type,
+        catalogProduct: CatalogProduct,
         id: string,
         collection: string,
         relatedIds: readonly string[],
@@ -595,18 +575,23 @@ const adminFixture = (
         referenceIds: Readonly<Record<string, string>> = {}
       ) =>
         Effect.gen(function* () {
-          yield* destination.addCategories(name, product.key, id, categoryIds);
+          yield* destination.addCategories(
+            name,
+            catalogProduct.key,
+            id,
+            categoryIds
+          );
           yield* destination.assignReferences(
             name,
-            product,
+            catalogProduct,
             id,
             relatedIds,
             referenceIds
           );
-          for (const { images, sku, quantity } of product.variants) {
+          for (const { images, sku, quantity } of catalogProduct.variants) {
             yield* destination.assignGallery(
               name,
-              product.key,
+              catalogProduct.key,
               id,
               sku,
               images.flatMap(({ url }) => {
@@ -616,15 +601,35 @@ const adminFixture = (
             );
             yield* destination.upsertInventory(
               name,
-              product.key,
+              catalogProduct.key,
               id,
               sku,
               quantity
             );
           }
           yield* destination.addCollectionProduct(collection, id);
-          yield* destination.translateProduct(name, product, id);
+          yield* destination.translateProduct(name, catalogProduct, id);
           yield* destination.publish(id);
+        }),
+      ensureDefinitions: (name: "b2b" | "b2c") =>
+        ensureCatalogSetup(destination, name, schemaIds),
+      upsertProduct: (name: string, catalogProduct: CatalogProduct) =>
+        Effect.gen(function* () {
+          for (const image of productImages(catalogProduct)) {
+            if (!fileIds.has(image.url)) {
+              fileIds.set(
+                image.url,
+                yield* destination.createImage(catalogProduct.key, image)
+              );
+            }
+          }
+          productId = yield* destination.upsertProduct(
+            name,
+            catalogProduct,
+            fileIds,
+            productId
+          );
+          return productId;
         }),
     },
     files,
@@ -785,7 +790,7 @@ layer(testTracking)("Shopify catalog destination", (it) => {
           [],
           []
         );
-        const changed = Schema.decodeUnknownSync(CatalogProduct)({
+        const changed = yield* Schema.decodeEffect(CatalogProduct)({
           ...bottle,
           variants: [{ ...bottle.variants[0], quantity: 5 }],
         });
@@ -819,7 +824,7 @@ layer(testTracking)("Shopify catalog destination", (it) => {
         const updates: Schema.Json[] = [];
         const created: Schema.Json[] = [];
         const fetchApi: typeof fetch = async (_url, init) => {
-          const { query, variables } = Schema.decodeUnknownSync(Request)(
+          const { query, variables } = Schema.decodeSync(Request)(
             await new Response(init?.body).text()
           );
           if (query.includes("query CatalogLocales")) {
@@ -1010,11 +1015,15 @@ layer(testTracking)("Shopify catalog destination", (it) => {
           "gid://shopify/Collection/1",
           additionalCategoryId,
         ]);
-        expect(fixture.inputs[0]?.files.map(({ id }) => id)).toEqual(
-          [...fixture.files.values()].map(({ id }) => id)
+        expect(
+          fixture.inputs[0]?.files.map(({ id: resourceId }) => resourceId)
+        ).toEqual(
+          [...fixture.files.values()].map(({ id: resourceId }) => resourceId)
         );
         expect(
-          fixture.inputs[1]?.files.every(({ id }) => id !== undefined)
+          fixture.inputs[1]?.files.every(
+            ({ id: resourceId }) => resourceId !== undefined
+          )
         ).toBeTruthy();
         expect(fixture.files.size).toBe(
           new Set(
@@ -1083,13 +1092,13 @@ layer(testTracking)("Shopify catalog destination", (it) => {
           ["gid://shopify/ProductOption/1", "Couleur"],
           ["gid://shopify/ProductOptionValue/1", "Rouge"],
           ["gid://shopify/ProductOptionValue/2", "Bleu"],
-        ].map(([id, value]) => ({
-          id,
+        ].map(([resourceId, value]) => ({
+          id: resourceId,
           translations: [
             {
               key: "name",
               locale: "fr",
-              translatableContentDigest: `${id}:name`,
+              translatableContentDigest: `${resourceId}:name`,
               value,
             },
           ],

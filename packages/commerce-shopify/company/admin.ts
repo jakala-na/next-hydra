@@ -115,7 +115,7 @@ export const decodeCompanyResource = <S extends Schema.Top>(
   schema: S,
   value: Schema.Json | undefined
 ) =>
-  Schema.decodeUnknownEffect(schema)(value).pipe(
+  Schema.decodeEffect(schema)(value).pipe(
     Effect.mapError(
       () =>
         new CommerceAccountUnavailable({

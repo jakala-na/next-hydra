@@ -8,8 +8,8 @@ import { RegistrationApprovalIntent } from "./invitations";
 export class RegistrationInvitationRequest extends Schema.Class<RegistrationInvitationRequest>(
   "RegistrationInvitationRequest"
 )({
+  createdAt: Schema.Date,
   intent: RegistrationApprovalIntent,
   issuedBy: Actor,
-  createdAt: Schema.Date,
   providerInvitationId: Schema.optional(InvitationId),
 }) {}

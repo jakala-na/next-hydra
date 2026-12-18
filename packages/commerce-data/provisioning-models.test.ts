@@ -11,7 +11,7 @@ import { CatalogPriceList as CatalogPriceListJson } from "./catalog/stores";
 
 describe("Domain provisioning", () => {
   it("reuses Customer fields in JSON inputs and the existing authenticated runtime projection", () => {
-    const input = Schema.decodeUnknownSync(Schema.toCodecJson(CustomerInput))({
+    const input = Schema.decodeSync(Schema.toCodecJson(CustomerInput))({
       email: "a@example.com",
       firstName: "Alex",
       key: "Customer / 42",
@@ -34,7 +34,7 @@ describe("Domain provisioning", () => {
       expect(Redacted.value(authenticated.email)).toBe("a@example.com");
     }
     expect(() =>
-      Schema.decodeUnknownSync(Schema.toCodecJson(CustomerInput))(
+      Schema.decodeSync(Schema.toCodecJson(CustomerInput))(
         {
           customerId: "native",
           email: "a@example.com",
@@ -51,10 +51,10 @@ describe("Domain provisioning", () => {
     const json = {
       currency: "USD",
       key: "Prices / Dealer A",
-      prices: [{ sku: "sku-1", centAmount: 1234 }],
+      prices: [{ centAmount: 1234, sku: "sku-1" }],
     };
     const input = Schema.decodeUnknownSync(CatalogPriceListInput)(json);
-    const entity = Schema.decodeUnknownSync(CatalogPriceList)({
+    const entity = Schema.decodeSync(CatalogPriceList)({
       ...input,
       id: "provider-owned-reference",
     });
@@ -62,7 +62,7 @@ describe("Domain provisioning", () => {
     expect(Schema.encodeSync(CatalogPriceListInput)(input)).toEqual(json);
     expect(entity.key).toBe(input.key);
     expect(() =>
-      Schema.decodeUnknownSync(CatalogPriceListInput)({
+      Schema.decodeSync(CatalogPriceListInput)({
         ...json,
         prices: [{ centAmount: Number.MAX_SAFE_INTEGER + 1, sku: "sku-1" }],
       })

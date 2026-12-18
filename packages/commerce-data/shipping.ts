@@ -10,13 +10,12 @@ const ShippingKey = Schema.String.check(
 );
 
 export const ShippingZone = Schema.Struct({
-  key: ShippingKey,
   countries: Schema.NonEmptyArray(CountryCode),
+  key: ShippingKey,
 });
 export type ShippingZone = typeof ShippingZone.Type;
 
 const FlatShippingRate = Schema.Struct({
-  zoneKey: ShippingKey,
   price: Schema.Struct({
     ...Money.fields,
     centAmount: Schema.Int.check(
@@ -24,6 +23,7 @@ const FlatShippingRate = Schema.Struct({
       Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER)
     ),
   }),
+  zoneKey: ShippingKey,
 });
 
 export const ShippingService = Schema.Struct({
@@ -34,8 +34,8 @@ export const ShippingService = Schema.Struct({
 export type ShippingService = typeof ShippingService.Type;
 
 export const ShippingSetup = Schema.Struct({
-  zones: Schema.NonEmptyArray(ShippingZone),
   services: Schema.NonEmptyArray(ShippingService),
+  zones: Schema.NonEmptyArray(ShippingZone),
 }).check(
   Schema.makeFilter(({ zones, services }) => {
     const zoneKeys = new Set(zones.map(({ key }) => key));
@@ -70,12 +70,12 @@ export type ShippingSetup = typeof ShippingSetup.Type;
 
 export const readShippingSetup = (file: string | URL) =>
   Effect.try({
-    try: () => readFileSync(file, "utf-8"),
     catch: (cause) =>
       new DestinationError({ cause, message: `Unable to read ${file}` }),
+    try: () => readFileSync(file, "utf-8"),
   }).pipe(
     Effect.flatMap((json) =>
-      Schema.decodeUnknownEffect(Schema.fromJsonString(ShippingSetup))(json, {
+      Schema.decodeEffect(Schema.fromJsonString(ShippingSetup))(json, {
         onExcessProperty: "error",
       })
     )

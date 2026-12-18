@@ -138,9 +138,7 @@ export const assignBusinessUnitCustomerGroup = (
         async () =>
           await api.graphql().post({ body: { query, variables } }).execute()
       ).pipe(
-        Effect.flatMap((result) =>
-          Schema.decodeUnknownEffect(Response)(result.body)
-        ),
+        Effect.flatMap((result) => Schema.decodeEffect(Response)(result.body)),
         Effect.flatMap((response) =>
           (response.errors?.length ?? 0) > 0 || !response.data
             ? new BusinessUnitPricingFailure({

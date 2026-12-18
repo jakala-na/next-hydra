@@ -85,19 +85,19 @@ export const VariantCardsResponse = Schema.Struct({
     Schema.NullOr(
       Schema.Struct({
         __typename: Schema.Literal("ProductVariant"),
-        id: Schema.String,
-        sku: Schema.NullOr(Schema.String),
         availableForSale: Schema.Boolean,
-        image: Schema.NullOr(ShopifyImage),
-        selectedOptions: SelectedOptions,
-        price: ShopifyMoney,
         compareAtPrice: Schema.NullOr(ShopifyMoney),
+        id: Schema.String,
+        image: Schema.NullOr(ShopifyImage),
+        price: ShopifyMoney,
         product: Schema.Struct({
-          id: Schema.String,
-          handle: Schema.String,
-          title: Schema.String,
           featuredImage: Schema.NullOr(ShopifyImage),
+          handle: Schema.String,
+          id: Schema.String,
+          title: Schema.String,
         }),
+        selectedOptions: SelectedOptions,
+        sku: Schema.NullOr(Schema.String),
       })
     )
   ),

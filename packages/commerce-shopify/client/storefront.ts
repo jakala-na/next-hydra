@@ -47,6 +47,9 @@ const GraphqlErrors = Schema.Array(
   })
 );
 
+const developmentIp = () =>
+  process.env.NODE_ENV === "production" ? undefined : "127.0.0.1";
+
 export class ShopifyStorefrontClient extends Context.Service<
   ShopifyStorefrontClient,
   {
@@ -80,10 +83,7 @@ export class ShopifyStorefrontClient extends Context.Service<
               ?.split(",")[0]
               ?.trim();
             const buyerIp = requireBuyerIp
-              ? (forwardedIp ??
-                (process.env.NODE_ENV === "production"
-                  ? undefined
-                  : "127.0.0.1"))
+              ? (forwardedIp ?? developmentIp())
               : undefined;
             if (requireBuyerIp && (!buyerIp || isIP(buyerIp) === 0)) {
               return yield* new ShopifyRequestFailure({ reason: "rejected" });

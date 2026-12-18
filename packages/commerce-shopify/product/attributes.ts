@@ -34,7 +34,7 @@ export const visibleOptions = (options: Options) =>
 export const readProductType = (metafields: Metafields) => {
   const field = metafields.find((item) => item?.key === "productType");
   if (field === null || field === undefined) {
-    return Schema.decodeUnknownSync(ProductTypeKey)("generic-product");
+    return Schema.decodeSync(ProductTypeKey)("generic-product");
   }
   if (field.type !== "single_line_text_field") {
     throw new Error("Invalid commerce product type metafield");
@@ -72,14 +72,14 @@ export const readAttributes = (
   for (const attribute of definition.attributes) {
     const mapping = attributeField(productType, attribute.key, model);
     const field = [...variantFields, ...productFields].find(
-      (field) => field?.key === mapping.key
+      (candidate) => candidate?.key === mapping.key
     );
     if (field !== undefined && field !== null) {
       if (field.type !== mapping.type) {
         throw new Error(`Invalid commerce metafield type: ${field.key}`);
       }
       if (attribute.list) {
-        values[attribute.key] = Schema.decodeUnknownSync(
+        values[attribute.key] = Schema.decodeSync(
           Schema.fromJsonString(Schema.Array(Schema.Json))
         )(field.value).map((value) =>
           scalarValue(attribute, value, undefined, model)
@@ -90,7 +90,7 @@ export const readAttributes = (
         }
         values[attribute.key] = Number(field.value);
       } else if (attribute.type === "boolean") {
-        values[attribute.key] = Schema.decodeUnknownSync(
+        values[attribute.key] = Schema.decodeSync(
           Schema.fromJsonString(Schema.Boolean)
         )(field.value);
       } else {
@@ -123,8 +123,8 @@ export const readAttributes = (
       }
     }
   }
-  return Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Json))(
-    Schema.decodeUnknownSync(attributesSchema(definition))(values, {
+  return Schema.decodeSync(Schema.Record(Schema.String, Schema.Json))(
+    Schema.decodeSync(attributesSchema(definition))(values, {
       onExcessProperty: "error",
     })
   );

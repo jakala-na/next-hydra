@@ -73,7 +73,7 @@ export const provisionCatalogLocales = Effect.fn(
       );
     }
     required.add(native);
-    translations.push({ source: locale, locale: native });
+    translations.push({ locale: native, source: locale });
   }
   const changes: {
     readonly locale: string;

@@ -53,7 +53,6 @@ export const merchantCenterExchangeLayerFrom = (
       authenticate: Effect.fn("MerchantCenterExchange.authenticate")(
         function* (token) {
           const claims = yield* Effect.tryPromise({
-            try: async () => await options.verify(token),
             catch: (cause) => {
               const code = Schema.is(JoseErrorCode)(cause) ? cause.code : "";
               const invalid =
@@ -65,6 +64,7 @@ export const merchantCenterExchangeLayerFrom = (
                 reason: invalid ? "unauthorized" : "unavailable",
               });
             },
+            try: async () => await options.verify(token),
           });
           if (!Schema.is(ExchangeClaims)(claims)) {
             return yield* new MerchantCenterAuthenticationFailure({
@@ -95,10 +95,10 @@ export const merchantCenterExchangeLayerFrom = (
             });
           }
           return {
-            issuer: claims.iss,
-            subject: claims.sub,
-            projectKey,
             grants,
+            issuer: claims.iss,
+            projectKey,
+            subject: claims.sub,
           };
         }
       ),

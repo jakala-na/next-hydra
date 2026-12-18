@@ -76,9 +76,9 @@ export const productTypeDrafts = (
             ? "None"
             : (
                 {
+                  combination: "CombinationUnique",
                   same: "SameForAll",
                   unique: "Unique",
-                  combination: "CombinationUnique",
                 } as const
               )[attribute.variantConstraint],
         inputHint: "SingleLine",

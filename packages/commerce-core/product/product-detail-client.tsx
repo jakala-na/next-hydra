@@ -166,7 +166,7 @@ function useProductSelectionContext() {
 /** Add-on controls observe the same selected Variant and quantity as purchase controls. */
 export function useProductPurchaseSelection() {
   const { selection, quantity } = useProductSelectionContext();
-  return { variantId: selection.variantId, quantity };
+  return { quantity, variantId: selection.variantId };
 }
 
 function ProductSelectionProvider({

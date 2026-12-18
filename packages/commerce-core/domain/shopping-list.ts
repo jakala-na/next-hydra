@@ -49,38 +49,38 @@ export type ShoppingListBuyer = typeof ShoppingListBuyer.Type;
 export const ShoppingListOwnership = Schema.Union([
   Schema.TaggedStruct("Customer", { authUserId: AuthUserId }),
   Schema.TaggedStruct("BusinessUnit", {
-    businessUnitId: CommerceBusinessUnitId,
     authUserId: Schema.optional(AuthUserId),
+    businessUnitId: CommerceBusinessUnitId,
   }),
 ]);
 export type ShoppingListOwnership = typeof ShoppingListOwnership.Type;
 export const ShoppingListItemDraft = Schema.Struct({
-  variantId: VariantId,
   quantity: ShoppingListQuantity,
+  variantId: VariantId,
 });
 export const ShoppingListLineItem = Schema.Struct({
   ...ShoppingListItemDraft.fields,
-  id: ShoppingListLineItemId,
   addedAt: Schema.Date,
+  id: ShoppingListLineItemId,
 });
 export const ShoppingListDraft = Schema.Struct({
-  storeKey: StoreKey,
-  purpose: Schema.optional(ShoppingListPurpose),
-  name: ShoppingListText,
   description: Schema.optional(ShoppingListText),
   items: Schema.Array(ShoppingListItemDraft),
+  name: ShoppingListText,
+  purpose: Schema.optional(ShoppingListPurpose),
+  storeKey: StoreKey,
 });
 const header = {
+  createdAt: Schema.Date,
+  createdBy: Schema.optional(AuthUserId),
+  description: Schema.optional(ShoppingListText),
   id: ShoppingListId,
+  name: ShoppingListText,
+  ownership: ShoppingListOwnership,
+  purpose: ShoppingListPurpose,
   revision: ShoppingListRevision,
   storeKey: StoreKey,
-  purpose: ShoppingListPurpose,
-  ownership: ShoppingListOwnership,
-  name: ShoppingListText,
-  description: Schema.optional(ShoppingListText),
-  createdAt: Schema.Date,
   updatedAt: Schema.Date,
-  createdBy: Schema.optional(AuthUserId),
   updatedBy: Schema.optional(AuthUserId),
 };
 export const ShoppingList = Schema.Struct({
@@ -127,8 +127,8 @@ export const ShoppingListAction = Schema.Union([
 ]);
 export const UpdateShoppingListInput = Schema.Struct({
   ...ShoppingListTarget.fields,
-  expectedRevision: ShoppingListRevision,
   actions: Schema.NonEmptyArray(ShoppingListAction),
+  expectedRevision: ShoppingListRevision,
 });
 export type UpdateShoppingListInput = typeof UpdateShoppingListInput.Type;
 export const DeleteShoppingListInput = Schema.Struct({
@@ -137,15 +137,17 @@ export const DeleteShoppingListInput = Schema.Struct({
 });
 export type DeleteShoppingListInput = typeof DeleteShoppingListInput.Type;
 export const ListShoppingListsInput = Schema.Struct({
-  storeKey: StoreKey,
-  ownership: Schema.Literals(["mine", "others", "all"]),
-  limit: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })),
   cursor: Schema.optional(Schema.NonEmptyString),
+  limit: Schema.Int.check(Schema.isBetween({ maximum: 100, minimum: 1 })),
+  ownership: Schema.Literals(["mine", "others", "all"]),
+  storeKey: StoreKey,
 });
 export type ListShoppingListsInput = typeof ListShoppingListsInput.Type;
 export class ShoppingListFailure extends Schema.TaggedError<ShoppingListFailure>()(
   "ShoppingListFailure",
   {
+    cause: Schema.optional(Schema.Defect()),
+    message: Schema.String,
     operation: Schema.Literals(["list", "get", "create", "update", "delete"]),
     reason: Schema.Literals([
       "notFound",
@@ -157,7 +159,5 @@ export class ShoppingListFailure extends Schema.TaggedError<ShoppingListFailure>
       "invalidData",
       "outcomeUnknown",
     ]),
-    message: Schema.String,
-    cause: Schema.optional(Schema.Defect()),
   }
 ) {}

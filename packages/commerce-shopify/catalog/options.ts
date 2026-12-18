@@ -27,13 +27,13 @@ export const OptionResources = Schema.Struct({
 const variantFields = CatalogProduct.fields.variants.value.fields;
 export const ShopifyProductTranslation = Schema.Struct({
   key: CatalogProduct.fields.key,
-  productType: CatalogProduct.fields.productType,
   options: CatalogProduct.fields.options,
+  productType: CatalogProduct.fields.productType,
   translations: CatalogProduct.fields.translations,
   variants: Schema.Array(
     Schema.Struct({
-      sku: variantFields.sku,
       optionValues: variantFields.optionValues,
+      sku: variantFields.sku,
     })
   ),
 });

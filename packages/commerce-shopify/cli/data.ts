@@ -36,7 +36,7 @@ export const createDataCommand = <E, R>(
       makeSetupCommand(configProvider, prepareB2CProfile),
       makeJsonProvisionCommand({
         id: "customers",
-        key: (input: typeof CustomerInput.Type) => input.key,
+        key: (input: CustomerInput) => input.key,
         prepare,
         revision: "shopify-customers-v1",
         schema: CustomerInput,

@@ -83,11 +83,11 @@ export type CatalogProduct = typeof CatalogProduct.Type;
 const productFields = CatalogProduct.fields;
 const variantFields = productFields.variants.value.fields;
 export const CatalogProductContent = Schema.Struct({
-  key: productFields.key,
-  title: productFields.title,
   description: productFields.description,
-  productType: productFields.productType,
+  key: productFields.key,
   options: productFields.options,
+  productType: productFields.productType,
+  title: productFields.title,
   translations: productFields.translations,
   variants: Schema.NonEmptyArray(
     Schema.Struct({
@@ -162,10 +162,10 @@ export const catalogProductReferences = (
     productType: product.productType,
     relatedProductKeys: product.relatedProductKeys,
     variants: product.variants.map(({ attributes, sku }) => ({
-      sku,
       attributes: Object.fromEntries(
         Object.entries(attributes).filter(([key]) => references.has(key))
       ),
+      sku,
     })),
   };
 };
@@ -328,7 +328,7 @@ export const validateCatalog = (
     }
     const combinations = new Set<string>();
     for (const variant of product.variants) {
-      Schema.decodeUnknownSync(variantSchema)(variant.attributes, {
+      Schema.decodeSync(variantSchema)(variant.attributes, {
         onExcessProperty: "error",
       });
       validateEnumLabels(
@@ -395,7 +395,7 @@ export const validateCatalog = (
       for (const money of discounted === undefined
         ? [regular]
         : [regular, discounted]) {
-        Schema.decodeUnknownSync(Money)(money);
+        Schema.decodeSync(Money)(money);
         if (!Number.isSafeInteger(money.centAmount) || money.centAmount < 0) {
           throw new Error(
             "Catalog prices require nonnegative safe minor units"

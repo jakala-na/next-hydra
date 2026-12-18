@@ -30,6 +30,8 @@ import { nextRequestApiLayer } from "./next-request";
 import { nextServerLayer } from "./next-server";
 
 export const CommerceBaseApp = makeCommerceBaseApp({
+  commerceContextLayer: b2cPurchasingContextLayer,
+  currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
   layer: Layer.mergeAll(
     Layer.orDie(cartPoliciesLayer),
     Layer.orDie(
@@ -37,8 +39,6 @@ export const CommerceBaseApp = makeCommerceBaseApp({
     ),
     Layer.orDie(commerceAccountsLayer)
   ),
-  commerceContextLayer: b2cPurchasingContextLayer,
-  currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
   productDiscoveryLayer: Layer.orDie(productDiscoveryLayer),
 });
 
@@ -52,13 +52,13 @@ const requestLayer = (request: CommerceRequestInput) =>
 
 export const CommerceApp = {
   ...CommerceBaseApp,
-  requestLayer,
   provideAddressBook: (request: CommerceContextRequest) =>
     Effect.provide(
       Layer.orDie(addressBookLayer).pipe(
         Layer.provideMerge(CommerceBaseApp.contextLayer(request))
       )
     ),
+  requestLayer,
 };
 
 export const appLayer = Layer.mergeAll(
@@ -72,7 +72,8 @@ export const appLayer = Layer.mergeAll(
   nextRequestApiLayer,
   nextServerLayer,
   sentryEffectTelemetryLayer
-).pipe({/*{{ slots.services }}*/});
+) /*{% if enabled.services %}*/
+  .pipe({/*{{ slots.services }}*/}); /*{% endif %}*/
 export const AppRuntime = ManagedRuntime.make(appLayer);
 
 export const orderPrograms = {

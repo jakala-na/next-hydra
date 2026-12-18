@@ -13,8 +13,10 @@ export function ShoppingListRowsSkeleton({
   readonly quantity?: boolean;
 }) {
   return (
-    <div role="status" aria-label="Loading saved products">
-      <span className="sr-only">Loading saved products</span>
+    <div>
+      <output className="sr-only" aria-label="Loading saved products">
+        Loading saved products
+      </output>
       <SavedProductList busy>
         {Array.from({ length: count }, (_, row) => (
           <SavedProductRow

@@ -99,17 +99,17 @@ export const shopifyConfiguration: ShopifyConfiguration = {
 
 export const validateShopifyConfiguration = (
   configuration: ShopifyConfiguration,
-  stores: StoreConfiguration = storeConfiguration
+  storeList: StoreConfiguration = storeConfiguration
 ): void => {
-  validateStoreConfiguration(stores);
-  const markets = new Map<string, ShopifyMarketConfiguration>();
+  validateStoreConfiguration(storeList);
+  const marketIndex = new Map<string, ShopifyMarketConfiguration>();
   const handles = new Set<string>();
   const countries = new Set<string>();
   for (const market of configuration.markets) {
     if (
       !market.key ||
       !market.handle ||
-      markets.has(market.key) ||
+      marketIndex.has(market.key) ||
       handles.has(market.handle)
     ) {
       throw new Error(
@@ -132,7 +132,7 @@ export const validateShopifyConfiguration = (
       }
       countries.add(country);
     }
-    markets.set(market.key, market);
+    marketIndex.set(market.key, market);
     handles.add(market.handle);
   }
   const storeLocales = new Set<string>();
@@ -142,11 +142,11 @@ export const validateShopifyConfiguration = (
       throw new Error(`Duplicate Shopify Store mapping for ${identity}`);
     }
     storeLocales.add(identity);
-    const store = stores.find(
+    const store = storeList.find(
       ({ storeKey, locale }) =>
         storeKey === mapping.storeKey && locale === mapping.locale
     );
-    const market = markets.get(mapping.marketKey);
+    const market = marketIndex.get(mapping.marketKey);
     if (
       !store ||
       !market ||
@@ -158,7 +158,7 @@ export const validateShopifyConfiguration = (
       );
     }
   }
-  for (const store of stores) {
+  for (const store of storeList) {
     if (!storeLocales.has(`${store.storeKey}/${store.locale}`)) {
       throw new Error(
         `Missing Shopify Store mapping for ${store.storeKey}/${store.locale}`
@@ -173,14 +173,14 @@ validateShopifyConfiguration(shopifyConfiguration);
 export const storefrontContext = (
   store: Store,
   configuration: ShopifyConfiguration = shopifyConfiguration,
-  stores: StoreConfiguration = storeConfiguration
+  storeList: StoreConfiguration = storeConfiguration
 ): I18nConfig => {
-  validateShopifyConfiguration(configuration, stores);
+  validateShopifyConfiguration(configuration, storeList);
   const mapping = configuration.stores.find(
     (candidate) =>
       candidate.storeKey === store.storeKey && candidate.locale === store.locale
   );
-  const configured = stores.find(
+  const configured = storeList.find(
     ({ storeKey, locale }) =>
       storeKey === store.storeKey && locale === store.locale
   );

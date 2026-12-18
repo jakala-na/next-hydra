@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import {
   AccessTokenInvalid,
   AccessTokenVerificationFailure,
@@ -71,7 +73,15 @@ import {
   RegistrationTransitionConflict,
 } from "@repo/company-registration/services/registrations";
 import { VatValidator } from "@repo/company-registration/services/vat-validator";
-import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
+import {
+  Context,
+  DateTime,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schema,
+} from "effect";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const HTTP_OK = 200;
@@ -143,14 +153,18 @@ const makeAwaitingRegistration = (
 ) =>
   new AwaitingApprovalRegistration({
     _tag: "AwaitingApprovalRegistration",
-    createdAt: new Date("2026-03-22T00:00:00.000Z"),
+    createdAt: DateTime.toDateUtc(
+      DateTime.makeUnsafe("2026-03-22T00:00:00.000Z")
+    ),
     details: toCompanyRegistrationDetails(
       new CreateRegistrationRequest(payload)
     ),
     id: RegistrationId.make(registrationId),
     status: "awaiting_approval",
     storeKey: StoreKey.make("default-store"),
-    updatedAt: new Date("2026-03-22T00:00:00.000Z"),
+    updatedAt: DateTime.toDateUtc(
+      DateTime.makeUnsafe("2026-03-22T00:00:00.000Z")
+    ),
   });
 
 const makeApprovedRegistration = (
@@ -171,7 +185,9 @@ const makeApprovedRegistration = (
         }),
         name: "Registration Reviewer",
       }),
-      decidedAt: new Date("2026-03-22T00:00:01.000Z"),
+      decidedAt: DateTime.toDateUtc(
+        DateTime.makeUnsafe("2026-03-22T00:00:01.000Z")
+      ),
       decision: "approved",
     }),
     details: awaiting.details,
@@ -180,7 +196,9 @@ const makeApprovedRegistration = (
     onboarding: { status: "invited" },
     status: "approved",
     storeKey: awaiting.storeKey,
-    updatedAt: new Date("2026-03-22T00:00:01.000Z"),
+    updatedAt: DateTime.toDateUtc(
+      DateTime.makeUnsafe("2026-03-22T00:00:01.000Z")
+    ),
   });
 };
 
@@ -248,8 +266,10 @@ const makeApiLayer = (
   > = {
     createAwaitingApproval: ({ details, storeKey, submittedByAuthUserId }) =>
       Effect.sync(() => {
-        const registrationId = RegistrationId.make(crypto.randomUUID());
-        const createdAt = new Date("2026-03-22T00:00:00.000Z");
+        const registrationId = RegistrationId.make(randomUUID());
+        const createdAt = DateTime.toDateUtc(
+          DateTime.makeUnsafe("2026-03-22T00:00:00.000Z")
+        );
         const registrationFields = {
           _tag: "AwaitingApprovalRegistration",
           createdAt,
@@ -305,7 +325,9 @@ const makeApiLayer = (
           id: current.id,
           status: "approval_processing",
           storeKey: current.storeKey,
-          updatedAt: new Date("2026-03-22T00:00:01.000Z"),
+          updatedAt: DateTime.toDateUtc(
+            DateTime.makeUnsafe("2026-03-22T00:00:01.000Z")
+          ),
         });
 
         registrations.set(String(registrationId), processing);
@@ -348,7 +370,9 @@ const makeApiLayer = (
               : { status: transition.status },
           status: "approved",
           storeKey: current.storeKey,
-          updatedAt: new Date("2026-03-22T00:00:02.000Z"),
+          updatedAt: DateTime.toDateUtc(
+            DateTime.makeUnsafe("2026-03-22T00:00:02.000Z")
+          ),
         });
         registrations.set(String(transition.registrationId), updated);
         return updated;
@@ -456,12 +480,18 @@ const makeApiLayer = (
           : Effect.succeed(
               new RevokedInvitation({
                 _tag: "RevokedInvitation",
-                createdAt: new Date("2026-03-22T00:00:01.000Z"),
-                expiresAt: new Date("2026-04-21T00:00:01.000Z"),
+                createdAt: DateTime.toDateUtc(
+                  DateTime.makeUnsafe("2026-03-22T00:00:01.000Z")
+                ),
+                expiresAt: DateTime.toDateUtc(
+                  DateTime.makeUnsafe("2026-04-21T00:00:01.000Z")
+                ),
                 id: input.invitationId,
                 intent: input.intent,
                 issuedBy: input.issuedBy,
-                revokedAt: new Date("2026-03-22T00:00:02.000Z"),
+                revokedAt: DateTime.toDateUtc(
+                  DateTime.makeUnsafe("2026-03-22T00:00:02.000Z")
+                ),
                 revokedBy: input.revokedBy,
               })
             ),
@@ -1658,7 +1688,9 @@ describe("Registration REST API", () => {
     const registration = makeApprovedRegistration(crypto.randomUUID());
     const api = makeApiLayer([registration], {
       invitationRevokeFailure: new InvitationExpired({
-        expiredAt: new Date("2026-04-21T00:00:01.000Z"),
+        expiredAt: DateTime.toDateUtc(
+          DateTime.makeUnsafe("2026-04-21T00:00:01.000Z")
+        ),
         invitationId: requiredInvitationId(registration),
         message: "Invitation expired",
       }),

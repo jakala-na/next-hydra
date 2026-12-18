@@ -12,7 +12,7 @@ import type {
 } from "@repo/commerce-core/domain/commerce-request-context";
 import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 
 const noBuyingContext = () =>
   new CommerceRequestContextNotFound({
@@ -42,61 +42,61 @@ export const companyBuyingContextLayer = (request: CommerceContextRequest) =>
         return yield* noBuyingContext();
       }
       const accounts = yield* CommerceBuyerAccounts;
-      const principal: CommercePrincipal =
-        request instanceof AnonymousCommerceContextRequest
-          ? new AnonymousCommercePrincipal(
-              request.anonymousCartId === undefined
-                ? {}
-                : { anonymousCartId: request.anonymousCartId }
-            )
-          : yield* Effect.gen(function* () {
-              const customerId = yield* accounts
-                .getCustomerIdByAuthUserId(request.authUserId)
-                .pipe(
-                  Effect.catchTag(
-                    "CommerceCustomerIdNotFound",
-                    () =>
-                      new CommerceRequestContextNotFound({
-                        message:
-                          "Commerce customer mapping does not exist for the authenticated user",
-                        reason: "noCustomerMapping",
-                      })
-                  )
-                );
-              const memberships =
-                yield* accounts.listBusinessUnitMembershipsForCustomerInStore(
-                  customerId,
-                  request.store
-                );
-              const businessUnit = selectBusinessUnit(
-                memberships,
-                request.businessUnitId
+      const principal: CommercePrincipal = Schema.is(
+        AnonymousCommerceContextRequest
+      )(request)
+        ? new AnonymousCommercePrincipal(
+            request.anonymousCartId === undefined
+              ? {}
+              : { anonymousCartId: request.anonymousCartId }
+          )
+        : yield* Effect.gen(function* () {
+            const customerId = yield* accounts
+              .getCustomerIdByAuthUserId(request.authUserId)
+              .pipe(
+                Effect.catchTag(
+                  "CommerceCustomerIdNotFound",
+                  () =>
+                    new CommerceRequestContextNotFound({
+                      message:
+                        "Commerce customer mapping does not exist for the authenticated user",
+                      reason: "noCustomerMapping",
+                    })
+                )
               );
-              if (businessUnit === undefined) {
-                return yield* noBuyingContext();
-              }
-
-              return new CustomerCommercePrincipal({
-                authUserId: request.authUserId,
-                businessUnitId: businessUnit.businessUnitId,
-                businessUnitKey: businessUnit.businessUnitKey,
+            const memberships =
+              yield* accounts.listBusinessUnitMembershipsForCustomerInStore(
                 customerId,
-                roles: businessUnit.roles,
-              });
+                request.store
+              );
+            const businessUnit = selectBusinessUnit(
+              memberships,
+              request.businessUnitId
+            );
+            if (businessUnit === undefined) {
+              return yield* noBuyingContext();
+            }
+
+            return new CustomerCommercePrincipal({
+              authUserId: request.authUserId,
+              businessUnitId: businessUnit.businessUnitId,
+              businessUnitKey: businessUnit.businessUnitKey,
+              customerId,
+              roles: businessUnit.roles,
             });
+          });
       const customerPrincipal: Effect.Effect<
         CustomerCommercePrincipal,
         CommerceRequestContextNotFound
-      > =
-        principal instanceof CustomerCommercePrincipal
-          ? Effect.succeed(principal)
-          : Effect.fail(
-              new CommerceRequestContextNotFound({
-                message:
-                  "The current Commerce Context does not have an authenticated customer",
-                reason: "noPrincipal",
-              })
-            );
+      > = Schema.is(CustomerCommercePrincipal)(principal)
+        ? Effect.succeed(principal)
+        : Effect.fail(
+            new CommerceRequestContextNotFound({
+              message:
+                "The current Commerce Context does not have an authenticated customer",
+              reason: "noPrincipal",
+            })
+          );
 
       return CommerceContext.of({
         customerPrincipal: () => customerPrincipal,

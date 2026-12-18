@@ -38,7 +38,7 @@ const optional = <A>(operation: string, run: () => Promise<A>) =>
   Effect.tryPromise({ catch: (cause) => ({ cause }), try: run }).pipe(
     Effect.catch((error) =>
       missing(error.cause)
-        ? Effect.succeed(undefined)
+        ? Effect.void
         : Effect.fail(nativeFailure(operation, error.cause))
     )
   );

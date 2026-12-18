@@ -16,7 +16,7 @@ import { ShoppingListSettings } from "./settings";
 const refresh = vi.hoisted(() => vi.fn<() => void>());
 // oxlint-disable-next-line anti-slop/no-module-mocking, vitest/prefer-import-in-mock -- The router exists only inside a running application, and the stub has the two methods used here.
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh, push: vi.fn<(href: string) => void>() }),
+  useRouter: () => ({ push: vi.fn<(href: string) => void>(), refresh }),
 }));
 
 describe("Shopping list settings", () => {
@@ -48,16 +48,16 @@ describe("Shopping list settings", () => {
           fields={{ id: "list" }}
           name="Weekly"
           labels={{
-            rename: "Rename",
-            name: "List name",
-            save: "Save",
-            delete: "Delete",
-            confirmDelete: "Delete list",
-            deleteDescription: "Delete this list",
-            renameDescription: "Change the list name",
             cancel: "Cancel",
+            confirmDelete: "Delete list",
+            delete: "Delete",
+            deleteDescription: "Delete this list",
+            name: "List name",
             pendingLabel: "Saving",
             refreshLabel: "Refresh",
+            rename: "Rename",
+            renameDescription: "Change the list name",
+            save: "Save",
             savedLabel: "Saved",
           }}
         />

@@ -81,26 +81,26 @@ describe(acceptRegistrationReviewDecision, () => {
     () =>
       Effect.gen(function* () {
         let policy = {
+          currency: "USD",
           key: CompanyPurchasingPolicyKey.make("gold-earthworks"),
           label: "Gold dealers / Earthworks",
-          storeKey: StoreKey.make("default-store"),
           locale: CommerceLocale.make("en-US"),
-          currency: "USD",
           pricingGroupKey: "gold-dealers",
+          storeKey: StoreKey.make("default-store"),
         };
         const resumed: unknown[] = [];
         const purchasing = Layer.succeed(CompanyPurchasingPolicies, {
-          list: () => Effect.succeed([policy]),
           assign: () =>
             Effect.die("Approval intake must not assign native resources"),
+          list: () => Effect.succeed([policy]),
         });
         const workflow = Layer.succeed(RegistrationWorkflow, {
-          start: () => Effect.void,
           resumeInvitation: () => Effect.void,
           resumeReview: (_id, decision) =>
             Effect.sync(() => {
               resumed.push(decision);
             }),
+          start: () => Effect.void,
         });
         yield* Effect.gen(function* () {
           const registration = yield* createRegistration;
@@ -113,9 +113,9 @@ describe(acceptRegistrationReviewDecision, () => {
           expect(resumed).toEqual([]);
           const accepted = yield* acceptRegistrationReviewDecision({
             decision: "approved",
+            purchasingPolicyKey: policy.key,
             registrationId: registration.id,
             reviewer,
-            purchasingPolicyKey: policy.key,
           });
           expect(
             accepted._tag === "ApprovalProcessingRegistration" &&
@@ -126,10 +126,10 @@ describe(acceptRegistrationReviewDecision, () => {
           policy = { ...policy, pricingGroupKey: "another-group" };
           const changed = yield* acceptRegistrationReviewDecision({
             decision: "approved",
-            registrationId: registration.id,
-            reviewer,
             purchasingPolicyKey:
               CompanyPurchasingPolicyKey.make("different-policy"),
+            registrationId: registration.id,
+            reviewer,
           }).pipe(Effect.flip);
           expect(changed._tag).toBe("RegistrationTransitionConflict");
           expect(resumed).toMatchObject(expectedDecisions);

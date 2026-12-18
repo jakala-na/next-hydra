@@ -51,7 +51,7 @@ export const decodeAnonymousCartCookie = (
     return null;
   }
 
-  const result = Schema.decodeUnknownOption(AnonymousCartCookieJson)(
+  const result = Schema.decodeOption(AnonymousCartCookieJson)(
     decodeCookieWireValue(value)
   );
 

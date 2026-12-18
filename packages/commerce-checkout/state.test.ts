@@ -13,11 +13,6 @@ import { Effect } from "effect";
 import { buildCheckoutState } from "./state";
 
 const cart: CartSnapshot = {
-  tax: {
-    status: "known",
-    amount: { centAmount: 0, currencyCode: "USD" },
-    includedInPrice: "no",
-  },
   checkoutDetails: {},
   id: CartId.make("cart-1"),
   lineItems: [
@@ -36,6 +31,11 @@ const cart: CartSnapshot = {
   ],
   status: "active",
   storeKey: StoreKey.make("default-store"),
+  tax: {
+    amount: { centAmount: 0, currencyCode: "USD" },
+    includedInPrice: "no",
+    status: "known",
+  },
   totalLineItemQuantity: 1,
   totalPrice: { centAmount: 2500, currencyCode: "USD" },
 };

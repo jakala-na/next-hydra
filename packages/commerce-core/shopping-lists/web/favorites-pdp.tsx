@@ -34,6 +34,7 @@ async function FavoriteProductDetailContent({
       );
       const ids = new Set(product.variants.map((variant) => variant.id));
       return {
+        authUserId: principal.authUserId,
         choices: page.items
           .filter((list) => list.purpose !== "favorites")
           .map((list) => ({
@@ -41,7 +42,6 @@ async function FavoriteProductDetailContent({
             name: shoppingListName(list.name, locale),
             revision: list.revision,
           })),
-        authUserId: principal.authUserId,
         initialVariantIds: Option.isSome(favorites)
           ? favorites.value.items
               .filter((item) => ids.has(item.variantId))
@@ -50,8 +50,8 @@ async function FavoriteProductDetailContent({
         kind: "ready" as const,
         revision: Option.isSome(favorites) ? favorites.value.revision : "empty",
         scope: {
-          businessUnitId: principal.businessUnit?.id ?? "",
           authUserId: principal.authUserId,
+          businessUnitId: principal.businessUnit?.id ?? "",
           locale,
           storeKey,
         },
@@ -73,7 +73,7 @@ async function FavoriteProductDetailContent({
   if (result.kind === "error") {
     return (
       <div className="mt-4 text-sm">
-        <p role="status">{t("unavailable")}</p>
+        <output className="block">{t("unavailable")}</output>
         <Link href={shoppingListHref(locale)} className="underline">
           {t("title")}
         </Link>

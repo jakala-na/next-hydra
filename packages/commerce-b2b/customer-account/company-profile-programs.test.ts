@@ -165,9 +165,9 @@ describe("company profile programs", () => {
       }
     }
     const schema = Schema.fromFormData(SaveCompanyProfileInput);
-    const decoded = Schema.decodeUnknownSync(schema)(data);
+    const decoded = Schema.decodeSync(schema)(data);
     expect(decoded).toEqual(input);
     data.set("shippingAddress[country]", "");
-    expect(() => Schema.decodeUnknownSync(schema)(data)).toThrow(/country/u);
+    expect(() => Schema.decodeSync(schema)(data)).toThrow(/country/u);
   });
 });

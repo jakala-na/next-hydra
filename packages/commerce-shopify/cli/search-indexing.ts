@@ -88,8 +88,8 @@ const loadPriceGroups = Effect.fn("ShopifySearch.priceGroups")(function* (
                       })
                     ),
                     pageInfo: Schema.Struct({
-                      hasNextPage: Schema.Boolean,
                       endCursor: Schema.NullOr(Schema.String),
+                      hasNextPage: Schema.Boolean,
                     }),
                   }),
                 }),
@@ -239,14 +239,14 @@ const resolveSearchMarket = Effect.fn("ShopifySearch.market")(function* (
 
   const locales = yield* readLocales;
   const locale = yield* Effect.try({
+    catch: () =>
+      marketResolutionFailure(
+        `Enable and publish the Shopify locale for ${context.locale} before provisioning search`
+      ),
     try: () =>
       shopifyLocale(
         context.locale,
         locales.map((entry) => entry.locale)
-      ),
-    catch: () =>
-      marketResolutionFailure(
-        `Enable and publish the Shopify locale for ${context.locale} before provisioning search`
       ),
   });
   return {
@@ -293,7 +293,7 @@ export const makeCommerceSearchIndexingSource = (
       const priceGroups = companyPricing
         ? yield* loadPriceGroups(
             admin,
-            yield* Schema.decodeUnknownEffect(
+            yield* Schema.decodeEffect(
               Schema.fromJsonString(ShopifyPurchasingPolicyBindings)
             )(
               yield* Config.String("SHOPIFY_COMPANY_PURCHASING_POLICIES").pipe(

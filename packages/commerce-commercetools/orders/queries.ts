@@ -165,10 +165,10 @@ const recordedVariantOptions = (line: LineItem, locale: string) => {
   );
   return definition?.variantOptions.flatMap((key) => {
     const attribute = definition.attributes.find(
-      (attribute) => attribute.key === key
+      (candidate) => candidate.key === key
     );
     const raw = Schema.decodeUnknownOption(Schema.Json)(
-      line.variant.attributes?.find((attribute) => attribute.name === key)
+      line.variant.attributes?.find((candidate) => candidate.name === key)
         ?.value
     );
     if (attribute === undefined || Option.isNone(raw)) {
@@ -274,9 +274,7 @@ const Cursor = Schema.Struct({
   createdAt: Schema.String.check(
     Schema.makeFilter(
       (value) =>
-        Option.isSome(
-          Schema.decodeUnknownOption(Schema.DateTimeUtcFromString)(value)
-        ),
+        Option.isSome(Schema.decodeOption(Schema.DateTimeUtcFromString)(value)),
       { expected: "a UTC date-time" }
     )
   ),

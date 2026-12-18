@@ -214,18 +214,18 @@ describe("PDP list picker", () => {
                 variants: [
                   {
                     id: "variant",
-                    value: "variant",
+                    isInStock: true,
                     label: "Variant",
                     options: [],
-                    isInStock: true,
+                    value: "variant",
                   },
                 ],
               }}
             >
               <ProductListPicker
                 fields={{
-                  businessUnitId: "",
                   authUserId: "customer",
+                  businessUnitId: "",
                   locale: "en-US",
                   storeKey: "store",
                 }}

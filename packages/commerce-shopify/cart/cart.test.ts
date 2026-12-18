@@ -603,8 +603,9 @@ it.effect(
       );
       expect(state.cart.id).toBe(publicCartId(replacement));
       expect(
-        Schema.decodeUnknownSync(CartCookieJson)(f.values.get(CART_COOKIE_NAME))
-          .id
+        (yield* Schema.decodeUnknownEffect(CartCookieJson)(
+          f.values.get(CART_COOKIE_NAME)
+        )).id
       ).toBe(replacement);
     })
 );
@@ -696,8 +697,9 @@ it.effect(
         lineItems: [{ quantity: 1 }],
       });
       expect(
-        Schema.decodeSync(CartCookieJson)(f.values.get(CART_COOKIE_NAME) ?? "")
-          .buyer
+        (yield* Schema.decodeEffect(CartCookieJson)(
+          f.values.get(CART_COOKIE_NAME) ?? ""
+        )).buyer
       ).toBe("session-1");
     })
 );
@@ -826,11 +828,11 @@ it.effect(
     const submitted: unknown[] = [];
     const f = fixture(
       (request) =>
-        Effect.sync((): Schema.Json => {
+        Effect.gen(function* (): Effect.fn.Return<Schema.Json> {
           if (request.query.includes("cartDiscountCodesUpdate(")) {
-            const codes = Schema.decodeUnknownSync(Schema.Array(Schema.String))(
-              request.variables.codes
-            );
+            const codes = yield* Schema.decodeUnknownEffect(
+              Schema.Array(Schema.String)
+            )(request.variables.codes).pipe(Effect.orDie);
             submitted.push({ codes, id: request.variables.id });
             native = {
               ...native,

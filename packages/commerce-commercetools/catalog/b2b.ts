@@ -130,6 +130,109 @@ export const makeCompanyCatalogDestination = (
   sourceCatalog: string,
   storeSetupKey: string
 ) => ({
+  assignCustomerGroup: (unitId: string, groupId: string) =>
+    Effect.gen(function* () {
+      const { apiRoot } = yield* client;
+      const updated = yield* assignBusinessUnitCustomerGroup(
+        apiRoot,
+        unitId,
+        groupId
+      ).pipe(
+        Effect.mapError(() =>
+          fail(
+            "Company purchasing assignment could not be confirmed; retry the catalog import to reconcile it."
+          )
+        )
+      );
+      if (updated) {
+        yield* recordCatalogChange(
+          "business-unit.assign-customer-group",
+          updated
+        );
+      }
+    }),
+
+  assignSelection: (storeKey: string, storeId: string, selectionId: string) =>
+    Effect.gen(function* () {
+      const { apiRoot, write } = yield* client;
+      const store = yield* findProjectStore(apiRoot, storeKey);
+      if (store?.id !== storeId) {
+        return yield* fail(
+          `Tracked Store ${storeKey} is missing or has changed identity`
+        );
+      }
+      const assigned = store.productSelections.find(
+        ({ productSelection }) => productSelection.id === selectionId
+      );
+      if (!assigned?.active) {
+        yield* write.stores.update({
+          actions: [
+            {
+              action: assigned
+                ? "changeProductSelectionActive"
+                : "addProductSelection",
+              active: true,
+              productSelection: {
+                id: selectionId,
+                typeId: "product-selection",
+              },
+            },
+          ],
+          selector: { id: storeId, kind: "id" },
+          version: store.version,
+        });
+      }
+    }),
+
+  ensureBusinessUnit: (
+    key: string,
+    stores: readonly { readonly id: string; readonly key: string }[]
+  ) =>
+    Effect.gen(function* () {
+      const { apiRoot, write } = yield* client;
+      const { results } = (yield* request(
+        async () =>
+          await apiRoot
+            .businessUnits()
+            .get({ queryArgs: { limit: 2, where: whereKey(key) } })
+            .execute()
+      )).body;
+      const [unit] = results;
+      if (results.length > 1 || (unit && unit.storeMode !== "Explicit")) {
+        return yield* fail(
+          `Company ${key} must identify one Business Unit with explicit Stores`
+        );
+      }
+      if (!unit) {
+        return yield* write.businessUnits.create({
+          key,
+          name: key,
+          status: "Active",
+          stores: stores.map(({ id }) => ({ id, typeId: "store" })),
+          unitType: "Company",
+        });
+      }
+      const actions = stores
+        .filter(
+          (store) =>
+            !(unit.stores ?? []).some(
+              ({ key: existingKey }) => existingKey === store.key
+            )
+        )
+        .map(({ id }) => ({
+          action: "addStore" as const,
+          store: { id, typeId: "store" as const },
+        }));
+      if (actions.length > 0) {
+        return yield* write.businessUnits.update({
+          actions: nonEmptyUpdateActions(actions, key),
+          selector: { id: unit.id, kind: "id" },
+          version: unit.version,
+        });
+      }
+      return unit;
+    }),
+
   ensureCustomerGroup: (key: string, name: string) =>
     client.pipe(
       Effect.flatMap(({ apiRoot }) => resolveCustomerGroup(apiRoot, key, name))
@@ -246,18 +349,18 @@ export const makeCompanyCatalogDestination = (
             owned
               ? {
                   action: "changePrice",
-                  priceId: owned.id,
                   price,
+                  priceId: owned.id,
                   staged: false,
                 }
               : {
                   action: "addPrice",
-                  variantId: variant.id,
                   price,
                   staged: false,
+                  variantId: variant.id,
                 },
           ],
-          selector: { kind: "id", id: productId },
+          selector: { id: productId, kind: "id" },
           version: product.version,
         });
       }
@@ -308,112 +411,9 @@ export const makeCompanyCatalogDestination = (
       if (actions.length > 0) {
         yield* write.productSelections.update({
           actions: nonEmptyUpdateActions(actions, selectionId),
-          selector: { kind: "id", id: selectionId },
+          selector: { id: selectionId, kind: "id" },
           version: selection.version,
         });
-      }
-    }),
-
-  assignSelection: (storeKey: string, storeId: string, selectionId: string) =>
-    Effect.gen(function* () {
-      const { apiRoot, write } = yield* client;
-      const store = yield* findProjectStore(apiRoot, storeKey);
-      if (store?.id !== storeId) {
-        return yield* fail(
-          `Tracked Store ${storeKey} is missing or has changed identity`
-        );
-      }
-      const assigned = store.productSelections.find(
-        ({ productSelection }) => productSelection.id === selectionId
-      );
-      if (!assigned?.active) {
-        yield* write.stores.update({
-          actions: [
-            {
-              action: assigned
-                ? "changeProductSelectionActive"
-                : "addProductSelection",
-              active: true,
-              productSelection: {
-                id: selectionId,
-                typeId: "product-selection",
-              },
-            },
-          ],
-          selector: { kind: "id", id: storeId },
-          version: store.version,
-        });
-      }
-    }),
-
-  ensureBusinessUnit: (
-    key: string,
-    stores: readonly { readonly id: string; readonly key: string }[]
-  ) =>
-    Effect.gen(function* () {
-      const { apiRoot, write } = yield* client;
-      const { results } = (yield* request(
-        async () =>
-          await apiRoot
-            .businessUnits()
-            .get({ queryArgs: { limit: 2, where: whereKey(key) } })
-            .execute()
-      )).body;
-      const [unit] = results;
-      if (results.length > 1 || (unit && unit.storeMode !== "Explicit")) {
-        return yield* fail(
-          `Company ${key} must identify one Business Unit with explicit Stores`
-        );
-      }
-      if (!unit) {
-        return yield* write.businessUnits.create({
-          key,
-          name: key,
-          status: "Active",
-          stores: stores.map(({ id }) => ({ id, typeId: "store" })),
-          unitType: "Company",
-        });
-      }
-      const actions = stores
-        .filter(
-          (store) =>
-            !(unit.stores ?? []).some(
-              ({ key: existingKey }) => existingKey === store.key
-            )
-        )
-        .map(({ id }) => ({
-          action: "addStore" as const,
-          store: { id, typeId: "store" as const },
-        }));
-      if (actions.length > 0) {
-        return yield* write.businessUnits.update({
-          actions: nonEmptyUpdateActions(actions, key),
-          selector: { kind: "id", id: unit.id },
-          version: unit.version,
-        });
-      }
-      return unit;
-    }),
-
-  assignCustomerGroup: (unitId: string, groupId: string) =>
-    Effect.gen(function* () {
-      const { apiRoot } = yield* client;
-      const updated = yield* assignBusinessUnitCustomerGroup(
-        apiRoot,
-        unitId,
-        groupId
-      ).pipe(
-        Effect.mapError(() =>
-          fail(
-            "Company purchasing assignment could not be confirmed; retry the catalog import to reconcile it."
-          )
-        )
-      );
-      if (updated) {
-        yield* recordCatalogChange(
-          "business-unit.assign-customer-group",
-          updated
-        );
       }
     }),
 });

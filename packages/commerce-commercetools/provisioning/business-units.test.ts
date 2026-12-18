@@ -25,15 +25,15 @@ const rejectWrites: typeof fetch = async (request, init) => {
   return await Promise.resolve(
     Response.json(
       {
-        message: "Request body does not contain valid JSON.",
         errors: [
           {
             code: "InvalidJsonInput",
-            message: "Request body does not contain valid JSON.",
             detailedErrorMessage:
               "field 'storeMode' needs to be present once stores are set",
+            message: "Request body does not contain valid JSON.",
           },
         ],
+        message: "Request body does not contain valid JSON.",
       },
       { status: 400 }
     )
@@ -56,7 +56,7 @@ layer(testTracking)(
           projectKey: "fixtures",
         });
         const destination = makeBusinessUnitProvisioner(Effect.succeed(api));
-        const input = Schema.decodeSync(BusinessUnitInput)({
+        const input = yield* Schema.decodeEffect(BusinessUnitInput)({
           key: "unit",
           label: "Warehouse",
           storeKeys: ["trade"],
@@ -153,7 +153,7 @@ layer(testTracking)(
             })
           );
           const destination = makeBusinessUnitProvisioner(client);
-          const input = Schema.decodeSync(BusinessUnitInput)({
+          const input = yield* Schema.decodeEffect(BusinessUnitInput)({
             key: "unit",
             label: "Warehouse",
             shippingAddress: {
@@ -174,7 +174,9 @@ layer(testTracking)(
             unitType: "Company",
           });
           expect(JSON.stringify(writes[0])).not.toContain("streetNumber");
-          const membership = Schema.decodeSync(BusinessUnitMembershipInput)({
+          const membership = yield* Schema.decodeEffect(
+            BusinessUnitMembershipInput
+          )({
             businessUnitId: "unit-1",
             customerId: "customer-1",
           });
@@ -198,7 +200,7 @@ layer(testTracking)(
               },
             ],
           });
-          const identity = Schema.decodeSync(CustomerIdentityLink)({
+          const identity = yield* Schema.decodeEffect(CustomerIdentityLink)({
             authUserId: "auth-1",
             customerId: "customer-1",
           });
@@ -213,10 +215,10 @@ layer(testTracking)(
           expect(
             yield* link({
               ...identity,
-              authUserId: Schema.decodeSync(CustomerIdentityLink)({
+              authUserId: (yield* Schema.decodeEffect(CustomerIdentityLink)({
                 authUserId: "different-auth",
                 customerId: "customer-1",
-              }).authUserId,
+              })).authUserId,
             }).pipe(Effect.isFailure)
           ).toBeTruthy();
         })

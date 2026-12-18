@@ -28,7 +28,7 @@ const principal = new CustomerCommercePrincipal({
   customerId: CommerceCustomerId.make("customer"),
   roles: ["buyer"],
 });
-const input = Schema.decodeUnknownSync(ListOrdersInput)({
+const input = Schema.decodeSync(ListOrdersInput)({
   limit: 20,
   locale: "en-US",
   stores: { _tag: "AllStores" },

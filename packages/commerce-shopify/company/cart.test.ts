@@ -92,7 +92,7 @@ const fixture = () => {
     };
   };
   const native = storefrontFixture((request) =>
-    Effect.sync((): Schema.Json => {
+    Effect.gen(function* (): Effect.fn.Return<Schema.Json, Schema.SchemaError> {
       if (request.query.includes("cartMetafieldsSet(")) {
         expect(request.variables.metafields).toMatchObject([
           {
@@ -116,7 +116,7 @@ const fixture = () => {
         };
       }
       if (request.query.includes("cartCreate(")) {
-        const input = Schema.decodeUnknownSync(
+        const input = yield* Schema.decodeUnknownEffect(
           Schema.Struct({ buyerIdentity: NativeBuyer })
         )(request.variables.input);
         creations.push(input.buyerIdentity);
@@ -130,9 +130,11 @@ const fixture = () => {
           cartCreate: { cart: snapshot(id), userErrors: [], warnings: [] },
         };
       }
-      const id = Schema.decodeUnknownSync(Schema.String)(request.variables.id);
+      const id = yield* Schema.decodeUnknownEffect(Schema.String)(
+        request.variables.id
+      );
       if (request.query.includes("cartBuyerIdentityUpdate(")) {
-        const buyer = Schema.decodeUnknownSync(NativeBuyer)(
+        const buyer = yield* Schema.decodeUnknownEffect(NativeBuyer)(
           request.variables.buyerIdentity
         );
         const cart = carts.get(id);
@@ -161,7 +163,7 @@ const fixture = () => {
         };
       }
       return { cart: snapshot(id) };
-    })
+    }).pipe(Effect.orDie)
   );
   const forCompany = (id: number) => {
     const stable = Layer.mergeAll(

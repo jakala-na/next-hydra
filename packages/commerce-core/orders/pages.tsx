@@ -314,7 +314,7 @@ function OrderHistoryResults({
       {result.value.items.length === 0 ? (
         <div
           className="flex min-h-72 flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center"
-          role="status"
+          aria-live="polite"
         >
           <h3 className="font-semibold text-lg">{emptyTitle}</h3>
           <p className="mt-2 max-w-sm text-muted-foreground text-sm">
@@ -618,7 +618,7 @@ export const OrderDetailPage = async ({
   if (Option.isNone(history)) {
     notFound();
   }
-  const input = Schema.decodeUnknownSync(FindOrderDetailInput)({
+  const input = Schema.decodeSync(FindOrderDetailInput)({
     id: orderId,
     locale,
     stores: history.value.stores,

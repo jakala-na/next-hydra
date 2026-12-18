@@ -42,7 +42,7 @@ const calendarDate = (value: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) {
     return undefined;
   }
-  const parsed = Schema.decodeUnknownOption(Schema.DateTimeUtcFromString)(
+  const parsed = Schema.decodeOption(Schema.DateTimeUtcFromString)(
     `${value}T00:00:00.000Z`
   );
   return Option.isSome(parsed) &&
@@ -57,7 +57,7 @@ export const orderHistoryInput = (
   search: OrderSearchParams,
   mode: OrderHistoryMode
 ): Option.Option<ListOrdersInput> => {
-  const parsed = Schema.decodeUnknownOption(Search)(
+  const parsed = Schema.decodeOption(Search)(
     mode === "company"
       ? search
       : { after: search.after, number: search.number, status: search.status }
@@ -78,7 +78,7 @@ export const orderHistoryInput = (
   if ((from && !start) || (to && !end)) {
     return Option.none();
   }
-  return Schema.decodeUnknownOption(ListOrdersInput)({
+  return Schema.decodeOption(ListOrdersInput)({
     after: searchValue(raw.after),
     filters: {
       cancellation:

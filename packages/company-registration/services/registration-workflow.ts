@@ -36,8 +36,8 @@ export type RegistrationReviewWorkflowReviewer =
   typeof RegistrationReviewWorkflowReviewer.Type;
 
 export const RegistrationReviewWorkflowDecision = Schema.Struct({
-  purchasingPolicyKey: Schema.optional(CompanyPurchasingPolicyKey),
   decision: Schema.Literals(["approved", "rejected"]),
+  purchasingPolicyKey: Schema.optional(CompanyPurchasingPolicyKey),
   reason: Schema.optional(Schema.String),
   reviewer: RegistrationReviewWorkflowReviewer,
 });

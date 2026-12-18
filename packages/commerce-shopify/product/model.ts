@@ -80,7 +80,8 @@ export const attributeField = (
   model: ProductModel = productModel
 ) => {
   const field = modelMetafields(model).find(
-    (field) => field.productType === type && field.attributeKey === key
+    (candidate) =>
+      candidate.productType === type && candidate.attributeKey === key
   );
   if (field === undefined) {
     throw new Error(`Unknown Shopify model attribute: ${type}.${key}`);

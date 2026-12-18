@@ -50,11 +50,11 @@ const inside = (parent: string, child: string) =>
   child === parent || child.startsWith(parent + path.sep);
 
 const ThemeReceipt = Schema.Struct({
-  source: Schema.String,
-  sourceDigest: Schema.String,
   origin: Schema.String,
   output: Schema.String,
   outputDigest: Schema.String,
+  source: Schema.String,
+  sourceDigest: Schema.String,
 });
 const hasSettings = Schema.is(
   Schema.Struct({
@@ -119,6 +119,13 @@ export const prepareRedirectTheme = (options: {
   readonly dryRun: boolean;
 }) =>
   Effect.tryPromise({
+    catch: (error) =>
+      new RedirectThemeError({
+        message:
+          error instanceof Error && !("code" in error)
+            ? error.message
+            : "Could not prepare the redirect theme. Check source files and output permissions.",
+      }),
     try: async () => {
       const origin = new URL(options.origin);
       if (
@@ -159,9 +166,9 @@ export const prepareRedirectTheme = (options: {
       }
       await readFile(path.join(source, "layout/theme.liquid"));
       const sourceDigest = await digest(source);
-      const identity = { source, sourceDigest, origin: origin.origin, output };
+      const identity = { origin: origin.origin, output, source, sourceDigest };
       if (await exists(output)) {
-        const saved = Schema.decodeUnknownSync(
+        const saved = await Schema.decodePromise(
           Schema.fromJsonString(ThemeReceipt)
         )(await readFile(path.join(output, receiptName), "utf-8"));
         if (
@@ -175,7 +182,7 @@ export const prepareRedirectTheme = (options: {
             "The output belongs to another theme revision or was changed. Reconcile it or choose a new output directory."
           );
         }
-        return { ...saved, idempotent: true, dryRun: options.dryRun };
+        return { ...saved, dryRun: options.dryRun, idempotent: true };
       }
       if (options.dryRun) {
         return { ...identity, dryRun: true };
@@ -189,9 +196,9 @@ export const prepareRedirectTheme = (options: {
         await Promise.all(
           names.map(async (name) => {
             await cp(path.join(source, name), path.join(staging, name), {
-              recursive: true,
               errorOnExist: true,
               force: false,
+              recursive: true,
             });
           })
         );
@@ -218,16 +225,9 @@ export const prepareRedirectTheme = (options: {
         await rename(staging, output);
         return { ...receipt, dryRun: false };
       } finally {
-        await rm(staging, { recursive: true, force: true });
+        await rm(staging, { force: true, recursive: true });
       }
     },
-    catch: (error) =>
-      new RedirectThemeError({
-        message:
-          error instanceof Error && !("code" in error)
-            ? error.message
-            : "Could not prepare the redirect theme. Check source files and output permissions.",
-      }),
   });
 
 export const createRedirectThemeCommand = () =>
@@ -239,18 +239,18 @@ export const createRedirectThemeCommand = () =>
       Command.make(
         "prepare",
         {
+          dryRun: Flag.Boolean("dry-run").pipe(Flag.withDefault(false)),
+          origin: Flag.String("origin").pipe(
+            Flag.withDescription("Public HTTPS frontend origin")
+          ),
+          output: Flag.String("output").pipe(
+            Flag.withDescription("New directory for the configured theme copy")
+          ),
           source: Flag.String("source").pipe(
             Flag.withDescription(
               "Local checkout of the redirect theme; pin its Git revision before use"
             )
           ),
-          output: Flag.String("output").pipe(
-            Flag.withDescription("New directory for the configured theme copy")
-          ),
-          origin: Flag.String("origin").pipe(
-            Flag.withDescription("Public HTTPS frontend origin")
-          ),
-          dryRun: Flag.Boolean("dry-run").pipe(Flag.withDefault(false)),
         },
         (options) =>
           prepareRedirectTheme(options).pipe(

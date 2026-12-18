@@ -7,6 +7,10 @@ import { vi } from "vitest";
 
 import { catalogEventConsumer } from "./events";
 
+// Simulate a downstream request that only settles when the client aborts it.
+const pendingFetch: typeof fetch = async (_input, init) =>
+  await Effect.runPromise(Effect.never, { signal: init?.signal ?? undefined });
+
 const event = {
   data: {},
   notificationType: "ResourceUpdated",
@@ -52,9 +56,9 @@ describe("catalog event handoff", () => {
           "Bearer cache-secret"
         );
         const text = yield* Effect.promise(async () => await request.text());
-        const body = Schema.decodeSync(Schema.fromJsonString(Schema.Json))(
-          text
-        );
+        const body = yield* Schema.decodeEffect(
+          Schema.fromJsonString(Schema.Json)
+        )(text);
         expect(body).toEqual({
           tags: catalogChangeTags({ id: "product-1", kind: "product" }),
         });
@@ -69,8 +73,8 @@ describe("catalog event handoff", () => {
           .fn<typeof fetch>()
           .mockResolvedValue(new Response(null, { status: 200 }));
         yield* handoff(fetchApi, {
-          WEB_INTERNAL_URL: "http://web.internal/",
           REVALIDATION_SECRET: configuration.REVALIDATION_SECRET,
+          WEB_INTERNAL_URL: "http://web.internal/",
         });
         expect(fetchApi).toHaveBeenCalledOnce();
         expect(fetchApi.mock.calls[0]?.[0]).toEqual(
@@ -141,12 +145,7 @@ describe("catalog event handoff", () => {
 
   it.effect("identifies timeouts separately from downstream HTTP errors", () =>
     Effect.gen(function* () {
-      const fetchApi = vi.fn<typeof fetch>().mockImplementation(
-        async (_input, init) =>
-          await Effect.runPromise(Effect.never, {
-            signal: init?.signal ?? undefined,
-          })
-      );
+      const fetchApi = vi.fn<typeof fetch>(pendingFetch);
       const fiber = yield* handoff(fetchApi).pipe(Effect.forkChild);
       yield* TestClock.adjust("15 seconds");
       const error = yield* Fiber.join(fiber).pipe(Effect.flip);

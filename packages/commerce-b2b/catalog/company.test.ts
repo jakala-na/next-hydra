@@ -101,7 +101,7 @@ describe("company catalog assignments", () => {
   it("rejects ambiguous buyer assignments and Store/currency mismatches", () => {
     expect(() =>
       companyCatalogPlans(
-        Schema.decodeUnknownSync(CompanyCatalogAssignments)({
+        Schema.decodeSync(CompanyCatalogAssignments)({
           assignments: [...assignments.assignments, ...assignments.assignments],
         }),
         setup.storeSetup,

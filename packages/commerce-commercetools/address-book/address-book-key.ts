@@ -21,7 +21,7 @@ export const fromCommercetoolsAddressKey = (
   const encoded = key.slice(ADDRESS_KEY_PREFIX.length);
   const decoded = Buffer.from(encoded, "base64url").toString("utf-8");
   const reference = Option.getOrUndefined(
-    Schema.decodeUnknownOption(AddressBookReference)(decoded)
+    Schema.decodeOption(AddressBookReference)(decoded)
   );
 
   return reference && toCommercetoolsAddressKey(reference) === key

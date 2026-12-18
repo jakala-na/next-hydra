@@ -9,7 +9,7 @@ import {
   VersionedStoreKey,
 } from "@repo/versioned-store";
 import type { StoreConflict, Versioned } from "@repo/versioned-store";
-import { Context, Effect, Layer, Option, Schema, Clock } from "effect";
+import { Context, Effect, Layer, Option, Schema, DateTime } from "effect";
 
 import type {
   AcceptedAuthIdentity,
@@ -253,7 +253,7 @@ const registrationFailure =
     new RegistrationInvitationFailure({
       cause,
       message: "Registration invitation could not be persisted",
-      reason: cause instanceof StoreError ? cause.reason : "unavailable",
+      reason: Schema.is(StoreError)(cause) ? cause.reason : "unavailable",
       registrationId,
     });
 
@@ -725,7 +725,7 @@ export function invitationOperations(
         return { created: false, invitation: existing.value.value };
       }
       const invitation = new RegistrationInvitationRequest({
-        createdAt: new Date(yield* Clock.currentTimeMillis),
+        createdAt: yield* DateTime.nowAsDate,
         intent: input.intent,
         issuedBy: input.issuedBy,
       });
@@ -806,7 +806,7 @@ export function invitationOperations(
         )
       ),
       Effect.mapError((cause) =>
-        cause instanceof RegistrationInvitationFailure
+        Schema.is(RegistrationInvitationFailure)(cause)
           ? cause
           : registrationFailure(input.registrationId)(cause)
       )

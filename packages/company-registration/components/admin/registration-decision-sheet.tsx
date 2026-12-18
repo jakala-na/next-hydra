@@ -130,13 +130,13 @@ export function RegistrationDecisionSheet({
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(true);
   const form = useForm<DecisionFormValues>({
+    resolver: standardSchemaResolver(
+      Schema.toStandardSchemaV1(DecisionFormSchema)
+    ),
     values: {
       purchasingPolicyKey: registration?.purchasingPolicyKey ?? "",
       reason: registration?.approvalReason ?? "",
     },
-    resolver: standardSchemaResolver(
-      Schema.toStandardSchemaV1(DecisionFormSchema)
-    ),
   });
   const submitError = form.formState.errors.root?.serverError?.message;
   const { isSubmitting } = form.formState;

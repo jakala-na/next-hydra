@@ -23,7 +23,7 @@ const identity = { authUserId, email: Redacted.make("person@example.com") };
 const profile = new CommerceCustomerProfile({ customerId });
 const store = resolveStore({ locale: CommerceLocale.make("en-US") });
 const principal = new B2CPurchasingPrincipal({ authUserId, customerId });
-const input = Schema.decodeUnknownSync(CustomerAddressInput)({
+const input = Schema.decodeSync(CustomerAddressInput)({
   addressLine1: "100 Main Street",
   addressLine2: "",
   city: "New York",
@@ -93,18 +93,17 @@ describe("personal account", () => {
 
   it("validates required address fields and country-specific regions", () => {
     expect(
-      Schema.decodeUnknownOption(CustomerAddressInput)({ ...input, region: "" })
-        ._tag
+      Schema.decodeOption(CustomerAddressInput)({ ...input, region: "" })._tag
     ).toBe("None");
     expect(
-      Schema.decodeUnknownOption(CustomerAddressInput)({
+      Schema.decodeOption(CustomerAddressInput)({
         ...input,
         country: "GB",
         region: "",
       })._tag
     ).toBe("Some");
     expect(
-      Schema.decodeUnknownOption(CustomerAddressInput)({
+      Schema.decodeOption(CustomerAddressInput)({
         ...input,
         addressLine1: " ",
       })._tag

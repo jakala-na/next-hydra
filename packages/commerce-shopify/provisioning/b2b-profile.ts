@@ -97,9 +97,10 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
                     storeSetup.key
                   ),
                   group: "provision",
-                  readPlans,
+                  locationInput: (key) => definitions.get(key)?.id ?? null,
                   policies: bindings.pricingGroups,
                   products,
+                  readPlans,
                   resolveBinding: (businessUnitKey) =>
                     Effect.gen(function* () {
                       const definition = definitions.get(businessUnitKey);
@@ -124,9 +125,8 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
                         companyLocationIds: [record.id],
                       } as const;
                     }),
-                  locationInput: (key) => definitions.get(key)?.id ?? null,
-                  storeSetupKey: storeSetup.key,
                   store,
+                  storeSetupKey: storeSetup.key,
                 });
               }),
           },
@@ -134,7 +134,7 @@ export const b2bProvisioningProfileLayer = Layer.succeed(
         );
       }).pipe(
         Effect.mapError((cause) =>
-          cause instanceof DestinationError
+          Schema.is(DestinationError)(cause)
             ? cause
             : new DestinationError({
                 message:

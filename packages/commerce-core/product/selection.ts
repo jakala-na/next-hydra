@@ -19,7 +19,7 @@ export const productAttributeSelections = (
   const definition = productTypeDefinition(type, model);
   return definition.variantOptions.flatMap((key) => {
     const attribute = definition.attributes.find(
-      (attribute) => attribute.key === key
+      (candidate) => candidate.key === key
     );
     const value = attributes[key];
     if (attribute === undefined || value === undefined) {

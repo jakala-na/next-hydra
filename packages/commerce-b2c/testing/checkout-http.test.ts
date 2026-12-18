@@ -182,15 +182,15 @@ const cart = ({
 
   return {
     checkoutDetails: {},
-    tax: {
-      status: "known",
-      amount: { centAmount: 0, currencyCode: "USD" },
-      includedInPrice: "no",
-    },
     id: CartId.make("cart-1"),
     lineItems: resolvedLineItems,
     status: "active" as const,
     storeKey: StoreKey.make("default-store"),
+    tax: {
+      amount: { centAmount: 0, currencyCode: "USD" },
+      includedInPrice: "no",
+      status: "known",
+    },
     totalLineItemQuantity:
       totalLineItemQuantity ??
       resolvedLineItems.reduce(
@@ -807,7 +807,7 @@ const makeAddressBookLayer = (
 
   return Layer.effect(
     AddressBook,
-    Effect.gen(function* makeAddressBookLayer() {
+    Effect.gen(function* () {
       const commerceContext = yield* CommerceContext;
       const withPrincipal = <A, E>(
         effect: (principal: CustomerCommercePrincipal) => Effect.Effect<A, E>
@@ -1013,8 +1013,17 @@ const makeUnexpectedJwtVerifierLayer = () =>
     })
   );
 
+type CheckoutTestLayer = Layer.Layer<
+  | AccessTokenVerifier
+  | CartPolicies
+  | Carts
+  | CommerceAccounts
+  | CheckoutPolicies
+  | DeliveryPlanning
+>;
+
 const makeTestCommerceApp = (
-  layer: Layer.Layer<any, any>,
+  layer: CheckoutTestLayer,
   addressBookLayer: Layer.Layer<
     AddressBook,
     never,
@@ -1031,6 +1040,9 @@ const makeTestCommerceApp = (
       CheckoutPolicies
     ).pipe(Layer.provide(layer)),
     commerce: makeCommerceBaseApp({
+      commerceContextLayer: purchasingCommerceContextLayer,
+      currentCartLayer: (cartRequest) =>
+        CurrentCart.layer(cartRequest.currentCartCookie),
       layer: Layer.mergeAll(
         Layer.effect(CartPolicies, CartPolicies).pipe(Layer.provide(layer)),
         Layer.effect(Carts, Carts).pipe(Layer.provide(layer)),
@@ -1042,9 +1054,6 @@ const makeTestCommerceApp = (
           Layer.provideMerge(accounts)
         )
       ),
-      commerceContextLayer: purchasingCommerceContextLayer,
-      currentCartLayer: (request) =>
-        CurrentCart.layer(request.currentCartCookie),
       productDiscoveryLayer: ProductDiscovery.testLayer(),
     }),
     deliveryPlanningLayer: Layer.effect(
@@ -1054,13 +1063,13 @@ const makeTestCommerceApp = (
     ordersLayer,
   });
 
-const makeAuthenticationLayer = (layer: Layer.Layer<any, any>) =>
+const makeAuthenticationLayer = (layer: CheckoutTestLayer) =>
   Layer.effect(AccessTokenVerifier, AccessTokenVerifier).pipe(
     Layer.provide(layer)
   );
 
 const makeHandler = async (
-  layer: Layer.Layer<any, any>,
+  layer: CheckoutTestLayer,
   addressBookLayer: Layer.Layer<
     AddressBook,
     never,
@@ -1112,8 +1121,8 @@ describe("Checkout REST API", () => {
     const layer = b2cLayer(cart());
     const { handler, dispose } = makeCheckoutHttpHandler({
       authenticationLayer: makeAuthenticationLayer(layer),
-      commerceApp: makeTestCommerceApp(layer),
       basePath: "/api",
+      commerceApp: makeTestCommerceApp(layer),
     });
     try {
       const response = await handler(
@@ -3308,16 +3317,16 @@ describe("Checkout REST API", () => {
       makeCheckoutLayer({
         currentCart: {
           ...ready,
-          totalPrice: gross,
-          tax: {
-            status: "known",
-            includedInPrice: "no",
-            amount: { ...money, centAmount: 2000 },
-          },
           checkoutDetails: {
             ...ready.checkoutDetails,
             preparedPayment: { ...prepared, amount: gross },
           },
+          tax: {
+            amount: { ...money, centAmount: 2000 },
+            includedInPrice: "no",
+            status: "known",
+          },
+          totalPrice: gross,
         },
         deliveryPlanQuote,
       }),
@@ -3424,7 +3433,6 @@ describe("Checkout REST API", () => {
       const rejectedOrders = Layer.succeed(
         Orders,
         Orders.of({
-          validateCart: () => Effect.void,
           find: () => Effect.succeed(Option.none()),
           findById: () => Effect.succeed(Option.none()),
           place: () =>
@@ -3434,6 +3442,7 @@ describe("Checkout REST API", () => {
                 reason,
               })
             ),
+          validateCart: () => Effect.void,
         })
       );
       const { dispose, handler } = await makeHandler(
@@ -3476,8 +3485,8 @@ describe("Checkout REST API", () => {
     });
     const orders = Orders.layerMemory({
       validationFailure: new OrderPlacementRejected({
-        reason: "invalidCart",
         message: "Remove the inapplicable code",
+        reason: "invalidCart",
       }),
     });
     const { dispose, handler } = await makeHandler(
@@ -3546,7 +3555,6 @@ describe("Checkout REST API", () => {
     const recoveringOrders = Layer.succeed(
       Orders,
       Orders.of({
-        validateCart: () => Effect.void,
         find: (input) =>
           Effect.succeed(
             created
@@ -3570,6 +3578,7 @@ describe("Checkout REST API", () => {
             })
           );
         },
+        validateCart: () => Effect.void,
       })
     );
     const { dispose, handler } = await makeHandler(

@@ -19,7 +19,7 @@ import {
 
 describe("ProductCard", () => {
   it("decodes a provider-neutral catalog card", () => {
-    const card = Schema.decodeUnknownSync(ProductCard)({
+    const card = Schema.decodeSync(ProductCard)({
       availableForSale: true,
       description: "Heavy lifting equipment",
       featuredImage: {
@@ -54,7 +54,7 @@ describe("ProductCard", () => {
 
   it("rejects an empty title", () => {
     expect(() =>
-      Schema.decodeUnknownSync(ProductCard)({
+      Schema.decodeSync(ProductCard)({
         availableForSale: true,
         id: "product-1",
         slug: "crawler-crane",
@@ -65,7 +65,7 @@ describe("ProductCard", () => {
 
   it("rejects a non-HTTP featured image URL", () => {
     expect(() =>
-      Schema.decodeUnknownSync(ProductCard)({
+      Schema.decodeSync(ProductCard)({
         availableForSale: true,
         featuredImage: { url: "/crawler-crane.jpg" },
         id: "product-1",
@@ -87,7 +87,7 @@ describe("Product Attributes", () => {
   });
 
   it("decodes effective Attributes for a generated Product Type", () => {
-    const attributes = Schema.decodeUnknownSync(
+    const attributes = Schema.decodeSync(
       ProductAttributesSchemaByProductType[
         "heavy-earthmoving-and-construction-equipment"
       ]
@@ -123,14 +123,14 @@ describe("Product Attributes", () => {
   });
 
   it("validates normalized temporal Attribute values", () => {
-    expect(Schema.decodeUnknownSync(ProductAttributeDate)("2026-08-03")).toBe(
+    expect(Schema.decodeSync(ProductAttributeDate)("2026-08-03")).toBe(
       "2026-08-03"
     );
-    expect(Schema.decodeUnknownSync(ProductAttributeTime)("09:45:30")).toBe(
+    expect(Schema.decodeSync(ProductAttributeTime)("09:45:30")).toBe(
       "09:45:30"
     );
     expect(() =>
-      Schema.decodeUnknownSync(ProductAttributeDateTime)("not-a-date-time")
+      Schema.decodeSync(ProductAttributeDateTime)("not-a-date-time")
     ).toThrow("valid UTC DateTime");
   });
 
@@ -155,7 +155,7 @@ describe("Product Attributes", () => {
 
 describe("ProductDetail", () => {
   it("decodes a typed purchasable Variant projection", () => {
-    const detail = Schema.decodeUnknownSync(ProductDetail)({
+    const detail = Schema.decodeSync(ProductDetail)({
       categories: [
         {
           id: "category-1",
@@ -213,7 +213,7 @@ describe("ProductDetail", () => {
 
   it("rejects a default Variant ID outside the Product", () => {
     expect(() =>
-      Schema.decodeUnknownSync(ProductDetail)({
+      Schema.decodeSync(ProductDetail)({
         categories: [],
         defaultVariantId: "variant-2",
         id: "product-1",
@@ -236,7 +236,7 @@ describe("ProductDetail", () => {
 
   it("rejects duplicate Variant IDs", () => {
     expect(() =>
-      Schema.decodeUnknownSync(ProductDetail)({
+      Schema.decodeSync(ProductDetail)({
         categories: [],
         defaultVariantId: "variant-1",
         id: "product-1",
@@ -266,7 +266,7 @@ describe("ProductDetail", () => {
 
   it("rejects a Variant without a declared value for every Product Option", () => {
     expect(() =>
-      Schema.decodeUnknownSync(ProductDetail)({
+      Schema.decodeSync(ProductDetail)({
         categories: [],
         defaultVariantId: "variant-1",
         id: "product-1",
@@ -310,7 +310,7 @@ describe("ProductDetail", () => {
 
   it("rejects a negative available quantity", () => {
     expect(() =>
-      Schema.decodeUnknownSync(ProductDetail)({
+      Schema.decodeSync(ProductDetail)({
         categories: [],
         defaultVariantId: "variant-1",
         id: "product-1",

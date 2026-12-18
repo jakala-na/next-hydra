@@ -7,13 +7,11 @@ describe("AddToCartInputSchema", () => {
   it("accepts an opaque variant reference without a product ID or SKU", () => {
     const input = { quantity: 2, variantId: "opaque/purchasable:reference" };
 
-    expect(Schema.decodeUnknownSync(AddToCartInputSchema)(input)).toEqual(
-      input
-    );
+    expect(Schema.decodeSync(AddToCartInputSchema)(input)).toEqual(input);
   });
 
   it("rejects non-positive quantities", () => {
-    const result = Schema.decodeUnknownOption(AddToCartInputSchema)({
+    const result = Schema.decodeOption(AddToCartInputSchema)({
       quantity: 0,
       variantId: "variant-1",
     });

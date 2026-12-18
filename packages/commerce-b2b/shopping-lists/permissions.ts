@@ -18,11 +18,11 @@ export const shoppingListAuthorization = defineAuthorization(
 
 export const shoppingListRolePermissions = {
   admin: shoppingListPermissions,
+  approver: ["company.shoppingLists.readOwn"],
   buyer: [
     "company.shoppingLists.create",
     "company.shoppingLists.readOwn",
     "company.shoppingLists.updateOwn",
     "company.shoppingLists.deleteOwn",
   ],
-  approver: ["company.shoppingLists.readOwn"],
 } as const satisfies CompanyRolePolicy;

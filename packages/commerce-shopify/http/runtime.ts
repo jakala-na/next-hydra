@@ -235,10 +235,11 @@ const identityLayer = (dependencies: ShopifyHttpDependencies) =>
                         companyBuyerAccountsLayer
                       ).pipe(Layer.provide(session.layer))
                     ),
-                    Effect.catchTag("CommerceAccountUnavailable", () =>
-                      Effect.fail(unavailable())
-                    ),
-                    Effect.catchTag("ConfigError", (error) => Effect.die(error))
+                    Effect.catchTags({
+                      CommerceAccountUnavailable: () =>
+                        Effect.fail(unavailable()),
+                      ConfigError: Effect.die,
+                    })
                   )
                 : [];
             if (

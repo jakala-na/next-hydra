@@ -32,9 +32,9 @@ export function RegistrationApprovalsScreen() {
       const client = makeRegistrationBrowserClient(
         endpoint,
         merchantCenterForwardFetch({
-          environment,
           authentication,
           endpoint,
+          environment,
           projectKey: project.key,
         })
       );

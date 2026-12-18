@@ -10,13 +10,13 @@ export type OrderPageResult<A> =
 // Keep diagnostic metadata, not request headers, response bodies or Schema input values.
 const Diagnostic = Schema.Struct({
   _tag: Schema.optional(Schema.String),
-  name: Schema.optional(Schema.String),
-  reason: Schema.optional(Schema.String),
-  operation: Schema.optional(Schema.String),
+  cause: Schema.optional(Schema.Unknown),
   code: Schema.optional(Schema.Union([Schema.String, Schema.Finite])),
   message: Schema.optional(Schema.String),
+  name: Schema.optional(Schema.String),
+  operation: Schema.optional(Schema.String),
+  reason: Schema.optional(Schema.String),
   statusCode: Schema.optional(Schema.Finite),
-  cause: Schema.optional(Schema.Unknown),
 });
 const privateDiagnostic = (error: unknown) => {
   const decoded = Schema.decodeUnknownOption(Diagnostic)(error);
@@ -29,8 +29,8 @@ const privateDiagnostic = (error: unknown) => {
     metadata: Schema.isSchemaError(error)
       ? {
           ...metadata,
-          message: "Order response validation failed",
           issues: makeSchemaErrorIssues(error, "Invalid order response"),
+          message: "Order response validation failed",
         }
       : metadata,
   };

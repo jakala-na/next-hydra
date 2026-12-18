@@ -10,11 +10,11 @@ import type {
   StoreError,
   Versioned,
 } from "@repo/versioned-store";
-import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { DateTime, Context, Effect, Layer, Option, Schema } from "effect";
 
 import type { ApprovedDecision, RejectedDecision } from "../domain/approval";
 import type { AuthUserId, InvitationId } from "../domain/identity";
-import { RegistrationId } from "../domain/identity";
+import { RegistrationId, nextRegistrationUuid } from "../domain/identity";
 import {
   ApprovalProcessingRegistration,
   ApprovedRegistration,
@@ -155,9 +155,7 @@ export interface MarkRegistrationRejectedInput {
   readonly decision: RejectedDecision;
 }
 
-const nowDate = Clock.currentTimeMillis.pipe(
-  Effect.map((time) => new Date(time))
-);
+const nowDate = DateTime.nowAsDate;
 
 const registrationKey = (id: RegistrationId) =>
   VersionedStoreKey.make(String(id));
@@ -261,9 +259,7 @@ export function registrationOperations(
       RegistrationPersistenceFailure
     > =>
       Effect.gen(function* () {
-        const id = RegistrationId.make(
-          yield* Effect.sync(() => crypto.randomUUID())
-        );
+        const id = RegistrationId.make(yield* nextRegistrationUuid);
         const createdAt = yield* nowDate;
         const registration = new AwaitingApprovalRegistration({
           _tag: "AwaitingApprovalRegistration",

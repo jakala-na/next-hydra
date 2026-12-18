@@ -47,7 +47,7 @@ export const decideAdminRegistrationWithClient = Effect.fn(
     params: {
       registrationId: RegistrationId.make(input.registrationId),
     },
-    payload: yield* Schema.decodeUnknownEffect(RegistrationDecisionRequest)(
+    payload: yield* Schema.decodeEffect(RegistrationDecisionRequest)(
       decisionPayload
     ).pipe(Effect.orDie),
   };

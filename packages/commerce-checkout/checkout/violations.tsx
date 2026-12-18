@@ -2,11 +2,15 @@ import type {
   CheckoutStepId,
   CheckoutViolation,
 } from "@repo/commerce-core/domain/checkout";
+import { withListKeys } from "@repo/design-system/lib/with-list-keys";
 
 import {
   isVisibleForCheckoutStep,
   isVisibleInCartSidebar,
 } from "../lib/checkout/violation-visibility";
+
+const violationKey = (violation: CheckoutViolation) =>
+  `${violation.source}:${violation.code}:${JSON.stringify(violation.targets)}`;
 
 interface CheckoutViolationMessages {
   readonly attention: string;
@@ -37,14 +41,13 @@ export function CheckoutStepViolations({
         {messages.attention}
       </h2>
       <ul className="mt-2 grid gap-2">
-        {visibleViolations.map((violation, index) => (
-          <li
-            className="text-destructive text-sm"
-            key={`${violation.source}:${violation.code}:${index}`}
-          >
-            {messages.violation(violation)}
-          </li>
-        ))}
+        {withListKeys(visibleViolations, violationKey).map(
+          ({ item: violation, key }) => (
+            <li className="text-destructive text-sm" key={key}>
+              {messages.violation(violation)}
+            </li>
+          )
+        )}
       </ul>
     </div>
   );
@@ -69,14 +72,13 @@ export function CartSidebarViolations({
         {messages.cartViolations}
       </h3>
       <ul className="mt-3 grid gap-2">
-        {visibleViolations.map((violation, index) => (
-          <li
-            className="text-destructive text-sm"
-            key={`${violation.source}:${violation.code}:${index}`}
-          >
-            {messages.violation(violation)}
-          </li>
-        ))}
+        {withListKeys(visibleViolations, violationKey).map(
+          ({ item: violation, key }) => (
+            <li className="text-destructive text-sm" key={key}>
+              {messages.violation(violation)}
+            </li>
+          )
+        )}
       </ul>
     </div>
   );

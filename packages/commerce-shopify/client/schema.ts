@@ -40,7 +40,7 @@ export const mapMoney = (money: ShopifyMoney, store: Store) => {
   if (amount > BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new Error("Shopify amount exceeds the supported monetary range");
   }
-  return Schema.decodeUnknownSync(Money)({
+  return Schema.decodeSync(Money)({
     centAmount: Number(amount),
     currencyCode: money.currencyCode,
   });

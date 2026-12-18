@@ -48,16 +48,16 @@ const fixture = () => {
   })[] = [];
   const api = makeImpersonationHttpHandler({
     authentication: merchantCenterImpersonationAuthenticationLayerFrom({
-      issuer,
       audience,
-      projectKey: "demo-project",
       entryPoint: "admin",
+      issuer,
+      projectKey: "demo-project",
       verify: async (credential) => {
         const verified = await jwtVerify(credential, keys.publicKey, {
-          issuer,
-          audience,
-          requiredClaims: ["sub", "exp"],
           algorithms: ["RS256"],
+          audience,
+          issuer,
+          requiredClaims: ["sub", "exp"],
         });
         return verified.payload;
       },
@@ -92,9 +92,9 @@ const request = (credential: string, command = false) =>
     command
       ? {
           body: JSON.stringify({
-            userId: "customer-1",
-            reason: "Support request",
             actor: { issuer: "spoofed", subject: "spoofed" },
+            reason: "Support request",
+            userId: "customer-1",
           }),
           headers: { authorization: `Bearer ${credential}` },
           method: "POST",

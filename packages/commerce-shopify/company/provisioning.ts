@@ -61,14 +61,14 @@ export const companyMemberProvisioningLayerWith = (
           );
           const resource = yield* decodeCompanyResource(
             Schema.Struct({
-              id: Schema.String,
               company: Schema.Struct({
-                id: Schema.String,
                 contactRoles: Schema.Struct({
                   nodes: Schema.Array(Resource),
                   pageInfo: Schema.Struct({ hasNextPage: Schema.Boolean }),
                 }),
+                id: Schema.String,
               }),
+              id: Schema.String,
             }),
             data.companyLocation
           );
@@ -90,23 +90,11 @@ export const companyMemberProvisioningLayerWith = (
             });
           }
           return {
-            companyId: resource.company.id,
             buyerRoleId: binding.buyerRoleId,
+            companyId: resource.company.id,
           };
         });
       return CompanyMemberProvisioning.of({
-        canAddMember: ({ businessUnitId, email }) =>
-          Effect.gen(function* () {
-            const target = yield* location(businessUnitId);
-            return inCompany(
-              yield* findCustomer(Redacted.value(email)),
-              target.companyId
-            );
-          }).pipe(
-            Effect.catchTag("CommerceCustomerEmailConflict", () =>
-              Effect.succeed(false)
-            )
-          ),
         addMember: (input) =>
           Effect.gen(function* () {
             if (input.roles.length !== 1 || input.roles[0] !== "buyer") {
@@ -240,6 +228,18 @@ export const companyMemberProvisioningLayerWith = (
               roles: ["buyer"],
             });
           }),
+        canAddMember: ({ businessUnitId, email }) =>
+          Effect.gen(function* () {
+            const target = yield* location(businessUnitId);
+            return inCompany(
+              yield* findCustomer(Redacted.value(email)),
+              target.companyId
+            );
+          }).pipe(
+            Effect.catchTag("CommerceCustomerEmailConflict", () =>
+              Effect.succeed(false)
+            )
+          ),
       });
     })
   );

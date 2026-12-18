@@ -24,9 +24,9 @@ const runtime = ManagedRuntime.make(
   shoppingListsPostgresLayer.pipe(
     Layer.provideMerge(
       Database.layerWithConfig({
-        url: Redacted.make(url ?? "postgres://unused"),
-        startupParameters: { search_path: schema },
         maxConnections: 5,
+        startupParameters: { search_path: schema },
+        url: Redacted.make(url ?? "postgres://unused"),
       })
     )
   )
@@ -48,9 +48,9 @@ const companyBuyer = (customer = "customer", company = "company") => ({
 const storeKey = StoreKey.make("shop");
 const variantId = VariantId.make("opaque-variant");
 const draft = {
-  storeKey,
+  items: [{ quantity: 2, variantId }],
   name: { en: "Weekly", fr: "Hebdomadaire" },
-  items: [{ variantId, quantity: 2 }],
+  storeKey,
 };
 
 (url ? describe : describe.skip)("Postgres ShoppingLists capability", () => {
@@ -84,12 +84,12 @@ const draft = {
     const principal = {
       authUserId: AuthUserId.make("favorites-buyer"),
     };
-    const save = (variantId: string, saved = true) =>
+    const save = (productVariantId: string, saved = true) =>
       setFavorite(principal, {
-        storeKey,
         name: { en: "Wish List" },
-        variantId: VariantId.make(variantId),
         saved,
+        storeKey,
+        variantId: VariantId.make(productVariantId),
       });
     const rows = await Promise.all(
       ["blue-medium", "green-large"].map(
@@ -101,7 +101,7 @@ const draft = {
     const current = await runtime.runPromise(
       ShoppingLists.pipe(
         Effect.flatMap((lists) =>
-          lists.get(principal, { storeKey, purpose: "favorites" })
+          lists.get(principal, { purpose: "favorites", storeKey })
         )
       )
     );
@@ -117,7 +117,7 @@ const draft = {
     const remaining = await runtime.runPromise(
       ShoppingLists.pipe(
         Effect.flatMap((lists) =>
-          lists.get(principal, { storeKey, purpose: "favorites" })
+          lists.get(principal, { purpose: "favorites", storeKey })
         )
       )
     );
@@ -127,7 +127,7 @@ const draft = {
     const hidden = await runtime.runPromise(
       ShoppingLists.pipe(
         Effect.flatMap((lists) =>
-          lists.get(other, { storeKey, purpose: "favorites" })
+          lists.get(other, { purpose: "favorites", storeKey })
         )
       )
     );
@@ -142,23 +142,23 @@ const draft = {
           "favorites-company-a"
         );
         const created = yield* setFavorite(principal, {
-          storeKey,
           name: { en: "Wish List" },
-          variantId,
           saved: true,
+          storeKey,
+          variantId,
         });
         expect(Option.isSome(created)).toBeTruthy();
         const lists = yield* ShoppingLists;
         expect(
           yield* lists.get(
             companyBuyer("favorites-associate", "favorites-company-b"),
-            { storeKey, purpose: "favorites" }
+            { purpose: "favorites", storeKey }
           )
         ).toEqual(Option.none());
         expect(
           yield* lists.get(principal, {
-            storeKey: StoreKey.make("other-store"),
             purpose: "favorites",
+            storeKey: StoreKey.make("other-store"),
           })
         ).toEqual(Option.none());
       })
@@ -193,12 +193,12 @@ const draft = {
         const created = yield* lists.create(buyer, draft);
         const updated = yield* lists.update(buyer, {
           ...created,
-          expectedRevision: created.revision,
           actions: [
-            { _tag: "AddItem", variantId, quantity: 3 },
+            { _tag: "AddItem", quantity: 3, variantId },
             { _tag: "SetName", locale: "en", value: "Replenishment" },
             { _tag: "SetDescription", locale: "fr", value: "Chaque semaine" },
           ],
+          expectedRevision: created.revision,
         });
         expect(updated.items).toEqual([{ ...created.items[0], quantity: 5 }]);
         expect(updated.name).toEqual({
@@ -213,8 +213,8 @@ const draft = {
         }
         const changed = yield* lists.update(buyer, {
           ...updated,
-          expectedRevision: updated.revision,
           actions: [{ _tag: "SetQuantity", lineItemId: line.id, quantity: 7 }],
+          expectedRevision: updated.revision,
         });
         expect(changed.items[0]?.quantity).toBe(7);
       })
@@ -228,14 +228,14 @@ const draft = {
         const created = yield* lists.create(buyer, draft);
         const updated = yield* lists.update(buyer, {
           ...created,
+          actions: [{ _tag: "AddItem", quantity: 1, variantId }],
           expectedRevision: created.revision,
-          actions: [{ _tag: "AddItem", variantId, quantity: 1 }],
         });
         const stale = yield* Effect.result(
           lists.update(buyer, {
             ...created,
-            expectedRevision: created.revision,
             actions: [{ _tag: "SetName", locale: "en", value: "Stale" }],
+            expectedRevision: created.revision,
           })
         );
         expect(stale._tag).toBe("Failure");
@@ -245,7 +245,6 @@ const draft = {
         const rejected = yield* Effect.result(
           lists.update(buyer, {
             ...updated,
-            expectedRevision: updated.revision,
             actions: [
               { _tag: "SetName", locale: "en", value: "Must roll back" },
               {
@@ -253,6 +252,7 @@ const draft = {
                 lineItemId: ShoppingListLineItemId.make("missing"),
               },
             ],
+            expectedRevision: updated.revision,
           })
         );
         expect(rejected._tag).toBe("Failure");
@@ -280,16 +280,16 @@ const draft = {
         ).toEqual(Option.none());
         expect(
           (yield* lists.list(colleague, {
-            storeKey,
-            ownership: "mine",
             limit: 10,
+            ownership: "mine",
+            storeKey,
           })).items
         ).toHaveLength(0);
         expect(
           (yield* lists.list(colleague, {
-            storeKey,
-            ownership: "others",
             limit: 10,
+            ownership: "others",
+            storeKey,
           })).items.map((item) => item.id)
         ).toContain(created.id);
       })
@@ -309,8 +309,8 @@ const draft = {
             Effect.gen(function* () {
               return yield* (yield* ShoppingLists).update(buyer, {
                 ...created,
-                expectedRevision: created.revision,
                 actions: [{ _tag: "SetName", locale: "en", value }],
+                expectedRevision: created.revision,
               });
             })
           )
@@ -329,15 +329,15 @@ const draft = {
           yield* lists.create(principal, draft);
         }
         const first = yield* lists.list(principal, {
-          storeKey,
-          ownership: "all",
           limit: 2,
+          ownership: "all",
+          storeKey,
         });
         const second = yield* lists.list(principal, {
-          storeKey,
-          ownership: "all",
-          limit: 2,
           cursor: first.nextCursor,
+          limit: 2,
+          ownership: "all",
+          storeKey,
         });
         expect(first.items).toHaveLength(2);
         expect(second.items).toHaveLength(1);

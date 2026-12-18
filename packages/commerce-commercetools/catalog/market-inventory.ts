@@ -21,9 +21,9 @@ import type { ProjectChannelsMigration } from "./project-setup";
 
 const MarketStock = Schema.Struct({
   productKey: Schema.NonEmptyString,
-  supplyChannelKey: Schema.NonEmptyString,
-  sku: Schema.NonEmptyString,
   quantity: Schema.Int,
+  sku: Schema.NonEmptyString,
+  supplyChannelKey: Schema.NonEmptyString,
 });
 const identity = SourceIdentity.make({
   id: "commercetools-market-stock-key@v1",
@@ -65,15 +65,15 @@ export const makeMarketInventoryMigration = (options: {
           for (const { key: productKey, variants } of products) {
             for (const { sku, quantity } of variants) {
               stock.set(JSON.stringify([supplyChannelKey, sku]), {
-                quantity,
                 productKey,
+                quantity,
                 sku,
                 supplyChannelKey,
               });
             }
           }
         }
-        return Array.from(stock, ([key, item]) => ({ key, item }));
+        return Array.from(stock, ([key, item]) => ({ item, key }));
       })
     )
   );
@@ -115,13 +115,13 @@ export const makeMarketInventoryMigration = (options: {
       }
       const productId = yield* trackedId(options.products, productKey);
       const { key, masterData } = (yield* Effect.tryPromise({
-        try: async () =>
-          await apiRoot.products().withId({ ID: productId }).get().execute(),
         catch: (cause) =>
           new DestinationError({
             cause,
             message: `Cannot read tracked Product ${productKey} for market inventory`,
           }),
+        try: async () =>
+          await apiRoot.products().withId({ ID: productId }).get().execute(),
       })).body;
       const { masterVariant, variants } = masterData.current;
       if (
@@ -137,6 +137,11 @@ export const makeMarketInventoryMigration = (options: {
         });
       }
       const { results } = (yield* Effect.tryPromise({
+        catch: (cause) =>
+          new DestinationError({
+            cause,
+            message: `Cannot read inventory for ${sku} in ${supplyChannelKey}`,
+          }),
         try: async () =>
           await apiRoot
             .inventory()
@@ -147,11 +152,6 @@ export const makeMarketInventoryMigration = (options: {
               },
             })
             .execute(),
-        catch: (cause) =>
-          new DestinationError({
-            cause,
-            message: `Cannot read inventory for ${sku} in ${supplyChannelKey}`,
-          }),
       })).body;
       const [existing] = results;
       if (results.length > 1) {

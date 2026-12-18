@@ -44,6 +44,7 @@ const storefrontPermissionAdapterLayer = companyPermissionAdapterLayer.pipe(
 );
 
 const companyInvitations = makeCompanyMemberInvitationLayer({
+  invitations: companyInvitationsLayer,
   services: Layer.mergeAll(
     storefrontPermissionAdapterLayer,
     companyMemberInvitationsLayer,
@@ -58,10 +59,12 @@ const companyInvitations = makeCompanyMemberInvitationLayer({
       Layer.provide(ShopifyCompanyAdmin.layer)
     )
   ),
-  invitations: companyInvitationsLayer,
 }).pipe(Layer.orDie);
 
 export const CommerceApp = makeCommerceBaseApp({
+  commerceContextLayer: (request) =>
+    withCompanySession(request, companyBuyingContextLayer(request)),
+  currentCartLayer: () => authenticatedCurrentCartLayer,
   layer: Layer.mergeAll(
     CartPolicies.layer,
     ShopifyStorefrontClient.layer,
@@ -72,9 +75,6 @@ export const CommerceApp = makeCommerceBaseApp({
       )
     )
   ),
-  commerceContextLayer: (request) =>
-    withCompanySession(request, companyBuyingContextLayer(request)),
-  currentCartLayer: () => authenticatedCurrentCartLayer,
   productDiscoveryLayer: companyProductDiscoveryLayer,
 });
 export const appLayer = Layer.mergeAll(
@@ -89,7 +89,8 @@ export const appLayer = Layer.mergeAll(
   currentAuthLayer,
   nextServerLayer,
   sentryEffectTelemetryLayer
-).pipe({/*{{ slots.services }}*/});
+) /*{% if enabled.services %}*/
+  .pipe({/*{{ slots.services }}*/}); /*{% endif %}*/
 export const AppRuntime = ManagedRuntime.make(appLayer);
 
 export const companyMemberInvitationRuntime = AppRuntime;

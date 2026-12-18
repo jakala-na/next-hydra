@@ -51,7 +51,7 @@ export async function ShoppingListItems({
       Effect.tapError((error) =>
         Effect.logWarning("Shopping list Product details unavailable", error)
       ),
-      Effect.catch(() => Effect.succeed({ products: [], unavailable: true }))
+      Effect.orElseSucceed(() => ({ products: [], unavailable: true }))
     )
   );
   const products = new Map(
@@ -65,9 +65,9 @@ export async function ShoppingListItems({
   return (
     <div>
       {result.unavailable ? (
-        <p role="status" className="mb-4 text-sm text-muted-foreground">
+        <output className="block mb-4 text-sm text-muted-foreground">
           {t("catalogUnavailable")}
-        </p>
+        </output>
       ) : null}
       <SavedProductList>
         {list.items.map((item) => {
@@ -75,8 +75,8 @@ export async function ShoppingListItems({
           const image = product?.featuredImage;
           const target = {
             ...fields,
-            id: list.id,
             expectedRevision: list.revision,
+            id: list.id,
             lineItemId: item.id,
           };
           return (

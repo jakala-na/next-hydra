@@ -9,19 +9,19 @@ import {
 const config = Effect.succeed(
   ConfigProvider.fromUnknown({
     SHOPIFY_ADMIN_ACCESS_TOKEN: "test-token",
-    SHOPIFY_STORE_DOMAIN: "demo.myshopify.com",
     SHOPIFY_COMPANY_PURCHASING_POLICIES: JSON.stringify([
       {
+        currency: "USD",
         key: "gold-policy",
         label: "Gold",
-        currency: "USD",
         locale: "en-US",
-        storeKey: "default-store",
+        pricingCatalogId: "gid://shopify/MarketCatalog/1",
         pricingGroupKey: "gold",
         pricingMarketId: "gid://shopify/Market/1",
-        pricingCatalogId: "gid://shopify/MarketCatalog/1",
+        storeKey: "default-store",
       },
     ]),
+    SHOPIFY_STORE_DOMAIN: "demo.myshopify.com",
   })
 );
 const decodeRequest = Schema.decodeUnknownSync(
@@ -50,15 +50,6 @@ const sourceFixture = (
           markets: {
             nodes: [
               {
-                id: "gid://shopify/Market/106619273523",
-                handle: "united-states",
-                name: "United States",
-                primary: true,
-                status: "ACTIVE",
-                currencySettings: {
-                  baseCurrency: { currencyCode: "USD" },
-                  localCurrencies: false,
-                },
                 conditions: {
                   conditionTypes: ["REGION"],
                   regionsCondition: {
@@ -66,13 +57,22 @@ const sourceFixture = (
                       nodes: [
                         { __typename: "MarketRegionCountry", code: "US" },
                       ],
-                      pageInfo: { hasNextPage: false, endCursor: null },
+                      pageInfo: { endCursor: null, hasNextPage: false },
                     },
                   },
                 },
+                currencySettings: {
+                  baseCurrency: { currencyCode: "USD" },
+                  localCurrencies: false,
+                },
+                handle: "united-states",
+                id: "gid://shopify/Market/106619273523",
+                name: "United States",
+                primary: true,
+                status: "ACTIVE",
               },
             ],
-            pageInfo: { hasNextPage: false, endCursor: null },
+            pageInfo: { endCursor: null, hasNextPage: false },
           },
         },
       });
@@ -96,8 +96,8 @@ const sourceFixture = (
               body.variables.after === null
                 ? [
                     {
-                      legacyResourceId: "42",
                       handle: "outdoor-packs",
+                      legacyResourceId: "42",
                       title: "Outdoor packs",
                       translations:
                         body.variables.locale === "fr"
@@ -107,16 +107,16 @@ const sourceFixture = (
                   ]
                 : [
                     {
-                      legacyResourceId: "43",
                       handle: "bottles",
+                      legacyResourceId: "43",
                       title: "Bottles",
                       translations: [],
                     },
                   ],
             pageInfo:
               body.variables.after === null
-                ? { hasNextPage: true, endCursor: "collections-next" }
-                : { hasNextPage: false, endCursor: null },
+                ? { endCursor: "collections-next", hasNextPage: true }
+                : { endCursor: null, hasNextPage: false },
           },
         },
       });
@@ -124,34 +124,34 @@ const sourceFixture = (
     return Response.json({
       data: {
         market: {
-          status: "ACTIVE",
           catalogs: {
             nodes: [
               {
                 id: "gid://shopify/MarketCatalog/1",
-                status: "ACTIVE",
-                publication: null,
                 priceList: { currency: "USD" },
+                publication: null,
+                status: "ACTIVE",
               },
             ],
             pageInfo: { hasNextPage: false },
           },
           conditions: {
-            conditionTypes: ["COMPANY_LOCATION"],
             companyLocationsCondition: {
               applicationLevel: "SPECIFIC",
               companyLocations:
                 body.variables.after === null
                   ? {
                       nodes: [{ id: "gid://shopify/CompanyLocation/1" }],
-                      pageInfo: { hasNextPage: true, endCursor: "next" },
+                      pageInfo: { endCursor: "next", hasNextPage: true },
                     }
                   : {
                       nodes: [{ id: "gid://shopify/CompanyLocation/2" }],
-                      pageInfo: { hasNextPage: false, endCursor: null },
+                      pageInfo: { endCursor: null, hasNextPage: false },
                     },
             },
+            conditionTypes: ["COMPANY_LOCATION"],
           },
+          status: "ACTIVE",
         },
       },
     });
@@ -259,11 +259,11 @@ describe("Shopify search source composition", () => {
     expect(source).toMatchObject({
       priceGroups: [
         {
-          key: "gold",
           companyLocationIds: [
             "gid://shopify/CompanyLocation/1",
             "gid://shopify/CompanyLocation/2",
           ],
+          key: "gold",
         },
       ],
     });
@@ -272,8 +272,8 @@ describe("Shopify search source composition", () => {
         .filter(({ query }) => query.includes("SearchPricingMarket"))
         .map(({ variables }) => variables)
     ).toEqual([
-      { id: "gid://shopify/Market/1", after: null },
-      { id: "gid://shopify/Market/1", after: "next" },
+      { after: null, id: "gid://shopify/Market/1" },
+      { after: "next", id: "gid://shopify/Market/1" },
     ]);
   });
 

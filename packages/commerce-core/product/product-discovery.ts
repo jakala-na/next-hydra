@@ -85,25 +85,25 @@ export class ProductDiscovery extends Context.Service<
     Layer.succeed(
       ProductDiscovery,
       ProductDiscovery.of({
-        findVariantCards: (ids) =>
-          handlers.findVariantCards?.(ids) ??
-          Effect.succeed<readonly ProductVariantCard[]>([]),
-        findCategoryBySlug: (slug) =>
-          handlers.findCategoryBySlug?.(slug) ??
-          Effect.succeed(Option.none<ProductCategoryDetail>()),
-        listCategories: () =>
-          handlers.listCategories?.() ??
-          Effect.succeed<readonly ProductCategoryDetail[]>([]),
         findBySlug: Effect.fn("ProductDiscovery.findBySlug")(
           (slug) =>
             handlers.findBySlug?.(slug) ??
             Effect.succeed(Option.none<ProductDetail>())
         ),
+        findCategoryBySlug: (slug) =>
+          handlers.findCategoryBySlug?.(slug) ??
+          Effect.succeed(Option.none<ProductCategoryDetail>()),
+        findVariantCards: (ids) =>
+          handlers.findVariantCards?.(ids) ??
+          Effect.succeed<readonly ProductVariantCard[]>([]),
         listCards: Effect.fn("ProductDiscovery.listCards")(
           (input) =>
             handlers.listCards?.(input) ??
             Effect.succeed<readonly ProductCard[]>([])
         ),
+        listCategories: () =>
+          handlers.listCategories?.() ??
+          Effect.succeed<readonly ProductCategoryDetail[]>([]),
         listPages: () =>
           handlers.listPages?.() ?? Effect.succeed<readonly ProductPage[]>([]),
         searchAudience: Effect.fn("ProductDiscovery.searchAudience")(

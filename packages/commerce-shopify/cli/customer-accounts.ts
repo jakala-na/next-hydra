@@ -161,10 +161,10 @@ export const configureCustomerAccounts = Effect.fn(
   return {
     callback: `${origin}/account/authorize`,
     logoutCallback: `${origin}/account/logout/complete`,
-    signOutContinuation: `${origin}/account/logout/continue`,
     origin,
     receipt,
     shopId,
+    signOutContinuation: `${origin}/account/logout/continue`,
   };
 });
 
@@ -192,18 +192,18 @@ export const createCustomerAccountsCommand = <E, R>(
     ({ clientId, origin, ...destinationFlags }) =>
       withCommandOutput(
         {
-          title: "Configure Shopify Customer Accounts",
           context: origin,
           failureNote:
             "The credential destination may already contain values. Check the selected origin and publication settings before retrying.",
+          title: "Configure Shopify Customer Accounts",
         },
         (style) =>
           Effect.gen(function* () {
             const result = yield* phase(
               {
                 group: "Customer accounts",
-                title: "Publish the storefront configuration",
                 interactive: true,
+                title: "Publish the storefront configuration",
               },
               configureCustomerAccounts({
                 clientId,

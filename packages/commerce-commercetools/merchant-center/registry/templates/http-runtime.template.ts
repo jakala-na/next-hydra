@@ -9,7 +9,7 @@ import { registrationWorkflowLayer } from "./workflow-runtime";
 
 const registrationHttp = makeRegistrationHttpHandler({
   customerAuthenticationLayer: apiAuthenticationLayer,
-  reviewerAccessLayer: merchantCenterRegistrationReviewAccessLayer,
   layer: registrationLayer.pipe(Layer.provideMerge(registrationWorkflowLayer)),
+  reviewerAccessLayer: merchantCenterRegistrationReviewAccessLayer,
 });
 export const registrationHttpHandler = registrationHttp.handler;

@@ -77,7 +77,7 @@ export const productModelSignature = ${JSON.stringify(createHash("sha256").updat
 ${types.map(({ key }) => `const ${keyName(key)} = Schema.Literal(${JSON.stringify(key)}).pipe(Schema.brand("ProductTypeKey"));\ntype ${keyName(key)} = typeof ${keyName(key)}.Type;`).join("\n")}
 export const ProductTypeKey = Schema.Union([${types.map(({ key }) => keyName(key)).join(", ")}]);
 export type ProductTypeKey = typeof ProductTypeKey.Type;
-${types.map(({ key, attributes }) => `export const ${typeName(key)}Attributes = ${attributes.length === 0 ? "Schema.Record(Schema.String, Schema.Never)" : `Schema.Struct({\n${attributes.map((attribute) => `${JSON.stringify(attribute.key)}: ${attribute.required ? attributeExpression(attribute) : `Schema.optional(${attributeExpression(attribute)})`},`).join("\n")}\n})`};\nexport type ${typeName(key)}Attributes = typeof ${typeName(key)}Attributes.Type;`).join("\n")}
+${types.map(({ key, attributes: typeAttributes }) => `export const ${typeName(key)}Attributes = ${typeAttributes.length === 0 ? "Schema.Record(Schema.String, Schema.Never)" : `Schema.Struct({\n${typeAttributes.map((attribute) => `${JSON.stringify(attribute.key)}: ${attribute.required ? attributeExpression(attribute) : `Schema.optional(${attributeExpression(attribute)})`},`).join("\n")}\n})`};\nexport type ${typeName(key)}Attributes = typeof ${typeName(key)}Attributes.Type;`).join("\n")}
 export const ProductAttributesSchemaByProductType = {
 ${types.map(({ key }) => `${JSON.stringify(key)}: ${typeName(key)}Attributes,`).join("\n")}
 } as const;

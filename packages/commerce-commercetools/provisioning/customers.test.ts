@@ -12,7 +12,9 @@ layer(testTracking)("Domain provisioning", (it) => {
     "uses native keys, ExternalAuth and optimistic updates for the common Customer input",
     () =>
       Effect.gen(function* () {
-        const input = Schema.decodeSync(Schema.toCodecJson(CustomerInput))({
+        const input = yield* Schema.decodeEffect(
+          Schema.toCodecJson(CustomerInput)
+        )({
           email: "shopper@example.com",
           firstName: "Alex",
           key: "shopper",
@@ -59,7 +61,7 @@ layer(testTracking)("Domain provisioning", (it) => {
         });
         const destination = makeCustomerDestination(Effect.succeed(api));
         const first = yield* destination.write(input);
-        yield* Schema.decodeUnknownEffect(Schema.toType(Customer))(first);
+        yield* Schema.decodeEffect(Schema.toType(Customer))(first);
         expect(first).toMatchObject({
           customerId: "ct-customer-42",
           key: input.key,

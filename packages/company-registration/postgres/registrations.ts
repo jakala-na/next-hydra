@@ -13,7 +13,7 @@ import {
 } from "@repo/db/orm";
 import { StoreConflict, StoreError, StoreVersion } from "@repo/versioned-store";
 import type { Versioned } from "@repo/versioned-store";
-import { Effect, Layer, Option, Redacted, Schema } from "effect";
+import { DateTime, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { SqlError } from "effect/sql/SqlError";
 
 import { ApprovedDecision, RejectedDecision } from "../domain/approval";
@@ -277,9 +277,17 @@ export const registrationsPostgresLayer = Layer.effect(
                 : undefined,
               cursor
                 ? or(
-                    compare(column, new Date(cursor.sort.value)),
+                    compare(
+                      column,
+                      DateTime.toDateUtc(DateTime.makeUnsafe(cursor.sort.value))
+                    ),
                     and(
-                      eq(column, new Date(cursor.sort.value)),
+                      eq(
+                        column,
+                        DateTime.toDateUtc(
+                          DateTime.makeUnsafe(cursor.sort.value)
+                        )
+                      ),
                       compare(table.id, cursor.id)
                     )
                   )
@@ -411,8 +419,8 @@ export const registrationsPostgresLayer = Layer.effect(
           .pipe(
             Effect.retry({ times: 2, while: isSerializationFailure }),
             Effect.mapError((cause) =>
-              cause instanceof RegistrationIntakeValidationError ||
-              cause instanceof RegistrationPersistenceFailure
+              Schema.is(RegistrationIntakeValidationError)(cause) ||
+              Schema.is(RegistrationPersistenceFailure)(cause)
                 ? cause
                 : new RegistrationPersistenceFailure({
                     cause,

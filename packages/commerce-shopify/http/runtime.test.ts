@@ -291,7 +291,7 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
         if (value && !failAdd) {
           value.quantity +=
             Schema.decodeUnknownSync(
-              Schema.Array(Schema.Struct({ quantity: Schema.Number }))
+              Schema.Array(Schema.Struct({ quantity: Schema.Finite }))
             )(request.variables.lines)[0]?.quantity ?? 0;
         }
         if (dropAdd) {
@@ -302,7 +302,7 @@ const fixture = (mode: "b2b" | "b2c" = "b2c") => {
         if (value) {
           value.quantity =
             Schema.decodeUnknownSync(
-              Schema.Array(Schema.Struct({ quantity: Schema.Number }))
+              Schema.Array(Schema.Struct({ quantity: Schema.Finite }))
             )(request.variables.lines)[0]?.quantity ?? 0;
         }
       } else if (request.query.includes("cartLinesRemove(")) {

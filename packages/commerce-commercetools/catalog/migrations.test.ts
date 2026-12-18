@@ -40,7 +40,6 @@ const fixture = (catalogs?: CatalogSources) => {
         expect(productKey).toBeDefined();
         operations.push(`selection:${productKey}`);
       }),
-    upsertInventory: (sku) => Effect.succeed(`inventory:${sku}`),
     ensureProductType: (key) =>
       Effect.suspend(() => {
         operations.push("definitions");
@@ -58,6 +57,7 @@ const fixture = (catalogs?: CatalogSources) => {
         operations.push(`category:${category.key}`);
         return `${name}:${category.key}`;
       }),
+    upsertInventory: (sku) => Effect.succeed(`inventory:${sku}`),
     upsertProduct: (name, product) =>
       Effect.suspend(() => {
         operations.push(`${name}:${product.key}`);
@@ -76,9 +76,9 @@ const fixture = (catalogs?: CatalogSources) => {
   const run = (group: string, sources = catalogs) =>
     Effect.gen(function* () {
       const registry = makeCatalogRegistry({
+        catalogs: sources,
         destination,
         store,
-        catalogs: sources,
       });
       const execution = MigrationExecution.make({ registry });
       const start = yield* execution.run({ group, withDependencies: true });
@@ -96,11 +96,11 @@ const fixture = (catalogs?: CatalogSources) => {
     });
   return {
     operations,
-    rejectType: (key: string) => {
-      rejectedType = key;
-    },
     rejectNext: (key: string) => {
       rejectOnce = key;
+    },
+    rejectType: (key: string) => {
+      rejectedType = key;
     },
     remote,
     run,

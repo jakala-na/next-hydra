@@ -13,33 +13,33 @@ const product = {
     {
       key: "size",
       values: [
-        { key: "S", id: "value:small" },
-        { key: "L", id: "value:large" },
+        { id: "value:small", key: "S" },
+        { id: "value:large", key: "L" },
       ],
     },
     {
       key: "color",
       values: [
-        { key: "black", id: "value:black" },
-        { key: "blue", id: "value:blue" },
+        { id: "value:black", key: "black" },
+        { id: "value:blue", key: "blue" },
       ],
     },
   ],
   variants: [
     {
       id: "opaque:black-small",
-      optionValues: { size: "S", color: "black" },
       isInStock: true,
+      optionValues: { color: "black", size: "S" },
     },
     {
       id: "opaque:blue-small",
-      optionValues: { size: "S", color: "blue" },
       isInStock: false,
+      optionValues: { color: "blue", size: "S" },
     },
     {
       id: "opaque:blue-large",
-      optionValues: { size: "L", color: "blue" },
       isInStock: true,
+      optionValues: { color: "blue", size: "L" },
     },
   ],
 };
@@ -47,7 +47,7 @@ const product = {
 describe("Product option selection", () => {
   it("completes a partial option link from compatible variants", () => {
     expect(resolveProductSelection(product, { "option.size": "L" })).toEqual({
-      optionValues: { size: "L", color: "blue" },
+      optionValues: { color: "blue", size: "L" },
       variantId: "opaque:blue-large",
     });
   });
@@ -55,11 +55,11 @@ describe("Product option selection", () => {
   it("gives an exact opaque variant precedence over conflicting option parameters", () => {
     expect(
       resolveProductSelection(product, {
-        variant: "opaque:blue-small",
         "option.color": "black",
+        variant: "opaque:blue-small",
       })
     ).toEqual({
-      optionValues: { size: "S", color: "blue" },
+      optionValues: { color: "blue", size: "S" },
       variantId: "opaque:blue-small",
     });
   });
@@ -102,16 +102,16 @@ describe("Product option selection", () => {
     );
     const result = new URL(href, url);
     expect({
-      path: result.pathname,
       hash: result.hash,
+      path: result.pathname,
       query: productSelectionQuery(result.searchParams),
     }).toEqual({
-      path: "/fr-FR/products/jacket",
       hash: "#details",
+      path: "/fr-FR/products/jacket",
       query: {
-        "option.size": "L",
-        "option.color": "blue",
         country: "FR",
+        "option.color": "blue",
+        "option.size": "L",
         tag: ["a", "b"],
       },
     });

@@ -24,7 +24,7 @@ export const RegistrationApiErrorFailure = definePublicError({
   category: "unavailable",
   code: "registration.unavailable",
   fields: {
-    retryAfterSeconds: Schema.optional(Schema.Number),
+    retryAfterSeconds: Schema.optional(Schema.Finite),
   },
   recovery: "retry",
   status: 503,

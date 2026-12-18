@@ -60,13 +60,13 @@ const fixture = (
   const draft = productDraft("b2c", bottle, target);
   const currentCategories = new Map<string, string | undefined>();
   const stagedCategories = new Map<string, string | undefined>();
-  const productData = (categories: typeof currentCategories) => ({
-    categories: Array.from(categories.keys(), (id) => ({
+  const productData = (sourceCategories: typeof currentCategories) => ({
+    categories: Array.from(sourceCategories.keys(), (id) => ({
       id,
       typeId: "category",
     })),
     categoryOrderHints: Object.fromEntries(
-      [...categories].filter(([, hint]) => hint !== undefined)
+      [...sourceCategories].filter(([, hint]) => hint !== undefined)
     ),
     masterVariant: {
       ...draft.masterVariant,
@@ -77,8 +77,8 @@ const fixture = (
         ...(options.extraPrice
           ? [
               {
-                key: "company-price",
                 channel: { id: "company-channel", typeId: "channel" },
+                key: "company-price",
                 value: { centAmount: 999, currencyCode: "USD" },
               },
             ]
@@ -90,8 +90,8 @@ const fixture = (
   const nativeProduct = () => ({
     id: "product-1",
     masterData: {
-      published,
       current: productData(currentCategories),
+      published,
       staged: productData(stagedCategories),
     },
     productType: { id: "type-outdoor-product", typeId: "product-type" },
@@ -109,20 +109,20 @@ const fixture = (
     const path = url.pathname.replace("/test", "");
     const method = init?.method ?? "GET";
     if (method === "POST") {
-      const body = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json))(
+      const body = Schema.decodeSync(Schema.fromJsonString(Schema.Json))(
         await new Response(init?.body).text()
       );
       writes.push({ body, path });
       if (path === "/categories") {
-        const input = Schema.decodeUnknownSync(
+        const payload = Schema.decodeUnknownSync(
           Schema.Struct({ externalId: Schema.String, key: Schema.String })
         )(body);
         const category = {
-          ...input,
+          ...payload,
           id: `category-${categories.size + 1}`,
           version: 1,
         };
-        categories.set(input.key, category);
+        categories.set(payload.key, category);
         return respond(category);
       }
       if (path.startsWith("/categories/")) {
@@ -198,9 +198,9 @@ const fixture = (
         const parsed = Schema.decodeUnknownSync(
           Schema.Struct({
             actions: Schema.optional(
-              Schema.Array(Schema.Struct({ quantity: Schema.Number }))
+              Schema.Array(Schema.Struct({ quantity: Schema.Finite }))
             ),
-            quantityOnStock: Schema.optional(Schema.Number),
+            quantityOnStock: Schema.optional(Schema.Finite),
           })
         )(body);
         quantity =
@@ -308,8 +308,8 @@ const fixture = (
   const destination = makeCatalogDestination(
     Effect.succeed({
       ...makeCatalogSdk(createApiBuilderFromCtpClient(sdk), "test"),
-      storeKey: "default-store",
       distributionChannelId: "distribution-1",
+      storeKey: "default-store",
       supplyChannelId: "supply-1",
     })
   );
@@ -339,7 +339,7 @@ layer(testTracking)("Commercetools catalog destination", (it) => {
             Effect.flatMap((state) => {
               const definition = registry
                 .definitions()
-                .find((definition) => definition.id === id);
+                .find((candidate) => candidate.id === id);
               return definition
                 ? state.listItemStates(definition.id)
                 : Effect.die(`Missing migration ${id}`);
@@ -349,9 +349,8 @@ layer(testTracking)("Commercetools catalog destination", (it) => {
         const [categories] = yield* readState("b2c-category-products");
         const [references] = yield* readState("b2c-product-references");
         const [inventory] = yield* readState("b2c-inventory");
-        const [selection] = yield* readState("b2c-selection-products");
+        const [productSelection] = yield* readState("b2c-selection-products");
         expect(categories).toMatchObject({
-          status: "migrated",
           journal: {
             process: {
               entries: [
@@ -362,9 +361,9 @@ layer(testTracking)("Commercetools catalog destination", (it) => {
               ],
             },
           },
+          status: "migrated",
         });
         expect(references).toMatchObject({
-          status: "migrated",
           journal: {
             process: {
               entries: [
@@ -375,9 +374,10 @@ layer(testTracking)("Commercetools catalog destination", (it) => {
               ],
             },
           },
+          status: "migrated",
         });
         expect(inventory?.status).toBe("failed");
-        expect(selection).toMatchObject({
+        expect(productSelection).toMatchObject({
           status: "migrated",
           trackingRecord: { id: "product-1" },
         });
@@ -393,7 +393,7 @@ layer(testTracking)("Commercetools catalog destination", (it) => {
       Effect.gen(function* () {
         const { destination, writes } = fixture();
         yield* destination.ensureProductType(bottle.productType);
-        const selection = yield* destination.ensureSelection("b2c");
+        const productSelection = yield* destination.ensureSelection("b2c");
         const id = yield* destination.upsertProduct("b2c", bottle);
         expect(
           writes.find(({ path }) => path === "/products")?.body
@@ -413,8 +413,8 @@ layer(testTracking)("Commercetools catalog destination", (it) => {
           yield* destination.upsertInventory(variant.sku, variant.quantity);
           yield* destination.upsertInventory(variant.sku, variant.quantity);
         }
-        yield* destination.assignSelectionProduct(id, selection);
-        yield* destination.assignSelectionProduct(id, selection);
+        yield* destination.assignSelectionProduct(id, productSelection);
+        yield* destination.assignSelectionProduct(id, productSelection);
         expect(writes.filter(({ path }) => path === "/inventory")).toHaveLength(
           bottle.variants.length
         );
@@ -557,11 +557,11 @@ layer(testTracking)("Commercetools catalog destination", (it) => {
     "preserves separately managed company prices when product content is reimported",
     () =>
       Effect.gen(function* () {
-        const target = fixture({ extraPrice: true });
-        yield* target.destination.ensureSelection("b2c");
-        yield* target.destination.upsertProduct("b2c", bottle);
-        yield* target.destination.upsertProduct("b2c", bottle);
-        const updates = target.writes.filter(
+        const priceFixture = fixture({ extraPrice: true });
+        yield* priceFixture.destination.ensureSelection("b2c");
+        yield* priceFixture.destination.upsertProduct("b2c", bottle);
+        yield* priceFixture.destination.upsertProduct("b2c", bottle);
+        const updates = priceFixture.writes.filter(
           ({ path }) => path === "/products/product-1"
         );
         expect(JSON.stringify(updates)).toContain("company-price");

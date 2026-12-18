@@ -5,6 +5,7 @@ import {
   CartFlyout as CartFlyoutView,
 } from "@repo/design-system/components/commerce/blocks/cart-flyout";
 import { Button } from "@repo/design-system/components/ui/button";
+import { withListKeys } from "@repo/design-system/lib/with-list-keys";
 import { useFormatter, useTranslations } from "@repo/i18n";
 import type { Route } from "next";
 import Link from "next/link";
@@ -85,9 +86,13 @@ function CartView({
           changeDiscountCode={changeDiscountCode}
         />
       }
-      discounts={discounts.map((discount, index) => (
+      discounts={withListKeys(
+        discounts,
+        (discount) =>
+          `${discount.target}/${discount.reference ?? discount.label ?? "discount"}`
+      ).map(({ item: discount, key }) => (
         <div
-          key={`${discount.reference ?? discount.label ?? "discount"}/${discount.target}/${index}`}
+          key={key}
           className="flex justify-between text-sm text-green-700 dark:text-green-400"
         >
           <span>{discount.label ?? t("promotions.discount")}</span>

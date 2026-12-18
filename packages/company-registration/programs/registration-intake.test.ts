@@ -8,7 +8,7 @@ import {
 import type { CommerceAccountRegistrationInput } from "@repo/commerce-core/services/commerce-accounts";
 import { CompanyRegistrationEligibility } from "@repo/commerce-core/services/company-registration-eligibility";
 import { StoreKey } from "@repo/commerce-core/store";
-import { Effect, Exit, Layer, Redacted } from "effect";
+import { Effect, Exit, Layer, Redacted, Schema } from "effect";
 
 import { RegistrationReviewerActor } from "../domain/actors";
 import { ApprovedDecision } from "../domain/approval";
@@ -75,13 +75,6 @@ const details = ({
           vatId: Redacted.make(VatId.make(vatId), { label: "vatId" }),
         }
       : {}),
-    contactFirstName: Redacted.make(PersonName.make("Ada"), {
-      label: "personName",
-    }),
-    contactLastName: Redacted.make(PersonName.make("Lovelace"), {
-      label: "personName",
-    }),
-    email: Redacted.make(Email.make(email), { label: "email" }),
     address: new CompanyAddress({
       city: Redacted.make(City.make("New York"), { label: "city" }),
       country: CountryCode.make(country),
@@ -92,6 +85,13 @@ const details = ({
         label: "addressLine",
       }),
     }),
+    contactFirstName: Redacted.make(PersonName.make("Ada"), {
+      label: "personName",
+    }),
+    contactLastName: Redacted.make(PersonName.make("Lovelace"), {
+      label: "personName",
+    }),
+    email: Redacted.make(Email.make(email), { label: "email" }),
   });
 
 const record = (registration: Registration): RegistrationQueryRecord => ({
@@ -278,7 +278,7 @@ describe(submitRegistrationForReview, () => {
         const registrations = yield* Registrations;
 
         expect(error).toBeInstanceOf(RegistrationWorkflowStartUnavailable);
-        if (!(error instanceof RegistrationWorkflowStartUnavailable)) {
+        if (!Schema.is(RegistrationWorkflowStartUnavailable)(error)) {
           return yield* Effect.die("Expected workflow start failure");
         }
         const persisted = yield* registrations
@@ -333,7 +333,7 @@ describe(submitRegistrationForReview, () => {
         const registrations = yield* Registrations;
 
         expect(error).toBeInstanceOf(RegistrationIntakeValidationError);
-        if (error instanceof RegistrationIntakeValidationError) {
+        if (Schema.is(RegistrationIntakeValidationError)(error)) {
           expect(error.reasons[0]).toBeInstanceOf(DuplicateRegistrationEmail);
         }
 
@@ -359,7 +359,7 @@ describe(submitRegistrationForReview, () => {
         }).pipe(Effect.flip);
 
         expect(error).toBeInstanceOf(RegistrationIntakeValidationError);
-        if (error instanceof RegistrationIntakeValidationError) {
+        if (Schema.is(RegistrationIntakeValidationError)(error)) {
           expect(error.reasons[0]).toBeInstanceOf(DuplicateRegistrationEmail);
         }
       }).pipe(
@@ -444,7 +444,7 @@ describe(submitRegistrationForReview, () => {
         }).pipe(Effect.flip);
 
         expect(error).toBeInstanceOf(RegistrationIntakeValidationError);
-        if (error instanceof RegistrationIntakeValidationError) {
+        if (Schema.is(RegistrationIntakeValidationError)(error)) {
           expect(error.reasons[0]).toBeInstanceOf(DuplicateRegistrationEmail);
         }
       }).pipe(
@@ -471,7 +471,7 @@ describe(submitRegistrationForReview, () => {
         }).pipe(Effect.flip);
 
         expect(error).toBeInstanceOf(RegistrationIntakeValidationError);
-        if (error instanceof RegistrationIntakeValidationError) {
+        if (Schema.is(RegistrationIntakeValidationError)(error)) {
           expect(error.reasons[0]).toBeInstanceOf(DuplicateRegistrationEmail);
         }
       }).pipe(
@@ -496,7 +496,7 @@ describe(submitRegistrationForReview, () => {
         }).pipe(Effect.flip);
 
         expect(error).toBeInstanceOf(RegistrationIntakeValidationError);
-        if (error instanceof RegistrationIntakeValidationError) {
+        if (Schema.is(RegistrationIntakeValidationError)(error)) {
           expect(error.reasons.map((reason) => reason._tag)).toStrictEqual([
             "DuplicateRegistrationEmail",
             "InvalidRegistrationVatId",

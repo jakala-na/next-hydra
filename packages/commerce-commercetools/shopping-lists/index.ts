@@ -26,7 +26,7 @@ import {
   shoppingListOwnership,
 } from "@repo/commerce-core/domain/shopping-list-operations";
 import { ShoppingLists } from "@repo/commerce-core/services/shopping-lists";
-import { Clock, DateTime, Effect, Layer, Option, Schema } from "effect";
+import { DateTime, Effect, Layer, Option, Schema } from "effect";
 
 import { commercetoolsRestClientLayer } from "../client/layers";
 import { CommercetoolsRestClient } from "../client/rest-client";
@@ -80,18 +80,18 @@ const failureReason = (
 
 const failure =
   (operation: ShoppingListFailure["operation"]) => (cause: unknown) =>
-    cause instanceof ShoppingListFailure
+    Schema.is(ShoppingListFailure)(cause)
       ? new ShoppingListFailure({
           cause: cause.cause,
           message: cause.message,
-          reason: cause.reason,
           operation,
+          reason: cause.reason,
         })
       : new ShoppingListFailure({
           cause,
-          operation,
           message:
             "Shopping lists could not be read or changed in commercetools.",
+          operation,
           reason: failureReason(operation, cause),
         });
 type NativeBuyer = ShoppingListBuyer & { readonly customerId: string };
@@ -128,22 +128,32 @@ const request = (
         .shoppingLists();
 const fromNative = (principal: NativeBuyer, native: NativeList) =>
   Effect.try({
+    catch: failure("get"),
     try: () => ({
+      createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(native.createdAt)),
+      description: native.description,
       id: native.id,
-      revision: String(native.version),
-      storeKey: native.store?.key,
-      purpose: purpose(principal, native),
+      items: native.lineItems.map((line) => ({
+        addedAt: new Date(line.addedAt),
+        id: line.id,
+        quantity: line.quantity,
+        variantId: variantReference(
+          line.productId,
+          line.variantId ?? line.variant?.id ?? 0
+        ),
+      })),
+      name: native.name,
       ownership: native.businessUnit
         ? {
             _tag: "BusinessUnit",
+            authUserId:
+              native.customer?.id === principal.customerId
+                ? principal.authUserId
+                : undefined,
             businessUnitId:
               principal.businessUnit !== undefined &&
               native.businessUnit.key === principal.businessUnit.key
                 ? principal.businessUnit.id
-                : undefined,
-            authUserId:
-              native.customer?.id === principal.customerId
-                ? principal.authUserId
                 : undefined,
           }
         : {
@@ -153,21 +163,11 @@ const fromNative = (principal: NativeBuyer, native: NativeList) =>
                 ? principal.authUserId
                 : undefined,
           },
-      name: native.name,
-      description: native.description,
-      createdAt: new Date(native.createdAt),
-      updatedAt: new Date(native.lastModifiedAt),
-      items: native.lineItems.map((line) => ({
-        id: line.id,
-        variantId: variantReference(
-          line.productId,
-          line.variantId ?? line.variant?.id ?? 0
-        ),
-        quantity: line.quantity,
-        addedAt: new Date(line.addedAt),
-      })),
+      purpose: purpose(principal, native),
+      revision: String(native.version),
+      storeKey: native.store?.key,
+      updatedAt: DateTime.toDateUtc(DateTime.makeUnsafe(native.lastModifiedAt)),
     }),
-    catch: failure("get"),
   }).pipe(Effect.flatMap(Schema.decodeUnknownEffect(ShoppingList)));
 const nativeVariant = (
   variantId: Parameters<typeof resolveVariantReference>[0]
@@ -180,10 +180,10 @@ const nativeVariant = (
     ? Effect.succeed(reference.value)
     : Effect.fail(
         new ShoppingListFailure({
-          operation: "update",
-          reason: "invalidInput",
           message:
             "The saved variant reference is not a commercetools variant.",
+          operation: "update",
+          reason: "invalidInput",
         })
       );
 };
@@ -192,9 +192,9 @@ const nativeVersion = (revision: string, operation: "update" | "delete") =>
     ? Effect.succeed(Number(revision))
     : Effect.fail(
         new ShoppingListFailure({
+          message: "The shopping list revision is invalid.",
           operation,
           reason: "invalidInput",
-          message: "The shopping list revision is invalid.",
         })
       );
 const guardLimit = (list: ShoppingList, operation: "create" | "update") =>
@@ -202,10 +202,10 @@ const guardLimit = (list: ShoppingList, operation: "create" | "update") =>
     ? Effect.void
     : Effect.fail(
         new ShoppingListFailure({
-          operation,
-          reason: "limitExceeded",
           message:
             "A commercetools shopping list can contain at most 250 product lines.",
+          operation,
+          reason: "limitExceeded",
         })
       );
 
@@ -216,17 +216,17 @@ export const shoppingListsLayerWithClient = Layer.effect(
     const resolveBuyer = Effect.fn("CommercetoolsShoppingLists.resolveBuyer")(
       function* (buyer: ShoppingListBuyer) {
         const response = yield* Effect.tryPromise({
+          catch: failure("get"),
           try: async () =>
             await apiRoot
               .customers()
               .get({
                 queryArgs: {
-                  where: `externalId=${quote(buyer.authUserId)}`,
                   limit: 2,
+                  where: `externalId=${quote(buyer.authUserId)}`,
                 },
               })
               .execute(),
-          catch: failure("get"),
         });
         const [customer] = response.body.results;
         if (
@@ -235,20 +235,18 @@ export const shoppingListsLayerWithClient = Layer.effect(
           customer.externalId !== buyer.authUserId
         ) {
           return yield* new ShoppingListFailure({
+            message: "The authenticated user has no linked commerce customer.",
             operation: "get",
             reason: "accessDenied",
-            message: "The authenticated user has no linked commerce customer.",
           });
         }
         return { ...buyer, customerId: customer.id };
       }
     );
     const get = Effect.fn("CommercetoolsShoppingLists.get")(
-      function* (
-        principal: NativeBuyer,
-        input: typeof ShoppingListReadInput.Type
-      ) {
+      function* (principal: NativeBuyer, input: ShoppingListReadInput) {
         const native = yield* Effect.tryPromise({
+          catch: failure("get"),
           try: async () => {
             const endpoint = request(apiRoot, principal, input.storeKey);
             if (!("id" in input) || principal.businessUnit !== undefined) {
@@ -271,10 +269,10 @@ export const shoppingListsLayerWithClient = Layer.effect(
               const response = await endpoint
                 .get({
                   queryArgs: {
-                    where: predicates,
-                    limit: 1,
-                    withTotal: false,
                     expand: ["lineItems[*].variant"],
+                    limit: 1,
+                    where: predicates,
+                    withTotal: false,
                   },
                 })
                 .execute();
@@ -286,7 +284,6 @@ export const shoppingListsLayerWithClient = Layer.effect(
               .execute();
             return response.body;
           },
-          catch: failure("get"),
         }).pipe(
           Effect.map(Option.fromUndefinedOr),
           Effect.catchTag("ShoppingListFailure", (error) =>
@@ -320,27 +317,145 @@ export const shoppingListsLayerWithClient = Layer.effect(
       "CommercetoolsShoppingLists.requireCurrent"
     )(function* (
       principal: NativeBuyer,
-      input: typeof DeleteShoppingListInput.Type,
+      input: DeleteShoppingListInput,
       operation: "update" | "delete"
     ) {
       const found = yield* get(principal, input);
       if (Option.isNone(found)) {
         return yield* new ShoppingListFailure({
+          message: "The shopping list was not found.",
           operation,
           reason: "notFound",
-          message: "The shopping list was not found.",
         });
       }
       if (found.value.revision !== input.expectedRevision) {
         return yield* new ShoppingListFailure({
+          message: "The shopping list changed. Reload it before saving.",
           operation,
           reason: "conflict",
-          message: "The shopping list changed. Reload it before saving.",
         });
       }
       return found.value;
     });
     return ShoppingLists.of({
+      create: Effect.fn("CommercetoolsShoppingLists.create")(
+        function* (buyer, raw) {
+          const principal = yield* resolveBuyer(buyer);
+          const draft = yield* Schema.decodeEffect(ShoppingListDraft)(raw).pipe(
+            Effect.mapError(
+              (cause) =>
+                new ShoppingListFailure({
+                  cause,
+                  message: "Invalid shopping list.",
+                  operation: "create",
+                  reason: "invalidInput",
+                })
+            )
+          );
+          const now = yield* DateTime.nowAsDate;
+          const seed: ShoppingList = {
+            ...draft,
+            createdAt: now,
+            id: ShoppingListId.make("new"),
+            items: [],
+            ownership: shoppingListOwnership(principal),
+            purpose: draft.purpose ?? "shopping",
+            revision: ShoppingListRevision.make("new"),
+            updatedAt: now,
+          };
+          const normalized = yield* changeShoppingList(
+            seed,
+            draft.items.map((item) => ({ _tag: "AddItem", ...item })),
+            principal.authUserId,
+            now
+          );
+          yield* guardLimit(normalized, "create");
+          const lineItems = yield* Effect.all(
+            normalized.items.map((item) =>
+              nativeVariant(item.variantId).pipe(
+                Effect.map((reference) => ({
+                  ...reference,
+                  quantity: item.quantity,
+                }))
+              )
+            )
+          );
+          const response = yield* Effect.tryPromise({
+            catch: failure("create"),
+            try: async () =>
+              await request(apiRoot, principal, draft.storeKey)
+                .post({
+                  body: {
+                    key:
+                      draft.purpose === "favorites"
+                        ? favoritesKey(principal, draft.storeKey)
+                        : undefined,
+                    name: draft.name,
+                    ...(draft.description
+                      ? { description: draft.description }
+                      : {}),
+                    customer: { id: principal.customerId, typeId: "customer" },
+                    store: { key: draft.storeKey, typeId: "store" },
+                    ...(principal.businessUnit === undefined
+                      ? {}
+                      : {
+                          businessUnit: {
+                            key: principal.businessUnit.key,
+                            typeId: "business-unit",
+                          },
+                        }),
+                    lineItems,
+                  },
+                })
+                .execute(),
+          });
+          return yield* fromNative(principal, response.body).pipe(
+            Effect.mapError(
+              (cause) =>
+                new ShoppingListFailure({
+                  cause,
+                  message:
+                    "The list may have been saved, but its response could not be read. Refresh before retrying.",
+                  operation: "create",
+                  reason: "outcomeUnknown",
+                })
+            )
+          );
+        },
+        Effect.mapError(failure("create"))
+      ),
+      delete: Effect.fn("CommercetoolsShoppingLists.delete")(
+        function* (buyer, raw) {
+          const principal = yield* resolveBuyer(buyer);
+          const input = yield* Schema.decodeEffect(DeleteShoppingListInput)(
+            raw
+          ).pipe(
+            Effect.mapError(
+              (cause) =>
+                new ShoppingListFailure({
+                  cause,
+                  message: "Invalid shopping list deletion.",
+                  operation: "delete",
+                  reason: "invalidInput",
+                })
+            )
+          );
+          yield* requireCurrent(principal, input, "delete");
+          const version = yield* nativeVersion(
+            input.expectedRevision,
+            "delete"
+          );
+          yield* Effect.tryPromise({
+            catch: failure("delete"),
+            try: async () =>
+              await request(apiRoot, principal, input.storeKey)
+                .withId({ ID: input.id })
+                .delete({ queryArgs: { version } })
+                .execute(),
+          });
+        },
+        Effect.mapError(failure("delete"))
+      ),
       get: Effect.fn("CommercetoolsShoppingLists.read")((buyer, input) =>
         resolveBuyer(buyer).pipe(
           Effect.flatMap((principal) => get(principal, input))
@@ -349,16 +464,16 @@ export const shoppingListsLayerWithClient = Layer.effect(
       list: Effect.fn("CommercetoolsShoppingLists.list")(
         function* (buyer, raw) {
           const principal = yield* resolveBuyer(buyer);
-          const input = yield* Schema.decodeUnknownEffect(
-            ListShoppingListsInput
-          )(raw).pipe(
+          const input = yield* Schema.decodeEffect(ListShoppingListsInput)(
+            raw
+          ).pipe(
             Effect.mapError(
               (cause) =>
                 new ShoppingListFailure({
                   cause,
+                  message: "Invalid shopping list query.",
                   operation: "list",
                   reason: "invalidInput",
-                  message: "Invalid shopping list query.",
                 })
             )
           );
@@ -384,38 +499,39 @@ export const shoppingListsLayerWithClient = Layer.effect(
             );
           }
           const response = yield* Effect.tryPromise({
+            catch: failure("list"),
             try: async () =>
               await request(apiRoot, principal, input.storeKey)
                 .get({
                   queryArgs: {
-                    where: predicates,
-                    sort: ["createdAt desc", "id desc"],
                     limit: input.limit + 1,
+                    sort: ["createdAt desc", "id desc"],
+                    where: predicates,
                     withTotal: false,
                   },
                 })
                 .execute(),
-            catch: failure("list"),
           });
           const summaries = yield* Effect.forEach(
             response.body.results.slice(0, input.limit),
             (row) =>
               Schema.decodeUnknownEffect(ShoppingListSummary)({
+                createdAt: new Date(row.createdAt),
+                description: row.description,
                 id: row.id,
-                revision: String(row.version),
-                storeKey: row.store?.key,
-                purpose: purpose(principal, row),
+                itemCount: row.lineItems.length,
+                name: row.name,
                 ownership: row.businessUnit
                   ? {
                       _tag: "BusinessUnit",
+                      authUserId:
+                        row.customer?.id === principal.customerId
+                          ? principal.authUserId
+                          : undefined,
                       businessUnitId:
                         principal.businessUnit !== undefined &&
                         row.businessUnit.key === principal.businessUnit.key
                           ? principal.businessUnit.id
-                          : undefined,
-                      authUserId:
-                        row.customer?.id === principal.customerId
-                          ? principal.authUserId
                           : undefined,
                     }
                   : {
@@ -425,11 +541,10 @@ export const shoppingListsLayerWithClient = Layer.effect(
                           ? principal.authUserId
                           : undefined,
                     },
-                name: row.name,
-                description: row.description,
-                createdAt: new Date(row.createdAt),
+                purpose: purpose(principal, row),
+                revision: String(row.version),
+                storeKey: row.store?.key,
                 updatedAt: new Date(row.lastModifiedAt),
-                itemCount: row.lineItems.length,
               })
           );
           const last = summaries.at(-1);
@@ -442,107 +557,19 @@ export const shoppingListsLayerWithClient = Layer.effect(
         },
         Effect.mapError(failure("list"))
       ),
-      create: Effect.fn("CommercetoolsShoppingLists.create")(
+      update: Effect.fn("CommercetoolsShoppingLists.update")(
         function* (buyer, raw) {
           const principal = yield* resolveBuyer(buyer);
-          const draft = yield* Schema.decodeUnknownEffect(ShoppingListDraft)(
+          const input = yield* Schema.decodeEffect(UpdateShoppingListInput)(
             raw
           ).pipe(
             Effect.mapError(
               (cause) =>
                 new ShoppingListFailure({
                   cause,
-                  operation: "create",
-                  reason: "invalidInput",
-                  message: "Invalid shopping list.",
-                })
-            )
-          );
-          const now = new Date(yield* Clock.currentTimeMillis);
-          const seed: ShoppingList = {
-            ...draft,
-            purpose: draft.purpose ?? "shopping",
-            items: [],
-            id: ShoppingListId.make("new"),
-            revision: ShoppingListRevision.make("new"),
-            ownership: shoppingListOwnership(principal),
-            createdAt: now,
-            updatedAt: now,
-          };
-          const normalized = yield* changeShoppingList(
-            seed,
-            draft.items.map((item) => ({ _tag: "AddItem", ...item })),
-            principal.authUserId,
-            now
-          );
-          yield* guardLimit(normalized, "create");
-          const lineItems = yield* Effect.all(
-            normalized.items.map((item) =>
-              nativeVariant(item.variantId).pipe(
-                Effect.map((reference) => ({
-                  ...reference,
-                  quantity: item.quantity,
-                }))
-              )
-            )
-          );
-          const response = yield* Effect.tryPromise({
-            try: async () =>
-              await request(apiRoot, principal, draft.storeKey)
-                .post({
-                  body: {
-                    key:
-                      draft.purpose === "favorites"
-                        ? favoritesKey(principal, draft.storeKey)
-                        : undefined,
-                    name: draft.name,
-                    ...(draft.description
-                      ? { description: draft.description }
-                      : {}),
-                    store: { typeId: "store", key: draft.storeKey },
-                    customer: { typeId: "customer", id: principal.customerId },
-                    ...(principal.businessUnit === undefined
-                      ? {}
-                      : {
-                          businessUnit: {
-                            typeId: "business-unit",
-                            key: principal.businessUnit.key,
-                          },
-                        }),
-                    lineItems,
-                  },
-                })
-                .execute(),
-            catch: failure("create"),
-          });
-          return yield* fromNative(principal, response.body).pipe(
-            Effect.mapError(
-              (cause) =>
-                new ShoppingListFailure({
-                  cause,
-                  operation: "create",
-                  reason: "outcomeUnknown",
-                  message:
-                    "The list may have been saved, but its response could not be read. Refresh before retrying.",
-                })
-            )
-          );
-        },
-        Effect.mapError(failure("create"))
-      ),
-      update: Effect.fn("CommercetoolsShoppingLists.update")(
-        function* (buyer, raw) {
-          const principal = yield* resolveBuyer(buyer);
-          const input = yield* Schema.decodeUnknownEffect(
-            UpdateShoppingListInput
-          )(raw).pipe(
-            Effect.mapError(
-              (cause) =>
-                new ShoppingListFailure({
-                  cause,
+                  message: "Invalid shopping list update.",
                   operation: "update",
                   reason: "invalidInput",
-                  message: "Invalid shopping list update.",
                 })
             )
           );
@@ -551,7 +578,7 @@ export const shoppingListsLayerWithClient = Layer.effect(
             current,
             input.actions,
             principal.authUserId,
-            new Date(yield* Clock.currentTimeMillis)
+            yield* DateTime.nowAsDate
           );
           yield* guardLimit(next, "update");
           const actions: ShoppingListUpdateAction[] = [];
@@ -595,59 +622,27 @@ export const shoppingListsLayerWithClient = Layer.effect(
             "update"
           );
           const response = yield* Effect.tryPromise({
+            catch: failure("update"),
             try: async () =>
               await request(apiRoot, principal, input.storeKey)
                 .withId({ ID: input.id })
-                .post({ body: { version, actions } })
+                .post({ body: { actions, version } })
                 .execute(),
-            catch: failure("update"),
           });
           return yield* fromNative(principal, response.body).pipe(
             Effect.mapError(
               (cause) =>
                 new ShoppingListFailure({
                   cause,
-                  operation: "update",
-                  reason: "outcomeUnknown",
                   message:
                     "The list may have been saved, but its response could not be read. Refresh before retrying.",
+                  operation: "update",
+                  reason: "outcomeUnknown",
                 })
             )
           );
         },
         Effect.mapError(failure("update"))
-      ),
-      delete: Effect.fn("CommercetoolsShoppingLists.delete")(
-        function* (buyer, raw) {
-          const principal = yield* resolveBuyer(buyer);
-          const input = yield* Schema.decodeUnknownEffect(
-            DeleteShoppingListInput
-          )(raw).pipe(
-            Effect.mapError(
-              (cause) =>
-                new ShoppingListFailure({
-                  cause,
-                  operation: "delete",
-                  reason: "invalidInput",
-                  message: "Invalid shopping list deletion.",
-                })
-            )
-          );
-          yield* requireCurrent(principal, input, "delete");
-          const version = yield* nativeVersion(
-            input.expectedRevision,
-            "delete"
-          );
-          yield* Effect.tryPromise({
-            try: async () =>
-              await request(apiRoot, principal, input.storeKey)
-                .withId({ ID: input.id })
-                .delete({ queryArgs: { version } })
-                .execute(),
-            catch: failure("delete"),
-          });
-        },
-        Effect.mapError(failure("delete"))
       ),
     });
   })

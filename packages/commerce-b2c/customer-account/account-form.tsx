@@ -214,8 +214,8 @@ export const AddressFields = ({
       <div className="grid gap-2">
         <Label htmlFor={`${id}-country`}>{t("country.label")}</Label>
         <Select
-          onValueChange={(country) => {
-            setCountry(country);
+          onValueChange={(selectedCountry) => {
+            setCountry(selectedCountry);
             setRegion("");
           }}
           value={country}
@@ -273,9 +273,7 @@ export const AccountForm = ({
               </AlertDescription>
             </Alert>
           ) : null}
-          {result?._tag === "Success" ? (
-            <p role="status">{t("saved")}</p>
-          ) : null}
+          {result?._tag === "Success" ? <output>{t("saved")}</output> : null}
           {children}
           <Button
             className="justify-self-start"

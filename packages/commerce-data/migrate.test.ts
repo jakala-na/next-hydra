@@ -17,18 +17,6 @@ describe("Tax provisioning dependency seam", () => {
       Effect.gen(function* () {
         const store = InMemoryMigrationStore.layer();
         const prerequisite = yield* makeJsonMigration({
-          id: "published-catalog",
-          group: "catalog",
-          store,
-          revision: "v1",
-          input: {
-            schema: ProvisionedResource,
-            items: [
-              { id: "failed", key: "failed" },
-              { id: "ready", key: "ready" },
-            ],
-            key: (item) => item.key,
-          },
           destination: {
             entity: ProvisionedResource,
             reference: (item) => item,
@@ -39,20 +27,32 @@ describe("Tax provisioning dependency seam", () => {
                   )
                 : Effect.succeed(item),
           },
+          group: "catalog",
+          id: "published-catalog",
+          input: {
+            items: [
+              { id: "failed", key: "failed" },
+              { id: "ready", key: "ready" },
+            ],
+            key: (item) => item.key,
+            schema: ProvisionedResource,
+          },
+          revision: "v1",
+          store,
         });
         const writes: string[] = [];
         const tax = makeTaxDefinition({
+          apply: (products) =>
+            Effect.sync(() => {
+              writes.push(...products.values());
+            }),
           dependencies: [prerequisite],
           products: [
             { definition: prerequisite, key: "failed" },
             { definition: prerequisite, key: "ready" },
           ],
-          store,
           revision: ["tax-v1"],
-          apply: (products) =>
-            Effect.sync(() => {
-              writes.push(...products.values());
-            }),
+          store,
         });
         yield* provisionMigrationGroup(
           MigrationDefinitionRegistry.make({
@@ -85,7 +85,7 @@ describe("Tax provisioning dependency seam", () => {
           group: "catalog",
           id: "published-catalog",
           input: {
-            items: [{ key: "product", id: "product" }],
+            items: [{ id: "product", key: "product" }],
             key: (item) => item.key,
             schema: ProvisionedResource,
           },

@@ -17,8 +17,8 @@ export const shoppingListOwnership = (
     ? { _tag: "Customer", authUserId: principal.authUserId }
     : {
         _tag: "BusinessUnit",
-        businessUnitId: principal.businessUnit.id,
         authUserId: principal.authUserId,
+        businessUnitId: principal.businessUnit.id,
       };
 
 export const ownsShoppingList = (
@@ -61,9 +61,9 @@ const applyAction = Effect.fn("ShoppingLists.applyAction")(function* (
       const quantity = (existing?.quantity ?? 0) + action.quantity;
       if (!Number.isSafeInteger(quantity)) {
         return yield* new ShoppingListFailure({
+          message: "The requested quantity is too large.",
           operation: "update",
           reason: "invalidInput",
-          message: "The requested quantity is too large.",
         });
       }
       if (existing) {
@@ -75,13 +75,13 @@ const applyAction = Effect.fn("ShoppingLists.applyAction")(function* (
         };
       }
       const id = ShoppingListLineItemId.make(
-        yield* Effect.sync(() => crypto.randomUUID())
+        yield* Effect.sync(crypto.randomUUID.bind(crypto))
       );
       return {
         ...list,
         items: [
           ...list.items,
-          { id, variantId: action.variantId, quantity, addedAt: now },
+          { addedAt: now, id, quantity, variantId: action.variantId },
         ],
       };
     }
@@ -89,9 +89,9 @@ const applyAction = Effect.fn("ShoppingLists.applyAction")(function* (
     case "RemoveItem": {
       if (!list.items.some((item) => item.id === action.lineItemId)) {
         return yield* new ShoppingListFailure({
+          message: "The saved line no longer exists.",
           operation: "update",
           reason: "notFound",
-          message: "The saved line no longer exists.",
         });
       }
       return {
@@ -118,7 +118,7 @@ export const changeShoppingList = Effect.fn("ShoppingLists.change")(function* (
   actor: AuthUserId,
   now: Date
 ) {
-  let list: ShoppingList = { ...current, updatedBy: actor, updatedAt: now };
+  let list: ShoppingList = { ...current, updatedAt: now, updatedBy: actor };
   for (const action of actions) {
     list = yield* applyAction(list, action, now);
   }
@@ -126,24 +126,24 @@ export const changeShoppingList = Effect.fn("ShoppingLists.change")(function* (
 });
 
 const Cursor = Schema.Struct({
-  id: Schema.NonEmptyString,
   createdAt: Schema.DateTimeUtcFromString,
+  id: Schema.NonEmptyString,
 });
 export const shoppingListCursor = (list: {
   readonly id: string;
   readonly createdAt: Date;
-}) => JSON.stringify({ id: list.id, createdAt: list.createdAt.toISOString() });
+}) => JSON.stringify({ createdAt: list.createdAt.toISOString(), id: list.id });
 export const readShoppingListCursor = (cursor: string | undefined) =>
   cursor === undefined
-    ? Effect.succeed(undefined)
-    : Schema.decodeUnknownEffect(Schema.fromJsonString(Cursor))(cursor).pipe(
+    ? Effect.void
+    : Schema.decodeEffect(Schema.fromJsonString(Cursor))(cursor).pipe(
         Effect.mapError(
           (cause) =>
             new ShoppingListFailure({
               cause,
+              message: "The shopping list cursor is invalid.",
               operation: "list",
               reason: "invalidInput",
-              message: "The shopping list cursor is invalid.",
             })
         )
       );

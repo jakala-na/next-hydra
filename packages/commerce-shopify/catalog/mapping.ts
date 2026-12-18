@@ -29,8 +29,8 @@ export const toMetafields = (
   Object.entries(attributes).flatMap(([key, value]) => {
     const type =
       productType ??
-      model.productTypes.find((type) =>
-        type.attributes.some((attribute) => attribute.key === key)
+      model.productTypes.find((attributeType) =>
+        attributeType.attributes.some((attribute) => attribute.key === key)
       )?.key;
     if (type === undefined) {
       throw new Error(`Unsupported Shopify catalog attribute: ${key}`);
@@ -45,13 +45,14 @@ export const toMetafields = (
       return [];
     }
     const field = attributeField(type, key, model);
-    const scalar = (value: Schema.Json) =>
+    const scalar = (rawValue: Schema.Json) =>
       definition.type === "enum"
-        ? Schema.decodeUnknownSync(Schema.Struct({ key: Schema.String }))(value)
-            .key
+        ? Schema.decodeUnknownSync(Schema.Struct({ key: Schema.String }))(
+            rawValue
+          ).key
         : Schema.decodeUnknownSync(
             Schema.Union([Schema.String, Schema.Finite, Schema.Boolean])
-          )(value);
+          )(rawValue);
     const encoded = definition.list
       ? JSON.stringify(
           Schema.decodeUnknownSync(Schema.Array(Schema.Json))(value).map(scalar)
@@ -75,8 +76,8 @@ export const shopifyMoney = (money: Money) => {
   const amount = BigInt(money.centAmount);
   const precision =
     new Intl.NumberFormat("en", {
-      style: "currency",
       currency: money.currencyCode,
+      style: "currency",
     }).resolvedOptions().maximumFractionDigits ?? 2;
   const scale = 10n ** BigInt(precision);
   return precision === 0
@@ -182,14 +183,14 @@ export const catalogTranslationLocales = (catalog: Catalog) =>
 /** Only export model labels for languages used by this catalog. */
 export const productOptionTranslations = (
   product: Pick<CatalogProduct, "options" | "productType">,
-  locales: readonly string[],
+  targetLocales: readonly string[],
   model: ProductModel = productModel
 ) => {
   const definition = productTypeDefinition(product.productType, model);
   const translations = (labels: Readonly<Record<string, string>>) =>
     Object.fromEntries(
       Object.entries(labels)
-        .filter(([locale]) => locales.includes(locale))
+        .filter(([locale]) => targetLocales.includes(locale))
         .map(([locale, name]) => [locale, { name }])
     );
   return product.options.map((option) => {

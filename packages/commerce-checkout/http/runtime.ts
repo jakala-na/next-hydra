@@ -184,7 +184,7 @@ const getAuthUserIdFromCredential = (
   credential: Redacted.Redacted,
   accessTokenVerifier: CheckoutAccessTokenVerifier
 ) =>
-  Effect.gen(function* getAuthUserIdFromCredential() {
+  Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const authorization = parseBearerAuthorization(
       getHeader(request.headers, "authorization"),
@@ -237,7 +237,7 @@ const makeHttpCommerceRequest = (
   headers: CommerceRequestHeaders,
   authUserId: AuthUserId | null
 ) =>
-  Effect.gen(function* makeHttpCommerceRequest() {
+  Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const locale = headers["x-context-locale"];
     const store = resolveStore({ locale });
@@ -319,7 +319,7 @@ const makeHttpCommerceRequest = (
 const checkoutSessionMiddlewareLayer = (commerceApp: CheckoutCommerceApp) =>
   Layer.effect(
     CheckoutSessionMiddleware,
-    Effect.gen(function* checkoutSessionMiddlewareLayer() {
+    Effect.gen(function* () {
       const accessTokenVerifier = yield* AccessTokenVerifier;
       const commerceServices = yield* Effect.context<CommerceStableServices>();
 
@@ -363,7 +363,7 @@ const checkoutSchemaErrorMiddlewareLayer =
     (error) =>
       error.kind === "Body"
         ? Effect.die(error)
-        : Effect.gen(function* checkoutSchemaErrorMiddlewareLayer() {
+        : Effect.gen(function* () {
             const request = yield* HttpServerRequest.HttpServerRequest;
             const locale = getHeader(request.headers, "x-context-locale");
             return yield* Effect.fail(

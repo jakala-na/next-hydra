@@ -27,8 +27,8 @@ const failure = Schema.encodeSync(CustomerAccountActionResult)(
   Result.fail({
     displayMessage: "Check this address.",
     error: addressBookMutationRejected({
-      reference: AddressBookReference.make("new-address"),
       message: "Check this address.",
+      reference: AddressBookReference.make("new-address"),
     }),
   })
 );
@@ -66,7 +66,7 @@ const readForm = (container: HTMLElement) => {
     }
     return input;
   };
-  return { container, form, field };
+  return { container, field, form };
 };
 
 const openAddressForm = (container: HTMLElement) => {
@@ -218,30 +218,30 @@ describe("customer account forms", () => {
         await Promise.resolve();
       });
       expect({
-        hasError: container.querySelector('[role="alert"]') !== null,
-        street: field("addressLine1").value,
+        country: new FormData(form).getAll("country"),
         countryLabel: container.querySelector('button[id$="-country"]')
           ?.textContent,
+        hasError: container.querySelector('[role="alert"]') !== null,
+        region: new FormData(form).getAll("region"),
         regionLabel: container.querySelector('button[id$="-region"]')
           ?.textContent,
-        country: new FormData(form).getAll("country"),
-        region: new FormData(form).getAll("region"),
+        street: field("addressLine1").value,
       }).toEqual({
-        hasError: true,
-        street: "20 Oak Street",
-        countryLabel,
-        regionLabel,
         country: [country],
+        countryLabel,
+        hasError: true,
         region: [region],
+        regionLabel,
+        street: "20 Oak Street",
       });
       await act(async () => {
         form.requestSubmit();
         await Promise.resolve();
       });
       expect(
-        submissions.map((form) => ({
-          country: form.get("country"),
-          region: form.get("region"),
+        submissions.map((submission) => ({
+          country: submission.get("country"),
+          region: submission.get("region"),
         }))
       ).toEqual([
         { country, region },
@@ -271,9 +271,7 @@ describe("customer account forms", () => {
     expect(data.getAll("region")).toEqual([""]);
     expect(
       Option.isNone(
-        Schema.decodeUnknownOption(Schema.fromFormData(CustomerAddressInput))(
-          data
-        )
+        Schema.decodeOption(Schema.fromFormData(CustomerAddressInput))(data)
       )
     ).toBeTruthy();
   });

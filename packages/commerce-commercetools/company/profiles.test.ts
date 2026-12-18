@@ -171,8 +171,8 @@ const fixture = () => {
         corruptResponse && init?.method === "POST"
           ? {
               ...unit,
-              addresses: unit.addresses.map((address) => ({
-                ...address,
+              addresses: unit.addresses.map((unitAddress) => ({
+                ...unitAddress,
                 country: "invalid",
               })),
             }

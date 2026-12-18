@@ -60,11 +60,11 @@ const nativeProduct = (product: ImportedProduct) => ({
   id: product.id,
   key: product.key,
   masterData: {
-    published: true,
     current: {
       masterVariant: product.variants[0],
       variants: product.variants.slice(1),
     },
+    published: true,
     staged: {
       masterVariant: product.variants[0],
       variants: product.variants.slice(1),
@@ -260,15 +260,11 @@ const fixture = (storeContexts = setup.storeSetup.stores) => {
     const method = init?.method ?? "GET";
     const where = url.searchParams.get("where") ?? "";
     const key = where.startsWith("key=")
-      ? Schema.decodeUnknownSync(Schema.fromJsonString(Schema.String))(
-          where.slice(4)
-        )
+      ? Schema.decodeSync(Schema.fromJsonString(Schema.String))(where.slice(4))
       : "";
     const body =
       method === "POST"
-        ? Schema.decodeUnknownSync(jsonBody)(
-            await new Response(init?.body).text()
-          )
+        ? Schema.decodeSync(jsonBody)(await new Response(init?.body).text())
         : {};
     if (method === "POST") {
       writes += 1;
@@ -441,9 +437,9 @@ const fixture = (storeContexts = setup.storeSetup.stores) => {
   const store = InMemoryMigrationStore.layer();
   const registry = Effect.gen(function* () {
     const project = yield* makeProjectSetupMigrations({
-      readSetup: Effect.succeed({ stores: storeContexts, plans: setup.plans }),
       bindings,
       client,
+      readSetup: Effect.succeed({ plans: setup.plans, stores: storeContexts }),
       store,
     });
     const sourceProducts = yield* makeJsonMigration({
@@ -467,16 +463,16 @@ const fixture = (storeContexts = setup.storeSetup.stores) => {
       catalog: "b2b",
       channels: project.channels,
       client: client.pipe(
-        Effect.map((sdk) => ({
-          ...sdk,
+        Effect.map((catalogSdk) => ({
+          ...catalogSdk,
           distributionChannelId: "base-distribution",
           storeKey: "base-store",
           supplyChannelId: "base-supply",
         }))
       ),
       group: "b2b-companies",
-      readPlans: Effect.succeed(setup.plans),
       products: sourceProducts,
+      readPlans: Effect.succeed(setup.plans),
       store,
     });
     const company = yield* makeCompanyCatalogMigrations({
@@ -484,11 +480,11 @@ const fixture = (storeContexts = setup.storeSetup.stores) => {
       channels: project.channels,
       client,
       group: "company-fixture",
-      readPlans: Effect.succeed(setup.plans),
       products: sourceProducts,
-      storeSetupKey: setup.storeSetup.key,
+      readPlans: Effect.succeed(setup.plans),
       sourceCatalog: "b2b",
       store,
+      storeSetupKey: setup.storeSetup.key,
       stores: project.stores,
     });
     return MigrationDefinitionRegistry.make({
@@ -496,27 +492,26 @@ const fixture = (storeContexts = setup.storeSetup.stores) => {
     });
   });
   const prepare = registry.pipe(
-    Effect.flatMap((registry) =>
-      provisionMigrationGroup(registry, "project-setup")
+    Effect.flatMap((migrationRegistry) =>
+      provisionMigrationGroup(migrationRegistry, "project-setup")
     )
   );
   const seedInventory = registry.pipe(
-    Effect.flatMap((registry) =>
-      provisionMigrationGroup(registry, "b2b-companies")
+    Effect.flatMap((migrationRegistry) =>
+      provisionMigrationGroup(migrationRegistry, "b2b-companies")
     )
   );
   return {
     apply: registry.pipe(
-      Effect.flatMap((registry) =>
-        provisionMigrationGroup(registry, "company-fixture")
+      Effect.flatMap((migrationRegistry) =>
+        provisionMigrationGroup(migrationRegistry, "company-fixture")
       )
     ),
-    channels,
     channelStates: registry.pipe(
-      Effect.flatMap((registry) =>
+      Effect.flatMap((migrationRegistry) =>
         MigrationStore.pipe(
           Effect.flatMap((state) => {
-            const definition = registry
+            const definition = migrationRegistry
               .definitions()
               .find(({ id }) => id === "commercetools-channels");
             return definition
@@ -527,10 +522,11 @@ const fixture = (storeContexts = setup.storeSetup.stores) => {
         )
       )
     ),
+    channels,
     customerGroups,
     inventories,
-    products,
     prepare,
+    products,
     seedInventory,
     selections,
     stores,
@@ -539,16 +535,16 @@ const fixture = (storeContexts = setup.storeSetup.stores) => {
   };
 };
 
-layer(testTracking)("Commercetools company catalog destination", (it) => {
-  it.effect("provisions every declared locale on the same Store", () =>
+layer(testTracking)("Commercetools company catalog destination", (test) => {
+  test.effect("provisions every declared locale on the same Store", () =>
     Effect.gen(function* () {
       const [primary] = setup.storeSetup.stores;
       const target = fixture([
         ...setup.storeSetup.stores,
         {
           ...primary,
-          locale: CommerceLocale.make("fr-FR"),
           displayName: "Earthworks France",
+          locale: CommerceLocale.make("fr-FR"),
         },
       ]);
       yield* target.prepare;
@@ -564,17 +560,17 @@ layer(testTracking)("Commercetools company catalog destination", (it) => {
     })
   );
 
-  it.effect(
+  test.effect(
     "fails Store provisioning when an existing Store has empty channels",
     () =>
       Effect.gen(function* () {
         const target = fixture();
         target.stores.set("legacy-store", {
+          distributionChannels: [],
           id: "legacy-store",
           key: "france-store",
-          distributionChannels: [],
-          supplyChannels: [],
           productSelections: [],
+          supplyChannels: [],
           version: 1,
         });
         const result = yield* target.prepare.pipe(Effect.result);
@@ -593,7 +589,7 @@ layer(testTracking)("Commercetools company catalog destination", (it) => {
       })
   );
 
-  it.effect(
+  test.effect(
     "imports the starter's Store assortments, Customer Group prices and regional inventory",
     () =>
       Effect.gen(function* () {
@@ -716,7 +712,7 @@ layer(testTracking)("Commercetools company catalog destination", (it) => {
       })
   );
 
-  it.effect(
+  test.effect(
     "only seeds market stock for variants owned by tracked Products",
     () =>
       Effect.gen(function* () {

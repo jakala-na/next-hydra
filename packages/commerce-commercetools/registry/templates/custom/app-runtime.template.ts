@@ -44,17 +44,17 @@ const commerceLayer: Layer.Layer<CommerceBaseStableServices> = Layer.mergeAll(
 );
 
 export const CommerceBaseApp = makeCommerceBaseApp({
-  layer: commerceLayer,
   commerceContextLayer: {/*{{ slots.purchasingContext }}*/},
   currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
+  layer: commerceLayer,
   productDiscoveryLayer: Layer.orDie(productDiscoveryLayer),
 });
 
 export const CommerceApp = makeCheckoutApp({
-  commerce: CommerceBaseApp,
   addressBookLayer: Layer.orDie(addressBookLayer),
   checkoutPaymentsLayer: Layer.orDie({/*{{ slots.checkoutPayments }}*/}),
   checkoutPoliciesLayer: CheckoutPolicies.layer,
+  commerce: CommerceBaseApp,
   deliveryPlanningLayer: Layer.orDie(
     deliveryPlanningLayer.pipe(Layer.provide(commercetoolsClientsLayer))
   ),
@@ -103,7 +103,8 @@ export const appLayer = Layer.mergeAll(
   nextRequestApiLayer,
   nextServerLayer,
   sentryEffectTelemetryLayer
-).pipe({/*{{ slots.services }}*/});
+) /*{% if enabled.services %}*/
+  .pipe({/*{{ slots.services }}*/}); /*{% endif %}*/
 export const AppRuntime = ManagedRuntime.make(appLayer);
 /*{% if enabled.company %}*/ export const companyMemberInvitationRuntime =
   AppRuntime; /*{% endif %}*/

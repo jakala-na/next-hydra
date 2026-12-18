@@ -115,6 +115,7 @@ const checkoutPageMessages = {
   cartViolations: "Cart issues",
   delivery: (number: number) => `Delivery ${number}`,
   edit: "Edit",
+  estimatedTotal: "Estimated total",
   netTerms: (days: number) => `Net ${days}`,
   paymentMethod: "Payment method",
   stepLabels: {
@@ -128,9 +129,8 @@ const checkoutPageMessages = {
   tax: "Tax",
   taxIncluded: "Tax (included)",
   taxUnknown: "Calculated at checkout",
-  total: "Total",
-  estimatedTotal: "Estimated total",
   title: "Checkout",
+  total: "Total",
   violation: () => "Violation",
 } satisfies CheckoutPageMessages;
 

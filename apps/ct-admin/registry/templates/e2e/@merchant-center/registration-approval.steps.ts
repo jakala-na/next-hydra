@@ -55,7 +55,7 @@ When(
       page.getByText(reference.email, { exact: true })
     ).toBeVisible();
     await page
-      .getByRole("button", { name: "Approve registration", exact: true })
+      .getByRole("button", { exact: true, name: "Approve registration" })
       .click();
   }
 );

@@ -56,18 +56,18 @@ describe(commerceProvisioningReport, () => {
         ...receiptData,
         bootstrapClientRevoked: false,
         credentials: {
-          destination: "vercel",
           deploymentRequired: true,
-          publicationMode: "create",
+          destination: "vercel",
           environments: ["preview"],
           projects: [
             {
               application: "api",
-              projectId: "api-project",
               organizationId: "org",
+              projectId: "api-project",
               variables: ["COMMERCETOOLS_CLIENT_SECRET"],
             },
           ],
+          publicationMode: "create",
         },
       })
     );

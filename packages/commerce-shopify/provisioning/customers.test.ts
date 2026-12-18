@@ -77,7 +77,7 @@ layer(testTracking)("Domain provisioning", (it) => {
       Effect.gen(function* () {
         const { destination, writes } = fixture();
         const first = yield* destination.write(input);
-        yield* Schema.decodeUnknownEffect(Schema.toType(Customer))(first);
+        yield* Schema.decodeEffect(Schema.toType(Customer))(first);
         const second = yield* destination.write(
           input,
           undefined,

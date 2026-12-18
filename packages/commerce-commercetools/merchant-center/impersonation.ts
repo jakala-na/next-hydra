@@ -38,8 +38,8 @@ const impersonationAuthenticationLayer = Layer.effect(
                     `merchant-center:${principal.issuer}:${principal.subject}`
                   ),
                   scope: {
-                    type: "commercetools-project",
                     id: principal.projectKey,
+                    type: "commercetools-project",
                   },
                 },
                 {

@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
+
 import { Database } from "@repo/db";
 import { and, desc, eq, isNull, lt, ne, or, sql } from "@repo/db/orm";
-import { Clock, DateTime, Effect, Layer, Option, Schema } from "effect";
+import { DateTime, Effect, Layer, Option, Schema } from "effect";
 
 import type {
   ShoppingListBuyer,
@@ -40,22 +42,22 @@ const failureReason = (
 
 const failure =
   (operation: ShoppingListFailure["operation"]) => (cause: unknown) =>
-    cause instanceof ShoppingListFailure
+    Schema.is(ShoppingListFailure)(cause)
       ? new ShoppingListFailure({
           cause: cause.cause,
           message: cause.message,
-          reason: cause.reason,
           operation,
+          reason: cause.reason,
         })
       : new ShoppingListFailure({
           cause,
+          message: "Shopping lists could not be stored or read.",
           operation,
           reason: failureReason(operation, cause),
-          message: "Shopping lists could not be stored or read.",
         });
 const ownership = (
   principal: ShoppingListBuyer,
-  filter: (typeof ListShoppingListsInput.Type)["ownership"]
+  filter: ListShoppingListsInput["ownership"]
 ) => {
   switch (filter) {
     case "mine": {
@@ -87,16 +89,16 @@ const scope = (principal: ShoppingListBuyer, storeKey: string) =>
   );
 const header = (row: typeof lists.$inferSelect) => ({
   ...row,
+  createdBy: row.createdBy ?? undefined,
+  description: row.description ?? undefined,
   ownership:
     row.businessUnitId === null
       ? { _tag: "Customer", authUserId: row.authUserId }
       : {
           _tag: "BusinessUnit",
-          businessUnitId: row.businessUnitId,
           authUserId: row.authUserId ?? undefined,
+          businessUnitId: row.businessUnitId,
         },
-  description: row.description ?? undefined,
-  createdBy: row.createdBy ?? undefined,
   updatedBy: row.updatedBy ?? undefined,
 });
 
@@ -106,7 +108,7 @@ export const shoppingListsPostgresLayer = Layer.effect(
     const db = yield* Database;
     const read = Effect.fn("PostgresShoppingLists.read")(function* (
       principal: ShoppingListBuyer,
-      input: typeof ShoppingListReadInput.Type
+      input: ShoppingListReadInput
     ) {
       const [row] = yield* db
         .select()
@@ -141,40 +143,154 @@ export const shoppingListsPostgresLayer = Layer.effect(
     const requireCurrent = Effect.fn("PostgresShoppingLists.requireCurrent")(
       function* (
         principal: ShoppingListBuyer,
-        input: typeof DeleteShoppingListInput.Type,
+        input: DeleteShoppingListInput,
         operation: "update" | "delete"
       ) {
         const found = yield* read(principal, input);
         if (Option.isNone(found)) {
           return yield* new ShoppingListFailure({
+            message: "The shopping list was not found.",
             operation,
             reason: "notFound",
-            message: "The shopping list was not found.",
           });
         }
         if (found.value.revision !== input.expectedRevision) {
           return yield* new ShoppingListFailure({
+            message: "The shopping list changed. Reload it before saving.",
             operation,
             reason: "conflict",
-            message: "The shopping list changed. Reload it before saving.",
           });
         }
         return found.value;
       }
     );
     return ShoppingLists.of({
-      list: Effect.fn("PostgresShoppingLists.list")(
+      create: Effect.fn("PostgresShoppingLists.create")(
         function* (principal, raw) {
-          const input = yield* Schema.decodeUnknownEffect(
-            ListShoppingListsInput
-          )(raw).pipe(
+          const draft = yield* Schema.decodeEffect(ShoppingListDraft)(raw).pipe(
             Effect.mapError(
               (cause) =>
                 new ShoppingListFailure({
                   cause,
+                  message: "Invalid shopping list.",
+                  operation: "create",
+                  reason: "invalidInput",
+                })
+            )
+          );
+          const now = yield* DateTime.nowAsDate;
+          const initial: ShoppingList = {
+            ...draft,
+            createdAt: now,
+            createdBy: principal.authUserId,
+            id: ShoppingListId.make(yield* Effect.sync(randomUUID)),
+            items: [],
+            ownership: shoppingListOwnership(principal),
+            purpose: draft.purpose ?? "shopping",
+            revision: ShoppingListRevision.make(yield* Effect.sync(randomUUID)),
+            updatedAt: now,
+            updatedBy: principal.authUserId,
+          };
+          const next = yield* changeShoppingList(
+            initial,
+            draft.items.map((item) => ({ _tag: "AddItem", ...item })),
+            principal.authUserId,
+            now
+          );
+          return yield* db.transaction(() =>
+            Effect.gen(function* () {
+              const inserted = yield* db
+                .insert(lists)
+                .values({
+                  ...next,
+                  authUserId: next.ownership.authUserId ?? null,
+                  businessUnitId:
+                    next.ownership._tag === "BusinessUnit"
+                      ? next.ownership.businessUnitId
+                      : null,
+                })
+                .onConflictDoNothing()
+                .returning({ id: lists.id });
+              if (inserted.length === 0) {
+                return yield* new ShoppingListFailure({
+                  message: "A list already exists for this purpose and owner.",
+                  operation: "create",
+                  reason: "conflict",
+                });
+              }
+              if (next.items.length) {
+                yield* db
+                  .insert(items)
+                  .values(
+                    next.items.map((item) => ({ ...item, listId: next.id }))
+                  );
+              }
+              return next;
+            })
+          );
+        },
+        Effect.mapError(failure("create"))
+      ),
+      delete: Effect.fn("PostgresShoppingLists.delete")(
+        function* (principal, raw) {
+          const input = yield* Schema.decodeEffect(DeleteShoppingListInput)(
+            raw
+          ).pipe(
+            Effect.mapError(
+              (cause) =>
+                new ShoppingListFailure({
+                  cause,
+                  message: "Invalid shopping list deletion.",
+                  operation: "delete",
+                  reason: "invalidInput",
+                })
+            )
+          );
+          yield* db.transaction(() =>
+            Effect.gen(function* () {
+              yield* requireCurrent(principal, input, "delete");
+              const changed = yield* db
+                .delete(lists)
+                .where(
+                  and(
+                    scope(principal, input.storeKey),
+                    eq(lists.id, input.id),
+                    eq(lists.revision, input.expectedRevision)
+                  )
+                )
+                .returning({ id: lists.id });
+              if (!changed.length) {
+                return yield* new ShoppingListFailure({
+                  message:
+                    "The shopping list changed. Reload it before deleting.",
+                  operation: "delete",
+                  reason: "conflict",
+                });
+              }
+            })
+          );
+        },
+        Effect.mapError(failure("delete"))
+      ),
+      get: Effect.fn("PostgresShoppingLists.get")((principal, input) =>
+        db
+          .transaction(() => read(principal, input), {
+            isolationLevel: "repeatable read",
+          })
+          .pipe(Effect.mapError(failure("get")))
+      ),
+      list: Effect.fn("PostgresShoppingLists.list")(
+        function* (principal, raw) {
+          const input = yield* Schema.decodeEffect(ListShoppingListsInput)(
+            raw
+          ).pipe(
+            Effect.mapError(
+              (cause) =>
+                new ShoppingListFailure({
+                  cause,
+                  message: "Invalid shopping list query.",
                   operation: "list",
                   reason: "invalidInput",
-                  message: "Invalid shopping list query.",
                 })
             )
           );
@@ -224,97 +340,18 @@ export const shoppingListsPostgresLayer = Layer.effect(
         },
         Effect.mapError(failure("list"))
       ),
-      get: Effect.fn("PostgresShoppingLists.get")((principal, input) =>
-        db
-          .transaction(() => read(principal, input), {
-            isolationLevel: "repeatable read",
-          })
-          .pipe(Effect.mapError(failure("get")))
-      ),
-      create: Effect.fn("PostgresShoppingLists.create")(
+      update: Effect.fn("PostgresShoppingLists.update")(
         function* (principal, raw) {
-          const draft = yield* Schema.decodeUnknownEffect(ShoppingListDraft)(
+          const input = yield* Schema.decodeEffect(UpdateShoppingListInput)(
             raw
           ).pipe(
             Effect.mapError(
               (cause) =>
                 new ShoppingListFailure({
                   cause,
-                  operation: "create",
-                  reason: "invalidInput",
-                  message: "Invalid shopping list.",
-                })
-            )
-          );
-          const now = new Date(yield* Clock.currentTimeMillis);
-          const initial: ShoppingList = {
-            ...draft,
-            purpose: draft.purpose ?? "shopping",
-            id: ShoppingListId.make(
-              yield* Effect.sync(() => crypto.randomUUID())
-            ),
-            revision: ShoppingListRevision.make(
-              yield* Effect.sync(() => crypto.randomUUID())
-            ),
-            ownership: shoppingListOwnership(principal),
-            createdAt: now,
-            updatedAt: now,
-            createdBy: principal.authUserId,
-            updatedBy: principal.authUserId,
-            items: [],
-          };
-          const next = yield* changeShoppingList(
-            initial,
-            draft.items.map((item) => ({ _tag: "AddItem", ...item })),
-            principal.authUserId,
-            now
-          );
-          return yield* db.transaction(() =>
-            Effect.gen(function* () {
-              const inserted = yield* db
-                .insert(lists)
-                .values({
-                  ...next,
-                  businessUnitId:
-                    next.ownership._tag === "BusinessUnit"
-                      ? next.ownership.businessUnitId
-                      : null,
-                  authUserId: next.ownership.authUserId ?? null,
-                })
-                .onConflictDoNothing()
-                .returning({ id: lists.id });
-              if (inserted.length === 0) {
-                return yield* new ShoppingListFailure({
-                  operation: "create",
-                  reason: "conflict",
-                  message: "A list already exists for this purpose and owner.",
-                });
-              }
-              if (next.items.length) {
-                yield* db
-                  .insert(items)
-                  .values(
-                    next.items.map((item) => ({ ...item, listId: next.id }))
-                  );
-              }
-              return next;
-            })
-          );
-        },
-        Effect.mapError(failure("create"))
-      ),
-      update: Effect.fn("PostgresShoppingLists.update")(
-        function* (principal, raw) {
-          const input = yield* Schema.decodeUnknownEffect(
-            UpdateShoppingListInput
-          )(raw).pipe(
-            Effect.mapError(
-              (cause) =>
-                new ShoppingListFailure({
-                  cause,
+                  message: "Invalid shopping list update.",
                   operation: "update",
                   reason: "invalidInput",
-                  message: "Invalid shopping list update.",
                 })
             )
           );
@@ -325,16 +362,16 @@ export const shoppingListsPostgresLayer = Layer.effect(
                 current,
                 input.actions,
                 principal.authUserId,
-                new Date(yield* Clock.currentTimeMillis)
+                yield* DateTime.nowAsDate
               );
               const revision = ShoppingListRevision.make(
-                yield* Effect.sync(() => crypto.randomUUID())
+                yield* Effect.sync(randomUUID)
               );
               const changed = yield* db
                 .update(lists)
                 .set({
-                  name: next.name,
                   description: next.description ?? null,
+                  name: next.name,
                   revision,
                   updatedAt: next.updatedAt,
                   updatedBy: principal.authUserId,
@@ -349,10 +386,10 @@ export const shoppingListsPostgresLayer = Layer.effect(
                 .returning({ id: lists.id });
               if (!changed.length) {
                 return yield* new ShoppingListFailure({
-                  operation: "update",
-                  reason: "conflict",
                   message:
                     "The shopping list changed. Reload it before saving.",
+                  operation: "update",
+                  reason: "conflict",
                 });
               }
               yield* db.delete(items).where(eq(items.listId, input.id));
@@ -368,47 +405,6 @@ export const shoppingListsPostgresLayer = Layer.effect(
           );
         },
         Effect.mapError(failure("update"))
-      ),
-      delete: Effect.fn("PostgresShoppingLists.delete")(
-        function* (principal, raw) {
-          const input = yield* Schema.decodeUnknownEffect(
-            DeleteShoppingListInput
-          )(raw).pipe(
-            Effect.mapError(
-              (cause) =>
-                new ShoppingListFailure({
-                  cause,
-                  operation: "delete",
-                  reason: "invalidInput",
-                  message: "Invalid shopping list deletion.",
-                })
-            )
-          );
-          yield* db.transaction(() =>
-            Effect.gen(function* () {
-              yield* requireCurrent(principal, input, "delete");
-              const changed = yield* db
-                .delete(lists)
-                .where(
-                  and(
-                    scope(principal, input.storeKey),
-                    eq(lists.id, input.id),
-                    eq(lists.revision, input.expectedRevision)
-                  )
-                )
-                .returning({ id: lists.id });
-              if (!changed.length) {
-                return yield* new ShoppingListFailure({
-                  operation: "delete",
-                  reason: "conflict",
-                  message:
-                    "The shopping list changed. Reload it before deleting.",
-                });
-              }
-            })
-          );
-        },
-        Effect.mapError(failure("delete"))
       ),
     });
   })

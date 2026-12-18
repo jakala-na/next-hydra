@@ -35,13 +35,13 @@ describe("Merchant Center impersonation transport", () => {
     );
     await expect(
       client.launch({
-        userId: AuthUserId.make("customer-1"),
         reason: "Support",
+        userId: AuthUserId.make("customer-1"),
       })
     ).resolves.toMatchObject({ mode: "direct" });
     const [, options] = network.mock.calls[0] ?? [];
     expect(options?.body).toBe(
-      JSON.stringify({ userId: "customer-1", reason: "Support" })
+      JSON.stringify({ reason: "Support", userId: "customer-1" })
     );
   });
 

@@ -5,7 +5,7 @@ import {
   StoreError,
   VersionedKeyValueStore,
 } from "@repo/versioned-store";
-import { Effect, Exit, Layer, Redacted, Schema } from "effect";
+import { DateTime, Effect, Exit, Layer, Redacted, Schema } from "effect";
 import { vi } from "vitest";
 
 import { RegistrationReviewerActor } from "../domain/actors";
@@ -82,14 +82,14 @@ const reviewer = new RegistrationReviewerActor({
 const makeDecision = () =>
   new ApprovedDecision({
     actor: reviewer,
-    decidedAt: new Date(1),
+    decidedAt: DateTime.toDateUtc(DateTime.makeUnsafe(1)),
     decision: "approved",
   });
 
 const makeRejectedDecision = () =>
   new RejectedDecision({
     actor: reviewer,
-    decidedAt: new Date(1),
+    decidedAt: DateTime.toDateUtc(DateTime.makeUnsafe(1)),
     decision: "rejected",
   });
 

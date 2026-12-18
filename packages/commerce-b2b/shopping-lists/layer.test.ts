@@ -29,19 +29,19 @@ const principal = {
 };
 const storeKey = StoreKey.make("store");
 const saved: ShoppingList = {
-  purpose: "shopping",
+  createdAt: new Date(0),
   id: ShoppingListId.make("list"),
-  revision: ShoppingListRevision.make("1"),
-  storeKey,
+  items: [],
+  name: { en: "Shared" },
   ownership: {
     _tag: "BusinessUnit",
-    businessUnitId: principal.businessUnit.id,
     authUserId: AuthUserId.make("colleague"),
+    businessUnitId: principal.businessUnit.id,
   },
-  name: { en: "Shared" },
-  createdAt: new Date(0),
+  purpose: "shopping",
+  revision: ShoppingListRevision.make("1"),
+  storeKey,
   updatedAt: new Date(0),
-  items: [],
 };
 const fixture = (
   allowed: readonly string[],
@@ -60,22 +60,15 @@ const fixture = (
           Effect.sync(() => {
             expect(context.scope.type).toBe("business-unit");
             checks.push({
-              user: context.authUserId,
               company: context.scope.id,
               permission,
+              user: context.authUserId,
             });
             return allowed.includes(permission);
           }),
       }),
       Layer.succeed(ShoppingLists, {
-        list: () => Effect.succeed({ items: [] }),
-        get: () => Effect.succeed(record),
         create: () =>
-          Effect.sync(() => {
-            writes += 1;
-            return saved;
-          }),
-        update: () =>
           Effect.sync(() => {
             writes += 1;
             return saved;
@@ -84,19 +77,26 @@ const fixture = (
           Effect.sync(() => {
             writes += 1;
           }),
+        get: () => Effect.succeed(record),
+        list: () => Effect.succeed({ items: [] }),
+        update: () =>
+          Effect.sync(() => {
+            writes += 1;
+            return saved;
+          }),
       })
     )
   );
-  return { layer, checks, writes: () => writes };
+  return { checks, layer, writes: () => writes };
 };
 it.effect("requires both own and other read grants for all company lists", () =>
   Effect.gen(function* () {
     const source = fixture(["company.shoppingLists.readOwn"]);
     const failure = yield* Effect.gen(function* () {
       return yield* (yield* ShoppingLists).list(principal, {
-        storeKey,
-        ownership: "all",
         limit: 20,
+        ownership: "all",
+        storeKey,
       });
     }).pipe(Effect.provide(source.layer), Effect.flip);
     expect(failure).toMatchObject({ reason: "accessDenied" });
@@ -112,8 +112,8 @@ it.effect("requires an other-list edit grant for a colleague's list", () =>
     const failure = yield* Effect.gen(function* () {
       return yield* (yield* ShoppingLists).update(principal, {
         ...saved,
-        expectedRevision: saved.revision,
         actions: [{ _tag: "SetName", locale: "en", value: "Changed" }],
+        expectedRevision: saved.revision,
       });
     }).pipe(Effect.provide(source.layer), Effect.flip);
     expect(failure).toMatchObject({ reason: "accessDenied" });
@@ -125,9 +125,9 @@ it.effect("authorizes direct service creation with the company grant", () =>
     const source = fixture(["company.shoppingLists.create"]);
     yield* Effect.gen(function* () {
       return yield* (yield* ShoppingLists).create(principal, {
-        storeKey,
-        name: { en: "Weekly" },
         items: [],
+        name: { en: "Weekly" },
+        storeKey,
       });
     }).pipe(Effect.provide(source.layer));
     expect(source.writes()).toBe(1);
@@ -138,7 +138,7 @@ it.effect("checks each call's acting user and selected company", () =>
     const source = fixture(["company.shoppingLists.readOwn"]);
     yield* Effect.gen(function* () {
       const lists = yield* ShoppingLists;
-      yield* lists.list(principal, { storeKey, ownership: "mine", limit: 20 });
+      yield* lists.list(principal, { limit: 20, ownership: "mine", storeKey });
       const another = {
         authUserId: AuthUserId.make("second-actor"),
 
@@ -148,21 +148,21 @@ it.effect("checks each call's acting user and selected company", () =>
         },
       };
       yield* lists.list(another, {
-        storeKey: StoreKey.make("second-store"),
-        ownership: "mine",
         limit: 20,
+        ownership: "mine",
+        storeKey: StoreKey.make("second-store"),
       });
     }).pipe(Effect.provide(source.layer));
     expect(source.checks).toEqual([
       {
-        user: "actor",
         company: "company",
         permission: "company.shoppingLists.readOwn",
+        user: "actor",
       },
       {
-        user: "second-actor",
         company: "second-company",
         permission: "company.shoppingLists.readOwn",
+        user: "second-actor",
       },
     ]);
   })
@@ -175,7 +175,7 @@ it.effect("rejects customer purchasing before checking company grants", () =>
         {
           authUserId: principal.authUserId,
         },
-        { storeKey, name: { en: "Weekly" }, items: [] }
+        { items: [], name: { en: "Weekly" }, storeKey }
       );
     }).pipe(Effect.provide(source.layer), Effect.flip);
     expect(failure).toMatchObject({ reason: "accessDenied" });
@@ -189,8 +189,8 @@ it.effect("rejects stale revisions before delegating a permitted write", () =>
     const failure = yield* Effect.gen(function* () {
       return yield* (yield* ShoppingLists).update(principal, {
         ...saved,
-        expectedRevision: ShoppingListRevision.make("stale"),
         actions: [{ _tag: "SetName", locale: "en", value: "Changed" }],
+        expectedRevision: ShoppingListRevision.make("stale"),
       });
     }).pipe(Effect.provide(source.layer), Effect.flip);
     expect(failure).toMatchObject({ reason: "conflict" });
@@ -218,25 +218,25 @@ it.effect("reports permission adapter failure without making a write", () =>
           has: () =>
             Effect.fail(
               new PermissionCheckFailure({
-                reason: "unavailable",
                 message: "Unavailable permissions",
+                reason: "unavailable",
               })
             ),
         }),
         Layer.succeed(ShoppingLists, {
-          list: () => Effect.die("unauthorized read"),
-          get: () => Effect.die("unauthorized read"),
           create: () => Effect.die("unauthorized write"),
-          update: () => Effect.die("unauthorized write"),
           delete: () => Effect.die("unauthorized write"),
+          get: () => Effect.die("unauthorized read"),
+          list: () => Effect.die("unauthorized read"),
+          update: () => Effect.die("unauthorized write"),
         })
       )
     );
     const failure = yield* Effect.gen(function* () {
       return yield* (yield* ShoppingLists).create(principal, {
-        storeKey,
-        name: { en: "Weekly" },
         items: [],
+        name: { en: "Weekly" },
+        storeKey,
       });
     }).pipe(Effect.provide(layer), Effect.flip);
     expect(failure).toMatchObject({ reason: "unavailable" });

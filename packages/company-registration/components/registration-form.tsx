@@ -76,7 +76,7 @@ type RegistrationActionFailure = Extract<
 >["failure"];
 
 type RegistrationDisplayIssue = {
-  readonly path: typeof RegistrationFormIssuePath.Type;
+  readonly path: RegistrationFormIssuePath;
   readonly message: string;
 };
 
@@ -166,9 +166,9 @@ export function RegistrationForm({ submit }: RegistrationFormProps) {
           void form.handleSubmit(async (values) => {
             form.clearErrors("root");
             const encodedResult = await submit(values);
-            const result = Schema.decodeUnknownSync(
-              RegistrationFormResultSchema
-            )(encodedResult);
+            const result = Schema.decodeSync(RegistrationFormResultSchema)(
+              encodedResult
+            );
 
             if (Result.isFailure(result)) {
               applyRegistrationFailure(result.failure);

@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { test as base } from "@repo/e2e-testing";
 import { createJiti } from "jiti";
 
-import type * as Cleanup from "../../packages/commerce-shopify/e2e/@shopify-company/cleanup";
+import type { removeTestBuyerMemberships as RemoveTestBuyerMemberships } from "../../packages/commerce-shopify/e2e/@shopify-company/cleanup";
 import { CompanyMemberInvitationsDriver } from "../../packages/company-registration/e2e/drivers/company-member-invitations.driver";
 // oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- Adds these fixtures to the step types.
 import type {} from "../../packages/company-registration/e2e/fixtures";
@@ -25,9 +25,9 @@ const removeMemberships = async (emails: ReadonlySet<string>) => {
       ),
     },
   });
-  const { removeTestBuyerMemberships } = await loader.import<typeof Cleanup>(
-    "../../packages/commerce-shopify/e2e/@shopify-company/cleanup"
-  );
+  const { removeTestBuyerMemberships } = await loader.import<{
+    removeTestBuyerMemberships: typeof RemoveTestBuyerMemberships;
+  }>("../../packages/commerce-shopify/e2e/@shopify-company/cleanup");
   const results = await Promise.allSettled(
     [...emails].map(removeTestBuyerMemberships)
   );

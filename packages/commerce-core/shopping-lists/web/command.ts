@@ -16,8 +16,8 @@ import { setFavorite } from "../favorites";
 import type { ShoppingListRequest } from "./buyer";
 
 const scope = {
-  businessUnitId: Schema.String,
   authUserId: AuthUserId,
+  businessUnitId: Schema.String,
   locale: Schema.Literals(routing.locales),
   storeKey: StoreKey,
 };
@@ -70,8 +70,8 @@ export const submitShoppingListCommand = Effect.fn("ShoppingLists.submitForm")(
     const principal = context.buyer;
     if (!principal) {
       return yield* new CommerceRequestContextNotFound({
-        reason: "noPrincipal",
         message: "Sign in to manage shopping lists.",
+        reason: "noPrincipal",
       });
     }
     const company = principal.businessUnit?.id ?? "";

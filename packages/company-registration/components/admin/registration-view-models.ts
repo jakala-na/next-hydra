@@ -118,16 +118,6 @@ export const toRegistrationDetailView = (
   const { details } = registration;
 
   return {
-    registrationId: String(registration.id),
-    status: registration.status,
-    companyName: String(details.companyName),
-    companyPhone: details.companyPhone
-      ? Redacted.value(details.companyPhone)
-      : "",
-    vatId: details.vatId ? Redacted.value(details.vatId) : "",
-    contactFirstName: Redacted.value(details.contactFirstName),
-    contactLastName: Redacted.value(details.contactLastName),
-    email: Redacted.value(details.email),
     address: {
       additionalStreetInfo: details.address.additionalStreetInfo
         ? Redacted.value(details.address.additionalStreetInfo)
@@ -140,6 +130,16 @@ export const toRegistrationDetailView = (
         : "",
       streetName: Redacted.value(details.address.streetName),
     },
+    companyName: String(details.companyName),
+    companyPhone: details.companyPhone
+      ? Redacted.value(details.companyPhone)
+      : "",
+    contactFirstName: Redacted.value(details.contactFirstName),
+    contactLastName: Redacted.value(details.contactLastName),
+    email: Redacted.value(details.email),
+    registrationId: String(registration.id),
+    status: registration.status,
+    vatId: details.vatId ? Redacted.value(details.vatId) : "",
     ...(registration._tag === "ApprovedRegistration"
       ? {
           invitationId: String(registration.invitationId),
@@ -149,11 +149,11 @@ export const toRegistrationDetailView = (
     ...(registration._tag === "RejectedRegistration"
       ? decisionFields(registration)
       : {}),
+    createdAt: registration.createdAt.toISOString(),
     pendingDecision:
       registration._tag === "ApprovalProcessingRegistration"
         ? registration.decision.decision
         : undefined,
-    createdAt: registration.createdAt.toISOString(),
     updatedAt: registration.updatedAt.toISOString(),
   };
 };

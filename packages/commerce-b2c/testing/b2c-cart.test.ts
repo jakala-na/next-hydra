@@ -145,14 +145,17 @@ describe("personal Current Cart", () => {
     "reports duplicate personal carts instead of silently selecting one",
     () =>
       CurrentCart.get().pipe(
-        Effect.provide(personal),
         Effect.provide(
-          Carts.layerMemory({
-            carts: [
-              { ...cart("one"), customerId },
-              { ...cart("two"), customerId },
-            ],
-          })
+          personal.pipe(
+            Layer.provide(
+              Carts.layerMemory({
+                carts: [
+                  { ...cart("one"), customerId },
+                  { ...cart("two"), customerId },
+                ],
+              })
+            )
+          )
         ),
         Effect.flip,
         Effect.map((error) => {

@@ -20,15 +20,15 @@ export default async function RegistrationRoute({
     <Registration
       locale={locale}
       {...{
-        /*{% if enabled.submit %}*/
-        /*{% echo slots.submit | prepend: 'submit: ' | append: ',' %}*/
-        /*{% endif %}*/
         /*{% if enabled.readSession %}*/
         /*{% echo slots.readSession | prepend: 'auth: { readSession: ' | append: ',' %}*/
         /*{% echo slots.authRoutes | prepend: 'routes: ' | append: '},' %}*/
         /*{% endif %}*/
         /*{% if enabled.alternative %}*/
         /*{% echo slots.alternative | prepend: 'footer: ' | append: ',' %}*/
+        /*{% endif %}*/
+        /*{% if enabled.submit %}*/
+        /*{% echo slots.submit | prepend: 'submit: ' | append: ',' %}*/
         /*{% endif %}*/
       }}
     />

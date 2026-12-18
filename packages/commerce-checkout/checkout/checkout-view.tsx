@@ -8,6 +8,7 @@ import type { CheckoutState } from "@repo/commerce-core/domain/checkout-state";
 import type { DeliveryPlanQuote } from "@repo/commerce-core/domain/delivery-plan";
 import { moneyToUnits } from "@repo/commerce-core/domain/money";
 import { CommerceLocale } from "@repo/commerce-core/store";
+import { withListKeys } from "@repo/design-system/lib/with-list-keys";
 import { getTranslations } from "@repo/i18n";
 import { resolveSupportedLocale } from "@repo/i18n/config";
 import type { Locale } from "@repo/i18n/types";
@@ -443,10 +444,14 @@ export function CartSidebar({
           {formatMoney(merchandiseSubtotal, locale)}
         </span>
       </div>
-      {(state.cart.discounts ?? []).map((discount, index) => (
+      {withListKeys(
+        state.cart.discounts ?? [],
+        (discount) =>
+          `${discount.target}/${discount.reference ?? discount.label ?? "discount"}`
+      ).map(({ item: discount, key }) => (
         <div
           className="mt-2 flex justify-between text-sm text-green-700 dark:text-green-400"
-          key={`${discount.reference ?? "discount"}/${discount.target}/${index}`}
+          key={key}
         >
           <span>{discount.label ?? "−"}</span>
           <span>−{formatMoney(discount.amount, locale)}</span>
@@ -557,6 +562,7 @@ export async function CheckoutView({
     cartViolations: t("cart.violations"),
     delivery: (number) => t("shippingOptions.delivery", { number }),
     edit: t("actions.edit"),
+    estimatedTotal: cartMessages("summary.total.estimated"),
     netTerms: (days) => t("paymentOptions.netTerms", { days }),
     paymentMethod: t("paymentOptions.paymentMethod"),
     stepLabels: {
@@ -570,9 +576,8 @@ export async function CheckoutView({
     tax: cartMessages("summary.tax.label"),
     taxIncluded: cartMessages("summary.tax.included"),
     taxUnknown: cartMessages("summary.tax.unknown"),
-    total: cartMessages("summary.total.label"),
-    estimatedTotal: cartMessages("summary.total.estimated"),
     title: t("title"),
+    total: cartMessages("summary.total.label"),
     violation: (violation) =>
       checkoutViolationMessage(checkoutLocale, violation),
   };

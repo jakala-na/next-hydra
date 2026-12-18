@@ -134,7 +134,7 @@ export const companyPurchasingPoliciesLayerWith = (
                 );
               }
               memberCursors.add(cursor);
-              const data = yield* admin.request(
+              const responseData = yield* admin.request(
                 `query ApprovalPurchasingMarketMembers($id:ID!,$after:String!) { market(id:$id) { id conditions { companyLocationsCondition { companyLocations(first:250,after:$after) { nodes { id } pageInfo { hasNextPage endCursor } } } } } }`,
                 { after: cursor, id: market.id }
               );
@@ -150,7 +150,7 @@ export const companyPurchasingPoliciesLayerWith = (
                   }),
                   id: Schema.String,
                 }),
-                data.market
+                responseData.market
               );
               if (next.id !== market.id) {
                 return yield* fail(

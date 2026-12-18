@@ -80,8 +80,8 @@ export const trackedShopifyRecord = <
   });
 
 const CategoryMembership = Schema.Struct({
-  productKey: Schema.NonEmptyString,
   categoryKeys: Schema.Array(Schema.NonEmptyString),
+  productKey: Schema.NonEmptyString,
 });
 const { translations: _translations, ...shopifyContentFields } =
   CatalogProductContent.fields;
@@ -91,20 +91,20 @@ const PublicationProduct = Schema.Struct({
   skus: Schema.Array(Schema.NonEmptyString),
 });
 const Gallery = Schema.Struct({
+  images: Schema.Array(CatalogImage),
   productKey: Schema.NonEmptyString,
   sku: Schema.NonEmptyString,
-  images: Schema.Array(CatalogImage),
 });
 const FileItem = Schema.Struct({
-  productKey: Schema.String,
   image: CatalogImage,
+  productKey: Schema.String,
 });
 const fileKey = (productKey: string, image: CatalogImage) =>
   JSON.stringify([productKey, image.url]);
 const InventoryItem = Schema.Struct({
   productKey: Schema.NonEmptyString,
-  sku: Schema.NonEmptyString,
   quantity: Schema.Int,
+  sku: Schema.NonEmptyString,
 });
 
 const localeItems = (catalog: Catalog) =>
@@ -141,7 +141,7 @@ export const makeCatalogRegistry = (options: {
         const catalog = catalogByName(readers, name)();
         for (const { key } of localeItems(catalog)) {
           if (!rows.has(key)) {
-            rows.set(key, { key, item: key, inputs: catalog.defaultLocale });
+            rows.set(key, { inputs: catalog.defaultLocale, item: key, key });
           }
         }
       }
@@ -149,12 +149,9 @@ export const makeCatalogRegistry = (options: {
     },
   });
   const locales = MigrationDefinition.make({
+    execution: { process: { concurrency: 1 } },
     group: "project-setup",
     id: "shopify-locales",
-    execution: { process: { concurrency: 1 } },
-    source: documentRows(Schema.String, localeRows, identity),
-    store,
-    tracking: IdTracking,
     process: Effect.fn("ShopifyCatalog.locale")(function* (
       entry,
       { previousState }
@@ -184,12 +181,12 @@ export const makeCatalogRegistry = (options: {
         : [];
       const enableAcknowledged = attempts.some(({ entries }) =>
         entries.some(
-          (entry) =>
-            entry.kind === "change" &&
-            entry.descriptorId === "shopify-admin-mutation@v1" &&
+          (record) =>
+            record.kind === "change" &&
+            record.descriptorId === "shopify-admin-mutation@v1" &&
             Schema.is(
               Schema.Struct({ operation: Schema.Literal("shopLocaleEnable") })
-            )(entry.value)
+            )(record.value)
         )
       );
       yield* destination.ensureLocale(
@@ -199,18 +196,14 @@ export const makeCatalogRegistry = (options: {
       );
       yield* Tracking.setRecord({ id: locale });
     }),
+    source: documentRows(Schema.String, localeRows, identity),
+    store,
+    tracking: IdTracking,
   });
   const attributionKey = "ORDER/commerce/store_key";
   const attribution = MigrationDefinition.make({
     group: "project-setup",
     id: "shopify-order-attribution",
-    source: documentRows(
-      Schema.String,
-      Effect.succeed([{ item: attributionKey, key: attributionKey }]),
-      identity
-    ),
-    store,
-    tracking: IdTracking,
     process: Effect.fn("ShopifyCatalog.storeAttribution")(function* (
       _entry,
       { previousState }
@@ -220,6 +213,13 @@ export const makeCatalogRegistry = (options: {
       );
       yield* Tracking.setRecord({ id });
     }),
+    source: documentRows(
+      Schema.String,
+      Effect.succeed([{ item: attributionKey, key: attributionKey }]),
+      identity
+    ),
+    store,
+    tracking: IdTracking,
   });
   const definitionItems = catalogMetafieldDefinitions.map((item) => ({
     item,
@@ -229,13 +229,6 @@ export const makeCatalogRegistry = (options: {
     execution: { process: { concurrency: 1 } },
     group: "project-setup",
     id: "shopify-metafield-definitions",
-    source: documentRows(
-      CatalogMetafieldDefinition,
-      Effect.succeed(definitionItems),
-      identity
-    ),
-    store,
-    tracking: IdTracking,
     process: Effect.fn("ShopifyCatalog.metafieldDefinition")(function* (
       entry,
       { previousState }
@@ -246,15 +239,22 @@ export const makeCatalogRegistry = (options: {
       );
       yield* Tracking.setRecord({ id });
     }),
+    source: documentRows(
+      CatalogMetafieldDefinition,
+      Effect.succeed(definitionItems),
+      identity
+    ),
+    store,
+    tracking: IdTracking,
   });
   const makeCatalog = (name: CatalogName) => {
     const read = Effect.try({
-      try: catalogByName(readers, name),
       catch: (cause) =>
         new DestinationError({
           cause,
           message: `Unable to read catalog ${name}`,
         }),
+      try: catalogByName(readers, name),
     });
     const source = <A>(
       schema: Schema.Codec<A, unknown>,
@@ -274,21 +274,23 @@ export const makeCatalogRegistry = (options: {
           .pipe(Effect.flatMap((id) => Tracking.setRecord({ id }))),
       source: source(Schema.String, (catalog) => [
         {
-          key: name,
-          item: name,
           inputs: [
             options.publicationId ?? null,
             catalog.defaultLocale,
             catalogTranslationLocales(catalog),
-            catalog.products.map(({ key, options, variants }) => ({
-              key,
-              optionCount: options.length,
-              variants: variants.map(({ price, attributes }) => ({
-                currencyCode: price.regular.currencyCode,
-                attributeCount: Object.keys(attributes).length,
-              })),
-            })),
+            catalog.products.map(
+              ({ key, options: productOptions, variants }) => ({
+                key,
+                optionCount: productOptions.length,
+                variants: variants.map(({ price, attributes }) => ({
+                  attributeCount: Object.keys(attributes).length,
+                  currencyCode: price.regular.currencyCode,
+                })),
+              })
+            ),
           ],
+          item: name,
+          key: name,
         },
       ]),
       store,
@@ -352,23 +354,25 @@ export const makeCatalogRegistry = (options: {
         );
         yield* Tracking.setRecord({ id });
       }),
-      source: source(CatalogCategory, ({ categories, defaultLocale }) =>
-        categories.map((item) => ({
-          item,
-          key: item.key,
-          inputs: defaultLocale,
-        }))
+      source: source(
+        CatalogCategory,
+        ({ categories: sourceCategories, defaultLocale }) =>
+          sourceCategories.map((item) => ({
+            inputs: defaultLocale,
+            item,
+            key: item.key,
+          }))
       ),
       store,
       tracking: IdTracking,
     });
     const categorySource = source(
       CatalogCategory,
-      ({ categories, defaultLocale }) =>
-        categories.map((item) => ({
+      ({ categories: sourceCategories, defaultLocale }) =>
+        sourceCategories.map((item) => ({
+          inputs: defaultLocale,
           item,
           key: item.key,
-          inputs: defaultLocale,
         }))
     );
     const categoryTranslations = MigrationDefinition.make({
@@ -406,11 +410,11 @@ export const makeCatalogRegistry = (options: {
           yield* Tracking.setRecord({ id });
         }
       ),
-      source: source(CatalogCategory, ({ categories }) =>
-        categories.map((item) => ({
-          key: item.key,
-          item,
+      source: source(CatalogCategory, ({ categories: sourceCategories }) =>
+        sourceCategories.map((item) => ({
           inputs: options.publicationId ?? null,
+          item,
+          key: item.key,
         }))
       ),
       store,
@@ -431,7 +435,7 @@ export const makeCatalogRegistry = (options: {
         }
       ),
       source: source(Schema.String, () => [
-        { item: name, key: name, inputs: options.publicationId ?? null },
+        { inputs: options.publicationId ?? null, item: name, key: name },
       ]),
       store,
       tracking: IdTracking,
@@ -441,12 +445,12 @@ export const makeCatalogRegistry = (options: {
     );
     const productContent = source(ShopifyProductContent, ({ products }) =>
       products.map((product) => {
-        const { translations: _translations, ...item } =
+        const { translations: _itemTranslations, ...item } =
           catalogProductContent(product);
         return {
-          key: product.key,
-          item,
           inputs: JSON.stringify(productTypeDefinition(product.productType)),
+          item,
+          key: product.key,
         };
       })
     );
@@ -454,16 +458,6 @@ export const makeCatalogRegistry = (options: {
       dependencies: { required: [preflight.id] },
       group: name,
       id: `${name}-files`,
-      source: source(FileItem, ({ products }) =>
-        products.flatMap((product) =>
-          productImages(product).map((image) => ({
-            item: { productKey: product.key, image },
-            key: fileKey(product.key, image),
-          }))
-        )
-      ),
-      store,
-      tracking: IdTracking,
       process: Effect.fn("ShopifyCatalog.file")(function* (
         entry,
         { previousState }
@@ -474,6 +468,16 @@ export const makeCatalogRegistry = (options: {
           (yield* destination.createImage(productKey, image));
         yield* Tracking.setRecord({ id });
       }),
+      source: source(FileItem, ({ products }) =>
+        products.flatMap((product) =>
+          productImages(product).map((image) => ({
+            item: { image, productKey: product.key },
+            key: fileKey(product.key, image),
+          }))
+        )
+      ),
+      store,
+      tracking: IdTracking,
     });
     const importedProducts = MigrationDefinition.make({
       dependencies: {
@@ -526,7 +530,7 @@ export const makeCatalogRegistry = (options: {
           categoryKeys,
           (key) =>
             trackedShopifyRecord(categoryPublication, key).pipe(
-              Effect.map(({ id }) => id)
+              Effect.map(({ id: resourceId }) => resourceId)
             ),
           { concurrency: 1 }
         );
@@ -535,8 +539,8 @@ export const makeCatalogRegistry = (options: {
       }),
       source: source(CategoryMembership, ({ products }) =>
         products.map(({ key, categoryKeys }) => ({
+          item: { categoryKeys, productKey: key },
           key,
-          item: { productKey: key, categoryKeys },
         }))
       ),
       store,
@@ -560,7 +564,7 @@ export const makeCatalogRegistry = (options: {
           product.relatedProductKeys,
           (key) =>
             trackedShopifyRecord(importedProducts, key).pipe(
-              Effect.map(({ id }) => id)
+              Effect.map(({ id: resourceId }) => resourceId)
             ),
           { concurrency: 1 }
         );
@@ -583,9 +587,9 @@ export const makeCatalogRegistry = (options: {
       }),
       source: source(CatalogProductReferences, ({ products }) =>
         products.map((product) => ({
-          key: product.key,
-          item: catalogProductReferences(product),
           inputs: JSON.stringify(productTypeDefinition(product.productType)),
+          item: catalogProductReferences(product),
+          key: product.key,
         }))
       ),
       store,
@@ -604,11 +608,11 @@ export const makeCatalogRegistry = (options: {
         );
         const imageIds: string[] = [];
         for (const image of images) {
-          const { id } = yield* trackedShopifyRecord(
+          const { id: resourceId } = yield* trackedShopifyRecord(
             files,
             fileKey(productKey, image)
           );
-          imageIds.push(id);
+          imageIds.push(resourceId);
         }
         const variantId = yield* destination.assignGallery(
           name,
@@ -622,8 +626,8 @@ export const makeCatalogRegistry = (options: {
       source: source(Gallery, ({ products }) =>
         products.flatMap(({ key, variants }) =>
           variants.map(({ sku, images }) => ({
+            item: { images, productKey: key, sku },
             key: sku,
-            item: { productKey: key, sku, images },
           }))
         )
       ),
@@ -650,22 +654,28 @@ export const makeCatalogRegistry = (options: {
       }),
       source: source(ShopifyProductTranslation, (catalog) =>
         catalog.products.map(
-          ({ key, productType, options, translations, variants }) => ({
+          ({
             key,
-            item: {
-              key,
-              productType,
-              options,
-              translations,
-              variants: variants.map(({ sku, optionValues }) => ({
-                sku,
-                optionValues,
-              })),
-            },
+            productType,
+            options: productOptions,
+            translations: productTranslations,
+            variants,
+          }) => ({
             inputs: [
               catalogTranslationLocales(catalog),
               JSON.stringify(productTypeDefinition(productType)),
             ],
+            item: {
+              key,
+              options: productOptions,
+              productType,
+              translations: productTranslations,
+              variants: variants.map(({ sku, optionValues }) => ({
+                optionValues,
+                sku,
+              })),
+            },
+            key,
           })
         )
       ),
@@ -695,9 +705,9 @@ export const makeCatalogRegistry = (options: {
       source: source(InventoryItem, ({ products }) =>
         products.flatMap(({ key, variants }) =>
           variants.map(({ sku, quantity }) => ({
-            key: sku,
-            item: { productKey: key, quantity, sku },
             inputs: options.locationId ?? null,
+            item: { productKey: key, quantity, sku },
+            key: sku,
           }))
         )
       ),
@@ -769,9 +779,9 @@ export const makeCatalogRegistry = (options: {
       }),
       source: source(PublicationProduct, ({ products }) =>
         products.map(({ key, variants }) => ({
-          key,
-          item: { key, skus: variants.map(({ sku }) => sku) },
           inputs: options.publicationId ?? null,
+          item: { key, skus: variants.map(({ sku }) => sku) },
+          key,
         }))
       ),
       store,

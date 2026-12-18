@@ -45,10 +45,13 @@ const execute = (requestHeaders = Effect.sync(incoming)) =>
         async (sdk, signal) => await sdk.graphql(query, { signal })
       )
     ),
-    Effect.provide(
-      ShopifyStorefrontClient.layerWith({ environment: keys(), requestHeaders })
-    ),
-    Effect.provide(context)
+    Effect.provide([
+      ShopifyStorefrontClient.layerWith({
+        environment: keys(),
+        requestHeaders,
+      }),
+      context,
+    ])
   );
 
 describe("Hydrogen Storefront integration", () => {
@@ -80,16 +83,16 @@ describe("Hydrogen Storefront integration", () => {
               return response;
             })
           ),
-          Effect.provide(
+          Effect.provide([
             ShopifyStorefrontClient.layerWith({
               environment: keys(),
               requestHeaders: Effect.succeed(
                 new Headers({ "x-request-id": "" })
               ),
               requireBuyerIp: false,
-            })
-          ),
-          Effect.provide(context)
+            }),
+            context,
+          ])
         );
         const sent = new Headers(fetch.mock.calls[0]?.[1]?.headers);
         expect(data.shop.name).toBe("Public catalog");

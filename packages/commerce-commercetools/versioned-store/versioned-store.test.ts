@@ -7,7 +7,7 @@ import {
   VersionedKeyValueStore,
   VersionedStoreKey,
 } from "@repo/versioned-store";
-import { Effect, Option, Schema } from "effect";
+import { DateTime, Effect, Option, Schema } from "effect";
 import { beforeEach, vi } from "vitest";
 
 import { versionedKeyValueStoreLayerFrom } from "./versioned-store";
@@ -66,7 +66,7 @@ class StoredItem extends Schema.Class<StoredItem>("StoredItem")({
 const container = "versioned-key-value-store";
 const key = VersionedStoreKey.make("item-1");
 const item = new StoredItem({
-  createdAt: new Date(0),
+  createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
   id: key,
 });
 // SAFETY: Test double only implements the customObjects methods this suite calls.
@@ -164,7 +164,10 @@ describe("versionedKeyValueStoreLayer", () => {
         key,
         StoredItem,
         { value: item, version: StoreVersion.make("7") },
-        new StoredItem({ createdAt: new Date(1), id: key })
+        new StoredItem({
+          createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(1)),
+          id: key,
+        })
       );
 
       expect(post).toHaveBeenCalledWith({
@@ -328,7 +331,10 @@ describe("versionedKeyValueStoreLayer", () => {
 
       expect(values).toHaveLength(501);
       expect(values.at(-1)).toStrictEqual({
-        value: new StoredItem({ createdAt: new Date(0), id: "item-500" }),
+        value: new StoredItem({
+          createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
+          id: "item-500",
+        }),
         version: StoreVersion.make("2"),
       });
       expect(queryGet).toHaveBeenNthCalledWith(1, {

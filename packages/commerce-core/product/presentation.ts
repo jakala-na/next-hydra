@@ -143,8 +143,8 @@ const toProductDetailVariantPresentation = (
       options.length === 0
         ? (variant.sku ?? product.title)
         : options.map(({ value }) => value).join(" / "),
-    options,
     optionValues: variant.optionValues,
+    options,
     value: variant.id,
   };
   if (variant.price !== undefined) {
@@ -207,7 +207,6 @@ export const toProductDetailPresentation = (
   };
   return {
     ...presentation,
-    initialSelection: resolveProductSelection(selectionModel, query),
     initialQuery: Object.fromEntries(
       Object.entries(query).filter(
         ([key]) =>
@@ -216,6 +215,7 @@ export const toProductDetailPresentation = (
           key.startsWith("option.")
       )
     ),
+    initialSelection: resolveProductSelection(selectionModel, query),
   };
 };
 

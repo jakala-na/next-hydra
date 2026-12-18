@@ -437,10 +437,10 @@ export function RegistrationApprovals({
           <DataTable
             rows={list.data.items.map((registration) => ({
               id: registration.registrationId,
-              registration,
               onReview: () => {
                 select(registration.registrationId);
               },
+              registration,
             }))}
             columns={[
               {

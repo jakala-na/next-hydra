@@ -223,7 +223,7 @@ export class ListRegistrationsQuery extends Schema.Class<ListRegistrationsQuery>
   "ListRegistrationsQuery"
 )({
   cursor: Schema.optional(Schema.String),
-  limit: Schema.optional(Schema.NumberFromString),
+  limit: Schema.optional(Schema.FiniteFromString),
   search: Schema.optional(Schema.String),
   status: Schema.optional(RegistrationStatus),
 }) {}
@@ -394,13 +394,6 @@ export const toCompanyRegistrationDetails = (
             label: "vatId",
           }),
         }),
-    contactFirstName: Redacted.make(PersonName.make(input.contactFirstName), {
-      label: "personName",
-    }),
-    contactLastName: Redacted.make(PersonName.make(input.contactLastName), {
-      label: "personName",
-    }),
-    email: Redacted.make(Email.make(input.email), { label: "email" }),
     address: new CompanyAddress({
       streetName: Redacted.make(AddressLine.make(input.address.streetName), {
         label: "addressLine",
@@ -414,10 +407,10 @@ export const toCompanyRegistrationDetails = (
               { label: "addressLine" }
             ),
           }),
+      city: Redacted.make(City.make(input.address.city), { label: "city" }),
       postalCode: Redacted.make(PostalCode.make(input.address.postalCode), {
         label: "postalCode",
       }),
-      city: Redacted.make(City.make(input.address.city), { label: "city" }),
       ...(input.address.region === undefined || input.address.region === ""
         ? {}
         : {
@@ -427,6 +420,13 @@ export const toCompanyRegistrationDetails = (
           }),
       country: CountryCode.make(input.address.country),
     }),
+    contactFirstName: Redacted.make(PersonName.make(input.contactFirstName), {
+      label: "personName",
+    }),
+    contactLastName: Redacted.make(PersonName.make(input.contactLastName), {
+      label: "personName",
+    }),
+    email: Redacted.make(Email.make(input.email), { label: "email" }),
   });
 
 const reviewerEmail = (actor: RegistrationReviewerActor) =>
@@ -460,18 +460,6 @@ export const toRegistrationDetailResponse = (
   const { details } = registration;
 
   return new RegistrationDetailResponse({
-    registrationId: registration.id,
-    purchasingPolicies,
-    status: registration.status,
-    storeKey: registration.storeKey,
-    companyName: String(details.companyName),
-    companyPhone: details.companyPhone
-      ? Redacted.value(details.companyPhone)
-      : "",
-    vatId: details.vatId ? Redacted.value(details.vatId) : "",
-    contactFirstName: Redacted.value(details.contactFirstName),
-    contactLastName: Redacted.value(details.contactLastName),
-    email: Redacted.value(details.email),
     address: {
       additionalStreetInfo: details.address.additionalStreetInfo
         ? Redacted.value(details.address.additionalStreetInfo)
@@ -484,6 +472,18 @@ export const toRegistrationDetailResponse = (
         : "",
       streetName: Redacted.value(details.address.streetName),
     },
+    companyName: String(details.companyName),
+    companyPhone: details.companyPhone
+      ? Redacted.value(details.companyPhone)
+      : "",
+    contactFirstName: Redacted.value(details.contactFirstName),
+    contactLastName: Redacted.value(details.contactLastName),
+    email: Redacted.value(details.email),
+    purchasingPolicies,
+    registrationId: registration.id,
+    status: registration.status,
+    storeKey: registration.storeKey,
+    vatId: details.vatId ? Redacted.value(details.vatId) : "",
     ...(registration._tag === "ApprovedRegistration"
       ? {
           invitationId: registration.invitationId,
@@ -493,11 +493,11 @@ export const toRegistrationDetailResponse = (
     ...(registration._tag === "RejectedRegistration"
       ? decisionFields(registration)
       : {}),
+    createdAt: registration.createdAt.toISOString(),
     pendingDecision:
       registration._tag === "ApprovalProcessingRegistration"
         ? registration.decision.decision
         : undefined,
-    createdAt: registration.createdAt.toISOString(),
     updatedAt: registration.updatedAt.toISOString(),
   });
 };

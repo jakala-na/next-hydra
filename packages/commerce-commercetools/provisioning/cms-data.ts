@@ -7,12 +7,12 @@ import {
   loadProvisioningCatalog,
   prepareDataRegistry,
 } from "@repo/commerce-data/migrate";
-import { Effect, Layer } from "effect";
+import { Effect } from "effect";
 import { DestinationError } from "migrate-sdk";
 
 import { prepareB2CProfile } from "./profile";
 
-export const cmsCommerceMigrationsLayer = Layer.succeed(CmsCommerceMigrations, {
+export const cmsCommerceMigrationsLayer = CmsCommerceMigrations.layer({
   prepare: (config, directory, stateDirectory, bindingsFile) =>
     Effect.gen(function* () {
       const source = yield* loadProvisioningCatalog(directory);

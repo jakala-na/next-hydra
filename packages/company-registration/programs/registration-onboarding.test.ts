@@ -12,7 +12,7 @@ import {
 import type { AcceptedCommerceIdentity } from "@repo/commerce-core/services/commerce-accounts";
 import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-purchasing-policies";
 import { StoreKey } from "@repo/commerce-core/store";
-import { Effect, Exit, Layer, Redacted } from "effect";
+import { DateTime, Effect, Exit, Layer, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 
 import {
@@ -545,8 +545,10 @@ describe("registration onboarding", () => {
           return Effect.succeed(
             new PendingInvitation({
               _tag: "PendingInvitation",
-              createdAt: new Date(0),
-              expiresAt: new Date("2026-02-01T00:00:00.000Z"),
+              createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
+              expiresAt: DateTime.toDateUtc(
+                DateTime.makeUnsafe("2026-02-01T00:00:00.000Z")
+              ),
               id: InvitationId.make("invitation-retry"),
               intent: input.intent,
               issuedBy: input.issuedBy,

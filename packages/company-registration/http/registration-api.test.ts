@@ -109,12 +109,12 @@ describe("Registration REST contract mappers", () => {
 
   it.effect("accepts only workflow-queued decision responses", () =>
     Effect.gen(function* () {
-      const response = yield* Schema.decodeUnknownEffect(
-        RegistrationDecisionResponse
-      )({
-        registrationId: "registration-1",
-        status: "approval_processing",
-      });
+      const response = yield* Schema.decodeEffect(RegistrationDecisionResponse)(
+        {
+          registrationId: "registration-1",
+          status: "approval_processing",
+        }
+      );
 
       expect(response).toBeInstanceOf(RegistrationDecisionAcceptedResponse);
     })

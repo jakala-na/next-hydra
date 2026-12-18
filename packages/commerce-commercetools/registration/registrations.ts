@@ -34,7 +34,7 @@ import {
   decodeJsonString,
   VersionedKeyValueStore,
 } from "@repo/versioned-store";
-import { Effect, Layer, Option, Redacted, Schema } from "effect";
+import { DateTime, Effect, Layer, Option, Redacted, Schema } from "effect";
 
 import { commercetoolsClientsLayer } from "../client/layers";
 import { CommercetoolsRestClient } from "../client/rest-client";
@@ -300,10 +300,10 @@ const decodeCustomObject = (customObject: CommercetoolsCustomObject) =>
           })
       )
     );
-    const createdAt = new Date(customObject.createdAt);
-    const lastModifiedAt = new Date(customObject.lastModifiedAt);
+    const createdAt = DateTime.make(customObject.createdAt);
+    const lastModifiedAt = DateTime.make(customObject.lastModifiedAt);
 
-    if (Number.isNaN(createdAt.getTime())) {
+    if (Option.isNone(createdAt)) {
       return yield* new RegistrationQueryFailure({
         cause: new Error(
           `Invalid custom object createdAt ${customObject.createdAt}`
@@ -314,7 +314,7 @@ const decodeCustomObject = (customObject: CommercetoolsCustomObject) =>
       });
     }
 
-    if (Number.isNaN(lastModifiedAt.getTime())) {
+    if (Option.isNone(lastModifiedAt)) {
       return yield* new RegistrationQueryFailure({
         cause: new Error(
           `Invalid custom object lastModifiedAt ${customObject.lastModifiedAt}`
@@ -326,9 +326,9 @@ const decodeCustomObject = (customObject: CommercetoolsCustomObject) =>
     }
 
     return {
-      createdAt,
+      createdAt: DateTime.toDateUtc(createdAt.value),
       id: customObject.id,
-      lastModifiedAt,
+      lastModifiedAt: DateTime.toDateUtc(lastModifiedAt.value),
       registration,
     } satisfies RegistrationQueryRecord;
   });

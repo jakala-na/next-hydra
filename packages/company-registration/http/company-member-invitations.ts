@@ -18,8 +18,8 @@ export const acceptCompanyMemberInvitationForClerk = async (input: {
       acceptedAt: input.acceptedAt,
       acceptedIdentity: input.acceptedIdentity,
       reference: {
-        referenceType: "company_member_invitation",
         companyMemberInvitationId: input.companyMemberInvitationId,
+        referenceType: "company_member_invitation",
       },
     })
   );

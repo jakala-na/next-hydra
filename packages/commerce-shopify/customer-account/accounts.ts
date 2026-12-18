@@ -406,9 +406,9 @@ export class ShopifyCustomerAccounts extends Context.Service<
         return ShopifyCustomerAccounts.of({
           accountDestination: (returnTo) =>
             authenticationDestination(returnTo, "account"),
+          cartAccessToken: refresh(),
           checkoutDestination: (returnTo) =>
             authenticationDestination(returnTo, "checkout"),
-          cartAccessToken: refresh(),
           completeCartSynchronization: Effect.gen(function* () {
             const loaded = yield* requireSession;
             yield* Effect.sync(() => {
@@ -497,8 +497,8 @@ export class ShopifyCustomerAccounts extends Context.Service<
                 const recovery = transientSession(cookies, "recovery");
                 const pending = Schema.decodeUnknownOption(
                   Schema.Struct({
-                    returnTo: Schema.String,
                     purpose: AuthenticationPurpose,
+                    returnTo: Schema.String,
                     scope: Schema.String,
                     stage: Schema.Literals(["logout", "retry"]),
                   })
@@ -681,8 +681,8 @@ export class ShopifyCustomerAccounts extends Context.Service<
                   yield* Effect.sync(() => {
                     loaded.storage.clear();
                     recovery.manager.setSessionItem("recovery", {
-                      returnTo: safeReturnTo(destination, origin),
                       purpose: loginPurpose,
+                      returnTo: safeReturnTo(destination, origin),
                       scope: loaded.scope,
                       stage: "logout",
                     });

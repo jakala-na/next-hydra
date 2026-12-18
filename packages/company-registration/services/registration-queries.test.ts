@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { StoreKey } from "@repo/commerce-core/store";
-import { Effect, Redacted } from "effect";
+import { DateTime, Effect, Redacted } from "effect";
 
 import { RegistrationReviewerActor } from "../domain/actors";
 import { ApprovedDecision, RejectedDecision } from "../domain/approval";
@@ -91,12 +91,14 @@ const makeAwaiting = ({
 }) =>
   new AwaitingApprovalRegistration({
     _tag: "AwaitingApprovalRegistration",
-    createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    createdAt: DateTime.toDateUtc(
+      DateTime.makeUnsafe("2026-01-01T00:00:00.000Z")
+    ),
     details: makeDetails({ companyName, email, firstName, lastName }),
     id: RegistrationId.make(id),
     status: "awaiting_approval",
     storeKey: StoreKey.make("default-store"),
-    updatedAt: new Date(updatedAt),
+    updatedAt: DateTime.toDateUtc(DateTime.makeUnsafe(updatedAt)),
   });
 
 const makeApproved = (
@@ -108,7 +110,9 @@ const makeApproved = (
     createdAt: registration.createdAt,
     decision: new ApprovedDecision({
       actor: reviewer,
-      decidedAt: new Date("2026-01-02T00:00:00.000Z"),
+      decidedAt: DateTime.toDateUtc(
+        DateTime.makeUnsafe("2026-01-02T00:00:00.000Z")
+      ),
       decision: "approved",
     }),
     details: registration.details,
@@ -132,7 +136,9 @@ const makeRejected = (registration: AwaitingApprovalRegistration) =>
     createdAt: registration.createdAt,
     decision: new RejectedDecision({
       actor: reviewer,
-      decidedAt: new Date("2026-01-02T00:00:00.000Z"),
+      decidedAt: DateTime.toDateUtc(
+        DateTime.makeUnsafe("2026-01-02T00:00:00.000Z")
+      ),
       decision: "rejected",
     }),
     details: registration.details,
@@ -339,7 +345,9 @@ describe("registration query operations", () => {
           }),
           {
             id: "custom-object-c",
-            lastModifiedAt: new Date("2026-01-02T00:00:00.000Z"),
+            lastModifiedAt: DateTime.toDateUtc(
+              DateTime.makeUnsafe("2026-01-02T00:00:00.000Z")
+            ),
           }
         ),
         record(
@@ -349,7 +357,9 @@ describe("registration query operations", () => {
           }),
           {
             id: "custom-object-b",
-            lastModifiedAt: new Date("2026-01-02T00:00:00.000Z"),
+            lastModifiedAt: DateTime.toDateUtc(
+              DateTime.makeUnsafe("2026-01-02T00:00:00.000Z")
+            ),
           }
         ),
       ]);
@@ -468,7 +478,9 @@ describe("registration query operations", () => {
             updatedAt: "2026-01-03T00:00:00.000Z",
           }),
           {
-            createdAt: new Date("2026-01-01T00:00:00.000Z"),
+            createdAt: DateTime.toDateUtc(
+              DateTime.makeUnsafe("2026-01-01T00:00:00.000Z")
+            ),
             id: "custom-object-z",
           }
         ),
@@ -479,7 +491,9 @@ describe("registration query operations", () => {
             updatedAt: "2026-01-02T00:00:00.000Z",
           }),
           {
-            createdAt: new Date("2026-01-02T00:00:00.000Z"),
+            createdAt: DateTime.toDateUtc(
+              DateTime.makeUnsafe("2026-01-02T00:00:00.000Z")
+            ),
             id: "custom-object-a",
           }
         ),
@@ -490,7 +504,9 @@ describe("registration query operations", () => {
             updatedAt: "2026-01-01T00:00:00.000Z",
           }),
           {
-            createdAt: new Date("2026-01-03T00:00:00.000Z"),
+            createdAt: DateTime.toDateUtc(
+              DateTime.makeUnsafe("2026-01-03T00:00:00.000Z")
+            ),
             id: "custom-object-h-1",
           }
         ),
@@ -501,7 +517,9 @@ describe("registration query operations", () => {
             updatedAt: "2026-01-04T00:00:00.000Z",
           }),
           {
-            createdAt: new Date("2026-01-04T00:00:00.000Z"),
+            createdAt: DateTime.toDateUtc(
+              DateTime.makeUnsafe("2026-01-04T00:00:00.000Z")
+            ),
             id: "custom-object-h-2",
           }
         ),

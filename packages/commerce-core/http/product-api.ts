@@ -23,14 +23,14 @@ const ListQuery = Schema.Struct({
   categoryId: Schema.optional(CategoryId),
   excludeProductId: Schema.optional(ProductId),
   limit: Schema.optional(
-    Schema.NumberFromString.check(
+    Schema.FiniteFromString.check(
       Schema.isInt(),
       Schema.isBetween({ maximum: 100, minimum: 1 })
     )
   ),
 });
 export const productHttpPrograms = {
-  detail: (slug: typeof ProductSlug.Type) =>
+  detail: (slug: ProductSlug) =>
     ProductDiscovery.pipe(
       Effect.flatMap((products) => products.findBySlug(slug)),
       Effect.map(Option.getOrNull),

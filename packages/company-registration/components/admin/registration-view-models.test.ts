@@ -59,9 +59,7 @@ describe("RegistrationDecisionResult", () => {
     const encoded = Schema.encodeSync(RegistrationDecisionResult)(
       Result.fail(failure)
     );
-    const decoded = Schema.decodeUnknownSync(RegistrationDecisionResult)(
-      encoded
-    );
+    const decoded = Schema.decodeSync(RegistrationDecisionResult)(encoded);
     const reencoded = Schema.encodeSync(RegistrationDecisionResult)(decoded);
 
     expect(reencoded).toStrictEqual(encoded);

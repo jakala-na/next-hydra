@@ -35,13 +35,13 @@ const customerAccounts = ShopifyCustomerAccounts.layer.pipe(
   )
 );
 const commerce = makeCommerceBaseApp({
+  commerceContextLayer: b2cPurchasingContextLayer,
+  currentCartLayer: () => authenticatedCurrentCartLayer,
   layer: Layer.mergeAll(
     CartPolicies.layer,
     ShopifyStorefrontClient.layer,
     customerAccounts
   ),
-  commerceContextLayer: b2cPurchasingContextLayer,
-  currentCartLayer: () => authenticatedCurrentCartLayer,
   productDiscoveryLayer,
 });
 const addressBook = (request: CommerceContextRequest) =>
@@ -50,10 +50,10 @@ const addressBook = (request: CommerceContextRequest) =>
   );
 export const CommerceApp = {
   ...commerce,
-  requestLayer: (request: CommerceRequestInput) =>
-    Layer.merge(commerce.requestLayer(request), addressBook(request.context)),
   provideAddressBook: (request: CommerceContextRequest) =>
     Effect.provide(addressBook(request)),
+  requestLayer: (request: CommerceRequestInput) =>
+    Layer.merge(commerce.requestLayer(request), addressBook(request.context)),
 };
 export const appLayer = Layer.mergeAll(
   Layer.orDie(additionalCommerceServicesLayer),
@@ -64,7 +64,8 @@ export const appLayer = Layer.mergeAll(
   currentAuthLayer,
   nextServerLayer,
   sentryEffectTelemetryLayer
-).pipe({/*{{ slots.services }}*/});
+) /*{% if enabled.services %}*/
+  .pipe({/*{{ slots.services }}*/}); /*{% endif %}*/
 export const AppRuntime = ManagedRuntime.make(appLayer);
 
 export const orderPrograms = {
