@@ -21,9 +21,13 @@ Create one Vercel project for each application you have, from the same repositor
 
 Keep `apps/cli` as a local tool. Host Drupal separately. If you chose Merchant Center, follow `apps/ct-admin/README.md` to host and register the custom application with commercetools.
 
+If you selected a [commerce API](/docs/learn/add-ons#when-do-you-need-an-api), deploy `apps/api` even for a B2C store. One API deployment serves all selected endpoints. For example, if your API runs at `https://api.example.com`, the Commerce API schema lives at `https://api.example.com/api/commerce/openapi.json`.
+
 ## 3. Add the environment variables
 
 Add the same variables as on your computer, with the values for production. Set `NEXT_PUBLIC_WEB_URL` to the public address of the site, and `NEXT_PUBLIC_API_URL` to the address of the API.
+
+For the Shopify Commerce API, set the Storefront, Customer Account and Admin credentials in `apps/api`. Even a B2C store needs Admin access to read order history. Set `SHOPIFY_STOREFRONT_ORIGIN` to the website’s HTTPS origin, such as `https://shop.example.com`.
 
 For a new commercetools environment, the setup command can also publish the credentials it creates. This provisions the commerce project, so skip this step if you only need to transfer existing keys. Link each application to its Vercel project, and use `--store vercel` in place of `--output`:
 

@@ -32,7 +32,9 @@ Your commerce platform processes orders in its own way, and many stores need not
 
 With Shopify, turn off Shopify's own emails for the same events, so that customers do not get two.
 
-**Fulfillment screen in Admin** lets your staff pack and ship orders from the Admin app. It works with commercetools.
+With commercetools, **Fulfillment in Admin** adds `/fulfillment` to the Admin app. Staff can pack part of an order, record a shipment and enter its tracking number. You still book the shipment and buy the label through your carrier.
+
+Set `FULFILLMENT_API_URL` in the Admin app to `https://api.example.com/api/commerce/fulfillment`. Use your API host in place of `api.example.com`. Configure the Admin token verifier in `apps/api`. Grant staff `fulfillment.read` to view orders and `fulfillment.manage` to record changes.
 
 ## Next
 

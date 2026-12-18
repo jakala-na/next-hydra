@@ -3,6 +3,8 @@ title: create-next-hydra
 description: All options for creating a project, with or without questions.
 ---
 
+Use the [stack builder](/#compose) to choose providers and add-ons in the browser. Select **Command** to see the flags, then **Copy install command** to run it locally.
+
 ## Preview your choices
 
 Run the interactive prompts with `--dry-run` to see what a project will include and which services you’ll need to set up. This is a useful way to compare two stacks before anyone opens a trial account.
@@ -32,7 +34,6 @@ The command asks for every choice you did not give. The directory must be new or
 | `--without` | `commerce`, `auth`, `search`. Answers "None". |
 | `--recipe` | An answer to a [recipe question](/docs/learn/recipes), as `<question>=<answer>` |
 | `--add-on` | An [add-on](#add-ons), or the address of your own |
-| `--preset` | A [preset](/docs/learn/add-ons#presets). Replaces the choices of services. |
 
 You can repeat `--without`, `--recipe` and `--add-on`.
 
@@ -80,7 +81,7 @@ pnpm create next-hydra@latest my-store --yes \
 
 ## Add-ons
 
-Use these names with `--add-on`. [Add-ons and presets](/docs/learn/add-ons) describes what each one does.
+Repeat `--add-on` for each feature you want. The [add-on guide](/docs/learn/add-ons) explains which ones work together.
 
 | Name | Add-on |
 | --- | --- |
@@ -98,13 +99,15 @@ Use these names with `--add-on`. [Add-ons and presets](/docs/learn/add-ons) desc
 | `storybook` | Storybook |
 | `email-preview` | Email preview |
 
+The three HTTP API add-ons install routes in `apps/api`. Each works independently. The Admin fulfillment screen includes the Fulfillment API. See [API paths and clients](/docs/learn/add-ons#when-do-you-need-an-api).
+
 ## See what is available
 
 ```bash
 pnpm dlx create-next-hydra@latest catalog
 ```
 
-This lists all providers, recipes, add-ons and presets as JSON.
+This lists all providers, recipes and add-ons as JSON.
 
 | Option      | What it does                                   |
 | ----------- | ---------------------------------------------- |

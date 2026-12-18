@@ -1,6 +1,6 @@
 ---
-title: Add-ons and presets
-description: Add-ons are optional features. Presets are saved answers.
+title: Add-ons
+description: Choose optional features for a new project and share the command with your team.
 ---
 
 If your designers want a place to review components, choose **Storybook**. It works with any project. Other **add-ons** depend on what you’re building. For example, you’ll only see **Demo catalog and data import** if you choose a commerce provider.
@@ -36,7 +36,7 @@ The CLI offers add-ons that work with the choices you’ve made so far. Use Spac
 | --- | --- | --- |
 | Customer impersonation | Staff sign in as a customer to help them | Any sign-in provider |
 | Admin app | The staff app without other features, as a base for your own screens | Any sign-in provider |
-| Fulfillment screen in Admin | A screen to pack and ship orders | commercetools |
+| [Fulfillment in Admin](/docs/learn/orders) | Record deliveries, parcels and tracking numbers | commercetools |
 | Order workflows | Your own steps after an order is placed, with emails | Any store |
 
 ### For developers
@@ -56,19 +56,34 @@ Some add-ons include other parts of the project. The fulfillment screen brings t
 
 The creation command can’t install an add-on into an existing project. You can always write a feature directly in your app. If you want to reuse it across new projects, [package it as an add-on](/docs/cookbook/create-add-on).
 
-## Presets
+## When do you need an API?
 
-Suppose your agency starts every publication with Drupal, Algolia and Storybook. Save those answers as a **preset** and the next team can use its name in place of the individual flags.
+A storefront can show products and take orders on its own. Add an HTTP API when another client needs those operations. For example, a mobile app can use the [Commerce API](/?project=b2c&commerce=shopify&add-on=commerce-api&edit=addons#compose) to build a cart and hand it off to Shopify for checkout.
+
+The three APIs share one Next.js application in `apps/api`. Use its address as the base URL for these paths.
+
+| Add-on | Path | Client |
+| --- | --- | --- |
+| Commerce API | `/api/commerce` | Storefronts and mobile apps using either commerce provider |
+| Checkout API | `/api/checkout` | Clients using custom checkout with commercetools |
+| Fulfillment API | `/api/commerce/fulfillment` | Admin or warehouse tools using commercetools |
+
+The Commerce and Checkout APIs each publish an OpenAPI document at `openapi.json` under their path. Fulfillment accepts a staff token from your Admin identity provider. [Set up fulfillment permissions](/docs/learn/orders).
+
+## Share a stack
+
+**Copy link** saves your selection in the URL. Teammates can customize [this Drupal stack with Algolia and Storybook](/?project=site&cms=drupal&search=algolia&auth=none&commerce=none&add-on=storybook&edit=addons#compose) without changing the original link.
+
+For a project README or a setup script, choose **Copy install command** instead. Replace `my-app` with your directory name.
 
 ```bash
-pnpm create next-hydra@latest my-project --yes --preset <name>
+pnpm create next-hydra@latest my-app --cms drupal --search algolia \
+  --without auth --without commerce --add-on storybook --yes
 ```
-
-You can also keep presets in [your own repository](/docs/cookbook/publish-add-ons).
 
 ## See every choice
 
-This command lists all providers, recipes, add-ons and presets:
+This command lists all providers, recipes and add-ons:
 
 ```bash
 pnpm dlx create-next-hydra@latest catalog --no-json
