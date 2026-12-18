@@ -2,6 +2,7 @@
   "name": "docs",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "portless": {
     "name": "docs.next-hydra",
     "script": "dev:app"
@@ -11,8 +12,9 @@
     "dev": "portless",
     "dev:app": "next dev",
     "start": "next start",
+    "test": "node scripts/stack-registry.mjs && node --test tests/*.test.mjs",
     "typecheck": "fumadocs-mdx && next typegen && pnpm --workspace-root exec tsc --noEmit --project apps/docs/tsconfig.json",
-    "postinstall": "fumadocs-mdx"
+    "postinstall": "fumadocs-mdx && node scripts/stack-registry.mjs"
   },
   "dependencies": {
     "@repo/analytics": "workspace:*",

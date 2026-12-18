@@ -85,7 +85,8 @@
 .diagram {
   display: grid;
   align-content: center;
-  padding: 4.3rem 8%;
+  flex: 1;
+  padding: 3.2rem 8%;
   background:
     radial-gradient(
       circle at 32% 48%,
@@ -126,7 +127,7 @@
   position: absolute;
   width: 100%;
   height: auto;
-  max-height: 112px;
+  max-height: 132px;
   top: 50%;
   transform: translateY(-44%);
   overflow: visible;
@@ -140,14 +141,6 @@
 }
 .traces {
   opacity: 0.75;
-}
-.mark {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: clamp(2rem, 4vw, 3rem);
-  transform: scaleY(0.76) rotate(-26deg);
 }
 .row[data-off="true"] .plate {
   opacity: 0.48;
@@ -280,18 +273,29 @@
 .tree li {
   animation: appear 350ms ease-out;
 }
+.tree .route {
+  border-left: 1px solid var(--line);
+  margin-left: 6px;
+  padding-left: 1rem;
+  font-size: 0.9em;
+  color: var(--muted-ink);
+  overflow-wrap: anywhere;
+}
 .tree svg {
   color: var(--tone, var(--gold));
   fill: color-mix(in srgb, currentColor 14%, transparent);
 }
-.caption {
-  margin: 0 1.8rem 1rem;
-  color: var(--muted-ink);
-  text-wrap: pretty;
-  line-height: 1.45;
+.dryRun {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  margin: 0 1.5rem 1rem;
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: 500;
 }
 .copy {
-  margin: 0 1.8rem 1.5rem;
   padding: 0.75rem;
   justify-content: center;
   border-radius: 10px;
@@ -332,9 +336,6 @@
   .diagram {
     padding: 3.6rem 6%;
   }
-  .mark {
-    font-size: 3rem;
-  }
 }
 @media (max-width: 560px) {
   .diagram {
@@ -343,9 +344,6 @@
   .row {
     height: 66px;
     grid-template-columns: minmax(0, 1fr) 6% min(51%, 162px);
-  }
-  .mark {
-    font-size: 7vw;
   }
   .choice {
     font-size: clamp(0.75rem, 3.5vw, 0.875rem);
@@ -366,7 +364,10 @@
     font-size: clamp(0.625rem, 2.9vw, 0.8rem);
   }
   .tree {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .tree:has(.route) {
+    display: block;
   }
   .tree ul {
     padding-left: 6px;
@@ -377,8 +378,7 @@
   .plate > svg {
     max-height: 90px;
   }
-  .caption,
-  .copy {
+  .dryRun {
     margin: 0 1rem 1rem;
   }
 }
@@ -386,5 +386,124 @@
   .plate,
   .tree li {
     animation: none;
+  }
+}
+
+.editor {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.editor .views {
+  background: var(--card);
+}
+.count {
+  min-width: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: 1rem;
+  background: var(--gold);
+  color: var(--primary-foreground);
+  font:
+    600 0.75rem/1.25rem var(--font-jetbrains),
+    monospace;
+}
+.addOns {
+  display: grid;
+  gap: 0.65rem;
+  align-content: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 1.25rem;
+}
+.addOn {
+  display: flex;
+  gap: 0.65rem;
+  padding: 0.8rem;
+  align-items: flex-start;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  cursor: pointer;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+.addOn input {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  accent-color: var(--gold);
+  cursor: inherit;
+}
+.addOn strong {
+  font-weight: 600;
+}
+.addOn span span {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.79rem;
+  color: var(--muted-ink);
+}
+.addOn:has(:disabled) {
+  cursor: default;
+  background: var(--paper);
+  border-style: dashed;
+}
+.addOn:has(:checked:enabled) {
+  background: color-mix(in srgb, var(--gold) 7%, var(--paper));
+}
+.addOn:has(:checked:enabled),
+.addOn:hover:has(:enabled),
+.addOn:focus-within {
+  border-color: var(--gold);
+}
+.views {
+  font-size: 0.875rem;
+}
+.actions {
+  display: flex;
+  gap: 0.55rem;
+  margin: 0 1.5rem 1.5rem;
+}
+.actions .copy {
+  margin: 0;
+  flex: 1;
+}
+.share {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 7rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  font-weight: 550;
+}
+.share:hover {
+  background: var(--accent);
+}
+.preview {
+  max-height: 29rem;
+  overflow: auto;
+}
+@media (max-width: 560px) {
+  .actions {
+    margin: 0 1rem 1rem;
+    font-size: 0.81rem;
+  }
+  .share {
+    min-width: 6rem;
+  }
+  .addOns {
+    grid-template-columns: 1fr;
+    padding: 0.8rem;
+    max-height: 25rem;
+    overflow: auto;
+  }
+  .addOn {
+    padding: 0.65rem;
+  }
+  .views {
+    font-size: 0.79rem;
   }
 }

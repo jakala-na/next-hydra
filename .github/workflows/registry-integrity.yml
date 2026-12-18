@@ -49,6 +49,9 @@ jobs:
       - name: Check generated registry manifests
         run: pnpm registry:check
 
+      - name: Test stack builder commands and links
+        run: pnpm --filter docs test
+
       - name: Test registry composition
         run: pnpm --filter create-next-hydra test
 
