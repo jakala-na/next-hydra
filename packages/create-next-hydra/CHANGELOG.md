@@ -1,5 +1,11 @@
 # create-next-hydra
 
+## 0.7.1
+
+### Patch Changes
+
+- e038272: Resolve each project's dependencies from its own manifests and selected patches. New projects created with `--no-install` support a frozen first install. Named workspaces keep their own lockfiles across refreshes.
+
 ## 0.7.0
 
 ### Minor Changes
