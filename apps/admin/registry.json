@@ -8,7 +8,7 @@
       "description": "An authenticated host for independently composed administration screens.",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/admin",
+          "id": "next-hydra/recipe/commerce/admin",
           "kind": "recipe",
           "providerDependencies": [
             { "cwd": "apps/admin", "slot": "auth", "section": "dependencies" }

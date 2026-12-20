@@ -36,3 +36,40 @@ export const terminalInput = (
       });
     })
   );
+
+export const keyboard = (
+  answers: readonly (readonly string[])[],
+  frames?: string[]
+) => {
+  const remaining = [...answers];
+  return Layer.succeed(
+    Terminal.Terminal,
+    Terminal.make({
+      columns: Effect.succeed(100),
+      display: (text) =>
+        Effect.sync(() => {
+          frames?.push(text);
+        }),
+      readInput: Effect.gen(function* () {
+        const queue = yield* Effect.acquireRelease(
+          Queue.unbounded<Terminal.UserInput>(),
+          Queue.shutdown
+        );
+        const answer = remaining.shift();
+        if (answer === undefined) {
+          return yield* Effect.die("Unexpected extra prompt");
+        }
+        yield* Queue.offerAll(
+          queue,
+          answer.map((name) => ({
+            input: Option.none(),
+            key: { name, ctrl: false, meta: false, shift: false },
+          }))
+        );
+        return Queue.asDequeue(queue);
+      }),
+      readLine: Effect.die("Prompts must use keyboard input"),
+      rows: Effect.succeed(30),
+    })
+  );
+};

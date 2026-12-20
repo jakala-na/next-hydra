@@ -102,41 +102,23 @@
           "conditionalDependencies": [
             {
               "providers": ["commerce"],
-              "recipeIds": ["next-hydra/commerce/commercetools/purchasing/b2c"],
+              "recipeIds": [
+                "next-hydra/recipe/commerce/commercetools/purchasing/b2c"
+              ],
               "items": ["commerce-personal-http"]
             },
             {
               "providers": ["commerce"],
-              "addOnIds": ["next-hydra/add-on/commercetools-b2c"],
-              "items": ["commerce-personal-http"]
-            },
-            {
-              "providers": ["commerce"],
-              "recipeIds": ["next-hydra/commerce/commercetools/purchasing/b2b"],
-              "items": ["commerce-commercetools-company-http"]
-            },
-            {
-              "providers": ["commerce"],
-              "addOnIds": ["next-hydra/add-on/commercetools-b2b"],
-              "items": ["commerce-commercetools-company-http"]
-            },
-            {
-              "providers": ["commerce"],
-              "addOnIds": [
-                "next-hydra/add-on/commercetools-company-registration"
+              "recipeIds": [
+                "next-hydra/recipe/commerce/commercetools/purchasing/b2b"
               ],
               "items": ["commerce-commercetools-company-http"]
             },
             {
               "providers": ["commerce"],
               "recipeIds": [
-                "next-hydra/commerce/commercetools/hosted-checkout"
+                "next-hydra/recipe/commerce/commercetools/hosted-checkout"
               ],
-              "items": ["commerce-commercetools-hosted-http"]
-            },
-            {
-              "providers": ["commerce"],
-              "addOnIds": ["next-hydra/add-on/commercetools-checkout"],
               "items": ["commerce-commercetools-hosted-http"]
             }
           ]
@@ -146,11 +128,7 @@
             {
               "source": "packages/commerce-commercetools/registry/templates/http/runtime.template.ts",
               "target": "apps/api/lib/http-commerce.ts",
-              "slots": {
-                "company": "members",
-                "hosted": "members",
-                "blended": "members"
-              }
+              "slots": { "company": "members", "hosted": "members" }
             }
           ],
           "slotBindings": []
@@ -181,26 +159,8 @@
           "conditionalDependencies": [
             {
               "providers": ["commerce"],
-              "excludeAddOns": ["next-hydra/add-on/commercetools-checkout"],
-              "items": ["commerce-commercetools-custom-checkout"],
-              "legacy": true
-            },
-            {
-              "providers": ["commerce"],
-              "excludeAddOns": [
-                "next-hydra/add-on/commercetools-checkout",
-                "next-hydra/add-on/commercetools-b2c",
-                "next-hydra/add-on/commercetools-b2b",
-                "next-hydra/add-on/commercetools-complete",
-                "next-hydra/add-on/commercetools-company-registration"
-              ],
-              "items": ["commerce-commercetools-complete-assembly"],
-              "legacy": true
-            },
-            {
-              "providers": ["commerce"],
-              "legacy": true,
-              "items": ["commerce-commercetools-catalog-cache-invalidation"]
+              "addOnIds": ["next-hydra/add-on/commerce-shopping-lists"],
+              "items": ["commerce-commercetools-shopping-lists"]
             },
             {
               "providers": ["commerce"],
@@ -1183,7 +1143,7 @@
       "registryDependencies": ["workspace-cli"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/data",
+          "id": "next-hydra/recipe/commerce/commercetools/data",
           "kind": "recipe",
           "packages": [
             {
@@ -1402,13 +1362,12 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/custom-checkout",
+          "id": "next-hydra/recipe/commerce/commercetools/custom-checkout",
           "kind": "recipe",
           "compatibility": {
             "requires": ["next-hydra/commerce/commercetools"],
             "conflicts": [
-              "next-hydra/add-on/commercetools-checkout",
-              "next-hydra/commerce/commercetools/hosted-checkout"
+              "next-hydra/recipe/commerce/commercetools/hosted-checkout"
             ]
           },
           "packages": [
@@ -1431,36 +1390,13 @@
       "files": []
     },
     {
-      "name": "commerce-commercetools-checkout",
-      "type": "registry:item",
-      "title": "Commercetools hosted Checkout for B2C",
-      "description": "Selects hosted Complete Checkout instead of the default custom checkout. Every Commercetools storefront includes exactly one checkout implementation.",
-      "registryDependencies": [
-        "commerce-commercetools-b2c-purchasing",
-        "commerce-commercetools-hosted-checkout"
-      ],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/add-on/commercetools-checkout",
-          "kind": "add-on",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/commercetools"]
-          },
-          "deprecated": "For new applications, select commerce.purchasing and commerce.checkout through --recipe. Existing selections retain their assembly.",
-          "legacyRecipeSelection": true
-        }
-      },
-      "files": [],
-      "docs": "Checkout is required. Selecting this recipe replaces the default custom checkout with hosted Complete Checkout; omitting it keeps custom checkout. Configure COMMERCETOOLS_CHECKOUT_APPLICATION_KEY, manage_sessions:<projectKey> and order access in COMMERCETOOLS_SCOPE. Configure the Checkout Application and payment Connector in the same project/region. See packages/commerce-commercetools/checkout/README.md. This B2C assembly omits custom checkout, company administration and the Stripe bridge. The optional commerce-storefront-api add-on serves products, carts and account operations from apps/api. Hosted checkout runs in the browser SDK."
-    },
-    {
       "name": "commerce-commercetools-api",
       "type": "registry:item",
       "title": "Storefront API for commercetools",
       "description": "Optional cart, catalog, authenticated address-book and Order history HTTP operations with custom or hosted checkout.",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/storefront-api",
+          "id": "next-hydra/recipe/commerce/commercetools/storefront-api",
           "kind": "recipe",
           "compatibility": { "requires": ["next-hydra/commerce/commercetools"] }
         },
@@ -1508,67 +1444,13 @@
       ]
     },
     {
-      "name": "commerce-commercetools-b2c",
-      "type": "registry:item",
-      "title": "Commercetools B2C custom checkout",
-      "registryDependencies": [
-        "commerce-commercetools-custom-checkout",
-        "commerce-commercetools-b2c-purchasing",
-        "commerce-commercetools-b2c-custom-web"
-      ],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/add-on/commercetools-b2c",
-          "kind": "add-on",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/commercetools"],
-            "conflicts": [
-              "next-hydra/add-on/commercetools-checkout",
-              "next-hydra/add-on/commercetools-complete",
-              "next-hydra/add-on/commercetools-b2b"
-            ]
-          },
-          "deprecated": "For new applications, select commerce.purchasing and commerce.checkout through --recipe. Existing selections retain their assembly.",
-          "legacyRecipeSelection": true
-        }
-      },
-      "files": []
-    },
-    {
-      "name": "commerce-commercetools-b2b",
-      "type": "registry:item",
-      "title": "Commercetools B2B custom checkout",
-      "registryDependencies": [
-        "commerce-commercetools-custom-checkout",
-        "commerce-commercetools-b2b-purchasing",
-        "commerce-commercetools-b2b-custom-web"
-      ],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/add-on/commercetools-b2b",
-          "kind": "add-on",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/commercetools"],
-            "conflicts": [
-              "next-hydra/add-on/commercetools-checkout",
-              "next-hydra/add-on/commercetools-complete",
-              "next-hydra/add-on/commercetools-b2c"
-            ]
-          },
-          "deprecated": "For new applications, select commerce.purchasing and commerce.checkout through --recipe. Existing selections retain their assembly.",
-          "legacyRecipeSelection": true
-        }
-      },
-      "files": []
-    },
-    {
       "name": "commerce-commercetools-stripe",
       "type": "registry:item",
       "title": "Commercetools Stripe checkout integration",
       "registryDependencies": ["payments-stripe-setup"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/stripe",
+          "id": "next-hydra/recipe/commerce/commercetools/stripe",
           "kind": "recipe",
           "packages": [
             {
@@ -1613,7 +1495,7 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/company",
+          "id": "next-hydra/recipe/commerce/commercetools/company",
           "kind": "recipe",
           "packages": [
             {
@@ -1653,7 +1535,7 @@
       "title": "Commercetools company data import",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/company/data",
+          "id": "next-hydra/recipe/commerce/commercetools/company/data",
           "kind": "recipe"
         },
         "composition": {
@@ -1703,12 +1585,12 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/company-registration",
+          "id": "next-hydra/recipe/commerce/commercetools/company-registration",
           "kind": "recipe",
           "compatibility": {
             "requires": [
               "next-hydra/commerce/commercetools",
-              "next-hydra/commerce/commercetools/company"
+              "next-hydra/recipe/commerce/commercetools/company"
             ]
           },
           "packages": [
@@ -1722,18 +1604,13 @@
           "conditionalDependencies": [
             {
               "providers": ["auth"],
-              "recipeIds": ["next-hydra/commerce/admin"],
+              "recipeIds": ["next-hydra/recipe/commerce/admin"],
               "items": ["commerce-registration-admin"]
             },
             {
               "providers": ["commerce"],
               "recipeIds": ["next-hydra/recipe/commercetools-admin"],
               "items": ["commerce-commercetools-admin-registrations"]
-            },
-            {
-              "providers": ["auth"],
-              "legacy": true,
-              "items": ["commerce-registration-admin"]
             }
           ]
         },
@@ -1806,214 +1683,6 @@
       ]
     },
     {
-      "name": "commerce-commercetools-complete-assembly",
-      "type": "registry:item",
-      "title": "Complete Commercetools storefront",
-      "registryDependencies": [
-        "commerce-commercetools-custom-checkout",
-        "commerce-commercetools-company",
-        "commerce-commercetools-company-registration-integration",
-        "commerce-blended-http-runtime",
-        "commerce-b2c",
-        "commerce-registration-blended-web",
-        "commerce-commercetools-api",
-        "commerce-commercetools-company-checkout-e2e",
-        "commerce-commercetools-complete-web",
-        "commerce-blended-orders-web",
-        "commerce-commercetools-checkout-api",
-        "commerce-b2b-http-role-authorization"
-      ],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/complete",
-          "kind": "recipe",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/commercetools"],
-            "conflicts": [
-              "next-hydra/add-on/commercetools-checkout",
-              "next-hydra/add-on/commercetools-b2c",
-              "next-hydra/add-on/commercetools-b2b"
-            ]
-          },
-          "packages": [
-            {
-              "cwd": "apps/web",
-              "name": "@repo/commerce-checkout",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/api",
-              "name": "@repo/commerce-checkout",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/web",
-              "name": "@repo/commerce-b2b",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/web",
-              "name": "@repo/commerce-b2c",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/api",
-              "name": "@repo/commerce-b2b",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/api",
-              "name": "@repo/commerce-b2c",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/web",
-              "name": "@repo/company-registration",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/web",
-              "name": "@repo/versioned-store",
-              "specifier": "workspace:*",
-              "section": "devDependencies"
-            },
-            {
-              "cwd": "apps/api",
-              "name": "@repo/commerce-core",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "packages/commerce-commercetools",
-              "section": "dependencies",
-              "name": "@repo/company-registration",
-              "specifier": "workspace:*"
-            },
-            {
-              "cwd": "packages/commerce-commercetools",
-              "name": "@repo/commerce-b2b",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/api",
-              "name": "@repo/payments",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/api",
-              "name": "@repo/payments-stripe",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            },
-            {
-              "cwd": "apps/api",
-              "name": "@repo/commerce-checkout",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            }
-          ]
-        },
-        "composition": {
-          "slotBindings": [
-            {
-              "target": "apps/web/app/[locale]/layout.tsx",
-              "slot": "businessUnit",
-              "module": "@/components/layout/header-business-unit",
-              "export": "HeaderBusinessUnit",
-              "order": 0
-            },
-            {
-              "target": "apps/api/env.ts",
-              "slot": "environments",
-              "module": "@repo/payments-stripe/keys",
-              "export": "keys",
-              "as": "payments"
-            },
-            {
-              "target": "apps/api/.env.example",
-              "slot": "variables",
-              "module": "packages/payments-stripe/registry/env/api-example.ts",
-              "export": "payments"
-            },
-            {
-              "target": "apps/api/lib/http-commerce.ts",
-              "slot": "blended",
-              "module": "@/lib/commerce/runtime",
-              "export": "commerceHttpRuntime"
-            }
-          ],
-          "templates": []
-        }
-      },
-      "files": []
-    },
-    {
-      "name": "commerce-commercetools-complete",
-      "type": "registry:item",
-      "title": "Complete Commercetools storefront",
-      "registryDependencies": ["commerce-commercetools-complete-assembly"],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/add-on/commercetools-complete",
-          "kind": "add-on",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/commercetools"],
-            "conflicts": [
-              "next-hydra/add-on/commercetools-b2c",
-              "next-hydra/add-on/commercetools-b2b",
-              "next-hydra/add-on/commercetools-checkout"
-            ]
-          },
-          "deprecated": "For new applications, select commerce.purchasing and commerce.checkout through --recipe. Existing selections retain their assembly.",
-          "legacyRecipeSelection": true
-        },
-        "setup": {
-          "group": "commerce",
-          "title": "Commerce · commercetools",
-          "order": 30,
-          "steps": [
-            {
-              "id": "commerce-commercetools-complete.checkout",
-              "title": "Configure the selected custom checkout",
-              "order": 40,
-              "detail": "This assembly installs the complete B2C/B2B storefront using the application-managed Checkout package. Configure the Stripe bridge and selected delivery options. Hosted Checkout is a separate B2C recipe; do not install both implementations."
-            }
-          ]
-        }
-      },
-      "files": []
-    },
-    {
-      "name": "commerce-commercetools-company-registration",
-      "type": "registry:item",
-      "title": "Commercetools company registration and approval",
-      "registryDependencies": [
-        "commerce-commercetools-b2b",
-        "commerce-commercetools-company-registration-integration"
-      ],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/add-on/commercetools-company-registration",
-          "kind": "add-on",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/commercetools"]
-          },
-          "legacyRecipeSelection": true,
-          "deprecated": "Company registration and approval are included automatically with B2B purchasing. This alias remains supported for existing selections."
-        }
-      },
-      "files": []
-    },
-    {
       "name": "commerce-commercetools-checkout-api",
       "type": "registry:item",
       "title": "Storefront checkout operations",
@@ -2025,10 +1694,12 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/storefront-checkout",
+          "id": "next-hydra/recipe/commerce/commercetools/storefront-checkout",
           "kind": "recipe",
           "compatibility": {
-            "requires": ["next-hydra/commerce/commercetools/custom-checkout"]
+            "requires": [
+              "next-hydra/recipe/commerce/commercetools/custom-checkout"
+            ]
           },
           "packages": [
             {
@@ -2100,13 +1771,12 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/purchasing/b2c",
+          "id": "next-hydra/recipe/commerce/commercetools/purchasing/b2c",
           "kind": "recipe",
           "compatibility": {
             "requires": ["next-hydra/commerce/commercetools"],
             "conflicts": [
-              "next-hydra/commerce/commercetools/purchasing/b2b",
-              "next-hydra/commerce/commercetools/complete"
+              "next-hydra/recipe/commerce/commercetools/purchasing/b2b"
             ]
           },
           "conditionalDependencies": [
@@ -2118,7 +1788,7 @@
             {
               "providers": ["commerce"],
               "recipeIds": [
-                "next-hydra/commerce/commercetools/custom-checkout"
+                "next-hydra/recipe/commerce/commercetools/custom-checkout"
               ],
               "items": ["commerce-commercetools-b2c-custom-web"]
             }
@@ -2137,7 +1807,7 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/b2c/custom-web",
+          "id": "next-hydra/recipe/commerce/commercetools/b2c/custom-web",
           "kind": "recipe",
           "packages": [
             {
@@ -2157,8 +1827,8 @@
           "compatibility": {
             "requires": [
               "next-hydra/commerce/commercetools",
-              "next-hydra/commerce/commercetools/purchasing/b2c",
-              "next-hydra/commerce/commercetools/custom-checkout"
+              "next-hydra/recipe/commerce/commercetools/purchasing/b2c",
+              "next-hydra/recipe/commerce/commercetools/custom-checkout"
             ]
           }
         },
@@ -2260,20 +1930,19 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/purchasing/b2b",
+          "id": "next-hydra/recipe/commerce/commercetools/purchasing/b2b",
           "kind": "recipe",
           "compatibility": {
             "requires": ["next-hydra/commerce/commercetools"],
             "conflicts": [
-              "next-hydra/commerce/commercetools/purchasing/b2c",
-              "next-hydra/commerce/commercetools/complete"
+              "next-hydra/recipe/commerce/commercetools/purchasing/b2c"
             ]
           },
           "conditionalDependencies": [
             {
               "providers": ["commerce"],
               "recipeIds": [
-                "next-hydra/commerce/commercetools/custom-checkout"
+                "next-hydra/recipe/commerce/commercetools/custom-checkout"
               ],
               "items": ["commerce-commercetools-b2b-custom-web"]
             },
@@ -2286,8 +1955,8 @@
               "providers": ["commerce"],
               "addOnIds": ["next-hydra/add-on/commerce-storefront-api"],
               "recipeIds": [
-                "next-hydra/commerce/commercetools/custom-checkout",
-                "next-hydra/commerce/admin"
+                "next-hydra/recipe/commerce/commercetools/custom-checkout",
+                "next-hydra/recipe/commerce/admin"
               ],
               "items": ["commerce-commercetools-company-checkout-e2e"]
             }
@@ -2303,7 +1972,7 @@
       "registryDependencies": ["commerce-b2b-orders-web"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/b2b/custom-web",
+          "id": "next-hydra/recipe/commerce/commercetools/b2b/custom-web",
           "kind": "recipe",
           "packages": [
             {
@@ -2339,8 +2008,8 @@
           "compatibility": {
             "requires": [
               "next-hydra/commerce/commercetools",
-              "next-hydra/commerce/commercetools/purchasing/b2b",
-              "next-hydra/commerce/commercetools/custom-checkout"
+              "next-hydra/recipe/commerce/commercetools/purchasing/b2b",
+              "next-hydra/recipe/commerce/commercetools/custom-checkout"
             ]
           }
         },
@@ -2494,7 +2163,7 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/hosted-checkout",
+          "id": "next-hydra/recipe/commerce/commercetools/hosted-checkout",
           "kind": "recipe",
           "packages": [
             {
@@ -2538,9 +2207,11 @@
           "compatibility": {
             "requires": [
               "next-hydra/commerce/commercetools",
-              "next-hydra/commerce/commercetools/purchasing/b2c"
+              "next-hydra/recipe/commerce/commercetools/purchasing/b2c"
             ],
-            "conflicts": ["next-hydra/commerce/commercetools/custom-checkout"]
+            "conflicts": [
+              "next-hydra/recipe/commerce/commercetools/custom-checkout"
+            ]
           }
         },
         "composition": {
@@ -3083,8 +2754,13 @@
       "registryDependencies": ["commerce-commercetools"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/recipe/commerce-commercetools-shopping-lists",
-          "kind": "recipe"
+          "id": "next-hydra/recipe/commerce/shopping-lists/commercetools",
+          "kind": "recipe",
+          "compatibility": {
+            "provides": [
+              "next-hydra/capability/commerce/shopping-lists/storage"
+            ]
+          }
         },
         "composition": {
           "slotBindings": [
@@ -3287,7 +2963,7 @@
       "registryDependencies": ["workspace-cli"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/project-cleanup",
+          "id": "next-hydra/recipe/commerce/commercetools/project-cleanup",
           "kind": "recipe"
         },
         "composition": {
@@ -3563,7 +3239,7 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/company-identities",
+          "id": "next-hydra/recipe/commerce/commercetools/company-identities",
           "kind": "recipe",
           "packages": [
             {

@@ -10,7 +10,7 @@ import {
 } from "@repo/auth-contract/access-token";
 import { companyCommerceContextLayer } from "@repo/commerce-b2b/commerce-context";
 import { companyAddressBookLayerMemory } from "@repo/commerce-b2b/testing/address-book";
-import { makeExplicitPurchasingCommerceContextLayer } from "@repo/commerce-b2c/commerce-context/purchasing-context";
+import { b2cPurchasingContextLayer } from "@repo/commerce-b2c/commerce-context";
 import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
 import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
 import {
@@ -82,6 +82,7 @@ import {
   makeAnonymousCartCookie,
 } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
 import { ProductDiscovery } from "@repo/commerce-core/product";
+import type { CommerceContextLayer } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import { AddressBook } from "@repo/commerce-core/services/address-book";
 import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
@@ -122,8 +123,11 @@ import type {
 import { Context, Effect, Layer, Option, Redacted } from "effect";
 import { describe, expect, test } from "vitest";
 
-const purchasingCommerceContextLayer =
-  makeExplicitPurchasingCommerceContextLayer(companyCommerceContextLayer);
+// This contract fixture exercises both purchasing contexts in one test suite.
+const purchasingCommerceContextLayer: CommerceContextLayer = (request) =>
+  request._tag === "B2CPurchasingContextRequest"
+    ? b2cPurchasingContextLayer(request)
+    : companyCommerceContextLayer(request);
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;

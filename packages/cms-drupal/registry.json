@@ -859,7 +859,7 @@
       "title": "Drupal search integration",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/cms/drupal-search",
+          "id": "next-hydra/recipe/cms/drupal-search",
           "kind": "recipe",
           "packages": [
             {

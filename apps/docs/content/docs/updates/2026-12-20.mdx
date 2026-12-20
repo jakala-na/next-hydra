@@ -1,17 +1,17 @@
 ---
 title: December 20, 2026
-description: Create a Contentful site or storefront and edit reusable components in Live Preview.
+description: Create a Contentful site, choose providers by registry namespace and edit components in Live Preview.
 ---
 
 ## Build a site with Contentful
 
 Choose Contentful for an editorial site or a storefront with Shopify or commercetools. The starter homepage includes a hero and hand-picked articles. Storefronts also get a product collection from the connected catalog.
 
-You can create an editorial site with `create-next-hydra` 0.7.1 using the registry item name.
+Use the latest CLI to create an editorial site. Contentful currently supports projects without Algolia.
 
 ```sh
-pnpm dlx create-next-hydra@0.7.1 my-site --yes \
-  --cms cms-contentful --without auth --without commerce --without search
+pnpm dlx create-next-hydra@latest my-site --yes \
+  --cms contentful --without auth --without commerce --without search
 ```
 
 Follow the setup guide in your new project to install a Contentful app in an empty environment. Run `cms provision` with the app credentials to create the content types, import the starter entries and generate GraphQL types from your environment.
@@ -19,3 +19,19 @@ Follow the setup guide in your new project to install a Contentful app in an emp
 ## Edit the homepage
 
 Configure Live Preview using the URL from `cms preview`. Open the homepage in Contentful and select the hero heading to edit its title. You can also reorder featured articles and embed reusable blocks in rich text. Visitors see the published version while you work.
+
+## Choose a registry
+
+Use `--cms contentful` for the default registry or `--cms acme:contentful` for a provider published by a configured `@acme` registry. You can also qualify an add-on, for example `--add-on acme:commerce/reports`. See [CLI choices](/docs/operate/create-next-hydra#choices).
+
+## Choose how customers buy
+
+Select `commerce.purchasing=b2c` for personal purchases or `commerce.purchasing=b2b` for company purchases. These recipe choices replace the old storefront add-ons. Every store has one purchasing context and one checkout. B2B includes registration and approval, so choose an administration host too.
+
+## Compose shopping lists
+
+commercetools uses native Shopping Lists. Shopify stores lists in PostgreSQL. The purchasing choice selects the authorization policy. The CLI checks that each has exactly one implementation before writing the project.
+
+Use `catalog --details` to see which flags supply each capability. Add your provider and recipe flags to see which choices are filled or missing.
+
+Upgrade the CLI when switching to this registry revision. For custom integrations that reference internal recipe or package IDs, run `catalog --graph` and update the references to their new `next-hydra/recipe/` or `next-hydra/package/` paths.

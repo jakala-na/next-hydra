@@ -271,7 +271,7 @@
             }
           ],
           "compatibility": {
-            "requires": ["next-hydra/commerce/commercetools/company"]
+            "requires": ["next-hydra/recipe/commerce/commercetools/company"]
           }
         },
         "composition": {

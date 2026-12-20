@@ -25,10 +25,12 @@ for (const { b2b, data } of [
             await loadRegistry({ cwd: root, registryFile: "registry.json" })
         );
         const selected = yield* selectRegistryItems(registry, {
-          addOns: [
-            ...(b2b ? ["commerce-shopify-b2b"] : []),
-            ...(data ? ["commerce-data"] : []),
-          ],
+          addOns: data ? ["commerce-data"] : [],
+          recipes: {
+            "commerce.purchasing": [b2b ? "b2b" : "b2c"],
+            "commerce.checkout": ["hosted"],
+            ...(b2b ? { "administration.host": ["admin"] } : {}),
+          },
           providers: {
             auth: "clerk",
             cms: "contentstack",

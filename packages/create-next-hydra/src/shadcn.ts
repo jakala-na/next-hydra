@@ -13,6 +13,7 @@ import type { PlatformError } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import {
   getRegistriesConfig,
+  getRegistry,
   getRegistryItems,
   loadRegistry,
   loadRegistryItem,
@@ -31,9 +32,67 @@ export type RegistryCatalog = Omit<
   "items"
 > & { readonly items: readonly RegistryItem[] };
 
+export interface PublisherCatalog {
+  readonly namespace: string;
+  readonly items?: readonly RegistryItem[];
+}
+
+// Read only the indexes configured in the invoking project. Never enumerate
+// Shadcn's public directory or include registry credentials in diagnostics.
+const publisherCatalogs = Effect.fn("Shadcn.publisherCatalogs")(function* (
+  cwd: string
+) {
+  const config = yield* Effect.tryPromise({
+    catch: () =>
+      new RegistryFailure({
+        operation: "read registry settings",
+        diagnostic: Redacted.make("Invalid registry configuration"),
+      }),
+    try: async () => await getRegistriesConfig(cwd),
+  });
+  const names = Object.keys(config.registries).filter(
+    (name) => name !== "@shadcn" && /^@[a-z][a-z0-9_-]*$/u.test(name)
+  );
+  return yield* Effect.forEach(
+    names,
+    (name) => {
+      const namespace = name.slice(1);
+      return Effect.tryPromise({
+        catch: () => namespace,
+        try: async (): Promise<PublisherCatalog> => {
+          const items: RegistryItem[] = [];
+          let page = await getRegistry(name, { config });
+          items.push(...page.items);
+          while (page.pagination?.hasMore) {
+            const { offset, limit } = page.pagination;
+            if (
+              limit <= 0 ||
+              offset + page.items.length !== items.length ||
+              !page.items.length
+            ) {
+              return { namespace };
+            }
+            // eslint-disable-next-line no-await-in-loop -- The preceding page determines the next offset.
+            page = await getRegistry(name, {
+              config,
+              searchParams: { offset: items.length, limit },
+            });
+            items.push(...page.items);
+          }
+          return { namespace, items };
+        },
+      }).pipe(Effect.catch(() => Effect.succeed({ namespace })));
+    },
+    { concurrency: 4 }
+  );
+});
+
 export class Shadcn extends Context.Service<
   Shadcn,
   {
+    readonly publisherCatalogs: (
+      cwd: string
+    ) => Effect.Effect<readonly PublisherCatalog[], RegistryFailure>;
     readonly getRegistryItems: (
       references: readonly string[],
       cwd: string
@@ -74,6 +133,7 @@ export class Shadcn extends Context.Service<
         const path = yield* Path.Path;
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
         return Shadcn.of({
+          publisherCatalogs,
           getRegistryItems: (references, cwd) =>
             Effect.tryPromise({
               catch: (error) =>

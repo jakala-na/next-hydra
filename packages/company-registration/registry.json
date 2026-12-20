@@ -9,7 +9,7 @@
       "description": "Company access requests, approval, invitations and onboarding.",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/company-registration",
+          "id": "next-hydra/package/company-registration",
           "kind": "package",
           "conditionalDependencies": [
             {
@@ -494,7 +494,7 @@
       "registryDependencies": ["company-registration"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/registration-company-link",
+          "id": "next-hydra/recipe/commerce/registration-company-link",
           "kind": "recipe"
         },
         "composition": {
@@ -519,7 +519,7 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/registration/company/web",
+          "id": "next-hydra/recipe/commerce/registration/company/web",
           "kind": "recipe",
           "conditionalDependencies": [
             {
@@ -580,7 +580,7 @@
       "registryDependencies": ["company-registration", "db"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/company-registration/postgres",
+          "id": "next-hydra/recipe/company-registration/postgres",
           "kind": "recipe",
           "packages": [
             {

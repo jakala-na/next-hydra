@@ -128,8 +128,6 @@ export class Composition extends Context.Service<
           requirements,
           selectedItems: resolvedItems,
           hasCommerce,
-          legacyRecipeSelection,
-          recipeGroups,
         } = yield* selectRegistryItems(
           registry,
           request.selection,
@@ -810,10 +808,7 @@ export class Composition extends Context.Service<
                 packagePatterns: catalog.patterns,
                 packages: packageDirectories,
               },
-              instructions: yield* registryInstructions(
-                artifacts,
-                legacyRecipeSelection ? recipeGroups : undefined
-              ),
+              instructions: yield* registryInstructions(artifacts),
             };
           })
         ).pipe(

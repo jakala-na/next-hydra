@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
-import { Effect, FileSystem, Layer, Schema } from "effect";
+import { Effect, FileSystem, Layer, Schema, Stdio } from "effect";
 import { Command } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { TestConsole } from "effect/testing";
@@ -12,6 +12,7 @@ import { TestConsole } from "effect/testing";
 import { command } from "../src/commands.ts";
 import { liveWorkspace } from "./fixtures/live-workspace.ts";
 import { packageManager } from "./fixtures/package-manager.ts";
+import { keyboard } from "./fixtures/terminal.ts";
 import { fixture } from "./fixtures/workspace.ts";
 
 const guideFields = {
@@ -34,9 +35,9 @@ const CreationPreview = Schema.fromJsonString(
 const CatalogReport = Schema.fromJsonString(
   Schema.Struct({
     catalog: Schema.Struct({
+      addOns: Schema.Array(Schema.Struct({ id: Schema.String })),
       edges: Schema.optional(Schema.Array(Schema.Unknown)),
       nodes: Schema.optional(Schema.NonEmptyArray(Schema.Unknown)),
-      addOns: Schema.Array(Schema.Struct({ id: Schema.String })),
     }),
     format: Schema.Literal("workspace-catalog"),
     version: Schema.Literal(1),
@@ -167,7 +168,7 @@ it.live(
       const fs = yield* FileSystem.FileSystem;
       const { source, destination } = yield* fixture("application");
       yield* commit(source);
-      for (const flags of [[], ["--details"], ["--no-json"]]) {
+      for (const flags of [[], ["--graph"], ["--no-json"]]) {
         yield* Command.runWith(command(source), { version: "1.2.3" })([
           "catalog",
           "--repo-url",
@@ -201,11 +202,6 @@ it.live(
       yield* commit(source);
       const authorization = "Bearer example";
       const item = {
-        name: "banner",
-        type: "registry:item",
-        meta: {
-          nextHydra: { id: "example/add-on/private-banner", kind: "add-on" },
-        },
         files: [
           {
             path: "banner.ts",
@@ -214,13 +210,44 @@ it.live(
             content: "export const banner = 'Campaign';\n",
           },
         ],
+        meta: {
+          nextHydra: { id: "partner/add-on/private-banner", kind: "add-on" },
+        },
+        name: "banner",
+        type: "registry:item",
       };
+      const provider = {
+        name: "editor",
+        type: "registry:item",
+        meta: {
+          nextHydra: {
+            id: "partner/cms/editor",
+            kind: "provider",
+            slot: "cms",
+            binding: { specifier: "workspace:@partner/editor@*" },
+          },
+        },
+      };
+      const paths: string[] = [];
       const server = createServer((request, response) => {
+        paths.push(request.url ?? "");
         const allowed = request.headers.authorization === authorization;
         response.writeHead(allowed ? 200 : 401, {
           "Content-Type": "application/json",
         });
-        response.end(allowed ? JSON.stringify(item) : undefined);
+        const index = {
+          homepage: "https://example.com",
+          items: [provider, { ...item, files: [] }],
+          name: "partner",
+        };
+        const artifact = request.url === "/cms/editor.json" ? provider : item;
+        response.end(
+          allowed
+            ? JSON.stringify(
+                request.url === "/registry.json" ? index : artifact
+              )
+            : undefined
+        );
       });
       yield* Effect.acquireRelease(
         Effect.promise(async () => {
@@ -241,41 +268,72 @@ it.live(
         `${directory}/components.json`,
         JSON.stringify({
           registries: {
-            "@example": {
-              url: `http://127.0.0.1:${port}/{name}.json`,
+            "@invalid": `http://127.0.0.1:${port}/invalid/{name}.json`,
+            "@partner": {
               headers: { Authorization: authorization },
+              url: `http://127.0.0.1:${port}/{name}.json`,
             },
           },
         })
       );
-      yield* Command.runWith(command(directory, "1.2.3"), { version: "1.2.3" })(
-        [
-          destination,
-          "--yes",
-          "--repo-url",
-          source,
-          "--without",
-          "cms",
-          "--without",
-          "auth",
-          "--without",
-          "commerce",
-          "--without",
-          "search",
-          "--add-on",
-          "branding",
-          "--add-on",
-          "instrumentation",
-          "--add-on",
-          "@example/banner",
-          "--no-install",
-          "--skip-git",
-        ]
+      const run = Command.runWith(command(directory, "1.2.3"), {
+        version: "1.2.3",
+      });
+      yield* run(["catalog", "--repo-url", source, "--details"]);
+      const discovery = String((yield* TestConsole.logLines).at(-1));
+      expect({
+        paths: new Set(paths),
+        unavailable: discovery.includes('"unavailableRegistries":["invalid"]'),
+        listed: discovery.includes('"selectionName":"partner:private-banner"'),
+        leaked: discovery.includes(authorization),
+      }).toEqual({
+        paths: new Set(["/invalid/registry.json", "/registry.json"]),
+        unavailable: true,
+        listed: true,
+        leaked: false,
+      });
+      yield* run([
+        "catalog",
+        "--repo-url",
+        source,
+        "--add-on",
+        "partner:private-banner",
+      ]);
+      expect(paths).toContain("/add-on/private-banner.json");
+      yield* run([
+        destination,
+        "--repo-url",
+        source,
+        "--without",
+        "auth",
+        "--without",
+        "commerce",
+        "--without",
+        "search",
+        "--add-on",
+        "branding",
+        "--add-on",
+        "instrumentation",
+        "--no-install",
+        "--skip-git",
+      ]).pipe(
+        Effect.provide([
+          keyboard([["return"], ["up", "space", "return"]]),
+          Stdio.layerTest({
+            stdinIsTerminal: Effect.succeed(true),
+            stdoutIsTerminal: Effect.succeed(true),
+          }),
+        ])
       );
-      expect(
-        yield* fs.readFileString(`${destination}/apps/web/banner.ts`)
-      ).toBe("export const banner = 'Campaign';\n");
-      expect(yield* fs.exists(`${destination}/components.json`)).toBeFalsy();
+      expect({
+        acquiredProvider: paths.includes("/cms/editor.json"),
+        banner: yield* fs.readFileString(`${destination}/apps/web/banner.ts`),
+        copiedSettings: yield* fs.exists(`${destination}/components.json`),
+      }).toEqual({
+        acquiredProvider: true,
+        banner: "export const banner = 'Campaign';\n",
+        copiedSettings: false,
+      });
       const summary = (yield* TestConsole.logLines).at(-1);
       expect(summary).toContain(
         "Run pnpm install --frozen-lockfile in the project directory before setup."

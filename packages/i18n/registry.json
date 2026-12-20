@@ -8,7 +8,7 @@
       "title": "Translation catalogs",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/i18n/messages",
+          "id": "next-hydra/package/i18n/messages",
           "kind": "package"
         },
         "composition": {

@@ -12,6 +12,32 @@ import {
 /** @param {string} query Configurator options from a shared URL. */
 const read = (query) => readConfiguration(new URLSearchParams(query));
 
+await test("Contentful selects the matching homepage and omits unsupported search", () => {
+  for (const project of ["site", "b2c", "b2b"]) {
+    const config = read(`cms=contentful&project=${project}`);
+    const { items } = resolveStack(config);
+    assert.ok(
+      items.includes(
+        project === "site"
+          ? "cms-contentful-editorial"
+          : "cms-contentful-commerce"
+      )
+    );
+    assert.match(createCommand(config), /--cms contentful/u);
+    assert.match(createCommand(config), /--without search/u);
+  }
+});
+
+await test("shared links produce the public name of the Connect add-on", () => {
+  const config = read(
+    "project=b2b&add-on=commerce-commercetools-connect-proxy"
+  );
+  assert.match(createCommand(config), /--add-on commercetools-connect-proxy/u);
+  assert.ok(
+    resolveStack(config).items.includes("commerce-commercetools-connect-proxy")
+  );
+});
+
 await test("the configurator opens on Providers with search selected", () => {
   for (const query of [
     "",

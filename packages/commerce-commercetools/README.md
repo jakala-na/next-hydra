@@ -6,7 +6,7 @@ Applications import only the package's explicit capability Layers, environment k
 
 Public product data and SEO metadata use the `hours` remote-cache profile as a fallback because Product Search is eventually consistent. Categories use long-lived remote caches. Public catalog refills read current Store/channel configuration directly instead of reusing the request adapter’s Store cache. Configure the signed Connect Proxy catalog receiver as a required setup step: [catalog cache invalidation](webhooks/README.md#catalog-invalidation). The official Connect CLI registers/publishes the Connector; `commerce connect deploy` deploys a published proxy with Connect-managed credentials; supply the receiver endpoint and matching webhook secret, with no local proxy credentials file. This is separate from Algolia ingestion and the optional Order workflow. Authenticated customer/company pricing remains request-bound.
 
-Catalog cache invalidation is available through the `commerce-commercetools-catalog-events` add-on, which installs the separate API receiver. The Connect proxy add-on also installs it. A B2C storefront can run checkout without an API deployment. Selecting any of the three HTTP APIs adds `apps/api`.
+Select `--add-on commercetools-catalog-events` to install the API receiver for catalog cache invalidation. The `commercetools-connect-proxy` add-on also installs it. A B2C storefront can run checkout without an API deployment. Selecting any of the three HTTP APIs adds `apps/api`.
 
 ## Configuration
 
@@ -36,7 +36,7 @@ Raw clients, schemas, migrations, and generators are intentionally not package e
 
 ## Order history
 
-B2C and B2B storefront recipes install `/[locale]/account/orders` and `/[locale]/account/orders/[id]` for custom and hosted checkout. The legacy blended assembly dispatches through its verified purchasing context. Listing defaults to all Stores; `?store=<Store key>` selects an explicit native Store without changing presentation locale. Each order retains its recorded currency.
+B2C and B2B storefront recipes install `/[locale]/account/orders` and `/[locale]/account/orders/[id]` for custom and hosted checkout. Listing defaults to all Stores; `?store=<Store key>` selects an explicit native Store without changing presentation locale. Each order retains its recorded currency.
 
 Native shipment states populate the Order status, including partially fulfilled Orders. A fully Shipped or Delivered Order establishes the corresponding state for its Delivery records; ambiguous per-Delivery states remain unknown. Return Parcel tracking is excluded from outbound shipments. Native TrackingData has carrier and tracking ID but no tracking URL, so the adapter retains those values without constructing carrier links.
 
@@ -125,23 +125,13 @@ The provider owns `commerce-commercetools-company-checkout-e2e`. Explicit select
 
 ## Required checkout choice
 
-New compositions select `commerce.purchasing` and `commerce.checkout` through recipes. B2B additionally selects `administration.host=admin` or `administration.host=merchant-center`. The host choice is shared by installed administration features. Registration adds approvals automatically; the optional `customer-impersonation` add-on adds impersonation to that same host, including for B2C. Both review hosts install the same Registration API and Workflow SDK workflow; Merchant Center supplies the reviewer through its signed gateway token instead of an isolated Clerk/WorkOS Admin identity. The Merchant Center choice installs `apps/ct-admin`, omits standalone Admin, and requires a public HTTPS Registration API endpoint. See [Merchant Center setup](../../apps/ct-admin/README.md) and the [runnable proof workspace](../../workspaces/commercetools-merchant-center/README.md). Legacy selections without `recipes` retain their existing standalone Admin host. The add-on descriptions below describe those legacy selections.
+New compositions select `commerce.purchasing` and `commerce.checkout` through recipes. B2B additionally selects `administration.host=admin` or `administration.host=merchant-center`. The host choice is shared by installed administration features. Registration adds approvals automatically; the optional `customer-impersonation` add-on adds impersonation to that same host, including for B2C. Both review hosts install the same Registration API and Workflow SDK workflow; Merchant Center supplies the reviewer through its signed gateway token instead of an isolated Clerk/WorkOS Admin identity. The Merchant Center choice installs `apps/ct-admin`, omits standalone Admin, and requires a public HTTPS Registration API endpoint. See [Merchant Center setup](../../apps/ct-admin/README.md) and the [runnable proof workspace](../../workspaces/commercetools-merchant-center/README.md).
 
-Every Commercetools storefront includes exactly one checkout implementation. The default assembly installs our custom checkout. Selecting `commerce-commercetools-checkout` in `addOns` replaces it with Commercetools-hosted Complete Checkout for B2C and guests. These alternatives are mutually exclusive; omitting that selection keeps custom checkout installed. The current selection format represents the hosted replacement through `addOns`.
+B2C supports `commerce.checkout=custom` or `commerce.checkout=hosted`. B2B uses custom checkout. The CLI selects it automatically when it is the sole compatible choice.
 
 The optional `commerce-storefront-api` add-on works with either checkout implementation. It exposes cart, catalog, Orders and `GET /api/storefront/address-book`. Address-book requests require a verified site bearer token, `X-Context-Locale`, and either `X-Context-Purchasing-Context: personal` or `company` plus `X-Context-Business-Unit-Id`. The server verifies the selected membership; it does not infer a company from an omitted selector. Address and Order reads do not initialize a Cart. Selecting or omitting that API add-on does not change the checkout choice.
 
-Custom checkout and the purchasing experience are composed separately. Existing selections keep the complete storefront by default. These public `addOns` select smaller assemblies using the same checkout workflow:
-
-| Selection | Installed experience |
-| --- | --- |
-| `commerce-commercetools-b2c` | Guest/customer shopping, customer registration and account, custom checkout and Stripe cards. No company workflows, account-credit store, API app or Admin app. |
-| `commerce-commercetools-b2b` | Company purchasing, account/member management, invitations, native delivery and custom checkout with cards/Net Terms. No company self-registration or approval apps. |
-| `commerce-commercetools-company-registration` | Selects B2B and adds company self-registration, approval workflow, API app and Admin app. Its registration API environment does not require Stripe credentials. |
-| `commerce-storefront-api` | Shopper operations in `apps/api`, including checkout operations when using custom checkout. |
-| `commerce-commercetools-complete` | Explicitly selects the existing blended B2C/B2B storefront with registration, approval, Admin and backend checkout/address-book/cart/catalog APIs. This remains the default when none of the other purchasing or hosted-checkout selections is supplied. |
-
-B2C, B2B and complete custom assemblies are mutually exclusive. The hosted-checkout selection replaces these custom assemblies. With custom checkout, the Storefront API includes `/api/storefront/checkout/*` in `apps/api`. See `/api/storefront/openapi.json` for its schema. It reuses the same checkout workflow and authenticated buyer-context checks. Authenticated B2C API requests send `x-context-purchasing-context: personal` plus their bearer token and locale; company requests send their selected Business Unit. The server derives the Store from locale and verifies access. Hosted checkout does not support these custom-checkout endpoints.
+With custom checkout, the Storefront API includes `/api/storefront/checkout/*` in `apps/api`. See `/api/storefront/openapi.json` for its schema. It reuses the same checkout workflow and authenticated buyer-context checks. Authenticated B2C API requests send `x-context-purchasing-context: personal` plus their bearer token and locale; company requests send their selected Business Unit. The server derives the Store from locale and verifies access. Hosted checkout does not support these custom-checkout endpoints.
 
 Company self-registration and standalone Admin use `API_INTERNAL_URL` when Vercel provides a binding, with `NEXT_PUBLIC_API_URL` as the fallback for separate deployments. Merchant Center requires the same public HTTPS API origin in `NEXT_PUBLIC_API_URL` on ct-admin and API. The cached catalog installs the API webhook receiver independently of registration or Connect hosting. Configure its receiver and API-to-web handoff as described in [event setup](webhooks/README.md). Custom Order workflows use that API host. Optional storefront HTTP routes remain on the web origin.
 
@@ -154,11 +144,12 @@ For example, a B2C custom storefront uses:
     "auth": "clerk",
     "commerce": "commercetools"
   },
-  "addOns": ["commerce-commercetools-b2c"]
+  "recipes": {
+    "commerce.purchasing": ["b2c"],
+    "commerce.checkout": ["custom"]
+  }
 }
 ```
-
-Use `commerce-commercetools-b2b` for an existing-company storefront, or `commerce-commercetools-company-registration` when customers should apply for company access. Both Clerk and WorkOS are supported. Vercel credential provisioning targets the composed web and API applications; the catalog webhook recipe installs API independently of company approval. For B2B without registration, configure the selected identity provider’s signed invitation webhook at the web app’s `/api/webhooks/clerk` or `/api/webhooks/workos` route and supply its webhook secret. Adding company registration moves that webhook to the approval API application, using the existing registration setup. These recipes assemble existing packages; no new package or composition-engine extension is required. Account and request templates are package-owned, and the emitted application retains its concrete provider bindings.
 
 Hosted sessions, SDK UI and verified receipts live in `checkout/`; application templates select the provider Layers. See [configuration and behavior](checkout/README.md).
 
@@ -232,9 +223,7 @@ Order reads require a bearer token and `view_orders` (or `manage_orders`) on the
 
 New compositions use `recipes: { "commerce.purchasing": ["b2c"], "commerce.checkout": ["custom"] }` in their workspace definition, or repeat `--recipe commerce.purchasing=b2c --recipe commerce.checkout=custom` during creation. Choose exactly one purchasing context. B2C supports custom or hosted checkout; B2B currently supports custom checkout only. Hosted and custom checkout are exclusive.
 
-The `commercetools-b2c` workspace exercises custom checkout without company registration or Admin. The `commercetools-b2b` workspace automatically includes company registration/approval and its API/Admin applications. The `commercetools-hosted` workspace exercises hosted B2C. Storefront APIs remain optional. The former company-registration Add-on remains accepted as a compatibility alias and is omitted from new prompts.
-
-The replacement Add-on examples above remain legacy-compatible. Definitions that omit `recipes` retain their existing assembly, including blended storefronts. Explicit legacy Add-on CLI flags also retain their previous behavior when no `--recipe` flags are supplied, and print migration guidance. New interactive menus use the required recipe groups.
+The `commercetools-b2c` workspace exercises custom checkout without company registration. The `commercetools-b2b` workspace automatically includes company registration/approval and its API/Admin applications. The `commercetools-hosted` workspace exercises hosted B2C. Storefront APIs remain optional.
 
 ## Tax and payable totals
 

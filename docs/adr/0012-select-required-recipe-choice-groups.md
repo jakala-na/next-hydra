@@ -24,12 +24,10 @@ The CLI acquires the requested source revision and inspects its registry before 
 
 Explicit flags use repeatable `--recipe <group>=<choice>` arguments. Noninteractive creation reports missing required choices rather than inferring a buying context. Provider-owned unavailable choices carry explanations; unsupported checkout implementations cannot become implicit fallbacks.
 
-## Existing selections
+## Required selections
 
-Omitting `recipes` retains the legacy registry expansion. Supplying `{}` requests explicit group validation and does not opt out of required choices. Legacy replacement Add-ons remain addressable, carry migration guidance and are omitted from new interactive Add-on menus. Combining old and new inputs cannot introduce an unrequested buying context or checkout.
-
-Existing combined commercetools storefronts remain on their complete assembly, including their current registration/Admin/API behavior, until deliberately migrated. They are not rewritten as a single-context storefront. Maintained single-context definitions record their buying context and checkout explicitly.
+Omitting `recipes` is equivalent to passing an empty object. Every active required group must be satisfied. Commerce workspaces select a single purchasing context and checkout. The CLI can infer a sole compatible choice only for groups that opt into automatic selection. The catalog reports those choices, including when a candidate add-on introduces a group.
 
 ## Verification
 
-Selection tests use explicit registry fixtures to cover cardinality, incompatible choices, dependency expansion and legacy behavior. Prompt tests exercise keyboard selection and checkbox minimums. Verify feature compositions by materializing real workspaces and running each application's typecheck and build commands with its installed dependencies and TypeScript configuration. Refresh and check workspace freshness first. These checks do not provision external commerce services; application builds still require their documented environment configuration.
+Selection tests use explicit registry fixtures to cover cardinality, incompatible choices, dependency expansion and automatic choices. Prompt tests exercise keyboard selection and checkbox minimums. Verify feature compositions by materializing real workspaces and running each application's typecheck and build commands with its installed dependencies and TypeScript configuration. Refresh and check workspace freshness first. These checks do not provision external commerce services; application builds still require their documented environment configuration.

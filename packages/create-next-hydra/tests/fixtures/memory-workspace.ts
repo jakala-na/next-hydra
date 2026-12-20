@@ -128,6 +128,7 @@ const registryLayer = (artifacts: ReadonlyMap<string, string> = new Map()) =>
             }
             return { ...item, files };
           }).pipe(Effect.mapError((error) => reject(String(error)))),
+        publisherCatalogs: () => Effect.succeed([]),
       });
     })
   );

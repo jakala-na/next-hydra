@@ -2,7 +2,11 @@ import { Console, Effect, Option, Path, Stdio } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 
 import { InvalidComposition } from "./errors.ts";
-import { acquireRegistry, registryInstructions } from "./registry.ts";
+import {
+  acquireRegistry,
+  discoverRegistry,
+  registryInstructions,
+} from "./registry.ts";
 import {
   selectionFlags,
   selectionRequestFromOptions,
@@ -14,7 +18,7 @@ import {
   promptProviders,
   promptRecipes,
 } from "./selection-prompts.ts";
-import { registryIndex, selectRegistryItems } from "./selection.ts";
+import { selectRegistryItems } from "./selection.ts";
 import {
   groupSetupInstructions,
   printSetupInstructions,
@@ -28,11 +32,23 @@ export const createCommand = (cwd: string, version = "unknown") =>
     {
       ...selectionFlags(),
       ...sourceFlags(),
+      commit: Flag.Boolean("commit").pipe(Flag.withDefault(true)),
+      directory: Argument.String("project-directory").pipe(Argument.optional),
+      dryRun: Flag.Boolean("dry-run").pipe(
+        Flag.withDefault(false),
+        Flag.withDescription(
+          "Resolve the creation selection and setup steps without writing the project, installing dependencies or initializing Git."
+        )
+      ),
       install: Flag.Boolean("install").pipe(
         Flag.withDefault(true),
         Flag.withDescription(
           "Install dependencies after composing files. With --no-install, pnpm only resolves the lockfile."
         )
+      ),
+      json: Flag.Boolean("json").pipe(
+        Flag.withDefault(false),
+        Flag.withDescription("Print the dry-run report as JSON.")
       ),
       jsonErrors: Flag.Boolean("json-errors").pipe(
         Flag.withDefault(false),
@@ -40,18 +56,6 @@ export const createCommand = (cwd: string, version = "unknown") =>
           "Print failed-command diagnostics as JSON on stderr."
         )
       ),
-      dryRun: Flag.Boolean("dry-run").pipe(
-        Flag.withDefault(false),
-        Flag.withDescription(
-          "Resolve the creation selection and setup steps without writing the project, installing dependencies or initializing Git."
-        )
-      ),
-      json: Flag.Boolean("json").pipe(
-        Flag.withDefault(false),
-        Flag.withDescription("Print the dry-run report as JSON.")
-      ),
-      commit: Flag.Boolean("commit").pipe(Flag.withDefault(true)),
-      directory: Argument.String("project-directory").pipe(Argument.optional),
       skipGit: Flag.Boolean("skip-git").pipe(Flag.withDefault(false)),
       verbose: Flag.Boolean("verbose").pipe(Flag.withDefault(false)),
       yes: Flag.Boolean("yes").pipe(
@@ -82,11 +86,11 @@ export const createCommand = (cwd: string, version = "unknown") =>
           if (!interactive) {
             return yield* new InvalidComposition({
               code: "PROJECT_DIRECTORY_REQUIRED",
+              message:
+                "Provide a project directory for noninteractive creation.",
               recovery: [
                 "Provide the destination directory as a positional argument, for example create-next-hydra my-project --yes.",
               ],
-              message:
-                "Provide a project directory for noninteractive creation.",
             });
           }
           directory = yield* Prompt.String({
@@ -117,10 +121,13 @@ export const createCommand = (cwd: string, version = "unknown") =>
                     },
                   }
                 : console;
+              const discovery = interactive
+                ? yield* discoverRegistry(cwd, sourceRegistry)
+                : undefined;
               const request = {
                 ...explicit,
                 providers: yield* promptProviders(
-                  sourceRegistry,
+                  discovery?.registry ?? sourceRegistry,
                   explicit.providers,
                   options.without,
                   interactive
@@ -128,41 +135,37 @@ export const createCommand = (cwd: string, version = "unknown") =>
                   Effect.provideService(Console.Console, selectionConsole)
                 ),
               };
-              const acquired = yield* acquireRegistry(source.root, {
+              const inspected = yield* acquireRegistry(source.root, {
                 inspect: true,
                 registry: sourceRegistry,
                 registryConfigDirectory: cwd,
                 selection: request,
               });
-              const index = yield* registryIndex(
-                acquired.registry,
-                acquired.references
-              );
-              const legacy =
-                options.recipes.length === 0 &&
-                options.addOns.some(
-                  (reference) =>
-                    index.metadataByName.get(
-                      index.references.get(reference) ?? ""
-                    )?.legacyRecipeSelection === true
-                );
-              if (legacy) {
-                yield* Console.log(
-                  "Keeping the explicitly requested legacy recipe assembly. Use --recipe for new buying-context and checkout choices."
-                ).pipe(
-                  Effect.provideService(Console.Console, selectionConsole)
-                );
-              }
-              const selection = legacy
-                ? { addOns: request.addOns, providers: request.providers }
-                : yield* promptRecipes(
-                    acquired.registry,
-                    request,
-                    interactive,
-                    acquired.references
-                  ).pipe(
-                    Effect.provideService(Console.Console, selectionConsole)
-                  );
+              // Overlay unselected publisher choices on the actual provider graph.
+              // Only acquired artifacts can supply files or setup instructions.
+              const menu =
+                discovery && discovery.publishers.length > 0
+                  ? (yield* discoverRegistry(
+                      cwd,
+                      inspected.registry,
+                      inspected.references,
+                      discovery.publishers
+                    )).registry
+                  : inspected.registry;
+              const selection = yield* promptRecipes(
+                menu,
+                request,
+                interactive,
+                inspected.references
+              ).pipe(Effect.provideService(Console.Console, selectionConsole));
+              const acquired =
+                menu === inspected.registry
+                  ? inspected
+                  : yield* acquireRegistry(
+                      source.root,
+                      { registry: sourceRegistry, selection },
+                      inspected
+                    );
               yield* printSelection(
                 acquired.registry,
                 selection,
@@ -175,28 +178,25 @@ export const createCommand = (cwd: string, version = "unknown") =>
                   acquired.references
                 );
                 const instructions = yield* registryInstructions(
-                  selected.selectedItems,
-                  selected.legacyRecipeSelection
-                    ? selected.recipeGroups
-                    : undefined
+                  selected.selectedItems
                 );
                 const initialization = options.commit ? "commit" : "initialize";
                 const report = {
-                  format: "workspace-creation-preview",
-                  version: 1,
+                  actions: {
+                    git: options.skipGit ? "skip" : initialization,
+                    install: options.install,
+                  },
+                  cliVersion: version,
                   destination,
+                  format: "workspace-creation-preview",
+                  groups: groupSetupInstructions(instructions),
+                  items: selected.selectedItems.map((item) => item.name),
                   selection,
                   source:
                     source.kind === "repository"
                       ? { kind: source.kind, commit: source.commit }
                       : { kind: source.kind },
-                  cliVersion: version,
-                  items: selected.selectedItems.map((item) => item.name),
-                  groups: groupSetupInstructions(instructions),
-                  actions: {
-                    install: options.install,
-                    git: options.skipGit ? "skip" : initialization,
-                  },
+                  version: 1,
                 };
                 if (options.json) {
                   return yield* Console.log(JSON.stringify(report));
@@ -212,7 +212,6 @@ export const createCommand = (cwd: string, version = "unknown") =>
                 inspection: { acquired, sourceRegistry },
                 name: path.basename(destination),
                 selection,
-                source: { kind: "working-tree", root: source.root },
                 setup: {
                   cliVersion: version,
                   selection,
@@ -221,6 +220,7 @@ export const createCommand = (cwd: string, version = "unknown") =>
                       ? { kind: source.kind, commit: source.commit }
                       : { kind: source.kind },
                 },
+                source: { kind: "working-tree", root: source.root },
               });
               if (options.verbose) {
                 yield* Console.log(

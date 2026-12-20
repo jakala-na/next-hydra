@@ -237,9 +237,7 @@ it.effect(
         expect(error).toMatchObject({
           _tag: "InvalidComposition",
           message: "example/packages/commerce requires an auth provider",
-          recovery: [
-            "Choose --auth example/auth/identity instead of --without auth.",
-          ],
+          recovery: ["Choose --auth identity instead of --without auth."],
         });
         expect(yield* fs.exists("/application")).toBeFalsy();
       }).pipe(Effect.provide(layer));

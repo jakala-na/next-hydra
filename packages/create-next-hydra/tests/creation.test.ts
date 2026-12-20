@@ -214,15 +214,10 @@ for (const scenario of [
     flags: ["--recipe", "experience=consumer"],
     fails: false,
   },
-  {
-    name: "an explicitly requested legacy assembly",
-    flags: ["--add-on", "legacy-consumer"],
-    fails: false,
-  },
   { name: "missing required recipe choices", flags: [], fails: true },
   {
-    name: "a legacy alias with an invalid explicit choice",
-    flags: ["--add-on", "legacy-consumer", "--recipe", "experience=missing"],
+    name: "an invalid explicit choice",
+    flags: ["--recipe", "experience=missing"],
     fails: true,
   },
 ]) {
@@ -289,30 +284,7 @@ for (const scenario of [
           {}
         )
       );
-      yield* fs.writeFileString(
-        `${source}/registry.json`,
-        applyEdits(
-          updated,
-          modify(
-            updated,
-            ["items", -1],
-            {
-              name: "legacy-consumer",
-              type: "registry:item",
-              registryDependencies: ["consumer-choice"],
-              meta: {
-                nextHydra: {
-                  id: "example/legacy-consumer",
-                  kind: "add-on",
-                  legacyRecipeSelection: true,
-                  deprecated: "Use the experience recipe group.",
-                },
-              },
-            },
-            {}
-          )
-        )
-      );
+      yield* fs.writeFileString(`${source}/registry.json`, updated);
       yield* fs.writeFileString(
         `${source}/experience.ts`,
         'export const experience = "consumer";\n'

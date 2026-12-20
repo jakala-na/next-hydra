@@ -7,7 +7,7 @@
       "type": "registry:item",
       "title": "Shared Effect Postgres database",
       "meta": {
-        "nextHydra": { "id": "next-hydra/db", "kind": "package" },
+        "nextHydra": { "id": "next-hydra/package/db", "kind": "package" },
         "setup": {
           "group": "database",
           "title": "Database · Postgres",

@@ -28,7 +28,7 @@
           "messageDirectory": "packages/commerce-b2b/registry/messages"
         },
         "nextHydra": {
-          "id": "next-hydra/commerce/b2b",
+          "id": "next-hydra/package/commerce/b2b",
           "kind": "package",
           "packages": [
             {
@@ -394,7 +394,7 @@
       "registryDependencies": ["workspace-cli"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/b2b/data",
+          "id": "next-hydra/recipe/commerce/b2b/data",
           "kind": "recipe",
           "packages": [
             {
@@ -506,7 +506,7 @@
       "title": "commerce-b2b permission composition",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/b2b/authorization",
+          "id": "next-hydra/recipe/commerce/b2b/authorization",
           "kind": "recipe",
           "conditionalDependencies": [
             {
@@ -548,7 +548,7 @@
       "registryDependencies": ["commerce-b2b", "commerce-order-history-web"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/b2b/orders/web",
+          "id": "next-hydra/recipe/commerce/b2b/orders/web",
           "kind": "recipe",
           "typeScriptAliases": [
             {
@@ -610,18 +610,14 @@
       "name": "commerce-b2b-shopping-lists-authorization",
       "type": "registry:item",
       "title": "Company shopping-list permissions",
-      "registryDependencies": [
-        "commerce-b2b",
-        "auth-contract",
-        "commerce-shopping-lists-authorization"
-      ],
+      "registryDependencies": ["commerce-b2b", "auth-contract"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/b2b/shopping-lists/authorization",
+          "id": "next-hydra/recipe/commerce/shopping-lists/b2b",
           "kind": "recipe",
           "compatibility": {
-            "conflicts": [
-              "next-hydra/commerce/b2c/shopping-lists/authorization"
+            "provides": [
+              "next-hydra/capability/commerce/shopping-lists/authorization"
             ]
           },
           "typeScriptAliases": [
@@ -671,7 +667,7 @@
       "registryDependencies": ["commerce-b2b"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/b2b/http-role-authorization",
+          "id": "next-hydra/recipe/commerce/b2b/http-role-authorization",
           "kind": "recipe"
         },
         "composition": {

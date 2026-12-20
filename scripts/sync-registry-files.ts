@@ -319,6 +319,8 @@ function sourceFiles(
     )
     // Prototypes are maintainer references, not generated workspace source.
     .filter((file) => !file.startsWith(`${sourceRoot}/prototypes/`))
+    // These cart and checkout contracts need both purchasing packages.
+    .filter((file) => !file.startsWith("packages/commerce-b2c/testing/"))
     // The SDK runtime harness runs in the maintainer repository.
     .filter(
       (file) =>

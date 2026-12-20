@@ -11,21 +11,26 @@ pnpm dlx create-next-hydra@latest --help
 pnpm dlx create-next-hydra@latest catalog > catalog.json
 pnpm dlx create-next-hydra@latest catalog --details > catalog-details.json
 pnpm dlx create-next-hydra@latest catalog --details --no-json
+pnpm dlx create-next-hydra@latest catalog --graph > catalog-graph.json
 ```
 
-`catalog` prints JSON by default. It describes the registry's Providers, Add-ons and Composition Recipe groups without needing a destination or a complete selection. `--details` includes declared requirements, conflicts, conditional dependencies and graph edges; `--no-json` renders a terminal summary. Provider-specific recipe group variants retain their declaring owners rather than becoming a universal compatibility matrix.
+`catalog` prints JSON by default. It lists providers, add-ons and recipe groups from the source and configured publishers. Use each provider or add-on’s `selectionName` as the CLI value. Each recipe group lists the owners that declare it.
+
+Use `--details` to discover requirements, conflicts and capability choices. Each entry in `catalog.capabilities` names the flags that require it (`requiredBy`) and the alternatives that supply it (`options`). Each option gives the implementation ID (`recipe`) and readable name (`title`), flags to combine (`when`), and any additional required slots or exclusions. Automatically bundled internal implementations with no choice are omitted. Use `--graph` to see the full dependency graph, including capability nodes and `recipe-choice` edges from each owner to its implementations. Use `--no-json` for a terminal summary.
 
 Use `--repo-url` and `--ref` on catalog discovery as well as creation when working from another repository or a local committed checkout. The JSON report includes the resolved source commit so subsequent commands can use that exact `--ref`.
 
-Supply a partial selection to inspect contextual recipe and Add-on availability through the composition resolver:
+Supply a partial selection to see what is already filled and what still needs a decision.
 
 ```bash
-pnpm dlx create-next-hydra@latest catalog \
-  --cms drupal --commerce shopify --auth clerk --search algolia \
-  --recipe commerce.purchasing=b2b
+pnpm dlx create-next-hydra@latest catalog --details \
+  --cms contentful --commerce shopify --auth clerk \
+  --add-on commerce-shopping-lists
 ```
 
-The `context` section shows active recipe groups, their cardinality, available choices and reasons for unavailable choices. Complete-selection validation is reported separately, so unanswered required choices remain visible. Availability describes the supplied context; the catalog is useful before a full selection exists.
+In this example, `context.capabilities` shows Shopify storage as `filled` and authorization as `missing`. Choose `--recipe commerce.purchasing=b2c` or `--recipe commerce.purchasing=b2b` according to the buying experience. The B2C selection automatically fills hosted checkout. The B2B selection also needs an administration host.
+
+Read `context.selection` for the effective choices and `context.automaticChoices` for any inferred answers. Automatic selection pauses at the first unanswered question. A capability’s `providedBy` lists the selected implementation IDs. More than one supplier gives `conflict`. Before selecting an add-on, check `context.addOns` for the capabilities it would change and any `blockedBy` capability IDs. An add-on can be compatible while a capability is still missing. Its `pendingGroups` list shows only the additional required questions that selecting it would introduce. Check `context.recipeGroups` for available choices and `context.validation` for the complete selection. Empty capability sections are omitted.
 
 Preview an actual creation request by adding `--dry-run` to the normal command:
 
@@ -61,7 +66,7 @@ Interactive scaffolding asks for every required Provider:
 pnpm dlx create-next-hydra@latest my-project
 ```
 
-Search is an optional Provider Slot. Selecting Algolia installs desktop and mobile header autocomplete, search pages, the proxy runtime, and the `search` CLI command together through registry recipes. Search also works for CMS-only sites. No additional header-search checkbox is needed. The legacy `app-web-navigation-search` Add-on only filters CMS navigation links; existing explicit selections remain supported, but new prompts omit it.
+Search is an optional Provider Slot. Selecting Algolia installs desktop and mobile header autocomplete, search pages, the proxy runtime and the `search` CLI command. Search also works for CMS-only sites.
 
 For a non-interactive scaffold, select a Provider for each required slot and use `--without` for optional services you’re skipping.
 
@@ -78,7 +83,25 @@ pnpm dlx create-next-hydra@latest content-site --yes \
   --cms contentstack --without auth --without commerce --without search
 ```
 
-Use `--add-on <selection>` more than once to include compatible Add-ons. A selection can be an official shorthand, a local registry-item JSON file, a URL, a public GitHub address such as `owner/repository/item#ref`, or a configured ShadCN registry name.
+Repeat `--add-on <selection>` to include multiple Add-ons. The root registry's `name` supplies the default namespace. For example, `--cms contentful` selects `next-hydra/cms/contentful` and `--add-on commerce-data` selects `next-hydra/add-on/commerce-data`. Names can contain subpaths. The catalog reports the CLI value as `selectionName`, the registry item as `name` and the stable ID as `id`. Existing item names, full IDs, JSON files, URLs, GitHub references such as `owner/repository/item#ref` and ShadCN addresses remain supported.
+
+### Select from another registry
+
+Use `--cms acme:contentful` to request `acme/cms/contentful` or `--add-on acme:commerce/reports` to request `acme/add-on/commerce/reports`. The CLI checks the loaded catalog first. If the qualified ID is absent, it requests the exact path from the corresponding ShadCN registry. Bare names never search other registries.
+
+For example, configure the publisher in the invoking directory's `components.json` for creation or catalog queries.
+
+```json
+{
+  "registries": {
+    "@acme": "https://registry.example.org/{name}.json"
+  }
+}
+```
+
+For discovery, publish a resolved ShadCN index at `https://registry.example.org/registry.json` with `meta.nextHydra` on its items. Include the recipe and dependency metadata needed to evaluate choices. The catalog reads configured indexes using their registry settings. Unavailable or invalid indexes are listed by namespace in `unavailableRegistries`. You can still request a known qualified item directly.
+
+This maps `--cms acme:contentful` to `https://registry.example.org/cms/contentful.json`. The entry must declare the requested ID, provider kind, CMS slot and package binding. An item in `@acme` may reuse the local artifact name `cms-contentful`. Bare item dependencies, conditional items and recipe choice targets resolve within that publisher. Use explicit references for cross-registry dependencies. Target-file and package conflicts still fail composition.
 
 Interactive prompts ask any additional required recipe questions introduced by selected Add-ons. Noninteractive commands must supply those choices with `--recipe` as well.
 
@@ -190,7 +213,13 @@ Select Hydra add-ons when creating the project or when composing a named maintai
 
 Commerce Providers declare required buying-context and checkout recipe groups. Their integration recipes wire the selected domain and provider packages into the shared application. B2B purchasing includes company registration/approval and its API and Admin applications automatically. Independent HTTP APIs remain optional Add-ons. Auth owns its provider routes and Commerce identity/webhook recipes. The planner includes `app-web` automatically; the shared constructor includes only selected applications and their package dependency closure. Unselected source never enters the destination.
 
-Recipe describes an assembly unit, not its size: recipes can depend on smaller recipes through `registryDependencies`. A recipe may install files and dependencies, bind module exports into template slots, or combine these. The individual placements are **slot bindings**, not separate recipes. Provider-specific **provisioning recipes**, such as Drupal configuration or Contentstack content blocks, configure external systems in a separate provisioning step. Composition can include their files but never executes them.
+Use `<namespace>/recipe/<path>` for assembly recipes and `<namespace>/package/<path>` for packages. Preserve the whole path. For example, `next-hydra/recipe/commerce/shopping-lists/b2b` installs the company authorization policy. Recipes combine registry items through `registryDependencies`, install files and bind exports to template slots. Expose a user choice through `recipeGroups` only when a user has a decision to make. Internal items can remain private dependencies. Provider-specific provisioning recipes configure external systems in a separate step.
+
+Use `conditionalDependencies[].recipeChoices` to match group values across providers. For example, `{"commerce.purchasing":"b2b"}` selects the company shopping-list policy for any provider offering that choice. Use `recipeIds` when an integration depends on a specific implementation. The `addOnIds` condition matches add-ons selected directly or included by a bundle.
+
+The shopping-list Add-on declares two `compatibility.requiresCapabilities` entries for storage and authorization. Provider-owned storage and buyer-specific policy items declare `compatibility.provides`. Validation checks for exactly one selected implementation of each required capability after dependency expansion. Capability names use `<namespace>/capability/<path>` and never select items.
+
+Capabilities describe what the selected graph must supply. Template slots describe where code goes. For example, the B2B recipe provides `next-hydra/capability/commerce/shopping-lists/authorization` and fills three slots for permissions, runtime services and role policies. Other features may fill the same slots. Adding another compatible provider uses the existing metadata and requires no new CLI flag or provider list.
 
 Keep source in its normal package or application directory and place a `registry.json` beside it. Add that registry file to the root `registry.json` `include` list. A registry containing Selection Definitions uses [`source-registry.json`](./schema/source-registry.json), which applies the complete [`selection-definition.json`](./schema/selection-definition.json) registry-item schema whenever an item contains `meta.nextHydra`. Ordinary registry items continue to use ShadCN's schema.
 
@@ -392,4 +421,4 @@ Named workspaces use a `recipes` map:
 
 A group declares `min`, `max`, ordered choices and optional `autoSelectSingle`. One choice uses Select; compatible multiple choices use MultiSelect with the declared limits. Current B2C/B2B integrations have competing application targets and therefore require a single context. CMS-only compositions have no Commerce groups.
 
-Omitting `recipes` preserves legacy expansion, including the existing combined commercetools assembly, with migration guidance. An empty `recipes` object enables required-group validation. Existing replacement Add-on references remain supported and are hidden from new optional-capability menus. Do not silently migrate a blended definition to a single context. See [ADR-0012](../../docs/adr/0012-select-required-recipe-choice-groups.md).
+Supply every required group in a workspace definition. Omitting `recipes` has the same meaning as `recipes: {}`. The CLI can fill a required group with a single compatible choice when its owner enables `autoSelectSingle`. See [ADR-0012](../../docs/adr/0012-select-required-recipe-choice-groups.md).

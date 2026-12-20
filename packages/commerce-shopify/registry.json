@@ -34,12 +34,8 @@
           "conditionalDependencies": [
             {
               "providers": ["commerce"],
-              "excludeAddOns": [
-                "next-hydra/add-on/shopify-b2b",
-                "next-hydra/add-on/shopify-company-registration"
-              ],
-              "items": ["commerce-shopify-b2c-purchasing"],
-              "legacy": true
+              "addOnIds": ["next-hydra/add-on/commerce-shopping-lists"],
+              "items": ["commerce-shopify-shopping-lists"]
             },
             {
               "providers": ["commerce"],
@@ -738,7 +734,7 @@
       "registryDependencies": ["workspace-cli"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/shopify/data",
+          "id": "next-hydra/recipe/commerce/shopify/data",
           "kind": "recipe",
           "packages": [
             {
@@ -992,27 +988,6 @@
       ]
     },
     {
-      "name": "commerce-shopify-customer-accounts",
-      "type": "registry:item",
-      "title": "Shopify Plus customer accounts",
-      "registryDependencies": ["commerce-shopify-b2c-purchasing"],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/add-on/shopify-customer-accounts",
-          "kind": "add-on",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/shopify"],
-            "conflicts": ["next-hydra/add-on/shopify-b2b"]
-          },
-          "legacyRecipeSelection": true,
-          "deprecated": "Customer Account OAuth is included in Shopify B2C purchasing. Select commerce.purchasing=b2c for new workspaces."
-        }
-      },
-      "files": [],
-      "description": "Compatibility alias for Shopify B2C purchasing with Customer Account OAuth.",
-      "docs": "Requires Shopify Plus and a Headless Customer Account API public client. The selected Auth Provider automatically supplies its Shopify identity-provider setup recipe. See packages/commerce-shopify/README.md for common setup and the selected Auth package guide for provider configuration."
-    },
-    {
       "name": "commerce-shopify-customer-session",
       "type": "registry:item",
       "title": "Shopify customer session",
@@ -1134,56 +1109,12 @@
       ]
     },
     {
-      "name": "commerce-shopify-b2b",
-      "type": "registry:item",
-      "title": "Shopify company purchasing",
-      "registryDependencies": [
-        "commerce-shopify-b2b-purchasing",
-        "commerce-shopify-b2b-web"
-      ],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/add-on/shopify-b2b",
-          "kind": "add-on",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/shopify"],
-            "conflicts": ["next-hydra/add-on/shopify-customer-accounts"]
-          },
-          "deprecated": "For new applications, select commerce.purchasing and commerce.checkout through --recipe. Existing selections retain their assembly.",
-          "legacyRecipeSelection": true
-        }
-      },
-      "files": [],
-      "description": "Company buying contexts, shared B2B Market pricing and hosted checkout.",
-      "docs": "Requires native Shopify Companies and Customer Accounts with the selected Auth Provider. Imports provision B2B Markets per company pricing group. Includes Buyer invitations for existing company locations. Configure the server-only Admin token, native role IDs and selected auth webhook described in the provider README."
-    },
-    {
-      "name": "commerce-shopify-company-registration",
-      "type": "registry:item",
-      "title": "Shopify company registration and approval",
-      "description": "Company application, reviewer approval and native Shopify company onboarding.",
-      "registryDependencies": ["commerce-shopify-b2b"],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/add-on/shopify-company-registration",
-          "kind": "add-on",
-          "compatibility": {
-            "requires": ["next-hydra/commerce/shopify"],
-            "conflicts": ["next-hydra/add-on/shopify-customer-accounts"]
-          },
-          "legacyRecipeSelection": true,
-          "deprecated": "Company registration and approval are included automatically with B2B purchasing. This alias remains supported for existing selections."
-        }
-      },
-      "files": []
-    },
-    {
       "name": "commerce-shopify-api-admin-credentials",
       "type": "registry:item",
       "title": "Shopify Admin credentials for the API app",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/shopify/api-admin-credentials",
+          "id": "next-hydra/recipe/commerce/shopify/api-admin-credentials",
           "kind": "recipe"
         },
         "composition": {
@@ -1221,23 +1152,18 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/shopify/company-registration",
+          "id": "next-hydra/recipe/commerce/shopify/company-registration",
           "kind": "recipe",
           "compatibility": {
             "requires": [
               "next-hydra/commerce/shopify",
-              "next-hydra/commerce/shopify/purchasing/b2b"
+              "next-hydra/recipe/commerce/shopify/purchasing/b2b"
             ]
           },
           "conditionalDependencies": [
             {
               "providers": ["auth"],
-              "recipeIds": ["next-hydra/commerce/admin"],
-              "items": ["commerce-registration-admin"]
-            },
-            {
-              "providers": ["auth"],
-              "legacy": true,
+              "recipeIds": ["next-hydra/recipe/commerce/admin"],
               "items": ["commerce-registration-admin"]
             }
           ]
@@ -1321,7 +1247,7 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/shopify/storefront-api",
+          "id": "next-hydra/recipe/commerce/shopify/storefront-api",
           "kind": "recipe",
           "compatibility": { "requires": ["next-hydra/commerce/shopify"] },
           "packages": [
@@ -1334,51 +1260,25 @@
           ],
           "conditionalDependencies": [
             {
-              "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2b"],
+              "recipeIds": [
+                "next-hydra/recipe/commerce/shopify/purchasing/b2b"
+              ],
               "items": ["commerce-b2b-http-role-authorization"],
               "providers": ["commerce"]
             },
             {
               "providers": ["commerce"],
-              "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2c"],
-              "items": ["commerce-personal-http"]
-            },
-            {
-              "providers": ["commerce"],
-              "addOnIds": ["next-hydra/add-on/shopify-b2c"],
-              "items": ["commerce-personal-http"]
-            },
-            {
-              "providers": ["commerce"],
-              "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2b"],
-              "items": ["commerce-company-http"]
-            },
-            {
-              "providers": ["commerce"],
-              "addOnIds": ["next-hydra/add-on/shopify-b2b"],
-              "items": ["commerce-company-http"]
-            },
-            {
-              "providers": ["commerce"],
-              "addOnIds": ["next-hydra/add-on/shopify-b2b"],
-              "items": ["commerce-b2b-http-role-authorization"]
-            },
-            {
-              "providers": ["commerce"],
-              "addOnIds": ["next-hydra/add-on/shopify-company-registration"],
-              "items": [
-                "commerce-company-http",
-                "commerce-b2b-http-role-authorization"
-              ]
-            },
-            {
-              "providers": ["commerce"],
-              "legacy": true,
-              "excludeAddOns": [
-                "next-hydra/add-on/shopify-b2b",
-                "next-hydra/add-on/shopify-company-registration"
+              "recipeIds": [
+                "next-hydra/recipe/commerce/shopify/purchasing/b2c"
               ],
               "items": ["commerce-personal-http"]
+            },
+            {
+              "providers": ["commerce"],
+              "recipeIds": [
+                "next-hydra/recipe/commerce/shopify/purchasing/b2b"
+              ],
+              "items": ["commerce-company-http"]
             }
           ]
         },
@@ -1480,7 +1380,7 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/shopify/purchasing/b2c",
+          "id": "next-hydra/recipe/commerce/shopify/purchasing/b2c",
           "kind": "recipe",
           "conditionalDependencies": [
             {
@@ -1491,7 +1391,7 @@
           ],
           "compatibility": {
             "requires": ["next-hydra/commerce/shopify"],
-            "conflicts": ["next-hydra/commerce/shopify/purchasing/b2b"]
+            "conflicts": ["next-hydra/recipe/commerce/shopify/purchasing/b2b"]
           }
         }
       },
@@ -1507,7 +1407,7 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/shopify/b2c/authenticated-web",
+          "id": "next-hydra/recipe/commerce/shopify/b2c/authenticated-web",
           "kind": "recipe",
           "packages": [
             {
@@ -1543,7 +1443,7 @@
           "compatibility": {
             "requires": [
               "next-hydra/commerce/shopify",
-              "next-hydra/commerce/shopify/purchasing/b2c"
+              "next-hydra/recipe/commerce/shopify/purchasing/b2c"
             ]
           },
           "conditionalDependencies": [
@@ -1862,11 +1762,11 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/shopify/purchasing/b2b",
+          "id": "next-hydra/recipe/commerce/shopify/purchasing/b2b",
           "kind": "recipe",
           "compatibility": {
             "requires": ["next-hydra/commerce/shopify"],
-            "conflicts": ["next-hydra/commerce/shopify/purchasing/b2c"]
+            "conflicts": ["next-hydra/recipe/commerce/shopify/purchasing/b2c"]
           },
           "conditionalDependencies": [
             {
@@ -1921,7 +1821,7 @@
       "title": "Shopify company data import",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/shopify/b2b/data",
+          "id": "next-hydra/recipe/commerce/shopify/b2b/data",
           "kind": "recipe"
         },
         "composition": {
@@ -1966,7 +1866,7 @@
       "registryDependencies": ["commerce-b2b-orders-web"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/shopify/b2b/web",
+          "id": "next-hydra/recipe/commerce/shopify/b2b/web",
           "kind": "recipe",
           "packages": [
             {
@@ -2024,7 +1924,7 @@
           "compatibility": {
             "requires": [
               "next-hydra/commerce/shopify",
-              "next-hydra/commerce/shopify/purchasing/b2b"
+              "next-hydra/recipe/commerce/shopify/purchasing/b2b"
             ]
           }
         },
@@ -2132,7 +2032,7 @@
       "registryDependencies": [],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/shopify/hosted-checkout",
+          "id": "next-hydra/recipe/commerce/shopify/hosted-checkout",
           "kind": "recipe",
           "compatibility": { "requires": ["next-hydra/commerce/shopify"] }
         }
@@ -2257,15 +2157,20 @@
     {
       "name": "commerce-shopify-shopping-lists",
       "type": "registry:item",
-      "title": "Shopify SQL shopping lists",
+      "title": "Shopify shopping lists in PostgreSQL",
       "registryDependencies": [
         "commerce-shopify",
         "commerce-shopping-lists-postgres"
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/recipe/commerce-shopify-shopping-lists",
-          "kind": "recipe"
+          "id": "next-hydra/recipe/commerce/shopping-lists/shopify",
+          "kind": "recipe",
+          "compatibility": {
+            "provides": [
+              "next-hydra/capability/commerce/shopping-lists/storage"
+            ]
+          }
         },
         "composition": {
           "slotBindings": [

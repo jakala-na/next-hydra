@@ -292,7 +292,7 @@
       "title": "search-algolia-commerce",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/search/algolia-commerce",
+          "id": "next-hydra/recipe/search/algolia-commerce",
           "kind": "recipe",
           "packages": [
             {
@@ -312,7 +312,7 @@
       "title": "Commercetools Algolia indexing",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/search/algolia-commercetools",
+          "id": "next-hydra/recipe/search/algolia-commercetools",
           "kind": "recipe"
         },
         "composition": {
@@ -516,19 +516,15 @@
       "registryDependencies": [],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/search/algolia-shopify",
+          "id": "next-hydra/recipe/search/algolia-shopify",
           "kind": "recipe",
           "conditionalDependencies": [
             {
-              "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2b"],
+              "recipeIds": [
+                "next-hydra/recipe/commerce/shopify/purchasing/b2b"
+              ],
               "items": ["search-algolia-shopify-b2b"],
               "providers": ["commerce"]
-            },
-            {
-              "providers": ["commerce"],
-              "addOnIds": ["next-hydra/add-on/shopify-b2b"],
-              "legacy": true,
-              "items": ["search-algolia-shopify-b2b"]
             }
           ]
         },
@@ -635,7 +631,7 @@
       "type": "registry:item",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/search/algolia-shopify-b2b",
+          "id": "next-hydra/recipe/search/algolia-shopify-b2b",
           "kind": "recipe"
         },
         "composition": {

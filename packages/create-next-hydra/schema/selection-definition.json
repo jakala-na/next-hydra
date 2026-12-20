@@ -166,6 +166,24 @@
               },
               "uniqueItems": true
             },
+            "requiresCapabilities": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "description": "Each capability must be provided by exactly one selected item."
+            },
+            "provides": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "description": "Capabilities implemented by this item. These do not select dependencies."
+            },
             "conflicts": {
               "type": "array",
               "items": {
@@ -350,6 +368,17 @@
                   "minLength": 1
                 }
               },
+              "recipeChoices": {
+                "type": "object",
+                "propertyNames": {
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Require the selected value in each listed recipe group."
+              },
               "recipeIds": {
                 "type": "array",
                 "items": {
@@ -367,10 +396,6 @@
                 },
                 "uniqueItems": true,
                 "description": "Require every selected Add-on ID."
-              },
-              "legacy": {
-                "type": "boolean",
-                "description": "Apply this default only when explicit recipe groups are omitted."
               }
             }
           }
@@ -381,15 +406,6 @@
             "$ref": "#/$defs/recipeGroup"
           },
           "description": "Required or optional groups of package-owned composition recipes, with one or multiple compatible choices."
-        },
-        "deprecated": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Migration guidance for a legacy selection. Legacy items remain addressable but are omitted from interactive Add-on menus."
-        },
-        "legacyRecipeSelection": {
-          "type": "boolean",
-          "description": "An explicitly requested legacy assembly Add-on preserves the pre-group CLI behavior when no --recipe flags were supplied. Explicit group selections always take precedence and are validated."
         }
       },
       "allOf": [
@@ -502,7 +518,7 @@
         },
         "uniqueItems": true
       },
-      "description": "Explicit recipe choices keyed by an active recipe group ID. Omission preserves a legacy selection; an empty object opts into required group validation."
+      "description": "Recipe choices keyed by group ID. Supply all required choices for the selected providers and add-ons."
     },
     "recipeGroup": {
       "type": "object",

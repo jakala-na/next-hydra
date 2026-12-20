@@ -11,11 +11,6 @@ import {
   listOrders as companyOrders,
 } from "@repo/commerce-b2b/orders/programs";
 import { companyPermissionAdapterLayer } from "@repo/commerce-b2b/role-permissions";
-import { makePurchasingCommerceContextLayer } from "@repo/commerce-b2c/commerce-context/purchasing-context";
-import {
-  findOrderDetail as personalOrderDetail,
-  listOrders as personalOrders,
-} from "@repo/commerce-b2c/orders/programs";
 import { CheckoutPolicies } from "@repo/commerce-checkout/checkout-policy";
 import "server-only";
 import { makeCheckoutApp } from "@repo/commerce-checkout/runtime";
@@ -55,10 +50,6 @@ const storefrontPermissionAdapterLayer = companyPermissionAdapterLayer.pipe(
 );
 
 const commerceAccounts = Layer.orDie(commerceAccountsLayer);
-const purchasingCommerceContextLayer = makePurchasingCommerceContextLayer(
-  companyCommerceContextLayer
-);
-
 const checkoutPaymentsLayer = Layer.orDie(
   commercetoolsStripeCheckoutPaymentsLayer
 );
@@ -70,7 +61,7 @@ const commerceLayer: Layer.Layer<CommerceBaseStableServices> = Layer.mergeAll(
 );
 
 export const CommerceBaseApp = makeCommerceBaseApp({
-  commerceContextLayer: purchasingCommerceContextLayer,
+  commerceContextLayer: companyCommerceContextLayer,
   currentCartLayer: (request) => CurrentCart.layer(request.currentCartCookie),
   layer: commerceLayer,
   productDiscoveryLayer: Layer.orDie(productDiscoveryLayer),
@@ -122,12 +113,8 @@ export const appLayer = Layer.mergeAll(
 
 export const AppRuntime = ManagedRuntime.make(appLayer);
 
-export const purchasingMode = "blended" as const;
+export const purchasingMode = "b2b" as const;
 
 export const orderPrograms = {
   company: { findOrderDetail: companyOrderDetail, listOrders: companyOrders },
-  personal: {
-    findOrderDetail: personalOrderDetail,
-    listOrders: personalOrders,
-  },
 };

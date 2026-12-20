@@ -841,7 +841,7 @@
       "title": "Contentstack search app integration",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/cms/contentstack-search",
+          "id": "next-hydra/recipe/cms/contentstack-search",
           "kind": "recipe",
           "packages": [
             {
@@ -978,7 +978,7 @@
           "compatibility": {
             "requires": [
               "next-hydra/cms/contentstack",
-              "next-hydra/cms/contentstack-search",
+              "next-hydra/recipe/cms/contentstack-search",
               "next-hydra/recipe/cms-contentstack-commerce"
             ]
           }

@@ -23,7 +23,6 @@ import {
 const payments = {
   b2b: commercetoolsStripeCheckoutPaymentsLayer,
   b2c: commercetoolsStripeCardCheckoutPaymentsLayer,
-  blended: commercetoolsStripeCheckoutPaymentsLayer,
 };
 
 const commerceApp = makeCheckoutApp({
