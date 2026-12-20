@@ -17,6 +17,7 @@ type HeroSectionProps = {
   };
   ctaLinks: {
     label: string;
+    livePreviewProps?: Record<string, string>;
     url: string;
   }[];
   livePreviewProps?: LivePreviewProps<
@@ -79,7 +80,7 @@ export function HeroSection({
                         className="text-base"
                         key={`${cta.label}:${cta.url}`}
                       >
-                        <a href={cta.url}>
+                        <a href={cta.url} {...cta.livePreviewProps}>
                           {cta.label}
                           <ArrowRight className="ml-2 h-5 w-5" />
                         </a>
@@ -94,7 +95,9 @@ export function HeroSection({
                       className="bg-transparent text-base"
                       key={`${cta.label}:${cta.url}`}
                     >
-                      <a href={cta.url}>{cta.label}</a>
+                      <a href={cta.url} {...cta.livePreviewProps}>
+                        {cta.label}
+                      </a>
                     </Button>
                   );
                 })}

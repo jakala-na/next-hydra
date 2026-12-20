@@ -7,18 +7,24 @@ import { failureMessage } from "@repo/cli-core/user-error";
 import { Console, Effect, Option, Schema } from "effect";
 import type { ConfigProvider, Effect as EffectType } from "effect";
 import { Command, Flag, CliError } from "effect/cli";
+import type { Tracking } from "migrate-sdk";
 import { FileMigrationStore } from "migrate-sdk/stores/file";
 
 import { CmsCommerceMigrations } from "./commerce";
 import { defaultContent } from "./default-content";
-// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Assembles migration definitions, not a service.
-import { contentMigrationNames, makeContentRegistry } from "./migrations";
+import {
+  contentMigrationNames,
+  inlineContentMigrationNames,
+  // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Assembles migration definitions, not a service.
+  makeContentRegistry,
+} from "./migrations";
 import type { ContentDestination } from "./migrations";
 import { ContentModel, profileSchema, jsonSchema } from "./model";
-import type { ContentModel as Model } from "./model";
+import type { ContentModel as Model, ContentProfile } from "./model";
 import {
   contentCategoryKeys,
   validateContentCategories,
+  validateContentProfile,
   loadContentProfile,
   assetPath,
 } from "./profile";
@@ -52,7 +58,10 @@ const print = (value: unknown, output: Option.Option<string>) =>
       process.stdout.write(json);
     }
   });
-export function contentAuthoringCommands(installed: () => Model) {
+export function contentAuthoringCommands(
+  installed: () => Model,
+  starter: (model: Model) => ContentProfile = defaultContent
+) {
   return [
     Command.make("model", { output: outputFlag }, ({ output }) =>
       print(installed(), output)
@@ -88,7 +97,7 @@ export function contentAuthoringCommands(installed: () => Model) {
                 JSON.parse(readFileSync(model.value, "utf-8"))
               )
             : installed();
-          const profile = defaultContent(selected);
+          const profile = starter(selected);
           const files = {
             "announcements.json": profile.announcements,
             "assets.json": profile.assets,
@@ -167,27 +176,16 @@ export const contentSetupFlags = {
     Flag.withDefault(".migrate")
   ),
 };
-export const setupContent = <E, R, E2, R2>(
-  options: {
-    directory: string;
-    stateDirectory: string;
-    plan: boolean;
-    commerceDirectory: Option.Option<string>;
-    bindingsFile: Option.Option<string>;
-  },
-  installed: Model,
-  prepare: (directory: string) => EffectType.Effect<ContentDestination, E, R>,
-  configProvider: EffectType.Effect<ConfigProvider.ConfigProvider, E2, R2>
+export const validateContentCommerce = (
+  profile: ContentProfile,
+  directory: Option.Option<string>
 ) =>
   Effect.gen(function* () {
-    const profile = yield* attempt(() =>
-      loadContentProfile(options.directory, installed)
-    );
     const keys = contentCategoryKeys(profile);
     const service = Option.getOrUndefined(
       yield* Effect.serviceOption(CmsCommerceMigrations)
     );
-    const commerceDirectory = Option.getOrUndefined(options.commerceDirectory);
+    const commerceDirectory = Option.getOrUndefined(directory);
     let source:
       | { categoryMigrationId: string; categoryKeys: readonly string[] }
       | undefined;
@@ -212,18 +210,55 @@ export const setupContent = <E, R, E2, R2>(
         validateContentCategories(profile, commerceSource.categoryKeys);
       });
     }
+    return {
+      commerceDirectory,
+      keys,
+      prepareCommerce: service?.prepare,
+      source,
+    };
+  });
+
+export const setupContent = <E, R, E2, R2>(
+  options: {
+    directory: string;
+    /** Provisioning may already have prepared a profile before creating the destination. */
+    profile?: ContentProfile;
+    inlinePublication?: "publish" | "draft";
+    stateDirectory: string;
+    plan: boolean;
+    commerceDirectory: Option.Option<string>;
+    bindingsFile: Option.Option<string>;
+  },
+  installed: Model,
+  prepare: (
+    directory: string
+  ) => EffectType.Effect<ContentDestination<Tracking>, E, R>,
+  configProvider: EffectType.Effect<ConfigProvider.ConfigProvider, E2, R2>
+) =>
+  Effect.gen(function* () {
+    const profile = yield* attempt(() =>
+      options.profile
+        ? validateContentProfile(options.profile, installed)
+        : loadContentProfile(options.directory, installed)
+    );
+    const { commerceDirectory, keys, prepareCommerce, source } =
+      yield* validateContentCommerce(profile, options.commerceDirectory);
     if (options.plan) {
+      const names = options.inlinePublication
+        ? inlineContentMigrationNames
+        : contentMigrationNames;
       yield* Console.log(
         JSON.stringify(
           {
             assets: profile.assets.length,
             categories: keys,
             entries: profile.entries.length,
+            ...(options.inlinePublication
+              ? { publication: options.inlinePublication }
+              : {}),
             migrations: [
               ...(source ? [source.categoryMigrationId] : []),
-              ...contentMigrationNames.map(
-                (name) => `${profile.model.key}-cms-${name}`
-              ),
+              ...names.map((name) => `${profile.model.key}-cms-${name}`),
             ],
             status: "plan",
           },
@@ -234,8 +269,8 @@ export const setupContent = <E, R, E2, R2>(
       return;
     }
     const commerce =
-      source && service && commerceDirectory
-        ? yield* service.prepare(
+      source && prepareCommerce && commerceDirectory
+        ? yield* prepareCommerce(
             yield* configProvider,
             commerceDirectory,
             options.stateDirectory,
@@ -281,7 +316,8 @@ export const setupContent = <E, R, E2, R2>(
           })),
           publicationTarget: destination.publicationTarget,
           runId: summary.runId,
-          status: "ready",
+          status:
+            destination.inlinePublication === "draft" ? "drafted" : "ready",
           target: destination.target,
         },
         null,

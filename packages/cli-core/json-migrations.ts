@@ -6,13 +6,16 @@ import {
   DestinationError,
   MigrationDefinition,
   MigrationReferenceLookup,
+  MigrationStore,
   SourceError,
   SourceIdentity,
   Tracking,
 } from "migrate-sdk";
 import type {
   AnySelfContainedMigrationDefinition,
-  MigrationStore,
+  DestinationJournal,
+  DestinationStubPipeline,
+  MigrationItemState,
   MigrationStoreError,
 } from "migrate-sdk";
 import {
@@ -155,7 +158,8 @@ export interface JsonMigrationDestination<A, B, BI> {
   readonly write: (
     input: A,
     references: ProvisioningReferences,
-    previous?: ProvisionedResource
+    previous?: ProvisionedResource,
+    journal?: DestinationJournal
   ) => Effect.Effect<B, DestinationError, Tracking | MigrationReferenceLookup>;
 }
 
@@ -194,6 +198,10 @@ export const makeJsonMigration = <A, I, B, BI, E = never>(options: {
   readonly group: string;
   readonly input: JsonMigrationInput<A, I, E>;
   readonly destination: JsonMigrationDestination<A, B, BI>;
+  readonly stub?: (
+    key: string,
+    previous: MigrationItemState | null
+  ) => Effect.Effect<ProvisionedResource, DestinationError, Tracking>;
   readonly store: Layer.Layer<MigrationStore, MigrationStoreError>;
   readonly dependencies?: readonly AnySelfContainedMigrationDefinition[];
   /** Include source dependencies and mapping revision in each record's version. */
@@ -206,7 +214,41 @@ export const makeJsonMigration = <A, I, B, BI, E = never>(options: {
       options.input.items ?? [],
       options.input.key
     );
+    const createStub = options.stub;
+    const stub: DestinationStubPipeline<DestinationError> | undefined =
+      createStub
+        ? ({ sourceIdentity: encoded }, { definitionId }) =>
+            Effect.gen(function* () {
+              const { key } = SourceIdentity.fromEncoded(
+                sourceIdentity,
+                encoded
+              );
+              // Lookup omits failed items. Recover any earlier acknowledged create
+              // before issuing a non-idempotent stub request for that identity.
+              const previous = yield* MigrationStore.pipe(
+                Effect.flatMap((store) =>
+                  store.getItemState(definitionId, encoded)
+                ),
+                Effect.provide(options.store),
+                Effect.mapError(
+                  (cause) =>
+                    new DestinationError({
+                      cause,
+                      message: `Cannot recover stub for ${key}`,
+                    })
+                )
+              );
+              const resource = yield* createStub(key, previous);
+              if (resource.key !== key) {
+                return yield* new DestinationError({
+                  message: `${options.id}: stub changed the source key`,
+                });
+              }
+              yield* Tracking.setRecord(resource);
+            })
+        : undefined;
     return MigrationDefinition.make({
+      ...(stub ? { stub } : {}),
       dependencies: {
         required: (options.dependencies ?? []).map(
           (definition) => definition.id
@@ -261,7 +303,8 @@ export const makeJsonMigration = <A, I, B, BI, E = never>(options: {
           const entity = yield* options.destination.write(
             input,
             references,
-            previousState?.trackingRecord
+            previousState?.trackingRecord,
+            previousState?.journal
           );
           const validated = yield* Schema.decodeUnknownEffect(
             Schema.toType(options.destination.entity)

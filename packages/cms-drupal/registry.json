@@ -123,7 +123,7 @@
               "order": 10
             }
           ],
-          "messageDirectory": "packages/cms-drupal/registry/messages/articles"
+          "messageDirectory": "packages/cms-core/registry/messages/articles"
         },
         "setup": {
           "group": "cms",

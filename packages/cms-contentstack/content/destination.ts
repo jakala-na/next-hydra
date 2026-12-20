@@ -87,6 +87,11 @@ export function contentstackBlocks(
           },
         };
       }
+      case "featured-articles": {
+        throw new Error(
+          "Featured articles are unavailable in this Contentstack model."
+        );
+      }
       default: {
         return block satisfies never;
       }

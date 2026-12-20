@@ -14,14 +14,14 @@ import contribution1_fr_FR from "../auth-clerk/registry/messages/fr-FR.json" wit
 import contribution1_it_IT from "../auth-clerk/registry/messages/it-IT.json" with { type: "json" };
 import contribution1_nl_NL from "../auth-clerk/registry/messages/nl-NL.json" with { type: "json" };
 import contribution1_pt_PT from "../auth-clerk/registry/messages/pt-PT.json" with { type: "json" };
-import contribution2_de_DE from "../cms-drupal/registry/messages/articles/de-DE.json" with { type: "json" };
-import contribution2_en_GB from "../cms-drupal/registry/messages/articles/en-GB.json" with { type: "json" };
-import contribution2_en_US from "../cms-drupal/registry/messages/articles/en-US.json" with { type: "json" };
-import contribution2_es_ES from "../cms-drupal/registry/messages/articles/es-ES.json" with { type: "json" };
-import contribution2_fr_FR from "../cms-drupal/registry/messages/articles/fr-FR.json" with { type: "json" };
-import contribution2_it_IT from "../cms-drupal/registry/messages/articles/it-IT.json" with { type: "json" };
-import contribution2_nl_NL from "../cms-drupal/registry/messages/articles/nl-NL.json" with { type: "json" };
-import contribution2_pt_PT from "../cms-drupal/registry/messages/articles/pt-PT.json" with { type: "json" };
+import contribution2_de_DE from "../cms-core/registry/messages/articles/de-DE.json" with { type: "json" };
+import contribution2_en_GB from "../cms-core/registry/messages/articles/en-GB.json" with { type: "json" };
+import contribution2_en_US from "../cms-core/registry/messages/articles/en-US.json" with { type: "json" };
+import contribution2_es_ES from "../cms-core/registry/messages/articles/es-ES.json" with { type: "json" };
+import contribution2_fr_FR from "../cms-core/registry/messages/articles/fr-FR.json" with { type: "json" };
+import contribution2_it_IT from "../cms-core/registry/messages/articles/it-IT.json" with { type: "json" };
+import contribution2_nl_NL from "../cms-core/registry/messages/articles/nl-NL.json" with { type: "json" };
+import contribution2_pt_PT from "../cms-core/registry/messages/articles/pt-PT.json" with { type: "json" };
 import contribution3_de_DE from "../commerce-b2b/registry/messages/de-DE.json" with { type: "json" };
 import contribution3_en_GB from "../commerce-b2b/registry/messages/en-GB.json" with { type: "json" };
 import contribution3_en_US from "../commerce-b2b/registry/messages/en-US.json" with { type: "json" };
@@ -454,7 +454,7 @@ export function getMessageCatalog(requestedLocale?: string): MessageCatalog {
   mergeJsonObjects(
     messages,
     contribution2[locale],
-    "packages/cms-drupal/registry/messages/articles",
+    "packages/cms-core/registry/messages/articles",
     "keep-first"
   );
   mergeJsonObjects(

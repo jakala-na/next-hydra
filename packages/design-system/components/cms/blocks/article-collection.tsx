@@ -1,6 +1,7 @@
 import { cn } from "@repo/design-system/lib/utils";
 import type { ReactNode } from "react";
 
+import type { LivePreviewProps } from "../../../lib/types";
 import { Card, CardContent, CardFooter } from "../../ui/card";
 import { Skeleton } from "../../ui/skeleton";
 import { ArticleCard } from "../article-card";
@@ -11,6 +12,7 @@ type ArticleCollectionLayoutProps = {
   className?: string;
   description?: ReactNode;
   title: string;
+  livePreviewProps?: LivePreviewProps<["title", "description", "articles"]>;
 };
 
 export function ArticleCollectionLayout({
@@ -18,20 +20,32 @@ export function ArticleCollectionLayout({
   className,
   description,
   title,
+  livePreviewProps,
 }: ArticleCollectionLayoutProps) {
   const hasDescription = Boolean(description);
   return (
-    <section className={cn("py-24", className)}>
+    <section {...livePreviewProps?.root} className={cn("py-24", className)}>
       <div className="container">
         <div className="mb-12 max-w-3xl space-y-4">
-          <h2 className="text-balance font-bold text-4xl tracking-tight lg:text-5xl">
+          <h2
+            {...livePreviewProps?.title}
+            className="text-balance font-bold text-4xl tracking-tight lg:text-5xl"
+          >
             {title}
           </h2>
           {hasDescription ? (
-            <div className="text-muted-foreground text-xl">{description}</div>
+            <div
+              {...livePreviewProps?.description}
+              className="text-muted-foreground text-xl"
+            >
+              {description}
+            </div>
           ) : null}
         </div>
-        <div className="grid min-h-24 gap-8 md:grid-cols-2 lg:grid-cols-3">
+        <div
+          {...livePreviewProps?.articles}
+          className="grid min-h-24 gap-8 md:grid-cols-2 lg:grid-cols-3"
+        >
           {children}
         </div>
       </div>
@@ -84,6 +98,7 @@ type ArticleCollectionProps = {
   description?: ReactNode;
   readMoreLabel?: string;
   title: string;
+  livePreviewProps?: LivePreviewProps<["title", "description", "articles"]>;
 };
 
 export function ArticleCollection({
@@ -92,6 +107,7 @@ export function ArticleCollection({
   description,
   readMoreLabel,
   title,
+  livePreviewProps,
 }: ArticleCollectionProps) {
   if (articles.length === 0) {
     return null;
@@ -101,6 +117,7 @@ export function ArticleCollection({
     <ArticleCollectionLayout
       className={className}
       description={description}
+      livePreviewProps={livePreviewProps}
       title={title}
     >
       {articles.map((article) => (

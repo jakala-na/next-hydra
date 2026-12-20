@@ -25,23 +25,33 @@ A migration definition binds a source, a processing function, and a migration st
 
 Within one run, the SDK compares store layers by reference and uses one store service for the whole run. Reuse the same layer value across the selected definitions and their dependencies, even when separate layers would point to the same directory. For separate runs that should share progress, use the same persistent backend and namespace. [Migration stores](https://github.com/asgorobets/migrate-sdk/blob/b431a33/apps/docs/content/docs/learn/migration-stores.mdx#store-lifetime-and-shared-execution)
 
+Keep commands that share one source item and retry outcome in the same `process`. For example, save an entry and conditionally publish it using the ID and version returned by the save. Include the publication mode in the source version when it changes the intended writes. Split publication out when it has an independent lifecycle, such as publishing the same saved content to a second environment.
+
 Split entities and relationships when they need different dependencies or retries. Channels provision Channels. Stores use their saved references. Business Units use the saved Store reference. Repair a resource through the migration that owns it. For starter data, add declared category links and preserve existing memberships and order hints. A category-only edit should change the membership item's version while leaving the Product item's version stable.
 
 Use a group to select work together. Declare a required dependency when the dependent must wait for it. For example, a catalog group can include stock and Store visibility while allowing Store visibility to run on its own.
 
-In `process`, use `MigrationReferenceLookup` when a write needs a specific prerequisite item. A completed source pass can contain failed items. Check the returned status and use the decoded record directly. Require `migrated` when the write needs a finished result. Accept `needs-update` when the saved reference is sufficient. A customer-scoped permission grant needs the successful identity link between that user and that customer. [Dependencies and reference lookup](https://github.com/asgorobets/migrate-sdk/blob/b431a33/apps/docs/content/docs/learn/registries-and-dependencies.mdx)
+## Resolve references
+
+Keep source identity, source version and destination ID separate. Prefer a stable source key and let the provider generate its native ID. Expose the returned ID in the item's tracking record. An unchanged migrated item is skipped. On reprocessing, reuse `previousState.trackingRecord` when available. A content hash can version a row without becoming its destination ID.
+
+Pass results between commands directly. For a forward or reciprocal link, define `stub` on the target migration and request `lookup({ definition, sourceIdentityKey, stub: true })` when an ID is needed. The stub creates a minimal draft and sets its tracking record with the provider's ID. The SDK marks it `needs-update`. The target's normal process fills in that same draft by ID. Keep the stub unpublished. Test both directions of the link and verify exactly one destination entry per source identity.
+
+Use `MigrationReferenceLookup` when another migration owns a value the current write needs, such as a provider-assigned category ID. Consume the decoded record. Require `migrated` for a finished result or accept `needs-update` when the saved identity suffices.
+
+Required dependencies order definitions. A completed pass can contain failed items. Let the SDK record and retry failures per item. Avoid scanning all prerequisites or discarding lookup results just to check success. If incomplete content must stay hidden, document that visibility requirement and check only the relevant items. [Dependencies and reference lookup](https://github.com/asgorobets/migrate-sdk/blob/b431a33/apps/docs/content/docs/learn/registries-and-dependencies.mdx)
 
 ## Record what happened
 
 A tracking record is the result a successful item exposes to consumers. A destination journal records the writes the destination acknowledged. Use SDK destination helpers that journal their writes. For an operation without one, call `Tracking.recordChange` with a typed descriptor as soon as the write is acknowledged, before the next fallible step. If the definition declares a tracking contract, call `Tracking.setRecord` once after the required work succeeds.
 
-Design for a write that commits just before the response is lost. The SDK saves journal entries with the item outcome, so the next attempt may start without that evidence. Use a stable destination key or provider idempotency to make the write safe to repeat. If the definition supports rollback, compensate using saved evidence of what it created or updated. [Tracking](https://github.com/asgorobets/migrate-sdk/blob/b431a33/apps/docs/content/docs/learn/tracking.mdx) · [Rollback](https://github.com/asgorobets/migrate-sdk/blob/b431a33/apps/docs/content/docs/learn/rollback.mdx)
+A successful create followed by a failed publish needs recovery even though the final record was never committed. Save acknowledged IDs, including owned children, in a typed journal extension. Read the extension from `previousState.journal` on retry. The standard SDK persists this evidence when the attempt settles. A lost create response or abrupt termination before settlement may leave an untracked resource. Verify the installed SDK in each composition before relying on a checkpoint API. [Tracking](https://github.com/asgorobets/migrate-sdk/blob/b431a33/apps/docs/content/docs/learn/tracking.mdx) · [Rollback](https://github.com/asgorobets/migrate-sdk/blob/b431a33/apps/docs/content/docs/learn/rollback.mdx)
 
 If a non-idempotent create needs a reservation, finish validation and lookups before reserving. Release only your attempt's reservation when the provider confirms it rejected the create without writing. If the response is ambiguous, keep the reservation and recover by key. An empty result from an eventually consistent lookup leaves the outcome unresolved.
 
 ## Register and plan
 
-Keep the write and the final record visible in `process`. Here `upsertOwnedBook` is a destination helper that verifies ownership, writes by stable key, and journals acknowledged mutations.
+Here `saveBook` reuses the tracked ID or recovers an acknowledged create from the journal. It stages a newly assigned ID in a journal extension before returning. Both destination helpers journal acknowledged changes. Test that a failed publish retries against the same book and skips unrelated successful items.
 
 ```ts
 import { Effect, Schema } from "effect";
@@ -51,7 +61,7 @@ import {
   Tracking,
 } from "migrate-sdk";
 import { defineMigrationCliConfig } from "migrate-sdk/cli";
-import { bookSource, store, upsertOwnedBook } from "./books.ts";
+import { bookSource, publishBook, saveBook, store } from "./books.ts";
 
 const books = MigrationDefinition.make({
   id: "books",
@@ -61,9 +71,12 @@ const books = MigrationDefinition.make({
     id: "book-reference@v1",
     schema: Schema.Struct({ bookId: Schema.NonEmptyString }),
   }),
-  process: ({ item }) =>
+  process: ({ item }, { previousState }) =>
     Effect.gen(function* () {
-      const book = yield* upsertOwnedBook(item);
+      const book = yield* saveBook(item, previousState);
+      if (item.published && !book.isCurrentVersionPublished) {
+        yield* publishBook(book.id, book.version);
+      }
       yield* Tracking.setRecord({ bookId: book.id });
     }),
 });
