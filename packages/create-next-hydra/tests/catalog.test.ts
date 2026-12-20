@@ -5,6 +5,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Redacted } from "effect";
 import { CliError } from "effect/cli";
 import { loadRegistry } from "shadcn/registry";
+import type { RegistryItem } from "shadcn/schema";
 
 import { describeCatalog, renderCatalog } from "../src/catalog-command.ts";
 import { cliDiagnostic } from "../src/cli-diagnostics.ts";
@@ -23,6 +24,15 @@ const registry = () =>
     async () => await loadRegistry({ cwd: root, registryFile: "registry.json" })
   );
 
+const contentfulHomepages = (items: readonly RegistryItem[]) =>
+  items.flatMap((item) =>
+    (item.files ?? [])
+      .filter(
+        (file) => file.target === "~/packages/cms-contentful/recipe/homepage.ts"
+      )
+      .map((file) => file.path)
+  );
+
 const compatibility = (group?: {
   readonly choices: readonly {
     readonly compatible?: boolean;
@@ -34,6 +44,60 @@ const compatibility = (group?: {
   );
 
 describe("Composition catalog", () => {
+  it.effect(
+    "selects the editorial Contentful provider and rejects unavailable search",
+    () =>
+      Effect.gen(function* () {
+        const source = yield* registry();
+        const selection = {
+          addOns: [],
+          providers: { cms: "contentful" },
+          recipes: {},
+        };
+        const editorial = yield* selectRegistryItems(source, selection);
+        expect(editorial.selectedItems.map((item) => item.name)).toContain(
+          "cms-contentful-editorial"
+        );
+        expect(contentfulHomepages(editorial.selectedItems)).toEqual([
+          "packages/cms-contentful/registry/editorial/recipe/homepage.ts",
+        ]);
+        const incompatible = yield* selectRegistryItems(source, {
+          ...selection,
+          providers: { ...selection.providers, search: "algolia" },
+        }).pipe(Effect.flip);
+        expect(cliDiagnostic(incompatible)).toMatchObject({
+          code: "PROVIDER_FORBIDDEN",
+          details: { slot: "search" },
+        });
+      }).pipe(Effect.provide(NodeServices.layer))
+  );
+
+  it.effect(
+    "adds the Contentful product grid for both commerce providers",
+    () =>
+      Effect.gen(function* () {
+        const source = yield* registry();
+        for (const commerce of ["commercetools", "shopify"]) {
+          const result = yield* selectRegistryItems(source, {
+            addOns: ["commerce-data"],
+            providers: { auth: "clerk", cms: "contentful", commerce },
+            recipes: {
+              "commerce.checkout": [
+                commerce === "shopify" ? "hosted" : "custom",
+              ],
+              "commerce.purchasing": ["b2c"],
+            },
+          });
+          const selected = result.selectedItems.map((item) => item.name);
+          expect(selected).toContain("cms-contentful-commerce");
+          expect(selected).not.toContain("cms-contentful-editorial");
+          expect(contentfulHomepages(result.selectedItems)).toEqual([
+            "packages/cms-contentful/recipe/homepage.ts",
+          ]);
+        }
+      }).pipe(Effect.provide(NodeServices.layer))
+  );
+
   it.effect(
     "discovers all authored choices and dependency declarations without a selected stack",
     () =>
@@ -47,6 +111,7 @@ describe("Composition catalog", () => {
           report.catalog.providers.map((provider) => provider.name)
         ).toEqual(
           expect.arrayContaining([
+            "cms-contentful",
             "cms-contentstack",
             "cms-drupal",
             "commerce-shopify",

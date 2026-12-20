@@ -1,0 +1,12 @@
+{
+  "providers": {
+    "cms": "contentful",
+    "commerce": "commercetools",
+    "auth": "clerk"
+  },
+  "recipes": {
+    "commerce.purchasing": ["b2c"],
+    "commerce.checkout": ["custom"]
+  },
+  "addOns": ["commerce-data"]
+}

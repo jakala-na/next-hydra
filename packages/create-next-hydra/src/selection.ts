@@ -41,6 +41,7 @@ const officialReferences = {
   algolia: "next-hydra/search/algolia",
   clerk: "next-hydra/auth/clerk",
   commercetools: "next-hydra/commerce/commercetools",
+  contentful: "next-hydra/cms/contentful",
   contentstack: "next-hydra/cms/contentstack",
   drupal: "next-hydra/cms/drupal",
   shopify: "next-hydra/commerce/shopify",

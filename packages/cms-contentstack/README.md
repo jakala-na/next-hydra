@@ -69,7 +69,7 @@ pnpm --filter cli cli cms provision \
   --output .env.contentstack.local
 ```
 
-After import, Foundry can create Delivery and Preview Tokens through its configured OAuth grant and hand them to the running command. For a direct CLI run, provide both tokens through `--env-file` or enter them at the masked prompts. The command verifies that the application's GraphQL query returns a published homepage and writes that same path with the runtime credentials. The default is `/`. Set `CMS_HOMEPAGE_SLUG` in the input if the site uses a custom homepage path.
+Provide the Delivery and Preview Tokens through `--env-file` or enter them at the masked prompts after import. The command verifies that the application's GraphQL query returns a published homepage and writes that same path with the runtime credentials. The default is `/`. Set `CMS_HOMEPAGE_SLUG` in the input if the site uses a custom homepage path.
 
 Provisioning generates the GraphQL schema and types from the target stack after applying its model and migrations. Use `--skip-baseline` to preserve existing model and content while applying pending migrations. To refresh the files after a later model change, run `pnpm --filter cli cli cms generate --env-file /path/to/cms-runtime.env` or run `pnpm --filter @repo/cms-contentstack generate` with package environment settings. Generate before building and include the resulting schema and types in the workspace source used by CI.
 
@@ -77,7 +77,7 @@ The local store writes a new `0600` dotenv file with the regional delivery and p
 
 The automatic host handoff supports Contentstack's named AWS, Azure, and GCP regions. A custom or dedicated-infrastructure `csdx` region needs an explicit host contract before provisioning; the command fails without writing credentials when Contentstack's endpoint utility cannot resolve it.
 
-The Management Token configures environment URLs. Stack creation, token creation and stack-level Live Preview settings require user access. Foundry uses Connect for these operations on stacks it creates. For direct CLI runs, use the Contentstack dashboard for stack settings. The local token alias is retained and must be removed separately if it was created only for provisioning:
+The Management Token configures environment URLs. Use the Contentstack dashboard to create stacks and tokens and to configure stack-level Live Preview settings. These operations require user access. If you created the local token alias only for provisioning, remove it after setup.
 
 ```bash
 pnpm --filter @repo/cms-contentstack exec csdx auth:tokens:remove \
@@ -99,7 +99,7 @@ pnpm --filter cli cli --env-file /private/contentstack-management.env cms previe
 
 The command verifies the URLs on that environment. It uses the storefront origin for the default locale and the composed route prefixes for other locales. Run it again if the origin changes.
 
-On Connect-created stacks, Foundry can enable Live Preview and set its default environment using its user authorization. For direct CLI runs, enable it in **Settings → Visual Experience → General** and select the same environment. Once the storefront is deployed, open a page in Live Preview and Visual Experience → Editor to check draft content and localized routes.
+Enable Live Preview in **Settings → Visual Experience → General** and select the same environment. Once the storefront is deployed, open a page in Live Preview and Visual Experience → Editor to check draft content and localized routes.
 
 ## Migrate an existing stack
 

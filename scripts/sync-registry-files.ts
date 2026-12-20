@@ -116,6 +116,11 @@ const manifests = [
     sourceRoot: "packages/auth-workos",
   },
   {
+    item: "cms-contentful",
+    manifest: "packages/cms-contentful/registry.json",
+    sourceRoot: "packages/cms-contentful",
+  },
+  {
     item: "cms-contentstack",
     manifest: "packages/cms-contentstack/registry.json",
     sourceRoot: "packages/cms-contentstack",

@@ -293,6 +293,7 @@ repos/
 /.scratch/research/
 
 # GraphQL query cache, which depends on the selected providers
+/packages/cms-contentful/gql/graphql-cache.d.ts
 /packages/cms-contentstack/gql/graphql-cache.d.ts
 /packages/cms-drupal/gql/graphql-cache.d.ts
 

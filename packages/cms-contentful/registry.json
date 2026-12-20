@@ -1,0 +1,623 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "cms-contentful",
+      "type": "registry:item",
+      "title": "Contentful",
+      "description": "Install the Contentful provider with optional commerce blocks.",
+      "docs": "See packages/cms-contentful/README.md for the editorial model and runtime settings.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/cms/contentful",
+          "kind": "provider",
+          "slot": "cms",
+          "binding": {
+            "specifier": "workspace:@repo/cms-contentful@*",
+            "sourcePath": "packages/cms-contentful"
+          },
+          "conditionalDependencies": [
+            {
+              "providers": ["cms"],
+              "excludeProviders": ["commerce"],
+              "items": ["cms-contentful-editorial"]
+            },
+            { "providers": ["commerce"], "items": ["cms-contentful-commerce"] }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/cms-contentful/registry/templates/component-registry.template.ts",
+              "target": "packages/cms-contentful/components/component-registry.ts",
+              "slots": { "blocks": "members" }
+            },
+            {
+              "source": "packages/cms-contentful/registry/templates/block-fragments.template.ts",
+              "target": "packages/cms-contentful/components/block-fragments.ts",
+              "slots": { "pageBlocks": "graphql" }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "packages/cms-contentful/components/component-registry.ts",
+              "slot": "blocks",
+              "module": "./blocks/hero",
+              "export": "Hero",
+              "order": 10
+            },
+            {
+              "target": "packages/cms-contentful/components/component-registry.ts",
+              "slot": "blocks",
+              "module": "./blocks/rich-text",
+              "export": "RichTextBlock",
+              "order": 15
+            },
+            {
+              "target": "packages/cms-contentful/components/block-fragments.ts",
+              "slot": "pageBlocks",
+              "module": "./blocks/hero-fragment",
+              "export": "HeroBlock",
+              "order": 0
+            },
+            {
+              "target": "packages/cms-contentful/components/block-fragments.ts",
+              "slot": "pageBlocks",
+              "module": "./blocks/rich-text-fragment",
+              "export": "RichText",
+              "order": 5
+            },
+            {
+              "target": "packages/cms-contentful/components/component-registry.ts",
+              "slot": "blocks",
+              "module": "./blocks/featured-articles",
+              "export": "FeaturedArticles",
+              "order": 5
+            },
+            {
+              "target": "packages/cms-contentful/components/block-fragments.ts",
+              "slot": "pageBlocks",
+              "module": "./blocks/featured-articles-fragment",
+              "export": "FeaturedArticlesBlock",
+              "order": 10
+            }
+          ],
+          "messageDirectory": "packages/cms-core/registry/messages/articles"
+        },
+        "setup": {
+          "group": "cms",
+          "title": "CMS · Contentful",
+          "order": 10,
+          "steps": [
+            {
+              "id": "cms.content",
+              "title": "Plan the starter content",
+              "order": 10,
+              "detail": "Optional. The installed homepage recipe supplies the starter for both data init and provision. Pass --directory to provision an edited profile.",
+              "commands": [
+                "pnpm --filter cli cli cms data init --directory ./content",
+                "pnpm --filter cli cli cms data setup --directory ./content --plan"
+              ]
+            },
+            {
+              "id": "cms.app",
+              "title": "Set up your Contentful app",
+              "order": 15,
+              "detail": "In Organization settings → Apps, create an app and generate a key pair under Security. Install it in your space under Apps → Custom apps. Follow packages/cms-contentful/README.md to save the key and app.env outside the project."
+            },
+            {
+              "id": "cms.provision",
+              "title": "Provision the site",
+              "order": 20,
+              "detail": "Use the same private app.env with the delivery and preview tokens from Settings → API keys. The CLI generates a fresh app token automatically. Choose a new output file if apps/web/.env.local exists.",
+              "commands": [
+                "pnpm --filter cli cli --env-file \"$HOME/.config/contentful/my-site/app.env\" cms provision --state-directory \"$HOME/.config/contentful/my-site/state\" --output \"$PWD/apps/web/.env.local\""
+              ]
+            },
+            {
+              "id": "cms.delivery",
+              "title": "Connect Live Preview",
+              "order": 30,
+              "detail": "Set NEXT_PUBLIC_WEB_URL in web and configure the preview URL for Landing page and Article in Contentful Settings.",
+              "commands": [
+                "pnpm --filter cli cli cms preview --frontend-origin <https-origin>"
+              ]
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": ".env.example",
+          "target": "~/packages/cms-contentful/.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/content-model.ts",
+          "target": "~/packages/cms-contentful/cli/content-model.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/destination.test.ts",
+          "target": "~/packages/cms-contentful/cli/destination.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/destination.ts",
+          "target": "~/packages/cms-contentful/cli/destination.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/generate.ts",
+          "target": "~/packages/cms-contentful/cli/generate.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/index.test.ts",
+          "target": "~/packages/cms-contentful/cli/index.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/index.ts",
+          "target": "~/packages/cms-contentful/cli/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/installation.test.ts",
+          "target": "~/packages/cms-contentful/cli/installation.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/installation.ts",
+          "target": "~/packages/cms-contentful/cli/installation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/ledger.ts",
+          "target": "~/packages/cms-contentful/cli/ledger.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/management.ts",
+          "target": "~/packages/cms-contentful/cli/management.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/migration-parser.d.ts",
+          "target": "~/packages/cms-contentful/cli/migration-parser.d.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/migration-parser.js",
+          "target": "~/packages/cms-contentful/cli/migration-parser.js",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/model.test.ts",
+          "target": "~/packages/cms-contentful/cli/model.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/model.ts",
+          "target": "~/packages/cms-contentful/cli/model.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/planner.ts",
+          "target": "~/packages/cms-contentful/cli/planner.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/provision.ts",
+          "target": "~/packages/cms-contentful/cli/provision.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/scripts.ts",
+          "target": "~/packages/cms-contentful/cli/scripts.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/test-environment.ts",
+          "target": "~/packages/cms-contentful/cli/test-environment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/featured-articles-fragment.ts",
+          "target": "~/packages/cms-contentful/components/blocks/featured-articles-fragment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/featured-articles-view.tsx",
+          "target": "~/packages/cms-contentful/components/blocks/featured-articles-view.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/featured-articles.test.tsx",
+          "target": "~/packages/cms-contentful/components/blocks/featured-articles.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/featured-articles.tsx",
+          "target": "~/packages/cms-contentful/components/blocks/featured-articles.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/hero-fragment.ts",
+          "target": "~/packages/cms-contentful/components/blocks/hero-fragment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/hero-view.tsx",
+          "target": "~/packages/cms-contentful/components/blocks/hero-view.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/hero.tsx",
+          "target": "~/packages/cms-contentful/components/blocks/hero.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/rich-text-fragment.ts",
+          "target": "~/packages/cms-contentful/components/blocks/rich-text-fragment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/rich-text.tsx",
+          "target": "~/packages/cms-contentful/components/blocks/rich-text.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/call-to-action.ts",
+          "target": "~/packages/cms-contentful/components/call-to-action.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/component-registry.test.ts",
+          "target": "~/packages/cms-contentful/components/component-registry.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/component-renderer.tsx",
+          "target": "~/packages/cms-contentful/components/component-renderer.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/image-props.ts",
+          "target": "~/packages/cms-contentful/components/image-props.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/live-preview.tsx",
+          "target": "~/packages/cms-contentful/components/live-preview.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/page-renderer.tsx",
+          "target": "~/packages/cms-contentful/components/page-renderer.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/page.test.tsx",
+          "target": "~/packages/cms-contentful/components/page.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/page.tsx",
+          "target": "~/packages/cms-contentful/components/page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/pages/article-fragment.ts",
+          "target": "~/packages/cms-contentful/components/pages/article-fragment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/pages/article-view.tsx",
+          "target": "~/packages/cms-contentful/components/pages/article-view.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/pages/article.tsx",
+          "target": "~/packages/cms-contentful/components/pages/article.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/rich-text.test.tsx",
+          "target": "~/packages/cms-contentful/components/rich-text.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/rich-text.tsx",
+          "target": "~/packages/cms-contentful/components/rich-text.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/types.ts",
+          "target": "~/packages/cms-contentful/components/types.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "graphql.ts",
+          "target": "~/packages/cms-contentful/graphql.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "keys.ts",
+          "target": "~/packages/cms-contentful/keys.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "layout.tsx",
+          "target": "~/packages/cms-contentful/layout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/client.ts",
+          "target": "~/packages/cms-contentful/lib/client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/content.ts",
+          "target": "~/packages/cms-contentful/lib/content.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/fields.ts",
+          "target": "~/packages/cms-contentful/lib/fields.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/graphql.ts",
+          "target": "~/packages/cms-contentful/lib/graphql.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/layout-query.ts",
+          "target": "~/packages/cms-contentful/lib/layout-query.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/page-metadata.ts",
+          "target": "~/packages/cms-contentful/lib/page-metadata.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/page-query.ts",
+          "target": "~/packages/cms-contentful/lib/page-query.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/page.ts",
+          "target": "~/packages/cms-contentful/lib/page.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/references.ts",
+          "target": "~/packages/cms-contentful/lib/references.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/sitemap.ts",
+          "target": "~/packages/cms-contentful/lib/sitemap.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/utils/live-preview-helper.ts",
+          "target": "~/packages/cms-contentful/lib/utils/live-preview-helper.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/scripts/2026-12-18-120000-create-editorial-types.ts",
+          "target": "~/packages/cms-contentful/migrations/scripts/2026-12-18-120000-create-editorial-types.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/types.ts",
+          "target": "~/packages/cms-contentful/migrations/types.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "next-config.ts",
+          "target": "~/packages/cms-contentful/next-config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/packages/cms-contentful/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "proxy.ts",
+          "target": "~/packages/cms-contentful/proxy.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/cms-contentful/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/disable-draft/route.ts",
+          "target": "~/apps/web/app/api/disable-draft/route.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/draft/route.ts",
+          "target": "~/apps/web/app/api/draft/route.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/disable-draft.ts",
+          "target": "~/packages/cms-contentful/routes/disable-draft.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/draft.ts",
+          "target": "~/packages/cms-contentful/routes/draft.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/preview.test.ts",
+          "target": "~/packages/cms-contentful/routes/preview.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/preview.ts",
+          "target": "~/packages/cms-contentful/routes/preview.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "scripts/gql-sync.ts",
+          "target": "~/packages/cms-contentful/scripts/gql-sync.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "security.ts",
+          "target": "~/packages/cms-contentful/security.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/packages/cms-contentful/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "typescript-config.json",
+          "target": "~/packages/cms-contentful/typescript-config.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vitest.config.ts",
+          "target": "~/packages/cms-contentful/vitest.config.ts",
+          "type": "registry:file"
+        }
+      ],
+      "registryDependencies": ["cms-core"]
+    },
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "cms-contentful-editorial",
+      "title": "Contentful editorial model",
+      "type": "registry:item",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms-contentful-editorial",
+          "kind": "recipe",
+          "providerSlots": { "commerce": "forbidden", "search": "forbidden" }
+        }
+      },
+      "files": [
+        {
+          "path": "registry/editorial/recipe/homepage.ts",
+          "target": "~/packages/cms-contentful/recipe/homepage.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/gql/graphql-env.d.ts",
+          "target": "~/packages/cms-contentful/gql/graphql-env.d.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/gql/schema.graphql",
+          "target": "~/packages/cms-contentful/gql/schema.graphql",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "cms-contentful-commerce",
+      "type": "registry:item",
+      "title": "Contentful Commerce integration",
+      "description": "Shares the product collection renderer and Commerce core dependency across Contentful commerce recipes.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms-contentful-commerce",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/cms/contentful"] },
+          "packages": [
+            {
+              "cwd": "packages/cms-contentful",
+              "section": "dependencies",
+              "name": "@repo/commerce-core",
+              "specifier": "workspace:*"
+            }
+          ],
+          "providerSlots": { "search": "forbidden" }
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/cms-contentful/components/component-registry.ts",
+              "slot": "blocks",
+              "module": "./blocks/dynamic-product-collection",
+              "export": "DynamicProductCollection",
+              "order": 0
+            },
+            {
+              "target": "packages/cms-contentful/components/block-fragments.ts",
+              "slot": "pageBlocks",
+              "module": "./blocks/product-collection-fragment",
+              "export": "ProductCollectionBlock",
+              "order": 15
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "recipe/homepage.ts",
+          "target": "~/packages/cms-contentful/recipe/homepage.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "gql/schema.graphql",
+          "target": "~/packages/cms-contentful/gql/schema.graphql",
+          "type": "registry:file"
+        },
+        {
+          "path": "gql/graphql-env.d.ts",
+          "target": "~/packages/cms-contentful/gql/graphql-env.d.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/dynamic-product-collection.tsx",
+          "target": "~/packages/cms-contentful/components/blocks/dynamic-product-collection.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/product-collection-fragment.ts",
+          "target": "~/packages/cms-contentful/components/blocks/product-collection-fragment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/product-collection.test.tsx",
+          "target": "~/packages/cms-contentful/components/blocks/product-collection.test.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/commerce-category.ts",
+          "target": "~/packages/cms-contentful/lib/commerce-category.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/commerce-category.test.ts",
+          "target": "~/packages/cms-contentful/lib/commerce-category.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/preview-product-collection.tsx",
+          "target": "~/packages/cms-contentful/components/blocks/preview-product-collection.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/product-collection.test.ts",
+          "target": "~/packages/cms-contentful/cli/product-collection.test.ts",
+          "type": "registry:file"
+        }
+      ]
+    }
+  ]
+}

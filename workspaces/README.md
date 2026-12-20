@@ -15,6 +15,9 @@ The same command updates an existing workspace. All application files are physic
 
 | Name | Selection | Web hostname |
 | --- | --- | --- |
+| cms-contentful | [Contentful editorial site](../packages/cms-contentful/README.md) with one locale, provisioning and Live Preview | web.cms-contentful.localhost |
+| commercetools-b2c-contentful | Contentful, Clerk, commercetools B2C custom checkout and catalog data | web.commercetools-b2c-contentful.localhost |
+| shopify-b2c-contentful | Contentful, Clerk, Shopify B2C hosted checkout and catalog data | web.shopify-b2c-contentful.localhost |
 | cms-contentstack | Contentstack and Algolia content search | web.cms-contentstack.localhost |
 | cms-drupal | Minimal Drupal CMS | web.cms-drupal.localhost |
 | commercetools-b2c | Contentstack, Clerk, Algolia, B2C custom checkout and all applicable add-ons | web.commercetools-b2c.localhost |
@@ -25,7 +28,7 @@ The same command updates an existing workspace. All application files are physic
 | shopify-b2c | Contentstack, Clerk, Algolia, B2C hosted checkout and all applicable add-ons | web.shopify-b2c.localhost |
 | shopify-b2b | Contentstack, Clerk, Algolia, B2B hosted checkout and all applicable add-ons | web.shopify-b2b.localhost |
 
-The two Shopify definitions cover B2C and B2B with Contentstack and Clerk. Search is included in both; it does not need a separate named workspace. Shopify fulfillment stays in its native UI.
+The Shopify definitions using Contentstack cover B2C and B2B with Clerk. Search is included in both; it does not need a separate named workspace. Shopify fulfillment stays in its native UI.
 
 Definitions can explicitly set `"demo": { "architecture": true }` to retain architecture overlays, including in production builds. Omit that setting (or set it to `false`) for clean named output. Customer creation always produces clean source: composition removes the demo JSX, imports, toolbar, stylesheet and package dependency. No runtime environment switch or customer-side preprocessing is required. See the [annotation contract](../packages/demo-architecture/README.md) when editing demo boundaries.
 
@@ -154,7 +157,7 @@ pnpm --dir workspaces/commercetools-b2b --filter cli cli --help
 
 Compose materializes and installs the selected application; it does not run application tasks or remote provisioning. Run `dev`, `build`, `typecheck` and browser tests inside that application's own dependency graph, just as in a scaffolded project. For a single app, use `pnpm exec turbo run build --filter=<app>` from the composed root. Typecheck and tests need no credentials. Builds do, because they validate the environment and prerender pages from the configured services.
 
-Every application includes the GraphQL schema and types of the content model its code queries, so it typechecks before a CMS is connected. One schema covers all Commerce selections of a CMS; CMS-only applications get the model without product collections. CMS provisioning regenerates both files from the new site. After a later model change, run:
+The initial Contentful provider validates GraphQL responses with runtime schemas. Contentstack and Drupal include the GraphQL schema and types of the content model their code queries, so they typecheck before a CMS is connected. One schema covers all Commerce selections of a CMS; CMS-only applications get the model without product collections. CMS provisioning regenerates both files from the new site. After a later model change, run:
 
 ```sh
 pnpm --dir workspaces/cms-contentstack --filter cli cli \
