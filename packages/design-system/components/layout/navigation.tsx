@@ -1,9 +1,7 @@
 "use client";
 
-import { DynamicIcon } from "lucide-react/dynamic";
+import { dynamicIconImports, DynamicIcon } from "lucide-react/dynamic";
 import type { IconName } from "lucide-react/dynamic";
-import type { Route } from "next";
-import Link from "next/link";
 
 import {
   NavigationMenu,
@@ -13,6 +11,7 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "../ui/navigation-menu";
+import { MenuLink } from "./menu-link";
 
 export type NavigationItem = {
   title: string;
@@ -21,10 +20,15 @@ export type NavigationItem = {
     title: string;
     description?: string;
     href: string;
-    icon?: NavigationItemIcon;
+    icon?: string;
   }[];
 };
 export type NavigationItemIcon = IconName;
+
+export function isNavigationIcon(name?: string): name is NavigationItemIcon {
+  return Boolean(name && Object.hasOwn(dynamicIconImports, name));
+}
+
 export type NavigationProps = {
   navigationItems: NavigationItem[];
 };
@@ -49,12 +53,14 @@ export function Navigation({ navigationItems }: NavigationProps) {
                     <div className="w-[400px] p-2">
                       {item.children?.map((child, childIndex) => (
                         <NavigationMenuLink asChild key={childIndex}>
-                          <Link
-                            href={child.href as Route}
+                          <MenuLink
+                            href={child.href}
                             className="group flex select-none gap-4 rounded-md p-3 leading-none no-underline outline-none transition-all hover:bg-neutral-100"
                           >
                             <div className="text-foreground transition-colors group-hover:text-primary">
-                              {child.icon && <DynamicIcon name={child.icon} />}
+                              {isNavigationIcon(child.icon) && (
+                                <DynamicIcon name={child.icon} />
+                              )}
                             </div>
                             <div>
                               <div className="font-semibold text-foreground text-sm">
@@ -66,7 +72,7 @@ export function Navigation({ navigationItems }: NavigationProps) {
                                 </p>
                               )}
                             </div>
-                          </Link>
+                          </MenuLink>
                         </NavigationMenuLink>
                       ))}
                     </div>
@@ -79,10 +85,10 @@ export function Navigation({ navigationItems }: NavigationProps) {
               return (
                 <NavigationMenuItem key={item.href}>
                   <NavigationMenuLink
-                    href={item.href}
+                    asChild
                     className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 font-medium text-sm transition-colors hover:bg-neutral-100 hover:text-foreground focus:bg-neutral-100 focus:text-foreground focus:outline-none"
                   >
-                    {item.title}
+                    <MenuLink href={item.href}>{item.title}</MenuLink>
                   </NavigationMenuLink>
                 </NavigationMenuItem>
               );
