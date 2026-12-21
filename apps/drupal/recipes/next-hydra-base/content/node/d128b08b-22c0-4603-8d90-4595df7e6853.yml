@@ -51,3 +51,39 @@ translations:
       - entity: 8ca9c299-9626-4435-87db-27924e2400c3
     field_summary:
       - value: "Adaptez le poids, la portée et les dimensions de la machine aux contraintes du chantier."
+  en-ca:
+    status:
+      - value: true
+    title:
+      - value: Choosing the right excavator for the job
+    revision_translation_affected:
+      - value: true
+    path:
+      - alias: /resources/choosing-the-right-excavator
+        langcode: en-ca
+    body:
+      - value: "<p>Excavator selection starts with the work envelope: dig depth, lift radius, ground conditions, and access to the site.</p><h2>Start with the work, not the machine</h2><p>Document the heaviest expected lift, the furthest safe working radius, and the narrowest access point. Those constraints quickly narrow the viable operating-weight class.</p><h2>Account for attachments</h2><p>Hydraulic demand, attachment weight, and coupler geometry all affect real capacity. Validate the complete configuration rather than relying on the base machine specification.</p><h2>Plan for transport</h2><p>Transport permits and trailer availability can outweigh a small productivity gain. The best machine is one that can reach the site and work safely throughout the project.</p>"
+        format: basic_html
+        summary: ""
+    field_image:
+      - entity: 8ca9c299-9626-4435-87db-27924e2400c3
+    field_summary:
+      - value: Match operating weight, reach, and site constraints to the work instead of selecting equipment by bucket size alone.
+  fr-ca:
+    status:
+      - value: true
+    title:
+      - value: Choisir la bonne pelle pour le chantier
+    revision_translation_affected:
+      - value: true
+    path:
+      - alias: /resources/choisir-la-bonne-pelle
+        langcode: fr-ca
+    body:
+      - value: "<p>Le choix d’une pelle commence par les besoins du chantier : profondeur de fouille, portée de levage, nature du sol et accès au site.</p><h2>Commencer par le travail à réaliser</h2><p>Déterminez la charge maximale, la portée de travail et le passage le plus étroit pour choisir la catégorie de machine adaptée.</p><h2>Tenir compte des accessoires</h2><p>Le débit hydraulique, le poids des accessoires et la géométrie de l’attache influencent la capacité réelle. Vérifiez la configuration complète.</p><h2>Préparer le transport</h2><p>Les autorisations et les remorques disponibles comptent aussi. La meilleure machine est celle qui peut rejoindre le site et travailler en sécurité.</p>"
+        format: basic_html
+        summary: ""
+    field_image:
+      - entity: 8ca9c299-9626-4435-87db-27924e2400c3
+    field_summary:
+      - value: Adaptez le poids, la portée et les dimensions de la machine aux contraintes du chantier.

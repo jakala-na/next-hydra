@@ -1,0 +1,84 @@
+---
+title: Recipes and choices
+description: See which features come together and when you’ll need to make a choice.
+---
+
+When you choose Algolia, the CLI doesn’t ask whether you want search on mobile too. Your project gets a search box in both versions of the header, a results page and a command for setting up the search index. A **recipe** tells Next Hydra how to put those pieces together.
+
+Some recipes depend on two choices. Choose Drupal and a commerce platform, for example, and your editors get a block for featuring products on a page. A site with Drupal alone has no catalog, so it skips that block.
+
+## Why a store asks who’s buying
+
+Imagine two stores selling the same jacket. At one, a shopper picks a size and pays by card. At the other, a buyer orders 40 jackets for a landscaping company. Before that first order, someone on your team needs to approve the company and decide which prices it gets.
+
+That’s why choosing a commerce platform is only the first decision. Each new storefront uses one buying model. Choose B2B and you’ll get a registration form, an API to handle requests and a place for staff to review them. If your team already works in commercetools Merchant Center, they can review requests there.
+
+## Choosing a storefront
+
+You’ll see up to three questions. When there’s only one compatible answer, the CLI selects it for you.
+
+| Question | Choices | When you see it |
+| --- | --- | --- |
+| Who will buy from this storefront? | B2C (consumers), B2B (company buyers) | With any commerce platform |
+| How should customers check out? | Custom checkout (in your storefront), hosted checkout | With any commerce platform |
+| Which admin app will staff use? | Admin app, Merchant Center | With B2B, or customer impersonation |
+
+## Which choices work together
+
+|         | Shopify         | commercetools             |
+| ------- | --------------- | ------------------------- |
+| **B2C** | Hosted checkout | Custom or hosted checkout |
+| **B2B** | Hosted checkout | Custom checkout           |
+
+- **B2C** is for people who buy for themselves.
+- **B2B** is for people who buy for a company. [Customers and companies](/docs/learn/customers) describes the difference.
+- **Custom checkout** runs on your own site, with card payments through Stripe.
+- **Hosted checkout** runs on a page or form from your commerce platform.
+
+## What the CLI shows you
+
+Here’s what you’ll see if you choose Shopify and Clerk.
+
+<Terminal>
+
+```text
+✔ Which commerce platform will you use? … Shopify
+✔ How will people sign in? … Clerk
+✔ Which search service will you use? … Algolia
+? Who will buy from this storefront? ›
+❯ B2C (consumers)
+  B2B (company buyers)
+```
+
+</Terminal>
+
+Both buying models use Shopify’s hosted checkout, so the CLI confirms the choice and moves on.
+
+<Terminal>
+
+```text
+Selected Hosted checkout (by Shopify) (required).
+```
+
+</Terminal>
+
+## What if my choices conflict?
+
+Suppose a script requests B2B with hosted checkout on commercetools. That combination isn’t available. The CLI checks the same rules as the interactive prompts and stops before it writes the project. Keep B2B and choose custom checkout, or revisit the commerce platform if hosted checkout is essential.
+
+## Choose without questions
+
+You can give every answer in the command. This is useful in scripts and for agents:
+
+```bash
+pnpm create next-hydra@latest my-store --yes \
+  --cms drupal --commerce commercetools --auth clerk --without search \
+  --recipe commerce.purchasing=b2c \
+  --recipe commerce.checkout=custom
+```
+
+[`create-next-hydra`](/docs/operate/create-next-hydra) lists all options.
+
+## Next
+
+[Choose add-ons](/docs/learn/add-ons) for features like shopping lists or Storybook.

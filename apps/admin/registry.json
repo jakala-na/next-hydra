@@ -4,14 +4,36 @@
       "name": "commerce-admin",
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "type": "registry:item",
-      "title": "Commerce administration application",
-      "description": "An administration application for reviewing, approving, and rejecting company registrations, included with Commerce.",
+      "title": "Administration application",
+      "description": "An authenticated host for independently composed administration screens.",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/admin",
+          "id": "next-hydra/recipe/commerce/admin",
           "kind": "recipe",
           "providerDependencies": [
             { "cwd": "apps/admin", "slot": "auth", "section": "dependencies" }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-admin"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-admin"]
+            }
+          ],
+          "providerSlots": { "auth": "required" }
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "apps/admin/registry/templates/admin-screens.template.ts",
+              "target": "apps/admin/lib/admin-screens.ts",
+              "slots": { "screens": "members" }
+            }
           ]
         }
       },
@@ -39,16 +61,6 @@
         {
           "path": "app/(workspace)/page.tsx",
           "target": "~/apps/admin/app/(workspace)/page.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/(workspace)/registration-approvals/page.tsx",
-          "target": "~/apps/admin/app/(workspace)/registration-approvals/page.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/(workspace)/user-impersonation/page.tsx",
-          "target": "~/apps/admin/app/(workspace)/user-impersonation/page.tsx",
           "type": "registry:file"
         },
         {
@@ -112,6 +124,132 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/app-runtime.ts",
+          "target": "~/apps/admin/lib/app-runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/current-auth-api.ts",
+          "target": "~/apps/admin/lib/current-auth-api.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/current-auth.ts",
+          "target": "~/apps/admin/lib/current-auth.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/next-server.ts",
+          "target": "~/apps/admin/lib/next-server.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/session-actions.ts",
+          "target": "~/apps/admin/lib/session-actions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "next.config.ts",
+          "target": "~/apps/admin/next.config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/apps/admin/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "postcss.config.mjs",
+          "target": "~/apps/admin/postcss.config.mjs",
+          "type": "registry:file"
+        },
+        {
+          "path": "proxy.ts",
+          "target": "~/apps/admin/proxy.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/apps/admin/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "scripts/skip-ci.mjs",
+          "target": "~/apps/admin/scripts/skip-ci.mjs",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/apps/admin/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vercel.json",
+          "target": "~/apps/admin/vercel.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vitest.config.ts",
+          "target": "~/apps/admin/vitest.config.ts",
+          "type": "registry:file"
+        }
+      ],
+      "registryDependencies": ["auth-contract"],
+      "docs": "Admin is an authenticated host. Use a separate identity-provider application/project and host-only session cookies. Screen recipes contribute navigation and Admin permission definitions; each page and action must enforce its own required permissions. Registration administration uses the shared API with Admin credentials; the host alone needs no registration API URL."
+    },
+    {
+      "name": "commerce-registration-admin",
+      "type": "registry:item",
+      "title": "Company registration administration",
+      "registryDependencies": [
+        "commerce-admin",
+        "company-registration",
+        "commerce-registration-admin-api"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-registration-admin",
+          "kind": "recipe",
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/commerce/commercetools"],
+              "items": ["company-registration-review-e2e"]
+            }
+          ],
+          "packages": [
+            {
+              "cwd": "apps/admin",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/auth-contract/permissions/admin.ts",
+              "slot": "permissions",
+              "module": "packages/company-registration/permission-definitions.ts",
+              "export": "registrationPermissions"
+            },
+            {
+              "target": "apps/admin/lib/admin-screens.ts",
+              "slot": "screens",
+              "module": "@repo/company-registration/admin/screens",
+              "export": "registrationAdminScreens"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "app/(workspace)/registration-approvals/page.tsx",
+          "target": "~/apps/admin/app/(workspace)/registration-approvals/page.tsx",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/admin-registration-actions.test.ts",
           "target": "~/apps/admin/lib/admin-registration-actions.test.ts",
           "type": "registry:file"
@@ -142,26 +280,6 @@
           "type": "registry:file"
         },
         {
-          "path": "lib/app-runtime.ts",
-          "target": "~/apps/admin/lib/app-runtime.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/current-auth-api.ts",
-          "target": "~/apps/admin/lib/current-auth-api.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/current-auth.ts",
-          "target": "~/apps/admin/lib/current-auth.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/next-server.ts",
-          "target": "~/apps/admin/lib/next-server.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "lib/registration-http-response-error.ts",
           "target": "~/apps/admin/lib/registration-http-response-error.ts",
           "type": "registry:file"
@@ -182,51 +300,57 @@
           "type": "registry:file"
         },
         {
-          "path": "lib/session-actions.ts",
-          "target": "~/apps/admin/lib/session-actions.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "next.config.ts",
-          "target": "~/apps/admin/next.config.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "package.json",
-          "target": "~/apps/admin/package.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "postcss.config.mjs",
-          "target": "~/apps/admin/postcss.config.mjs",
-          "type": "registry:file"
-        },
-        {
-          "path": "proxy.ts",
-          "target": "~/apps/admin/proxy.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "scripts/skip-ci.mjs",
-          "target": "~/apps/admin/scripts/skip-ci.mjs",
-          "type": "registry:file"
-        },
-        {
-          "path": "tsconfig.json",
-          "target": "~/apps/admin/tsconfig.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "vercel.json",
-          "target": "~/apps/admin/vercel.json",
-          "type": "registry:file"
-        },
-        {
-          "path": "vitest.config.ts",
-          "target": "~/apps/admin/vitest.config.ts",
+          "path": "lib/registration-auth.ts",
+          "target": "~/apps/admin/lib/registration-auth.ts",
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "admin-app",
+      "type": "registry:item",
+      "title": "Admin app",
+      "description": "Install the Admin host with its selected authentication provider. Feature recipes add screens and permissions.",
+      "meta": {
+        "nextHydra": { "id": "next-hydra/add-on/admin-app", "kind": "add-on" }
+      },
+      "registryDependencies": ["commerce-admin"],
+      "files": []
+    },
+    {
+      "name": "administration",
+      "type": "registry:item",
+      "title": "Administration host",
+      "registryDependencies": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/administration",
+          "kind": "recipe",
+          "recipeGroups": [
+            {
+              "id": "administration.host",
+              "title": "Which admin app will staff use?",
+              "order": 30,
+              "min": 1,
+              "max": 1,
+              "choices": [
+                {
+                  "value": "admin",
+                  "title": "Admin app",
+                  "recipe": "commerce-admin"
+                },
+                {
+                  "value": "merchant-center",
+                  "title": "Merchant Center",
+                  "description": "Requires commercetools.",
+                  "recipe": "commerce-commercetools-admin"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }

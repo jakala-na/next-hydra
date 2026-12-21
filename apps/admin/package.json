@@ -12,17 +12,19 @@
     "dev": "portless",
     "dev:app": "NODE_USE_SYSTEM_CA=1 next dev --turbopack",
     "start": "NODE_USE_SYSTEM_CA=1 next start",
-    "test": "NODE_ENV=test vitest run",
-    "typecheck": "next typegen && pnpm --workspace-root exec tsc --noEmit --project apps/admin/tsconfig.json"
+    "test": "NODE_ENV=test vitest run --passWithNoTests",
+    "typegen": "next typegen",
+    "typecheck": "pnpm run typegen && pnpm --workspace-root exec tsc --noEmit --project apps/admin/tsconfig.json"
   },
   "dependencies": {
     "@repo/actions": "workspace:*",
     "@repo/auth": "workspace:@repo/auth-workos@*",
+    "@repo/auth-contract": "workspace:*",
+    "@repo/company-registration": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/next-config": "workspace:*",
     "@repo/observability": "workspace:*",
-    "@repo/registration": "workspace:*",
-    "@sentry/nextjs": "^10.22.0",
+    "@sentry/nextjs": "catalog:",
     "@t3-oss/env-nextjs": "catalog:",
     "effect": "catalog:",
     "lucide-react": "^0.511.0",

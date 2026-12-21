@@ -1,4 +1,4 @@
-import { toProductCardPresentation } from "@repo/commerce/product";
+import { toProductCardPresentation } from "@repo/commerce-core/product/presentation";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import ProductCard from "@repo/design-system/components/commerce/product-card";
 import type { ProductCardProps } from "@repo/design-system/components/commerce/product-card";
@@ -26,7 +26,7 @@ function toProductCardProps(
     badge: hit.productCard.availableForSale ? "In stock" : "Out of stock",
     category: hit.categories[0]?.label ?? "Product",
     headingLevel,
-    productHref: { pathname: `/${locale}/product/${hit.productCard.slug}` },
+    productHref: { pathname: `/${locale}/products/${hit.productCard.slug}` },
   };
 }
 

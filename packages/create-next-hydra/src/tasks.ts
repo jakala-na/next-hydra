@@ -86,7 +86,14 @@ export const applicationTasks = Effect.fn("Composition.applicationTasks")(
       dependsOn: ["^build", "typecheck", "test"],
       env: buildEnvironment,
       inputs,
-      outputs: [".next/**", "!.next/cache/**", "!.next/dev/**"],
+      outputs: [
+        ".next/**",
+        "!.next/cache/**",
+        "!.next/dev/**",
+        // Storybook and the React Email preview build outside .next.
+        "storybook-static/**",
+        ".react-email/**",
+      ],
     };
     const builds: Record<`${string}#build`, typeof build> = {};
     for (const [name, app] of packages) {

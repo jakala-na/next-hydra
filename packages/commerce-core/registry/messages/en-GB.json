@@ -1,0 +1,165 @@
+{
+  "web": {
+    "product": {
+      "addToCart": "Add to Basket",
+      "quoteRequest": "Request a Quote",
+      "priceStartsAt": "Price starts at {price}",
+      "errorLoadingProduct": "Error loading product",
+      "inStock": "In Stock",
+      "outOfStock": "Out of Stock",
+      "currentlyOutOfStock": "Currently out of stock",
+      "unitsAvailable": "{count, plural, one {# unit available} other {# units available}}",
+      "quantity": "Quantity",
+      "loading": "Loading...",
+      "selectedConfiguration": "Selected Configuration:",
+      "units": "{count, plural, one {unit} other {units}}",
+      "outOfStockSuffix": "(Out of Stock)",
+      "productHasNoVariants": "Product has no variants",
+      "viewDetails": "View Details",
+      "combinationUnavailable": "This combination is unavailable"
+    },
+    "cart": {
+      "addedToCartAlert": "Added {quantity} {variantLabel} to cart at {price} each.\nStock Status: {stockStatus}",
+      "stockIn": "In Stock",
+      "stockOut": "Out of Stock",
+      "toast": {
+        "addedToCart": "Added to basket",
+        "removedFromCart": "Removed from basket",
+        "updatedQuantity": "Updated quantity",
+        "failedToAdd": "Failed to add to basket",
+        "failedToRemove": "Failed to remove item",
+        "failedToUpdate": "Failed to update quantity"
+      },
+      "title": "Shopping Basket ({count})",
+      "empty": {
+        "heading": "Your basket is empty",
+        "description": "Add some heavy machinery to get started",
+        "actions": {
+          "browseProducts": "Browse Products"
+        }
+      },
+      "summary": {
+        "subtotal": {
+          "label": "Subtotal"
+        },
+        "shipping": {
+          "label": "Delivery",
+          "description": "Calculated at checkout"
+        },
+        "total": {
+          "label": "Total",
+          "estimated": "Estimated total"
+        },
+        "taxesAndShippingNotice": "Your total is confirmed at checkout.",
+        "tax": {
+          "label": "Tax",
+          "included": "Tax (included)",
+          "unknown": "Calculated at checkout",
+          "estimated": "Estimated"
+        }
+      },
+      "actions": {
+        "checkout": "Proceed to Checkout",
+        "continueShopping": "Continue Shopping",
+        "viewCart": "View cart"
+      },
+      "pageTitle": "Shopping cart",
+      "promotions": {
+        "code": "Discount code",
+        "apply": "Apply",
+        "remove": "Remove {code}",
+        "removeButton": "Remove",
+        "inapplicable": "This code does not apply to the current cart.",
+        "failed": "Could not update the discount code. Please try again.",
+        "discount": "Discount"
+      }
+    },
+    "orderHistory": {
+      "title": "Orders",
+      "order": "Order",
+      "store": "Store",
+      "delivery": "Delivery",
+      "total": "Total",
+      "accessDenied": "You do not have access to this order history. Sign in or select an authorized company.",
+      "configuration": "Order history is temporarily unavailable. Please try again later.",
+      "invalidCursor": "This page is no longer available. Return to your latest orders.",
+      "unavailable": "We could not load your orders. Please try again.",
+      "purchaseOrder": "Purchase order",
+      "items": "Purchased items",
+      "sku": "SKU",
+      "quantity": "Ordered quantity",
+      "quantityShort": "Qty",
+      "currentQuantity": "Current quantity",
+      "each": "each",
+      "subtotal": "Subtotal",
+      "shipping": "Shipping",
+      "tax": "Tax",
+      "adjustments": "Adjustments",
+      "discountsApplied": "Discounts already applied",
+      "taxIncluded": "Tax (included)",
+      "refunded": "Refunded",
+      "outstanding": "Outstanding",
+      "shippingAddress": "Shipping address",
+      "billingAddress": "Billing address",
+      "tracking": "Tracking",
+      "track": "Track shipment",
+      "status": {
+        "notCancelled": "Not cancelled",
+        "cancelled": "Cancelled",
+        "unknown": "Unknown",
+        "notRequired": "Not required",
+        "pending": "Pending",
+        "ready": "Ready",
+        "inTransit": "In transit",
+        "partiallyDelivered": "Partially delivered",
+        "delivered": "Delivered",
+        "delayed": "Delayed",
+        "backordered": "Backordered",
+        "failed": "Failed",
+        "unfulfilled": "Unfulfilled",
+        "inProgress": "In progress",
+        "partiallyFulfilled": "Partially fulfilled",
+        "fulfilled": "Fulfilled",
+        "onHold": "On hold",
+        "scheduled": "Scheduled",
+        "balanceDue": "Balance due",
+        "authorized": "Authorized",
+        "partiallyPaid": "Partially paid",
+        "paid": "Paid",
+        "partiallyRefunded": "Partially refunded",
+        "refunded": "Refunded",
+        "creditOwed": "Credit owed",
+        "voided": "Voided",
+        "expired": "Expired"
+      },
+      "invalidFilter": "Check your filters and date range, then try again.",
+      "statusUnavailable": "Status unavailable",
+      "errorTitle": "We couldn’t load your orders"
+    },
+    "categories": {
+      "title": "Categories",
+      "description": "Browse products by category.",
+      "empty": "No categories are available yet.",
+      "allCategories": "All categories"
+    },
+    "customerArea": {
+      "navigation": {
+        "accountManagement": "Account management",
+        "addresses": "Addresses",
+        "comingSoon": "Coming soon",
+        "overview": "Overview"
+      },
+      "overview": {
+        "account": "My account",
+        "title": "Overview",
+        "description": "Your account and shopping activity.",
+        "details": "Your details"
+      }
+    },
+    "navigation": {
+      "home": "Home",
+      "products": "Products",
+      "categoryFallback": "Category"
+    }
+  }
+}

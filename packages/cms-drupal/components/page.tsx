@@ -28,6 +28,8 @@ import type {
 import { getDrupalPreviewContext } from "../lib/preview-session";
 import { CanvasComponentTree } from "./canvas-component-tree";
 import PageRenderer, { isPageKey } from "./page-renderer";
+import { articlePageFragment } from "./pages/article";
+import { landingPageFragment } from "./pages/landing-page-query";
 
 const routeQuery = graphql(
   `
@@ -55,7 +57,7 @@ const routeQuery = graphql(
       }
     }
   `,
-  [...PageRenderer.fragments]
+  [articlePageFragment, landingPageFragment]
 );
 
 const pagePreviewQuery = graphql(
@@ -74,7 +76,7 @@ const pagePreviewQuery = graphql(
       }
     }
   `,
-  [...PageRenderer.fragments]
+  [articlePageFragment, landingPageFragment]
 );
 
 const LEADING_SLASHES = /^\/+/u;

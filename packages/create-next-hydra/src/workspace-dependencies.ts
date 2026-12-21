@@ -16,7 +16,7 @@ import {
   Stream,
 } from "effect";
 import type { PlatformError } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { parseDocument } from "yaml";
 
 import {
@@ -35,8 +35,58 @@ import type {
   WorkspaceObservation,
 } from "./workspace-state.ts";
 
+/** Whether a setting is one Check can compare without running pnpm. */
+const isBoundedSetting = (name: string, value: string): boolean => {
+  if (/[\r\n$]/u.test(value)) {
+    return false;
+  }
+  if (["allow-scripts", "store-dir"].includes(name)) {
+    return true;
+  }
+  if (!["registry", "-jsr-registry"].includes(name)) {
+    return false;
+  }
+  const url = URL.parse(value);
+  return (
+    url !== null &&
+    ["https:", "http:"].includes(url.protocol) &&
+    [url.username, url.password, url.search, url.hash].every(
+      (part) => part === ""
+    )
+  );
+};
+
+/**
+ * The settings in an .npmrc, or nothing when a line has unknown INI syntax.
+ * Login credentials do not change an installed graph, so their values are
+ * never hashed or retained.
+ */
+const npmrcAssignments = (content: string) => {
+  const assignments: (readonly [name: string, value: string])[] = [];
+  for (const line of content.split(/\r?\n/u)) {
+    const setting = line.trim();
+    if (
+      setting === "" ||
+      /^[#;]/u.test(setting) ||
+      /^(?:\/\/[^\s=]+:)?(?:_authToken|_auth|username|_password)\s*=/u.test(
+        setting
+      )
+    ) {
+      continue;
+    }
+    const assignment = /^(?<name>[\w-]+)\s*=\s*(?<value>.*)$/u.exec(
+      setting
+    )?.groups;
+    if (!assignment) {
+      return;
+    }
+    assignments.push([assignment.name ?? "", assignment.value ?? ""]);
+  }
+  return assignments;
+};
+
 export interface DependencyOptions {
-  readonly install?: "install" | "skip";
+  readonly install?: "install" | "skip" | "lockfile-only";
   readonly offline?: boolean;
 }
 export type DependencyError =
@@ -53,6 +103,28 @@ const fingerprint = (content: Uint8Array, mode: number): Fingerprint => ({
   hash: createHash("sha256").update(content).digest("hex"),
   mode,
 });
+const installationInputs = (inputs: string, configuration: string): string =>
+  configuration === ""
+    ? inputs
+    : createHash("sha256")
+        .update(JSON.stringify([inputs, configuration]))
+        .digest("hex");
+// pnpm run projects its parent's project settings into npm_config_* variables.
+// The installed workspace owns these settings; pnpm must read its local files.
+const parentProjectSettings = new Set([
+  "npm_config_catalog",
+  "npm_config_catalogs",
+  "npm_config_overrides",
+  "npm_config_patched_dependencies",
+  "npm_config_frozen_lockfile",
+  "npm_config_node_gyp",
+]);
+const packageManagerEnvironment = (): Record<string, string | undefined> =>
+  Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) => !parentProjectSettings.has(name.toLowerCase())
+    )
+  );
 const ManifestDependencies = Schema.Struct({
   dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   devDependencies: Schema.optionalKey(
@@ -129,7 +201,7 @@ const inputsFor = (
         ),
       })
     )(config);
-    const targets = new Set(["pnpm-workspace.yaml", "pnpm-lock.yaml"]);
+    const targets = new Set(["pnpm-workspace.yaml"]);
     const outputs: string[] = [];
     let unbounded = hasUnboundedInputs(config);
     for (const file of files) {
@@ -239,9 +311,6 @@ const inputsFor = (
 export class WorkspaceDependencies extends Context.Service<
   WorkspaceDependencies,
   {
-    readonly install: (
-      directory: string
-    ) => Effect.Effect<void, DependencyInstallationFailed>;
     readonly recover: (
       access: WorkspaceWriteAccess
     ) => Effect.Effect<void, DependencyError>;
@@ -269,7 +338,7 @@ export class WorkspaceDependencies extends Context.Service<
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const runInstall = <E = never>(
         directory: string,
-        offline: boolean,
+        options: DependencyOptions,
         lifecycle?: {
           readonly starting: Effect.Effect<void, E>;
           readonly stopped: Effect.Effect<void, E>;
@@ -287,11 +356,15 @@ export class WorkspaceDependencies extends Context.Service<
                     "pnpm",
                     [
                       "install",
-                      ...(offline ? ["--offline"] : []),
+                      ...(options.offline ? ["--offline"] : []),
+                      ...(options.install === "lockfile-only"
+                        ? ["--lockfile-only", "--ignore-scripts"]
+                        : []),
                       "--no-frozen-lockfile",
                     ],
                     {
                       cwd: directory,
+                      env: packageManagerEnvironment(),
                       forceKillAfter: "100 millis",
                       stderr: "inherit",
                       stdin: "ignore",
@@ -330,17 +403,6 @@ export class WorkspaceDependencies extends Context.Service<
             })
           )
         );
-      const install = Effect.fn("WorkspaceDependencies.install")(function* (
-        directory: string
-      ) {
-        const code = yield* runInstall(directory, false);
-        if (code !== 0) {
-          return yield* new DependencyInstallationFailed({
-            directory,
-            phase: "exit",
-          });
-        }
-      });
       const observe = (file: string) =>
         Effect.gen(function* () {
           const stat = yield* fs.stat(file);
@@ -366,6 +428,16 @@ export class WorkspaceDependencies extends Context.Service<
           });
         }
         const conflicts: string[] = [];
+        if (
+          !sameFingerprint(
+            yield* optionalObservation(
+              path.join(access.directory, "pnpm-lock.yaml")
+            ),
+            observation.pending.lockfile ?? null
+          )
+        ) {
+          conflicts.push("pnpm-lock.yaml");
+        }
         for (const entry of observation.entries) {
           if (
             !sameFingerprint(
@@ -387,6 +459,16 @@ export class WorkspaceDependencies extends Context.Service<
       });
       const externalConfiguration = (directory: string) =>
         Effect.gen(function* () {
+          const settings: string[] = [];
+          // Only these literal, non-credential settings have bounded inputs.
+          // Hooks, unknown settings and environment substitutions still require pnpm.
+          const track = (source: string, name: string, value: string) => {
+            const bounded = isBoundedSetting(name, value);
+            if (bounded) {
+              settings.push(JSON.stringify([source, name, value]));
+            }
+            return bounded;
+          };
           const roots = new Set([homedir()]);
           let parent = directory;
           while (!roots.has(parent)) {
@@ -405,13 +487,13 @@ export class WorkspaceDependencies extends Context.Service<
                 yield* fs.readFileString(settingsPath)
               );
               if (document.errors.length) {
-                return true;
+                return { key: "", unbounded: true };
               }
               const decodedSettings = Schema.decodeUnknownOption(
                 Schema.JsonObject
               )(document.toJS());
               if (Option.isNone(decodedSettings)) {
-                return true;
+                return { key: "", unbounded: true };
               }
               const settings = decodedSettings.value;
               for (const [name, key] of Object.entries(
@@ -436,42 +518,38 @@ export class WorkspaceDependencies extends Context.Service<
               }
             }
             if (yield* fs.exists(path.join(root, ".pnpmfile.cjs"))) {
-              return true;
+              return { key: "", unbounded: true };
             }
             const npmrc = path.join(root, ".npmrc");
             if (yield* fs.exists(npmrc)) {
-              // Login credentials do not change an already installed graph. Accept
-              // only literal auth assignments/comments; unknown INI syntax and all
-              // other settings still require pnpm. Never hash or retain values.
-              const content = yield* fs.readFileString(npmrc);
+              const assignments = npmrcAssignments(
+                yield* fs.readFileString(npmrc)
+              );
               if (
-                content.split(/\r?\n/u).some((line) => {
-                  const setting = line.trim();
-                  return (
-                    setting !== "" &&
-                    !/^[#;]/u.test(setting) &&
-                    !/^(?:\/\/[^\s=]+:)?(?:_authToken|_auth|username|_password)\s*=/u.test(
-                      setting
-                    )
-                  );
-                })
+                !assignments?.every(([name, value]) =>
+                  track(npmrc, name, value)
+                )
               ) {
-                return true;
+                return { key: "", unbounded: true };
               }
             }
           }
           // Invocation metadata does not affect installation. Other npm configuration
-          // and PNPM_* settings may; keep values out of both hashes and diagnostics.
+          // and PNPM_* settings may. Track only the same bounded settings above.
           const metadata = new Set([
             "npm_config_user_agent",
             "npm_config_recursive",
-            "npm_config_node_gyp",
+            "npm_config_manage_package_manager_versions",
+            "npm_config_verify_deps_before_run",
             "pnpm_config_verify_deps_before_run",
+            ...parentProjectSettings,
           ]);
-          return Object.entries(process.env).some(([name, value]) => {
+          for (const name of EffectArray.sort(
+            Object.keys(process.env),
+            Order.String
+          )) {
             const key = name.toLowerCase();
-            // Accept inherited workspace objects only when they match declared
-            // settings; overrides and unknown settings require pnpm.
+            const value = process.env[name];
             const candidates = mirrored.get(key);
             if (candidates) {
               const decoded = Schema.decodeUnknownOption(
@@ -483,7 +561,7 @@ export class WorkspaceDependencies extends Context.Service<
                   isDeepStrictEqual(candidate, decoded.value)
                 )
               ) {
-                return false;
+                continue;
               }
             }
             if (
@@ -493,19 +571,39 @@ export class WorkspaceDependencies extends Context.Service<
                 value === "https://npm.jsr.io/") ||
               (key === "pnpm_config_frozen_lockfile" && value === "")
             ) {
-              return false;
+              continue;
             }
-            return (
-              (key.startsWith("npm_config_") && !metadata.has(key)) ||
-              (key.startsWith("pnpm_") &&
-                !metadata.has(key) &&
-                ![
-                  "pnpm_home",
-                  "pnpm_package_name",
-                  "pnpm_script_src_dir",
-                ].includes(key))
-            );
-          });
+            const prefix = /^p?npm_config_/u.exec(key)?.[0];
+            if (prefix && !metadata.has(key)) {
+              if (
+                !track(
+                  "environment",
+                  name.toLowerCase().slice(prefix.length).replaceAll("_", "-"),
+                  process.env[name] ?? ""
+                )
+              ) {
+                return { key: "", unbounded: true };
+              }
+            } else if (
+              key.startsWith("pnpm_") &&
+              !metadata.has(key) &&
+              ![
+                "pnpm_home",
+                "pnpm_package_name",
+                "pnpm_script_src_dir",
+              ].includes(key)
+            ) {
+              return { key: "", unbounded: true };
+            }
+          }
+          return {
+            key: settings.length
+              ? createHash("sha256")
+                  .update(JSON.stringify(settings))
+                  .digest("hex")
+              : "",
+            unbounded: false,
+          };
         });
       const inspect = Effect.fn("WorkspaceDependencies.inspect")(function* (
         observation: Pick<
@@ -527,8 +625,11 @@ export class WorkspaceDependencies extends Context.Service<
         const inputs = yield* inputsFor(directory, files, fs, path).pipe(
           Effect.mapError(failure)
         );
+        const configuration = yield* externalConfiguration(directory);
         const reasons: string[] = [];
-        if (inputs.key !== previous.inputs) {
+        if (
+          installationInputs(inputs.key, configuration.key) !== previous.inputs
+        ) {
           reasons.push("Installation inputs changed");
         }
         const applied = new Map(
@@ -562,7 +663,7 @@ export class WorkspaceDependencies extends Context.Service<
         ) {
           reasons.push("Runtime or installation options changed");
         }
-        if (inputs.unbounded || (yield* externalConfiguration(directory))) {
+        if (inputs.unbounded || configuration.unbounded) {
           reasons.push("External installation inputs require reconciliation");
         }
         for (const [target, expected] of [
@@ -606,6 +707,18 @@ export class WorkspaceDependencies extends Context.Service<
         if (process.platform === "win32") {
           return yield* failure("launch");
         }
+        if (options.install === "lockfile-only") {
+          const code = yield* runInstall(directory, options);
+          if (code !== 0) {
+            return yield* failure("exit");
+          }
+          return {
+            dependencies: "pending",
+            dependencyReasons: [
+              "Lockfile resolved without installing dependencies",
+            ],
+          };
+        }
         const inputs = yield* inputsFor(directory, files, fs, path).pipe(
           Effect.mapError(() => failure("inputs"))
         );
@@ -621,6 +734,8 @@ export class WorkspaceDependencies extends Context.Service<
             ],
           };
         }
+        const configuration = yield* externalConfiguration(directory);
+        const inputKey = installationInputs(inputs.key, configuration.key);
         const expected = access
           ? new Map(
               (yield* access.appliedEntries).map((entry) => [
@@ -634,12 +749,9 @@ export class WorkspaceDependencies extends Context.Service<
                 fingerprint(file.content, file.mode),
               ])
             );
-        const verifyInputs = (includeLock: boolean) =>
+        const verifyInputs = () =>
           Effect.gen(function* () {
             for (const file of inputs.files) {
-              if (!includeLock && file.target === "pnpm-lock.yaml") {
-                continue;
-              }
               const actual = yield* optionalObservation(
                 path.join(directory, file.target)
               );
@@ -654,13 +766,14 @@ export class WorkspaceDependencies extends Context.Service<
               return yield* failure("inputs");
             }
           });
-        yield* verifyInputs(true);
+        yield* verifyInputs();
         // Version discovery uses the same executable and working directory as install.
         const version = yield* Effect.scoped(
           Effect.gen(function* () {
             const handle = yield* spawner.spawn(
               ChildProcess.make("pnpm", ["--version"], {
                 cwd: directory,
+                env: packageManagerEnvironment(),
                 stderr: "ignore",
                 stdin: "ignore",
               })
@@ -681,7 +794,7 @@ export class WorkspaceDependencies extends Context.Service<
             return output.trim();
           })
         ).pipe(Effect.mapError(() => failure("version")));
-        yield* verifyInputs(true);
+        yield* verifyInputs();
         const environment = yield* Config.String("NODE_ENV").pipe(
           Config.withDefault("development"),
           Effect.mapError(() => failure("inputs"))
@@ -716,12 +829,13 @@ export class WorkspaceDependencies extends Context.Service<
             return observed;
           }
         }
+        const beforeLock = yield* optionalObservation(lockPath);
         const code = yield* runInstall(
           directory,
-          options.offline === true,
+          options,
           access
             ? {
-                starting: access.beginInstall(inputs.key),
+                starting: access.beginInstall(inputKey, beforeLock),
                 stopped: access.installStopped,
               }
             : undefined
@@ -729,25 +843,30 @@ export class WorkspaceDependencies extends Context.Service<
           Effect.tapErrorTag("DependencyInstallationFailed", (error) =>
             Effect.gen(function* () {
               if (error.phase === "launch" && access) {
-                yield* verifyInputs(true);
-                yield* access.finishInstall(null, yield* observe(lockPath));
+                yield* verifyInputs();
+                yield* access.finishInstall(null);
               }
             })
           )
         );
-        yield* verifyInputs(false);
-        const lockfile = yield* observe(lockPath).pipe(
-          Effect.mapError(() => failure("outputs"))
-        );
+        yield* verifyInputs();
+        if (
+          (yield* externalConfiguration(directory)).key !== configuration.key
+        ) {
+          return yield* failure("inputs");
+        }
         if (code !== 0) {
           if (
             access &&
-            sameFingerprint(lockfile, expected.get("pnpm-lock.yaml") ?? null)
+            sameFingerprint(yield* optionalObservation(lockPath), beforeLock)
           ) {
-            yield* access.finishInstall(null, lockfile);
+            yield* access.finishInstall(null);
           }
           return yield* failure("exit");
         }
+        const lockfile = yield* observe(lockPath).pipe(
+          Effect.mapError(() => failure("outputs"))
+        );
         const modules = yield* observe(modulesPath).pipe(
           Effect.mapError(() => failure("outputs"))
         );
@@ -758,14 +877,17 @@ export class WorkspaceDependencies extends Context.Service<
           return yield* failure("outputs");
         }
         if (access) {
-          yield* access.finishInstall(
-            { inputs: inputs.key, lockfile, modules, toolchain, virtualLock },
-            lockfile
-          );
+          yield* access.finishInstall({
+            inputs: inputKey,
+            lockfile,
+            modules,
+            toolchain,
+            virtualLock,
+          });
         }
         return { dependencies: "current", dependencyReasons: [] };
       });
-      return WorkspaceDependencies.of({ inspect, install, reconcile, recover });
+      return WorkspaceDependencies.of({ inspect, reconcile, recover });
     })
   );
 }

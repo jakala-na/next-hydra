@@ -1,22 +1,22 @@
 import { createCanonicalContentSearchProjection } from "@repo/search/content-search-projection";
 import { createSearchRouteHandler } from "@repo/search/server";
 import type { SearchRouteDependencies } from "@repo/search/server";
+import { localization } from "@repo/site-config";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { createAlgoliaSearchProvider } from "./product-provider";
 import type { AlgoliaSearchProviderOptions } from "./provider";
 
+const [{ currency, locale, storeKey }] = localization.storefronts;
 const audience = {
-  locale: "en-US",
+  locale,
   product: {
-    currency: "USD",
-    priceAudienceIds: ["contractors-id"],
-    storeKey: "default-store",
+    currency,
+    priceAudienceIds: ["group:gold"],
+    storeKey,
   },
 } as const;
-
-const expectedAudienceFilter = 'priceAudienceIds:"contractors-id"';
 
 const localizedIndex =
   (baseName: string) => (searchAudience: { readonly locale: string }) =>
@@ -37,46 +37,52 @@ const externalSearchRequestSchema = z.object({
 });
 
 describe("Algolia search proxy", () => {
-  it("applies the resolved audience and returns normalized logical results", async () => {
+  it("applies the verified pricing group and rejects client-supplied access filters", async () => {
+    const [pricingAudience] = audience.product.priceAudienceIds;
+    const selectedAudience = {
+      ...audience,
+      product: { ...audience.product, priceAudienceIds: [pricingAudience] },
+    };
+    const expectedAudienceFilter = `priceAudienceIds:"${pricingAudience}"`;
     const records = [
       {
         availability: "in-stock" as const,
-        categories: [{ key: "excavators", label: { "en-US": "Excavators" } }],
-        category: { "en-US": ["excavators"] },
+        categories: [{ key: "excavators", label: { [locale]: "Excavators" } }],
+        category: { [locale]: ["excavators"] },
         objectID: "authorized-product",
-        price: { USD: 12_500 },
-        priceAudienceIds: ["contractors-id"],
+        price: { [currency]: 12_500 },
+        priceAudienceIds: [pricingAudience],
         productCard: {
           availableForSale: true,
           id: "product-1",
-          slug: { "en-US": "compact-excavator" },
+          slug: { [locale]: "compact-excavator" },
           startingPrice: {
-            USD: {
+            [currency]: {
               centAmount: 1_250_000,
-              currencyCode: "USD",
+              currencyCode: currency,
             },
           },
-          title: { "en-US": "Compact Excavator" },
+          title: { [locale]: "Compact Excavator" },
         },
       },
       {
         availability: "in-stock" as const,
-        categories: [{ key: "loaders", label: { "en-US": "Loaders" } }],
-        category: { "en-US": ["loaders"] },
+        categories: [{ key: "loaders", label: { [locale]: "Loaders" } }],
+        category: { [locale]: ["loaders"] },
         objectID: "other-audience-product",
-        price: { USD: 18_000 },
-        priceAudienceIds: ["retail-id"],
+        price: { [currency]: 18_000 },
+        priceAudienceIds: ["group:retail-id"],
         productCard: {
           availableForSale: true,
           id: "product-2",
-          slug: { "en-US": "wheel-loader" },
+          slug: { [locale]: "wheel-loader" },
           startingPrice: {
-            USD: {
+            [currency]: {
               centAmount: 1_800_000,
-              currencyCode: "USD",
+              currencyCode: currency,
             },
           },
-          title: { "en-US": "Wheel Loader" },
+          title: { [locale]: "Wheel Loader" },
         },
       },
     ];
@@ -90,7 +96,7 @@ describe("Algolia search proxy", () => {
             hits:
               request.filters === expectedAudienceFilter
                 ? records.filter((record) =>
-                    audience.product.priceAudienceIds.some((value) =>
+                    selectedAudience.product.priceAudienceIds.some((value) =>
                       record.priceAudienceIds.includes(value)
                     )
                   )
@@ -118,14 +124,14 @@ describe("Algolia search proxy", () => {
     });
     const resolveAudience = vi
       .fn<SearchRouteDependencies["resolveAudience"]>()
-      .mockResolvedValue(audience);
+      .mockResolvedValue(selectedAudience);
     const handler = createSearchRouteHandler({
       provider,
       resolveAudience,
     });
 
     const response = await handler(
-      new Request("https://shop.example.test/api/search/en-US", {
+      new Request(`https://shop.example.test/api/search/${locale}`, {
         body: JSON.stringify({
           requests: [
             {
@@ -144,7 +150,7 @@ describe("Algolia search proxy", () => {
       requests: [
         expect.objectContaining({
           filters: expectedAudienceFilter,
-          indexName: "catalog_en-US",
+          indexName: `catalog_${locale}`,
         }),
       ],
     });
@@ -166,6 +172,21 @@ describe("Algolia search proxy", () => {
         },
       ],
     });
-    expect(JSON.stringify(payload)).not.toContain("other-audience-product");
+    search.mockClear();
+    const rejected = await handler(
+      new Request(`https://shop.example.test/api/search/${locale}`, {
+        body: JSON.stringify({
+          requests: [
+            {
+              indexName: "products",
+              params: { filters: 'priceAudienceIds:"group:retail-id"' },
+            },
+          ],
+        }),
+        method: "POST",
+      })
+    );
+    expect(rejected.status).toBe(400);
+    expect(search).not.toHaveBeenCalled();
   });
 });

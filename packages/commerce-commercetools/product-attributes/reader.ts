@@ -1,5 +1,4 @@
-import { ProductAttributesSchemaByProductType } from "@repo/commerce/product";
-import type { Locale } from "@repo/i18n/types";
+import { ProductAttributesSchemaByProductType } from "@repo/commerce-core/product";
 import { Effect, Option, Schema } from "effect";
 
 import { localizedTextForLocale } from "./localization";
@@ -115,10 +114,15 @@ const decodeLocalizedEnumValue = Schema.decodeUnknownOption(LocalizedEnumValue);
 const decodeLocalizedValue = Schema.decodeUnknownOption(LocalizedValue);
 const decodeJsonArray = Schema.decodeUnknownOption(JsonArray);
 
-const normalizeValue = (value: Schema.Json, locale: Locale): Schema.Json => {
+export const normalizeProductAttributeValue = (
+  value: Schema.Json,
+  locale: string
+): Schema.Json => {
   const array = decodeJsonArray(value);
   if (Option.isSome(array)) {
-    return array.value.map((item) => normalizeValue(item, locale));
+    return array.value.map((item) =>
+      normalizeProductAttributeValue(item, locale)
+    );
   }
 
   const productReference = decodeProductReference(value);
@@ -154,14 +158,14 @@ const normalizeValue = (value: Schema.Json, locale: Locale): Schema.Json => {
 const decodeAttributes = <ProductType extends ProductTypeKey>(
   productType: ProductType,
   attributesRaw: readonly ProductAttributeRaw[],
-  locale: Locale
+  locale: string
 ) =>
   Schema.decodeUnknownEffect(RawProductAttributes)(attributesRaw).pipe(
     Effect.map((attributes) =>
       Object.fromEntries(
         attributes.map(({ name, value }) => [
           name,
-          normalizeValue(value, locale),
+          normalizeProductAttributeValue(value, locale),
         ])
       )
     ),
@@ -175,7 +179,7 @@ const decodeAttributes = <ProductType extends ProductTypeKey>(
 const makeReader = <ProductType extends ProductTypeKey>(
   productType: ProductType,
   attributesRaw: readonly ProductAttributeRaw[],
-  locale: Locale
+  locale: string
 ): ProductAttributesReader<ProductType> => {
   const read = decodeAttributes(productType, attributesRaw, locale);
   const get = <AttributeName extends ProductAttributeName<ProductType>>(
@@ -241,7 +245,7 @@ export const productAttributesReader = {
   fromGraphql: <ProductType extends ProductTypeKey>(
     productType: ProductType,
     attributesRaw: readonly ProductAttributeRaw[],
-    options: { readonly locale: Locale }
+    options: { readonly locale: string }
   ): ProductAttributesReader<ProductType> =>
     makeReader(productType, attributesRaw, options.locale),
 };

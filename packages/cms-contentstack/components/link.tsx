@@ -16,6 +16,15 @@ type LinkProps = {
   url: string;
 };
 
+function toLinkProps(cta: NonNullable<CMSLinkInput>): LinkProps {
+  const entryUrl = getNodesFromConnection(cta.internal_contentConnection)?.[0]
+    ?.url;
+  return {
+    label: cta.label ?? "",
+    url: [entryUrl, cta.external_url].find(hasValue) ?? "",
+  };
+}
+
 /**
  * Extracts link properties from CMSLinkInput
  * @param cta - The CTA or link fields input from GraphQL
@@ -40,39 +49,8 @@ export default function getLinkProps(
 export default function getLinkProps(
   cta: CMSLinkInput | CMSLinkInput[] | null | undefined
 ): LinkProps | LinkProps[] {
-  // Handle single input (non-array)
-  if (cta && !Array.isArray(cta)) {
-    return {
-      label: cta.label ?? "",
-      url: (() => {
-        const connectionUrl = getNodesFromConnection(
-          cta.internal_contentConnection
-        )?.[0]?.url;
-        return hasValue(connectionUrl)
-          ? connectionUrl
-          : hasValue(cta.external_url)
-            ? cta.external_url
-            : "";
-      })(),
-    };
+  if (Array.isArray(cta)) {
+    return cta.filter((item) => item !== null).map(toLinkProps);
   }
-
-  // Handle array input (or null/undefined)
-  return Array.isArray(cta)
-    ? cta
-        .filter((i) => i !== null)
-        .map((ctaItem) => {
-          const connectionUrl = getNodesFromConnection(
-            ctaItem.internal_contentConnection
-          )?.[0]?.url;
-          return {
-            label: ctaItem.label ?? "",
-            url: hasValue(connectionUrl)
-              ? connectionUrl
-              : hasValue(ctaItem.external_url)
-                ? ctaItem.external_url
-                : "",
-          };
-        })
-    : [];
+  return cta ? toLinkProps(cta) : [];
 }

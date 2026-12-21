@@ -11,6 +11,7 @@ export class EmailProviderFailure extends Schema.TaggedError<EmailProviderFailur
 ) {}
 
 export interface EmailMessage {
+  readonly idempotencyKey?: string;
   readonly to: string | string[];
   readonly subject: string;
   readonly react: ReactNode;

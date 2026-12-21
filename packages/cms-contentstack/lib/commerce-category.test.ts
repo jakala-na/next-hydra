@@ -11,7 +11,15 @@ describe(decodeCommerceCategoryId, () => {
     expect(Option.getOrUndefined(result)).toBeUndefined();
   });
 
-  it("decodes a selected domain Category ID", () => {
+  it("decodes a native text Category ID", () => {
+    expect(
+      Option.getOrUndefined(
+        decodeCommerceCategoryId("gid://shopify/Collection/42")
+      )
+    ).toBe("gid://shopify/Collection/42");
+  });
+
+  it("decodes a selection from the custom field", () => {
     const result = decodeCommerceCategoryId({
       data: [{ id: "category-1", providerField: "ignored" }],
     });

@@ -23,6 +23,9 @@
             },
             "nextHydra": {
               "$ref": "#/$defs/nextHydra"
+            },
+            "setup": {
+              "$ref": "#/$defs/setup"
             }
           },
           "additionalProperties": true
@@ -35,6 +38,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "messageDirectory": {
+          "$ref": "#/$defs/workspacePath"
+        },
         "templates": {
           "type": "array",
           "items": {
@@ -57,7 +63,10 @@
                     "call",
                     "factory",
                     "members",
-                    "graphql"
+                    "graphql",
+                    "json-object",
+                    "string-array",
+                    "string-lines"
                   ]
                 }
               }
@@ -126,7 +135,7 @@
           "minLength": 1
         },
         "kind": {
-          "enum": ["provider", "add-on", "preset", "package", "recipe"]
+          "enum": ["provider", "add-on", "package", "recipe"]
         },
         "slot": {
           "enum": ["auth", "cms", "commerce", "search"]
@@ -156,6 +165,24 @@
                 "minLength": 1
               },
               "uniqueItems": true
+            },
+            "requiresCapabilities": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "description": "Each capability must be provided by exactly one selected item."
+            },
+            "provides": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "description": "Capabilities implemented by this item. These do not select dependencies."
             },
             "conflicts": {
               "type": "array",
@@ -297,42 +324,6 @@
             }
           }
         },
-        "selections": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "providers": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "auth": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "cms": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "commerce": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "search": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            },
-            "addOns": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "minLength": 1
-              },
-              "uniqueItems": true
-            }
-          }
-        },
         "conditionalDependencies": {
           "type": "array",
           "items": {
@@ -354,9 +345,67 @@
                   "type": "string",
                   "minLength": 1
                 }
+              },
+              "excludeAddOns": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "excludeProviders": {
+                "type": "array",
+                "items": {
+                  "enum": ["auth", "cms", "commerce", "search"]
+                },
+                "uniqueItems": true,
+                "description": "Apply only when none of these provider slots is selected."
+              },
+              "providerIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "recipeChoices": {
+                "type": "object",
+                "propertyNames": {
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Require the selected value in each listed recipe group."
+              },
+              "recipeIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true,
+                "description": "Require every explicitly selected recipe ID."
+              },
+              "addOnIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true,
+                "description": "Require every selected Add-on ID."
               }
             }
           }
+        },
+        "recipeGroups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/recipeGroup"
+          },
+          "description": "Required or optional groups of package-owned composition recipes, with one or multiple compatible choices."
         }
       },
       "allOf": [
@@ -370,10 +419,7 @@
             "required": ["kind"]
           },
           "then": {
-            "required": ["binding", "slot"],
-            "not": {
-              "required": ["selections"]
-            }
+            "required": ["binding", "slot"]
           }
         },
         {
@@ -393,46 +439,143 @@
                 },
                 {
                   "required": ["binding"]
-                },
-                {
-                  "required": ["selections"]
-                }
-              ]
-            }
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "kind": {
-                "const": "preset"
-              }
-            },
-            "required": ["kind"]
-          },
-          "then": {
-            "required": ["selections"],
-            "not": {
-              "anyOf": [
-                {
-                  "required": ["slot"]
-                },
-                {
-                  "required": ["binding"]
-                },
-                {
-                  "properties": {
-                    "providerDependencies": {
-                      "minItems": 1
-                    }
-                  },
-                  "required": ["providerDependencies"]
                 }
               ]
             }
           }
         }
       ]
+    },
+    "setup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["group", "title", "order", "steps"],
+      "description": "Package-owned setup steps rendered after successful composition. Matching group IDs share one frame; order controls presentation only.",
+      "properties": {
+        "group": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "order": {
+          "type": "number"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "order"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "order": {
+                "type": "number"
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1
+              },
+              "commands": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "optional": {
+                "type": "boolean",
+                "description": "Optional steps render after required steps, with a yellow Optional label."
+              }
+            }
+          }
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "Optional setup groups render after required groups, with a yellow Optional label."
+        }
+      }
+    },
+    "recipeSelections": {
+      "type": "object",
+      "propertyNames": {
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uniqueItems": true
+      },
+      "description": "Recipe choices keyed by group ID. Supply all required choices for the selected providers and add-ons."
+    },
+    "recipeGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "order", "min", "max", "choices"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "order": {
+          "type": "integer"
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "title", "recipe"],
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "recipe": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "autoSelectSingle": {
+          "type": "boolean",
+          "description": "Resolve and disclose the sole supported choice automatically."
+        }
+      }
     }
   }
 }

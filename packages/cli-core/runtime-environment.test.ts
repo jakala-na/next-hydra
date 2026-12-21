@@ -12,7 +12,7 @@ import {
   Sink,
   Stream,
 } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import {
   RuntimeEnvironmentPreflightError,
@@ -346,6 +346,67 @@ describe(RuntimeEnvironmentPublisher, () => {
       }).pipe(
         withPublisher(
           fakeSpawner([{ stdout: "Vercel CLI 59.3.0\n" }], invocations)
+        )
+      );
+    }
+  );
+
+  it.effect(
+    "uses explicit destinations and publishes shared keys once per Vercel project",
+    () => {
+      const invocations: Invocation[] = [];
+      return Effect.gen(function* () {
+        const publisher = yield* RuntimeEnvironmentPublisher;
+        const prepared = yield* publisher.prepare({
+          destination: {
+            destination: "vercel",
+            environments: ["preview"],
+            projectAssignments: ["web=prj_services", "api=prj_services"],
+            publicationMode: "create",
+            teamId: "team_123",
+            workspaceRoot: "/no-link-files",
+            yes: true,
+          },
+          manifest,
+        });
+        const receipt = yield* publisher.publish(prepared, {
+          PUBLIC_VALUE: "public-fixture",
+          SECRET_VALUE: Redacted.make("private-fixture"),
+        });
+        expect(receipt).toMatchObject({
+          destination: "vercel",
+          projects: [
+            {
+              application: "web",
+              projectId: "prj_services",
+              variables: ["PUBLIC_VALUE"],
+            },
+            {
+              application: "api",
+              projectId: "prj_services",
+              variables: ["PUBLIC_VALUE", "SECRET_VALUE"],
+            },
+          ],
+        });
+        expect(invocations.map(({ args }) => args.slice(0, 2))).toStrictEqual([
+          ["--version"],
+          ["api", "/v10/projects/prj_services/env?teamId=team_123"],
+          ["api", "/v10/projects/prj_services/env?teamId=team_123"],
+        ]);
+        expect(decodeJson(invocations.at(-1)?.body ?? "")).toMatchObject([
+          { key: "PUBLIC_VALUE" },
+          { key: "SECRET_VALUE" },
+        ]);
+      }).pipe(
+        withPublisher(
+          fakeSpawner(
+            [
+              { stdout: "Vercel CLI 59.3.0\n" },
+              { stdout: encodeJson({ envs: [] }) },
+              {},
+            ],
+            invocations
+          )
         )
       );
     }

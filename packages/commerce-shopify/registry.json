@@ -1,0 +1,2196 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "name": "commerce-shopify",
+      "type": "registry:item",
+      "title": "Shopify",
+      "description": "Shopify Plus storefront with hosted checkout and either personal or company purchasing through Clerk or WorkOS.",
+      "registryDependencies": ["commerce-core", "commerce-checkout-policy"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/commerce/shopify",
+          "assets": [
+            {
+              "source": "patches/migrate-sdk@0.17.1.patch",
+              "target": "patches/migrate-sdk@0.17.1.patch"
+            }
+          ],
+          "pnpmPatches": [
+            {
+              "dependency": "migrate-sdk@0.17.1",
+              "path": "patches/migrate-sdk@0.17.1.patch"
+            }
+          ],
+          "kind": "provider",
+          "slot": "commerce",
+          "binding": {
+            "specifier": "workspace:@repo/commerce-shopify@*",
+            "sourcePath": "packages/commerce-shopify"
+          },
+          "providerDependencies": [
+            { "cwd": "apps/cli", "slot": "commerce", "section": "dependencies" }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/commerce-shopping-lists"],
+              "items": ["commerce-shopify-shopping-lists"]
+            },
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/commerce-data"],
+              "items": ["commerce-shopify-data"]
+            }
+          ],
+          "recipeGroups": [
+            {
+              "id": "commerce.purchasing",
+              "title": "Who will buy from this storefront?",
+              "order": 10,
+              "min": 1,
+              "max": 1,
+              "choices": [
+                {
+                  "value": "b2c",
+                  "title": "B2C (consumers)",
+                  "recipe": "commerce-shopify-b2c-purchasing"
+                },
+                {
+                  "value": "b2b",
+                  "title": "B2B (company buyers)",
+                  "recipe": "commerce-shopify-b2b-purchasing"
+                }
+              ]
+            },
+            {
+              "id": "commerce.checkout",
+              "title": "How should customers check out?",
+              "order": 20,
+              "min": 1,
+              "max": 1,
+              "choices": [
+                {
+                  "value": "hosted",
+                  "title": "Hosted checkout (by Shopify)",
+                  "recipe": "commerce-shopify-hosted-checkout"
+                }
+              ],
+              "autoSelectSingle": true
+            }
+          ],
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-core/product/public-catalog",
+              "sourcePath": "packages/commerce-shopify/product/public-catalog.ts"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/cli/src/program.ts",
+              "slot": "commands",
+              "module": "@repo/commerce-provider/cli",
+              "export": "createCommerceCommand",
+              "order": 20
+            },
+            {
+              "target": "apps/web/app/[locale]/products/[slug]/page.tsx",
+              "slot": "productSearchParams",
+              "module": "@repo/commerce-provider/product/search-params",
+              "export": "withShopifyProductSearchParams",
+              "order": 10
+            }
+          ],
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/catalog-events.template.ts",
+              "target": "apps/web/app/api/commerce/catalog-events/route.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/additional-services.template.ts",
+              "target": "packages/commerce-shopify/additional-services.ts",
+              "slots": { "layers": "members" }
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/cli/index.template.ts",
+              "target": "packages/commerce-shopify/cli/index.ts",
+              "slots": { "data": "members" }
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · Shopify",
+          "order": 30,
+          "steps": [
+            {
+              "id": "shopify.dependencies",
+              "title": "Plan storefront and identity dependencies",
+              "order": 5,
+              "detail": "Read packages/commerce-shopify/docs/provisioning.md. Establish the actual shop, frontend HTTPS origin and selected Clerk/WorkOS environment. Create the OIDC application before connecting it in Shopify; preserve resource IDs and private credential receipts across retries."
+            },
+            {
+              "id": "shopify.access",
+              "title": "Configure Shopify access",
+              "order": 10,
+              "detail": "Configure the Headless channel, Storefront credentials and on-demand Admin client credentials in packages/commerce-shopify/README.md. Enable the documented Storefront scopes, including product inventory access."
+            },
+            {
+              "id": "shopify.markets",
+              "title": "Configure Markets for the selected Stores",
+              "order": 20,
+              "detail": "Store, locale, country and currency mappings are explicit in the provider configuration. Review the Market plan before applying it.",
+              "commands": [
+                "pnpm --filter cli cli commerce project provision --dry-run",
+                "pnpm --filter cli cli commerce project provision"
+              ]
+            },
+            {
+              "id": "shopify.redirect-theme",
+              "title": "Prepare and publish the redirect theme",
+              "order": 38,
+              "detail": "Use commerce redirect-theme prepare with the pinned theme source and frontend origin, then Shopify CLI to push/publish the recorded theme ID. Verify redirect paths and customer-account behavior.",
+              "commands": [
+                "pnpm --filter cli cli commerce redirect-theme prepare --help"
+              ]
+            },
+            {
+              "id": "shopify.checkout",
+              "title": "Complete hosted checkout setup",
+              "order": 40,
+              "detail": "This assembly uses Shopify-hosted checkout. Configure shipping and test payments in Shopify Admin, then place a test order. Custom checkout is not installed."
+            },
+            {
+              "id": "shopify.catalog-webhooks",
+              "title": "Provision catalog cache invalidation",
+              "order": 35,
+              "detail": "Use the Admin app client secret to provision signed catalog webhooks and publish SHOPIFY_CATALOG_WEBHOOK_SECRET to the web application. Configure a reachable HTTPS origin and the documented read_products and read_inventory scopes. Shared catalog reads require the hosting remote cache handler. See packages/commerce-shopify/README.md.",
+              "commands": [
+                "pnpm --filter cli cli commerce webhooks provision --origin https://<storefront> --dry-run",
+                "pnpm --filter cli cli commerce webhooks provision --origin https://<storefront> --output shopify-catalog-webhooks.env"
+              ]
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": ".env.example",
+          "target": "~/packages/commerce-shopify/.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": ".gitignore",
+          "target": "~/packages/commerce-shopify/.gitignore",
+          "type": "registry:file"
+        },
+        {
+          "path": "admin/access-token-core.ts",
+          "target": "~/packages/commerce-shopify/admin/access-token-core.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "admin/access-token.test.ts",
+          "target": "~/packages/commerce-shopify/admin/access-token.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "admin/access-token.ts",
+          "target": "~/packages/commerce-shopify/admin/access-token.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "admin/client.test.ts",
+          "target": "~/packages/commerce-shopify/admin/client.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "admin/client.ts",
+          "target": "~/packages/commerce-shopify/admin/client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "admin/http-client.ts",
+          "target": "~/packages/commerce-shopify/admin/http-client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "admin/keys.ts",
+          "target": "~/packages/commerce-shopify/admin/keys.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "admin/locale.ts",
+          "target": "~/packages/commerce-shopify/admin/locale.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "admin/provisioning.ts",
+          "target": "~/packages/commerce-shopify/admin/provisioning.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/cart.test.ts",
+          "target": "~/packages/commerce-shopify/cart/cart.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/graphql.ts",
+          "target": "~/packages/commerce-shopify/cart/graphql.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/index.ts",
+          "target": "~/packages/commerce-shopify/cart/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/mapping.ts",
+          "target": "~/packages/commerce-shopify/cart/mapping.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/persistence.ts",
+          "target": "~/packages/commerce-shopify/cart/persistence.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/schema.ts",
+          "target": "~/packages/commerce-shopify/cart/schema.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/session.ts",
+          "target": "~/packages/commerce-shopify/cart/session.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cart/storage.ts",
+          "target": "~/packages/commerce-shopify/cart/storage.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "checkout/bindings.ts",
+          "target": "~/packages/commerce-shopify/checkout/bindings.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "checkout/checkout-page.tsx",
+          "target": "~/packages/commerce-shopify/checkout/checkout-page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "checkout/programs.ts",
+          "target": "~/packages/commerce-shopify/checkout/programs.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/customer-accounts.test.ts",
+          "target": "~/packages/commerce-shopify/cli/customer-accounts.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/customer-accounts.ts",
+          "target": "~/packages/commerce-shopify/cli/customer-accounts.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/index.test.ts",
+          "target": "~/packages/commerce-shopify/cli/index.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/markets.test.ts",
+          "target": "~/packages/commerce-shopify/cli/markets.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/markets.ts",
+          "target": "~/packages/commerce-shopify/cli/markets.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/output.test.ts",
+          "target": "~/packages/commerce-shopify/cli/output.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/output.ts",
+          "target": "~/packages/commerce-shopify/cli/output.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/redirect-theme.test.ts",
+          "target": "~/packages/commerce-shopify/cli/redirect-theme.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/redirect-theme.ts",
+          "target": "~/packages/commerce-shopify/cli/redirect-theme.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/search-categories.ts",
+          "target": "~/packages/commerce-shopify/cli/search-categories.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/search-indexing.test.ts",
+          "target": "~/packages/commerce-shopify/cli/search-indexing.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/search-indexing.ts",
+          "target": "~/packages/commerce-shopify/cli/search-indexing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/webhooks.test.ts",
+          "target": "~/packages/commerce-shopify/cli/webhooks.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/webhooks.ts",
+          "target": "~/packages/commerce-shopify/cli/webhooks.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "client/graphql.test.ts",
+          "target": "~/packages/commerce-shopify/client/graphql.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "client/schema.ts",
+          "target": "~/packages/commerce-shopify/client/schema.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "client/storefront.test.ts",
+          "target": "~/packages/commerce-shopify/client/storefront.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "client/storefront.ts",
+          "target": "~/packages/commerce-shopify/client/storefront.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company-invitations.env.example",
+          "target": "~/packages/commerce-shopify/company-invitations.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/accounts.test.ts",
+          "target": "~/packages/commerce-shopify/company/accounts.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/accounts.ts",
+          "target": "~/packages/commerce-shopify/company/accounts.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/admin.test.ts",
+          "target": "~/packages/commerce-shopify/company/admin.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/admin.ts",
+          "target": "~/packages/commerce-shopify/company/admin.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/cart.test.ts",
+          "target": "~/packages/commerce-shopify/company/cart.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/commerce-accounts.ts",
+          "target": "~/packages/commerce-shopify/company/commerce-accounts.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/keys.ts",
+          "target": "~/packages/commerce-shopify/company/keys.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/product.test.ts",
+          "target": "~/packages/commerce-shopify/company/product.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/product.ts",
+          "target": "~/packages/commerce-shopify/company/product.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/provisioning.ts",
+          "target": "~/packages/commerce-shopify/company/provisioning.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/purchasing-policies.test.ts",
+          "target": "~/packages/commerce-shopify/company/purchasing-policies.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/purchasing-policies.ts",
+          "target": "~/packages/commerce-shopify/company/purchasing-policies.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/purchasing-policy-bindings.ts",
+          "target": "~/packages/commerce-shopify/company/purchasing-policy-bindings.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/resources.ts",
+          "target": "~/packages/commerce-shopify/company/resources.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/role-binding.ts",
+          "target": "~/packages/commerce-shopify/company/role-binding.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/storage-core.ts",
+          "target": "~/packages/commerce-shopify/company/storage-core.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/storage.ts",
+          "target": "~/packages/commerce-shopify/company/storage.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/accounts.test.ts",
+          "target": "~/packages/commerce-shopify/customer-account/accounts.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/accounts.ts",
+          "target": "~/packages/commerce-shopify/customer-account/accounts.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/bindings.ts",
+          "target": "~/packages/commerce-shopify/customer-account/bindings.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/cart.ts",
+          "target": "~/packages/commerce-shopify/customer-account/cart.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/checkout-page.tsx",
+          "target": "~/packages/commerce-shopify/customer-account/checkout-page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/client.ts",
+          "target": "~/packages/commerce-shopify/customer-account/client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/commerce-context.ts",
+          "target": "~/packages/commerce-shopify/customer-account/commerce-context.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/failure.ts",
+          "target": "~/packages/commerce-shopify/customer-account/failure.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/identity-links.test.ts",
+          "target": "~/packages/commerce-shopify/customer-account/identity-links.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/identity-links.ts",
+          "target": "~/packages/commerce-shopify/customer-account/identity-links.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/identity-records.ts",
+          "target": "~/packages/commerce-shopify/customer-account/identity-records.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/keys.ts",
+          "target": "~/packages/commerce-shopify/customer-account/keys.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/session-cookie.test.ts",
+          "target": "~/packages/commerce-shopify/customer-account/session-cookie.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/session-cookie.ts",
+          "target": "~/packages/commerce-shopify/customer-account/session-cookie.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/sign-out.ts",
+          "target": "~/packages/commerce-shopify/customer-account/sign-out.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-accounts.env.example",
+          "target": "~/packages/commerce-shopify/customer-accounts.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "docs/provisioning.md",
+          "target": "~/packages/commerce-shopify/docs/provisioning.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "keys.ts",
+          "target": "~/packages/commerce-shopify/keys.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "next-config.ts",
+          "target": "~/packages/commerce-shopify/next-config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/email-runtime.ts",
+          "target": "~/packages/commerce-shopify/orders/email-runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/native.ts",
+          "target": "~/packages/commerce-shopify/orders/native.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/queries.test.ts",
+          "target": "~/packages/commerce-shopify/orders/queries.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/queries.ts",
+          "target": "~/packages/commerce-shopify/orders/queries.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/packages/commerce-shopify/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/attribute-graphql.ts",
+          "target": "~/packages/commerce-shopify/product/attribute-graphql.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/attributes.ts",
+          "target": "~/packages/commerce-shopify/product/attributes.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/categories.test.ts",
+          "target": "~/packages/commerce-shopify/product/categories.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/categories.ts",
+          "target": "~/packages/commerce-shopify/product/categories.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/event.test.ts",
+          "target": "~/packages/commerce-shopify/product/event.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/event.ts",
+          "target": "~/packages/commerce-shopify/product/event.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/events.ts",
+          "target": "~/packages/commerce-shopify/product/events.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/graphql.ts",
+          "target": "~/packages/commerce-shopify/product/graphql.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/index.ts",
+          "target": "~/packages/commerce-shopify/product/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/mapping.ts",
+          "target": "~/packages/commerce-shopify/product/mapping.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/model.ts",
+          "target": "~/packages/commerce-shopify/product/model.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/options.ts",
+          "target": "~/packages/commerce-shopify/product/options.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/public-catalog.ts",
+          "target": "~/packages/commerce-shopify/product/public-catalog.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/schema.ts",
+          "target": "~/packages/commerce-shopify/product/schema.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/search-params.test.ts",
+          "target": "~/packages/commerce-shopify/product/search-params.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/search-params.ts",
+          "target": "~/packages/commerce-shopify/product/search-params.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provider.ts",
+          "target": "~/packages/commerce-shopify/provider.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/commerce-shopify/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "store-attribution.ts",
+          "target": "~/packages/commerce-shopify/store-attribution.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "store.test.ts",
+          "target": "~/packages/commerce-shopify/store.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "store.ts",
+          "target": "~/packages/commerce-shopify/store.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/commerce-context.ts",
+          "target": "~/packages/commerce-shopify/testing/commerce-context.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/customer-account.ts",
+          "target": "~/packages/commerce-shopify/testing/customer-account.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/storefront.ts",
+          "target": "~/packages/commerce-shopify/testing/storefront.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/packages/commerce-shopify/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "versioned-store/index.ts",
+          "target": "~/packages/commerce-shopify/versioned-store/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "vitest.config.ts",
+          "target": "~/packages/commerce-shopify/vitest.config.ts",
+          "type": "registry:file"
+        }
+      ],
+      "docs": "Configure the Headless channel, Storefront API credentials, Markets, and Shopify Plus Customer Account OAuth with the selected Clerk or WorkOS identity provider. See packages/commerce-shopify/README.md."
+    },
+    {
+      "name": "commerce-shopify-data",
+      "type": "registry:item",
+      "title": "Shopify data import",
+      "description": "Catalog, customer, tax and shipping import through commerce data commands.",
+      "registryDependencies": ["workspace-cli"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/shopify/data",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/commerce-shopify",
+              "name": "@repo/commerce-data",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · Shopify",
+          "order": 30,
+          "steps": [
+            {
+              "id": "shopify.data",
+              "title": "Import catalog and customer data",
+              "order": 30,
+              "detail": "Choose the B2C or B2B JSON provisioning directory. Publish imported products to the configured Headless publication. Add Online Store publication when the selected search connector requires it.",
+              "commands": [
+                "pnpm --filter cli cli commerce data setup --directory <provisioning-directory> --state-directory .migrate"
+              ]
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/commerce-shopify/cli/index.ts",
+              "slot": "data",
+              "module": "./data",
+              "export": "createDataCommand"
+            },
+            {
+              "target": "apps/cli/src/program.ts",
+              "slot": "provisioningLayers",
+              "module": "@repo/commerce-provider/provisioning/cms-data",
+              "export": "cmsCommerceMigrationsLayer",
+              "order": 40
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "catalog/.env.example",
+          "target": "~/packages/commerce-shopify/catalog/.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/b2b-bindings.example.json",
+          "target": "~/packages/commerce-shopify/catalog/b2b-bindings.example.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/b2b.migrate.config.ts",
+          "target": "~/packages/commerce-shopify/catalog/b2b.migrate.config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/b2b.ts",
+          "target": "~/packages/commerce-shopify/catalog/b2b.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/company-migrations.ts",
+          "target": "~/packages/commerce-shopify/catalog/company-migrations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/delivery-profile-migration.ts",
+          "target": "~/packages/commerce-shopify/catalog/delivery-profile-migration.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/destination.test.ts",
+          "target": "~/packages/commerce-shopify/catalog/destination.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/destination.ts",
+          "target": "~/packages/commerce-shopify/catalog/destination.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/locales.test.ts",
+          "target": "~/packages/commerce-shopify/catalog/locales.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/locales.ts",
+          "target": "~/packages/commerce-shopify/catalog/locales.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/mapping.test.ts",
+          "target": "~/packages/commerce-shopify/catalog/mapping.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/mapping.ts",
+          "target": "~/packages/commerce-shopify/catalog/mapping.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/media.ts",
+          "target": "~/packages/commerce-shopify/catalog/media.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/migrate.config.ts",
+          "target": "~/packages/commerce-shopify/catalog/migrate.config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/migration-config.ts",
+          "target": "~/packages/commerce-shopify/catalog/migration-config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/migrations.test.ts",
+          "target": "~/packages/commerce-shopify/catalog/migrations.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/migrations.ts",
+          "target": "~/packages/commerce-shopify/catalog/migrations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/options.test.ts",
+          "target": "~/packages/commerce-shopify/catalog/options.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/options.ts",
+          "target": "~/packages/commerce-shopify/catalog/options.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/README.md",
+          "target": "~/packages/commerce-shopify/catalog/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/shipping-migrations.test.ts",
+          "target": "~/packages/commerce-shopify/catalog/shipping-migrations.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/shipping-migrations.ts",
+          "target": "~/packages/commerce-shopify/catalog/shipping-migrations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "catalog/tracking.test-fixture.ts",
+          "target": "~/packages/commerce-shopify/catalog/tracking.test-fixture.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/data.ts",
+          "target": "~/packages/commerce-shopify/cli/data.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/attributes.test.ts",
+          "target": "~/packages/commerce-shopify/product/attributes.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/model.test.ts",
+          "target": "~/packages/commerce-shopify/product/model.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product/product.test.ts",
+          "target": "~/packages/commerce-shopify/product/product.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/catalog-bindings.example.json",
+          "target": "~/packages/commerce-shopify/provisioning/catalog-bindings.example.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/cms-data.ts",
+          "target": "~/packages/commerce-shopify/provisioning/cms-data.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/customers.test.ts",
+          "target": "~/packages/commerce-shopify/provisioning/customers.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/customers.ts",
+          "target": "~/packages/commerce-shopify/provisioning/customers.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/identity-links.ts",
+          "target": "~/packages/commerce-shopify/provisioning/identity-links.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/profile.test.ts",
+          "target": "~/packages/commerce-shopify/provisioning/profile.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/profile.ts",
+          "target": "~/packages/commerce-shopify/provisioning/profile.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/storage.ts",
+          "target": "~/packages/commerce-shopify/provisioning/storage.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/store-attribution.test.ts",
+          "target": "~/packages/commerce-shopify/provisioning/store-attribution.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/store-attribution.ts",
+          "target": "~/packages/commerce-shopify/provisioning/store-attribution.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/tax-config.example.json",
+          "target": "~/packages/commerce-shopify/provisioning/tax-config.example.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/tax.test.ts",
+          "target": "~/packages/commerce-shopify/provisioning/tax.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/tax.ts",
+          "target": "~/packages/commerce-shopify/provisioning/tax.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/options.ts",
+          "target": "~/packages/commerce-shopify/testing/options.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-shopify-customer-session",
+      "type": "registry:item",
+      "title": "Shopify customer session",
+      "registryDependencies": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/shopify-customer-session",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/commerce/shopify"] },
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-shopify"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-shopify"]
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-shopify-customer-routes",
+      "type": "registry:item",
+      "title": "Shopify customer account routes",
+      "registryDependencies": ["commerce-shopify-customer-session"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/shopify-customer-routes",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/commerce/shopify"] },
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-shopify-sign-out"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-shopify-sign-out"]
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/route.template.ts",
+              "target": "apps/web/app/account/login/route.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/route.template.ts",
+              "target": "apps/web/app/account/authorize/route.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/route.template.ts",
+              "target": "apps/web/app/account/refresh/route.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/route.template.ts",
+              "target": "apps/web/app/account/logout/continue/route.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/route.template.ts",
+              "target": "apps/web/app/account/logout/complete/route.ts",
+              "slots": {}
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/proxy.ts",
+              "slot": "localeProxy",
+              "module": "@repo/commerce-provider/customer-account/proxy",
+              "export": "withCustomerAccountRoutes",
+              "order": 10
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "customer-account/logout.ts",
+          "target": "~/packages/commerce-shopify/customer-account/logout.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/proxy.test.ts",
+          "target": "~/packages/commerce-shopify/customer-account/proxy.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/proxy.ts",
+          "target": "~/packages/commerce-shopify/customer-account/proxy.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/route-handlers.test.ts",
+          "target": "~/packages/commerce-shopify/customer-account/route-handlers.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/route-handlers.ts",
+          "target": "~/packages/commerce-shopify/customer-account/route-handlers.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/sign-out-action.ts",
+          "target": "~/packages/commerce-shopify/customer-account/sign-out-action.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-shopify-api-admin-credentials",
+      "type": "registry:item",
+      "title": "Shopify Admin credentials for the API app",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/shopify/api-admin-credentials",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/api/env.ts",
+              "slot": "environments",
+              "module": "@repo/commerce-provider/admin/keys",
+              "export": "adminKeys",
+              "as": "commerceApiKeys"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/commerce-shopify/registry/env/api-example.ts",
+              "export": "shopifyAdmin"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-shopify-company-registration-integration",
+      "type": "registry:item",
+      "title": "Shopify company registration and approval",
+      "description": "Company application, reviewer approval and native Shopify company onboarding.",
+      "registryDependencies": [
+        "commerce-shopify-api-admin-credentials",
+        "commerce-registration-company-web",
+        "commerce-registration-api",
+        "company-registration-postgres",
+        "administration",
+        "commerce-registration-company-link"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/shopify/company-registration",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/commerce/shopify",
+              "next-hydra/recipe/commerce/shopify/purchasing/b2b"
+            ]
+          },
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "recipeIds": ["next-hydra/recipe/commerce/admin"],
+              "items": ["commerce-registration-admin"]
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/company/registration-account-links.template.ts",
+              "target": "apps/web/components/layout/commerce-account-links.ts",
+              "slots": {}
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/company/page.tsx",
+              "slot": "registration",
+              "module": "@repo/company-registration/components/registration-link",
+              "export": "CompanyRegistrationLink",
+              "order": 0
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · Shopify",
+          "order": 30,
+          "steps": [
+            {
+              "id": "shopify.company-registration",
+              "title": "Configure company registration and approval",
+              "order": 50,
+              "detail": "Set the browser-facing NEXT_PUBLIC_WEB_URL and staff review link on API. Web and standalone Admin use API_INTERNAL_URL if their Vercel service declares a binding to API, or NEXT_PUBLIC_API_URL for separate deployments. Configure separate reviewer identities, email delivery, registration role IDs and the signed customer webhook on API."
+            }
+          ]
+        }
+      },
+      "docs": "Configure Shopify registration role IDs, the API/admin origins, reviewer identities, email delivery and the API-app signed auth webhook described by the Shopify provider README. Provisioned companies still require an explicit pricing assignment; public product availability follows the regional Market and Headless publication.",
+      "files": [
+        {
+          "path": "registration/index.ts",
+          "target": "~/packages/commerce-shopify/registration/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/registration.test.ts",
+          "target": "~/packages/commerce-shopify/company/registration.test.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-shopify-company-account-links",
+      "type": "registry:item",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/shopify-company-account-links",
+          "kind": "recipe"
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/company/commerce-account-links.template.ts",
+              "target": "apps/web/components/layout/commerce-account-links.ts",
+              "slots": {}
+            }
+          ],
+          "slotBindings": []
+        }
+      }
+    },
+    {
+      "name": "commerce-shopify-api",
+      "type": "registry:item",
+      "title": "Storefront API for shopify",
+      "description": "Native-client catalog, company selection, cart, authenticated Order history and hosted-checkout handoff.",
+      "registryDependencies": [
+        "commerce-shopify-api-admin-credentials",
+        "commerce-shopify-customer-session",
+        "commerce-customer-http",
+        "storefront-http-router"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/shopify/storefront-api",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/commerce/shopify"] },
+          "packages": [
+            {
+              "cwd": "packages/commerce-shopify",
+              "name": "@repo/errors",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "conditionalDependencies": [
+            {
+              "recipeIds": [
+                "next-hydra/recipe/commerce/shopify/purchasing/b2b"
+              ],
+              "items": ["commerce-b2b-http-role-authorization"],
+              "providers": ["commerce"]
+            },
+            {
+              "providers": ["commerce"],
+              "recipeIds": [
+                "next-hydra/recipe/commerce/shopify/purchasing/b2c"
+              ],
+              "items": ["commerce-personal-http"]
+            },
+            {
+              "providers": ["commerce"],
+              "recipeIds": [
+                "next-hydra/recipe/commerce/shopify/purchasing/b2b"
+              ],
+              "items": ["commerce-company-http"]
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/http/route.template.ts",
+              "target": "apps/api/lib/storefront-commerce.ts",
+              "slots": { "permissionAdapter": "members" }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/commerce-shopify/registry/env/api-example.ts",
+              "export": "storefront"
+            },
+            {
+              "target": "apps/api/app/api/storefront/[[...rest]]/route.ts",
+              "slot": "layers",
+              "module": "@/lib/storefront-commerce",
+              "export": "commerceHttp"
+            },
+            {
+              "target": "apps/api/lib/storefront-api.ts",
+              "slot": "apis",
+              "module": "@repo/commerce-provider/http/api",
+              "export": "ShopifyCommerceHttpApi"
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · Shopify",
+          "order": 30,
+          "steps": [
+            {
+              "id": "shopify.api",
+              "title": "Verify the Storefront API",
+              "order": 60,
+              "detail": "Configure the buyer token verifier and Shopify Storefront, Customer Account and Admin credentials in apps/api. Use the same Shopify app as the storefront and set SHOPIFY_STOREFRONT_ORIGIN to the HTTPS origin of the website. Operations are installed at /api/storefront on the API origin. Native clients supply independently verified site and Shopify customer tokens. Order history needs read_orders or write_orders and protected Order data access. Add read_all_orders for history beyond 60 days. Company reads require a role granting company.orders.read in signed app_roles for the selected location. Check /api/storefront/openapi.json and packages/commerce-shopify/http/README.md."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "http/api.ts",
+          "target": "~/packages/commerce-shopify/http/api.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/cart-session.ts",
+          "target": "~/packages/commerce-shopify/http/cart-session.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/customer-session.ts",
+          "target": "~/packages/commerce-shopify/http/customer-session.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/runtime.test.ts",
+          "target": "~/packages/commerce-shopify/http/runtime.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/runtime.ts",
+          "target": "~/packages/commerce-shopify/http/runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/session.ts",
+          "target": "~/packages/commerce-shopify/http/session.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/README.md",
+          "target": "~/packages/commerce-shopify/http/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/cart-session.test.ts",
+          "target": "~/packages/commerce-shopify/http/cart-session.test.ts",
+          "type": "registry:file"
+        }
+      ],
+      "docs": "Installs HTTP handlers in apps/api at /api/storefront. Reuses the selected B2B or B2C purchasing composition. Native clients supply independently verified site and Shopify customer tokens; see the provider HTTP guide. Does not install custom checkout or a company-registration application."
+    },
+    {
+      "name": "commerce-shopify-b2c-purchasing",
+      "type": "registry:item",
+      "title": "Shopify B2C purchasing",
+      "registryDependencies": [
+        "commerce-b2c",
+        "commerce-shopify-customer-routes",
+        "commerce-shopify-authenticated-b2c-web"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/shopify/purchasing/b2c",
+          "kind": "recipe",
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-b2c-sign-up"]
+            }
+          ],
+          "compatibility": {
+            "requires": ["next-hydra/commerce/shopify"],
+            "conflicts": ["next-hydra/recipe/commerce/shopify/purchasing/b2b"]
+          }
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-shopify-authenticated-b2c-web",
+      "type": "registry:item",
+      "title": "Shopify authenticated B2C storefront wiring",
+      "registryDependencies": [
+        "commerce-order-history-web",
+        "commerce-b2c-profile-web"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/shopify/b2c/authenticated-web",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "name": "@repo/commerce-b2c",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "packages/commerce-shopify",
+              "name": "@repo/commerce-b2c",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-shopify/checkout/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-shopify/customer-account/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-b2c/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            }
+          ],
+          "compatibility": {
+            "requires": [
+              "next-hydra/commerce/shopify",
+              "next-hydra/recipe/commerce/shopify/purchasing/b2c"
+            ]
+          },
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/commerce-data"],
+              "items": ["commerce-shopify-b2c-e2e"]
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/app-runtime.template.ts",
+              "target": "apps/web/lib/app-runtime.ts",
+              "slots": { "services": "members" }
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-runtime.template.ts",
+              "target": "apps/web/lib/commerce-runtime.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-request-input.template.ts",
+              "target": "apps/web/lib/commerce-request-input.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/commerce-config.template.ts",
+              "target": "apps/web/lib/commerce-config.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/commerce-account-links.template.ts",
+              "target": "apps/web/components/layout/commerce-account-links.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/checkout-page.template.tsx",
+              "target": "apps/web/app/[locale]/checkout/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/orders-listing.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/orders-detail.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/[id]/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/profile-page.template.tsx",
+              "target": "apps/web/app/[locale]/account/profile/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/loading.tsx",
+              "slots": { "content": "element" }
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
+              "slots": { "content": "element" }
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/account/profile/loading.tsx",
+              "slots": { "content": "element" }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/account/orders/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-core/orders/loading",
+              "export": "OrderListingSkeleton"
+            },
+            {
+              "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-core/orders/loading",
+              "export": "OrderDetailSkeleton"
+            },
+            {
+              "target": "apps/web/app/[locale]/account/profile/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-b2c/customer-account/loading",
+              "export": "CustomerProfileSkeleton"
+            },
+            {
+              "target": "apps/web/components/layout/customer-account-navigation.ts",
+              "slot": "sections",
+              "module": "@repo/commerce-core/orders/navigation",
+              "export": "orderHistoryNavigation",
+              "order": 10
+            },
+            {
+              "target": "apps/web/components/layout/customer-account-navigation.ts",
+              "slot": "sections",
+              "module": "@repo/commerce-b2c/customer-account/navigation",
+              "export": "customerProfileNavigation",
+              "order": 30
+            }
+          ],
+          "messageDirectory": "packages/commerce-shopify/registry/messages/customer-accounts"
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · Shopify",
+          "order": 30,
+          "steps": [
+            {
+              "id": "shopify.customer-accounts",
+              "title": "Connect authenticated customer checkout",
+              "order": 45,
+              "detail": "Requires Shopify Plus, the selected Clerk or WorkOS identity-provider connection, and a Headless Customer Account client. Register the callback and logout URLs printed by this command.",
+              "commands": [
+                "pnpm --filter cli cli commerce customer-accounts --client-id <client-id> --origin <https-storefront-origin> --output shopify-customer-accounts.env"
+              ]
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "customer-account/account-page.tsx",
+          "target": "~/packages/commerce-shopify/customer-account/account-page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/address-book.ts",
+          "target": "~/packages/commerce-shopify/customer-account/address-book.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/profiles.ts",
+          "target": "~/packages/commerce-shopify/customer-account/profiles.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/management.test.ts",
+          "target": "~/packages/commerce-shopify/customer-account/management.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/handoff.tsx",
+          "target": "~/packages/commerce-shopify/customer-account/handoff.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "customer-account/order-pages.tsx",
+          "target": "~/packages/commerce-shopify/customer-account/order-pages.tsx",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-shopify-b2c-e2e",
+      "type": "registry:item",
+      "title": "Shopify B2C checkout browser tests",
+      "registryDependencies": ["commerce-shopify-auth-e2e"],
+      "files": [
+        {
+          "path": "e2e/@commerce/shopify-b2c-checkout.feature",
+          "target": "~/packages/commerce-shopify/e2e/@commerce/shopify-b2c-checkout.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@commerce/shopify-b2c-checkout.steps.ts",
+          "target": "~/packages/commerce-shopify/e2e/@commerce/shopify-b2c-checkout.steps.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/shopify-b2c-e2e",
+          "kind": "recipe"
+        }
+      }
+    },
+    {
+      "name": "commerce-shopify-auth-e2e",
+      "type": "registry:item",
+      "title": "Shopify storefront browser fixtures",
+      "registryDependencies": ["auth-e2e"],
+      "files": [
+        {
+          "path": "e2e/hosted-checkout.driver.ts",
+          "target": "~/packages/commerce-shopify/e2e/hosted-checkout.driver.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/shopify-auth-e2e",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/auth-contract",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "tests/e2e/composition.ts",
+              "slot": "fixtures",
+              "module": "./shopify-auth",
+              "export": "test",
+              "as": "shopifyAuth"
+            }
+          ],
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/e2e/auth.template.ts",
+              "target": "tests/e2e/shopify-auth.ts",
+              "slots": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "commerce-shopify-b2b-e2e",
+      "type": "registry:item",
+      "title": "Shopify company purchasing browser scenarios",
+      "registryDependencies": ["commerce-shopify-auth-e2e"],
+      "files": [
+        {
+          "path": "e2e/@shopify-company/purchasing.feature",
+          "target": "~/packages/commerce-shopify/e2e/@shopify-company/purchasing.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@shopify-company/purchasing.steps.ts",
+          "target": "~/packages/commerce-shopify/e2e/@shopify-company/purchasing.steps.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@shopify-company/invitation.feature",
+          "target": "~/packages/commerce-shopify/e2e/@shopify-company/invitation.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@shopify-company/invitation.steps.ts",
+          "target": "~/packages/commerce-shopify/e2e/@shopify-company/invitation.steps.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@shopify-company/company-fixtures.ts",
+          "target": "~/packages/commerce-shopify/e2e/@shopify-company/company-fixtures.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@shopify-company/cleanup.ts",
+          "target": "~/packages/commerce-shopify/e2e/@shopify-company/cleanup.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/shopify-b2b-e2e",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/commerce-core",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            },
+            {
+              "cwd": "tests/e2e",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "devDependencies"
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/e2e/company-invitation.template.ts",
+              "target": "tests/e2e/shopify-company-invitation.ts",
+              "slots": {}
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "tests/e2e/composition.ts",
+              "slot": "fixtures",
+              "module": "./shopify-company-invitation",
+              "export": "test",
+              "as": "shopifyCompanyInvitations"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "commerce-shopify-b2b-purchasing",
+      "type": "registry:item",
+      "title": "Shopify B2B purchasing",
+      "registryDependencies": [
+        "commerce-b2b",
+        "commerce-shopify-customer-routes",
+        "company-registration",
+        "commerce-shopify-company-registration-integration",
+        "commerce-shopify-b2b-web",
+        "commerce-shopify-b2b-e2e"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/shopify/purchasing/b2b",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": ["next-hydra/commerce/shopify"],
+            "conflicts": ["next-hydra/recipe/commerce/shopify/purchasing/b2c"]
+          },
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "addOnIds": ["next-hydra/add-on/commerce-data"],
+              "items": ["commerce-shopify-b2b-data"]
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "company/commerce-context.ts",
+          "target": "~/packages/commerce-shopify/company/commerce-context.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/invitations.test.ts",
+          "target": "~/packages/commerce-shopify/company/invitations.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/memberships.test.ts",
+          "target": "~/packages/commerce-shopify/company/memberships.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/memberships.ts",
+          "target": "~/packages/commerce-shopify/company/memberships.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/profiles.test.ts",
+          "target": "~/packages/commerce-shopify/company/profiles.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "company/profiles.ts",
+          "target": "~/packages/commerce-shopify/company/profiles.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/company-admin.ts",
+          "target": "~/packages/commerce-shopify/testing/company-admin.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-shopify-b2b-data",
+      "type": "registry:item",
+      "title": "Shopify company data import",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/shopify/b2b/data",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/cli/src/program.ts",
+              "slot": "provisioningLayers",
+              "module": "@repo/commerce-provider/provisioning/b2b-profile",
+              "export": "b2bProvisioningProfileLayer",
+              "order": 30
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "catalog/b2b.test.ts",
+          "target": "~/packages/commerce-shopify/catalog/b2b.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/b2b-profile.ts",
+          "target": "~/packages/commerce-shopify/provisioning/b2b-profile.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/business-units.ts",
+          "target": "~/packages/commerce-shopify/provisioning/business-units.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/business-units.test.ts",
+          "target": "~/packages/commerce-shopify/provisioning/business-units.test.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-shopify-b2b-web",
+      "type": "registry:item",
+      "title": "Shopify company storefront wiring",
+      "registryDependencies": ["commerce-b2b-orders-web"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/shopify/b2b/web",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/web",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "packages/commerce-shopify",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "packages/commerce-shopify",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "typeScriptAliases": [
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-shopify/checkout/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-shopify/customer-account/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-b2b/bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/commerce-b2b/invitation-bindings",
+              "sourcePath": "apps/web/lib/commerce-runtime.ts"
+            },
+            {
+              "cwd": "apps/web",
+              "alias": "@repo/company-registration/member-invitation-runtime",
+              "sourcePath": "apps/web/lib/app-runtime.ts"
+            }
+          ],
+          "compatibility": {
+            "requires": [
+              "next-hydra/commerce/shopify",
+              "next-hydra/recipe/commerce/shopify/purchasing/b2b"
+            ]
+          }
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-shopify/registry/templates/company/app-runtime.template.ts",
+              "target": "apps/web/lib/app-runtime.ts",
+              "slots": { "services": "members" }
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/commerce-runtime.template.ts",
+              "target": "apps/web/lib/commerce-runtime.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/company/commerce-request-input.template.ts",
+              "target": "apps/web/lib/commerce-request-input.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/commerce-config.template.ts",
+              "target": "apps/web/lib/commerce-config.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/customer-account/checkout-page.template.tsx",
+              "target": "apps/web/app/[locale]/checkout/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/company/company-page.template.tsx",
+              "target": "apps/web/app/[locale]/company/page.tsx",
+              "slots": { "registration": "element" }
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/company/loading.tsx",
+              "slots": { "content": "element" }
+            },
+            {
+              "source": "packages/commerce-shopify/registry/templates/company/members-page.template.tsx",
+              "target": "apps/web/app/[locale]/account/members/page.tsx",
+              "slots": {}
+            },
+            {
+              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
+              "target": "apps/web/app/[locale]/account/members/loading.tsx",
+              "slots": { "content": "element" }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/layout.tsx",
+              "slot": "businessUnit",
+              "module": "@repo/commerce-b2b/commerce-context/company-navigation",
+              "export": "CompanySwitcher"
+            },
+            {
+              "target": "apps/web/components/layout/commerce-provider.tsx",
+              "slot": "cartProvider",
+              "module": "@repo/commerce-b2b/commerce-context/company-navigation",
+              "export": "CompanyCommerceProvider"
+            },
+            {
+              "target": "apps/web/app/[locale]/company/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-b2b/customer-account/loading",
+              "export": "CompanyAccessSkeleton"
+            },
+            {
+              "target": "apps/web/app/[locale]/account/members/loading.tsx",
+              "slot": "content",
+              "module": "@repo/commerce-b2b/customer-account/loading",
+              "export": "CompanyMembersSkeleton"
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Commerce · Shopify",
+          "order": 30,
+          "steps": [
+            {
+              "id": "shopify.b2b",
+              "title": "Prepare company purchasing",
+              "order": 46,
+              "detail": "Configure native Companies, authorized company locations, Customer Accounts and the selected identity-provider connection. Use the B2B provisioning profile for company memberships, pricing groups and Market/catalog assignments. Follow packages/commerce-shopify/README.md; buyer memberships do not require paid identity-provider Organizations."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "company/company-page.tsx",
+          "target": "~/packages/commerce-shopify/company/company-page.tsx",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-shopify-hosted-checkout",
+      "type": "registry:item",
+      "title": "Shopify hosted checkout",
+      "registryDependencies": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/shopify/hosted-checkout",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/commerce/shopify"] }
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-shopify-order-workflow",
+      "type": "registry:item",
+      "title": "Shopify custom order workflow adapter",
+      "description": "Optional Workflow SDK integration for application-owned Shopify order logic; native checkout and order history work independently.",
+      "registryDependencies": ["commerce-shopify"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-shopify-order-workflow",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/commerce-shopify",
+              "name": "workflow",
+              "specifier": "5.4.0",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/web",
+              "name": "workflow",
+              "specifier": "5.4.0",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/next.config.ts",
+              "slot": "finalConfiguration",
+              "module": "@repo/commerce-provider/orders/next-config",
+              "export": "withOrderWorkflow",
+              "order": -20
+            }
+          ],
+          "templates": [
+            {
+              "source": "packages/commerce-core/registry/templates/order-events.template.ts",
+              "target": "apps/web/app/api/commerce/order-events/route.ts",
+              "slots": { "receiver": "call" }
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Custom order workflows · Shopify",
+          "order": 36,
+          "steps": [
+            {
+              "id": "commerce.orders.shopify",
+              "title": "Connect native order events",
+              "order": 20,
+              "detail": "Enable this integration only for custom order processing. Shopify handles its standard order lifecycle without it. Set SHOPIFY_ORDER_WEBHOOK_SECRET to the signing app client secret and SHOPIFY_STORE_DOMAIN to its shop. The Admin app needs write_orders, read_all_orders and protected order/email access. Subscribe orders/create, orders/paid, orders/fulfilled, orders/partially_fulfilled, orders/cancelled, fulfillments/create and fulfillments/update to the storefront HTTPS /api/commerce/order-events endpoint. The included workflow sends confirmation and shipping emails; coordinate Shopify's native notifications to avoid duplicate messages. See packages/commerce-core/orders/README.md."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "orders/processing.ts",
+          "target": "~/packages/commerce-shopify/orders/processing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow.ts",
+          "target": "~/packages/commerce-shopify/orders/workflow.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-operations.ts",
+          "target": "~/packages/commerce-shopify/orders/workflow-operations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-steps.ts",
+          "target": "~/packages/commerce-shopify/orders/workflow-steps.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow-dispatch.ts",
+          "target": "~/packages/commerce-shopify/orders/workflow-dispatch.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/events.ts",
+          "target": "~/packages/commerce-shopify/orders/events.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/next-config.ts",
+          "target": "~/packages/commerce-shopify/orders/next-config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/processing.test.ts",
+          "target": "~/packages/commerce-shopify/orders/processing.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/events.test.ts",
+          "target": "~/packages/commerce-shopify/orders/events.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/event.ts",
+          "target": "~/packages/commerce-shopify/orders/event.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orders/workflow.env.example",
+          "target": "~/packages/commerce-shopify/orders/workflow.env.example",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-shopify-shopping-lists",
+      "type": "registry:item",
+      "title": "Shopify shopping lists in PostgreSQL",
+      "registryDependencies": [
+        "commerce-shopify",
+        "commerce-shopping-lists-postgres"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/shopping-lists/shopify",
+          "kind": "recipe",
+          "compatibility": {
+            "provides": [
+              "next-hydra/capability/commerce/shopping-lists/storage"
+            ]
+          }
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/commerce-shopify/additional-services.ts",
+              "slot": "layers",
+              "module": "./shopping-lists",
+              "export": "shoppingListsLayer"
+            }
+          ],
+          "templates": []
+        }
+      },
+      "files": [
+        {
+          "path": "shopping-lists/index.ts",
+          "target": "~/packages/commerce-shopify/shopping-lists/index.ts",
+          "type": "registry:file"
+        }
+      ]
+    }
+  ]
+}

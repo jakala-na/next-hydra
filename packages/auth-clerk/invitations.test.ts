@@ -1,7 +1,12 @@
+import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
+import {
+  RoleAssignments,
+  scopedRolesFromDocument,
+} from "@repo/auth-contract/role-assignments";
 import {
   CompanyActor,
   registrationSystemActor,
-} from "@repo/registration/domain/actors";
+} from "@repo/company-registration/domain/actors";
 import {
   AcceptedAuthIdentity,
   AuthUserId,
@@ -11,16 +16,16 @@ import {
   InvitationId,
   PersonName,
   RegistrationId,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
+import { RegistrationInvitationRequest } from "@repo/company-registration/domain/invitation-request";
 import {
   CompanyMemberIntent,
   RegistrationApprovalIntent,
-} from "@repo/registration/domain/invitations";
-import type { InvitationExpired } from "@repo/registration/services/invitations";
-import { InvitationIssueOutcomeUnknown } from "@repo/registration/services/invitations";
-import { RegistrationInvitationIssueAttempt } from "@repo/registration/services/registration-invitation-issue-attempts";
-import type { RegistrationInvitationIssueAttemptsService } from "@repo/registration/services/registration-invitation-issue-attempts";
-import { Cause, Effect, Exit, Redacted } from "effect";
+} from "@repo/company-registration/domain/invitations";
+import type { Invitations } from "@repo/company-registration/services/company-invitations";
+import type { InvitationExpired } from "@repo/company-registration/services/invitations";
+import { InvitationIssueOutcomeUnknown } from "@repo/company-registration/services/invitations";
+import { Cause, DateTime, Effect, Exit, Redacted, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -28,6 +33,7 @@ import {
   makeClerkInvitationCapabilities,
 } from "./invitations";
 import type { ClerkInvitationsApi, ClerkUserMetadataApi } from "./invitations";
+import type { ClerkPermissionMetadata } from "./permissions";
 
 const inviteeEmail = Redacted.make(Email.make("invitee@example.com"), {
   label: "email",
@@ -118,38 +124,39 @@ const makeApi = (
   ...overrides,
 });
 
-const makeIssueAttempts = (): RegistrationInvitationIssueAttemptsService => {
-  const attempts = new Map<
-    RegistrationId,
-    RegistrationInvitationIssueAttempt
-  >();
-
+const makeInvitationStore = (): Pick<
+  typeof Invitations.Service,
+  "prepareRegistration" | "attachRegistrationDelivery"
+> => {
+  const records = new Map<RegistrationId, RegistrationInvitationRequest>();
   return {
-    recordIssued: (input) =>
+    attachRegistrationDelivery: (input) =>
       Effect.sync(() => {
-        const current = attempts.get(input.registrationId);
+        const current = records.get(input.registrationId);
         if (!current) {
-          throw new Error("Invitation issue attempt was not started");
+          throw new Error("Invitation has not been prepared");
         }
-
-        const recorded = new RegistrationInvitationIssueAttempt({
-          excludedProviderInvitationIds: current.excludedProviderInvitationIds,
+        const pendingInvitation = new RegistrationInvitationRequest({
+          // oxlint-disable-next-line typescript/no-misused-spread -- This fixture reconstructs a Schema class immediately after copying its fields.
+          ...current,
           providerInvitationId: input.providerInvitationId,
-          registrationId: input.registrationId,
         });
-        attempts.set(input.registrationId, recorded);
-        return recorded;
+        records.set(input.registrationId, pendingInvitation);
+        return pendingInvitation;
       }),
-    start: (input) =>
-      Effect.sync(() => {
-        const existing = attempts.get(input.registrationId);
+    prepareRegistration: (input) =>
+      Effect.gen(function* () {
+        const existing = records.get(input.intent.registrationId);
         if (existing) {
-          return { attempt: existing, started: false };
+          return { created: false, invitation: existing };
         }
-
-        const attempt = new RegistrationInvitationIssueAttempt(input);
-        attempts.set(input.registrationId, attempt);
-        return { attempt, started: true };
+        const pendingInvitation = new RegistrationInvitationRequest({
+          // oxlint-disable-next-line typescript/no-misused-spread -- This fixture copies schema fields into a fresh Schema class instance.
+          ...input,
+          createdAt: yield* DateTime.nowAsDate,
+        });
+        records.set(input.intent.registrationId, pendingInvitation);
+        return { created: true, invitation: pendingInvitation };
       }),
   };
 };
@@ -160,6 +167,7 @@ describe(makeClerkInvitationCapabilities, () => {
       | Parameters<ClerkUserMetadataApi["updateUserMetadata"]>
       | undefined;
     const projection = makeClerkCompanyMemberIdentityProjection({
+      getUser: async (id) => await Promise.resolve({ id, publicMetadata: {} }),
       updateUserMetadata: async (...input) => {
         update = input;
         await Promise.resolve();
@@ -178,9 +186,11 @@ describe(makeClerkInvitationCapabilities, () => {
       acceptedIdentity.authUserId,
       {
         publicMetadata: {
-          membership: {
-            businessUnitId: "business-unit-1",
-            roles: ["buyer", "approver"],
+          application_roles: {
+            scopes: {
+              "business-unit": { "business-unit-1": ["approver", "buyer"] },
+            },
+            version: 1,
           },
         },
       },
@@ -192,6 +202,7 @@ describe(makeClerkInvitationCapabilities, () => {
       | Parameters<ClerkUserMetadataApi["updateUserMetadata"]>
       | undefined;
     const projection = makeClerkCompanyMemberIdentityProjection({
+      getUser: async (id) => await Promise.resolve({ id, publicMetadata: {} }),
       updateUserMetadata: async (...input) => {
         update = input;
         await Promise.resolve();
@@ -207,7 +218,11 @@ describe(makeClerkInvitationCapabilities, () => {
 
     expect(update).toStrictEqual([
       acceptedIdentity.authUserId,
-      { publicMetadata: { invitation: null, membership: null } },
+      {
+        publicMetadata: {
+          application_roles: { scopes: { "business-unit": {} }, version: 1 },
+        },
+      },
     ]);
   });
 
@@ -216,6 +231,7 @@ describe(makeClerkInvitationCapabilities, () => {
       code: "ETIMEDOUT",
     });
     const recoverableProjection = makeClerkCompanyMemberIdentityProjection({
+      getUser: async (id) => await Promise.resolve({ id, publicMetadata: {} }),
       updateUserMetadata: async () => {
         await Promise.resolve();
         throw unavailable;
@@ -238,6 +254,7 @@ describe(makeClerkInvitationCapabilities, () => {
     });
 
     const defectiveProjection = makeClerkCompanyMemberIdentityProjection({
+      getUser: async (id) => await Promise.resolve({ id, publicMetadata: {} }),
       updateUserMetadata: async () => {
         await Promise.resolve();
         throw new Error("invalid Clerk configuration");
@@ -251,10 +268,7 @@ describe(makeClerkInvitationCapabilities, () => {
       })
     );
 
-    expect(Exit.isFailure(exit)).toBeTruthy();
-    if (Exit.isFailure(exit)) {
-      expect(Cause.hasDies(exit.cause)).toBeTruthy();
-    }
+    expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBeTruthy();
   });
 
   it("issues a Clerk invitation with domain correlation metadata", async () => {
@@ -270,7 +284,7 @@ describe(makeClerkInvitationCapabilities, () => {
         },
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const issued = await Effect.runPromise(
@@ -295,7 +309,7 @@ describe(makeClerkInvitationCapabilities, () => {
     expect(issued.intent).toBe(intent);
     expect(issued.id).toBe(InvitationId.make("invitation-1"));
     expect(issued.expiresAt).toStrictEqual(
-      new Date("2026-01-31T00:00:00.000Z")
+      DateTime.toDateUtc(DateTime.makeUnsafe("2026-01-31T00:00:00.000Z"))
     );
   });
 
@@ -314,7 +328,7 @@ describe(makeClerkInvitationCapabilities, () => {
         },
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const issued = await Effect.runPromise(
@@ -350,7 +364,7 @@ describe(makeClerkInvitationCapabilities, () => {
         },
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     await Effect.runPromise(
@@ -392,7 +406,7 @@ describe(makeClerkInvitationCapabilities, () => {
         },
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const revoked = await Effect.runPromise(
@@ -419,7 +433,7 @@ describe(makeClerkInvitationCapabilities, () => {
           await Promise.resolve({ data: [invitation()] }),
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const delivery = await Effect.runPromise(
@@ -428,7 +442,7 @@ describe(makeClerkInvitationCapabilities, () => {
 
     expect(delivery.status).toBe("pending");
     expect(delivery.expiresAt).toStrictEqual(
-      new Date("2026-01-31T00:00:00.000Z")
+      DateTime.toDateUtc(DateTime.makeUnsafe("2026-01-31T00:00:00.000Z"))
     );
     expect(Redacted.value(delivery.inviteeEmail)).toBe("invitee@example.com");
   });
@@ -440,7 +454,7 @@ describe(makeClerkInvitationCapabilities, () => {
           await Promise.resolve({ data: [invitation()] }),
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const accepted = await Effect.runPromise(
@@ -472,7 +486,7 @@ describe(makeClerkInvitationCapabilities, () => {
         },
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const issued = await Effect.runPromise(
@@ -519,7 +533,7 @@ describe(makeClerkInvitationCapabilities, () => {
         },
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const recovered = await Effect.runPromise(
@@ -543,7 +557,7 @@ describe(makeClerkInvitationCapabilities, () => {
         },
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const failure = await Effect.runPromise(
@@ -570,7 +584,7 @@ describe(makeClerkInvitationCapabilities, () => {
         },
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     await Effect.runPromise(
@@ -597,7 +611,7 @@ describe(makeClerkInvitationCapabilities, () => {
         },
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const issued = await Effect.runPromise(
@@ -623,7 +637,7 @@ describe(makeClerkInvitationCapabilities, () => {
         },
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const failure = await Effect.runPromise(
@@ -648,7 +662,7 @@ describe(makeClerkInvitationCapabilities, () => {
           await Promise.resolve({ data: [invitation("expired")] }),
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const failure = await Effect.runPromise(
@@ -664,7 +678,9 @@ describe(makeClerkInvitationCapabilities, () => {
 
     expect(failure).toMatchObject({
       _tag: "InvitationExpired",
-      expiredAt: new Date("2026-01-31T00:00:00.000Z"),
+      expiredAt: DateTime.toDateUtc(
+        DateTime.makeUnsafe("2026-01-31T00:00:00.000Z")
+      ),
     } satisfies Partial<InvitationExpired>);
   });
 
@@ -687,7 +703,7 @@ describe(makeClerkInvitationCapabilities, () => {
         },
       }),
       "https://shop.example.com/accept-invitation",
-      makeIssueAttempts()
+      makeInvitationStore()
     );
     const revoke = async () =>
       await Effect.runPromise(
@@ -709,4 +725,72 @@ describe(makeClerkInvitationCapabilities, () => {
     expect(revokeCalls).toBe(1);
   });
 });
-import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
+
+describe("company role lifecycle", () => {
+  it("updates role assignments and revokes only the removed Business Unit", async () => {
+    let metadata: ClerkPermissionMetadata = {
+      application_roles: {
+        scopes: { "business-unit": { "other-company": ["buyer"] } },
+        version: 1,
+      },
+    };
+    const projection = makeClerkCompanyMemberIdentityProjection({
+      getUser: async (id) =>
+        await Promise.resolve({ id, publicMetadata: metadata }),
+      updateUserMetadata: async (_id, input) => {
+        await Promise.resolve();
+        const previous = Schema.decodeUnknownSync(RoleAssignments)(
+          metadata.application_roles
+        );
+        const scopes = Object.fromEntries(
+          Object.entries(input.publicMetadata.application_roles.scopes).flatMap(
+            ([type, patch]) =>
+              patch === null
+                ? []
+                : [
+                    [
+                      type,
+                      Object.fromEntries(
+                        Object.entries({
+                          ...previous.scopes[type],
+                          ...patch,
+                        }).filter(([, roles]) => roles !== null)
+                      ),
+                    ],
+                  ]
+          )
+        );
+        metadata = { ...metadata, application_roles: { scopes, version: 1 } };
+      },
+    });
+    const input = {
+      authUserId: acceptedIdentity.authUserId,
+      businessUnitId: companyActor.businessUnitId,
+      roles: ["admin", "buyer"] as const,
+    };
+    const context = {
+      authUserId: input.authUserId,
+      scope: { id: input.businessUnitId, type: "business-unit" },
+    };
+    const readRoles = async () =>
+      await Effect.runPromise(
+        scopedRolesFromDocument(context, metadata.application_roles)
+      );
+    await Effect.runPromise(projection.projectMembership(input));
+    await expect(readRoles()).resolves.toEqual(["admin", "buyer"]);
+    await Effect.runPromise(
+      projection.projectMembership({ ...input, roles: ["buyer"] })
+    );
+    await expect(readRoles()).resolves.toEqual(["buyer"]);
+    await Effect.runPromise(projection.removeMembership(input));
+    await expect(readRoles()).resolves.toEqual([]);
+    await expect(
+      Effect.runPromise(
+        scopedRolesFromDocument(
+          { ...context, scope: { id: "other-company", type: "business-unit" } },
+          metadata.application_roles
+        )
+      )
+    ).resolves.toEqual(["buyer"]);
+  });
+});

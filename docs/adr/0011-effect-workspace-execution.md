@@ -12,7 +12,7 @@ Named Sync owns installation by default and retains successful-install evidence.
 
 A local filesystem directory lock protects named synchronization from cooperating writers. No database, heartbeat or process-liveness subsystem is needed for this single-user tool. Verified recovery is automatic; uncertain lock removal requires CLI authorization after other Compose processes are stopped, and archives evidence. It does not override ownership conflicts or kill a process.
 
-Ordinary Add is different: inspect the registry graph and project preconditions, obtain CLI confirmation, then delegate native installation into the existing configured project. No managed receipt, snapshot or lock is added. Configuration-dependent changes require an existing ShadCN context; no root CSS configuration is invented. Dependency-bearing additions install on each explicit invocation. Failures may leave partial changes for inspection.
+Add-ons are selected during initial scaffolding or in a named workspace definition. Customer workspaces own any later integrations in their source.
 
 Examples never seed runtime environment files. Provisioning owns values, while explicit `--copy-env` copies missing local files without recording their contents or fingerprints.
 

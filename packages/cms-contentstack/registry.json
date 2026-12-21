@@ -5,7 +5,7 @@
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "cms-contentstack",
       "type": "registry:item",
-      "title": "Next Hydra Contentstack CMS provider",
+      "title": "Contentstack",
       "description": "Installs the Contentstack CMS provider package.",
       "docs": "Configure the Contentstack environment variables described by packages/cms-contentstack before starting the web application.",
       "meta": {
@@ -40,8 +40,19 @@
           "packages": [],
           "conditionalDependencies": [
             {
+              "providers": ["cms"],
+              "excludeProviders": ["commerce"],
+              "items": ["cms-contentstack-editorial"]
+            },
+            {
               "providers": ["commerce"],
-              "items": ["cms-contentstack-commerce"]
+              "providerIds": ["next-hydra/commerce/shopify"],
+              "items": ["cms-contentstack-shopify"]
+            },
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/commerce/commercetools"],
+              "items": ["cms-contentstack-commercetools"]
             },
             { "providers": ["search"], "items": ["cms-contentstack-search"] }
           ]
@@ -49,12 +60,12 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/cms-contentstack/registry/templates/component-registry.ts.template",
+              "source": "packages/cms-contentstack/registry/templates/component-registry.template.ts",
               "target": "packages/cms-contentstack/components/component-registry.ts",
               "slots": { "blocks": "members" }
             },
             {
-              "source": "packages/cms-contentstack/registry/templates/landing-page-query.ts.template",
+              "source": "packages/cms-contentstack/registry/templates/landing-page-query.template.ts",
               "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
               "slots": { "pageBlocks": "graphql" }
             }
@@ -65,14 +76,67 @@
               "slot": "blocks",
               "module": "./blocks/hero-section",
               "export": "HeroSection",
-              "order": 0
+              "order": 5
             },
             {
               "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
               "slot": "pageBlocks",
-              "module": "../blocks/hero-section",
+              "module": "../blocks/hero-section-fragment",
               "export": "HeroSectionBlock",
               "order": 0
+            },
+            {
+              "target": "packages/cms-contentstack/components/component-registry.ts",
+              "slot": "blocks",
+              "module": "./blocks/rich-text",
+              "export": "RichText",
+              "order": 10
+            },
+            {
+              "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
+              "slot": "pageBlocks",
+              "module": "../blocks/rich-text-fragment",
+              "export": "RichTextBlock",
+              "order": 5
+            }
+          ]
+        },
+        "setup": {
+          "group": "cms",
+          "title": "CMS · Contentstack",
+          "order": 10,
+          "steps": [
+            {
+              "id": "cms.access",
+              "title": "Connect your stack",
+              "order": 10,
+              "detail": "Create an empty stack and register its Management Token as a local csdx alias. See packages/cms-contentstack/README.md."
+            },
+            {
+              "id": "cms.provision",
+              "title": "Provision the content model",
+              "order": 20,
+              "detail": "This imports the model, applies migrations, and generates GraphQL files from your stack. The bundled homepage uses /. If you use a different published path, such as /welcome, set CMS_HOMEPAGE_SLUG in the provision command’s input ENV. The command verifies that path and includes it in the web runtime settings. Pass the storefront origin with --production-url to set the runtime environment’s locale URLs. Use cms preview if the URL becomes available later or changes. Enable Live Preview and verify Visual Editor after deployment.",
+              "commands": [
+                "pnpm --filter cli cli cms provision \\\n  --management-token-alias <alias> --output <absolute-path-to-cms.env>"
+              ]
+            },
+            {
+              "id": "cms.graphql",
+              "title": "Generate GraphQL files after manual setup or model changes",
+              "order": 30,
+              "optional": true,
+              "detail": "Run before building if you set up the stack manually or changed its model after provisioning. Pass an existing runtime ENV file with the stack and Delivery Token settings. The workspace CLI provision command already generates these files.",
+              "commands": [
+                "pnpm --filter cli cli cms generate --env-file <absolute-path-to-cms.env>"
+              ]
+            },
+            {
+              "id": "cms.content",
+              "title": "Author and import site content",
+              "order": 40,
+              "detail": "For custom content, export cms data model/schema, write an editable content folder, validate it, then run cms data setup --plan and import. Read packages/cms-core/README.md; retain the same Migrate state on retries.",
+              "commands": ["pnpm --filter cli cli cms data --help"]
             }
           ]
         }
@@ -129,6 +193,21 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/output.test.ts",
+          "target": "~/packages/cms-contentstack/cli/output.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/output.ts",
+          "target": "~/packages/cms-contentstack/cli/output.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/provision-command.test.ts",
+          "target": "~/packages/cms-contentstack/cli/provision-command.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli/provisioning/block-recipes.ts",
           "target": "~/packages/cms-contentstack/cli/provisioning/block-recipes.ts",
           "type": "registry:file"
@@ -151,6 +230,16 @@
         {
           "path": "cli/provisioning/model.ts",
           "target": "~/packages/cms-contentstack/cli/provisioning/model.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/provisioning/preview.test.ts",
+          "target": "~/packages/cms-contentstack/cli/provisioning/preview.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/provisioning/preview.ts",
+          "target": "~/packages/cms-contentstack/cli/provisioning/preview.ts",
           "type": "registry:file"
         },
         {
@@ -204,13 +293,23 @@
           "type": "registry:file"
         },
         {
+          "path": "components/blocks/hero-section-fragment.ts",
+          "target": "~/packages/cms-contentstack/components/blocks/hero-section-fragment.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "components/blocks/hero-section.tsx",
           "target": "~/packages/cms-contentstack/components/blocks/hero-section.tsx",
           "type": "registry:file"
         },
         {
-          "path": "components/blocks/tabs.tsx",
-          "target": "~/packages/cms-contentstack/components/blocks/tabs.tsx",
+          "path": "components/blocks/rich-text-fragment.ts",
+          "target": "~/packages/cms-contentstack/components/blocks/rich-text-fragment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/rich-text.tsx",
+          "target": "~/packages/cms-contentstack/components/blocks/rich-text.tsx",
           "type": "registry:file"
         },
         {
@@ -239,6 +338,11 @@
           "type": "registry:file"
         },
         {
+          "path": "components/pages/article.tsx",
+          "target": "~/packages/cms-contentstack/components/pages/article.tsx",
+          "type": "registry:file"
+        },
+        {
           "path": "components/pages/landing-page.tsx",
           "target": "~/packages/cms-contentstack/components/pages/landing-page.tsx",
           "type": "registry:file"
@@ -249,18 +353,28 @@
           "type": "registry:file"
         },
         {
-          "path": "gql/graphql-cache.d.ts",
-          "target": "~/packages/cms-contentstack/gql/graphql-cache.d.ts",
+          "path": "content/cli.test.ts",
+          "target": "~/packages/cms-contentstack/content/cli.test.ts",
           "type": "registry:file"
         },
         {
-          "path": "gql/graphql-env.d.ts",
-          "target": "~/packages/cms-contentstack/gql/graphql-env.d.ts",
+          "path": "content/destination.ts",
+          "target": "~/packages/cms-contentstack/content/destination.ts",
           "type": "registry:file"
         },
         {
-          "path": "gql/schema.graphql",
-          "target": "~/packages/cms-contentstack/gql/schema.graphql",
+          "path": "content/localized-blocks.ts",
+          "target": "~/packages/cms-contentstack/content/localized-blocks.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "content/mapping.test.ts",
+          "target": "~/packages/cms-contentstack/content/mapping.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "content/rich-text.ts",
+          "target": "~/packages/cms-contentstack/content/rich-text.ts",
           "type": "registry:file"
         },
         {
@@ -319,6 +433,11 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/utils/rich-text-utils.test.tsx",
+          "target": "~/packages/cms-contentstack/lib/utils/rich-text-utils.test.tsx",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/utils/rich-text-utils.tsx",
           "target": "~/packages/cms-contentstack/lib/utils/rich-text-utils.tsx",
           "type": "registry:file"
@@ -331,6 +450,11 @@
         {
           "path": "migrations/2026-08-23-120000-add-landing-page-seo-fields.js",
           "target": "~/packages/cms-contentstack/migrations/2026-08-23-120000-add-landing-page-seo-fields.js",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/2026-11-11-120000-add-navigation-brand-and-footer.js",
+          "target": "~/packages/cms-contentstack/migrations/2026-11-11-120000-add-navigation-brand-and-footer.js",
           "type": "registry:file"
         },
         {
@@ -354,6 +478,11 @@
           "type": "registry:file"
         },
         {
+          "path": "proxy.test.ts",
+          "target": "~/packages/cms-contentstack/proxy.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "proxy.ts",
           "target": "~/packages/cms-contentstack/proxy.ts",
           "type": "registry:file"
@@ -366,6 +495,11 @@
         {
           "path": "recipe/content_types/announcement.json",
           "target": "~/packages/cms-contentstack/recipe/content_types/announcement.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/content_types/article.json",
+          "target": "~/packages/cms-contentstack/recipe/content_types/article.json",
           "type": "registry:file"
         },
         {
@@ -384,6 +518,16 @@
           "type": "registry:file"
         },
         {
+          "path": "recipe/entries/announcement/en-ca/1-entries.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/announcement/en-ca/1-entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/announcement/en-ca/index.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/announcement/en-ca/index.json",
+          "type": "registry:file"
+        },
+        {
           "path": "recipe/entries/announcement/en-us/1-entries.json",
           "target": "~/packages/cms-contentstack/recipe/entries/announcement/en-us/1-entries.json",
           "type": "registry:file"
@@ -391,6 +535,26 @@
         {
           "path": "recipe/entries/announcement/en-us/index.json",
           "target": "~/packages/cms-contentstack/recipe/entries/announcement/en-us/index.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/announcement/fr-ca/1-entries.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/announcement/fr-ca/1-entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/announcement/fr-ca/index.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/announcement/fr-ca/index.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/landing_page/en-ca/1-entries.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/landing_page/en-ca/1-entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/landing_page/en-ca/index.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/landing_page/en-ca/index.json",
           "type": "registry:file"
         },
         {
@@ -404,6 +568,26 @@
           "type": "registry:file"
         },
         {
+          "path": "recipe/entries/landing_page/fr-ca/1-entries.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/landing_page/fr-ca/1-entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/landing_page/fr-ca/index.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/landing_page/fr-ca/index.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/navigation/en-ca/1-entries.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/navigation/en-ca/1-entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/navigation/en-ca/index.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/navigation/en-ca/index.json",
+          "type": "registry:file"
+        },
+        {
           "path": "recipe/entries/navigation/en-us/1-entries.json",
           "target": "~/packages/cms-contentstack/recipe/entries/navigation/en-us/1-entries.json",
           "type": "registry:file"
@@ -411,6 +595,16 @@
         {
           "path": "recipe/entries/navigation/en-us/index.json",
           "target": "~/packages/cms-contentstack/recipe/entries/navigation/en-us/index.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/navigation/fr-ca/1-entries.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/navigation/fr-ca/1-entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/entries/navigation/fr-ca/index.json",
+          "target": "~/packages/cms-contentstack/recipe/entries/navigation/fr-ca/index.json",
           "type": "registry:file"
         },
         {
@@ -464,6 +658,11 @@
           "type": "registry:file"
         },
         {
+          "path": "tsconfig.content.json",
+          "target": "~/packages/cms-contentstack/tsconfig.content.json",
+          "type": "registry:file"
+        },
+        {
           "path": "tsconfig.json",
           "target": "~/packages/cms-contentstack/tsconfig.json",
           "type": "registry:file"
@@ -483,6 +682,32 @@
           "target": "~/packages/cms-contentstack/vitest.config.ts",
           "type": "registry:file"
         }
+      ],
+      "registryDependencies": ["cms-core"]
+    },
+    {
+      "name": "cms-contentstack-editorial",
+      "type": "registry:item",
+      "title": "Contentstack Editorial schema",
+      "description": "GraphQL schema and types of the Contentstack model without Commerce. Installed automatically when Commerce is not selected.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms-contentstack-editorial",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/cms/contentstack"] }
+        }
+      },
+      "files": [
+        {
+          "path": "registry/editorial/gql/graphql-env.d.ts",
+          "target": "~/packages/cms-contentstack/gql/graphql-env.d.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/gql/schema.graphql",
+          "target": "~/packages/cms-contentstack/gql/schema.graphql",
+          "type": "registry:file"
+        }
       ]
     },
     {
@@ -490,7 +715,7 @@
       "name": "cms-contentstack-commerce",
       "type": "registry:item",
       "title": "Contentstack Commerce integration",
-      "description": "Connects Contentstack to Commerce core, including product-collection mapping and CMS provisioning files. Installed automatically when both are selected.",
+      "description": "Shares the product collection renderer and Commerce core dependency across Contentstack commerce recipes.",
       "meta": {
         "nextHydra": {
           "id": "next-hydra/recipe/cms-contentstack-commerce",
@@ -500,8 +725,14 @@
             {
               "cwd": "packages/cms-contentstack",
               "section": "dependencies",
-              "name": "@repo/commerce",
+              "name": "@repo/commerce-core",
               "specifier": "workspace:*"
+            }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["search"],
+              "items": ["cms-contentstack-search-commerce"]
             }
           ]
         },
@@ -512,12 +743,12 @@
               "slot": "blocks",
               "module": "./blocks/dynamic-product-collection",
               "export": "DynamicProductCollection",
-              "order": 10
+              "order": 0
             },
             {
               "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
               "slot": "pageBlocks",
-              "module": "../blocks/dynamic-product-collection",
+              "module": "../blocks/product-collection-fragment",
               "export": "ProductCollectionBlock",
               "order": 10
             }
@@ -536,6 +767,16 @@
           "type": "registry:file"
         },
         {
+          "path": "gql/graphql-env.d.ts",
+          "target": "~/packages/cms-contentstack/gql/graphql-env.d.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "gql/schema.graphql",
+          "target": "~/packages/cms-contentstack/gql/schema.graphql",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/commerce-category.test.ts",
           "target": "~/packages/cms-contentstack/lib/commerce-category.test.ts",
           "type": "registry:file"
@@ -543,6 +784,63 @@
         {
           "path": "lib/commerce-category.ts",
           "target": "~/packages/cms-contentstack/lib/commerce-category.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "cms-contentstack-shopify",
+      "type": "registry:item",
+      "title": "Contentstack Shopify product collection",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms-contentstack-shopify",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/cms/contentstack",
+              "next-hydra/commerce/shopify",
+              "next-hydra/recipe/cms-contentstack-commerce"
+            ]
+          }
+        }
+      },
+      "registryDependencies": ["cms-contentstack-commerce"],
+      "files": [
+        {
+          "path": "registry/shopify/product-collection-fragment.ts",
+          "target": "~/packages/cms-contentstack/components/blocks/product-collection-fragment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/shopify/product-collection.json",
+          "target": "~/packages/cms-contentstack/recipe/recipes/product-collection.json",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "cms-contentstack-commercetools",
+      "type": "registry:item",
+      "title": "Contentstack commercetools product collection",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms-contentstack-commercetools",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/cms/contentstack",
+              "next-hydra/commerce/commercetools",
+              "next-hydra/recipe/cms-contentstack-commerce"
+            ]
+          }
+        }
+      },
+      "registryDependencies": ["cms-contentstack-commerce"],
+      "files": [
+        {
+          "path": "components/blocks/product-collection-fragment.ts",
+          "target": "~/packages/cms-contentstack/components/blocks/product-collection-fragment.ts",
           "type": "registry:file"
         },
         {
@@ -558,7 +856,7 @@
       "title": "Contentstack search app integration",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/cms/contentstack-search",
+          "id": "next-hydra/recipe/cms/contentstack-search",
           "kind": "recipe",
           "packages": [
             {
@@ -578,16 +876,55 @@
               "module": "@repo/cms/content-search-app",
               "export": "installContentSearchApp",
               "as": "installCmsSearchApp"
+            },
+            {
+              "target": "packages/cms-contentstack/search-content-types.ts",
+              "slot": "types",
+              "module": "./recipe/search/landing-page.ts",
+              "export": "landingPageSearchType",
+              "order": 5
+            },
+            {
+              "target": "packages/cms-contentstack/search-content-types.ts",
+              "slot": "types",
+              "module": "./recipe/search/article",
+              "export": "articleSearchType",
+              "order": 0
+            }
+          ],
+          "templates": [
+            {
+              "source": "packages/cms-contentstack/registry/templates/search-content-types.template.ts",
+              "target": "packages/cms-contentstack/search-content-types.ts",
+              "slots": { "types": "members" }
+            },
+            {
+              "source": "packages/cms-contentstack/registry/templates/search.template.ts",
+              "target": "packages/cms-contentstack/search.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/cms-contentstack/registry/templates/content-search-app.template.ts",
+              "target": "packages/cms-contentstack/cli/content-search-app/index.ts",
+              "slots": {}
+            }
+          ]
+        },
+        "setup": {
+          "group": "search",
+          "title": "Search · Algolia",
+          "order": 40,
+          "steps": [
+            {
+              "id": "search.contentstack",
+              "title": "Choose Contentstack app setup",
+              "order": 18,
+              "detail": "Add --install-content-search-app to the command below for automatic setup; otherwise follow the manual steps in its result. Automatic setup needs the installation credentials in packages/cms-contentstack/README.md."
             }
           ]
         }
       },
       "files": [
-        {
-          "path": "cli/content-search-app/index.ts",
-          "target": "~/packages/cms-contentstack/cli/content-search-app/index.ts",
-          "type": "registry:file"
-        },
         {
           "path": "cli/content-search-app/installation.test.ts",
           "target": "~/packages/cms-contentstack/cli/content-search-app/installation.test.ts",
@@ -609,8 +946,79 @@
           "type": "registry:file"
         },
         {
-          "path": "search.ts",
-          "target": "~/packages/cms-contentstack/search.ts",
+          "path": "search-provider.ts",
+          "target": "~/packages/cms-contentstack/search-provider.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/search/types.ts",
+          "target": "~/packages/cms-contentstack/recipe/search/types.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/search/landing-page.ts",
+          "target": "~/packages/cms-contentstack/recipe/search/landing-page.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/content-search-app/program.ts",
+          "target": "~/packages/cms-contentstack/cli/content-search-app/program.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search-content-types.test.ts",
+          "target": "~/packages/cms-contentstack/search-content-types.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/search/README.md",
+          "target": "~/packages/cms-contentstack/recipe/search/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/search/article.ts",
+          "target": "~/packages/cms-contentstack/recipe/search/article.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "cms-contentstack-search-commerce",
+      "type": "registry:item",
+      "title": "Contentstack Commerce search instructions",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms-contentstack-search-commerce",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/cms/contentstack",
+              "next-hydra/recipe/cms/contentstack-search",
+              "next-hydra/recipe/cms-contentstack-commerce"
+            ]
+          }
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/cms-contentstack/search-content-types.ts",
+              "slot": "types",
+              "module": "./recipe/search/product-collection.ts",
+              "export": "productCollectionSearchInstructions",
+              "order": 10
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "recipe/search/product-collection.ts",
+          "target": "~/packages/cms-contentstack/recipe/search/product-collection.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipe/search/product-collection.test.ts",
+          "target": "~/packages/cms-contentstack/recipe/search/product-collection.test.ts",
           "type": "registry:file"
         }
       ]

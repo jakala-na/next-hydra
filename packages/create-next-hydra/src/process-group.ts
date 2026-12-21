@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import type { ChildProcessSpawner } from "effect/unstable/process";
+import type { ChildProcessSpawner } from "effect/process";
 
 // The Node process service creates a POSIX process group. Leader exit alone
 // does not prove that lifecycle descendants have stopped writing.

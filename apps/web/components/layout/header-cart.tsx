@@ -1,4 +1,4 @@
-import { CartButtonClient } from "@repo/design-system/components/layout/cart-button";
+import { CartButtonClient } from "@repo/commerce-core/cart/cart-button";
 import { ShoppingCart } from "lucide-react";
 import { Suspense } from "react";
 

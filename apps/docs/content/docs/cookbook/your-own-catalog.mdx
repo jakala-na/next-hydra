@@ -1,0 +1,158 @@
+---
+title: Your own catalog
+description: Describe your products in JSON, check them on your computer and import them into your commerce platform.
+---
+
+Most stores already manage products in commercetools or Shopify. In that case, you only need to match your product types. Read the first part of this page and skip the import.
+
+Use the import when you start with an empty platform, move from another system, or want a test catalog you can create again.
+
+For the import steps, choose **Demo catalog and data import** when you create the project. You can still describe your product types and generate the code in step 1 without it.
+
+## 1. Describe your product types
+
+Open `packages/commerce-core/product/product-model.json`. It lists your product types and their attributes. This one describes coffee:
+
+```json title="packages/commerce-core/product/product-model.json"
+{
+  "schemaVersion": 1,
+  "defaultLocale": "en-US",
+  "productTypes": [
+    {
+      "key": "coffee",
+      "labels": { "en-US": "Coffee" },
+      "description": "Coffee beans",
+      "attributes": [
+        {
+          "key": "roast",
+          "type": "enum",
+          "labels": { "en-US": "Roast" },
+          "required": true,
+          "values": [
+            { "key": "light", "labels": { "en-US": "Light" } },
+            { "key": "dark", "labels": { "en-US": "Dark" } }
+          ]
+        },
+        {
+          "key": "altitude",
+          "type": "integer",
+          "labels": { "en-US": "Altitude" },
+          "required": false
+        }
+      ],
+      "variantOptions": ["roast"],
+      "cartSummary": ["roast"],
+      "searchFacets": ["roast", "altitude"]
+    }
+  ]
+}
+```
+
+| Field | What it does |
+| --- | --- |
+| `attributes` | The facts you store. Types are `text`, `number`, `integer`, `boolean`, `enum` and `product-reference`. |
+| `variantOptions` | What the customer chooses on the product page |
+| `cartSummary` | What the cart shows under the product name |
+| `searchFacets` | Which attributes become search filters |
+
+Then update the types in your code:
+
+```bash
+pnpm --filter @repo/commerce-core product-model generate
+```
+
+The sample catalogs use the product types that came with the project. Keep those types if you still want to import the samples.
+
+## 2. Write the catalog
+
+Put your products in a JSON file, for example `data/coffee.json`:
+
+```json title="data/coffee.json"
+{
+  "defaultLocale": "en-US",
+  "categories": [
+    {
+      "key": "beans",
+      "title": "Beans",
+      "description": "Whole beans.",
+      "translations": {}
+    }
+  ],
+  "products": [
+    {
+      "key": "house-blend",
+      "title": "House blend",
+      "description": "Chocolate and nuts.",
+      "productType": "coffee",
+      "categoryKeys": ["beans"],
+      "relatedProductKeys": [],
+      "translations": {},
+      "options": [
+        {
+          "key": "roast",
+          "label": "Roast",
+          "values": [{ "key": "dark", "label": "Dark" }]
+        }
+      ],
+      "variants": [
+        {
+          "sku": "HOUSE-DARK",
+          "quantity": 50,
+          "optionValues": { "roast": "dark" },
+          "attributes": { "roast": { "key": "dark", "label": "Dark" } },
+          "price": {
+            "regular": { "centAmount": 1450, "currencyCode": "USD" }
+          },
+          "images": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+Prices are in the smallest unit of the currency, so `1450` is USD 14.50. Keep each `key` and `sku` the same when you edit the file later. The import uses them to find the product again.
+
+`packages/commerce-data/demo/b2c.json` is a longer example, with photos, sale prices and translations.
+
+## 3. Check the file
+
+```bash
+pnpm --filter @repo/commerce-data catalog validate \
+  --catalog "$PWD/data/coffee.json"
+```
+
+This finds missing fields, wrong values and links to products that do not exist. It needs no account.
+
+## 4. Import it
+
+Copy `packages/commerce-b2c/provisioning` to a folder of your own, such as `data/store`. In its `setup.json`, point to your catalog:
+
+```json title="data/store/setup.json"
+{
+  "catalogFile": "../coffee.json",
+  "catalogName": "coffee"
+}
+```
+
+This example uses the B2C profile. For commercetools, use the credentials and channel IDs from the [sample import](/docs/cookbook/b2c-store#4-import-the-sample-products). For Shopify, use the [Headless publication](/docs/cookbook/shopify-store#2-give-the-storefront-access-to-a-product), inventory location and Admin credentials described in `packages/commerce-shopify/catalog/README.md`.
+
+Preview the plan. Look for `HOUSE-DARK` in the catalog input and confirm the destination before you rerun without `--plan`.
+
+```bash
+pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
+  commerce data setup \
+  --directory "$PWD/data/store" \
+  --state-directory "$PWD/.migrate" --plan
+```
+
+Run the same command after you change the file. It updates only what changed. Products that you remove from the file stay in your platform.
+
+<Callout title="Stock">
+  The import sets the stock from `quantity`. If you import a product again after
+  customers bought it, check its stock first.
+</Callout>
+
+## Remove the sample data
+
+When you no longer need the import, `packages/commerce-data/README.md` lists what you can delete.

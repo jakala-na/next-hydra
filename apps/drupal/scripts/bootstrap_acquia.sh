@@ -13,6 +13,11 @@ if ! command -v acli >/dev/null 2>&1; then
 fi
 
 target_alias="$1"
+script_directory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+locale_payload="$(
+  node --disable-warning=ExperimentalWarning --experimental-strip-types "$script_directory/render-locales.mjs" |
+    base64 | tr -d '\n'
+)"
 confirmation=""
 
 echo "This will install Drupal into the fresh Acquia environment: $target_alias"
@@ -65,6 +70,8 @@ if remote_ssh test -f recipes/next-hydra-commerce/recipe.yml; then
   site_recipe=../recipes/next-hydra-commerce
 fi
 remote_drush recipe "$site_recipe" --verbose
+remote_ssh "printf '%s' '$locale_payload' | base64 -d > .site-locales.json"
+remote_drush php:script ../scripts/locales
 if [[ -n "$search_recipe" ]]; then
   echo "Applying the Algolia Content search recipe..."
   remote_drush recipe "$search_recipe" --verbose

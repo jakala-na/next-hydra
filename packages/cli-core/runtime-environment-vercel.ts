@@ -1,3 +1,5 @@
+import { createInterface } from "node:readline";
+
 import {
   Console,
   Effect,
@@ -9,7 +11,8 @@ import {
   Stream,
   Terminal,
 } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import type { PlatformError } from "effect";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import {
   RuntimeEnvironmentPublicationError,
@@ -93,6 +96,74 @@ const collectOutput = Effect.fn("VercelEnvironment.collectOutput")(function* (
     { concurrency: "unbounded" }
   );
 });
+
+// Only the parent process can select a trusted publisher. Project .env files
+// loaded through the application ConfigProvider must never enable the bridge.
+const publisherSettings = () => ({
+  environment: process.env.WORKSPACE_VERCEL_ENVIRONMENT,
+  projects: process.env.WORKSPACE_VERCEL_PROJECTS?.split(","),
+  team: process.env.WORKSPACE_VERCEL_TEAM_ID,
+});
+const bridgeEnabled = () => process.env.WORKSPACE_VERCEL_BRIDGE === "stdio-v1";
+const bridgePrefix = "workspace-vercel-v1 ";
+
+async function requestThroughBridge(endpoint: string, body?: string) {
+  const input = createInterface({ input: process.stdin, terminal: false });
+  try {
+    const reply = input[Symbol.asyncIterator]().next();
+    process.stdout.write(
+      `\n${bridgePrefix}${JSON.stringify({ body, endpoint })}\n`
+    );
+    const { done, value } = await reply;
+    if (done) {
+      throw new Error("The Vercel publisher closed before replying");
+    }
+    return Schema.decodeSync(
+      Schema.fromJsonString(
+        Schema.Struct({
+          exitCode: Schema.Finite,
+          stderr: Schema.String,
+          stdout: Schema.String,
+        })
+      )
+    )(value);
+  } finally {
+    input.close();
+    process.stdin.pause();
+  }
+}
+
+class PublisherReadError extends Schema.TaggedError<PublisherReadError>()(
+  "PublisherReadError",
+  { message: Schema.String }
+) {}
+
+const collectVercelApi = (
+  spawner: ChildProcessSpawner.ChildProcessSpawner["Service"],
+  cwd: string,
+  endpoint: string
+): Effect.Effect<
+  { exitCode: number; stdout: string; stderr: string },
+  PublisherReadError | PlatformError.PlatformError
+> =>
+  bridgeEnabled()
+    ? Effect.tryPromise({
+        catch: () =>
+          new PublisherReadError({
+            message: "Could not read from the trusted Vercel publisher",
+          }),
+        try: async () => await requestThroughBridge(endpoint),
+      })
+    : Effect.scoped(
+        collectOutput(
+          spawner,
+          ChildProcess.make(
+            "vercel",
+            ["api", endpoint, "--raw", "--non-interactive"],
+            { cwd, stderr: "pipe", stdout: "pipe" }
+          )
+        )
+      );
 
 const versionAtLeast = (
   actual: readonly number[],
@@ -286,47 +357,57 @@ const vercelProjectEnvironmentEndpoint = (
     publicationMode === "overwrite" ? "&upsert=true" : ""
   }`;
 
-const prepareVercelProject = Effect.fn("VercelEnvironment.prepareProject")(
-  function* (
-    application: RuntimeApplication,
-    manifest: readonly RuntimeEnvironmentVariable[],
-    publicationMode: RuntimeEnvironmentPublicationMode,
-    requestedEnvironments: readonly RequestedVercelEnvironment[],
-    workspaceRoot: string,
-    fileSystem: FileSystem.FileSystem,
-    path: Path.Path,
-    spawner: ChildProcessSpawner.ChildProcessSpawner["Service"]
-  ) {
-    const applicationManifest = manifest.filter(({ applications }) =>
-      applications.includes(application)
-    );
-    const cwd = path.join(workspaceRoot, "apps", application);
-    const linkPath = path.join(cwd, ".vercel", "project.json");
-    const linkContents = yield* fileSystem
-      .readFileString(linkPath)
-      .pipe(
-        Effect.mapError((cause) =>
-          runtimeEnvironmentPreflightError(
-            "vercel",
-            "link",
-            `No readable linked Vercel project was found for ${application} at ${linkPath}`,
-            cause
-          )
-        )
-      );
-    const link = yield* decodeRuntimeEnvironmentJson(
-      LinkedVercelProject,
-      linkContents
-    ).pipe(
+const readVercelLink = Effect.fn("VercelEnvironment.readLink")(function* (
+  application: RuntimeApplication,
+  workspaceRoot: string,
+  fileSystem: FileSystem.FileSystem,
+  path: Path.Path
+) {
+  const cwd = path.join(workspaceRoot, "apps", application);
+  const linkPath = path.join(cwd, ".vercel", "project.json");
+  const linkContents = yield* fileSystem
+    .readFileString(linkPath)
+    .pipe(
       Effect.mapError((cause) =>
         runtimeEnvironmentPreflightError(
           "vercel",
           "link",
-          `The linked ${application} Vercel project file is invalid: ${linkPath}`,
+          `No readable linked Vercel project was found for ${application} at ${linkPath}`,
           cause
         )
       )
     );
+  return yield* decodeRuntimeEnvironmentJson(
+    LinkedVercelProject,
+    linkContents
+  ).pipe(
+    Effect.mapError((cause) =>
+      runtimeEnvironmentPreflightError(
+        "vercel",
+        "link",
+        `The linked ${application} Vercel project file is invalid: ${linkPath}`,
+        cause
+      )
+    )
+  );
+});
+
+const prepareVercelProject = Effect.fn("VercelEnvironment.prepareProject")(
+  function* (
+    applications: PreparedVercelRuntimeEnvironmentProject["applications"],
+    link: typeof LinkedVercelProject.Type,
+    manifest: readonly RuntimeEnvironmentVariable[],
+    publicationMode: RuntimeEnvironmentPublicationMode,
+    requestedEnvironments: readonly RequestedVercelEnvironment[],
+    workspaceRoot: string,
+    path: Path.Path,
+    spawner: ChildProcessSpawner.ChildProcessSpawner["Service"]
+  ) {
+    const [application] = applications;
+    const applicationManifest = manifest.filter((variable) =>
+      variable.applications.some((target) => applications.includes(target))
+    );
+    const cwd = path.join(workspaceRoot, "apps", application);
     const requestedCustomEnvironments = requestedEnvironments.filter(
       (
         environment
@@ -338,22 +419,10 @@ const prepareVercelProject = Effect.fn("VercelEnvironment.prepareProject")(
     let customEnvironments: readonly (typeof VercelCustomEnvironment.Type)[] =
       [];
     if (requestedCustomEnvironments.length > 0) {
-      customEnvironments = yield* Effect.scoped(
-        collectOutput(
-          spawner,
-          ChildProcess.make(
-            "vercel",
-            [
-              "api",
-              `/projects/${encodeURIComponent(
-                link.projectId
-              )}/custom-environments?teamId=${encodeURIComponent(link.orgId)}`,
-              "--raw",
-              "--non-interactive",
-            ],
-            { cwd, stderr: "pipe", stdout: "pipe" }
-          )
-        )
+      customEnvironments = yield* collectVercelApi(
+        spawner,
+        cwd,
+        `/projects/${encodeURIComponent(link.projectId)}/custom-environments?teamId=${encodeURIComponent(link.orgId)}`
       ).pipe(
         Effect.mapError((cause) =>
           runtimeEnvironmentPreflightError(
@@ -437,15 +506,10 @@ const prepareVercelProject = Effect.fn("VercelEnvironment.prepareProject")(
       link.projectId,
       link.orgId
     );
-    const listResult = yield* Effect.scoped(
-      collectOutput(
-        spawner,
-        ChildProcess.make(
-          "vercel",
-          ["api", environmentEndpoint, "--raw", "--non-interactive"],
-          { cwd, stderr: "pipe", stdout: "pipe" }
-        )
-      )
+    const listResult = yield* collectVercelApi(
+      spawner,
+      cwd,
+      environmentEndpoint
     ).pipe(
       Effect.mapError((cause) =>
         runtimeEnvironmentPreflightError(
@@ -515,7 +579,7 @@ const prepareVercelProject = Effect.fn("VercelEnvironment.prepareProject")(
         .join(", ")}`
     );
     const prepared: PreparedVercelRuntimeEnvironmentProject = {
-      application,
+      applications,
       cwd,
       environments: resolvedEnvironments,
       manifest: applicationManifest,
@@ -561,6 +625,7 @@ const publishVercelProject = Effect.fn("VercelEnvironment.publishProject")(
       project.organizationId,
       publicationMode
     );
+    const [application] = project.applications;
     const command = ChildProcess.make(
       "vercel",
       [
@@ -581,49 +646,68 @@ const publishVercelProject = Effect.fn("VercelEnvironment.publishProject")(
         stdout: "pipe",
       }
     );
-    const handle = yield* spawner.spawn(command).pipe(
-      Effect.mapError(
-        (cause) =>
-          new RuntimeEnvironmentPublicationError({
-            cause,
-            destination: "vercel",
-            message: `Vercel variable publication could not start for ${project.application}`,
-          })
-      )
-    );
-    const result = yield* Effect.all(
-      {
-        exitCode: handle.exitCode,
-        stderr: Stream.decodeText(handle.stderr).pipe(Stream.mkString),
-        stdout: Stream.decodeText(handle.stdout).pipe(Stream.mkString),
-      },
-      { concurrency: "unbounded" }
-    ).pipe(
-      Effect.mapError(
-        (cause) =>
-          new RuntimeEnvironmentPublicationOutcomeUnknown({
-            cause,
-            destination: "vercel",
-            message: `Vercel variable publication for ${project.application} may have completed because the CLI result could not be collected`,
-          })
-      )
-    );
+    const result = yield* bridgeEnabled()
+      ? Effect.tryPromise({
+          catch: () =>
+            new RuntimeEnvironmentPublicationOutcomeUnknown({
+              cause: new Error(
+                "The trusted Vercel publisher did not return a receipt"
+              ),
+              destination: "vercel",
+              message: `Vercel variable publication may have completed for ${application}`,
+            }),
+          try: async () => await requestThroughBridge(endpoint, body),
+        })
+      : Effect.gen(function* () {
+          const handle = yield* spawner.spawn(command).pipe(
+            Effect.mapError(
+              (cause) =>
+                new RuntimeEnvironmentPublicationError({
+                  cause,
+                  destination: "vercel",
+                  message: `Vercel variable publication could not start for ${application}`,
+                })
+            )
+          );
+          return yield* Effect.all(
+            {
+              exitCode: handle.exitCode,
+              stderr: Stream.decodeText(handle.stderr).pipe(Stream.mkString),
+              stdout: Stream.decodeText(handle.stdout).pipe(Stream.mkString),
+            },
+            { concurrency: "unbounded" }
+          ).pipe(
+            Effect.mapError(
+              (cause) =>
+                new RuntimeEnvironmentPublicationOutcomeUnknown({
+                  cause,
+                  destination: "vercel",
+                  message: `Vercel variable publication for ${application} may have completed because the CLI result could not be collected`,
+                })
+            )
+          );
+        });
     if (result.exitCode !== 0) {
       return yield* new RuntimeEnvironmentPublicationOutcomeUnknown({
         cause: new Error(
           result.stderr.trim() || `Vercel CLI exited with ${result.exitCode}`
         ),
         destination: "vercel",
-        message: `Vercel CLI did not establish whether variable publication completed for ${project.application}`,
+        message: `Vercel CLI did not establish whether variable publication completed for ${application}`,
       });
     }
 
-    return new VercelRuntimeEnvironmentProjectReceipt({
-      application: project.application,
-      organizationId: project.organizationId,
-      projectId: project.projectId,
-      variables: project.manifest.map(({ key }) => key),
-    });
+    return project.applications.map(
+      (target) =>
+        new VercelRuntimeEnvironmentProjectReceipt({
+          application: target,
+          organizationId: project.organizationId,
+          projectId: project.projectId,
+          variables: project.manifest
+            .filter(({ applications }) => applications.includes(target))
+            .map(({ key }) => key),
+        })
+    );
   }
 );
 
@@ -672,6 +756,21 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
     return VercelRuntimeEnvironmentStore.of({
       prepare: Effect.fn("VercelRuntimeEnvironmentStore.prepare")(
         function* (destination, manifest) {
+          const bridge = publisherSettings();
+          if (
+            bridgeEnabled() &&
+            (destination.environments.length !== 1 ||
+              destination.environments[0] !== bridge.environment)
+          ) {
+            return yield* runtimeEnvironmentPreflightError(
+              "vercel",
+              "validation",
+              "Select the same Vercel environment as the trusted publisher",
+              new Error(
+                "Vercel environment does not match the publication request"
+              )
+            );
+          }
           const requestedEnvironments = yield* parseVercelEnvironmentSelectors(
             destination.environments
           );
@@ -683,7 +782,9 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
               ? yield* discoverWorkspaceRoot(fileSystem, path)
               : path.resolve(destination.workspaceRoot);
 
-          yield* requireVercelVersion(spawner);
+          if (!bridgeEnabled()) {
+            yield* requireVercelVersion(spawner);
+          }
           const applications = [
             ...new Set(
               manifest.flatMap(({ applications: variableApplications }) => [
@@ -691,19 +792,90 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
               ])
             ),
           ];
-          const projects = yield* Effect.forEach(
-            (application: RuntimeApplication) =>
-              prepareVercelProject(
-                application,
-                manifest,
-                destination.publicationMode,
-                requestedEnvironments,
-                workspaceRoot,
-                fileSystem,
-                path,
-                spawner
-              )
-          )(applications);
+          const bridgeTeam = bridgeEnabled() ? bridge.team : undefined;
+          const bridgeAssignments = bridgeEnabled()
+            ? bridge.projects
+            : undefined;
+          const teamId = bridgeTeam ?? destination.teamId;
+          const assignments =
+            bridgeAssignments ?? destination.projectAssignments;
+          const explicit = new Map<string, string>();
+          if (teamId !== undefined || assignments !== undefined) {
+            if (
+              !teamId ||
+              !/^team_[a-z0-9]+$/iu.test(teamId) ||
+              !assignments ||
+              assignments.length === 0
+            ) {
+              return yield* runtimeEnvironmentPreflightError(
+                "vercel",
+                "link",
+                "Provide --vercel-team and a --vercel-project app=prj_... for every required application",
+                new Error("Incomplete explicit Vercel destinations")
+              );
+            }
+            for (const entry of assignments) {
+              const { application, projectId } =
+                /^(?<application>[a-z][a-z0-9-]*)=(?<projectId>prj_[a-z0-9]+)$/iu.exec(
+                  entry
+                )?.groups ?? {};
+              if (!application || !projectId || explicit.has(application)) {
+                return yield* runtimeEnvironmentPreflightError(
+                  "vercel",
+                  "link",
+                  "Vercel project assignments must be unique app=prj_... pairs",
+                  new Error("Invalid explicit Vercel destinations")
+                );
+              }
+              explicit.set(application, projectId);
+            }
+          }
+          const groups = new Map<
+            string,
+            {
+              link: typeof LinkedVercelProject.Type;
+              applications: [RuntimeApplication, ...RuntimeApplication[]];
+            }
+          >();
+          for (const application of applications) {
+            const projectId = explicit.get(application);
+            if (teamId && !projectId) {
+              return yield* runtimeEnvironmentPreflightError(
+                "vercel",
+                "link",
+                `Provide a Vercel project for ${application}`,
+                new Error("Missing project assignment")
+              );
+            }
+            const link =
+              teamId && projectId
+                ? { orgId: teamId, projectId }
+                : yield* readVercelLink(
+                    application,
+                    workspaceRoot,
+                    fileSystem,
+                    path
+                  );
+            const key = JSON.stringify([link.orgId, link.projectId]);
+            const group = groups.get(key);
+            if (group) {
+              group.applications.push(application);
+            } else {
+              groups.set(key, { applications: [application], link });
+            }
+          }
+          const projects = yield* Effect.forEach(groups.values(), (group) =>
+            prepareVercelProject(
+              group.applications,
+              group.link,
+              manifest,
+              destination.publicationMode,
+              requestedEnvironments,
+              workspaceRoot,
+              path,
+              spawner
+            )
+          );
 
           yield* Console.log(`Environments: ${environments.join(", ")}`);
           yield* confirmRuntimeEnvironmentPublication(
@@ -765,7 +937,7 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
                     Effect.flatMap((published) =>
                       failVercelPublication(
                         error,
-                        project.application,
+                        project.applications[0],
                         published
                       )
                     )
@@ -774,7 +946,7 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
               );
               yield* Ref.update(publishedProjects, (published) => [
                 ...published,
-                receipt,
+                ...receipt,
               ]);
             })
           )(prepared.projects);

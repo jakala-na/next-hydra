@@ -1,7 +1,7 @@
 import { Console, Effect, Match, Option, Path, Stdio, Stream } from "effect";
-import { Argument, Command, Flag, Prompt } from "effect/unstable/cli";
+import { Argument, Command, Flag, Prompt } from "effect/cli";
 
-import { addCommand } from "./add-command.ts";
+import { catalogCommand } from "./catalog-command.ts";
 import { createCommand } from "./create-command.ts";
 import {
   InvalidComposition,
@@ -9,6 +9,8 @@ import {
   WorkspaceNotCurrent,
 } from "./errors.ts";
 import type { FileExplanation, MaterializationReport } from "./model.ts";
+import { printSetupInstructions } from "./setup-instructions.ts";
+import { setupCommand } from "./setup-receipt.ts";
 import { findSourceRoot } from "./source-root.ts";
 import { Workspaces } from "./workspaces.ts";
 import type { NamedSyncOptions, NamedWorkspaceRef } from "./workspaces.ts";
@@ -36,7 +38,9 @@ function explainFile(
     ),
     Match.discriminator("kind")("template", (origin) =>
       [
-        `${file.target}\n  template: ${path.join(sourceRoot, origin.source)} (${origin.owner})`,
+        origin.external
+          ? `${file.target}\n  registry template: ${origin.owner}/${origin.source}`
+          : `${file.target}\n  template: ${path.join(sourceRoot, origin.source)} (${origin.owner})`,
         ...origin.bindings.map(
           (binding) =>
             `  ${binding.slot}: ${binding.module}#${binding.export}${binding.as ? ` as ${binding.as}` : ""} (${binding.owner})`
@@ -70,16 +74,16 @@ function synchronizationResult(
       ? `Broke the authorized lock; retained evidence at ${result.recoveryEvidence}.`
       : null,
     `${name}: materialized ${result.files.length} files; removed ${result.removedFiles.length} files; copied ${result.environmentFilesCreated.length} environment files. Dependencies ${result.dependencies}.${result.dependencyReasons.length ? ` ${result.dependencyReasons.join("; ")}.` : ""}`,
-    ...result.instructions.map(({ item, text }) => `${item}:\n${text}`),
   ]
     .filter((line) => line !== null)
     .join("\n");
 }
 
-export function command(cwd: string) {
-  return createCommand(cwd).pipe(
+export function command(cwd: string, version = "unknown") {
+  return createCommand(cwd, version).pipe(
     Command.withSubcommands([
-      addCommand(cwd),
+      catalogCommand(cwd),
+      setupCommand(cwd),
       Command.make(
         "compose",
         {
@@ -202,7 +206,8 @@ export function command(cwd: string) {
               ).pipe(
                 Stream.runForEach(({ event, name: workspaceName }) =>
                   event._tag === "Synchronized"
-                    ? Console.log(
+                    ? printSetupInstructions(
+                        event.result.instructions,
                         synchronizationResult(workspaceName, event.result)
                       )
                     : Console.error(`${workspaceName}: ${event.error.message}`)
@@ -304,12 +309,15 @@ export function command(cwd: string) {
                   })
                 )
               );
-              yield* Console.log(synchronizationResult(name, result));
+              yield* printSetupInstructions(
+                result.instructions,
+                synchronizationResult(name, result)
+              );
             });
             if (Option.isSome(requestedName)) {
               return yield* run({ name: requestedName.value, sourceRoot });
             }
-            const [failed] = yield* Effect.partition(
+            const [, failed] = yield* Effect.partition(
               references,
               (reference) =>
                 run(reference).pipe(
@@ -348,8 +356,8 @@ export const runCommand = (
     }
     return arg;
   });
-  return Command.runWith(command(sourceRoot), { version })([
-    ...normalized,
-    ...targets,
-  ]);
+  return Command.runWith(command(sourceRoot, version), {
+    version,
+    renderErrors: false,
+  })([...normalized, ...targets]);
 };

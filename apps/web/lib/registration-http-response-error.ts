@@ -1,5 +1,5 @@
 import { Data, Effect, Schema } from "effect";
-import { HttpClientError } from "effect/unstable/http";
+import { HttpClientError } from "effect/http";
 
 export class RegistrationHttpResponseError extends Data.TaggedError(
   "RegistrationHttpResponseError"

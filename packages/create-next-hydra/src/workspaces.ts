@@ -15,11 +15,9 @@ import {
   Result,
   Stream,
 } from "effect";
-import type { PlatformError } from "effect";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import type { PlatformError, Scope } from "effect";
+import { ChildProcessSpawner } from "effect/process";
 
-import { existingWorkspace } from "./addition.ts";
-import type { ExistingWorkspace } from "./addition.ts";
 import { initializeApplicationGit } from "./application-git.ts";
 import type { ApplicationGitFailed } from "./application-git.ts";
 import { Composition } from "./composition.ts";
@@ -34,7 +32,10 @@ import {
   WorkspaceRecoveryRequired,
   WorkspaceUninitialized,
 } from "./errors.ts";
-import type { EnvironmentInitializationFailed } from "./errors.ts";
+import type {
+  RegistryFailure,
+  EnvironmentInitializationFailed,
+} from "./errors.ts";
 import { relativeFile, writeFile } from "./files.ts";
 import {
   inspectInitialization,
@@ -43,6 +44,7 @@ import {
   validatePreservedFiles,
   workspaceSetting,
 } from "./initialization.ts";
+import { localizationPath } from "./localization.ts";
 import { WorkspaceDefinition } from "./model.ts";
 import type {
   ExplanationReport,
@@ -50,10 +52,14 @@ import type {
   FileExplanation,
   DiffReport,
   MaterializationReport,
-  SelectionRequest,
+  Selection,
   SourceInputs,
 } from "./model.ts";
+import type { RegistryInspection } from "./registry.ts";
+import { writeSetupReceipt } from "./setup-receipt.ts";
+import type { SetupReceiptInput } from "./setup-receipt.ts";
 import { Shadcn } from "./shadcn.ts";
+import type { RegistryCatalog } from "./shadcn.ts";
 import { SourceChanges, SourceWatchFailure } from "./source-changes.ts";
 import { SourceInventory } from "./source-inventory.ts";
 import { WorkspaceDependencies } from "./workspace-dependencies.ts";
@@ -66,29 +72,38 @@ import type { WorkspaceFileError } from "./workspace-files.ts";
 import { WorkspaceSnapshots, snapshotTarget } from "./workspace-snapshots.ts";
 import type { SnapshotError } from "./workspace-snapshots.ts";
 import { WorkspaceSources } from "./workspace-sources.ts";
-import type { SourceRequest, SourceError } from "./workspace-sources.ts";
+import type {
+  SourceRequest,
+  SourceError,
+  WorkspaceSource,
+} from "./workspace-sources.ts";
 import { WorkspaceState } from "./workspace-state.ts";
 import type { WorkspaceStateError } from "./workspace-state.ts";
 
 type PreparationError = CompositionError | SourceError;
 
 export interface FreshRequest {
+  readonly setup?: SetupReceiptInput;
+  readonly inspection?: RegistryInspection;
   readonly source: SourceRequest;
   readonly destination: string;
-  readonly selection: SelectionRequest;
+  readonly selection: Selection;
   readonly name: string;
 }
 export interface NamedWorkspaceRef {
   readonly sourceRoot: string;
   readonly name: string;
 }
-export interface SyncOptions extends DependencyOptions {
+interface WorkspaceOptions extends DependencyOptions {
   readonly environment?: "preserve" | "copy-missing-local";
+}
+export interface SyncOptions extends WorkspaceOptions {
+  readonly install?: "install" | "skip";
 }
 export interface NamedSyncOptions extends SyncOptions {
   readonly breakLock?: string;
 }
-export interface FreshOptions extends SyncOptions {
+export interface FreshOptions extends WorkspaceOptions {
   readonly git?: "skip" | "initialize" | "commit";
 }
 export interface FreshWorkspace {
@@ -152,9 +167,17 @@ export type WatchEvent =
 export class Workspaces extends Context.Service<
   Workspaces,
   {
-    readonly existing: (request: {
-      readonly root: string;
-    }) => Effect.Effect<ExistingWorkspace>;
+    readonly withSource: <A, E, R>(
+      request: SourceRequest,
+      use: (inspection: {
+        readonly source: WorkspaceSource;
+        readonly registry: RegistryCatalog;
+      }) => Effect.Effect<A, E, R>
+    ) => Effect.Effect<
+      A,
+      E | SourceError | RegistryFailure,
+      Exclude<Exclude<R, Shadcn>, Scope.Scope>
+    >;
     readonly discover: (
       sourceRoot: string
     ) => Effect.Effect<
@@ -205,6 +228,9 @@ export class Workspaces extends Context.Service<
                 yield* inspect;
                 const prepared = yield* sources.use(request.source, (source) =>
                   composition.prepare({
+                    inspection: request.inspection,
+                    customerWorkspace: true,
+                    initializeLocalization: true,
                     name: request.name,
                     selection: request.selection,
                     source,
@@ -262,6 +288,17 @@ export class Workspaces extends Context.Service<
                   files,
                   options
                 );
+                if (request.setup) {
+                  yield* writeSetupReceipt(
+                    destination,
+                    request.setup,
+                    dependencyResult.dependencies,
+                    prepared.instructions
+                  ).pipe(
+                    Effect.provideService(FileSystem.FileSystem, fs),
+                    Effect.provideService(Path.Path, path)
+                  );
+                }
                 const git =
                   options.git && options.git !== "skip"
                     ? yield* initializeApplicationGit(
@@ -325,12 +362,19 @@ export class Workspaces extends Context.Service<
             Schema.fromJsonString(WorkspaceDefinition)
           )(definition, { onExcessProperty: "error" });
           yield* validatePreservedFiles(parsed.preserve);
+          let selection: Selection = {
+            addOns: parsed.addOns,
+            providers: parsed.providers,
+          };
+          if (parsed.recipes !== undefined) {
+            selection = { ...selection, recipes: parsed.recipes };
+          }
           return {
             definition,
-            port: parsed.development?.port,
-            preserve: parsed.preserve,
             demoArchitecture: parsed.demo?.architecture,
-            selection: { addOns: parsed.addOns, providers: parsed.providers },
+            port: parsed.development?.port,
+            preserve: [...new Set([...parsed.preserve, localizationPath])],
+            selection,
           };
         });
         const operations = {
@@ -359,11 +403,12 @@ export class Workspaces extends Context.Service<
                     { kind: "working-tree", root: sourceRoot },
                     (source) =>
                       composition.prepare({
+                        demoArchitecture,
+                        initializeLocalization: true,
                         name,
                         port,
                         selection,
                         source,
-                        demoArchitecture,
                       })
                   );
                   const preserved = yield* inspectInitialization(
@@ -487,11 +532,12 @@ export class Workspaces extends Context.Service<
               { kind: "working-tree", root: sourceRoot },
               (source) =>
                 composition.prepare({
+                  demoArchitecture,
+                  initializeLocalization: true,
                   name,
                   port,
                   selection,
                   source,
-                  demoArchitecture,
                 })
             );
             const files: FileExplanation[] = prepared.files
@@ -559,11 +605,12 @@ export class Workspaces extends Context.Service<
                     { kind: "working-tree", root: sourceRoot },
                     (source) =>
                       composition.prepare({
+                        demoArchitecture,
+                        initializeLocalization: true,
                         name,
                         port,
                         selection,
                         source,
-                        demoArchitecture,
                       })
                   );
                   let prepared = yield* prepare;
@@ -793,15 +840,20 @@ export class Workspaces extends Context.Service<
       });
       return Workspaces.of({
         discover,
-        existing: ({ root }) =>
-          existingWorkspace(root).pipe(
-            Effect.provideService(FileSystem.FileSystem, fs),
-            Effect.provideService(Path.Path, path),
-            Effect.provideService(Shadcn, shadcn),
-            Effect.provideService(WorkspaceDependencies, dependencies)
-          ),
         fresh,
         named,
+        withSource: (request, use) =>
+          sources.use(request, (source) =>
+            Effect.gen(function* () {
+              const registry = yield* shadcn.loadRegistry({
+                cwd: source.root,
+                registryFile: "registry.json",
+              });
+              return yield* use({ source, registry }).pipe(
+                Effect.provideService(Shadcn, shadcn)
+              );
+            })
+          ),
       });
     })
   );

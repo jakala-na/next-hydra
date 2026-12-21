@@ -1,0 +1,180 @@
+---
+title: Getting started
+description: Create a content site with Drupal, run it on your computer and publish your first change.
+---
+
+By the end of this guide, you’ll have two tabs open. In one, you’ll edit an article in Drupal. In the other, you’ll see your new headline on a Next.js site. You won’t need to restart the server or run a build between edits.
+
+We’ll use Drupal because it runs on your computer and comes with sample pages. You can leave search, sign-in and commerce out of this project.
+
+Already know what you’re building? [Compare the providers](/docs/learn/providers) or go straight to a [cookbook guide](/docs/cookbook). Each store guide creates its own project.
+
+## Before you begin
+
+You’ll run Next.js directly on your computer. DDEV runs Drupal and its database in Docker. Install the following tools before you begin.
+
+- [Node.js](https://nodejs.org) 24 and [pnpm](https://pnpm.io/installation)
+- [Docker](https://docs.docker.com/get-started/get-docker/) and [DDEV](https://docs.ddev.com/en/stable/users/install/ddev-installation/), which run Drupal on your computer
+
+Start Docker and wait for it to finish starting up. You’ll use one terminal for the site and a second for Drupal commands.
+
+## 1. Create the project
+
+```bash
+pnpm create next-hydra@latest
+```
+
+If pnpm asks which packages to build, you can leave `@parcel/watcher` unchecked for this walkthrough. Press Enter to continue.
+
+Next Hydra asks where to create the project and which services you want. Use the arrow keys to move and Enter to choose.
+
+<Terminal>
+
+```text
+? Where should the project be created? › my-site
+? Which CMS will you use? ›
+  Contentstack
+❯ Drupal
+```
+
+</Terminal>
+
+Choose **Drupal** for the CMS. Choose **None** for commerce, sign-in and search. Press Enter to skip the add-ons.
+
+<Terminal>
+
+```text
+✔ Where should the project be created? … my-site
+✔ Which CMS will you use? … Drupal
+✔ Which commerce platform will you use? … None
+✔ How will people sign in? … None
+✔ Which search service will you use? … None
+✔ Which add-ons do you want? (optional) …
+
+Application selection
+  CMS: Drupal
+```
+
+</Terminal>
+
+Check that the summary lists Drupal as the only service. The CLI writes the project to `my-site` and installs its dependencies. If the last line suggests `pnpm dev`, wait. First you’ll install Drupal and connect Next.js to it.
+
+## 2. Read the setup guide
+
+When the project is ready, the command prints the steps for the services you chose. This is the Drupal part:
+
+<Terminal>
+
+```text
+┌─ CMS · Drupal ───────────────────────────────────────────────┐
+│                                                              │
+│ 1. Install Drupal                                            │
+│    $ (cd apps/drupal && ddev install)                        │
+│                                                              │
+│ 2. Generate GraphQL files                                    │
+│    $ pnpm --filter cli cli cms generate                      │
+│        --env-file <settings-file>                            │
+│                                                              │
+│ 3. Connect the site to Drupal                                │
+│    $ cp -n apps/web/.env.example apps/web/.env.local         │
+│    $ cat <settings-file> >> apps/web/.env.local              │
+│                                                              │
+│ 4. Start the site                                            │
+│    $ pnpm --filter @repo/drupal dev:web                      │
+│                                                              │
+└──────────────────────────────────────────────────────────────┘
+```
+
+</Terminal>
+
+This excerpt shows the four steps we’ll work through below. Keep the default languages for now. You can skip importing your own content, setting up PostHog analytics and connecting Sentry for this local walkthrough.
+
+To see the guide again later, run `pnpm dlx create-next-hydra@latest setup .` from the project.
+
+## 3. Install Drupal
+
+Go to your project and run the first step:
+
+```bash
+cd my-site
+(cd apps/drupal && ddev install)
+```
+
+This takes about two minutes. It installs Drupal with sample pages. The last lines show the path to a settings file:
+
+<Terminal>
+
+```text
+Drupal runtime credentials: /…/drupal-runtime.x7Kp2a/runtime.env
+To open the site as an administrator, run ddev drush uli.
+```
+
+</Terminal>
+
+Keep the full path handy. The file holds the address and credentials for this Drupal installation. Leave it outside your repository.
+
+<Callout title="Errors about port 3001">
+  Drupal tells the site about each new page while it installs the samples. Your
+  site is not running yet, so you see "Could not connect to server" a few times.
+  You can ignore these messages.
+</Callout>
+
+## 4. Connect the site to Drupal
+
+Replace `<settings-file>` with the path you copied:
+
+```bash
+pnpm --filter cli cli cms generate --env-file <settings-file>
+cp -n apps/web/.env.example apps/web/.env.local
+cat <settings-file> >> apps/web/.env.local
+```
+
+The first command reads the content types from Drupal, so your code knows which fields each page has. The other two give the site its Drupal address and keys.
+
+## 5. Start the site
+
+Use `dev:web` for local Drupal. It starts Next.js on the port Drupal uses to notify the site when you publish an edit. Trust the local HTTPS certificate once on each computer, then start the site.
+
+```bash
+pnpm exec portless trust
+pnpm --filter @repo/drupal dev:web
+```
+
+Open `https://web.my-site.localhost`. If you chose another name, use it in place of `my-site`.
+
+![The sample homepage, with a header, a heading and a photo of an excavator](/getting-started-site.jpg)
+
+## 6. Change a page
+
+Open a second terminal in the project and ask Drupal for a sign-in link:
+
+```bash
+cd apps/drupal
+ddev drush uli
+```
+
+Open the link, go to **Content** and edit one of the articles. Change its title, save it, and reload the article on your site. You should see the new headline at the same URL. If you’re still looking at the old title, check that you published the change and that the first terminal is still running `dev:web`.
+
+Drupal told the site that the article changed, so the site loaded it again. [Content](/docs/learn/content) explains how this works.
+
+## What you have now
+
+<Files>
+  <Folder name="my-site" defaultOpen>
+    <Folder name="apps" defaultOpen>
+      <Folder name="web (your site)" />
+      <Folder name="drupal (the CMS)" />
+      <Folder name="cli (commands for your services)" />
+    </Folder>
+    <Folder name="packages (shared code)" />
+    <File name="setup-steps.json" />
+  </Folder>
+</Files>
+
+The project contains no code for stores, sign-in or search, because you did not choose them.
+
+## Next steps
+
+- [Customize the homepage hero](/docs/cookbook/customize-hero) in the project you just created.
+- [Tour the repository](/docs/learn/project) to find the files behind the page.
+- [Explore other starting points](/docs/cookbook) for projects with search or commerce.

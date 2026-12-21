@@ -16,13 +16,13 @@ export const productCollection: SearchCollection = {
       throw new Error("Product search requires a product route");
     }
     return {
+      description: product.categories[0]?.label ?? "Product",
       href: appendSearchPath(
         routes.productPathPrefix,
         product.productCard.slug
       ),
-      title: product.productCard.title,
-      description: product.categories[0]?.label ?? "Product",
       image: product.productCard.featuredImage,
+      title: product.productCard.title,
     };
   },
   autocompleteLabel: "Products",

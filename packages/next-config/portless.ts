@@ -50,18 +50,26 @@ export const configurePortlessEnvironment = (
     return;
   }
 
-  process.env.ADMIN_URL = adminUrl;
-  process.env.ADMIN_CLERK_AUTHORIZED_PARTIES = adminUrl;
-  process.env.NEXT_PUBLIC_API_URL = apiUrl;
-  process.env.NEXT_PUBLIC_WEB_URL = webUrl;
+  const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL;
+  // The sample origin follows the active worktree just like an unset value.
+  const defaultApiHost = new URL(apiUrl).hostname
+    .split(".")
+    .slice(-(PORTLESS_ROUTE_LABELS_AFTER_APPLICATION + 1))
+    .join(".");
+  const useSiblingApi =
+    !configuredApiUrl ||
+    (URL.canParse(configuredApiUrl) &&
+      new URL(configuredApiUrl).hostname === defaultApiHost);
+  const authUrl = currentApplication === "admin" ? adminUrl : webUrl;
 
-  if (currentApplication === "admin") {
-    process.env.CLERK_AUTHORIZED_PARTIES = adminUrl;
-    process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI = callbackUrl(adminUrl);
-  } else {
-    process.env.CLERK_AUTHORIZED_PARTIES = webUrl;
-    process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI = callbackUrl(webUrl);
-  }
-
-  process.env.VERCEL_PROJECT_PRODUCTION_URL = new URL(currentUrl).host;
+  // Next.js inlines direct NEXT_PUBLIC_* references during production builds.
+  Object.assign(process.env, {
+    ADMIN_CLERK_AUTHORIZED_PARTIES: adminUrl,
+    ADMIN_URL: adminUrl,
+    CLERK_AUTHORIZED_PARTIES: authUrl,
+    NEXT_PUBLIC_API_URL: useSiblingApi ? apiUrl : configuredApiUrl,
+    NEXT_PUBLIC_WEB_URL: webUrl,
+    NEXT_PUBLIC_WORKOS_REDIRECT_URI: callbackUrl(authUrl),
+    VERCEL_PROJECT_PRODUCTION_URL: new URL(currentUrl).host,
+  });
 };

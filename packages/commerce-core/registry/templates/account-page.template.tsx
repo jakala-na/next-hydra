@@ -1,0 +1,25 @@
+/*{% echo imports %}*/
+import { withAuth, getAuthRoutes } from "@repo/auth/server";
+import { CustomerAccountHome } from "@repo/commerce-core/customer-account/home";
+import { AccountHomeSkeleton } from "@repo/commerce-core/customer-account/loading";
+import { hasLocale } from "@repo/i18n";
+import { routing } from "@repo/i18n/routing";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+export default async function Account({
+  params,
+}: {
+  readonly params: Promise<{ readonly locale: string }>;
+}) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+  const auth = { readSession: withAuth, routes: getAuthRoutes };
+  return (
+    <Suspense fallback={<AccountHomeSkeleton />}>
+      <CustomerAccountHome locale={locale} auth={auth} />
+    </Suspense>
+  );
+}

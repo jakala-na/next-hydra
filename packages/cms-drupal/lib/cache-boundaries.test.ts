@@ -1,3 +1,4 @@
+import { routing } from "@repo/i18n/routing";
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 
 import { keys } from "../keys";
@@ -29,8 +30,8 @@ describe("Drupal cache boundaries", () => {
         Response.json({ data: { nodeArticles: { nodes: [] } } })
       );
     vi.stubGlobal("fetch", request);
-    await fetchLatestArticles(3, "fr-FR");
-    await fetchLatestArticles(3, "fr-FR", true);
+    await fetchLatestArticles(3, routing.defaultLocale);
+    await fetchLatestArticles(3, routing.defaultLocale, true);
     expect(request.mock.calls.map(([, init]) => init?.method)).toEqual([
       "GET",
       "POST",

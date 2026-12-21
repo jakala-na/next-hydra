@@ -15,9 +15,11 @@
     "changeset": "changeset",
     "changeset:status": "changeset status --verbose",
     "clean": "git clean -xdf node_modules",
+    "cli:output-prototype": "node packages/cli-core/prototypes/output.ts",
+    "cli:output-preview": "node packages/cli-core/prototypes/output-preview.ts",
     "e2e:env:split": "node scripts/split-e2e-github-env.ts",
     "format": "ultracite fix",
-    "lint": "turbo run workspace:lint --filter=create-next-hydra",
+    "lint": "oxlint --quiet --config oxlint.config.ts && oxlint --quiet --config oxlint.templates.config.ts",
     "prepare": "husky && effect-tsgo patch --typescript --oxlint",
     "publish:cli": "changeset publish",
     "registry:check": "node scripts/sync-registry-files.ts --check",
@@ -32,29 +34,31 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
-      "oxfmt --write"
+      "oxfmt --write --no-error-on-unmatched-pattern"
     ],
     "*.{json,jsonc,css,scss,md,mdx}": [
-      "oxfmt --write"
+      "oxfmt --write --no-error-on-unmatched-pattern"
     ]
   },
   "devDependencies": {
     "@changesets/cli": "3.0.1",
-    "@effect/tsgo": "0.36.5",
-    "@oxlint/plugins": "1.78.0",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@effect/tsgo": "catalog:",
+    "@oxlint/plugins": "catalog:",
     "@repo/typescript-config": "workspace:*",
     "@turbo/gen": "^2.5.3",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:typescript7",
     "husky": "^9.1.7",
     "lint-staged": "^16.2.7",
-    "oxfmt": "0.61.0",
-    "oxlint": "1.78.0",
-    "oxlint-tsgolint": "7.0.2001",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
     "portless": "0.15.6",
     "turbo": "2.10.13",
     "typescript": "catalog:",
-    "ultracite": "7.10.0",
+    "ultracite": "catalog:",
     "vitest": "catalog:"
   },
   "packageManager": "pnpm@12.16.1",

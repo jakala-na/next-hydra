@@ -1,23 +1,25 @@
-import { CustomerAccountPage } from "@repo/commerce/customer-account";
-import { hasLocale, setRequestLocale } from "@repo/i18n";
+import { withAuth, getAuthRoutes } from "@repo/auth/server";
+import { CustomerAccountHome } from "@repo/commerce-core/customer-account/home";
+import { AccountHomeSkeleton } from "@repo/commerce-core/customer-account/loading";
+import { hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
-interface AccountRouteProps {
-  readonly params: Promise<{
-    readonly locale: string;
-  }>;
-}
-
-const Account = async ({ params }: AccountRouteProps) => {
+export default async function Account({
+  params,
+}: {
+  readonly params: Promise<{ readonly locale: string }>;
+}) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-
-  // oxlint-disable-next-line typescript/no-deprecated -- Match the workspace's current next-intl static locale route contract until its root-params migration.
-  setRequestLocale(locale);
-  return <CustomerAccountPage locale={locale} />;
-};
-
-export default Account;
+  // oxlint-disable-next-line typescript/no-deprecated -- Match the application's locale route contract.
+  const auth = { readSession: withAuth, routes: getAuthRoutes };
+  return (
+    <Suspense fallback={<AccountHomeSkeleton />}>
+      <CustomerAccountHome locale={locale} auth={auth} />
+    </Suspense>
+  );
+}

@@ -4,10 +4,20 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { runInNewContext } from "node:vm";
 
+import { localization } from "@repo/site-config";
 import { describe, expect, it } from "vitest";
 
 import { ALGOLIA_COMMERCETOOLS_TRANSFORMATION_SOURCE } from "../connector/commercetools/generated-transform";
+import { serializeAlgoliaCommercetoolsTransformationConfiguration } from "../connector/commercetools/transform";
 import { buildAlgoliaCommercetoolsTransformationSource } from "./transform-generator";
+
+const [{ currency, locale }] = localization.storefronts;
+const minorUnits =
+  10 **
+  (new Intl.NumberFormat("en", {
+    currency,
+    style: "currency",
+  }).resolvedOptions().maximumFractionDigits ?? 2);
 
 describe(buildAlgoliaCommercetoolsTransformationSource, () => {
   it("produces standalone Algolia JavaScript from the typed transformation", async () => {
@@ -24,25 +34,25 @@ describe(buildAlgoliaCommercetoolsTransformationSource, () => {
           secrets: {
             get: (name: string) =>
               name === "CONFIGURATION"
-                ? JSON.stringify({
-                    priceCustomerGroupIds: ["contractors-id"],
-                    version: 4,
+                ? serializeAlgoliaCommercetoolsTransformationConfiguration({
+                    priceCustomerGroupIds: ["contractors-id", "gold-id"],
                   })
                 : undefined,
           },
         },
         record: {
-          name: { "en-US": "Excavator" },
+          name: { [locale]: "Excavator" },
           objectID: "product-1",
-          slug: { "en-US": "excavator" },
+          slug: { [locale]: "excavator" },
           variants: [
             {
               id: "variant-1",
               prices: {
-                USD: {
+                [currency]: {
                   min: 8000,
                   priceValues: [
                     { id: "public", value: 10_000 },
+                    { customerGroupID: "gold-id", id: "gold", value: 6000 },
                     {
                       customerGroupID: "contractors-id",
                       id: "contractors",
@@ -60,18 +70,23 @@ describe(buildAlgoliaCommercetoolsTransformationSource, () => {
 
     expect(generated).toContain("async function transform(");
     expect(generated).not.toMatch(
-      /\b(?:declare|export|import|interface|type)\b/u
+      /^\s*(?:import\s|export\s|(?:interface|type|declare)\s+\w)/mu
     );
     expect(result).toMatchObject([
       {
         objectID: "product-1",
-        price: { USD: 100 },
+        price: { [currency]: 10_000 / minorUnits },
         priceAudienceIds: ["public"],
       },
       {
-        objectID: "product-1--contractors-id",
-        price: { USD: 80 },
-        priceAudienceIds: ["contractors-id"],
+        objectID: "product-1--group%3Acontractors-id",
+        price: { [currency]: 8000 / minorUnits },
+        priceAudienceIds: ["group:contractors-id"],
+      },
+      {
+        objectID: "product-1--group%3Agold-id",
+        price: { [currency]: 6000 / minorUnits },
+        priceAudienceIds: ["group:gold-id"],
       },
     ]);
   });

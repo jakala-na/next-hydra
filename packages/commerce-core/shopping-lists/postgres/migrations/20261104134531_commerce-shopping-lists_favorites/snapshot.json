@@ -1,0 +1,152 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "608a7e25-844a-4bd5-b5f8-3deb9aea0428",
+  "prevIds": ["85e0ad1d-7ecb-4e96-8a03-1db531db6a32"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "commerce_shopping_lists",
+        "purpose"
+      ],
+      "writes": [
+        "s|col|public.commerce_shopping_lists.purpose",
+        "n|col|public.commerce_shopping_lists.purpose",
+        "e|col|public.commerce_shopping_lists.purpose"
+      ],
+      "reads": ["n|tbl|public.commerce_shopping_lists", "n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "commerce_shopping_lists",
+        "commerce_shopping_list_favorites_owner_idx"
+      ],
+      "writes": [
+        "s|idx|public.commerce_shopping_list_favorites_owner_idx",
+        "n|idx|public.commerce_shopping_list_favorites_owner_idx",
+        "e|idx|public.commerce_shopping_list_favorites_owner_idx",
+        "n|rel|public.commerce_shopping_list_favorites_owner_idx"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_shopping_lists",
+        "n|sch|public",
+        "n|col|public.commerce_shopping_lists.store_key",
+        "n|col|public.commerce_shopping_lists.customer_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "commerce_shopping_lists"],
+      "writes": [
+        "s|ck|public.commerce_shopping_lists.commerce_shopping_list_purpose_check",
+        "n|ck|public.commerce_shopping_lists.commerce_shopping_list_purpose_check",
+        "e|ck|public.commerce_shopping_lists.commerce_shopping_list_purpose_check",
+        "n|con|public.commerce_shopping_lists.commerce_shopping_list_purpose_check"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_shopping_lists",
+        "n|sch|public",
+        "n|col|public.commerce_shopping_lists.purpose"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "commerce_shopping_lists"],
+      "writes": [
+        "s|ck|public.commerce_shopping_lists.commerce_shopping_list_favorites_customer_check",
+        "n|ck|public.commerce_shopping_lists.commerce_shopping_list_favorites_customer_check",
+        "e|ck|public.commerce_shopping_lists.commerce_shopping_list_favorites_customer_check",
+        "n|con|public.commerce_shopping_lists.commerce_shopping_list_favorites_customer_check"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_shopping_lists",
+        "n|sch|public",
+        "n|col|public.commerce_shopping_lists.purpose",
+        "n|col|public.commerce_shopping_lists.customer_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_shopping_lists",
+        "name": "purpose",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'shopping'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_shopping_lists",
+        "name": "commerce_shopping_list_favorites_owner_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "store_key",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "coalesce(\"business_unit_id\", '')",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"purpose\" = 'favorites'",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_shopping_lists",
+        "name": "commerce_shopping_list_purpose_check",
+        "value": "\"purpose\" in ('shopping', 'favorites')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commerce_shopping_lists",
+        "name": "commerce_shopping_list_favorites_customer_check",
+        "value": "\"purpose\" <> 'favorites' or \"customer_id\" is not null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

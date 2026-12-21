@@ -1,1 +1,1 @@
-export { CheckoutSkeleton as default } from "@repo/commerce/checkout";
+export { CheckoutSkeleton as default } from "@repo/commerce-checkout/checkout";

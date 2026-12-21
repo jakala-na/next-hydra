@@ -1,7 +1,16 @@
-import type { CommerceCustomerId } from "@repo/commerce/domain/commerce-account";
-import type { CurrencyCode } from "@repo/commerce/domain/money";
-import type { CategoryId, ProductSlug } from "@repo/commerce/product";
-import type { CommerceLocale, StoreKey } from "@repo/commerce/store";
+import type {
+  CommerceBusinessUnitId,
+  CommerceCustomerId,
+} from "@repo/commerce-core/domain/commerce-account";
+import type { CurrencyCode } from "@repo/commerce-core/domain/money";
+import type {
+  ProductCategoryDetail,
+  CategoryId,
+  CategorySlug,
+  ProductPage,
+  ProductSlug,
+} from "@repo/commerce-core/product";
+import type { CommerceLocale, StoreKey } from "@repo/commerce-core/store";
 import { Context, Effect, Layer, Schema } from "effect";
 
 export class CommercetoolsProductRequestFailure extends Schema.TaggedError<CommercetoolsProductRequestFailure>()(
@@ -16,15 +25,18 @@ export interface ResolveCommercetoolsProductContextInput {
   readonly storeKey: StoreKey;
   readonly locale: CommerceLocale;
   readonly customerId?: CommerceCustomerId;
+  readonly businessUnitId?: CommerceBusinessUnitId;
+  readonly currency: CurrencyCode;
 }
 
 export interface CommercetoolsProductContext {
   readonly storeId: string;
-  readonly distributionChannelId: string;
   readonly distributionChannelKey: string;
-  readonly supplyChannelIds: readonly string[];
   readonly supplyChannelKeys: readonly string[];
+  readonly distributionChannelId: string;
+  readonly supplyChannelIds: readonly string[];
   readonly customerGroupId?: string;
+  readonly customerGroupIds?: readonly string[];
 }
 
 export interface FindCommercetoolsProductBySlugInput {
@@ -35,10 +47,16 @@ export interface FindCommercetoolsProductBySlugInput {
 }
 
 export interface ListCommercetoolsProductProjectionsInput {
+  readonly productIds?: readonly string[];
   readonly categoryId?: CategoryId;
   readonly limit: number;
   readonly locale: CommerceLocale;
   readonly currency: CurrencyCode;
+  readonly context: CommercetoolsProductContext;
+}
+
+export interface ListCommercetoolsProductPagesInput {
+  readonly locale: CommerceLocale;
   readonly context: CommercetoolsProductContext;
 }
 
@@ -96,6 +114,19 @@ export interface CommercetoolsProductProjection {
 }
 
 interface CommercetoolsProductDiscoveryClientMethods {
+  readonly findCategoryBySlug: (input: {
+    readonly locale: CommerceLocale;
+    readonly slug: CategorySlug;
+  }) => Effect.Effect<
+    ProductCategoryDetail | null,
+    CommercetoolsProductRequestFailure
+  >;
+  readonly listCategories: (
+    locale: CommerceLocale
+  ) => Effect.Effect<
+    readonly ProductCategoryDetail[],
+    CommercetoolsProductRequestFailure
+  >;
   readonly resolveProductContext: (
     input: ResolveCommercetoolsProductContextInput
   ) => Effect.Effect<
@@ -114,6 +145,12 @@ interface CommercetoolsProductDiscoveryClientMethods {
     readonly CommercetoolsProductProjection[],
     CommercetoolsProductRequestFailure
   >;
+  readonly listProductPages: (
+    input: ListCommercetoolsProductPagesInput
+  ) => Effect.Effect<
+    readonly ProductPage[],
+    CommercetoolsProductRequestFailure
+  >;
 }
 
 export class CommercetoolsProductDiscoveryClient extends Context.Service<
@@ -126,8 +163,14 @@ export class CommercetoolsProductDiscoveryClient extends Context.Service<
     Layer.succeed(
       CommercetoolsProductDiscoveryClient,
       CommercetoolsProductDiscoveryClient.of({
+        findCategoryBySlug: (input) =>
+          handlers.findCategoryBySlug?.(input) ?? Effect.succeed(null),
         findProductBySlug: (input) =>
           handlers.findProductBySlug?.(input) ?? Effect.succeed(null),
+        listCategories: (locale) =>
+          handlers.listCategories?.(locale) ?? Effect.succeed([]),
+        listProductPages: (input) =>
+          handlers.listProductPages?.(input) ?? Effect.succeed([]),
         listProductProjections: (input) =>
           handlers.listProductProjections?.(input) ?? Effect.succeed([]),
         resolveProductContext: (input) =>

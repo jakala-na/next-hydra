@@ -1,129 +1,50 @@
 ---
-title: Get started
-description: Scaffold next-hydra, provision the required services, and configure your keys.
+title: Next Hydra
+description: Build a Next.js site around your CMS and the services your team uses.
 ---
 
-This guide helps you run the next-hydra demo locally using the default provider stack: `commercetools`, `Contentstack`, and `WorkOS`.
+Next Hydra gives you a starting point for a Next.js project. Run `create-next-hydra`, choose the services you use, and you’ll get a repository with those integrations in place and a guide to setting them up.
 
-## Before you begin
+Take a field guide for hikers. Editors need to publish trail reports, preview photos and pick a story for the homepage. A CMS covers all three.
 
-You will need:
+But how does a reader find a hike they remember from ten years ago, somewhere near Lake Louise? For a site with that much history, you might choose Algolia too. Readers can search the archive from any page, and your editors can keep publishing the way they always have.
 
-- Node.js and `pnpm`
-- a new `commercetools` project
-- a new `Contentstack` stack
-- a new `WorkOS` app
+## What will you need?
 
-This starter is a monorepo, so we recommend `pnpm` for both scaffolding and local development.
-
-The goal is simple: get the demo running locally with the same provider path used by the starter.
-
-## Step 1. Scaffold the project
-
-Use `create-next-hydra` to scaffold a new workspace.
-
-```bash
-pnpm create next-hydra@latest
-```
-
-Follow the CLI prompts to scaffold the project in a new directory. Once the code is in place, you can provision the services the demo expects.
-
-## Step 2. Create your commercetools project
-
-Start by creating a commercetools trial account here: [commercetools free trial](https://commercetools.com/free-trial). It is the default commerce integration used throughout the repo, including product, cart, and store services.
-
-When commercetools asks how to initialize the new project, choose the sample dataset option and select `B2B: Heavy Machinery`. This is the recommended dataset for next-hydra because it is what powers the demo experience.
-
-What you should do in commercetools:
-
-1. Create a new commercetools project from the trial account.
-2. Choose `Sample dataset` instead of an empty project.
-3. Select `B2B: Heavy Machinery`.
-4. Enable **Product projection search** in the Merchant Center by navigating to **Settings** > **Project settings** > **Storefront Search**—without it, product search in the app will not work. See [Product projection search](https://docs.commercetools.com/api/projects/product-projection-search).
-5. Create an API client for the storefront using the Scopes from the `Frontend B2B` template, and add the **Manage Custom objects** and **Manage Types** scopes (in addition to every scope that template already includes).
-6. Copy the project key, client id, client secret, region, and scopes into your local env file.
-
-You will need these values from commercetools:
-
-| Key | Purpose |
+| If you want to… | Choose |
 | --- | --- |
-| `COMMERCETOOLS_PROJECT_KEY` | commercetools project identifier |
-| `COMMERCETOOLS_CLIENT_ID` | API client id |
-| `COMMERCETOOLS_CLIENT_SECRET` | API client secret |
-| `COMMERCETOOLS_SCOPE` | OAuth scopes for the project |
-| `COMMERCETOOLS_REGION` | commercetools region, for example `us-central1` or `eu-central1` |
+| Build pages and publish articles | Drupal or Contentstack |
+| Search published content | Algolia |
+| Let visitors sign in | Clerk or WorkOS |
+| Sell products to individuals or companies | Shopify Plus or commercetools, with sign-in |
 
-## Step 3. Set up Contentstack
+Every project needs a CMS. The rest is up to you. If you’re weighing a few options, [preview a project](/docs/learn/providers#preview-your-project) before you create it.
 
-Create a Contentstack trial account here: [Contentstack free trial](https://www.contentstack.com/try-for-free). Contentstack powers the default CMS integration, content blocks, draft mode, and live preview flow in the repo.
-
-This part of the setup is still a work in progress in the docs. For now, create the minimum content model needed by the starter:
-
-1. Create a new Contentstack stack.
-2. Create a `Landing Page` content type.
-3. Create a `Navigation` content type.
-4. Create an environment for local development.
-5. Generate delivery and preview tokens for that environment.
-
-The schema export and a fuller Contentstack bootstrap flow will be documented separately.
-
-You will need these values from Contentstack:
-
-| Key | Purpose |
-| --- | --- |
-| `CONTENTSTACK_ENVIRONMENT` | stack environment name |
-| `CONTENTSTACK_API_KEY` | stack api key |
-| `CONTENTSTACK_DELIVERY_TOKEN` | delivery token for published content |
-| `CONTENTSTACK_PREVIEW_TOKEN` | preview token for draft and preview content |
-| `CONTENTSTACK_WEBHOOK_SECRET` | webhook secret for inbound callbacks |
-| `NEXT_PUBLIC_CONTENTSTACK_API_KEY` | public api key for live preview wiring |
-| `NEXT_PUBLIC_CONTENTSTACK_ENVIRONMENT` | public environment value for live preview wiring |
-
-## Step 4. Configure WorkOS
-
-next-hydra uses `WorkOS` as the default auth path. The web app is wired to WorkOS today.
-
-Create a WorkOS app, configure your local redirect URI, and collect these values:
-
-| Key | Purpose |
-| --- | --- |
-| `WORKOS_API_KEY` | WorkOS server API key |
-| `WORKOS_CLIENT_ID` | WorkOS client id |
-| `WORKOS_COOKIE_PASSWORD` | cookie encryption secret, minimum 32 characters |
-| `NEXT_PUBLIC_WORKOS_REDIRECT_URI` | redirect URI used after auth flows |
-
-WorkOS is the supported setup path for this page because it matches the current `apps/web` wiring.
-
-### Clerk adapter option
-
-The repo also includes a `Clerk` adapter package, but swapping auth providers is not just an env change. It requires changing the app wiring from the WorkOS package to the Clerk package
-
-## Step 5. Add your environment variables
-
-Copy `apps/web/.env.example` to `apps/web/.env.local` and `apps/api/.env.example` to `apps/api/.env.local`, then fill in your values.
-
-The apps use [t3-env](https://env.t3.gg) (`@t3-oss/env-nextjs`); if a required value is missing or invalid, the app will not start. Run each app to confirm everything is set.
-
-## Step 6. Run the demo locally
-
-Once the required environment variables are in place, install dependencies and start the workspace.
-
-```bash
-pnpm install
-pnpm turbo dev --filter=web
-```
-
-This starts only the web app, which is the fastest way to verify the demo locally.
-
-Open `https://web.next-hydra.localhost` to verify the storefront boots with your configured providers.
-
-## What next?
+## Where to start
 
 <Cards>
   <Card
-    title="Read the repo overview"
-    href="https://github.com/jakala-na/next-hydra"
+    title="Run a site locally"
+    href="/docs/getting-started"
+    description="Publish your first edit with Drupal and see it in Next.js. No service accounts needed."
   />
-  <Card title="Read platform updates" href="/docs/updates" />
-  <Card title="Review Next.js docs" href="https://nextjs.org/docs" />
+  <Card
+    title="Choose your services"
+    href="/docs/learn/providers"
+    description="Compare integrations and see how each choice changes your project."
+  />
+  <Card
+    title="Build a feature"
+    href="/docs/cookbook"
+    description="Customize a page block, make articles searchable or set up a store."
+  />
+  <Card
+    title="Set up an existing project"
+    href="/docs/operate"
+    description="Find the right commands and credentials for the code you already have."
+  />
 </Cards>
+
+## What you own
+
+Open the repository and you’ll find a Next.js app, the packages it uses and a CLI for your services. You can edit all of them. When a new version of Next Hydra ships, your files stay as you left them. [Your project](/docs/learn/project) shows you around.

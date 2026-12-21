@@ -1,0 +1,1206 @@
+{
+  "type": "base",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "2fbc0996-bba8-46c9-b3d7-0a9a9ccf45a3",
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "company_invitations"],
+      "writes": [
+        "s|tbl|public.company_invitations",
+        "n|tbl|public.company_invitations",
+        "e|tbl|public.company_invitations",
+        "n|rel|public.company_invitations",
+        "n|type|public.company_invitations",
+        "n|rel|public.company_invitations_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "company_registrations"],
+      "writes": [
+        "s|tbl|public.company_registrations",
+        "n|tbl|public.company_registrations",
+        "e|tbl|public.company_registrations",
+        "n|rel|public.company_registrations",
+        "n|type|public.company_registrations",
+        "n|rel|public.company_registrations_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "company_invitations",
+        "company_invitations_provider_idx"
+      ],
+      "writes": [
+        "s|idx|public.company_invitations_provider_idx",
+        "n|idx|public.company_invitations_provider_idx",
+        "e|idx|public.company_invitations_provider_idx",
+        "n|rel|public.company_invitations_provider_idx"
+      ],
+      "reads": [
+        "n|tbl|public.company_invitations",
+        "n|sch|public",
+        "n|col|public.company_invitations.provider_invitation_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "company_invitations",
+        "company_invitations_registration_idx"
+      ],
+      "writes": [
+        "s|idx|public.company_invitations_registration_idx",
+        "n|idx|public.company_invitations_registration_idx",
+        "e|idx|public.company_invitations_registration_idx",
+        "n|rel|public.company_invitations_registration_idx"
+      ],
+      "reads": [
+        "n|tbl|public.company_invitations",
+        "n|sch|public",
+        "n|col|public.company_invitations.registration_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "company_invitations",
+        "company_invitations_company_idx"
+      ],
+      "writes": [
+        "s|idx|public.company_invitations_company_idx",
+        "n|idx|public.company_invitations_company_idx",
+        "e|idx|public.company_invitations_company_idx",
+        "n|rel|public.company_invitations_company_idx"
+      ],
+      "reads": [
+        "n|tbl|public.company_invitations",
+        "n|sch|public",
+        "n|col|public.company_invitations.business_unit_id",
+        "n|col|public.company_invitations.created_at",
+        "n|col|public.company_invitations.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "company_invitations",
+        "company_invitations_email_idx"
+      ],
+      "writes": [
+        "s|idx|public.company_invitations_email_idx",
+        "n|idx|public.company_invitations_email_idx",
+        "e|idx|public.company_invitations_email_idx",
+        "n|rel|public.company_invitations_email_idx"
+      ],
+      "reads": [
+        "n|tbl|public.company_invitations",
+        "n|sch|public",
+        "n|col|public.company_invitations.business_unit_id",
+        "n|col|public.company_invitations.email_normalized"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "company_registrations",
+        "company_registrations_updated_idx"
+      ],
+      "writes": [
+        "s|idx|public.company_registrations_updated_idx",
+        "n|idx|public.company_registrations_updated_idx",
+        "e|idx|public.company_registrations_updated_idx",
+        "n|rel|public.company_registrations_updated_idx"
+      ],
+      "reads": [
+        "n|tbl|public.company_registrations",
+        "n|sch|public",
+        "n|col|public.company_registrations.updated_at",
+        "n|col|public.company_registrations.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "company_registrations",
+        "company_registrations_created_idx"
+      ],
+      "writes": [
+        "s|idx|public.company_registrations_created_idx",
+        "n|idx|public.company_registrations_created_idx",
+        "e|idx|public.company_registrations_created_idx",
+        "n|rel|public.company_registrations_created_idx"
+      ],
+      "reads": [
+        "n|tbl|public.company_registrations",
+        "n|sch|public",
+        "n|col|public.company_registrations.created_at",
+        "n|col|public.company_registrations.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "company_registrations",
+        "company_registrations_status_updated_idx"
+      ],
+      "writes": [
+        "s|idx|public.company_registrations_status_updated_idx",
+        "n|idx|public.company_registrations_status_updated_idx",
+        "e|idx|public.company_registrations_status_updated_idx",
+        "n|rel|public.company_registrations_status_updated_idx"
+      ],
+      "reads": [
+        "n|tbl|public.company_registrations",
+        "n|sch|public",
+        "n|col|public.company_registrations.status",
+        "n|col|public.company_registrations.updated_at",
+        "n|col|public.company_registrations.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "company_registrations",
+        "company_registrations_status_created_idx"
+      ],
+      "writes": [
+        "s|idx|public.company_registrations_status_created_idx",
+        "n|idx|public.company_registrations_status_created_idx",
+        "e|idx|public.company_registrations_status_created_idx",
+        "n|rel|public.company_registrations_status_created_idx"
+      ],
+      "reads": [
+        "n|tbl|public.company_registrations",
+        "n|sch|public",
+        "n|col|public.company_registrations.status",
+        "n|col|public.company_registrations.created_at",
+        "n|col|public.company_registrations.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "company_registrations",
+        "company_registrations_email_idx"
+      ],
+      "writes": [
+        "s|idx|public.company_registrations_email_idx",
+        "n|idx|public.company_registrations_email_idx",
+        "e|idx|public.company_registrations_email_idx",
+        "n|rel|public.company_registrations_email_idx"
+      ],
+      "reads": [
+        "n|tbl|public.company_registrations",
+        "n|sch|public",
+        "n|col|public.company_registrations.email_normalized"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "company_registrations",
+        "company_registrations_submitter_idx"
+      ],
+      "writes": [
+        "s|idx|public.company_registrations_submitter_idx",
+        "n|idx|public.company_registrations_submitter_idx",
+        "e|idx|public.company_registrations_submitter_idx",
+        "n|rel|public.company_registrations_submitter_idx"
+      ],
+      "reads": [
+        "n|tbl|public.company_registrations",
+        "n|sch|public",
+        "n|col|public.company_registrations.submitted_by_auth_user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "company_registrations",
+        "company_registrations_invitation_idx"
+      ],
+      "writes": [
+        "s|idx|public.company_registrations_invitation_idx",
+        "n|idx|public.company_registrations_invitation_idx",
+        "e|idx|public.company_registrations_invitation_idx",
+        "n|rel|public.company_registrations_invitation_idx"
+      ],
+      "reads": [
+        "n|tbl|public.company_registrations",
+        "n|sch|public",
+        "n|col|public.company_registrations.invitation_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "company_invitations"],
+      "writes": [
+        "s|fk|public.company_invitations.company_invitations_cx01DUW1R0Hf_fkey",
+        "n|fk|public.company_invitations.company_invitations_cx01DUW1R0Hf_fkey",
+        "e|fk|public.company_invitations.company_invitations_cx01DUW1R0Hf_fkey",
+        "n|con|public.company_invitations.company_invitations_cx01DUW1R0Hf_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.company_invitations",
+        "n|sch|public",
+        "n|tbl|public.company_registrations",
+        "n|sch|public",
+        "n|col|public.company_invitations.registration_id",
+        "n|col|public.company_registrations.id",
+        "e|uniqueness|public.company_registrations.id"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "company_invitations",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "company_registrations",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "revision",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "purpose",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "registration_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "business_unit_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "provider_invitation_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "email_normalized",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "intent",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "issued_by",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "status",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "created_at",
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "expires_at",
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "accept_invitation_url",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "accepted_at",
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "accepted_by",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "expired_at",
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "revoked_at",
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "replacement_invitation_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "provisioned_membership",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "revision",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "store_key",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "status",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "created_at",
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "updated_at",
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "submitted_by_auth_user_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "company_name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "company_phone",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "vat_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "contact_first_name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "contact_last_name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "email",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "email_normalized",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "street_name",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "additional_street_info",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "city",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "region",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "postal_code",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "country",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "requested_decision",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "requested_purchasing_policy",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "decision",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "invitation_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "onboarding",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "company_invitations_provider_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "provider_invitation_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "company_invitations_registration_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "registration_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "company_invitations_company_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "business_unit_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "company_invitations_email_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "business_unit_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "email_normalized",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "company_registrations_updated_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "updated_at",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "id",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "company_registrations_created_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "id",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "company_registrations_status_updated_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "status",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "updated_at",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "id",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "company_registrations_status_created_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "status",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "id",
+          "isExpression": false,
+          "asc": false,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "company_registrations_email_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "email_normalized",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "company_registrations_submitter_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "submitted_by_auth_user_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "company_registrations_invitation_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "invitation_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "company_invitations_cx01DUW1R0Hf_fkey",
+      "nameExplicit": false,
+      "columns": ["registration_id"],
+      "schemaTo": "public",
+      "tableTo": "company_registrations",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "company_invitations_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "company_registrations_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "company_invitations",
+      "name": "company_invitations_purpose_check",
+      "value": "(\"purpose\" = 'registration_approval' and \"registration_id\" is not null and \"business_unit_id\" is null) or (\"purpose\" = 'company_member' and \"registration_id\" is null and \"business_unit_id\" is not null)",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "company_registrations",
+      "name": "company_registrations_status_check",
+      "value": "\"status\" in ('awaiting_approval', 'approval_processing', 'approved', 'rejected')",
+      "entityType": "checks"
+    }
+  ]
+}

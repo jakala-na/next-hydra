@@ -1,0 +1,70 @@
+---
+title: Choosing providers
+description: Decide which services belong in your project before you create it.
+---
+
+A **provider** is the code that connects your site to a service. You’ll make the first choice as soon as you run `create-next-hydra`. Where will your editors work?
+
+## Start with the CMS
+
+If your team already uses **Contentstack** or **Drupal**, choose that CMS. Both give you pages, articles, navigation and previews. The biggest difference on day one is who runs the backend.
+
+- **Drupal** comes with the project. You can run it locally with Docker and DDEV, try the sample content and build pages in Drupal Canvas. You’ll need a place to host Drupal when you go live.
+- **Contentstack** hosts the backend for you. Have an empty stack ready for the initial setup. Editors can work in Visual Builder while you develop the Next.js site.
+
+If you’re exploring on your own, [try Drupal locally](/docs/getting-started). You can get from a fresh project to a published edit without opening a service account.
+
+## Decide how visitors will find things
+
+For a handful of pages, a menu and links between articles might be enough. For a large archive, choose **Algolia**. You’ll get autocomplete in the header and a results page that searches your published content.
+
+For a store, this decision affects browsing too. All stores get product pages and product blocks for editors. Choosing search also gives shoppers category listings, a page of all products and filters. [See how search works](/docs/learn/search).
+
+Algolia is the built-in search provider. Teams with a different search service can [create a provider](/docs/cookbook/create-provider).
+
+## Decide who signs in
+
+A public site can run without visitor accounts. Editors still sign in to the CMS to manage content. If visitors need accounts, choose **Clerk** or **WorkOS**.
+
+A store requires one of these providers, even if you plan to offer guest checkout. Customers use their accounts for saved addresses and order history. If staff will use the standalone Admin app, plan for a separate sign-in application for them.
+
+## If you’re building a store
+
+Both commerce providers support individual customers and company buyers. One useful way to narrow the choice is to ask who should own checkout.
+
+| Your requirement | Where to start |
+| --- | --- |
+| Use Shopify’s checkout and customer accounts | [Shopify Plus](/docs/cookbook/shopify-store) |
+| Design the checkout steps yourself | [commercetools with custom checkout](/docs/cookbook/b2c-store) |
+| Use commercetools hosted checkout | A B2C project with commercetools |
+| Review company registrations in Merchant Center | [A B2B project with commercetools](/docs/cookbook/b2b-store) |
+
+With Shopify, this integration uses Shopify Plus for customer sign-in. If you also choose Algolia, you’ll install its search app in your shop. Check these prerequisites before you settle on a stack.
+
+## Try a different stack
+
+The [stack explorer](/#compose) uses the same recipe selection code as the CLI. Expand `web`, `admin` or `api` in the repo preview to see which routes each app serves.
+
+Try setting **Search** to **None** in a [Shopify store](/?project=b2c&commerce=shopify#compose). The store still has a product page at `/products/[slug]`. Choose **Algolia** and you’ll also see `/products`, `/categories` and `/search`.
+
+The command creates a project called `my-app`. Replace that name with your directory name. **Dry run** shows the setup steps without writing any files.
+
+You can try the same choices directly in your terminal. Here’s a content site with Drupal alone.
+
+```bash
+pnpm create next-hydra@latest my-site \
+  --cms drupal --without commerce --without auth --without search \
+  --yes --dry-run
+```
+
+Replace `--without search` with `--search algolia` and run it again. Look for the new search setup steps. Both runs leave the directory untouched.
+
+`--yes` skips the prompts, so you need to say which services to leave out. Remove just `--dry-run` to create the project with the choices you tested.
+
+<Callout title="Choose for the project you intend to ship">
+  The CLI creates a new repository. It can’t install another provider into an
+  existing project later. If you change your mind after creation, you can create
+  a second project and use its code as a guide.
+</Callout>
+
+[Recipes and choices](/docs/learn/recipes) explains why some answers lead to another question and others settle several decisions at once.

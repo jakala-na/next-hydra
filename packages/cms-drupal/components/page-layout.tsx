@@ -4,7 +4,11 @@ import { draftMode } from "next/headers";
 import type { ReactNode } from "react";
 
 import type { CanvasComponentProps } from "../generated/canvas-component-props";
-import { getCanvasPage, readPublishedCanvasPage } from "../lib/canvas-page";
+import {
+  getCanvasPage,
+  readPublishedCanvasPage,
+  SITE_SHELL_PATH,
+} from "../lib/canvas-page";
 import {
   findPageShell,
   withApplicationContent,
@@ -50,13 +54,13 @@ function templateTree(
 async function publishedTemplate(locale: Locale) {
   "use cache";
   return templateTree(
-    await readPublishedCanvasPage(toDrupalPath("/site-shell", locale))
+    await readPublishedCanvasPage(toDrupalPath(SITE_SHELL_PATH, locale))
   );
 }
 
 async function previewTemplate(locale: Locale) {
   const [page, detached] = await Promise.all([
-    getCanvasPage(toDrupalPath("/site-shell", locale)),
+    getCanvasPage(toDrupalPath(SITE_SHELL_PATH, locale)),
     isDetachedPreview(),
   ]);
   return templateTree(page, detached);

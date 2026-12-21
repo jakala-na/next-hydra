@@ -1,19 +1,19 @@
-import { hasTransientTransportCode } from "@repo/errors/transport";
 import {
   AuthUserId,
   Email,
   PersonName,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import type {
   IdentityUserProfile,
   RedactedEmail,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import {
   IdentityUserLookupFailure,
   IdentityUserNotFound,
   IdentityUsers,
-} from "@repo/registration/services/identity-users";
-import type { IdentityProviderFailureReason } from "@repo/registration/services/identity-users";
+} from "@repo/company-registration/services/identity-users";
+import type { IdentityProviderFailureReason } from "@repo/company-registration/services/identity-users";
+import { hasTransientTransportCode } from "@repo/errors/transport";
 import {
   GenericServerException,
   NotFoundException,

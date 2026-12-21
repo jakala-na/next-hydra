@@ -13,6 +13,8 @@ import {
 } from "./canvas-cacheability";
 import { canvasServer } from "./canvas-server";
 
+export const SITE_SHELL_PATH = "/site-shell";
+
 // The caller owns the cache entry. Apply even a short Drupal lifetime directly
 // to that entry, without an intervening cache with a longer default lifetime.
 export async function readPublishedCanvasPage(path: string) {

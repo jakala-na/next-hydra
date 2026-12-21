@@ -10,6 +10,7 @@ export interface MaterializeContentstackRecipeOptions {
   readonly localUrl: string;
   readonly productionUrl: string;
   readonly targetMasterLocale: string;
+  readonly locales?: readonly string[];
 }
 
 interface ContentstackRecipeValue {

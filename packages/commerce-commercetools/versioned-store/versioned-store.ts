@@ -20,7 +20,7 @@ const NOT_FOUND_STATUS_CODE = 404;
 const CUSTOM_OBJECT_PAGE_SIZE = 500;
 
 const CommercetoolsStatusCodeError = Schema.Struct({
-  statusCode: Schema.Number,
+  statusCode: Schema.Finite,
 });
 
 const ErrorMessage = Schema.Struct({
@@ -110,6 +110,7 @@ const decodeJsonValue = <S extends Schema.Top>(
   schema: S,
   value: unknown
 ) => {
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Text means the value was stored encoded twice; the schema below would accept it where it expects text.
   if (typeof value === "string") {
     return Effect.fail(
       storeError(

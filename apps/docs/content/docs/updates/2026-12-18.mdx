@@ -1,0 +1,29 @@
+---
+title: December 18, 2026
+description: Preview the routes in your project and see where shopping, checkout, fulfillment and company registration now live.
+---
+
+Open the [stack explorer](/?project=b2b#compose) and look under `web`. With Algolia selected, shoppers can browse `/products` and `/categories`. Turn search off and those pages disappear. The product page at `/products/[slug]` stays, so a link from a CMS article still works.
+
+Expand `admin` or `api` to see what each app serves. **Copy link** shares your choices. **Copy install command** gives you the provider, recipe and add-on flags to recreate them. If a script uses `--preset`, replace it with the [explicit choices](/docs/operate/create-next-hydra) from that command.
+
+## One API deployment
+
+For a mobile app or another storefront, select `commerce-storefront-api`. This replaces `commerce-shopify-api`, `commerce-commercetools-api` and `commerce-commercetools-checkout-api`. The [checkout operations](/docs/learn/add-ons#storefront-api) depend on your provider and checkout choice.
+
+B2B includes company registration even if you skip the shopping and fulfillment add-ons. A buyer submits a request through the Storefront API. Staff review it through the Admin API. Both run in `apps/api`, where the approval workflow starts and resumes.
+
+## Bringing these changes into an existing project
+
+Existing projects keep their current routes. If you adopt the new layout, configure the [API deployment](/docs/operate/deploy) and update clients to use its origin. Keep the path after each prefix.
+
+| Operation | Previous path | New path |
+| --- | --- | --- |
+| Shopping | `/api/commerce` | `/api/storefront` |
+| commercetools custom checkout | `/api/checkout` or `/checkout` | `/api/storefront/checkout` |
+| Shopify hosted checkout | `/api/commerce/checkout/start` | `/api/storefront/checkout/start` |
+| Fulfillment | `/api/commerce/fulfillment` | `/api/admin/fulfillment` |
+| Submit a company registration | `POST /registrations` | `POST /api/storefront/registrations` |
+| Review registrations and manage invitations | `/registrations` | `/api/admin/registrations` |
+
+Update the web and staff clients together with the API. For fulfillment, set `FULFILLMENT_API_URL` in Admin to the full URL ending in `/api/admin/fulfillment`. Check the operations your project includes at `/api/storefront/openapi.json` and `/api/admin/openapi.json` on the API host.

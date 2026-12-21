@@ -5,7 +5,7 @@ import { graphql, readFragment } from "../../graphql";
 import type { FragmentOf } from "../../graphql";
 import { getImageCacheTags } from "../../lib/cache-tags";
 
-export const heroSectionFragment = graphql(`
+export const DrupalHeroSection = graphql(`
   fragment DrupalHeroSection on ParagraphHero {
     tagline
     heroHeading: heading
@@ -30,12 +30,12 @@ export const heroSectionFragment = graphql(`
 `);
 
 type HeroSectionProps = {
-  data: FragmentOf<typeof heroSectionFragment>;
+  data: FragmentOf<typeof DrupalHeroSection>;
   locale: Locale;
 };
 
 export function HeroSection(props: HeroSectionProps) {
-  const data = readFragment(heroSectionFragment, props.data);
+  const data = readFragment(DrupalHeroSection, props.data);
   const image =
     data.image.__typename === "MediaImage"
       ? {
@@ -61,12 +61,11 @@ export function HeroSection(props: HeroSectionProps) {
   );
 }
 
-HeroSection.fragment = heroSectionFragment;
+HeroSection.fragment = DrupalHeroSection;
 
-export const DrupalHeroSection = heroSectionFragment;
 export const ParagraphHero = {
   Component: HeroSection,
-  fragment: heroSectionFragment,
+  fragment: DrupalHeroSection,
   getCacheTags: (data: HeroSectionProps["data"]) =>
-    getImageCacheTags(readFragment(heroSectionFragment, data).image),
+    getImageCacheTags(readFragment(DrupalHeroSection, data).image),
 };

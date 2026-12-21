@@ -13,6 +13,8 @@ import { Config, Effect, Layer, Option, Schema } from "effect";
 import type { FetchImplementation } from "jose";
 import { createRemoteJWKSet, customFetch, jwtVerify } from "jose";
 
+import { workosTokenActor } from "./session";
+
 export {
   AccessTokenInvalid,
   AccessTokenVerificationFailure,
@@ -22,6 +24,12 @@ export {
   authPermissionsFrom,
   validateRequiredAccessTokenPermissions,
 } from "@repo/auth-contract/access-token";
+
+const invalidActorClaims = () =>
+  new AccessTokenInvalid({
+    message: "Invalid WorkOS actor claims",
+    reason: "invalidClaims",
+  });
 
 const DEFAULT_WORKOS_API_HOSTNAME = "api.workos.com";
 const WORKOS_JWKS_COOLDOWN_DURATION_MS = 300_000;
@@ -41,9 +49,13 @@ const WorkosAccessTokenAudience = Schema.Union([
 ]);
 
 const WorkosAccessTokenPayload = Schema.Struct({
+  act: Schema.optionalKey(Schema.Json),
+  app_permissions: Schema.optionalKey(Schema.Json),
+  app_roles: Schema.optionalKey(Schema.Json),
   aud: Schema.optional(WorkosAccessTokenAudience),
   client_id: Schema.optional(Schema.NonEmptyString),
   iss: Schema.optional(Schema.NonEmptyString),
+  org_id: Schema.optional(Schema.NonEmptyString),
   permissions: Schema.optional(Schema.Array(Schema.String)),
   sid: Schema.optional(Schema.NonEmptyString),
   sub: AuthUserId,
@@ -67,7 +79,6 @@ export interface AccessTokenVerifierLayerOptions {
 const configKey = (prefix: string | undefined, key: string) =>
   prefix === undefined || prefix === "" ? key : `${prefix}_${key}`;
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- This function is the Schema decoding boundary for the external verifier result.
 const decodeVerifiedPayload = (payload: unknown) =>
   Schema.decodeUnknownEffect(WorkosAccessTokenPayload)(payload).pipe(
     Effect.mapError(
@@ -209,19 +220,28 @@ const makeWorkosAccessTokenVerifier = ({
             expectedIssuers,
           })
         ),
-        Effect.map((payload) => {
-          const verifiedTokenFields = {
-            authUserId: payload.sub,
-            permissions: authPermissionsFrom(payload.permissions ?? []),
-          };
+        Effect.flatMap((payload) =>
+          Effect.try({
+            catch: invalidActorClaims,
+            try: () => {
+              const verifiedTokenFields = {
+                actor: workosTokenActor(payload.act),
+                authUserId: payload.sub,
+                organizationId: payload.org_id,
+                permissionGrants: payload.app_permissions,
+                permissions: authPermissionsFrom(payload.permissions ?? []),
+                roleAssignments: payload.app_roles,
+              };
 
-          return payload.sid === undefined
-            ? Schema.decodeSync(VerifiedAccessToken)(verifiedTokenFields)
-            : Schema.decodeSync(VerifiedAccessToken)({
-                ...verifiedTokenFields,
-                sessionId: payload.sid,
-              });
-        }),
+              return payload.sid === undefined
+                ? verifiedTokenFields
+                : { ...verifiedTokenFields, sessionId: payload.sid };
+            },
+          }).pipe(
+            Effect.flatMap(Schema.decodeEffect(VerifiedAccessToken)),
+            Effect.mapError(invalidActorClaims)
+          )
+        ),
         Effect.flatMap((verifiedToken) =>
           validateRequiredAccessTokenPermissions(
             verifiedToken,

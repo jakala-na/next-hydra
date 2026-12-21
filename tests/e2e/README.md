@@ -1,6 +1,6 @@
 # Browser tests
 
-This package runs the application's end-to-end tests. It discovers BDD scenarios and steps under `packages/*/e2e/` and `tests/e2e/features/`, plus ordinary Playwright `*.spec.ts` files under `tests/e2e/`. Domain packages own their scenarios and drivers. `composition.ts` selects the fixtures installed with this application; `global.setup.ts` checks the selected applications and initializes any selected authentication support.
+This package runs the application's end-to-end tests. It discovers BDD scenarios and steps under `packages/*/e2e/` and `tests/e2e/features/`. It also runs ordinary Playwright `*.spec.ts` files under `tests/e2e/`. Domain packages own their scenarios and drivers. Scenario recipes are selected with their matching fixture composition; installing a domain package alone does not install checkout or company-registration scenarios. `composition.ts` selects the fixtures installed with this application; `global.setup.ts` checks the selected applications and initializes any selected authentication support.
 
 From the project root:
 
@@ -22,7 +22,7 @@ Pass Playwright options after the separator, for example:
 pnpm test:e2e -- --grep 'Anonymous checkout' --workers=1
 ```
 
-A project with no selected scenarios reports zero tests; it does not establish browser coverage. The runner accepts an empty suite so applications can adopt scenarios incrementally. Use `pnpm --filter @repo/e2e exec playwright test` without `--pass-with-no-tests` when CI must reject an empty selection. CMS-only projects currently have no supplied CMS browser scenarios. Add tests for your application's content and behavior.
+A project with no selected scenarios reports zero tests; it does not establish browser coverage. The runner accepts an empty suite so applications can adopt scenarios incrementally. Use `pnpm --filter @repo/e2e exec playwright test` without `--pass-with-no-tests` when CI must reject an empty selection. The Drupal composition supplies CMS browser scenarios. Add tests for your own application's content and behavior.
 
 ## Applications and environments
 
@@ -34,11 +34,25 @@ Authentication and commerce fixtures use real providers. Configure isolated test
 
 ## Authoring
 
-Keep feature wording about application behavior, step bindings thin, and browser selectors/assertions in domain drivers. Import BDD bindings from `@repo/e2e-testing`. Ordinary Playwright specs can import `test` from `./composition` and `expect` from `@playwright/test`. Edit the fixtures and configuration as the application evolves; they are ordinary project source.
+Keep feature wording about application behavior, step bindings thin, and browser selectors/assertions in domain drivers. Import BDD bindings from `@repo/e2e-testing`. Edit the fixtures and configuration as the application evolves; they are ordinary project source.
 
 `pnpm --filter @repo/e2e test` runs the runner's fast helper tests. It does not run browser scenarios. Component tests and visual inspection can verify presentation changes without adding a customer journey scenario.
 
-Playwright loads test entrypoints. The storefront fixture graph uses a scoped Jiti loader for provider modules containing bundler-oriented TypeScript imports. Provider-specific provisioning and cleanup remain in their provider packages.
+Commercetools B2B installs company sign-in, invitations and custom checkout scenarios with either administration host. Standalone Admin contributes its registration review scenario. The Merchant Center app contributes its own approval scenario.
+
+## Shopify B2B sandbox
+
+Use an isolated Shopify Plus shop linked to the selected Clerk or WorkOS realm. Seed a company buyer with access to at least two locations, a company administrator for the target location, and a purchasable Trail jacket variant (size M, red). Use separate Playwright storage-state files for the two identities. Save them outside the repository after signing in to the sandbox storefront and its identity provider.
+
+- `E2E_SHOPIFY_COMPANY_STORAGE_STATE` and `E2E_SHOPIFY_COMPANY_ADMIN_STORAGE_STATE` are the files for the buyer and administrator.
+- `E2E_SHOPIFY_COMPANY_LOCATION` is the exact label in the Company switcher that both identities can access.
+- `E2E_SHOPIFY_COMPANY_BUYER_EMAIL`, `E2E_SHOPIFY_COMPANY_PRODUCT_SLUG` and `E2E_SHOPIFY_CHECKOUT_ORIGIN` identify the seeded buyer, the Trail jacket product and the Shopify sandbox checkout origin.
+
+The buyer scenario runs the Shopify OAuth exchange and ends at hosted checkout. The invitation scenario sends a real invitation through the selected identity provider, accepts it in a separate browser context and checks the buyer's membership. Configure the identity provider's browser test credentials for invitation acceptance and the Shopify Admin credentials for removing the test buyer’s membership during cleanup.
+
+## Merchant Center sandbox
+
+Set `E2E_MC_APPROVALS_URL` to the installed sandbox application's approvals screen on the regional Merchant Center origin. Save an authenticated reviewer with approval permissions to a Playwright storage-state file outside the repository and point `E2E_MC_STORAGE_STATE` to it. Point `E2E_API_URL` to the matching sandbox registration API. The test submits a registration, approves it through Merchant Center and checks that the workflow issued an onboarding invitation.
 
 ## Live search prerequisites
 

@@ -147,30 +147,6 @@ export const algoliaCommercetoolsConnectorAdministration = (
             async () =>
               await clients.ingestion.createTransformation(transformationInput)
           )).transformationID;
-      const transformationPreview = yield* tryClient(
-        "transformation validation",
-        async () =>
-          await clients.ingestion.tryTransformationBeforeUpdate({
-            transformationID: transformationId,
-            transformationTry: {
-              input: transformationInput.input,
-              sampleRecord: {
-                objectID: "provisioning-validation-product",
-                variants: [],
-              },
-              type: "code",
-            },
-          })
-      );
-      if (transformationPreview.error !== undefined) {
-        return yield* operationError(
-          "transformation validation",
-          new Error(
-            transformationPreview.error.message ??
-              `Transformation preview failed with code ${String(transformationPreview.error.code ?? "unknown")}`
-          )
-        );
-      }
 
       const sourceName = `${options.name} source`;
       const legacySourceNames = options.legacyNames?.map(

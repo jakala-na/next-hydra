@@ -1,10 +1,16 @@
 import { Effect, FileSystem, Schema, Sink, Stream } from "effect";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcessSpawner } from "effect/process";
 
 // Outputs of a successful controlled installer for the authored application example.
 export const installedApplication = (directory: string) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
+    if (!(yield* fs.exists(`${directory}/pnpm-lock.yaml`))) {
+      yield* fs.writeFileString(
+        `${directory}/pnpm-lock.yaml`,
+        "lockfileVersion: '9.0'\n"
+      );
+    }
     yield* fs.makeDirectory(`${directory}/node_modules/.pnpm`, {
       recursive: true,
     });

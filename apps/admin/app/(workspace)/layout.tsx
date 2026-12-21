@@ -1,10 +1,7 @@
 import { getAuthRoutes } from "@repo/auth/server";
 
 import { AdminShell } from "@/components/admin/admin-shell";
-import {
-  ADMIN_REGISTRATION_READ_PERMISSION,
-  requireAdminPermission,
-} from "@/lib/admin-auth";
+import { requireAdminSession, visibleAdminScreens } from "@/lib/admin-auth";
 
 export const instant = false;
 
@@ -13,10 +10,15 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [, routes] = await Promise.all([
-    requireAdminPermission(ADMIN_REGISTRATION_READ_PERMISSION),
+  const [session, routes] = await Promise.all([
+    requireAdminSession(),
     getAuthRoutes(),
   ]);
 
-  return <AdminShell signOutHref={routes.signOutHref}>{children}</AdminShell>;
+  const screens = await visibleAdminScreens(session);
+  return (
+    <AdminShell screens={screens} signOutHref={routes.signOutHref}>
+      {children}
+    </AdminShell>
+  );
 }

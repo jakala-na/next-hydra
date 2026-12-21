@@ -1,0 +1,19 @@
+{
+  "web": {
+    "checkout": {
+      "title": "Commande",
+      "start": "Passer commande",
+      "starting": "Chargement…",
+      "startFailed": "La commande n’a pas pu démarrer. Actualisez la page et vérifiez votre panier et votre compte.",
+      "sessionOutcomeUnknown": "La session n’a pas pu être confirmée. Actualisez cette page avant de démarrer une nouvelle session.",
+      "checkoutFailed": "Le paiement n’a pas pu continuer. Actualisez cette page pour reprendre le même paiement.",
+      "orderReceived": "Commande reçue",
+      "orderNumber": "Commande {number}",
+      "confirmed": "Paiement confirmé.",
+      "pending": "Confirmation du paiement en attente. Actualisez cette page pour vérifier.",
+      "failed": "Échec du paiement. Contactez l’assistance au sujet de cette commande.",
+      "refresh": "Actualiser la commande",
+      "returnFailed": "Le retour du paiement n’a pas pu être repris. Contactez l’assistance avant de lancer un autre paiement."
+    }
+  }
+}

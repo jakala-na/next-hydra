@@ -1,0 +1,257 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "application-lint",
+      "type": "registry:item",
+      "title": "Application lint and format rules",
+      "files": [
+        {
+          "path": "anti-slop/effect/index.ts",
+          "target": "~/tools/oxlint/anti-slop/effect/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/effect/rules/no-service-constructor-imports.ts",
+          "target": "~/tools/oxlint/anti-slop/effect/rules/no-service-constructor-imports.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/index.ts",
+          "target": "~/tools/oxlint/anti-slop/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-chained-type-assertions.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-chained-type-assertions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-conditional-empty-object-spread.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-conditional-empty-object-spread.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-known-value-widening.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-known-value-widening.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-module-mocking.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-module-mocking.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-object-parameters.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-object-parameters.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-reflect-apply.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-reflect-apply.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-reflect-get.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-reflect-get.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-runtime-typeof.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-runtime-typeof.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-shape-in-symbol-names.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-shape-in-symbol-names.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-unknown-parameters.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-unknown-parameters.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-unknown-returns.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-unknown-returns.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-unknown-type-aliases.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-unknown-type-aliases.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-unsafe-dictionary-type.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-unsafe-dictionary-type.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/no-widen-then-assert.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/no-widen-then-assert.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/rules/require-safety-comment-for-type-assertion.ts",
+          "target": "~/tools/oxlint/anti-slop/rules/require-safety-comment-for-type-assertion.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/shared/dictionary-types.ts",
+          "target": "~/tools/oxlint/anti-slop/shared/dictionary-types.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/shared/lexical-type-parameters.ts",
+          "target": "~/tools/oxlint/anti-slop/shared/lexical-type-parameters.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "anti-slop/shared/reflect-method.ts",
+          "target": "~/tools/oxlint/anti-slop/shared/reflect-method.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "application.ts",
+          "target": "~/tools/oxlint/application.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "formatting.ts",
+          "target": "~/tools/oxlint/formatting.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "ignore-patterns.ts",
+          "target": "~/tools/oxlint/ignore-patterns.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/workspace/lint",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": ".",
+              "section": "devDependencies",
+              "name": "@effect/tsgo",
+              "specifier": "catalog:"
+            },
+            {
+              "cwd": ".",
+              "section": "devDependencies",
+              "name": "@oxlint/plugins",
+              "specifier": "catalog:"
+            },
+            {
+              "cwd": ".",
+              "section": "devDependencies",
+              "name": "@types/node",
+              "specifier": "catalog:"
+            },
+            {
+              "cwd": ".",
+              "section": "devDependencies",
+              "name": "oxfmt",
+              "specifier": "catalog:"
+            },
+            {
+              "cwd": ".",
+              "section": "devDependencies",
+              "name": "oxlint",
+              "specifier": "catalog:"
+            },
+            {
+              "cwd": ".",
+              "section": "devDependencies",
+              "name": "oxlint-tsgolint",
+              "specifier": "catalog:"
+            },
+            {
+              "cwd": ".",
+              "section": "devDependencies",
+              "name": "ultracite",
+              "specifier": "catalog:"
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "tools/oxlint/registry/templates/oxlint.config.template.ts",
+              "target": "oxlint.config.ts",
+              "slots": { "extensions": "members" }
+            },
+            {
+              "source": "tools/oxlint/registry/templates/oxfmt.config.template.ts",
+              "target": "oxfmt.config.ts",
+              "slots": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "commerce-lint",
+      "type": "registry:item",
+      "title": "Commerce import boundary rules",
+      "registryDependencies": ["application-lint"],
+      "files": [
+        {
+          "path": "commerce-boundaries.ts",
+          "target": "~/tools/oxlint/commerce-boundaries.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/lint",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "oxlint.config.ts",
+              "slot": "extensions",
+              "module": "./tools/oxlint/commerce-boundaries.ts",
+              "export": "commerceImportBoundaryConfig"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "storybook-lint",
+      "type": "registry:item",
+      "title": "Storybook story lint rules",
+      "registryDependencies": ["application-lint"],
+      "files": [
+        {
+          "path": "storybook.ts",
+          "target": "~/tools/oxlint/storybook.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/workspace/storybook-lint",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "oxlint.config.ts",
+              "slot": "extensions",
+              "module": "./tools/oxlint/storybook.ts",
+              "export": "storybookLintConfig"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

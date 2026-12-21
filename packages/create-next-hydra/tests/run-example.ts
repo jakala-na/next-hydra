@@ -1,6 +1,6 @@
 import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Console, Effect, FileSystem, Path, Schema, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { fixture } from "./fixtures/workspace.ts";
 
@@ -97,7 +97,7 @@ const main = Effect.scoped(
       );
     }
     if (example === "application") {
-      const template = path.join(source, "layout.tsx.template");
+      const template = path.join(source, "layout.template.tsx");
       yield* fs.writeFileString(
         template,
         (yield* fs.readFileString(template)).replace("Hello", "Welcome")

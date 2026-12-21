@@ -17,10 +17,9 @@
     "@repo/e2e-testing": "workspace:*",
     "@repo/auth": "workspace:@repo/auth-workos@*",
     "@repo/auth-contract": "workspace:*",
-    "@repo/commerce": "workspace:*",
     "@repo/commerce-provider": "workspace:@repo/commerce-commercetools@*",
     "@repo/payments-stripe": "workspace:*",
-    "@repo/registration": "workspace:*",
+    "@repo/company-registration": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "effect": "catalog:",
@@ -30,6 +29,9 @@
     "vitest": "catalog:",
     "admin": "workspace:*",
     "api": "workspace:*",
-    "web": "workspace:*"
+    "web": "workspace:*",
+    "@repo/commerce-checkout": "workspace:*",
+    "@repo/commerce-core": "workspace:*",
+    "@repo/commerce-b2b": "workspace:*"
   }
 }

@@ -3,18 +3,21 @@
 import { AccountMenu } from "@repo/design-system/components/layout/account-menu";
 import type { AccountMenuUser } from "@repo/design-system/components/layout/account-menu";
 import { useTranslations } from "@repo/i18n";
+import type { ReactNode } from "react";
 
 import { accountLinks } from "./account-links";
 
 type AccountMenuClientProps = {
   readonly signInHref: string;
   readonly signOutHref: string;
+  readonly signOutControl?: ReactNode;
   readonly user: AccountMenuUser | null;
 };
 
 export function AccountMenuClient({
   signInHref,
   signOutHref,
+  signOutControl,
   user,
 }: AccountMenuClientProps) {
   const t = useTranslations("web.header");
@@ -31,6 +34,7 @@ export function AccountMenuClient({
       }}
       signInHref={signInHref}
       signOutHref={signOutHref}
+      signOutControl={signOutControl}
       user={user}
     />
   );

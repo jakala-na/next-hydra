@@ -7,6 +7,8 @@ import {
 } from "@repo/design-system/components/ui/carousel";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+const slides = [1, 2, 3, 4, 5];
+
 /**
  * A carousel with motion and swipe built using Embla.
  */
@@ -22,10 +24,10 @@ const meta: Meta<typeof Carousel> = {
   render: (args) => (
     <Carousel {...args}>
       <CarouselContent>
-        {Array.from({ length: 5 }).map((_, index) => (
-          <CarouselItem key={index}>
+        {slides.map((slide) => (
+          <CarouselItem key={slide}>
             <div className="flex aspect-square items-center justify-center rounded border bg-card p-6">
-              <span className="font-semibold text-4xl">{index + 1}</span>
+              <span className="font-semibold text-4xl">{slide}</span>
             </div>
           </CarouselItem>
         ))}
@@ -57,10 +59,10 @@ export const Size: Story = {
   render: (args) => (
     <Carousel {...args} className="mx-12 w-full max-w-xs">
       <CarouselContent>
-        {Array.from({ length: 5 }).map((_, index) => (
-          <CarouselItem className="basis-1/3" key={index}>
+        {slides.map((slide) => (
+          <CarouselItem className="basis-1/3" key={slide}>
             <div className="flex aspect-square items-center justify-center rounded border bg-card p-6">
-              <span className="font-semibold text-4xl">{index + 1}</span>
+              <span className="font-semibold text-4xl">{slide}</span>
             </div>
           </CarouselItem>
         ))}

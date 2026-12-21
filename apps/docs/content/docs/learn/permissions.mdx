@@ -1,0 +1,62 @@
+---
+title: Roles and permissions
+description: Decide what each person may do, for customers in a company and for your staff.
+---
+
+Maya can see the orders her crew placed, but she can’t invite a new buyer. Where would you look first?
+
+Start with her role in the company she’s currently buying for. A **role** groups the actions a person can take. Each action, like inviting a colleague, has its own **permission**.
+
+## Roles in a company
+
+In a B2B store, each member of a company has one or more roles:
+
+| Action | Permission | Admin | Buyer | Approver |
+| --- | --- | --- | --- | --- |
+| See the company's orders | `company.orders.read` | Yes | Yes | Yes |
+| Invite colleagues | `company.members.invite` | Yes | No | No |
+| Manage invitations | `company.invitations.manage` | Yes | No | No |
+| Remove colleagues | `company.members.remove` | Yes | No | No |
+| Change company details | `company.profile.update` | Yes | No | No |
+
+The person who registers the company starts as admin and buyer.
+
+## A role belongs to one company
+
+A person can be an admin in one company and a buyer in another. A role in one company gives them nothing in the other.
+
+The project calls the place where a role applies a **scope**. Here, the scope is the company the person is buying for.
+
+## Change what a role may do
+
+The roles are in your code:
+
+```ts title="packages/commerce-b2b/role-definitions.ts"
+export const companyRolePermissions = {
+  admin: companyPermissions,
+  approver: companyBuyerPermissions,
+  buyer: companyBuyerPermissions,
+};
+```
+
+Notice that buyers and approvers share the same list. If you want only buyers to gain `company.members.invite`, give the buyer role a separate list. Editing the shared list would grant it to approvers too.
+
+## Check a permission in your own feature
+
+Suppose you’re adding a downloadable order report. Decide whether everyone who can read orders should also be able to export them. If the answer is yes, reuse `company.orders.read`. If the answer is no, define a separate permission and grant it to the appropriate roles.
+
+Follow `hasCompanyPermission` in `packages/commerce-b2b/permissions.ts`. It gets the signed-in user and current company from the request and runs the permission check for that pair. The check returns an Effect. Run it with the request’s permissions before using the resulting boolean.
+
+Enforce the decision in the server action that returns the report. Hiding the download button alone leaves the action callable. Test with a buyer who belongs to two companies but can export for only one.
+
+## Your staff
+
+Staff have separate accounts. They sign in to the Admin app with a second application in Clerk or WorkOS, and their permissions come from there. A customer account never gives access to the Admin app.
+
+## When a role changes
+
+The sign-in session carries the roles. After a change, a person gets the new roles when their session refreshes or when they sign in again.
+
+## Next
+
+[Cart and checkout](/docs/learn/checkout) follows a purchase to the end.

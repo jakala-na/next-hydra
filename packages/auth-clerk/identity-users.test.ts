@@ -1,4 +1,4 @@
-import { AuthUserId, Email } from "@repo/registration/domain/identity";
+import { AuthUserId, Email } from "@repo/company-registration/domain/identity";
 import { Effect, Option, Redacted } from "effect";
 import { describe, expect, it } from "vitest";
 

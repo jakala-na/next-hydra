@@ -1,0 +1,17 @@
+{
+  "title": "Learn",
+  "pages": [
+    "project",
+    "providers",
+    "recipes",
+    "add-ons",
+    "content",
+    "search",
+    "stores",
+    "catalog",
+    "customers",
+    "permissions",
+    "checkout",
+    "orders"
+  ]
+}

@@ -1,1 +1,6 @@
-{}
+{
+  "compilerOptions": {
+    "allowImportingTsExtensions": true
+  },
+  "exclude": ["**/*.template.*"]
+}

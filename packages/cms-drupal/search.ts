@@ -9,6 +9,7 @@ import { Effect } from "effect";
 import { z } from "zod";
 
 import { toContentPath } from "./lib/content-path";
+import { drupalLangcode } from "./lib/locale-map";
 
 const drupalContentRecordSchema = z.object({
   content_type: z.string().min(1),
@@ -19,21 +20,6 @@ const drupalContentRecordSchema = z.object({
   title: z.string().min(1),
 });
 
-const drupalLangcodeByLocale = new Map<string, string>([
-  ["de-DE", "de"],
-  ["en-GB", "en-gb"],
-  ["en-US", "en"],
-  ["es-ES", "es"],
-  ["fr-FR", "fr"],
-  ["it-IT", "it"],
-  ["nl-NL", "nl"],
-  ["pt-PT", "pt-pt"],
-]);
-
-function drupalLangcode(locale: string): string {
-  return drupalLangcodeByLocale.get(locale) ?? locale.toLowerCase();
-}
-
 export const contentIndexingOperations = [
   "list-indices",
   "search",
@@ -43,13 +29,51 @@ export const contentIndexingOperations = [
   "clear",
 ] as const satisfies readonly ContentIndexingOperation[];
 
-export const createContentIndexingHandoff = (indexName: string) =>
+export const createContentIndexingHandoff = (
+  indexName: string,
+  context: {
+    readonly credentialsLocation?: string;
+  } = {}
+) =>
   ({
-    instructions: [
-      `Configure Drupal with ALGOLIA_APPLICATION_ID, ALGOLIA_CONTENT_WRITE_API_KEY, and ALGOLIA_CONTENT_INDEX_NAME="${indexName}" from the output of search provision. Choose --store local for manual CMS setup; Vercel sensitive keys cannot be read back.`,
-      "Run `drush cr` (`ddev drush cr` locally) so Drupal loads the Algolia credentials and provisioned index name.",
-      "Run `drush search-api:rebuild-tracker content`, then `drush search-api:index content` for the initial backfill (prefix both commands with `ddev` locally).",
-      "New Content saves are indexed directly. Keep Drupal cron running to drain pending work. Search API Algolia can log failed writes while marking items processed; after correcting a delivery failure, rebuild the tracker and reindex, then verify the records in Algolia.",
+    tasks: [
+      {
+        detail: `Use ALGOLIA_APPLICATION_ID, ALGOLIA_CONTENT_WRITE_API_KEY, and ALGOLIA_CONTENT_INDEX_NAME="${indexName}" from ${context.credentialsLocation ?? "the private search credential file"}. Choose --store local for manual CMS setup; Vercel sensitive keys cannot be read back.`,
+        id: "cms.drupal.configure-credentials",
+        title: "Configure Drupal's search credentials",
+        verify:
+          "Drupal has the scoped content write key and provisioned index name.",
+        where: "Drupal deployment configuration",
+      },
+      {
+        commands: ["drush cr"],
+        detail:
+          "Clear caches so Drupal loads the new credentials. For DDEV, prefix each command with ddev.",
+        id: "cms.drupal.reload-config",
+        title: "Reload Drupal configuration",
+        where: "Terminal > Drupal application root",
+      },
+      {
+        commands: [
+          "drush search-api:rebuild-tracker content",
+          "drush search-api:index content",
+        ],
+        detail:
+          "Rebuild the tracker, then index content. For DDEV, prefix each command with ddev.",
+        id: "cms.drupal.initial-sync",
+        title: "Run the initial content backfill",
+        verify: `Published records appear in "${indexName}" in Algolia.`,
+        where: "Terminal > Drupal application root",
+      },
+      {
+        detail:
+          "New Content saves are indexed directly. Keep Drupal cron running to drain pending work. Search API Algolia can log failed writes while marking items processed; after correcting a delivery failure, rebuild the tracker and reindex.",
+        id: "cms.drupal.maintain-indexing",
+        title: "Keep Drupal cron running and check indexing failures",
+        verify:
+          "Expected records reach Algolia and failed deliveries are reconciled.",
+        where: "Drupal cron and Search API logs",
+      },
     ],
     title: "Complete Content indexing in Drupal",
   }) as const;

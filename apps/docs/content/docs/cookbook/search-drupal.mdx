@@ -1,0 +1,87 @@
+---
+title: Make Drupal articles searchable
+description: Send published articles to a test index in Algolia and find one from your site’s header.
+---
+
+A search box with no results is a perfectly normal sight on a brand-new site. Next Hydra has connected the search interface, but Algolia still needs a copy of your articles. Let’s send it the sample content, then check the result from a reader’s point of view.
+
+You’ll need Docker, DDEV and a separate Algolia application for testing. The commands below write sample content to Algolia. Use a test application you control.
+
+## 1. Create a project with search
+
+If you already chose Drupal and Algolia for a content site, skip to step 2. If you followed Getting started exactly, that project has no search code. Create a second one alongside it.
+
+```bash
+pnpm create next-hydra@latest guide --yes \
+  --cms drupal --search algolia --without commerce --without auth
+cd guide
+```
+
+Follow the [Drupal installation and connection steps](/docs/getting-started#3-install-drupal) from inside `guide`. This time the installer also prepares Drupal’s Search API. Stop before starting the web server.
+
+## 2. Create the index and keys
+
+In the project root, create `.env.search-bootstrap.local` with the values for your test application. Use its ingestion region, either `us` or `eu`.
+
+```dotenv title=".env.search-bootstrap.local"
+ALGOLIA_APPLICATION_ID=
+ALGOLIA_ADMIN_API_KEY=
+ALGOLIA_REGION=
+```
+
+The CLI uses the Admin key to create an index and narrower keys for reading and writing. Keep that Admin key in this file. The prefix lets you recognize this site’s indexes in Algolia.
+
+```bash
+pnpm --filter cli cli --env-file "$PWD/.env.search-bootstrap.local" \
+  search provision --index-prefix guide --locale en-US --dry-run
+```
+
+Check the application and prefix. To apply the plan, replace `--dry-run` with `--output "$PWD/.env.search.local"`. Use a fresh filename if that file already exists.
+
+## 3. Connect the reader and the writer
+
+Open `.env.search.local`. There are two sets of credentials because Next.js reads search results and Drupal writes the records.
+
+| Destination | Values to copy |
+| --- | --- |
+| `apps/web/.env.local` | `ALGOLIA_APPLICATION_ID`, `ALGOLIA_SEARCH_API_KEY`, `ALGOLIA_INDEX_PREFIX` |
+| `apps/drupal/.ddev/config.local.yaml` | `ALGOLIA_APPLICATION_ID`, `ALGOLIA_CONTENT_WRITE_API_KEY`, `ALGOLIA_CONTENT_INDEX_NAME` |
+
+In the DDEV file, put each value under `web_environment`. If the list already exists, append to it. Replace the placeholders with the generated values.
+
+```yaml
+web_environment:
+  - ALGOLIA_APPLICATION_ID=<application-id>
+  - ALGOLIA_CONTENT_WRITE_API_KEY=<content-write-key>
+  - ALGOLIA_CONTENT_INDEX_NAME=<content-index-name>
+```
+
+## 4. Send the existing articles
+
+DDEV keeps the remote index read-only by default. Confirm that the values point to your test application. In `apps/drupal/docroot/sites/settings/integrations/algolia.settings.php`, temporarily change the `read_only` setting from `TRUE` to `FALSE`.
+
+```bash
+cd apps/drupal
+ddev restart
+ddev drush cr
+ddev drush search-api:rebuild-tracker content
+ddev drush search-api:index content
+cd ../..
+```
+
+Open the content index in Algolia and look for a published article. Copy a few distinctive words from its English title. An empty Drupal queue alone can’t tell you whether Algolia received the records. If the index is empty, check the Drupal logs, correct the credentials and repeat the tracker and indexing commands.
+
+Restore `read_only` to `TRUE` and run `(cd apps/drupal && ddev drush cr)` when you finish writing test data. You can still search the indexed articles. Future local edits will stay local.
+
+## 5. Find the article
+
+Stop any other local Drupal frontend using port 3001. Trust the local certificate if this is your first run, then start the site.
+
+```bash
+pnpm exec portless trust
+pnpm --filter @repo/drupal dev:web
+```
+
+Open `https://web.guide.localhost` and search for the words you copied. Open the result and compare its URL with the article you started with. If you see the record in Algolia but get no result on the site, check the index prefix and the language you’re browsing.
+
+For a site that also sells products, [site search](/docs/learn/search) explains where those results come from.

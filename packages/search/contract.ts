@@ -8,6 +8,35 @@ export const SearchHit = Schema.StructWithRest(
 );
 export type SearchHit = typeof SearchHit.Type;
 
+/** Display labels travel separately from stable facet values and counts. */
+export const SearchFacetMetadata = Schema.Struct({
+  facetLabels: Schema.Record(
+    Schema.String,
+    Schema.Record(Schema.String, Schema.NonEmptyString)
+  ),
+});
+
+export const searchFacetLabels = (userData: unknown) => {
+  const entries = Schema.decodeUnknownOption(Schema.Array(Schema.Unknown))(
+    userData
+  );
+  if (entries._tag === "None") {
+    return {};
+  }
+  const labels = new Map<string, Record<string, string>>();
+  for (const entry of entries.value) {
+    const metadata = Schema.decodeUnknownOption(SearchFacetMetadata)(entry);
+    if (metadata._tag === "Some") {
+      for (const [facet, values] of Object.entries(
+        metadata.value.facetLabels
+      )) {
+        labels.set(facet, { ...labels.get(facet), ...values });
+      }
+    }
+  }
+  return Object.fromEntries(labels);
+};
+
 export const CONTENT_INDEX_ALIASES = ["content"] as const;
 export type ContentIndexAlias = (typeof CONTENT_INDEX_ALIASES)[number];
 

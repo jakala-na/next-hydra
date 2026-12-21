@@ -1,12 +1,16 @@
 type Query {
   assets(uid: String!, locale: String = "en-us", fallback_locale: Boolean = false): SysAsset
   all_assets(where: SysAssetWhere, locale: String = "en-us", order_by: [SysAssetOrderBy] = [updated_at_DESC], skip: Int = 0, limit: Int = 25, fallback_locale: Boolean = false): AllSysAsset
-  announcement(uid: String!, locale: String! = "en-us", fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): Announcement
-  all_announcement(where: AnnouncementWhere, locale: String! = "en-us", order_by: [AnnouncementOrderBy] = [updated_at_DESC], skip: Int = 0, limit: Int = 25, fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): AllAnnouncement
-  landing_page(uid: String!, locale: String! = "en-us", fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): LandingPage
-  all_landing_page(where: LandingPageWhere, locale: String! = "en-us", order_by: [LandingPageOrderBy] = [updated_at_DESC], skip: Int = 0, limit: Int = 25, fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): AllLandingPage
   navigation(uid: String!, locale: String! = "en-us", fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): Navigation
   all_navigation(where: NavigationWhere, locale: String! = "en-us", order_by: [NavigationOrderBy] = [updated_at_DESC], skip: Int = 0, limit: Int = 25, fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): AllNavigation
+  landing_page(uid: String!, locale: String! = "en-us", fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): LandingPage
+  all_landing_page(where: LandingPageWhere, locale: String! = "en-us", order_by: [LandingPageOrderBy] = [updated_at_DESC], skip: Int = 0, limit: Int = 25, fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): AllLandingPage
+  announcement(uid: String!, locale: String! = "en-us", fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): Announcement
+  all_announcement(where: AnnouncementWhere, locale: String! = "en-us", order_by: [AnnouncementOrderBy] = [updated_at_DESC], skip: Int = 0, limit: Int = 25, fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): AllAnnouncement
+  article(uid: String!, locale: String! = "en-us", fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): Article
+  all_article(where: ArticleWhere, locale: String! = "en-us", order_by: [ArticleOrderBy] = [updated_at_DESC], skip: Int = 0, limit: Int = 25, fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): AllArticle
+  migrations(uid: String!, locale: String! = "en-us", fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): Migrations
+  all_migrations(where: MigrationsWhere, locale: String! = "en-us", order_by: [MigrationsOrderBy] = [updated_at_DESC], skip: Int = 0, limit: Int = 25, fallback_locale: Boolean = null, taxonomy_fallback_locale: Boolean = null): AllMigrations
   all_sys_taxonomies(locale: String, all_locales: Boolean = false, where: SysTaxonomiesWhere, order_by: [SysTaxonomyOrderBy] = [updated_at_DESC], skip: Int = 0, limit: Int = 25): AllSysTaxonomyType
   sys_taxonomy(uid: String!, locale: String): SysTaxonomyType
   all_sys_taxonomy_terms(taxonomy_uid: String!, locale: String, all_locales: Boolean = false, where: SysTaxonomyTermsWhere, order_by: [SysTaxonomyTermOrderBy] = [order_ASC], skip: Int = 0, limit: Int = 25, fallback_locale: Boolean = null): AllSysTaxonomyTerm
@@ -449,144 +453,51 @@ enum SysAssetOrderBy {
   updated_at_DESC
 }
 
-type Announcement {
+type Navigation {
   title: String
-  enabled: Boolean
-  message: String
-  link_label: String
-  link_url: String
+  main_navigation: NavigationMainNavigation
+  source_key: String
+  brand_name: String
+  footer_description: String
+  footer_links: [NavigationFooterLinks]
   system: EntrySystemField
 }
 
-type EntrySystemField {
-  branch: String
-  created_at: DateTime
-  publish_details: SystemPublishDetails
-  updated_at: DateTime
-  created_by: String
-  updated_by: String
-  uid: String
-  tags: [String]
-  version: Int
-  content_type_uid: String
-  locale: String
-  extensionConnection(skip: Int = 0, limit: Int = 25): SysExtensionConnection
+type NavigationMainNavigation {
+  items: [NavigationMainNavigationItems]
 }
 
-type AllAnnouncement {
-  total: Int
-  items: [Announcement]
+type NavigationMainNavigationItems {
+  label: String
+  external_url: String
+  internal_contentConnection: NavigationMainNavigationItemsInternalContentConnection
+  children: [NavigationMainNavigationItemsChildren]
 }
 
-input AnnouncementWhere {
-  title: String
-  title_ne: String
-  title_in: [String]
-  title_nin: [String]
-  title_exists: Boolean
-  enabled: Boolean
-  enabled_exists: Boolean
-  enabled_ne: Boolean
-  message: String
-  message_ne: String
-  message_in: [String]
-  message_nin: [String]
-  message_exists: Boolean
-  link_label: String
-  link_label_ne: String
-  link_label_in: [String]
-  link_label_nin: [String]
-  link_label_exists: Boolean
-  link_url: String
-  link_url_ne: String
-  link_url_in: [String]
-  link_url_nin: [String]
-  link_url_exists: Boolean
-  created_at: DateTime
-  created_at_in: [DateTime]
-  created_at_nin: [DateTime]
-  created_at_ne: DateTime
-  created_by: String
-  created_by_in: [String]
-  created_by_nin: [String]
-  created_by_ne: String
-  created_at_lt: DateTime
-  created_at_lte: DateTime
-  created_at_gt: DateTime
-  created_at_gte: DateTime
-  updated_at: DateTime
-  updated_at_in: [DateTime]
-  updated_at_nin: [DateTime]
-  updated_at_ne: DateTime
-  updated_by: String
-  updated_by_in: [String]
-  updated_by_nin: [String]
-  updated_by_ne: String
-  updated_at_lt: DateTime
-  updated_at_lte: DateTime
-  updated_at_gt: DateTime
-  updated_at_gte: DateTime
-  locale: String
-  locale_ne: String
-  locale_in: [String]
-  locale_nin: [String]
-  locale_exists: Boolean
-  uid: String
-  uid_ne: String
-  uid_in: [String]
-  uid_nin: [String]
-  uid_exists: Boolean
-  tags_in: [String]
-  tags_nin: [String]
-  version: Int
-  version_ne: Int
-  version_in: [Int]
-  version_nin: [Int]
-  version_lt: Int
-  version_lte: Int
-  version_gt: Int
-  version_gte: Int
-  publish_details: SystemPublishDetailsWhere
-  AND: [AnnouncementWhere]
-  OR: [AnnouncementWhere]
+type NavigationMainNavigationItemsInternalContentConnection {
+  totalCount: Int
+  edges: [NavigationMainNavigationItemsInternalContentEdge]
 }
 
-input SystemPublishDetailsWhere {
-  time: DateTime
-  time_ne: DateTime
-  time_in: [DateTime]
-  time_nin: [DateTime]
-  time_lt: DateTime
-  time_lte: DateTime
-  time_gt: DateTime
-  time_gte: DateTime
-  user: String
-  user_ne: String
-  user_in: [String]
-  user_nin: [String]
-  locale: String
-  locale_ne: String
-  locale_in: [String]
-  locale_nin: [String]
+type NavigationMainNavigationItemsInternalContentEdge {
+  node: NavigationMainNavigationItemsInternalContentNode
 }
 
-enum AnnouncementOrderBy {
-  created_at_ASC
-  created_at_DESC
-  updated_at_ASC
-  updated_at_DESC
-}
+union NavigationMainNavigationItemsInternalContentNode = LandingPage
 
 type LandingPage {
   title: String
   url: String
   display_title: String
   hide_display_title: Boolean
+  seo_title: String
+  seo_description: String
   components: [LandingPageComponents]
+  source_key: String
   system: EntrySystemField
 }
 
-union LandingPageComponents = LandingPageComponentsHeroSection | LandingPageComponentsDynamicProductCollection
+union LandingPageComponents = LandingPageComponentsHeroSection | LandingPageComponentsDynamicProductCollection | LandingPageComponentsRichText
 
 type LandingPageComponentsHeroSection {
   hero_section: HeroSection
@@ -656,6 +567,7 @@ type DynamicProductCollection {
   heading: String
   description: DynamicProductCollectionDescription
   product_category: JSON
+  limit: Float
   _metadata: SysModularBlockMetadata
 }
 
@@ -675,183 +587,45 @@ type DynamicProductCollectionDescriptionEmbeddedItemsEdge {
 
 union DynamicProductCollectionDescriptionEmbeddedItemsNode = SysAsset
 
-type AllLandingPage {
-  total: Int
-  items: [LandingPage]
+type LandingPageComponentsRichText {
+  rich_text: LandingPageComponentsRichTextBlock
 }
 
-input LandingPageWhere {
-  title: String
-  title_ne: String
-  title_in: [String]
-  title_nin: [String]
-  title_exists: Boolean
-  url: String
-  url_ne: String
-  url_in: [String]
-  url_nin: [String]
-  url_exists: Boolean
-  display_title: String
-  display_title_ne: String
-  display_title_in: [String]
-  display_title_nin: [String]
-  display_title_exists: Boolean
-  hide_display_title: Boolean
-  hide_display_title_exists: Boolean
-  hide_display_title_ne: Boolean
-  components: LandingPageComponentsWhere
-  components_exists: Boolean
-  created_at: DateTime
-  created_at_in: [DateTime]
-  created_at_nin: [DateTime]
-  created_at_ne: DateTime
-  created_by: String
-  created_by_in: [String]
-  created_by_nin: [String]
-  created_by_ne: String
-  created_at_lt: DateTime
-  created_at_lte: DateTime
-  created_at_gt: DateTime
-  created_at_gte: DateTime
-  updated_at: DateTime
-  updated_at_in: [DateTime]
-  updated_at_nin: [DateTime]
-  updated_at_ne: DateTime
-  updated_by: String
-  updated_by_in: [String]
-  updated_by_nin: [String]
-  updated_by_ne: String
-  updated_at_lt: DateTime
-  updated_at_lte: DateTime
-  updated_at_gt: DateTime
-  updated_at_gte: DateTime
-  locale: String
-  locale_ne: String
-  locale_in: [String]
-  locale_nin: [String]
-  locale_exists: Boolean
-  uid: String
-  uid_ne: String
-  uid_in: [String]
-  uid_nin: [String]
-  uid_exists: Boolean
-  tags_in: [String]
-  tags_nin: [String]
-  version: Int
-  version_ne: Int
-  version_in: [Int]
-  version_nin: [Int]
-  version_lt: Int
-  version_lte: Int
-  version_gt: Int
-  version_gte: Int
-  publish_details: SystemPublishDetailsWhere
-  AND: [LandingPageWhere]
-  OR: [LandingPageWhere]
+type LandingPageComponentsRichTextBlock {
+  body: LandingPageComponentsRichTextBlockBody
+  _metadata: SysModularBlockMetadata
 }
 
-input LandingPageComponentsWhere {
-  hero_section: LandingPageComponentsHeroSectionWhere
-  hero_section_exists: Boolean
-  dynamic_product_collection: LandingPageComponentsDynamicProductCollectionWhere
-  dynamic_product_collection_exists: Boolean
+type LandingPageComponentsRichTextBlockBody {
+  json: JSON
+  embedded_itemsConnection(skip: Int = 0, limit: Int = 100): LandingPageComponentsRichTextBlockBodyEmbeddedItemsConnection
 }
 
-input LandingPageComponentsHeroSectionWhere {
-  tagline: String
-  tagline_ne: String
-  tagline_in: [String]
-  tagline_nin: [String]
-  tagline_exists: Boolean
-  title: String
-  title_ne: String
-  title_in: [String]
-  title_nin: [String]
-  title_exists: Boolean
-  description: JSON
-  description_exists: Boolean
-  image: SysAssetWhere
-  image_exists: Boolean
-  image_alt: String
-  image_alt_ne: String
-  image_alt_in: [String]
-  image_alt_nin: [String]
-  image_alt_exists: Boolean
-  cta: HeroSectionCtaWhere
-  cta_exists: Boolean
-}
-
-input HeroSectionCtaWhere {
-  label: String
-  label_ne: String
-  label_in: [String]
-  label_nin: [String]
-  label_exists: Boolean
-  internal_content: HeroSectionCtaInternalContentWhere
-  internal_content_exists: Boolean
-  external_url: String
-  external_url_ne: String
-  external_url_in: [String]
-  external_url_nin: [String]
-  external_url_exists: Boolean
-}
-
-input HeroSectionCtaInternalContentWhere {
-  landing_page: LandingPageWhere
-  MATCH: EvalReferenceEnum
-}
-
-enum EvalReferenceEnum {
-  ANY
-  ALL
-}
-
-input LandingPageComponentsDynamicProductCollectionWhere {
-  heading: String
-  heading_ne: String
-  heading_in: [String]
-  heading_nin: [String]
-  heading_exists: Boolean
-  description: JSON
-  description_exists: Boolean
-  product_category: JSON
-  product_category_exists: Boolean
-}
-
-enum LandingPageOrderBy {
-  created_at_ASC
-  created_at_DESC
-  updated_at_ASC
-  updated_at_DESC
-}
-
-type Navigation {
-  title: String
-  main_navigation: NavigationMainNavigation
-  system: EntrySystemField
-}
-
-type NavigationMainNavigation {
-  items: [NavigationMainNavigationItems]
-}
-
-type NavigationMainNavigationItems {
-  label: String
-  external_url: String
-  internal_contentConnection: NavigationMainNavigationItemsInternalContentConnection
-  children: [NavigationMainNavigationItemsChildren]
-}
-
-type NavigationMainNavigationItemsInternalContentConnection {
+type LandingPageComponentsRichTextBlockBodyEmbeddedItemsConnection {
   totalCount: Int
-  edges: [NavigationMainNavigationItemsInternalContentEdge]
+  edges: [LandingPageComponentsRichTextBlockBodyEmbeddedItemsEdge]
 }
 
-type NavigationMainNavigationItemsInternalContentEdge {
-  node: NavigationMainNavigationItemsInternalContentNode
+type LandingPageComponentsRichTextBlockBodyEmbeddedItemsEdge {
+  node: LandingPageComponentsRichTextBlockBodyEmbeddedItemsNode
 }
 
-union NavigationMainNavigationItemsInternalContentNode = LandingPage
+union LandingPageComponentsRichTextBlockBodyEmbeddedItemsNode = SysAsset
+
+type EntrySystemField {
+  branch: String
+  created_at: DateTime
+  publish_details: SystemPublishDetails
+  updated_at: DateTime
+  created_by: String
+  updated_by: String
+  uid: String
+  tags: [String]
+  version: Int
+  content_type_uid: String
+  locale: String
+  extensionConnection(skip: Int = 0, limit: Int = 25): SysExtensionConnection
+}
 
 type NavigationMainNavigationItemsChildren {
   label: String
@@ -872,6 +646,17 @@ type NavigationMainNavigationItemsChildrenInternalContentEdge {
 
 union NavigationMainNavigationItemsChildrenInternalContentNode = LandingPage
 
+type NavigationFooterLinks {
+  label: String
+  external_url: String
+  children: [NavigationFooterLinksChildren]
+}
+
+type NavigationFooterLinksChildren {
+  label: String
+  external_url: String
+}
+
 type AllNavigation {
   total: Int
   items: [Navigation]
@@ -885,6 +670,23 @@ input NavigationWhere {
   title_exists: Boolean
   main_navigation: NavigationMainNavigationWhere
   main_navigation_exists: Boolean
+  source_key: String
+  source_key_ne: String
+  source_key_in: [String]
+  source_key_nin: [String]
+  source_key_exists: Boolean
+  brand_name: String
+  brand_name_ne: String
+  brand_name_in: [String]
+  brand_name_nin: [String]
+  brand_name_exists: Boolean
+  footer_description: String
+  footer_description_ne: String
+  footer_description_in: [String]
+  footer_description_nin: [String]
+  footer_description_exists: Boolean
+  footer_links: NavigationFooterLinksWhere
+  footer_links_exists: Boolean
   created_at: DateTime
   created_at_in: [DateTime]
   created_at_nin: [DateTime]
@@ -961,6 +763,194 @@ input NavigationMainNavigationItemsInternalContentWhere {
   MATCH: EvalReferenceEnum
 }
 
+input LandingPageWhere {
+  title: String
+  title_ne: String
+  title_in: [String]
+  title_nin: [String]
+  title_exists: Boolean
+  url: String
+  url_ne: String
+  url_in: [String]
+  url_nin: [String]
+  url_exists: Boolean
+  display_title: String
+  display_title_ne: String
+  display_title_in: [String]
+  display_title_nin: [String]
+  display_title_exists: Boolean
+  hide_display_title: Boolean
+  hide_display_title_exists: Boolean
+  hide_display_title_ne: Boolean
+  seo_title: String
+  seo_title_ne: String
+  seo_title_in: [String]
+  seo_title_nin: [String]
+  seo_title_exists: Boolean
+  seo_description: String
+  seo_description_ne: String
+  seo_description_in: [String]
+  seo_description_nin: [String]
+  seo_description_exists: Boolean
+  components: LandingPageComponentsWhere
+  components_exists: Boolean
+  source_key: String
+  source_key_ne: String
+  source_key_in: [String]
+  source_key_nin: [String]
+  source_key_exists: Boolean
+  created_at: DateTime
+  created_at_in: [DateTime]
+  created_at_nin: [DateTime]
+  created_at_ne: DateTime
+  created_by: String
+  created_by_in: [String]
+  created_by_nin: [String]
+  created_by_ne: String
+  created_at_lt: DateTime
+  created_at_lte: DateTime
+  created_at_gt: DateTime
+  created_at_gte: DateTime
+  updated_at: DateTime
+  updated_at_in: [DateTime]
+  updated_at_nin: [DateTime]
+  updated_at_ne: DateTime
+  updated_by: String
+  updated_by_in: [String]
+  updated_by_nin: [String]
+  updated_by_ne: String
+  updated_at_lt: DateTime
+  updated_at_lte: DateTime
+  updated_at_gt: DateTime
+  updated_at_gte: DateTime
+  locale: String
+  locale_ne: String
+  locale_in: [String]
+  locale_nin: [String]
+  locale_exists: Boolean
+  uid: String
+  uid_ne: String
+  uid_in: [String]
+  uid_nin: [String]
+  uid_exists: Boolean
+  tags_in: [String]
+  tags_nin: [String]
+  version: Int
+  version_ne: Int
+  version_in: [Int]
+  version_nin: [Int]
+  version_lt: Int
+  version_lte: Int
+  version_gt: Int
+  version_gte: Int
+  publish_details: SystemPublishDetailsWhere
+  AND: [LandingPageWhere]
+  OR: [LandingPageWhere]
+}
+
+input LandingPageComponentsWhere {
+  hero_section: LandingPageComponentsHeroSectionWhere
+  hero_section_exists: Boolean
+  dynamic_product_collection: LandingPageComponentsDynamicProductCollectionWhere
+  dynamic_product_collection_exists: Boolean
+  rich_text: LandingPageComponentsRichTextBlockWhere
+  rich_text_exists: Boolean
+}
+
+input LandingPageComponentsHeroSectionWhere {
+  tagline: String
+  tagline_ne: String
+  tagline_in: [String]
+  tagline_nin: [String]
+  tagline_exists: Boolean
+  title: String
+  title_ne: String
+  title_in: [String]
+  title_nin: [String]
+  title_exists: Boolean
+  description: JSON
+  description_exists: Boolean
+  image: SysAssetWhere
+  image_exists: Boolean
+  image_alt: String
+  image_alt_ne: String
+  image_alt_in: [String]
+  image_alt_nin: [String]
+  image_alt_exists: Boolean
+  cta: HeroSectionCtaWhere
+  cta_exists: Boolean
+}
+
+input HeroSectionCtaWhere {
+  label: String
+  label_ne: String
+  label_in: [String]
+  label_nin: [String]
+  label_exists: Boolean
+  internal_content: HeroSectionCtaInternalContentWhere
+  internal_content_exists: Boolean
+  external_url: String
+  external_url_ne: String
+  external_url_in: [String]
+  external_url_nin: [String]
+  external_url_exists: Boolean
+}
+
+input HeroSectionCtaInternalContentWhere {
+  landing_page: LandingPageWhere
+  MATCH: EvalReferenceEnum
+}
+
+enum EvalReferenceEnum {
+  ANY
+  ALL
+}
+
+input LandingPageComponentsDynamicProductCollectionWhere {
+  heading: String
+  heading_ne: String
+  heading_in: [String]
+  heading_nin: [String]
+  heading_exists: Boolean
+  description: JSON
+  description_exists: Boolean
+  product_category: JSON
+  product_category_exists: Boolean
+  limit: Float
+  limit_in: [Float]
+  limit_nin: [Float]
+  limit_exists: Boolean
+  limit_ne: Float
+  limit_lt: Float
+  limit_lte: Float
+  limit_gt: Float
+  limit_gte: Float
+}
+
+input LandingPageComponentsRichTextBlockWhere {
+  body: JSON
+  body_exists: Boolean
+}
+
+input SystemPublishDetailsWhere {
+  time: DateTime
+  time_ne: DateTime
+  time_in: [DateTime]
+  time_nin: [DateTime]
+  time_lt: DateTime
+  time_lte: DateTime
+  time_gt: DateTime
+  time_gte: DateTime
+  user: String
+  user_ne: String
+  user_in: [String]
+  user_nin: [String]
+  locale: String
+  locale_ne: String
+  locale_in: [String]
+  locale_nin: [String]
+}
+
 input NavigationMainNavigationItemsChildrenWhere {
   label: String
   label_ne: String
@@ -991,7 +981,361 @@ input NavigationMainNavigationItemsChildrenInternalContentWhere {
   MATCH: EvalReferenceEnum
 }
 
+input NavigationFooterLinksWhere {
+  label: String
+  label_ne: String
+  label_in: [String]
+  label_nin: [String]
+  label_exists: Boolean
+  external_url: String
+  external_url_ne: String
+  external_url_in: [String]
+  external_url_nin: [String]
+  external_url_exists: Boolean
+  children: NavigationFooterLinksChildrenWhere
+  children_exists: Boolean
+}
+
+input NavigationFooterLinksChildrenWhere {
+  label: String
+  label_ne: String
+  label_in: [String]
+  label_nin: [String]
+  label_exists: Boolean
+  external_url: String
+  external_url_ne: String
+  external_url_in: [String]
+  external_url_nin: [String]
+  external_url_exists: Boolean
+}
+
 enum NavigationOrderBy {
+  created_at_ASC
+  created_at_DESC
+  updated_at_ASC
+  updated_at_DESC
+}
+
+type AllLandingPage {
+  total: Int
+  items: [LandingPage]
+}
+
+enum LandingPageOrderBy {
+  created_at_ASC
+  created_at_DESC
+  updated_at_ASC
+  updated_at_DESC
+}
+
+type Announcement {
+  title: String
+  enabled: Boolean
+  message: String
+  link_label: String
+  link_url: String
+  source_key: String
+  system: EntrySystemField
+}
+
+type AllAnnouncement {
+  total: Int
+  items: [Announcement]
+}
+
+input AnnouncementWhere {
+  title: String
+  title_ne: String
+  title_in: [String]
+  title_nin: [String]
+  title_exists: Boolean
+  enabled: Boolean
+  enabled_exists: Boolean
+  enabled_ne: Boolean
+  message: String
+  message_ne: String
+  message_in: [String]
+  message_nin: [String]
+  message_exists: Boolean
+  link_label: String
+  link_label_ne: String
+  link_label_in: [String]
+  link_label_nin: [String]
+  link_label_exists: Boolean
+  link_url: String
+  link_url_ne: String
+  link_url_in: [String]
+  link_url_nin: [String]
+  link_url_exists: Boolean
+  source_key: String
+  source_key_ne: String
+  source_key_in: [String]
+  source_key_nin: [String]
+  source_key_exists: Boolean
+  created_at: DateTime
+  created_at_in: [DateTime]
+  created_at_nin: [DateTime]
+  created_at_ne: DateTime
+  created_by: String
+  created_by_in: [String]
+  created_by_nin: [String]
+  created_by_ne: String
+  created_at_lt: DateTime
+  created_at_lte: DateTime
+  created_at_gt: DateTime
+  created_at_gte: DateTime
+  updated_at: DateTime
+  updated_at_in: [DateTime]
+  updated_at_nin: [DateTime]
+  updated_at_ne: DateTime
+  updated_by: String
+  updated_by_in: [String]
+  updated_by_nin: [String]
+  updated_by_ne: String
+  updated_at_lt: DateTime
+  updated_at_lte: DateTime
+  updated_at_gt: DateTime
+  updated_at_gte: DateTime
+  locale: String
+  locale_ne: String
+  locale_in: [String]
+  locale_nin: [String]
+  locale_exists: Boolean
+  uid: String
+  uid_ne: String
+  uid_in: [String]
+  uid_nin: [String]
+  uid_exists: Boolean
+  tags_in: [String]
+  tags_nin: [String]
+  version: Int
+  version_ne: Int
+  version_in: [Int]
+  version_nin: [Int]
+  version_lt: Int
+  version_lte: Int
+  version_gt: Int
+  version_gte: Int
+  publish_details: SystemPublishDetailsWhere
+  AND: [AnnouncementWhere]
+  OR: [AnnouncementWhere]
+}
+
+enum AnnouncementOrderBy {
+  created_at_ASC
+  created_at_DESC
+  updated_at_ASC
+  updated_at_DESC
+}
+
+type Article {
+  title: String
+  url: String
+  summary: String
+  body: ArticleBody
+  imageConnection: SysAssetConnection
+  image_alt: String
+  source_key: String
+  system: EntrySystemField
+}
+
+type ArticleBody {
+  json: JSON
+  embedded_itemsConnection(skip: Int = 0, limit: Int = 100): ArticleBodyEmbeddedItemsConnection
+}
+
+type ArticleBodyEmbeddedItemsConnection {
+  totalCount: Int
+  edges: [ArticleBodyEmbeddedItemsEdge]
+}
+
+type ArticleBodyEmbeddedItemsEdge {
+  node: ArticleBodyEmbeddedItemsNode
+}
+
+union ArticleBodyEmbeddedItemsNode = SysAsset
+
+type AllArticle {
+  total: Int
+  items: [Article]
+}
+
+input ArticleWhere {
+  title: String
+  title_ne: String
+  title_in: [String]
+  title_nin: [String]
+  title_exists: Boolean
+  url: String
+  url_ne: String
+  url_in: [String]
+  url_nin: [String]
+  url_exists: Boolean
+  summary: String
+  summary_ne: String
+  summary_in: [String]
+  summary_nin: [String]
+  summary_exists: Boolean
+  body: JSON
+  body_exists: Boolean
+  image: SysAssetWhere
+  image_exists: Boolean
+  image_alt: String
+  image_alt_ne: String
+  image_alt_in: [String]
+  image_alt_nin: [String]
+  image_alt_exists: Boolean
+  source_key: String
+  source_key_ne: String
+  source_key_in: [String]
+  source_key_nin: [String]
+  source_key_exists: Boolean
+  created_at: DateTime
+  created_at_in: [DateTime]
+  created_at_nin: [DateTime]
+  created_at_ne: DateTime
+  created_by: String
+  created_by_in: [String]
+  created_by_nin: [String]
+  created_by_ne: String
+  created_at_lt: DateTime
+  created_at_lte: DateTime
+  created_at_gt: DateTime
+  created_at_gte: DateTime
+  updated_at: DateTime
+  updated_at_in: [DateTime]
+  updated_at_nin: [DateTime]
+  updated_at_ne: DateTime
+  updated_by: String
+  updated_by_in: [String]
+  updated_by_nin: [String]
+  updated_by_ne: String
+  updated_at_lt: DateTime
+  updated_at_lte: DateTime
+  updated_at_gt: DateTime
+  updated_at_gte: DateTime
+  locale: String
+  locale_ne: String
+  locale_in: [String]
+  locale_nin: [String]
+  locale_exists: Boolean
+  uid: String
+  uid_ne: String
+  uid_in: [String]
+  uid_nin: [String]
+  uid_exists: Boolean
+  tags_in: [String]
+  tags_nin: [String]
+  version: Int
+  version_ne: Int
+  version_in: [Int]
+  version_nin: [Int]
+  version_lt: Int
+  version_lte: Int
+  version_gt: Int
+  version_gte: Int
+  publish_details: SystemPublishDetailsWhere
+  AND: [ArticleWhere]
+  OR: [ArticleWhere]
+}
+
+enum ArticleOrderBy {
+  created_at_ASC
+  created_at_DESC
+  updated_at_ASC
+  updated_at_DESC
+}
+
+type Migrations {
+  title: String
+  migration_key: String
+  applied_at: DateTime
+  applied_by: String
+  version: Float
+  system: EntrySystemField
+}
+
+type AllMigrations {
+  total: Int
+  items: [Migrations]
+}
+
+input MigrationsWhere {
+  title: String
+  title_ne: String
+  title_in: [String]
+  title_nin: [String]
+  title_exists: Boolean
+  migration_key: String
+  migration_key_ne: String
+  migration_key_in: [String]
+  migration_key_nin: [String]
+  migration_key_exists: Boolean
+  applied_at: DateTime
+  applied_at_in: [DateTime]
+  applied_at_nin: [DateTime]
+  applied_at_exists: Boolean
+  applied_at_ne: DateTime
+  applied_at_lt: DateTime
+  applied_at_lte: DateTime
+  applied_at_gt: DateTime
+  applied_at_gte: DateTime
+  applied_by: String
+  applied_by_ne: String
+  applied_by_in: [String]
+  applied_by_nin: [String]
+  applied_by_exists: Boolean
+  version: Int
+  version_in: [Int]
+  version_nin: [Int]
+  version_exists: Boolean
+  version_ne: Int
+  version_lt: Int
+  version_lte: Int
+  version_gt: Int
+  version_gte: Int
+  created_at: DateTime
+  created_at_in: [DateTime]
+  created_at_nin: [DateTime]
+  created_at_ne: DateTime
+  created_by: String
+  created_by_in: [String]
+  created_by_nin: [String]
+  created_by_ne: String
+  created_at_lt: DateTime
+  created_at_lte: DateTime
+  created_at_gt: DateTime
+  created_at_gte: DateTime
+  updated_at: DateTime
+  updated_at_in: [DateTime]
+  updated_at_nin: [DateTime]
+  updated_at_ne: DateTime
+  updated_by: String
+  updated_by_in: [String]
+  updated_by_nin: [String]
+  updated_by_ne: String
+  updated_at_lt: DateTime
+  updated_at_lte: DateTime
+  updated_at_gt: DateTime
+  updated_at_gte: DateTime
+  locale: String
+  locale_ne: String
+  locale_in: [String]
+  locale_nin: [String]
+  locale_exists: Boolean
+  uid: String
+  uid_ne: String
+  uid_in: [String]
+  uid_nin: [String]
+  uid_exists: Boolean
+  tags_in: [String]
+  tags_nin: [String]
+  publish_details: SystemPublishDetailsWhere
+  AND: [MigrationsWhere]
+  OR: [MigrationsWhere]
+}
+
+enum MigrationsOrderBy {
   created_at_ASC
   created_at_DESC
   updated_at_ASC

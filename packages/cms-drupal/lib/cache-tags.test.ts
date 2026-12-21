@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ParagraphHero,
-  heroSectionFragment,
+  DrupalHeroSection,
 } from "../components/blocks/hero-section";
 import {
   articleTeaserFragment,
@@ -24,7 +24,7 @@ describe("Drupal media dependencies", () => {
   } as const;
 
   it("tags a hero with the referenced image", () => {
-    const hero = maskFragments([heroSectionFragment], {
+    const hero = maskFragments([DrupalHeroSection], {
       actions: [],
       heroDescription: "Description",
       heroHeading: "Heading",

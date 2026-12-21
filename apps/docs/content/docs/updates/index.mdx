@@ -3,26 +3,36 @@ title: Platform updates
 description: Announcements for notable next-hydra features and improvements.
 ---
 
-Follow the major features and improvements available to teams building with next-hydra. Updates are organized by date because new projects use the current platform from `main` when they are created.
+Updates describe what you get when you create a new project. If you already have a site, use these notes to decide which changes to bring into your code.
 
 ## December 20, 2026
 
-### Drupal and Canvas
+### Build a site with Contentful
 
-The Drupal starter now installs core 11.4.14. Existing installations should run database updates, rebuild node access records and clear caches after upgrading. The Drupal app README includes the commands.
+Create an editorial site or a storefront with Shopify or commercetools. Edit reusable blocks in Live Preview and select providers and add-ons from named registries.
 
-Canvas Translate beta supports independent translated layouts with the bundled Canvas patches. The editor now supports saved patterns and Library previews. Translated previews open the translated alias when it exists. Canvas drafts keep drop zones in empty template slots. The base recipe includes local video and document media types and an optional per-article slot below the body. The starter refreshes the Library after installing Drupal and generates component types for the selected workspace. Large pages keep working cache invalidation when Drupal sends more tags than Next.js accepts.
+[Read the December 20 update](/docs/updates/2026-12-20)
 
-### Rendering and navigation
+## December 18, 2026
 
-The web app uses Next.js 16.5.3. Drupal and Contentstack supply page metadata and published sitemap entries. Preview requests stay outside the published page cache. The web app prerenders the default locale’s homepage and loads other CMS paths on demand. Canvas shares the localized template across routes. Each page and template follows its own Drupal cache lifetime and tags. Preview article lists use the previewer account.
+### Preview your stack and its routes
 
-Desktop and mobile menus keep local page transitions in Next.js. Pointing at a link or focusing it with the keyboard starts prefetching that destination.
+See which pages and API routes your choices add before you create a project. New stores serve shopping, checkout and staff operations from `apps/api`.
+
+[Read the December 18 update](/docs/updates/2026-12-18)
+
+## December 16, 2026
+
+### Shopify, purchasing and checkout choices
+
+Create a storefront on Shopify Plus or commercetools, choose who you sell to and see the checkout options available for that combination.
+
+[Read the December 16 update](/docs/updates/2026-12-16)
 
 ## August 26, 2026
 
 ### Compose a project with `create-next-hydra`
 
-`create-next-hydra` 0.2.0 lets you start from a complete preset, choose providers individually, include compatible add-ons, change a Maintainer Workspace's composition, and install ShadCN registry items into projects you already own.
+`create-next-hydra` 0.2.0 introduced provider choices and add-ons when creating a project. See the [current CLI](/docs/operate/create-next-hydra) for today’s commands.
 
 [Read the August 26 update](/docs/updates/2026-08-26)

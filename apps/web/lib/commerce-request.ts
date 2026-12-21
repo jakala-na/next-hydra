@@ -1,5 +1,6 @@
 /* oxlint-disable promise/prefer-await-to-callbacks -- Effect combinators compose request programs. */
 import "server-only";
+import { NextRequestApi } from "@repo/actions/next-request";
 import type { Locale } from "@repo/i18n/types";
 import { Effect } from "effect";
 
@@ -10,7 +11,6 @@ import {
   CurrentAuth,
   terminateAuthSessionReadFailure,
 } from "./current-auth-api";
-import { NextRequestApi } from "./next-request-api";
 
 export { makeCommerceRequest } from "./commerce-request-input";
 export type { NextCommerceRequestOptions } from "./commerce-request-input";

@@ -1,50 +1,80 @@
 import { Console, Effect, Option, Path, Stdio } from "effect";
-import { Argument, Command, Flag, Prompt } from "effect/unstable/cli";
+import { Argument, Command, Flag, Prompt } from "effect/cli";
 
 import { InvalidComposition } from "./errors.ts";
-import type { SelectionRequest } from "./model.ts";
+import {
+  acquireRegistry,
+  discoverRegistry,
+  registryInstructions,
+} from "./registry.ts";
+import {
+  selectionFlags,
+  selectionRequestFromOptions,
+  sourceFlags,
+  sourceRequestFromOptions,
+} from "./selection-options.ts";
+import {
+  printSelection,
+  promptProviders,
+  promptRecipes,
+} from "./selection-prompts.ts";
+import { selectRegistryItems } from "./selection.ts";
+import {
+  groupSetupInstructions,
+  printSetupInstructions,
+} from "./setup-instructions.ts";
+import { setupReceiptFilename } from "./setup-receipt.ts";
 import { Workspaces } from "./workspaces.ts";
 
-const slots = ["auth", "cms", "commerce", "search"] as const;
-const choices = {
-  auth: [
-    { title: "WorkOS", value: "workos" },
-    { title: "Clerk", value: "clerk" },
-  ],
-  cms: [
-    { title: "Drupal", value: "drupal" },
-    { title: "Contentstack", value: "contentstack" },
-  ],
-  commerce: [{ title: "Commercetools", value: "commercetools" }],
-  search: [{ title: "Algolia", value: "algolia" }],
-};
-
-export const createCommand = (cwd: string) =>
+export const createCommand = (cwd: string, version = "unknown") =>
   Command.make(
     "create-next-hydra",
     {
-      addOns: Flag.String("add-on").pipe(Flag.atLeast(0)),
-      auth: Flag.String("auth").pipe(Flag.optional),
-      cms: Flag.String("cms").pipe(Flag.optional),
-      commerce: Flag.String("commerce").pipe(Flag.optional),
-      search: Flag.String("search").pipe(Flag.optional),
+      ...selectionFlags(),
+      ...sourceFlags(),
       commit: Flag.Boolean("commit").pipe(Flag.withDefault(true)),
       directory: Argument.String("project-directory").pipe(Argument.optional),
-      preset: Flag.String("preset").pipe(Flag.optional),
-      ref: Flag.String("ref").pipe(Flag.optional),
-      repository: Flag.String("repo-url").pipe(
-        Flag.withDefault("https://github.com/jakala-na/next-hydra.git")
+      dryRun: Flag.Boolean("dry-run").pipe(
+        Flag.withDefault(false),
+        Flag.withDescription(
+          "Resolve the creation selection and setup steps without writing the project, installing dependencies or initializing Git."
+        )
+      ),
+      install: Flag.Boolean("install").pipe(
+        Flag.withDefault(true),
+        Flag.withDescription(
+          "Install dependencies after composing files. With --no-install, pnpm only resolves the lockfile."
+        )
+      ),
+      json: Flag.Boolean("json").pipe(
+        Flag.withDefault(false),
+        Flag.withDescription("Print the dry-run report as JSON.")
+      ),
+      jsonErrors: Flag.Boolean("json-errors").pipe(
+        Flag.withDefault(false),
+        Flag.withDescription(
+          "Print failed-command diagnostics as JSON on stderr."
+        )
       ),
       skipGit: Flag.Boolean("skip-git").pipe(Flag.withDefault(false)),
       verbose: Flag.Boolean("verbose").pipe(Flag.withDefault(false)),
-      without: Flag.Literals("without", slots).pipe(Flag.atLeast(0)),
       yes: Flag.Boolean("yes").pipe(
         Flag.withAlias("y"),
-        Flag.withDefault(false)
+        Flag.withDefault(false),
+        Flag.withDescription(
+          "Skip prompts. Choose a provider or use --without for each slot. Include any required --recipe choices."
+        )
       ),
     },
     (options) =>
       Effect.gen(function* () {
+        if (options.json && !options.dryRun) {
+          return yield* new InvalidComposition({
+            code: "JSON_OUTPUT_REQUIRES_DRY_RUN",
+            message:
+              "Creation --json requires --dry-run. Use --json-errors for structured errors during creation.",
+          });
+        }
         const path = yield* Path.Path;
         const stdio = yield* Stdio.Stdio;
         const interactive =
@@ -55,8 +85,12 @@ export const createCommand = (cwd: string) =>
         if (!directory) {
           if (!interactive) {
             return yield* new InvalidComposition({
+              code: "PROJECT_DIRECTORY_REQUIRED",
               message:
                 "Provide a project directory for noninteractive creation.",
+              recovery: [
+                "Provide the destination directory as a positional argument, for example create-next-hydra my-project --yes.",
+              ],
             });
           }
           directory = yield* Prompt.String({
@@ -67,91 +101,165 @@ export const createCommand = (cwd: string) =>
                 : Effect.fail("Enter a directory."),
           });
         }
-        const selected = {
-          auth: Option.getOrUndefined(options.auth),
-          cms: Option.getOrUndefined(options.cms),
-          commerce: Option.getOrUndefined(options.commerce),
-          search: Option.getOrUndefined(options.search),
-        };
-        if (
-          slots.some(
-            (slot) =>
-              options.without.includes(slot) && selected[slot] !== undefined
-          )
-        ) {
-          return yield* new InvalidComposition({
-            message:
-              "A provider slot cannot be selected and excluded together.",
-          });
-        }
-        let selection: SelectionRequest;
-        if (Option.isSome(options.preset)) {
-          if (options.without.length || slots.some((slot) => selected[slot])) {
-            return yield* new InvalidComposition({
-              message:
-                "--preset cannot be combined with provider or --without flags.",
-            });
-          }
-          selection = { addOns: options.addOns, preset: options.preset.value };
-        } else {
-          const providers: Partial<Record<(typeof slots)[number], string>> = {};
-          for (const slot of slots) {
-            if (options.without.includes(slot)) {
-              continue;
-            }
-            const explicit = selected[slot];
-            if (!explicit && !interactive) {
-              return yield* new InvalidComposition({
-                message:
-                  "Select every provider slot or leave it empty with --without, or use --preset.",
-              });
-            }
-            providers[slot] =
-              explicit ??
-              (yield* Prompt.Select({
-                choices: choices[slot],
-                message: `Choose the ${slot} provider`,
-              }));
-          }
-          selection = { addOns: options.addOns, providers };
-        }
+        const explicit = yield* selectionRequestFromOptions(options);
         const destination = path.resolve(cwd, directory);
-        // Git treats a colon before the first slash as remote syntax (URLs or scp).
-        const repository =
-          path.isAbsolute(options.repository) ||
-          /^[^/]+:/u.test(options.repository)
-            ? options.repository
-            : path.resolve(cwd, options.repository);
-        const workspace = yield* (yield* Workspaces).fresh({
-          destination,
-          name: path.basename(destination),
-          selection,
-          source: {
-            kind: "repository",
-            ref: Option.getOrUndefined(options.ref),
-            repository,
-          },
-        });
-        if (options.verbose) {
-          yield* Console.log(
-            "Acquiring the requested source revision, composing files, then installing dependencies."
-          );
-        }
-        let git: "skip" | "commit" | "initialize" = "initialize";
-        if (options.skipGit) {
-          git = "skip";
-        } else if (options.commit) {
-          git = "commit";
-        }
-        const result = yield* workspace.materialize({ git });
-        if (result.git?.warning) {
-          yield* Console.warn(result.git.warning);
-        }
-        for (const instruction of result.instructions) {
-          yield* Console.log(`${instruction.item}:\n${instruction.text}`);
-        }
-        yield* Console.log(
-          `Created ${result.destination}. Dependencies ${result.dependencies}. Run pnpm dev from the project directory.`
+        const sourceRequest = yield* sourceRequestFromOptions(cwd, options);
+        const workspaces = yield* Workspaces;
+        yield* workspaces.withSource(
+          sourceRequest,
+          ({ source, registry: sourceRegistry }) =>
+            Effect.gen(function* () {
+              // Keep stdout machine-readable while preserving native prompts and
+              // selection explanations on stderr for JSON previews.
+              const console = yield* Console.Console;
+              const selectionConsole: Console.Console = options.json
+                ? {
+                    // oxlint-disable-next-line typescript/no-misused-spread -- A console keeps its methods as own properties.
+                    ...console,
+                    log: (...values: readonly unknown[]) => {
+                      console.error(...values);
+                    },
+                  }
+                : console;
+              const discovery = interactive
+                ? yield* discoverRegistry(cwd, sourceRegistry)
+                : undefined;
+              const request = {
+                ...explicit,
+                providers: yield* promptProviders(
+                  discovery?.registry ?? sourceRegistry,
+                  explicit.providers,
+                  options.without,
+                  interactive
+                ).pipe(
+                  Effect.provideService(Console.Console, selectionConsole)
+                ),
+              };
+              const inspected = yield* acquireRegistry(source.root, {
+                inspect: true,
+                registry: sourceRegistry,
+                registryConfigDirectory: cwd,
+                selection: request,
+              });
+              // Overlay unselected publisher choices on the actual provider graph.
+              // Only acquired artifacts can supply files or setup instructions.
+              const menu =
+                discovery && discovery.publishers.length > 0
+                  ? (yield* discoverRegistry(
+                      cwd,
+                      inspected.registry,
+                      inspected.references,
+                      discovery.publishers
+                    )).registry
+                  : inspected.registry;
+              const selection = yield* promptRecipes(
+                menu,
+                request,
+                interactive,
+                inspected.references
+              ).pipe(Effect.provideService(Console.Console, selectionConsole));
+              const acquired =
+                menu === inspected.registry
+                  ? inspected
+                  : yield* acquireRegistry(
+                      source.root,
+                      { registry: sourceRegistry, selection },
+                      inspected
+                    );
+              yield* printSelection(
+                acquired.registry,
+                selection,
+                acquired.references
+              ).pipe(Effect.provideService(Console.Console, selectionConsole));
+              if (options.dryRun) {
+                const selected = yield* selectRegistryItems(
+                  acquired.registry,
+                  selection,
+                  acquired.references
+                );
+                const instructions = yield* registryInstructions(
+                  selected.selectedItems
+                );
+                const initialization = options.commit ? "commit" : "initialize";
+                const report = {
+                  actions: {
+                    git: options.skipGit ? "skip" : initialization,
+                    install: options.install,
+                  },
+                  cliVersion: version,
+                  destination,
+                  format: "workspace-creation-preview",
+                  groups: groupSetupInstructions(instructions),
+                  items: selected.selectedItems.map((item) => item.name),
+                  selection,
+                  source:
+                    source.kind === "repository"
+                      ? { kind: source.kind, commit: source.commit }
+                      : { kind: source.kind },
+                  version: 1,
+                };
+                if (options.json) {
+                  return yield* Console.log(JSON.stringify(report));
+                }
+                yield* Console.log(
+                  `Dry run for ${destination}. No project files, dependency installation or Git initialization performed.`
+                );
+                yield* printSetupInstructions(instructions);
+                return;
+              }
+              const workspace = yield* (yield* Workspaces).fresh({
+                destination,
+                inspection: { acquired, sourceRegistry },
+                name: path.basename(destination),
+                selection,
+                setup: {
+                  cliVersion: version,
+                  selection,
+                  source:
+                    source.kind === "repository"
+                      ? { kind: source.kind, commit: source.commit }
+                      : { kind: source.kind },
+                },
+                source: { kind: "working-tree", root: source.root },
+              });
+              if (options.verbose) {
+                yield* Console.log(
+                  options.install
+                    ? "Composing files from the inspected source revision, then installing dependencies."
+                    : "Composing files and resolving the pnpm lockfile without installing dependencies."
+                );
+              }
+              let git: "skip" | "commit" | "initialize" = "initialize";
+              if (options.skipGit) {
+                git = "skip";
+              } else if (options.commit) {
+                git = "commit";
+              }
+              const result = yield* workspace.materialize({
+                git,
+                install: options.install ? "install" : "lockfile-only",
+              });
+              if (result.git?.warning) {
+                yield* Console.warn(result.git.warning);
+              }
+              yield* printSetupInstructions(result.instructions);
+              const cliVersion = version === "unknown" ? "latest" : version;
+              yield* Console.log(
+                [
+                  `Created ${result.destination}.`,
+                  result.dependencies === "pending"
+                    ? "Run pnpm install --frozen-lockfile in the project directory before setup."
+                    : "Dependencies installed.",
+                  result.instructions.length
+                    ? "Follow the setup steps above before starting the app."
+                    : "",
+                  `Setup saved to ${setupReceiptFilename}. Reopen the guide from the project directory with`,
+                  `  pnpm dlx create-next-hydra@${cliVersion} setup .`,
+                ]
+                  .filter(Boolean)
+                  .join("\n")
+              );
+            })
         );
       })
   ).pipe(Command.withDescription("Compose an application from the registry."));

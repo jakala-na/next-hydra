@@ -1,6 +1,6 @@
 # Registration Use-Case Programs PRD
 
-Status: ready-for-agent
+Status: superseded
 
 ## Problem Statement
 

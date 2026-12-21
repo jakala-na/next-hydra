@@ -1,0 +1,17 @@
+{
+  "providers": {
+    "cms": "contentstack",
+    "auth": "clerk",
+    "commerce": "commercetools"
+  },
+  "recipes": {
+    "commerce.purchasing": ["b2b"],
+    "commerce.checkout": ["custom"],
+    "administration.host": ["merchant-center"]
+  },
+  "addOns": [
+    "customer-impersonation",
+    "commercetools-catalog-events",
+    "commerce-data"
+  ]
+}

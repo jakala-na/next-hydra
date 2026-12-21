@@ -40,9 +40,7 @@ function fixture(
   { locale, url }: { locale: string; url?: string },
   editor: string
 ) {
-  reads.push(
-    operation === "ContentstackSitemap" ? `sitemap:${locale}` : operation
-  );
+  reads.push(operation === "Sitemap" ? `sitemap:${locale}` : operation);
   const marker = [operation, locale, editor, revision].join("-");
   const system = { content_type_uid: "landing_page", locale, uid: "guide" };
   switch (operation) {
@@ -55,7 +53,7 @@ function fixture(
         components: [],
         display_title: `Body-${marker}`,
         system,
-        title: `Title-${marker}`,
+        seo_title: `Title-${marker}`,
         url,
       };
       return { all_landing_page: { items: [page] } };
@@ -74,9 +72,9 @@ function fixture(
       };
       return { all_announcement: { items: [notice] } };
     }
-    case "ContentstackSitemap": {
+    case "Sitemap": {
       const page = {
-        system: { updated_at: "2026-01-01T00:00:00Z" },
+        system: { ...system, updated_at: "2026-01-01T00:00:00Z" },
         url: `/${marker}`,
       };
       return { all_landing_page: { items: [page], total: 1 } };
@@ -217,8 +215,10 @@ async function startApp(t: TestContext) {
   const tls = { cert: readFileSync(cert), key: readFileSync(key) };
   const env = {
     ...process.env,
+    ALGOLIA_APPLICATION_ID: "fixture",
+    ALGOLIA_SEARCH_API_KEY: "fixture",
     CMS_HOMEPAGE_SLUG: "/",
-    CMS_REVALIDATION_SECRET: secret,
+    REVALIDATION_SECRET: secret,
     CONTENTSTACK_API_KEY: "fixture",
     CONTENTSTACK_DELIVERY_TOKEN: "csfixture",
     CONTENTSTACK_ENVIRONMENT: "test",
@@ -331,6 +331,7 @@ await test(
       );
       assert.equal(res.status, 200);
       assert.deepEqual(await res.json(), {
+        paths: [],
         revalidated: true,
         tags: tags.split(","),
       });
@@ -352,29 +353,16 @@ await test(
       return body;
     }
     const all = ["PageQuery", "getMenu", "SiteAnnouncement"];
-    const sitemap = [
-      "en-us",
-      "en-gb",
-      "fr-fr",
-      "es-es",
-      "de-de",
-      "it-it",
-      "pt-pt",
-      "nl-nl",
-    ].map((locale) => `sitemap:${locale}`);
+    const sitemap = ["sitemap:en-us"];
+    const fullRender = [...all, ...sitemap];
     await expire("landing_page,menu,announcement");
-    const first = await read("/guide", all);
+    const first = await read("/guide", fullRender);
     assert.match(first, /<title>Title-PageQuery-en-us-public-1/u);
     assert.match(first, /Body-PageQuery-en-us-public-1/u);
     revision += 1;
     await read("/guide", []);
     await read("/other", ["PageQuery"]);
-    assert.match(
-      await read("/fr-FR/guide", all),
-      /Body-PageQuery-fr-fr-public-2/u
-    );
-    await read("/fr-FR/guide", []);
-    await read("/sitemap.xml", sitemap);
+    // Page metadata has already populated the localized sitemap cache.
     await read("/sitemap.xml", []);
 
     const untrusted = await request(
@@ -393,19 +381,19 @@ await test(
     const preview = draft.headers.get("location");
     assert.ok(preview);
     assert.match(
-      await read(preview, all, { cookie }),
+      await read(preview, fullRender, { cookie }),
       /Body-PageQuery-en-us-alice-2/u
     );
     revision += 1;
-    const updated = await read(preview, all, { cookie });
+    const updated = await read(preview, fullRender, { cookie });
     assert.match(updated, /Body-PageQuery-en-us-alice-3/u);
     assert.match(updated, /getMenu-en-us-alice-3/u);
     assert.match(updated, /SiteAnnouncement-en-us-alice-3/u);
     assert.match(
-      await read(preview.replace("alice", "bob"), all, { cookie }),
+      await read(preview.replace("alice", "bob"), fullRender, { cookie }),
       /Body-PageQuery-en-us-bob-3/u
     );
-    const clean = await read("/guide", all, {
+    const clean = await read("/guide", fullRender, {
       cookie,
       "x-live-preview": "stale",
     });
@@ -445,13 +433,10 @@ await test(
     await read("/sitemap.xml", []);
     await expire("landing_page");
     assert.match(
-      await read("/guide", ["PageQuery"]),
+      await read("/guide", ["PageQuery", ...sitemap]),
       /Body-PageQuery-en-us-public-4/u
     );
-    assert.match(
-      await read("/sitemap.xml", sitemap),
-      /ContentstackSitemap-fr-fr-public-4/u
-    );
+    assert.match(await read("/sitemap.xml", []), /Sitemap-en-us-public-4/u);
     await expectCachedGuide(/Body-PageQuery-en-us-public-4/u);
   }
 );

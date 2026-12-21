@@ -1,3 +1,11 @@
+import type { RegistrationDetailView } from "@repo/company-registration";
+import { RegistrationDecisionSheet } from "@repo/company-registration/components/admin/registration-decision-sheet";
+import {
+  registrationStatusFilters,
+  registrationStatusLabels,
+} from "@repo/company-registration/components/admin/registration-lifecycle";
+import { RegistrationStatusBadge } from "@repo/company-registration/components/admin/registration-status-badge";
+import type { RegistrationDetailStatus } from "@repo/company-registration/components/admin/registration-view-models";
 import { Button } from "@repo/design-system/components/ui/button";
 import {
   Card,
@@ -22,20 +30,8 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/design-system/components/ui/table";
-import type { RegistrationDetailView } from "@repo/registration";
-import { RegistrationDecisionSheet } from "@repo/registration/components/admin/registration-decision-sheet";
-import {
-  registrationStatusFilters,
-  registrationStatusLabels,
-} from "@repo/registration/components/admin/registration-lifecycle";
-import { RegistrationStatusBadge } from "@repo/registration/components/admin/registration-status-badge";
-import type { RegistrationDetailStatus } from "@repo/registration/components/admin/registration-view-models";
+import type { Route } from "next";
 
-import {
-  ADMIN_REGISTRATION_DECIDE_PERMISSION,
-  ADMIN_REGISTRATION_READ_PERMISSION,
-  requireAdminPermission,
-} from "@/lib/admin-auth";
 import {
   getAdminRegistration,
   listAdminRegistrations,
@@ -44,6 +40,12 @@ import {
   approveRegistration,
   rejectRegistration,
 } from "@/lib/admin-registration-actions";
+import {
+  ADMIN_REGISTRATION_DECIDE_PERMISSION,
+  ADMIN_REGISTRATION_READ_PERMISSION,
+  requireRegistrationPermission,
+  hasRegistrationPermission,
+} from "@/lib/registration-auth";
 
 type AdminSearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -98,7 +100,7 @@ const buildAdminHref = ({
   cursor?: string;
   cursorStack?: string[];
   registrationId?: string;
-}) => {
+}): Route => {
   const params = getBaseParams({ search, status });
 
   if (cursor) {
@@ -136,7 +138,7 @@ export default async function AdminRegistrationsPage({
 }: {
   searchParams: AdminSearchParams;
 }) {
-  const session = await requireAdminPermission(
+  const session = await requireRegistrationPermission(
     ADMIN_REGISTRATION_READ_PERMISSION
   );
   const params = await searchParams;
@@ -150,7 +152,8 @@ export default async function AdminRegistrationsPage({
       .filter((value) => value.length > 0) ?? [];
   const status = isStatus(rawStatus) ? rawStatus : "awaiting_approval";
   const search = rawSearch && rawSearch.length > 0 ? rawSearch : undefined;
-  const canDecide = session.permissions.has(
+  const canDecide = await hasRegistrationPermission(
+    session,
     ADMIN_REGISTRATION_DECIDE_PERMISSION
   );
 
@@ -339,6 +342,7 @@ export default async function AdminRegistrationsPage({
       </Card>
 
       <RegistrationDecisionSheet
+        key={selectedRegistration?.registrationId}
         approve={approveRegistration}
         canDecide={canDecide}
         closeHref={closeHref}

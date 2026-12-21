@@ -1,0 +1,21 @@
+{
+  "providers": {
+    "cms": "contentstack",
+    "auth": "clerk",
+    "commerce": "shopify",
+    "search": "algolia"
+  },
+  "addOns": [
+    "admin-app",
+    "commerce-storefront-api",
+    "commerce-order-workflow",
+    "customer-impersonation",
+    "commerce-shopping-lists",
+    "commerce-data"
+  ],
+  "recipes": {
+    "commerce.purchasing": ["b2b"],
+    "commerce.checkout": ["hosted"],
+    "administration.host": ["admin"]
+  }
+}

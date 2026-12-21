@@ -1,0 +1,53 @@
+---
+title: Customers and companies
+description: The difference between B2C and B2B, and how a company starts to buy from you.
+---
+
+Maya orders a jacket for herself on Saturday. On Monday she orders 40 for her landscaping crew. She uses the same email address, but the second order belongs to her employer. Her colleagues may need to see it, and the company may have negotiated a different price.
+
+When you create a storefront, choose which of those purchases it serves.
+
+|  | B2C | B2B |
+| --- | --- | --- |
+| Who buys | A person, for themselves | A person, for their company |
+| Account | Anyone can create one, or buy as a guest | Your staff approve each company |
+| Prices | The same for everyone in a store | Can differ for each company |
+| Addresses and orders | Belong to the customer | Belong to the company |
+| Payment | Card | Card, or terms with eligible checkout |
+
+## The sign-in and the customer are separate
+
+When someone signs in, your sign-in provider knows who they are. Your commerce platform keeps a **customer**, with a name, addresses and orders.
+
+The project links the two when a person registers. An email address alone never links them, because anyone can type an email address.
+
+## B2C
+
+A visitor can buy as a guest. To save addresses and see past orders, they create an account at `/register/personal`.
+
+## B2B
+
+In a B2B store, people buy for a **company**. In the code you’ll see **business unit**, because a large company can have several divisions that buy separately.
+
+A person can belong to more than one company. They choose the company in the header. Each company has its own cart, prices and orders.
+
+### How a company registers
+
+1. Someone fills in the form at `/register` for their company.
+2. Your staff review the request in the admin app and approve or reject it.
+3. After approval, that person gets an email invitation.
+4. When they accept it, the project creates the company in your commerce platform.
+
+If the person was signed in when they sent the form, they do not need the invitation. The project creates the company when your staff approve it.
+
+The first person becomes an admin of the company. They can invite colleagues and give each one a [role](/docs/learn/permissions).
+
+### Company prices
+
+A **pricing group** is a set of companies that get the same prices, such as "Gold". When your staff approve a company, they can choose its pricing group.
+
+The prices belong to the company. An employee gets them only while they buy for that company.
+
+## Next
+
+[Roles and permissions](/docs/learn/permissions) explains what each person in a company may do.

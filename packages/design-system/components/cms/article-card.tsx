@@ -9,6 +9,8 @@ import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
+import type { LivePreviewProps } from "../../lib/types";
+
 export type ArticleImage = {
   altText: string;
   height?: number;
@@ -21,6 +23,7 @@ export type ArticleTeaser = {
   id: string;
   image?: ArticleImage;
   publishedAt?: string;
+  livePreviewProps?: LivePreviewProps<["image", "summary", "title"]>;
   summary: string;
   title: string;
 };
@@ -39,7 +42,10 @@ export function ArticleCard({
   readMoreLabel = "Read guide",
 }: ArticleCardProps) {
   return (
-    <article className={cn("h-full", className)}>
+    <article
+      {...article.livePreviewProps?.root}
+      className={cn("h-full", className)}
+    >
       <Card
         className={cn(
           "group h-full overflow-hidden py-0 transition-all duration-300 hover:shadow-lg",
@@ -60,6 +66,7 @@ export function ArticleCard({
             )}
           >
             <Image
+              {...article.livePreviewProps?.image}
               alt={article.image.altText}
               className="object-cover transition-transform duration-300 group-hover:scale-105"
               fill
@@ -78,8 +85,16 @@ export function ArticleCard({
               {article.publishedAt}
             </p>
           ) : null}
-          <h3 className="text-balance font-bold text-2xl">{article.title}</h3>
-          <p className="text-muted-foreground leading-relaxed">
+          <h3
+            {...article.livePreviewProps?.title}
+            className="text-balance font-bold text-2xl"
+          >
+            {article.title}
+          </h3>
+          <p
+            {...article.livePreviewProps?.summary}
+            className="text-muted-foreground leading-relaxed"
+          >
             {article.summary}
           </p>
         </CardContent>

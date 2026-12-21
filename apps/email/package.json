@@ -7,10 +7,10 @@
     "script": "dev:app"
   },
   "scripts": {
-    "build": "email build",
+    "build": "email build --dir ../../packages/email/templates",
     "dev": "portless",
     "dev:app": "node ../../scripts/run-with-port.ts 3003 email dev --port {port} --dir ../../packages/email/templates",
-    "export": "email export",
+    "export": "email export --dir ../../packages/email/templates",
     "clean": "git clean -xdf .cache .turbo dist node_modules"
   },
   "dependencies": {

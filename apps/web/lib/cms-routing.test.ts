@@ -16,13 +16,16 @@ describe(resolveCmsPagePath, () => {
 
   it("uses the requested CMS path for non-root routes", () => {
     expect(resolveCmsPagePath(["about", "team"], "homepage")).toBe(
-      "about/team"
+      "/about/team"
     );
   });
 
-  it("accepts a scalar CMS path from a runtime route match", () => {
-    expect(resolveCmsPagePath("about/team", "homepage")).toBe("about/team");
-  });
+  it.each(["about/team", "/about/team", "/about/team/"])(
+    "normalizes the scalar runtime path %s",
+    (path) => {
+      expect(resolveCmsPagePath(path, "homepage")).toBe("/about/team");
+    }
+  );
 
   it("maps Next.js dynamic route placeholders to the configured homepage", () => {
     expect(resolveCmsPagePath("%%drp:url:f08091a98bfdc8%%", "homepage")).toBe(

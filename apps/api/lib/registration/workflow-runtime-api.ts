@@ -2,15 +2,20 @@ import {
   RegistrationWorkflow,
   RegistrationWorkflowInvitationResumeOutcomeUnknown,
   RegistrationWorkflowResumeOutcomeUnknown,
+  RegistrationWorkflowStartOutcomeUnknown,
   RegistrationWorkflowStartUnavailable,
-} from "@repo/registration";
-import type { RegistrationId } from "@repo/registration/domain/identity";
+} from "@repo/company-registration";
+import type { RegistrationId } from "@repo/company-registration/domain/identity";
 import type {
   RegistrationInvitationEvent,
   RegistrationReviewWorkflowDecision,
-} from "@repo/registration/services/registration-workflow";
+} from "@repo/company-registration/services/registration-workflow";
 import { Effect, Layer, Schema } from "effect";
-import { HookNotFoundError, WorkflowRuntimeError } from "workflow/errors";
+import {
+  HookNotFoundError,
+  WorkflowRuntimeError,
+  WorkflowStartError,
+} from "workflow/errors";
 
 class RegistrationWorkflowRejection extends Schema.TaggedError<RegistrationWorkflowRejection>()(
   "RegistrationWorkflowRejection",
@@ -57,21 +62,6 @@ const projectWorkflowRejection =
           isDefect(error.cause)
             ? Effect.die(error.cause)
             : Effect.fail(projectFailure(error.cause))
-      )
-    );
-
-/** SDK runtime errors are developer or build defects. Every other rejected
- * kickoff is an availability failure; the intake program compensates the
- * discardable Registration before exposing it to the caller. */
-const withRegistrationWorkflowStartFailure =
-  <Unavailable>(unavailable: (cause: unknown) => Unavailable) =>
-  <A, Failure extends RegistrationWorkflowRejection>(
-    program: Effect.Effect<A, Failure>
-  ) =>
-    program.pipe(
-      projectWorkflowRejection(
-        (cause) => WorkflowRuntimeError.is(cause),
-        unavailable
       )
     );
 
@@ -196,8 +186,10 @@ export const registrationWorkflowLayerFrom = (
             adapters.isHookPayloadValidationError,
             "resumeReview"
           ),
-          withRegistrationWorkflowResumeOutcome(
-            adapters.isHookPayloadValidationError,
+          projectWorkflowRejection(
+            (cause) =>
+              WorkflowRuntimeError.is(cause) ||
+              adapters.isHookPayloadValidationError(cause),
             (cause) =>
               new RegistrationWorkflowResumeOutcomeUnknown({
                 cause,
@@ -221,13 +213,21 @@ export const registrationWorkflowLayerFrom = (
           ),
           Effect.asVoid,
           logWorkflowFailure(adapters.isHookPayloadValidationError, "start"),
-          withRegistrationWorkflowStartFailure(
+          projectWorkflowRejection(
+            (cause) => WorkflowRuntimeError.is(cause),
             (cause) =>
-              new RegistrationWorkflowStartUnavailable({
-                cause,
-                message: "Registration workflow could not be started",
-                registrationId,
-              })
+              WorkflowStartError.is(cause)
+                ? new RegistrationWorkflowStartOutcomeUnknown({
+                    cause,
+                    message:
+                      "Registration workflow start could not be confirmed",
+                    registrationId,
+                  })
+                : new RegistrationWorkflowStartUnavailable({
+                    cause,
+                    message: "Registration workflow could not be started",
+                    registrationId,
+                  })
           )
         ),
     })

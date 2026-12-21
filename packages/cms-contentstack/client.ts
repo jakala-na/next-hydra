@@ -35,7 +35,7 @@ const makeClient = (livePreviewHash?: string) => {
        * @see https://github.com/urql-graphql/urql/issues/225#issuecomment-482592203
        */
       mapExchange({
-        onError: (error, operation) => {
+        onError: (error) => {
           // Filter out expected errors like PERSISTED_QUERY_NOT_FOUND, pass others to the server.
           const errors = error.graphQLErrors.filter(
             (err) => err.message !== "PersistedQueryNotFound"
@@ -45,15 +45,7 @@ const makeClient = (livePreviewHash?: string) => {
             // A future observability integration should capture these errors.
             // eslint-disable-next-line no-console -- logging errors to node.js console
             console.error("GraphQL Errors:", JSON.stringify(errors, null, 2));
-
-            console.dir(operation.query.loc?.source?.body, {
-              colors: true,
-              depth: null,
-            });
           }
-        },
-        onOperation() {
-          // console.dir(operation, { depth: null, colors: true });
         },
       }),
       fetchExchange,

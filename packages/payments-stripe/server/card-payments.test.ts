@@ -6,8 +6,8 @@ import {
   PaymentProviderReference,
 } from "@repo/payments";
 import { Cause, ConfigProvider, Effect, Exit, Layer } from "effect";
-import type { HttpClientRequest } from "effect/unstable/http";
-import { HttpClient, HttpClientResponse } from "effect/unstable/http";
+import type { HttpClientRequest } from "effect/http";
+import { HttpClient, HttpClientResponse } from "effect/http";
 import { describe, expect, it } from "vitest";
 
 import { stripeCardPaymentsLayerWithHttp } from "./card-payments";
@@ -226,7 +226,7 @@ describe("Stripe Card Payments", () => {
           Effect.provideService(
             ConfigProvider.ConfigProvider,
             ConfigProvider.fromUnknown({
-              STRIPE_PUBLISHABLE_KEY: "pk_test_from_input",
+              NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "pk_test_from_input",
               STRIPE_SECRET_KEY: "sk_test_from_input",
             })
           )

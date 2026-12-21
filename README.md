@@ -26,7 +26,9 @@ Business domains are packages that model core product capabilities and workflows
 - `@repo/cms`: the stable CMS dependency name selected by the consuming app.
 - `@repo/cms-contentstack`: Contentstack GraphQL client, content block rendering, draft mode routes, and live preview wiring.
 - `@repo/cms-drupal`: Drupal OAuth, authenticated GraphQL transport, schema generation, and draft preview integration scaffold.
-- `@repo/commerce`: provider-neutral commerce domain models and service contracts.
+- `@repo/commerce-core`: provider-neutral schemas and capabilities, shared catalog/cart UI, shopping programs and Next.js bindings.
+- `@repo/commerce-b2b` and `@repo/commerce-b2c`: optional company and personal buying contexts.
+- `@repo/commerce-checkout`: complete application-managed checkout.
 - `@repo/commerce-provider`: the selected Commerce implementation used by applications.
 - `@repo/auth`: the selected Auth implementation used by applications.
 - `@repo/auth-workos`: WorkOS auth routes, provider, middleware proxy, and server helpers.
@@ -43,16 +45,17 @@ Shared platform capabilities are reusable concerns that support multiple domains
 - `@repo/feature-flags`: feature flag helpers with PostHog-based user targeting + Vercel Toolbar support.
 - `@repo/security`: Arcjet protections and Nosecone security headers integration.
 - `@repo/rate-limit`: Upstash Redis ratelimit wrapper with sensible defaults.
-- `@repo/seo`: typed JSON-LD helpers via `schema-dts`.
+- `@repo/seo`: canonical and language links, the sitemap, `robots.txt`, and typed JSON-LD.
 - `@repo/email`: Resend + React Email setup for transactional email workflows.
+- `@repo/commerce-data`: demo catalogs and the `commerce data` import commands. Composition installs it, with each provider's import code, through the optional `commerce-data` add-on.
 - `@repo/testing`: shared testing utilities with Vitest in the workspace.
 
 ### App surfaces
 
 - `apps/web`: composable storefront app (CMS + Commerce + Auth + i18n + flags + security).
 - `apps/api`: Next.js API app for backend-oriented routes and health checks.
-- `apps/email`: local preview/build workflow for email templates.
-- `apps/storybook`: design system and UI component playground.
+- `apps/email`: local preview/build workflow for email templates. Composition installs it with the optional `email-preview` add-on, which requires the `email` package item.
+- `apps/storybook`: design system and UI component playground. Composition installs it with the optional `storybook` add-on.
 - `apps/docs`: Fumadocs-powered documentation app.
 - `apps/drupal`: Drupal 11 backend with landing-page, Paragraph, native-menu, preview, and GraphQL Compose configuration.
 
@@ -62,7 +65,7 @@ The README calls this out explicitly because swappability is a core product prom
 
 | Domain | Shipped in repo today | Also present | Worth prioritizing next |
 | --- | --- | --- | --- |
-| Commerce | Commercetools | - | Shopify, Medusa, BigCommerce/Saleor adapters |
+| Commerce | commercetools or Shopify | - | Medusa, BigCommerce/Saleor adapters |
 | CMS | Contentstack or Drupal through the `@repo/cms` alias | Hydra-owned Drupal recipe and demo content | Contentful, Sanity, Hygraph adapters |
 | Auth | WorkOS (wired in `apps/web`) | Clerk package adapter | Better Auth, Auth0/Okta adapters |
 | Email | Resend | - | Postmark/SES adapters |
@@ -84,7 +87,7 @@ apps/
   docs        Product/documentation app
   drupal      Drupal 11 CMS backend
 packages/
-  cms-*, commerce, auth-*, analytics, observability, feature-flags,
+  cms-*, commerce-*, auth-*, analytics, observability, feature-flags,
   security, rate-limit, i18n, seo, email, design-system, testing
 ```
 
@@ -95,12 +98,12 @@ Use Node.js 24 and pnpm 12.16.1, as pinned in `.node-version` and `package.json`
 ```bash
 pnpm install
 pnpm exec portless trust
-pnpm --filter create-next-hydra compose storefront-contentstack --copy-env
-pnpm --dir workspaces/storefront-contentstack dev
+pnpm --filter create-next-hydra compose commercetools-b2b --copy-env
+pnpm --dir workspaces/commercetools-b2b dev
 ```
 
 The checkout is canonical source, not a preassembled storefront. **Compose** reads a named workspace's `next-hydra.json`, selects its packages and recipes, and materializes a runnable application in that workspace's folder. Rerunning it safely refreshes the output; all application files are physical copies, with the same imports and aliases used in scaffolded projects. Use `--explain` to find canonical sources and `--diff` to inspect workspace-local changes.
 
-The commands above are for local development; `--copy-env` copies only missing local env files. The four committed definitions cover Contentstack and Drupal, each as a CMS-only site or a complete storefront. Compose the definition you want, then use its ordinary application commands. See [Named workspaces](workspaces/README.md) for template refresh and committed settings, and [Vercel Git deployments](workspaces/README.md#vercel-git-deployments) for hosted installation and selected-app builds.
+The commands above are for local development; `--copy-env` copies only missing local env files. Nine committed definitions cover minimal CMS, content search, Shopify and Commercetools B2C/B2B, hosted/custom checkout, and Merchant Center administration. Compose the definition you want, then use its ordinary application commands. See [Named workspaces](workspaces/README.md) for template refresh and committed settings, and [Vercel Git deployments](workspaces/README.md#vercel-git-deployments) for hosted installation and selected-app builds.
 
-Root `pnpm test` runs package/provider suites and composition checks from source, and common application tests once in `storefront-contentstack` (WorkOS, Contentstack, commercetools). Root `pnpm typecheck` and `pnpm build` check and build the composition CLI. Run application tasks inside a composed workspace, just as in a scaffolded project. Local HTTP applications use stable Portless origins and worktree-aware routing; see [Portless local development](docs/development/portless.md) for certificate setup and local routing.
+Root `pnpm test` runs package/provider suites and composition checks from source, and common application tests once in `commercetools-b2b` (WorkOS, Contentstack, commercetools). Root `pnpm typecheck` and `pnpm build` check and build the composition CLI. Run application tasks inside a composed workspace, just as in a scaffolded project. Local HTTP applications use stable Portless origins and worktree-aware routing; see [Portless local development](docs/development/portless.md) for certificate setup and local routing.

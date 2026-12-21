@@ -1,14 +1,21 @@
 import { getContentstackEndpoint } from "@contentstack/utils";
-import { Effect, Layer, Path, Schema, Stdio, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import {
+  Config,
+  Effect,
+  FileSystem,
+  Layer,
+  Option,
+  Path,
+  Redacted,
+  Schema,
+  Stream,
+} from "effect";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import packageManifest from "../../package.json" with { type: "json" };
 import { ContentstackCli } from "./contentstack-cli";
-import type {
-  ImportContentstackRecipeOptions,
-  RunContentstackMigrationOptions,
-} from "./contentstack-cli";
 import {
+  ContentstackApiKey,
   ContentstackCliError,
   ContentstackRuntimeEndpoints,
   ContentstackStack,
@@ -27,15 +34,11 @@ const TokenAlias = Schema.Struct({
 });
 
 const TokenAliases = Schema.Array(TokenAlias);
+const TOKEN_REGISTERED_PATTERN =
+  /\bSuccessfully (?:added|replaced) the token\b/u;
 const CONFIGURED_REGION_PATTERN =
   /Currently using the '(?<region>[^']+)' region\./u;
-const DIAGNOSTIC_TAIL_SIZE = 16_384;
 const decodeEndpoint = Schema.decodeUnknownSync(Schema.NonEmptyString);
-
-interface RunCommandOptions {
-  readonly includeStdoutInFailure?: boolean;
-  readonly output: "collect" | "stream";
-}
 
 const cliError = (
   operation: ContentstackCliError["operation"],
@@ -43,152 +46,46 @@ const cliError = (
   cause: unknown
 ) => new ContentstackCliError({ cause, message, operation });
 
-const subprocessDiagnostics = (stdout: string, stderr: string) => {
-  const diagnostics = [stderr.trim(), stdout.trim()].filter(
-    (output) => output.length > 0
-  );
-
-  return diagnostics.length === 0 ? "" : `\n${diagnostics.join("\n")}`;
-};
-
-const subprocessCause = (exitCode: number, stdout: string, stderr: string) => {
-  const diagnosticSuffix = subprocessDiagnostics(stdout, stderr);
-
-  return new Error(
-    `Contentstack CLI exited with code ${exitCode}${diagnosticSuffix}`
-  );
-};
-
-export const retainDiagnosticTail = (output: string, chunk: string) =>
-  `${output}${chunk}`.slice(-DIAGNOSTIC_TAIL_SIZE);
-
 const runCommand = Effect.fn("ContentstackCli.runCommand")(function* (
   spawner: ChildProcessSpawner.ChildProcessSpawner["Service"],
-  stdio: Stdio.Stdio,
   command: ChildProcess.Command,
   operation: ContentstackCliError["operation"],
   message: string,
-  options: RunCommandOptions
+  options: { readonly readOutput?: boolean } = {}
 ) {
   const result = yield* Effect.scoped(
     Effect.gen(function* () {
       const handle = yield* spawner.spawn(command);
-      const drain = (
-        stream: typeof handle.stdout,
-        channel: "stderr" | "stdout"
-      ) => {
-        const decoded = Stream.decodeText(stream);
-        const forwarded =
-          options.output === "stream"
-            ? Stream.tapSink(
-                decoded,
-                channel === "stdout" ? stdio.stdout() : stdio.stderr()
-              )
-            : decoded;
-
-        return forwarded.pipe(
-          options.output === "stream"
-            ? Stream.runFold(
-                () => "",
-                (output, chunk) => retainDiagnosticTail(output, chunk)
-              )
-            : Stream.mkString
-        );
-      };
-
       return yield* Effect.all(
         {
           exitCode: handle.exitCode,
-          stderr: drain(handle.stderr, "stderr"),
-          stdout: drain(handle.stdout, "stdout"),
+          stderr: Stream.runDrain(handle.stderr),
+          stdout: options.readOutput
+            ? Stream.mkString(Stream.decodeText(handle.stdout))
+            : Effect.as(Stream.runDrain(handle.stdout), ""),
         },
         { concurrency: "unbounded" }
       );
     })
-  ).pipe(Effect.mapError((cause) => cliError(operation, message, cause)));
+  ).pipe(
+    Effect.mapError(() =>
+      cliError(
+        operation,
+        message,
+        new Error("Could not run the Contentstack CLI")
+      )
+    )
+  );
 
   if (result.exitCode !== 0) {
     return yield* cliError(
       operation,
       message,
-      subprocessCause(
-        result.exitCode,
-        options.includeStdoutInFailure === false ? "" : result.stdout,
-        result.stderr
-      )
+      new Error(`Contentstack CLI exited with code ${result.exitCode}`)
     );
   }
 
   return result;
-});
-
-const importRecipe = Effect.fn("ContentstackCli.importRecipe")(function* (
-  spawner: ChildProcessSpawner.ChildProcessSpawner["Service"],
-  stdio: Stdio.Stdio,
-  executable: string,
-  options: ImportContentstackRecipeOptions
-) {
-  const args = [
-    executable,
-    "cm:stacks:import",
-    "--alias",
-    options.managementTokenAlias,
-    "--data-dir",
-    options.directory,
-    "--yes",
-    "--import-webhook-status",
-    "disable",
-  ];
-
-  const command = ChildProcess.make(process.execPath, args, {
-    stderr: "pipe",
-    stdin: "inherit",
-    stdout: "pipe",
-  });
-  // The provider-owned pnpm patch makes CSDX set a nonzero exit code when its
-  // import command catches and reports an importer exception.
-  yield* runCommand(
-    spawner,
-    stdio,
-    command,
-    "import",
-    "Contentstack could not import the starter recipe",
-    { output: "stream" }
-  );
-});
-
-const runMigration = Effect.fn("ContentstackCli.runMigration")(function* (
-  spawner: ChildProcessSpawner.ChildProcessSpawner["Service"],
-  stdio: Stdio.Stdio,
-  executable: string,
-  options: RunContentstackMigrationOptions
-) {
-  const command = ChildProcess.make(
-    process.execPath,
-    [
-      executable,
-      "cm:stacks:migration",
-      "--alias",
-      options.managementTokenAlias,
-      "--file-path",
-      options.file,
-    ],
-    {
-      stderr: "pipe",
-      stdin: "inherit",
-      stdout: "pipe",
-    }
-  );
-  // The provider-owned pnpm patch makes CSDX preserve a nonzero exit status
-  // for validation, script, and Content Management API failures.
-  yield* runCommand(
-    spawner,
-    stdio,
-    command,
-    "migrate",
-    `Contentstack could not apply migration ${options.file}`,
-    { output: "stream" }
-  );
 });
 
 const contentstackEndpoint = Effect.fn("ContentstackCli.endpoint")(function* (
@@ -211,7 +108,7 @@ export const contentstackCliLayer = Layer.effect(
   Effect.gen(function* () {
     const path = yield* Path.Path;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const stdio = yield* Stdio.Stdio;
+    const fileSystem = yield* FileSystem.FileSystem;
     const executableUrl = yield* Effect.try({
       catch: (cause) =>
         cliError(
@@ -223,39 +120,156 @@ export const contentstackCliLayer = Layer.effect(
     });
     const executable = yield* path.fromFileUrl(executableUrl);
 
-    const command = (...args: readonly string[]) =>
-      ChildProcess.make(process.execPath, [executable, ...args], {
-        stderr: "pipe",
-        stdin: "ignore",
-        stdout: "pipe",
-      });
+    function invoke(
+      args: readonly string[],
+      operation: ContentstackCliError["operation"],
+      message: string,
+      options?: { readOutput?: boolean; token?: string }
+    ) {
+      return Effect.scoped(
+        fileSystem
+          .makeTempDirectoryScoped({ prefix: "contentstack-cli-" })
+          .pipe(
+            Effect.mapError(() =>
+              cliError(
+                operation,
+                message,
+                new Error("Private temporary directory unavailable")
+              )
+            ),
+            Effect.flatMap((cwd) =>
+              runCommand(
+                spawner,
+                ChildProcess.make(process.execPath, [executable, ...args], {
+                  cwd,
+                  env: { CS_CLI_LOG_PATH: cwd, TOKEN: options?.token },
+                  extendEnv: true,
+                  stderr: "pipe",
+                  stdin: "ignore",
+                  stdout: "pipe",
+                }),
+                operation,
+                message,
+                options
+              )
+            )
+          )
+      );
+    }
 
     return ContentstackCli.of({
       importRecipe: Effect.fn("ContentstackCli.importRecipeLive")(
         function* (options) {
-          return yield* importRecipe(spawner, stdio, executable, options);
+          // The patched importer exits nonzero on validation or import errors.
+          yield* invoke(
+            [
+              "cm:stacks:import",
+              "--alias",
+              options.managementTokenAlias,
+              "--data-dir",
+              options.directory,
+              "--yes",
+              "--import-webhook-status",
+              "disable",
+            ],
+            "import",
+            "Contentstack could not import the starter recipe"
+          );
         }
       ),
       resolveStack: Effect.fn("ContentstackCli.resolveStack")(
         function* (managementTokenAlias) {
-          return yield* runCommand(
-            spawner,
-            stdio,
-            command(
+          const aliasError = (reason: string) =>
+            cliError(
+              "resolveAlias",
+              "Could not prepare the Contentstack Management Token alias",
+              new Error(reason)
+            );
+          const suppliedToken = yield* Config.option(
+            Config.Redacted("CONTENTSTACK_MANAGEMENT_TOKEN")
+          ).pipe(
+            Effect.mapError(() =>
+              aliasError("Invalid private management credentials")
+            )
+          );
+          if (Option.isSome(suppliedToken)) {
+            const { apiKey, region } = yield* Config.all({
+              apiKey: Config.String("CONTENTSTACK_STACK_API_KEY"),
+              region: Config.String("CONTENTSTACK_REGION"),
+            }).pipe(
+              Effect.mapError(() =>
+                aliasError(
+                  "The private management file needs the stack API key and region"
+                )
+              )
+            );
+            if (
+              !/^blt[A-Za-z0-9]+$/u.test(apiKey) ||
+              managementTokenAlias !== `stack-${apiKey}`
+            ) {
+              return yield* aliasError(
+                "Use stack-<stack-api-key> as the alias when supplying a private Management Token"
+              );
+            }
+            const cliRegion = ["AU", "EU", "NA"].includes(region)
+              ? `AWS-${region}`
+              : region;
+            yield* invoke(
+              ["config:set:region", cliRegion],
+              "region",
+              "Could not configure the Contentstack CLI region"
+            );
+            const registration = yield* invoke(
+              [
+                "auth:tokens:add",
+                "--management",
+                "--alias",
+                managementTokenAlias,
+                "--stack-api-key",
+                apiKey,
+                "--yes",
+              ],
+              "resolveAlias",
+              "Could not register the Contentstack Management Token",
+              { readOutput: true, token: Redacted.value(suppliedToken.value) }
+            );
+            if (!TOKEN_REGISTERED_PATTERN.test(registration.stdout)) {
+              return yield* aliasError(
+                "CSDX did not confirm token registration. Check the supplied stack key, region and Management Token."
+              );
+            }
+            return new ContentstackStack({
+              apiKey: ContentstackApiKey.make(apiKey),
+              managementToken: suppliedToken.value,
+              managementTokenAlias,
+            });
+          }
+          return yield* invoke(
+            [
               "auth:tokens:list",
               "--columns",
               "alias,type,apiKey,token",
               "--filter",
               `alias=${managementTokenAlias}`,
               "--output",
-              "json"
-            ),
+              "json",
+            ],
             "resolveAlias",
             `Could not resolve Contentstack Management Token alias ${managementTokenAlias}`,
-            { includeStdoutInFailure: false, output: "collect" }
+            { readOutput: true }
           ).pipe(
             Effect.flatMap(({ stdout }) =>
-              Schema.decodeEffect(Schema.fromJsonString(TokenAliases))(stdout)
+              Schema.decodeEffect(Schema.fromJsonString(TokenAliases))(
+                stdout
+              ).pipe(
+                Effect.mapError(() =>
+                  cliError(
+                    "resolveAlias",
+                    "Could not read the Contentstack token aliases",
+                    new Error("Unrecognized alias response")
+                  )
+                )
+              )
             ),
             Effect.flatMap((aliases) => {
               const match = aliases.find(
@@ -268,7 +282,7 @@ export const contentstackCliLayer = Layer.effect(
                     "resolveAlias",
                     `Could not resolve Contentstack Management Token alias ${managementTokenAlias}`,
                     new Error(
-                      `No Contentstack token alias named ${managementTokenAlias} was found`
+                      "The alias did not resolve to the expected Management Token"
                     )
                   )
                 );
@@ -314,18 +328,26 @@ export const contentstackCliLayer = Layer.effect(
       ),
       runMigration: Effect.fn("ContentstackCli.runMigrationLive")(
         function* (options) {
-          return yield* runMigration(spawner, stdio, executable, options);
+          yield* invoke(
+            [
+              "cm:stacks:migration",
+              "--alias",
+              options.managementTokenAlias,
+              "--file-path",
+              options.file,
+            ],
+            "migrate",
+            `Contentstack could not apply migration ${options.file}`
+          );
         }
       ),
       runtimeEndpoints: Effect.fn("ContentstackCli.runtimeEndpoints")(
         function* () {
-          const output = yield* runCommand(
-            spawner,
-            stdio,
-            command("config:get:region"),
+          const output = yield* invoke(
+            ["config:get:region"],
             "region",
             "Could not read the configured Contentstack CLI region",
-            { output: "collect" }
+            { readOutput: true }
           );
           const region = CONFIGURED_REGION_PATTERN.exec(output.stdout)?.groups
             ?.region;
@@ -334,9 +356,7 @@ export const contentstackCliLayer = Layer.effect(
             return yield* cliError(
               "region",
               "Could not read the configured Contentstack CLI region",
-              new Error(
-                `Contentstack CLI region output was not recognized${subprocessDiagnostics(output.stdout, output.stderr)}`
-              )
+              new Error("Contentstack CLI region output was not recognized")
             );
           }
 
@@ -357,13 +377,11 @@ export const contentstackCliLayer = Layer.effect(
         }
       ),
       version: Effect.fn("ContentstackCli.version")(function* () {
-        const output = yield* runCommand(
-          spawner,
-          stdio,
-          command("--version"),
+        const output = yield* invoke(
+          ["--version"],
           "version",
           "Could not run the pinned Contentstack CLI",
-          { output: "collect" }
+          { readOutput: true }
         );
         return output.stdout.trim();
       }),

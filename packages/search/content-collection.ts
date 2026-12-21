@@ -8,10 +8,10 @@ export const contentCollection: SearchCollection = {
   autocomplete: (hit, routes) => {
     const content = decodeContentSearchHit(hit);
     return {
-      href: autocompleteContentHref(content, routes),
-      title: content.contentCard.title,
       description: content.contentCard.summary,
+      href: autocompleteContentHref(content, routes),
       image: content.contentCard.image,
+      title: content.contentCard.title,
     };
   },
   autocompleteLabel: "Content",

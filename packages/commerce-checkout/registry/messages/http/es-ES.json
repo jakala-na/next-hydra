@@ -1,0 +1,9 @@
+{
+  "web": {
+    "checkout": {
+      "errors": {
+        "badRequest": "La solicitud del proceso de compra no es válida."
+      }
+    }
+  }
+}

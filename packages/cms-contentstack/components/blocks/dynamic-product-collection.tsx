@@ -1,4 +1,4 @@
-import { ProductCollectionGrid } from "@repo/commerce/product/product-collection";
+import { ProductCollectionGrid } from "@repo/commerce-core/product/product-collection";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import {
   ProductCatalogSkeleton,
@@ -8,34 +8,32 @@ import type { Locale } from "@repo/i18n";
 import { Option } from "effect";
 import { Suspense } from "react";
 
-import { graphql, readFragment } from "../../graphql";
-import type { FragmentOf } from "../../graphql";
+import type { ResultOf } from "../../graphql";
 import { decodeCommerceCategoryId } from "../../lib/commerce-category";
 import { renderRichText } from "../../lib/utils/rich-text-utils";
 import type { ComponentBaseProps } from "../../types";
+import { ProductCollectionBlock } from "./product-collection-fragment";
 
-export const dynamicProductCollectionFragment = graphql(`
-  fragment DynamicProductCollection on DynamicProductCollection {
-    heading
-    description {
-      json
-    }
-    product_category
-  }
-`);
+type ProductCollectionData = NonNullable<
+  Extract<
+    ResultOf<typeof ProductCollectionBlock>,
+    { DynamicProductCollection: unknown }
+  >["DynamicProductCollection"]
+>;
 
 export function DynamicProductCollection(
   props: {
-    data: FragmentOf<typeof dynamicProductCollectionFragment>;
+    data: ProductCollectionData;
     locale: Locale;
   } & ComponentBaseProps
 ) {
-  const { data: fragment, locale } = props;
-  const data = readFragment(dynamicProductCollectionFragment, fragment);
-  const { description, heading, product_category: productCategory } = data;
+  const { data, locale } = props;
+  const { description, heading } = data;
   const title = heading ?? "";
   const descriptionJson = description?.json;
-  const categoryId = decodeCommerceCategoryId(productCategory);
+  const categoryId = decodeCommerceCategoryId(
+    "product_category" in data ? data.product_category : undefined
+  );
 
   if (Option.isNone(categoryId)) {
     return null;
@@ -44,7 +42,7 @@ export function DynamicProductCollection(
   return (
     <ArchitectureBoundary
       name="Product collection block"
-      description="Uses Contentstack settings to select the product collection."
+      description="Renders products for the page’s configured collection."
       composition="cms"
     >
       <ProductCollectionLayout
@@ -55,6 +53,7 @@ export function DynamicProductCollection(
           <Suspense fallback={<ProductCatalogSkeleton />}>
             <ProductCollectionGrid
               categoryId={categoryId.value}
+              limit={data.limit ?? 3}
               locale={locale}
             />
           </Suspense>
@@ -64,18 +63,5 @@ export function DynamicProductCollection(
   );
 }
 
-DynamicProductCollection.fragment = dynamicProductCollectionFragment;
-
-export const ProductCollectionBlock = graphql(
-  `
-    fragment ProductCollectionBlock on LandingPageComponents @_unmask {
-      ... on LandingPageComponentsDynamicProductCollection {
-        dynamic_product_collection {
-          __typename
-          ...DynamicProductCollection
-        }
-      }
-    }
-  `,
-  [dynamicProductCollectionFragment]
-);
+DynamicProductCollection.fragment = ProductCollectionBlock;
+DynamicProductCollection.contentField = "dynamic_product_collection";

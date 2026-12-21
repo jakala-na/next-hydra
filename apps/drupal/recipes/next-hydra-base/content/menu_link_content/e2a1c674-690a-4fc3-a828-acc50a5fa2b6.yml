@@ -32,3 +32,14 @@ default:
     - value: "menu_link_content:d53f6b84-47d8-4f88-b01b-fb40e8f46f9e"
   revision_translation_affected:
     - value: true
+translations:
+  en-ca:
+    title:
+      - value: Understanding operating weight and ground pressure
+    description:
+      - value: Evaluate stability and surface impact correctly.
+  fr-ca:
+    title:
+      - value: Comprendre le poids en ordre de marche et la pression au sol
+    description:
+      - value: Évaluez correctement la stabilité et l’effet sur les surfaces.

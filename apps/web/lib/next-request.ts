@@ -1,13 +1,13 @@
 import "server-only";
+import { NextRequestApi } from "@repo/actions/next-request";
 import { Effect, Layer } from "effect";
 import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 
 import { localeFromHeaders } from "../i18n/request-locale";
-import { NextRequestApi } from "./next-request-api";
 
-export type { NextCookieStore } from "./next-request-api";
-export { NextRequestApi } from "./next-request-api";
+export type { NextCookieStore } from "@repo/actions/next-request";
+export { NextRequestApi } from "@repo/actions/next-request";
 
 export const nextRequestApiLayer = Layer.succeed(NextRequestApi, {
   connect: Effect.fn("NextRequestApi.connect")(() =>

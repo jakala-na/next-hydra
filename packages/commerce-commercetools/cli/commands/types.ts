@@ -1,11 +1,13 @@
 import { fileURLToPath } from "node:url";
 
+import { generateProductModel } from "@repo/commerce-core/product/generate";
+import { productModel } from "@repo/commerce-core/product/product-model";
 import chalk from "chalk";
 import { Console, Effect } from "effect";
-import { CliError, Command } from "effect/unstable/cli";
+import { CliError, Command } from "effect/cli";
 import ora from "ora";
 
-import { generateCustomTypes, generateProductTypes } from "../typegen";
+import { generateCustomTypes } from "../typegen";
 
 const CUSTOM_TYPE_SCHEMA_DIRECTORY = fileURLToPath(
   new URL("../../schema/types", import.meta.url)
@@ -16,8 +18,8 @@ export const PRODUCT_TYPE_SCHEMA_DIRECTORY = fileURLToPath(
 const CUSTOM_FIELD_OUTPUT_DIRECTORY = fileURLToPath(
   new URL("../../custom-fields/generated", import.meta.url)
 );
-const CORE_PRODUCT_ATTRIBUTE_OUTPUT_DIRECTORY = fileURLToPath(
-  new URL("../../../commerce/product/generated", import.meta.url)
+const CORE_DIRECTORY = fileURLToPath(
+  new URL("../../../commerce-core", import.meta.url)
 );
 
 export const createTypesCommand = () => {
@@ -35,10 +37,7 @@ export const createTypesCommand = () => {
             CUSTOM_TYPE_SCHEMA_DIRECTORY,
             CUSTOM_FIELD_OUTPUT_DIRECTORY
           ),
-          generateProductTypes(
-            PRODUCT_TYPE_SCHEMA_DIRECTORY,
-            CORE_PRODUCT_ATTRIBUTE_OUTPUT_DIRECTORY
-          ),
+          generateProductModel(productModel, CORE_DIRECTORY),
         ]);
 
         spinner.succeed("Schema types generated");

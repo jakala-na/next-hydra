@@ -1,0 +1,22 @@
+{
+  "web": {
+    "registration": {
+      "form": {
+        "fields": {
+          "companyName": {
+            "label": "Bedrijfsnaam",
+            "placeholder": "Bedrijfsnaam"
+          },
+          "companyPhone": {
+            "label": "Telefoonnummer van het bedrijf",
+            "placeholder": "Telefoonnummer van het bedrijf"
+          },
+          "vatId": {
+            "label": "Btw-nummer / fiscaal nummer",
+            "placeholder": "Btw-nummer / fiscaal nummer"
+          }
+        }
+      }
+    }
+  }
+}

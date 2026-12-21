@@ -16,9 +16,9 @@ type TokenCacheEntry = {
   readonly expiresAt: number;
 };
 
-type DrupalTokenProviderOptions = {
+type DrupalTokenProviderOptions<Mode extends DrupalAccessMode> = {
   readonly authUri: string;
-  readonly credentials: Readonly<Record<DrupalAccessMode, DrupalCredentials>>;
+  readonly credentials: Readonly<Record<Mode, DrupalCredentials>>;
   readonly fetchImplementation?: typeof fetch;
   readonly now?: () => number;
 };
@@ -65,16 +65,16 @@ const errorSchema = z.object({
   error_description: z.string().optional(),
 });
 
-export function createDrupalTokenProvider({
+export function createDrupalTokenProvider<Mode extends DrupalAccessMode>({
   authUri,
   credentials,
   fetchImplementation = fetchDrupalRead,
   now = Date.now,
-}: DrupalTokenProviderOptions): (mode: DrupalAccessMode) => Promise<string> {
+}: DrupalTokenProviderOptions<Mode>): (mode: Mode) => Promise<string> {
   const cache = new Map<DrupalAccessMode, TokenCacheEntry>();
   const pending = new Map<DrupalAccessMode, Promise<string>>();
 
-  const requestToken = async (mode: DrupalAccessMode) => {
+  const requestToken = async (mode: Mode) => {
     const credential = credentials[mode];
     const requestedAt = now();
     const response = await fetchImplementation(authUri, {
@@ -116,7 +116,7 @@ export function createDrupalTokenProvider({
     return authorization;
   };
 
-  return async (mode: DrupalAccessMode): Promise<string> => {
+  return async (mode: Mode): Promise<string> => {
     const cached = cache.get(mode);
     if (cached && cached.expiresAt - TOKEN_EXPIRY_SKEW_MS > now()) {
       return cached.authorization;

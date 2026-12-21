@@ -283,6 +283,7 @@ export const PaymentSelection = Schema.Union([
 export type PaymentSelection = typeof PaymentSelection.Type;
 
 export const CheckoutPaymentBuyer = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("customer") }),
   Schema.Struct({ type: Schema.Literal("guest") }),
   Schema.Struct({
     accountReference: PaymentAccountReference,

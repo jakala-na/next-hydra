@@ -4,7 +4,7 @@ import {
   RegistrationDecisionActionError,
   RegistrationDecisionSuccess,
   RejectRegistrationInputSchema,
-} from "@repo/registration/components/admin/registration-view-models";
+} from "@repo/company-registration/components/admin/registration-view-models";
 import { Effect } from "effect";
 
 import { RegistrationReviewers } from "./registration-reviewers-api";

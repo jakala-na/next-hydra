@@ -1,0 +1,165 @@
+{
+  "web": {
+    "product": {
+      "addToCart": "Toevoegen aan winkelwagentje",
+      "quoteRequest": "Vraag een offerte aan",
+      "priceStartsAt": "Prijs vanaf {price}",
+      "errorLoadingProduct": "Fout bij het laden van product",
+      "inStock": "Op voorraad",
+      "outOfStock": "Niet op voorraad",
+      "currentlyOutOfStock": "Momenteel niet op voorraad",
+      "unitsAvailable": "{count, plural, one {# eenheid beschikbaar} other {# eenheden beschikbaar}}",
+      "quantity": "Hoeveelheid",
+      "loading": "Laden...",
+      "selectedConfiguration": "Geselecteerde configuratie:",
+      "units": "{count, plural, one {eenheid} other {eenheden}}",
+      "outOfStockSuffix": "(Niet op voorraad)",
+      "productHasNoVariants": "Product heeft geen varianten",
+      "viewDetails": "Bekijk details",
+      "combinationUnavailable": "Deze combinatie is niet beschikbaar"
+    },
+    "cart": {
+      "addedToCartAlert": "Toegevoegd {quantity} {variantLabel} aan winkelwagentje voor {price} per stuk.\nVoorraadstatus: {stockStatus}",
+      "stockIn": "Op Voorraad",
+      "stockOut": "Niet Op Voorraad",
+      "toast": {
+        "addedToCart": "Aan winkelwagentje toegevoegd",
+        "removedFromCart": "Uit winkelwagentje verwijderd",
+        "updatedQuantity": "Hoeveelheid bijgewerkt",
+        "failedToAdd": "Toevoegen aan winkelwagentje mislukt",
+        "failedToRemove": "Artikel verwijderen mislukt",
+        "failedToUpdate": "Hoeveelheid bijwerken mislukt"
+      },
+      "title": "Winkelwagentje ({count})",
+      "empty": {
+        "heading": "Je winkelwagentje is leeg",
+        "description": "Voeg wat zware machines toe om te beginnen",
+        "actions": {
+          "browseProducts": "Blader door Producten"
+        }
+      },
+      "summary": {
+        "subtotal": {
+          "label": "Subtotaal"
+        },
+        "shipping": {
+          "label": "Verzending",
+          "description": "Bereken bij afrekenen"
+        },
+        "total": {
+          "label": "Totaal",
+          "estimated": "Geschat totaal"
+        },
+        "taxesAndShippingNotice": "Het totaal wordt bevestigd bij het afrekenen.",
+        "tax": {
+          "label": "Belasting",
+          "included": "Belasting (inbegrepen)",
+          "unknown": "Berekend bij het afrekenen",
+          "estimated": "Geschat"
+        }
+      },
+      "actions": {
+        "checkout": "Ga naar Afrekenen",
+        "continueShopping": "Blijf Winkelen",
+        "viewCart": "Winkelwagen bekijken"
+      },
+      "pageTitle": "Winkelwagen",
+      "promotions": {
+        "code": "Kortingscode",
+        "apply": "Toepassen",
+        "remove": "{code} verwijderen",
+        "removeButton": "Verwijderen",
+        "inapplicable": "Deze code geldt niet voor de huidige winkelwagen.",
+        "failed": "De kortingscode kon niet worden bijgewerkt. Probeer het opnieuw.",
+        "discount": "Korting"
+      }
+    },
+    "orderHistory": {
+      "title": "Bestellingen",
+      "order": "Bestelling",
+      "store": "Winkel",
+      "delivery": "Levering",
+      "total": "Totaal",
+      "accessDenied": "U hebt geen toegang tot deze geschiedenis. Meld u aan of selecteer een bevoegd bedrijf.",
+      "configuration": "De bestelgeschiedenis is tijdelijk niet beschikbaar. Probeer het later opnieuw.",
+      "invalidCursor": "Deze pagina is niet meer beschikbaar. Ga terug naar je nieuwste bestellingen.",
+      "unavailable": "Uw bestellingen konden niet worden geladen. Probeer het opnieuw.",
+      "purchaseOrder": "Inkoopreferentie",
+      "items": "Gekochte artikelen",
+      "sku": "SKU",
+      "quantity": "Bestelde hoeveelheid",
+      "quantityShort": "Aantal",
+      "currentQuantity": "Huidige hoeveelheid",
+      "each": "per stuk",
+      "subtotal": "Subtotaal",
+      "shipping": "Verzending",
+      "tax": "Belasting",
+      "adjustments": "Aanpassingen",
+      "discountsApplied": "Reeds toegepaste kortingen",
+      "taxIncluded": "Btw (inbegrepen)",
+      "refunded": "Terugbetaald",
+      "outstanding": "Openstaand",
+      "shippingAddress": "Bezorgadres",
+      "billingAddress": "Factuuradres",
+      "tracking": "Zending volgen",
+      "track": "Zending volgen",
+      "status": {
+        "notCancelled": "Niet geannuleerd",
+        "cancelled": "Geannuleerd",
+        "unknown": "Onbekend",
+        "notRequired": "Niet vereist",
+        "pending": "In afwachting",
+        "ready": "Gereed",
+        "inTransit": "Onderweg",
+        "partiallyDelivered": "Gedeeltelijk geleverd",
+        "delivered": "Geleverd",
+        "delayed": "Vertraagd",
+        "backordered": "In nabestelling",
+        "failed": "Mislukt",
+        "unfulfilled": "Niet afgehandeld",
+        "inProgress": "In uitvoering",
+        "partiallyFulfilled": "Gedeeltelijk afgehandeld",
+        "fulfilled": "Afgehandeld",
+        "onHold": "Gepauzeerd",
+        "scheduled": "Gepland",
+        "balanceDue": "Saldo verschuldigd",
+        "authorized": "Geautoriseerd",
+        "partiallyPaid": "Gedeeltelijk betaald",
+        "paid": "Betaald",
+        "partiallyRefunded": "Gedeeltelijk terugbetaald",
+        "refunded": "Terugbetaald",
+        "creditOwed": "Tegoed verschuldigd",
+        "voided": "Ongeldig gemaakt",
+        "expired": "Verlopen"
+      },
+      "invalidFilter": "Controleer de filters en het datumbereik en probeer het opnieuw.",
+      "statusUnavailable": "Status niet beschikbaar",
+      "errorTitle": "We konden je bestellingen niet laden"
+    },
+    "categories": {
+      "title": "Categorieën",
+      "description": "Bekijk producten per categorie.",
+      "empty": "Er zijn nog geen categorieën beschikbaar.",
+      "allCategories": "Alle categorieën"
+    },
+    "customerArea": {
+      "navigation": {
+        "accountManagement": "Accountbeheer",
+        "addresses": "Adressen",
+        "comingSoon": "Binnenkort",
+        "overview": "Overzicht"
+      },
+      "overview": {
+        "account": "Mijn account",
+        "title": "Overzicht",
+        "description": "Je account en je aankopen.",
+        "details": "Je gegevens"
+      }
+    },
+    "navigation": {
+      "home": "Home",
+      "products": "Producten",
+      "categoryFallback": "Categorie"
+    }
+  }
+}

@@ -1,74 +1,136 @@
 import type { Locale } from "@repo/i18n";
+import { routing } from "@repo/i18n/routing";
+import type { SitemapPage } from "@repo/seo/sitemap";
 import { gql } from "@urql/core";
 import { cacheLife, cacheTag } from "next/cache";
+import { z } from "zod";
 
 import { graphqlClient } from "../client";
+import { SITE_SHELL_PATH } from "./canvas-page";
 import { toContentPath } from "./content-path";
 import { toDrupalLangcode } from "./locale";
 
-const lists = ["canvasPages", "nodeArticles", "nodeLandingPages"] as const;
-type Listing = {
-  pages: {
-    nodes: {
-      changed: { time: string };
-      langcode: { id: string };
-      path: string | null;
-    }[];
-    pageInfo: { hasNextPage: boolean; endCursor: string | null };
-  };
-};
+/** The GraphQL lists of content with pages of its own. */
+const pageLists = ["canvasPages", "nodeArticles", "nodeLandingPages"] as const;
+type PageList = (typeof pageLists)[number];
 
-async function listPages(list: (typeof lists)[number], locale: Locale) {
-  const query = gql<Listing, { after: string | null; langcode: string }>`
-    query DrupalSitemap($after: Cursor, $langcode: String!) {
-      pages: ${list}(first: 100, after: $after, langcode: $langcode) {
-        nodes { changed { time } langcode { id } path }
-        pageInfo { hasNextPage endCursor }
+const pagesQuery = (list: PageList) => gql`
+  query DrupalSitemap($after: Cursor, $langcode: String!) {
+    pages: ${list}(after: $after, first: 100, langcode: $langcode) {
+      nodes {
+        changed {
+          time
+        }
+        langcode {
+          id
+        }
+        metatag {
+          ... on MetaTagValue {
+            attributes {
+              content
+              name
+            }
+          }
+        }
+        path
+        uuid
+      }
+      pageInfo {
+        endCursor
+        hasNextPage
       }
     }
-  `;
+  }
+`;
+
+const pagesResult = z.object({
+  pages: z.object({
+    nodes: z.array(
+      z.object({
+        changed: z.object({ time: z.string() }),
+        langcode: z.object({ id: z.string() }),
+        metatag: z.array(
+          z.object({
+            attributes: z
+              .object({
+                content: z.string().nullish(),
+                name: z.string().nullish(),
+              })
+              .optional(),
+          })
+        ),
+        path: z.string().nullish(),
+        uuid: z.string(),
+      })
+    ),
+    pageInfo: z.object({
+      endCursor: z.string().nullish(),
+      hasNextPage: z.boolean(),
+    }),
+  }),
+});
+
+async function publishedPages(
+  list: PageList,
+  locale: Locale
+): Promise<SitemapPage[]> {
+  const query = pagesQuery(list);
   const langcode = toDrupalLangcode(locale);
-  const pages = [];
-  let after: string | null = null;
-  const cursors = new Set<string>();
-  while (true) {
-    // oxlint-disable-next-line no-await-in-loop -- Each page requires its predecessor's cursor.
-    const { data, error } = await graphqlClient().query(query, {
+  const pages: SitemapPage[] = [];
+  let after: string | null | undefined;
+  let hasNextPage = true;
+  while (hasNextPage) {
+    // oxlint-disable-next-line no-await-in-loop -- Each request starts where the last one ended.
+    const { data, error } = await graphqlClient().query<unknown>(query, {
       after,
       langcode,
     });
-    if (error || !data) {
-      throw new Error("Failed to list published Drupal pages", {
-        cause: error,
-      });
+    if (error) {
+      throw new Error(`Failed to list Drupal's ${list}`, { cause: error });
     }
-    for (const node of data.pages.nodes) {
-      if (node.langcode.id !== langcode || !node.path) {
-        continue;
+    const { nodes, pageInfo } = pagesResult.parse(data).pages;
+    for (const { changed, langcode: language, metatag, path, uuid } of nodes) {
+      const isHidden = metatag.some(
+        ({ attributes }) =>
+          attributes?.name === "robots" &&
+          attributes.content?.includes("noindex")
+      );
+      const contentPath = path ? toContentPath(path) : undefined;
+      // Drupal also lists content that has no language.
+      if (
+        contentPath &&
+        contentPath !== SITE_SHELL_PATH &&
+        language.id === langcode &&
+        !isHidden
+      ) {
+        pages.push({
+          id: uuid,
+          lastModified: changed.time,
+          locale,
+          path: contentPath,
+        });
       }
-      const path = toContentPath(node.path);
-      if (path !== "/site-shell") {
-        pages.push({ locale, path, updated: node.changed.time });
-      }
     }
-    const info: Listing["pages"]["pageInfo"] = data.pages.pageInfo;
-    if (!info.hasNextPage) {
-      return pages;
-    }
-    if (!info.endCursor || cursors.has(info.endCursor)) {
-      throw new Error("Drupal sitemap cursor did not advance");
-    }
-    after = info.endCursor;
-    cursors.add(info.endCursor);
+    ({ endCursor: after, hasNextPage } = pageInfo);
   }
+  return pages;
 }
 
-export async function getSitemapPages(locale: Locale) {
+/** Every published page search engines may index, in each language it's written in. */
+export async function getSitemapPages(): Promise<SitemapPage[]> {
   "use cache";
   cacheLife("hours");
-  cacheTag("node_list", "canvas_page_list");
-  const results = await Promise.all(
-    lists.map(async (list) => await listPages(list, locale))
+  cacheTag(
+    "node_list",
+    "node_list:article",
+    "node_list:landing_page",
+    "canvas_page_list"
   );
-  return results.flat();
+
+  const pages = await Promise.all(
+    routing.locales.flatMap((locale) =>
+      pageLists.map(async (list) => await publishedPages(list, locale))
+    )
+  );
+  return pages.flat();
 }

@@ -5,9 +5,9 @@
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "search-algolia",
       "type": "registry:item",
-      "title": "Algolia Search provider",
+      "title": "Algolia",
       "description": "Installs the Algolia InstantSearch provider adapter.",
-      "docs": "Run `pnpm --filter cli cli search provision --locale en-US` and repeat --locale for the deployment languages. Set ALGOLIA_APPLICATION_ID, ALGOLIA_ADMIN_API_KEY and ALGOLIA_REGION. An omitted --index-prefix uses unprefixed names. Provisioning configures the selected CMS Content indices, locale-isolated Query Suggestions, a scoped runtime search key, and a separate Content write key. All generated Search and Content credentials use one destination: --store local writes one private --output file, while --store vercel publishes them to the linked web project as server-side configuration with sensitive keys. Use local output for manual CMS setup because sensitive keys cannot be read back from Vercel. Commerce selections additionally install Product indexing, connectors, pricing configuration and `search types generate`. CMS indexing setup is owned by the selected CMS integration.",
+      "docs": "Run `pnpm --filter cli cli search provision` to use the workspace locales. Set ALGOLIA_APPLICATION_ID, ALGOLIA_ADMIN_API_KEY and ALGOLIA_REGION. An omitted --index-prefix uses unprefixed names. Provisioning configures the selected CMS Content indices, locale-isolated Query Suggestions, a scoped runtime search key, and a separate Content write key. All generated Search and Content credentials use one destination: --store local writes one private --output file, while --store vercel publishes them to the linked web project as server-side configuration with sensitive keys. Use local output for manual CMS setup because sensitive keys cannot be read back from Vercel. Commerce selections install their provider-specific Product indexing integration. Commercetools also supplies `search types generate`; Shopify uses its managed app source and the shared domain mapper. CMS indexing setup is owned by the selected CMS integration.",
       "registryDependencies": [
         "jakala-na/next-hydra/search-contract",
         "search-web"
@@ -22,15 +22,53 @@
             "sourcePath": "packages/search-algolia"
           },
           "conditionalDependencies": [
-            { "providers": ["commerce"], "items": ["search-algolia-commerce"] }
+            { "providers": ["commerce"], "items": ["search-algolia-commerce"] },
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/commerce/commercetools"],
+              "items": ["search-algolia-commercetools"]
+            },
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/commerce/shopify"],
+              "items": ["search-algolia-shopify"]
+            }
           ]
         },
         "composition": {
           "templates": [
             {
-              "source": "packages/search-algolia/registry/templates/composition.ts.template",
+              "source": "packages/search-algolia/registry/templates/composition.template.ts",
               "target": "packages/search-algolia/composition.ts",
-              "slots": { "products": "members" }
+              "slots": { "products": "members", "productProvider": "call" }
+            }
+          ]
+        },
+        "setup": {
+          "group": "search",
+          "title": "Search · Algolia",
+          "order": 40,
+          "steps": [
+            {
+              "id": "search.application",
+              "title": "Create or reconcile the Algolia application and source",
+              "order": 5,
+              "detail": "Read packages/search-algolia/docs/application-setup.md. Establish an actual Algolia Application ID, Admin key and analytics/Ingestion region before search provision. Shopify also requires Algolia AI Search & Discovery installed and synchronized in the recorded shop; the CLI does not create that installation."
+            },
+            {
+              "id": "search.access",
+              "title": "Configure Algolia access",
+              "order": 10,
+              "detail": "Set ALGOLIA_APPLICATION_ID, ALGOLIA_ADMIN_API_KEY and ALGOLIA_REGION."
+            },
+            {
+              "id": "search.provision",
+              "title": "Provision search",
+              "order": 20,
+              "detail": "Use the workspace locales and a stable site-specific index prefix. Pass --locale only to select a subset. Complete the commerce source and CMS backfills, and verify actual searchable records. Index creation and credential publication alone do not complete search setup. The result lists remaining indexing and verification steps.",
+              "commands": [
+                "pnpm --filter cli cli search provision \\\n  --output search.env"
+              ]
             }
           ]
         }
@@ -44,11 +82,6 @@
         {
           "path": "analytics-tags.ts",
           "target": "~/packages/search-algolia/analytics-tags.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "cli/content-indexing-handoff.test.ts",
-          "target": "~/packages/search-algolia/cli/content-indexing-handoff.test.ts",
           "type": "registry:file"
         },
         {
@@ -74,6 +107,21 @@
         {
           "path": "cli/layer.ts",
           "target": "~/packages/search-algolia/cli/layer.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/output.test.ts",
+          "target": "~/packages/search-algolia/cli/output.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/output.ts",
+          "target": "~/packages/search-algolia/cli/output.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/provision-command.test.ts",
+          "target": "~/packages/search-algolia/cli/provision-command.test.ts",
           "type": "registry:file"
         },
         {
@@ -157,6 +205,11 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/provisioning/output.ts",
+          "target": "~/packages/search-algolia/cli/provisioning/output.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli/provisioning/plan.ts",
           "target": "~/packages/search-algolia/cli/provisioning/plan.ts",
           "type": "registry:file"
@@ -179,6 +232,11 @@
         {
           "path": "content-only.test.ts",
           "target": "~/packages/search-algolia/content-only.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "docs/application-setup.md",
+          "target": "~/packages/search-algolia/docs/application-setup.md",
           "type": "registry:file"
         },
         {
@@ -207,6 +265,11 @@
           "type": "registry:file"
         },
         {
+          "path": "README.md",
+          "target": "~/packages/search-algolia/README.md",
+          "type": "registry:file"
+        },
+        {
           "path": "search-record.ts",
           "target": "~/packages/search-algolia/search-record.ts",
           "type": "registry:file"
@@ -229,16 +292,28 @@
       "title": "search-algolia-commerce",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/search/algolia-commerce",
+          "id": "next-hydra/recipe/search/algolia-commerce",
           "kind": "recipe",
           "packages": [
             {
               "cwd": "packages/search-algolia",
-              "name": "@repo/commerce",
+              "name": "@repo/commerce-core",
               "specifier": "workspace:*",
               "section": "dependencies"
             }
           ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "search-algolia-commercetools",
+      "type": "registry:item",
+      "title": "Commercetools Algolia indexing",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/search/algolia-commercetools",
+          "kind": "recipe"
         },
         "composition": {
           "slotBindings": [
@@ -248,6 +323,39 @@
               "module": "./product-provider",
               "export": "productStrategiesFromEnvironment",
               "order": 0
+            },
+            {
+              "target": "packages/search/product-discovery.ts",
+              "slot": "attributes",
+              "module": "./product-attribute-discovery",
+              "export": "productSearchFacets"
+            },
+            {
+              "target": "apps/cli/src/commerce-search.ts",
+              "slot": "integration",
+              "module": "@repo/search-provider/cli/commerce",
+              "export": "createCommerceSearch"
+            },
+            {
+              "target": "apps/web/env.ts",
+              "slot": "environment",
+              "module": "@repo/search-provider/product-keys",
+              "export": "keys",
+              "order": 51,
+              "as": "productSearch"
+            }
+          ]
+        },
+        "setup": {
+          "group": "search",
+          "title": "Search · Algolia",
+          "order": 40,
+          "steps": [
+            {
+              "id": "search.commerce",
+              "title": "Prepare Commerce indexing access",
+              "order": 15,
+              "detail": "Use CTP_* management credentials with API Client, Store, Channel and Customer Group access. See packages/search-algolia/README.md for scopes and optional price audiences."
             }
           ]
         }
@@ -259,6 +367,11 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/commerce.ts",
+          "target": "~/packages/search-algolia/cli/commerce.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli/index.test.ts",
           "target": "~/packages/search-algolia/cli/index.test.ts",
           "type": "registry:file"
@@ -266,6 +379,11 @@
         {
           "path": "cli/provisioning/commerce-connector-source.ts",
           "target": "~/packages/search-algolia/cli/provisioning/commerce-connector-source.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/provisioning/provision-products.ts",
+          "target": "~/packages/search-algolia/cli/provisioning/provision-products.ts",
           "type": "registry:file"
         },
         {
@@ -291,6 +409,21 @@
         {
           "path": "cli/typegen.ts",
           "target": "~/packages/search-algolia/cli/typegen.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/commercetools/README.md",
+          "target": "~/packages/search-algolia/connector/commercetools/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/commercetools/attributes.test.ts",
+          "target": "~/packages/search-algolia/connector/commercetools/attributes.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/commercetools/company-pricing.test.ts",
+          "target": "~/packages/search-algolia/connector/commercetools/company-pricing.test.ts",
           "type": "registry:file"
         },
         {
@@ -354,13 +487,8 @@
           "type": "registry:file"
         },
         {
-          "path": "provider.test.ts",
-          "target": "~/packages/search-algolia/provider.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "route.test.ts",
-          "target": "~/packages/search-algolia/route.test.ts",
+          "path": "product-keys.ts",
+          "target": "~/packages/search-algolia/product-keys.ts",
           "type": "registry:file"
         },
         {
@@ -369,22 +497,155 @@
           "type": "registry:file"
         },
         {
-          "path": "product-keys.ts",
-          "target": "~/packages/search-algolia/product-keys.ts",
+          "path": "provider.test.ts",
+          "target": "~/packages/search-algolia/provider.test.ts",
           "type": "registry:file"
         },
         {
-          "path": "cli/commerce.ts",
-          "target": "~/packages/search-algolia/cli/commerce.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "cli/provisioning/provision-products.ts",
-          "target": "~/packages/search-algolia/cli/provisioning/provision-products.ts",
+          "path": "route.test.ts",
+          "target": "~/packages/search-algolia/route.test.ts",
           "type": "registry:file"
         }
       ],
-      "docs": "Run `pnpm --filter cli cli search provision --locale en-US` and repeat `--locale` for every locale this deployment should index. Add `--index-prefix <namespace>` only when the Algolia application needs namespaced indices; without it, provisioning uses base Product, Content, and Query Suggestions names and does not publish ALGOLIA_INDEX_PREFIX. Provide ALGOLIA_APPLICATION_ID, ALGOLIA_ADMIN_API_KEY, ALGOLIA_REGION, and a CTP_* management API Client scoped for manage_api_clients plus Store, Channel, and Customer Group reads. Set ALGOLIA_PRICE_CUSTOMER_GROUP_IDS to the comma-separated commercetools Customer Group IDs whose prices should receive indexed audience slices; leave it empty for public pricing only. Provisioning validates those IDs through the commercetools API and stores only the deployment-specific pricing Customer Group IDs in a managed transformation secret. Each native connector source is bound to one commerce Store and already projects Store-eligible prices and Store inventory. The transformation therefore treats its projected prices as authoritative, consumes the connector's Store-projected `isInStock` value directly, accepts the connector's default image URL strings as well as image objects, and performs no Store or channel filtering. It preserves every localized field supplied by the connector and projects prices by currency; price replicas are therefore shared by locales in the same Store and currency. The same audience allowlist is published as server-only runtime configuration so the search proxy falls back to the public price audience when a customer's group was not provisioned. The selected provider maps each explicit locale through application Store configuration; a locale without its own mapping reuses the default en-US Store projection. It derives Product primaries, Store-and-currency price replicas, and Store-and-locale Query Suggestions configurations from that mapping. The selected CMS projection maps each logical Content audience to exactly one physical index; provisioning configures each distinct selected index once, so a CMS connector can share one localized Content index without exposing that storage choice to the Search contract. Runtime Product and Content queries share a locale analytics tag, extended with the selected index namespace when present. Each locale-specific Query Suggestions configuration consumes both the Store's Product primary and the CMS-selected Content index through that tag. The CMS projection owns its indexed record paths, audience filters, searchable fields, and hit normalization, while Algolia compiles that projection into provider settings and requests. Provisioning reconciles the dedicated documented-scope commercetools API Client and its Algolia authentication, configures native connector resources and initial reindexes, then publishes an index-restricted ALGOLIA_SEARCH_API_KEY, the pricing audience allowlist, and the optional ALGOLIA_INDEX_PREFIX for the server-side proxy. Run `pnpm --filter cli cli search types generate` after changing commercetools Product Type schemas or configured currencies/locales so the connector input, typed Algolia field paths, and uploaded transformation remain schema-backed. A dedicated Content write key is reconciled using the selected CMS indexing operations and published alongside Search credentials to the selected destination. Contentstack app setup consumes that generated key when --install-content-search-app is requested; Drupal uses ALGOLIA_CONTENT_WRITE_API_KEY in its backend environment. Bootstrap and connector credentials are not exported. With Vercel output, the Content write key is available to the web server runtime and stored as sensitive; use local output when credentials need to be copied to Drupal."
+      "docs": "Run `pnpm --filter cli cli search provision` to use the workspace locales. Add `--index-prefix <namespace>` only when the Algolia application needs namespaced indices; without it, provisioning uses base Product, Content, and Query Suggestions names and does not publish ALGOLIA_INDEX_PREFIX. Provide ALGOLIA_APPLICATION_ID, ALGOLIA_ADMIN_API_KEY, ALGOLIA_REGION, and a CTP_* management API Client scoped for manage_api_clients plus Store, Channel, and Customer Group reads. Set ALGOLIA_PRICE_CUSTOMER_GROUP_IDS to native Customer Group IDs for both B2C and B2B pricing. Provisioning validates those IDs and stores them with the Store's common distribution channel in the transformation secret. It creates one record per native group, shared by consumer and Business Unit buyers in that group, and uses the same currency sort replicas. Product Model attribute facets are installed for B2C and B2B: numeric ranges and searchable refinements use localized product-level unions of root and Variant values. Enum keys stay stable; labels come from the Product Model. Combined filters describe a Product family and may match different Variants. Re-provision after Product Model changes to refresh the transformation configuration and indexed facets. The server resolves a verified buyer context to its native group audience. Search does not read registration approval policies or per-company bindings. Native Customer Group prices are excluded from public records. Multiple Business Unit groups are supported by native product/cart selection but currently rejected by search. See packages/search-algolia/connector/commercetools/README.md. Each native connector source is bound to one commerce Store and already projects Store-eligible prices and Store inventory. The transformation treats Store eligibility as authoritative and additionally selects the configured Customer Group and common Store channel, consumes the connector's Store-projected `isInStock` value directly, accepts the connector's default image URL strings as well as image objects, and leaves Store assortment filtering to the native source. It preserves every localized field supplied by the connector and projects prices by currency; price replicas are therefore shared by locales in the same Store and currency. The server filters by the verified native group ID. An unindexed group returns no matches; native public-price fallback occurs inside the matching group record when a Variant has no group-specific price. The selected provider maps each explicit locale through application Store configuration; a locale without its own mapping reuses the default en-US Store projection. It derives Product primaries, Store-and-currency price replicas, and Store-and-locale Query Suggestions configurations from that mapping. The selected CMS projection maps each logical Content audience to exactly one physical index; provisioning configures each distinct selected index once, so a CMS connector can share one localized Content index without exposing that storage choice to the Search contract. Public Product and Content queries share a locale analytics tag, extended with the selected index namespace when present; private pricing-audience batches disable analytics. Each locale-specific Query Suggestions configuration consumes both the Store's Product primary and the CMS-selected Content index through that tag. The CMS projection owns its indexed record paths, audience filters, searchable fields, and hit normalization, while Algolia compiles that projection into provider settings and requests. Provisioning reconciles the dedicated documented-scope commercetools API Client and its Algolia authentication, configures native connector resources and initial reindexes, then publishes an index-restricted ALGOLIA_SEARCH_API_KEY, the pricing audience allowlist, and the optional ALGOLIA_INDEX_PREFIX for the server-side proxy. Run `pnpm --filter cli cli search types generate` after changing commercetools Product Type schemas or configured currencies/locales so the connector input, typed Algolia field paths, and uploaded transformation remain schema-backed. A dedicated Content write key is reconciled using the selected CMS indexing operations and published alongside Search credentials to the selected destination. Contentstack app setup consumes that generated key when --install-content-search-app is requested; Drupal uses ALGOLIA_CONTENT_WRITE_API_KEY in its backend environment. Bootstrap and connector credentials are not exported. With Vercel output, the Content write key is available to the web server runtime and stored as sensitive; use local output when credentials need to be copied to Drupal."
+    },
+    {
+      "name": "search-algolia-shopify",
+      "title": "Shopify model-driven product search indexing",
+      "type": "registry:item",
+      "registryDependencies": [],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/search/algolia-shopify",
+          "kind": "recipe",
+          "conditionalDependencies": [
+            {
+              "recipeIds": [
+                "next-hydra/recipe/commerce/shopify/purchasing/b2b"
+              ],
+              "items": ["search-algolia-shopify-b2b"],
+              "providers": ["commerce"]
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/search-algolia/composition.ts",
+              "slot": "products",
+              "module": "./connector/shopify/product-provider",
+              "export": "shopifyProductStrategiesFromEnvironment"
+            },
+            {
+              "target": "apps/cli/src/commerce-search.ts",
+              "slot": "integration",
+              "module": "@repo/search-provider/cli/shopify",
+              "export": "createShopifyCommerceSearch"
+            },
+            {
+              "target": "packages/search/product-discovery.ts",
+              "slot": "attributes",
+              "module": "./product-attribute-discovery",
+              "export": "productSearchFacets"
+            }
+          ]
+        }
+      },
+      "docs": "Install and connect the Algolia Shopify app, publish products to Online Store and Headless, select Product indexing mode, and enable Markets indexing for the requested selling contexts. Enable Algolia on Collection pages and finish its reindex to supply native collection_ids for category filters and pages; collection indexing alone is insufficient, and theme embeds are not required. Each Product has one public record and one per applicable pricing group; search uses the indexed Product minimum price and availability directly. Attribute filters describe the Product family and may match different nested Variants. Provide Shopify Admin credentials with read_products and read_locales to resolve the shop currency and snapshot native translated collection titles into transformation secrets; records carry those labels for category facets; optionally pin ALGOLIA_SHOPIFY_SOURCE_ID. Run search provision to create owned Store/locale product indices, transformations, replicas and subscriptions using that installed source. Search maps every Product Model attribute from commerce metafields. B2C uses public market prices; B2B creates pricing-group records from explicit Company Purchasing Policy bindings, with ordinary shared price-sort replicas. Enable and re-sync B2B indexing in the Algolia Shopify app first; provisioning requires company/Market read access. B2B uses daily full replacement, with immediate refresh on re-provisioning. See packages/search-algolia/connector/shopify/README.md. For B2B search, the storefront runtime Admin app also requires read_markets. The provider checks configured pricing Markets and their native company-location conditions lazily for the selected buyer, retaining only that membership match; CompanyLocation.catalogs excludes Market Catalogs.",
+      "files": [
+        {
+          "path": ".env.shopify.example",
+          "target": "~/packages/search-algolia/.env.shopify.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/shopify.ts",
+          "target": "~/packages/search-algolia/cli/shopify.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/README.md",
+          "target": "~/packages/search-algolia/connector/shopify/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/attributes.test.ts",
+          "target": "~/packages/search-algolia/connector/shopify/attributes.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/attributes.ts",
+          "target": "~/packages/search-algolia/connector/shopify/attributes.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/company-search.test.ts",
+          "target": "~/packages/search-algolia/connector/shopify/company-search.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/pricing-groups.test.ts",
+          "target": "~/packages/search-algolia/connector/shopify/pricing-groups.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/pricing.ts",
+          "target": "~/packages/search-algolia/connector/shopify/pricing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/product-provider.ts",
+          "target": "~/packages/search-algolia/connector/shopify/product-provider.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/provision.test.ts",
+          "target": "~/packages/search-algolia/connector/shopify/provision.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/search.test.ts",
+          "target": "~/packages/search-algolia/connector/shopify/search.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/transform.ts",
+          "target": "~/packages/search-algolia/connector/shopify/transform.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/transformation-source.ts",
+          "target": "~/packages/search-algolia/connector/shopify/transformation-source.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "connector/shopify/task-input.ts",
+          "target": "~/packages/search-algolia/connector/shopify/task-input.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "search-algolia-shopify-b2b",
+      "title": "Shopify company search pricing",
+      "type": "registry:item",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/search/algolia-shopify-b2b",
+          "kind": "recipe"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/cli/src/commerce-search.ts",
+              "slot": "source",
+              "module": "@repo/commerce-provider/cli/search-indexing",
+              "export": "withCompanySearchIndexing"
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }

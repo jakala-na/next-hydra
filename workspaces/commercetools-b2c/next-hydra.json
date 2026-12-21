@@ -1,0 +1,24 @@
+{
+  "providers": {
+    "cms": "contentstack",
+    "auth": "clerk",
+    "commerce": "commercetools",
+    "search": "algolia"
+  },
+  "recipes": {
+    "commerce.purchasing": ["b2c"],
+    "commerce.checkout": ["custom"],
+    "administration.host": ["admin"]
+  },
+  "addOns": [
+    "admin-app",
+    "commerce-storefront-api",
+    "commercetools-connect-proxy",
+    "commerce-order-workflow",
+    "commerce-fulfillment-api",
+    "commerce-fulfillment-admin",
+    "customer-impersonation",
+    "commerce-shopping-lists",
+    "commerce-data"
+  ]
+}

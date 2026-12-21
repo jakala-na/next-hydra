@@ -1,0 +1,490 @@
+{
+  "type": "base",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "85e0ad1d-7ecb-4e96-8a03-1db531db6a32",
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "commerce_shopping_list_items"],
+      "writes": [
+        "s|tbl|public.commerce_shopping_list_items",
+        "n|tbl|public.commerce_shopping_list_items",
+        "e|tbl|public.commerce_shopping_list_items",
+        "n|rel|public.commerce_shopping_list_items",
+        "n|type|public.commerce_shopping_list_items",
+        "n|rel|public.commerce_shopping_list_items_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "commerce_shopping_lists"],
+      "writes": [
+        "s|tbl|public.commerce_shopping_lists",
+        "n|tbl|public.commerce_shopping_lists",
+        "e|tbl|public.commerce_shopping_lists",
+        "n|rel|public.commerce_shopping_lists",
+        "n|type|public.commerce_shopping_lists",
+        "n|rel|public.commerce_shopping_lists_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "commerce_shopping_list_items",
+        "commerce_shopping_list_items_list_idx"
+      ],
+      "writes": [
+        "s|idx|public.commerce_shopping_list_items_list_idx",
+        "n|idx|public.commerce_shopping_list_items_list_idx",
+        "e|idx|public.commerce_shopping_list_items_list_idx",
+        "n|rel|public.commerce_shopping_list_items_list_idx"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_shopping_list_items",
+        "n|sch|public",
+        "n|col|public.commerce_shopping_list_items.list_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "commerce_shopping_lists",
+        "commerce_shopping_lists_customer_idx"
+      ],
+      "writes": [
+        "s|idx|public.commerce_shopping_lists_customer_idx",
+        "n|idx|public.commerce_shopping_lists_customer_idx",
+        "e|idx|public.commerce_shopping_lists_customer_idx",
+        "n|rel|public.commerce_shopping_lists_customer_idx"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_shopping_lists",
+        "n|sch|public",
+        "n|col|public.commerce_shopping_lists.store_key",
+        "n|col|public.commerce_shopping_lists.customer_id",
+        "n|col|public.commerce_shopping_lists.created_at",
+        "n|col|public.commerce_shopping_lists.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "commerce_shopping_lists",
+        "commerce_shopping_lists_company_idx"
+      ],
+      "writes": [
+        "s|idx|public.commerce_shopping_lists_company_idx",
+        "n|idx|public.commerce_shopping_lists_company_idx",
+        "e|idx|public.commerce_shopping_lists_company_idx",
+        "n|rel|public.commerce_shopping_lists_company_idx"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_shopping_lists",
+        "n|sch|public",
+        "n|col|public.commerce_shopping_lists.store_key",
+        "n|col|public.commerce_shopping_lists.business_unit_id",
+        "n|col|public.commerce_shopping_lists.created_at",
+        "n|col|public.commerce_shopping_lists.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "commerce_shopping_list_items"],
+      "writes": [
+        "s|fk|public.commerce_shopping_list_items.commerce_shopping_list_items_ddBanQ7HYeGm_fkey",
+        "n|fk|public.commerce_shopping_list_items.commerce_shopping_list_items_ddBanQ7HYeGm_fkey",
+        "e|fk|public.commerce_shopping_list_items.commerce_shopping_list_items_ddBanQ7HYeGm_fkey",
+        "n|con|public.commerce_shopping_list_items.commerce_shopping_list_items_ddBanQ7HYeGm_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_shopping_list_items",
+        "n|sch|public",
+        "n|tbl|public.commerce_shopping_lists",
+        "n|sch|public",
+        "n|col|public.commerce_shopping_list_items.list_id",
+        "n|col|public.commerce_shopping_lists.id",
+        "e|uniqueness|public.commerce_shopping_lists.id"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "schema": "public",
+      "name": "commerce_shopping_list_items",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "commerce_shopping_lists",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_list_items",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_list_items",
+      "name": "list_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_list_items",
+      "name": "variant_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_list_items",
+      "name": "quantity",
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_list_items",
+      "name": "added_at",
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "store_key",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "business_unit_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "customer_id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "name",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "description",
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "revision",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "created_at",
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "updated_at",
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "created_by",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "updated_by",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_list_items",
+      "name": "commerce_shopping_list_items_list_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "list_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "commerce_shopping_lists_customer_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "store_key",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "customer_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "commerce_shopping_lists_company_idx",
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "store_key",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "business_unit_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "entityType": "indexes"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_list_items",
+      "name": "commerce_shopping_list_items_ddBanQ7HYeGm_fkey",
+      "nameExplicit": false,
+      "columns": ["list_id"],
+      "schemaTo": "public",
+      "tableTo": "commerce_shopping_lists",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_list_items",
+      "name": "commerce_shopping_list_items_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "commerce_shopping_lists_pkey",
+      "columns": ["id"],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_list_items",
+      "name": "commerce_shopping_list_quantity_check",
+      "value": "\"quantity\" > 0",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "commerce_shopping_lists",
+      "name": "commerce_shopping_lists_owner_check",
+      "value": "\"customer_id\" is not null or \"business_unit_id\" is not null",
+      "entityType": "checks"
+    }
+  ]
+}

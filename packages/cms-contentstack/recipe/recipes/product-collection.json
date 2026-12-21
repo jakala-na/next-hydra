@@ -44,6 +44,17 @@
           "reference_to": [],
           "uid": "product_category",
           "unique": false
+        },
+        {
+          "uid": "limit",
+          "data_type": "number",
+          "display_name": "Product limit",
+          "mandatory": false,
+          "multiple": false,
+          "non_localizable": false,
+          "field_metadata": {
+            "default_value": 3
+          }
         }
       ],
       "title": "Dynamic product collection",
@@ -70,8 +81,28 @@
           ],
           "type": "doc"
         },
-        "heading": "Featured equipment",
-        "product_category": null
+        "heading": "Featured equipment"
+      }
+    },
+    "localizedBlocks": {
+      "fr-ca": {
+        "dynamic_product_collection": {
+          "description": {
+            "children": [
+              {
+                "children": [
+                  {
+                    "text": "Associez ce bloc à une catégorie du catalogue pour présenter une sélection d’équipement.",
+                    "type": "text"
+                  }
+                ],
+                "type": "p"
+              }
+            ],
+            "type": "doc"
+          },
+          "heading": "Équipement en vedette"
+        }
       }
     }
   }

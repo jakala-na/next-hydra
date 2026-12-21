@@ -11,15 +11,15 @@ props:
       title: Message
       type: string
       examples:
-        - This is a Next Hydra template demo.
+        - Our site has news to share.
     linkLabel:
       title: Link label
       type: string
       examples:
-        - Explore Next Hydra
+        - Read the announcement
     linkUrl:
       title: Link URL
       type: string
       format: uri
       examples:
-        - https://next-hydra.dev
+        - https://example.com/news

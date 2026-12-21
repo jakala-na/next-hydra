@@ -12,9 +12,7 @@ const configuration = {
 } as const;
 
 const loadConfig = (values: Record<string, string>) =>
-  Effect.gen(function* () {
-    return yield* CommercetoolsConfig;
-  }).pipe(
+  CommercetoolsConfig.pipe(
     Effect.provide(
       CommercetoolsConfig.layer.pipe(
         Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(values)))
@@ -35,7 +33,9 @@ describe(CommercetoolsConfig, () => {
           region: "us-central1.gcp",
           scope: "manage_project:project-key",
         });
-        expect(String(config.clientSecret)).toBe("<redacted>");
+        expect(JSON.stringify(config.clientSecret)).not.toContain(
+          "client-secret"
+        );
         expect(Redacted.value(config.clientSecret)).toBe("client-secret");
       })
   );

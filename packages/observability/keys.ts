@@ -14,9 +14,9 @@ export const keys = () =>
       SENTRY_PROJECT: process.env.SENTRY_PROJECT,
     },
     server: {
+      SENTRY_AUTH_TOKEN: z.string().optional(),
       // Added by Sentry Integration, Vercel Marketplace
       SENTRY_ORG: z.string().optional(),
       SENTRY_PROJECT: z.string().optional(),
-      SENTRY_AUTH_TOKEN: z.string().optional(),
     },
   });

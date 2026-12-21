@@ -25,6 +25,26 @@ const LedgerEntry = Schema.Struct({
 const LedgerEntries = Schema.Array(LedgerEntry);
 const decodeEndpoint = Schema.decodeUnknownSync(Schema.NonEmptyString);
 
+const ProviderFailure = Schema.Struct({
+  response: Schema.optional(
+    Schema.Struct({ status: Schema.optional(Schema.Int) })
+  ),
+  status: Schema.optional(Schema.Int),
+});
+
+function summarizeProviderFailure(cause: unknown): Error {
+  const failure = Schema.decodeUnknownOption(ProviderFailure)(cause);
+  const status =
+    failure._tag === "Some"
+      ? (failure.value.response?.status ?? failure.value.status)
+      : undefined;
+  return new Error(
+    status !== undefined && status >= 100 && status < 600
+      ? `Contentstack returned HTTP ${status}`
+      : "Contentstack request failed"
+  );
+}
+
 const ledgerError = (
   operation: ContentstackMigrationLedgerError["operation"],
   message: string,
@@ -37,7 +57,7 @@ const makeStack = (target: ContentstackMigrationTarget) =>
       ledgerError(
         "initialize",
         "Could not initialize the Contentstack migration ledger",
-        cause
+        summarizeProviderFailure(cause)
       ),
     try: () => {
       const host = decodeEndpoint(
@@ -70,7 +90,7 @@ export const contentstackMigrationLedgerLayer = Layer.succeed(
                 ledgerError(
                   "read",
                   "Could not read applied Contentstack migrations",
-                  cause
+                  summarizeProviderFailure(cause)
                 ),
               try: async () =>
                 await stack
@@ -121,7 +141,7 @@ export const contentstackMigrationLedgerLayer = Layer.succeed(
               ledgerError(
                 "record",
                 `Could not record Contentstack migration ${migration.key}`,
-                cause
+                summarizeProviderFailure(cause)
               ),
             try: async () =>
               await stack
@@ -130,7 +150,7 @@ export const contentstackMigrationLedgerLayer = Layer.succeed(
                 .create({
                   entry: {
                     applied_at: DateTime.formatIso(now),
-                    applied_by: "next-hydra-cli",
+                    applied_by: "cli",
                     migration_key: migration.key,
                     title: migration.key,
                     version: 1,

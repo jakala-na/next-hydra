@@ -5,43 +5,47 @@ import { draftMode } from "next/headers";
 
 import { graphqlClient } from "../../client";
 import { graphql } from "../../graphql";
+import type { ResultOf } from "../../graphql";
 import { toDrupalLangcode } from "../locale";
 
-const mainMenuQuery = graphql(`
-  query DrupalMainMenu($langcode: String) {
-    menu(name: MAIN, langcode: $langcode) {
-      items {
-        id
+const navigationMenu = graphql(`
+  fragment NavigationMenu on Menu @_unmask {
+    items {
+      title
+      description
+      url
+      children {
         title
         description
         url
-        children {
-          id
-          title
-          description
-          url
-        }
       }
     }
   }
 `);
 
-async function loadNavigation(
-  locale: Locale,
-  preview: boolean
-): Promise<{ navigationItems: NavigationItem[] }> {
-  const response = await graphqlClient(preview).query(mainMenuQuery, {
-    langcode: toDrupalLangcode(locale),
-  });
+const navigationQuery = graphql(
+  `
+    query DrupalNavigation($langcode: String) {
+      header: menu(name: MAIN, langcode: $langcode) {
+        ...NavigationMenu
+      }
+      footer: menu(name: FOOTER, langcode: $langcode) {
+        ...NavigationMenu
+      }
+      info {
+        name
+        slogan
+      }
+    }
+  `,
+  [navigationMenu]
+);
 
-  if (response.error) {
-    throw new Error("Failed to load the Drupal main menu", {
-      cause: response.error,
-    });
-  }
+type Menu = ResultOf<typeof navigationQuery>["header"];
 
-  const navigationItems: NavigationItem[] =
-    response.data?.menu?.items.map((item) => ({
+function menuItems(menu: Menu): NavigationItem[] {
+  return (
+    menu?.items.map((item) => ({
       children: item.children.flatMap((child) =>
         child.url
           ? [
@@ -55,9 +59,27 @@ async function loadNavigation(
       ),
       href: item.url ?? undefined,
       title: item.title,
-    })) ?? [];
+    })) ?? []
+  );
+}
 
-  return { navigationItems };
+async function loadNavigation(locale: Locale, preview: boolean) {
+  const response = await graphqlClient(preview).query(navigationQuery, {
+    langcode: toDrupalLangcode(locale),
+  });
+
+  if (response.error) {
+    throw new Error("Failed to load Drupal navigation", {
+      cause: response.error,
+    });
+  }
+
+  return {
+    brandName: response.data?.info.name ?? undefined,
+    footerDescription: response.data?.info.slogan ?? undefined,
+    footerItems: menuItems(response.data?.footer ?? null),
+    navigationItems: menuItems(response.data?.header ?? null),
+  };
 }
 
 async function getCachedNavigation(locale: Locale) {
@@ -68,9 +90,7 @@ async function getCachedNavigation(locale: Locale) {
   return await loadNavigation(locale, false);
 }
 
-export async function getNavigation(
-  locale: Locale
-): Promise<{ navigationItems: NavigationItem[] }> {
+export async function getNavigation(locale: Locale) {
   const { isEnabled: preview } = await draftMode();
   return preview
     ? await loadNavigation(locale, true)

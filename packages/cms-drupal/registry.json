@@ -5,10 +5,10 @@
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "cms-drupal",
       "type": "registry:item",
-      "title": "Next Hydra Drupal CMS provider",
+      "title": "Drupal",
       "description": "Installs the Drupal CMS provider package and its Drupal backend app.",
       "docs": "From apps/drupal, run ddev install to install Drupal and apply the base recipe, including the Commerce recipe when selected. Then configure the Drupal and Canvas environment variables described by packages/cms-drupal and apps/drupal.",
-      "registryDependencies": ["jakala-na/next-hydra/drupal"],
+      "registryDependencies": ["jakala-na/next-hydra/drupal", "cms-core"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/cms/drupal",
@@ -71,6 +71,11 @@
             }
           ],
           "conditionalDependencies": [
+            {
+              "providers": ["cms"],
+              "excludeProviders": ["commerce"],
+              "items": ["cms-drupal-editorial"]
+            },
             { "providers": ["commerce"], "items": ["cms-drupal-commerce"] },
             { "providers": ["search"], "items": ["cms-drupal-search"] }
           ]
@@ -78,12 +83,12 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/cms-drupal/registry/templates/component-registry.ts.template",
+              "source": "packages/cms-drupal/registry/templates/component-registry.template.ts",
               "target": "packages/cms-drupal/components/component-registry.ts",
               "slots": { "blocks": "members" }
             },
             {
-              "source": "packages/cms-drupal/registry/templates/landing-page-query.ts.template",
+              "source": "packages/cms-drupal/registry/templates/landing-page-query.template.ts",
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",
               "slots": { "pageBlocks": "graphql" }
             }
@@ -94,7 +99,7 @@
               "slot": "blocks",
               "module": "./blocks/hero-section",
               "export": "ParagraphHero",
-              "order": 0
+              "order": 20
             },
             {
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",
@@ -116,6 +121,62 @@
               "module": "../blocks/featured-articles",
               "export": "DrupalFeaturedArticles",
               "order": 10
+            }
+          ],
+          "messageDirectory": "packages/cms-core/registry/messages/articles"
+        },
+        "setup": {
+          "group": "cms",
+          "title": "CMS · Drupal",
+          "order": 10,
+          "steps": [
+            {
+              "id": "cms.install",
+              "title": "Install Drupal",
+              "order": 10,
+              "detail": "Needs Docker and DDEV. Installs Drupal with sample content and prints the path to a private settings file that the next steps use.",
+              "commands": ["(cd apps/drupal && ddev install)"]
+            },
+            {
+              "id": "cms.graphql",
+              "title": "Generate GraphQL files",
+              "order": 20,
+              "detail": "Reads the schema from your Drupal site. Run it again after you change the content model.",
+              "commands": [
+                "pnpm --filter cli cli cms generate --env-file <settings-file>"
+              ]
+            },
+            {
+              "id": "cms.configure",
+              "title": "Connect the site to Drupal",
+              "order": 30,
+              "detail": "Adds the settings to the web application's environment.",
+              "commands": [
+                "cp -n apps/web/.env.example apps/web/.env.local",
+                "cat <settings-file> >> apps/web/.env.local"
+              ]
+            },
+            {
+              "id": "cms.start",
+              "title": "Start the site",
+              "order": 35,
+              "detail": "With a local Drupal, use this command for the web application instead of pnpm dev. Drupal reports published edits on the fixed port it uses. If the project has other applications, start them with pnpm exec turbo run dev --filter='!web'.",
+              "commands": ["pnpm --filter @repo/drupal dev:web"]
+            },
+            {
+              "id": "cms.content",
+              "title": "Import your own content",
+              "order": 40,
+              "optional": true,
+              "detail": "Write content as JSON files, check them, then import them. See packages/cms-core/README.md.",
+              "commands": ["pnpm --filter cli cli cms data --help"]
+            },
+            {
+              "id": "cms.homepage",
+              "title": "Choose a different homepage",
+              "order": 50,
+              "optional": true,
+              "detail": "The site shows Drupal's front page. To show another published page, set CMS_HOMEPAGE_SLUG in the web application's environment, for example /canvas-homepage for the sample Canvas page."
             }
           ]
         }
@@ -267,8 +328,23 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/index.test.ts",
+          "target": "~/packages/cms-drupal/cli/index.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli/index.ts",
           "target": "~/packages/cms-drupal/cli/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/output.ts",
+          "target": "~/packages/cms-drupal/cli/output.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/runtime-environment.ts",
+          "target": "~/packages/cms-drupal/cli/runtime-environment.ts",
           "type": "registry:file"
         },
         {
@@ -337,6 +413,21 @@
           "type": "registry:file"
         },
         {
+          "path": "content/cli.test.ts",
+          "target": "~/packages/cms-drupal/content/cli.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "content/destination.ts",
+          "target": "~/packages/cms-drupal/content/destination.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "content/write.php",
+          "target": "~/packages/cms-drupal/content/write.php",
+          "type": "registry:file"
+        },
+        {
           "path": "e2e/@announcement/announcement.feature",
           "target": "~/packages/cms-drupal/e2e/@announcement/announcement.feature",
           "type": "registry:file"
@@ -379,21 +470,6 @@
         {
           "path": "generated/canvas-component-props.ts",
           "target": "~/packages/cms-drupal/generated/canvas-component-props.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "gql/graphql-cache.d.ts",
-          "target": "~/packages/cms-drupal/gql/graphql-cache.d.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "gql/graphql-env.d.ts",
-          "target": "~/packages/cms-drupal/gql/graphql-env.d.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "gql/schema.graphql",
-          "target": "~/packages/cms-drupal/gql/schema.graphql",
           "type": "registry:file"
         },
         {
@@ -497,6 +573,11 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/locale-map.ts",
+          "target": "~/packages/cms-drupal/lib/locale-map.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/locale.test.ts",
           "target": "~/packages/cms-drupal/lib/locale.test.ts",
           "type": "registry:file"
@@ -544,6 +625,11 @@
         {
           "path": "lib/sitemap.ts",
           "target": "~/packages/cms-drupal/lib/sitemap.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/slot-content.ts",
+          "target": "~/packages/cms-drupal/lib/slot-content.ts",
           "type": "registry:file"
         },
         {
@@ -692,6 +778,11 @@
           "type": "registry:file"
         },
         {
+          "path": "tsconfig.content.json",
+          "target": "~/packages/cms-drupal/tsconfig.content.json",
+          "type": "registry:file"
+        },
+        {
           "path": "tsconfig.json",
           "target": "~/packages/cms-drupal/tsconfig.json",
           "type": "registry:file"
@@ -714,6 +805,31 @@
       ]
     },
     {
+      "name": "cms-drupal-editorial",
+      "type": "registry:item",
+      "title": "Drupal Editorial schema",
+      "description": "GraphQL schema and generated types of the Drupal model without Commerce. Installed automatically when Commerce is not selected.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms-drupal-editorial",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/cms/drupal"] }
+        }
+      },
+      "files": [
+        {
+          "path": "registry/editorial/gql/graphql-env.d.ts",
+          "target": "~/packages/cms-drupal/gql/graphql-env.d.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/gql/schema.graphql",
+          "target": "~/packages/cms-drupal/gql/schema.graphql",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
       "name": "cms-drupal-commerce",
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "type": "registry:item",
@@ -729,7 +845,7 @@
             {
               "cwd": "packages/cms-drupal",
               "section": "dependencies",
-              "name": "@repo/commerce",
+              "name": "@repo/commerce-core",
               "specifier": "workspace:*"
             }
           ]
@@ -741,7 +857,7 @@
               "slot": "blocks",
               "module": "./blocks/dynamic-product-collection",
               "export": "ParagraphDynamicProductCollection",
-              "order": 20
+              "order": 0
             },
             {
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",
@@ -770,6 +886,16 @@
           "type": "registry:file"
         },
         {
+          "path": "gql/graphql-env.d.ts",
+          "target": "~/packages/cms-drupal/gql/graphql-env.d.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "gql/schema.graphql",
+          "target": "~/packages/cms-drupal/gql/schema.graphql",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/commerce-category.test.ts",
           "target": "~/packages/cms-drupal/lib/commerce-category.test.ts",
           "type": "registry:file"
@@ -788,7 +914,7 @@
       "title": "Drupal search integration",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/cms/drupal-search",
+          "id": "next-hydra/recipe/cms/drupal-search",
           "kind": "recipe",
           "packages": [
             {

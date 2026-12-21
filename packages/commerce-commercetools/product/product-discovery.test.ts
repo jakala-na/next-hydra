@@ -3,21 +3,21 @@ import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
   CommerceCustomerId,
-} from "@repo/commerce/domain/commerce-account";
+} from "@repo/commerce-core/domain/commerce-account";
 import {
   AnonymousCommercePrincipal,
   AuthUserId,
   CustomerCommercePrincipal,
-} from "@repo/commerce/domain/commerce-request-context";
+} from "@repo/commerce-core/domain/commerce-request-context";
 import {
   CategoryId,
   ListProductCardsInput,
   ProductDiscovery,
   ProductId,
   ProductSlug,
-} from "@repo/commerce/product";
-import { CommerceContext } from "@repo/commerce/services/commerce-context";
-import { CommerceLocale, resolveStore } from "@repo/commerce/store";
+} from "@repo/commerce-core/product";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
 import { Effect, Layer, Option } from "effect";
 
 import {
@@ -32,6 +32,7 @@ import type {
   ResolveCommercetoolsProductContextInput,
 } from "./client";
 import { productDiscoveryLayerWithClient } from "./product-discovery";
+import { variantReference } from "./variant-reference";
 
 const store = resolveStore({ locale: CommerceLocale.make("en-US") });
 const productId = ProductId.make("product-1");
@@ -59,10 +60,10 @@ const commerceContextLayer = (authenticated = false) =>
 
 const context = {
   distributionChannelId: "distribution-channel-1",
-  distributionChannelKey: "north-america",
+  distributionChannelKey: "sales",
   storeId: "store-1",
   supplyChannelIds: ["supply-channel-1", "supply-channel-2"],
-  supplyChannelKeys: ["main-warehouse", "overflow-warehouse"],
+  supplyChannelKeys: ["stock-1", "stock-2"],
 } as const;
 
 const variant = (
@@ -157,6 +158,39 @@ const listProductCards = (input: ListProductCardsInput) =>
 
 describe("Commercetools Product Discovery", () => {
   it.effect(
+    "looks up the exact saved Variant in the current Store catalog",
+    () =>
+      runWithClient(
+        ProductDiscovery.pipe(
+          Effect.flatMap((products) =>
+            products.findVariantCards([variantReference(productId, 2)])
+          ),
+          Effect.tap((cards) =>
+            Effect.sync(() => {
+              expect(cards).toHaveLength(1);
+              expect(cards[0]).toMatchObject({
+                id: variantReference(productId, 2),
+                sku: "second-sku",
+                slug: "crawler-crane",
+                title: "Crawler crane",
+              });
+            })
+          )
+        ),
+        makeClientLayer({
+          listProductProjections: (input) => {
+            expect(input.productIds).toEqual([productId]);
+            expect(input.context).toEqual(context);
+            return Effect.succeed([
+              projection({
+                allVariants: [variant(), variant({ id: 2, sku: "second-sku" })],
+              }),
+            ]);
+          },
+        })
+      )
+  );
+  it.effect(
     "resolves provider Store details from CommerceContext without exposing them to the caller",
     () =>
       Effect.gen(function* () {
@@ -178,6 +212,8 @@ describe("Commercetools Product Discovery", () => {
 
         expect(Option.isNone(result)).toBeTruthy();
         expect(receivedContext).toStrictEqual({
+          businessUnitId: undefined,
+          currency: "USD",
           customerId: undefined,
           locale: "en-US",
           storeKey: "default-store",
@@ -216,29 +252,61 @@ describe("Commercetools Product Discovery", () => {
   );
 
   it.effect(
-    "projects the opaque price audience for authenticated Product search",
+    "uses the selected company's native Customer Group for search instead of the employee Customer Group",
     () =>
       Effect.gen(function* () {
-        const clientLayer = makeClientLayer({
-          resolveProductContext: () =>
-            Effect.succeed({
-              ...context,
-              customerGroupId: "customer-group-id-1",
-              distributionChannelKey: "north-america",
-              supplyChannelKeys: ["main-warehouse", "overflow-warehouse"],
-            }),
-        });
-
-        const searchAudience = yield* runWithClient(
-          ProductDiscovery.pipe(
-            Effect.flatMap((service) => service.searchAudience())
-          ),
-          clientLayer,
+        const company = yield* runWithClient(
+          ProductDiscovery.use((service) => service.searchAudience()),
+          makeClientLayer({
+            resolveProductContext: () =>
+              Effect.succeed({
+                ...context,
+                customerGroupId: "employee-group",
+                customerGroupIds: ["gold"],
+              }),
+          }),
           true
         );
+        const customer = yield* runWithClient(
+          ProductDiscovery.use((service) => service.searchAudience()),
+          makeClientLayer({
+            resolveProductContext: () =>
+              Effect.succeed({
+                ...context,
+                customerGroupId: "trade-customers",
+              }),
+          }),
+          true
+        );
+        expect(company).toEqual({ priceAudienceIds: ["group:gold"] });
+        expect(customer).toEqual({
+          priceAudienceIds: ["group:trade-customers"],
+        });
+      })
+  );
 
-        expect(searchAudience).toStrictEqual({
-          priceAudienceIds: ["customer-group-id-1"],
+  it.effect(
+    "rejects unsupported combined company search prices rather than choosing a group",
+    () =>
+      Effect.gen(function* () {
+        const result = yield* runWithClient(
+          ProductDiscovery.use((service) => service.searchAudience()).pipe(
+            Effect.flip
+          ),
+          makeClientLayer({
+            resolveProductContext: () =>
+              Effect.succeed({
+                ...context,
+                customerGroupIds: ["gold", "regional"],
+              }),
+          }),
+          true
+        );
+        expect(result).toMatchObject({
+          _tag: "ProductDiscoveryFailure",
+          message:
+            "Company search requires one pricing Customer Group; multiple native assignments need a combined search audience",
+          operation: "searchAudience",
         });
       })
   );
@@ -255,7 +323,7 @@ describe("Commercetools Product Discovery", () => {
       );
 
       expect(Option.getOrThrow(result)).toMatchObject({
-        defaultVariantId: "1",
+        defaultVariantId: variantReference("product-1", 1),
         id: "product-1",
         options: [
           {
@@ -278,7 +346,7 @@ describe("Commercetools Product Discovery", () => {
               availableForSale: true,
               availableQuantity: 5,
             },
-            id: "1",
+            id: variantReference("product-1", 1),
             optionValues: { model: "100" },
             price: {
               discounted: { centAmount: 9000, currencyCode: "USD" },
@@ -288,46 +356,6 @@ describe("Commercetools Product Discovery", () => {
           },
         ],
       });
-    })
-  );
-
-  it.effect("uses the first Store-matching variant as the default", () =>
-    Effect.gen(function* () {
-      const clientLayer = makeClientLayer({
-        findProductBySlug: () =>
-          Effect.succeed(
-            projection({
-              allVariants: [
-                variant({
-                  attributesRaw: [{ name: "model", value: 200 }],
-                  id: 2,
-                  sku: "store-matching",
-                }),
-              ],
-            })
-          ),
-      });
-      const result = yield* runWithClient(
-        findProductBySlug(ProductSlug.make("crawler-crane")),
-        clientLayer
-      );
-      const detail = Option.getOrThrow(result);
-      expect(detail.defaultVariantId).toBe("2");
-      expect(detail.variants.map(({ id }) => id)).toStrictEqual(["2"]);
-    })
-  );
-
-  it.effect("treats a Product with no matching Store variants as absent", () =>
-    Effect.gen(function* () {
-      const clientLayer = makeClientLayer({
-        findProductBySlug: () =>
-          Effect.succeed(projection({ allVariants: [] })),
-      });
-      const result = yield* runWithClient(
-        findProductBySlug(ProductSlug.make("crawler-crane")),
-        clientLayer
-      );
-      expect(Option.isNone(result)).toBeTruthy();
     })
   );
 
@@ -489,13 +517,22 @@ describe("Commercetools Product Discovery", () => {
   );
 
   it.effect(
-    "derives Product Card aggregates from Store-matching variants and excludes the requested Product",
+    "derives Product Card aggregates from native Store variants and excludes the requested Product",
     () =>
       Effect.gen(function* () {
         const eligibleProduct = ProductId.make("product-eligible");
         const excludedProduct = ProductId.make("product-excluded");
-        const storeMatchedProduct = projection({
+        const productWithIneligibleCheapVariant = projection({
           allVariants: [
+            variant({
+              availability: { channels: [{ availableQuantity: 20 }] },
+              id: 1,
+              price: {
+                discounted: null,
+                value: { centAmount: 100, currencyCode: "USD" },
+              },
+              sku: "cheap-ineligible",
+            }),
             variant({
               availability: { channels: [{ availableQuantity: 0 }] },
               id: 2,
@@ -513,7 +550,7 @@ describe("Commercetools Product Discovery", () => {
         const clientLayer = makeClientLayer({
           listProductProjections: () =>
             Effect.succeed([
-              storeMatchedProduct,
+              productWithIneligibleCheapVariant,
               projection({
                 id: excludedProduct,
                 name: "Excluded",
@@ -534,9 +571,9 @@ describe("Commercetools Product Discovery", () => {
 
         expect(cards).toStrictEqual([
           expect.objectContaining({
-            availableForSale: false,
+            availableForSale: true,
             id: "product-eligible",
-            startingPrice: { centAmount: 2000, currencyCode: "USD" },
+            startingPrice: { centAmount: 100, currencyCode: "USD" },
           }),
         ]);
       })

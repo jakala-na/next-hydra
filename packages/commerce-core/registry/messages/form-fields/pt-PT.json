@@ -1,0 +1,48 @@
+{
+  "web": {
+    "registration": {
+      "form": {
+        "fields": {
+          "country": {
+            "label": "País",
+            "placeholder": "Selecione um país"
+          },
+          "streetAddress": {
+            "label": "Morada",
+            "placeholder": "Morada"
+          },
+          "addressLine2": {
+            "label": "Apartamento, andar, etc. (opcional)",
+            "placeholder": "Suite, piso, edifício ou departamento"
+          },
+          "postalCode": {
+            "label": "Código postal",
+            "placeholder": "Código postal"
+          },
+          "city": {
+            "label": "Cidade",
+            "placeholder": "Cidade"
+          },
+          "region": {
+            "requiredLabel": "Estado / província",
+            "optionalLabel": "Estado / região",
+            "codeLabel": "Código de região (opcional)",
+            "selectPlaceholder": "Escolha o estado ou a província"
+          },
+          "firstName": {
+            "label": "Nome",
+            "placeholder": "Nome"
+          },
+          "lastName": {
+            "label": "Apelido",
+            "placeholder": "Apelido"
+          },
+          "email": {
+            "label": "E-mail",
+            "placeholder": "E-mail"
+          }
+        }
+      }
+    }
+  }
+}

@@ -7,7 +7,10 @@ export function withCommerceRuntime(config: NextConfig): NextConfig {
       ...config.turbopack,
       resolveAlias: {
         ...config.turbopack?.resolveAlias,
-        "@repo/commerce/runtime": "./lib/commerce-runtime.ts",
+        "@repo/commerce-b2b/bindings": "./lib/commerce-runtime.ts",
+        "@repo/commerce-b2c/bindings": "./lib/commerce-runtime.ts",
+        "@repo/commerce-checkout/bindings": "./lib/commerce-runtime.ts",
+        "@repo/commerce-core/bindings": "./lib/commerce-runtime.ts",
       },
     },
   };

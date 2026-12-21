@@ -1,14 +1,15 @@
-import { CustomerCommercePrincipal } from "@repo/commerce/domain/commerce-request-context";
 import {
   ProductDiscovery,
   ProductDiscoveryFailure,
-} from "@repo/commerce/product";
-import type { ProductCard, ProductDetail } from "@repo/commerce/product";
-import { CommerceContext } from "@repo/commerce/services/commerce-context";
-import { Effect, Layer, Option, Schema } from "effect";
+} from "@repo/commerce-core/product";
+import type { ProductCard, ProductDetail } from "@repo/commerce-core/product";
+import { toProductVariantCards } from "@repo/commerce-core/product/variant-cards";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { Effect, Layer, Option } from "effect";
 
 import { CommercetoolsProductDiscoveryClient } from "./client";
 import { mapProductCard, mapProductDetail } from "./mapping";
+import { resolveVariantReference } from "./variant-reference";
 
 const productDiscoveryImplementationLayer = Layer.effect(
   ProductDiscovery,
@@ -17,11 +18,15 @@ const productDiscoveryImplementationLayer = Layer.effect(
     const client = yield* CommercetoolsProductDiscoveryClient;
 
     const resolveProductContext = client.resolveProductContext({
-      customerId: Schema.is(CustomerCommercePrincipal)(
-        commerceContext.principal
-      )
-        ? commerceContext.principal.customerId
-        : undefined,
+      businessUnitId:
+        commerceContext.principal._tag === "CustomerCommercePrincipal"
+          ? commerceContext.principal.businessUnitId
+          : undefined,
+      currency: commerceContext.store.currency,
+      customerId:
+        commerceContext.principal._tag === "AnonymousCommercePrincipal"
+          ? undefined
+          : commerceContext.principal.customerId,
       locale: commerceContext.store.locale,
       storeKey: commerceContext.store.storeKey,
     });
@@ -40,12 +45,17 @@ const productDiscoveryImplementationLayer = Layer.effect(
           if (product === null) {
             return Option.none<ProductDetail>();
           }
-          if (product.allVariants.length === 0) {
+          const eligibleVariants = product.allVariants;
+          if (eligibleVariants.length === 0) {
             return Option.none<ProductDetail>();
           }
 
           return Option.some(
-            yield* mapProductDetail(product, commerceContext.store.locale)
+            yield* mapProductDetail(
+              product,
+              eligibleVariants,
+              commerceContext.store.locale
+            )
           );
         }).pipe(
           Effect.mapError(
@@ -56,6 +66,69 @@ const productDiscoveryImplementationLayer = Layer.effect(
                 operation: "findBySlug",
               })
           )
+        )
+      ),
+      findCategoryBySlug: (slug) =>
+        client
+          .findCategoryBySlug({ locale: commerceContext.store.locale, slug })
+          .pipe(
+            Effect.map(Option.fromNullishOr),
+            Effect.mapError(
+              (cause) =>
+                new ProductDiscoveryFailure({
+                  cause,
+                  message: "Commercetools category lookup failed",
+                  operation: "findCategoryBySlug",
+                })
+            )
+          ),
+      findVariantCards: Effect.fn("ProductDiscovery.findVariantCards")(
+        function* (ids) {
+          if (ids.length === 0) {
+            return [];
+          }
+          const requested = new Set(ids);
+          const productIds = [
+            ...new Set(
+              ids.flatMap((id) => {
+                const reference = resolveVariantReference(id);
+                return Option.isSome(reference)
+                  ? [reference.value.productId]
+                  : [];
+              })
+            ),
+          ];
+          if (productIds.length === 0) {
+            return [];
+          }
+          const context = yield* resolveProductContext;
+          const products = yield* client.listProductProjections({
+            context,
+            currency: commerceContext.store.currency,
+            limit: productIds.length,
+            locale: commerceContext.store.locale,
+            productIds,
+          });
+          const cards = yield* Effect.all(
+            products.map((product) =>
+              product.allVariants.length === 0
+                ? Effect.succeed([])
+                : mapProductDetail(
+                    product,
+                    product.allVariants,
+                    commerceContext.store.locale
+                  ).pipe(Effect.map(toProductVariantCards))
+            )
+          );
+          return cards.flat().filter((card) => requested.has(card.id));
+        },
+        Effect.mapError(
+          (cause) =>
+            new ProductDiscoveryFailure({
+              cause,
+              message: "Commercetools saved Product lookup failed",
+              operation: "findVariantCards",
+            })
         )
       ),
       listCards: Effect.fn("ProductDiscovery.listCards")((input) =>
@@ -78,10 +151,14 @@ const productDiscoveryImplementationLayer = Layer.effect(
           const cards: ProductCard[] = [];
 
           for (const product of includedProducts) {
-            if (product.allVariants.length === 0) {
+            const eligibleVariants = product.allVariants;
+            if (eligibleVariants.length === 0) {
               continue;
             }
-            const result = yield* mapProductCard(product).pipe(Effect.result);
+            const result = yield* mapProductCard(
+              product,
+              eligibleVariants
+            ).pipe(Effect.result);
             if (result._tag === "Success") {
               cards.push(result.success);
             } else {
@@ -94,7 +171,7 @@ const productDiscoveryImplementationLayer = Layer.effect(
 
           return (
             cards
-              // oxlint-disable-next-line unicorn/no-array-sort -- This package targets ES2022; cards is a new local array.
+              // oxlint-disable-next-line unicorn/no-array-sort -- ES2022 target; cards is a fresh local array.
               .sort((left, right) =>
                 left.title.localeCompare(
                   right.title,
@@ -114,21 +191,67 @@ const productDiscoveryImplementationLayer = Layer.effect(
           )
         )
       ),
-      searchAudience: Effect.fn("ProductDiscovery.searchAudience")(() =>
-        resolveProductContext.pipe(
-          Effect.map((context) => ({
-            priceAudienceIds:
-              context.customerGroupId === undefined
-                ? []
-                : [context.customerGroupId],
-          })),
+      listCategories: () =>
+        client.listCategories(commerceContext.store.locale).pipe(
           Effect.mapError(
             (cause) =>
               new ProductDiscoveryFailure({
                 cause,
-                message: "Commercetools Product search audience failed",
-                operation: "searchAudience",
+                message: "Commercetools category listing failed",
+                operation: "listCategories",
               })
+          )
+        ),
+      listPages: Effect.fn("ProductDiscovery.listPages")(
+        function* () {
+          return yield* client.listProductPages({
+            context: yield* resolveProductContext,
+            locale: commerceContext.store.locale,
+          });
+        },
+        Effect.mapError(
+          (cause) =>
+            new ProductDiscoveryFailure({
+              cause,
+              message: "Commercetools Product page listing failed",
+              operation: "listPages",
+            })
+        )
+      ),
+      searchAudience: Effect.fn("ProductDiscovery.searchAudience")(() =>
+        resolveProductContext.pipe(
+          Effect.flatMap((context) => {
+            if (context.customerGroupIds !== undefined) {
+              if (context.customerGroupIds.length > 1) {
+                return Effect.fail(
+                  new ProductDiscoveryFailure({
+                    message:
+                      "Company search requires one pricing Customer Group; multiple native assignments need a combined search audience",
+                    operation: "searchAudience",
+                  })
+                );
+              }
+              return Effect.succeed({
+                priceAudienceIds: context.customerGroupIds.map(
+                  (id) => `group:${id}`
+                ),
+              });
+            }
+            return Effect.succeed({
+              priceAudienceIds:
+                context.customerGroupId === undefined
+                  ? []
+                  : [`group:${context.customerGroupId}`],
+            });
+          }),
+          Effect.mapError((cause) =>
+            cause._tag === "ProductDiscoveryFailure"
+              ? cause
+              : new ProductDiscoveryFailure({
+                  cause,
+                  message: "Commercetools Product search audience failed",
+                  operation: "searchAudience",
+                })
           )
         )
       ),

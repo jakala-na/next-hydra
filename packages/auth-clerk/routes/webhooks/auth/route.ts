@@ -1,16 +1,16 @@
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
 import type { analytics as posthogAnalytics } from "@repo/analytics/posthog/server";
-import { log } from "@repo/observability/log";
 import {
   AuthUserId,
   Email,
   PersonName,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import type {
   CompanyMemberInvitationId,
   RegistrationId,
-} from "@repo/registration/domain/identity";
-import type { RegistrationInvitationEvent } from "@repo/registration/services/registration-workflow";
+} from "@repo/company-registration/domain/identity";
+import type { RegistrationInvitationEvent } from "@repo/company-registration/services/registration-workflow";
+import { log } from "@repo/observability/log";
 import { Option, Schema } from "effect";
 import type { NextRequest } from "next/server";
 
@@ -82,11 +82,13 @@ export interface ClerkCompanyMemberInvitationAcceptedInput {
   readonly companyMemberInvitationId: CompanyMemberInvitationId;
 }
 
+type PostHogAnalytics = NonNullable<typeof posthogAnalytics>;
+
 export interface ClerkWebhookAnalytics {
-  readonly capture: typeof posthogAnalytics.capture;
-  readonly groupIdentify: typeof posthogAnalytics.groupIdentify;
-  readonly identify: typeof posthogAnalytics.identify;
-  readonly shutdown: typeof posthogAnalytics.shutdown;
+  readonly capture: PostHogAnalytics["capture"];
+  readonly groupIdentify: PostHogAnalytics["groupIdentify"];
+  readonly identify: PostHogAnalytics["identify"];
+  readonly shutdown: PostHogAnalytics["shutdown"];
 }
 
 export interface ClerkWebhookHandlerOptions {
@@ -102,9 +104,9 @@ export interface ClerkWebhookHandlerOptions {
 
 const handleUserCreated = (
   data: ClerkWebhookUser,
-  eventAnalytics: ClerkWebhookAnalytics
+  eventAnalytics: ClerkWebhookAnalytics | undefined
 ) => {
-  eventAnalytics.identify({
+  eventAnalytics?.identify({
     distinctId: data.id,
     properties: {
       avatar: data.image_url,
@@ -115,14 +117,14 @@ const handleUserCreated = (
       phoneNumber: data.phone_numbers.at(0)?.phone_number,
     },
   });
-  eventAnalytics.capture({ distinctId: data.id, event: "User Created" });
+  eventAnalytics?.capture({ distinctId: data.id, event: "User Created" });
 };
 
 const handleUserUpdated = (
   data: ClerkWebhookUser,
-  eventAnalytics: ClerkWebhookAnalytics
+  eventAnalytics: ClerkWebhookAnalytics | undefined
 ) => {
-  eventAnalytics.identify({
+  eventAnalytics?.identify({
     distinctId: data.id,
     properties: {
       avatar: data.image_url,
@@ -133,7 +135,7 @@ const handleUserUpdated = (
       phoneNumber: data.phone_numbers.at(0)?.phone_number,
     },
   });
-  eventAnalytics.capture({ distinctId: data.id, event: "User Updated" });
+  eventAnalytics?.capture({ distinctId: data.id, event: "User Updated" });
 };
 
 const primaryEmail = (user: ClerkWebhookUser) =>
@@ -231,7 +233,7 @@ export const companyMemberInvitationAcceptanceFromUser = (
 const handleEvent = async (
   event: ClerkWebhookEvent,
   options: ClerkWebhookHandlerOptions,
-  eventAnalytics: ClerkWebhookAnalytics
+  eventAnalytics: ClerkWebhookAnalytics | undefined
 ) => {
   switch (event.type) {
     case "user.created": {
@@ -265,11 +267,11 @@ const handleEvent = async (
         event.data
       );
       if (data.id) {
-        eventAnalytics.identify({
+        eventAnalytics?.identify({
           distinctId: data.id,
           properties: { deleted: new Date() },
         });
-        eventAnalytics.capture({
+        eventAnalytics?.capture({
           distinctId: data.id,
           event: "User Deleted",
         });
@@ -282,13 +284,13 @@ const handleEvent = async (
         event.data
       );
       if (data.created_by !== undefined) {
-        eventAnalytics.groupIdentify({
+        eventAnalytics?.groupIdentify({
           distinctId: data.created_by,
           groupKey: data.id,
           groupType: "company",
           properties: { avatar: data.image_url, name: data.name },
         });
-        eventAnalytics.capture({
+        eventAnalytics?.capture({
           distinctId: data.created_by,
           event:
             event.type === "organization.created"
@@ -304,13 +306,13 @@ const handleEvent = async (
         event.data
       );
       if (event.type === "organizationMembership.created") {
-        eventAnalytics.groupIdentify({
+        eventAnalytics?.groupIdentify({
           distinctId: data.public_user_data.user_id,
           groupKey: data.organization.id,
           groupType: "company",
         });
       }
-      eventAnalytics.capture({
+      eventAnalytics?.capture({
         distinctId: data.public_user_data.user_id,
         event:
           event.type === "organizationMembership.created"
@@ -358,7 +360,7 @@ export const makeClerkWebhookHandler =
 
     const eventAnalytics = await resolveAnalytics(options.analytics);
     await handleEvent(event, options, eventAnalytics);
-    await eventAnalytics.shutdown();
+    await eventAnalytics?.shutdown();
 
     return new Response("", { status: 201 });
   };

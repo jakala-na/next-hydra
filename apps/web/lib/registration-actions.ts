@@ -1,18 +1,18 @@
 "use server";
 
 import { ActionMiddleware } from "@repo/actions";
-import { getTranslations } from "@repo/i18n";
-import { redirect } from "@repo/i18n/navigation";
 import type {
   RegistrationFormResult,
   RegistrationFormTranslator,
   RegistrationFormValues,
-} from "@repo/registration";
+} from "@repo/company-registration";
 import {
   RegistrationFormInputSchema,
   RegistrationFormSuccess,
-} from "@repo/registration";
-import { RegistrationSubmissionPublicError } from "@repo/registration/public-errors";
+} from "@repo/company-registration";
+import { RegistrationSubmissionPublicError } from "@repo/company-registration/public-errors";
+import { getTranslations } from "@repo/i18n";
+import { redirect } from "@repo/i18n/navigation";
 import { Effect, Redacted } from "effect";
 
 import type { RegistrationActionContext } from "./registration-procedures";

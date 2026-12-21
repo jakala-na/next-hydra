@@ -19,6 +19,8 @@ if [[ -f recipes/next-hydra-commerce/recipe.yml ]]; then
   site_recipe=../recipes/next-hydra-commerce
 fi
 ddev drush recipe "$site_recipe" -v
+node --disable-warning=ExperimentalWarning --experimental-strip-types scripts/render-locales.mjs > .site-locales.json
+ddev drush php:script scripts/locales
 if [[ -f .ddev/commands/host/install-search ]]; then
   ddev install-search
 fi
@@ -31,15 +33,24 @@ ddev drush php:script scripts/cache-tags
 ### Generate scopes
 ddev drush php:script scripts/scopes
 
-### Generate consumers
-ddev drush php:script scripts/consumers
-
-### Configure frontend cache revalidation
-ddev drush php:script scripts/revalidation
+### Save the credentials for the workspace CLI and frontend
+runtime_path=${1:-}
+if [[ -z "$runtime_path" ]]; then
+  private_directory=$(mktemp -d "${TMPDIR:-/tmp}/drupal-runtime.XXXXXX")
+  runtime_path="$private_directory/runtime.env"
+fi
+runtime_file=$(mktemp "${runtime_path}.XXXXXX")
+trap 'rm -f "$runtime_file"' EXIT
+drupal_url=$(ddev exec printenv DDEV_PRIMARY_URL)
+printf 'DRUPAL_BASE_URL=%s\n' "$drupal_url" > "$runtime_file"
+ddev drush php:script scripts/consumers | sed -n '/^DRUPAL_.*=/p' >> "$runtime_file"
+ddev drush php:script scripts/revalidation | sed -n '/^REVALIDATION_SECRET=/p' >> "$runtime_file"
 
 ### Rebuild permissions
 ddev drush php-eval 'node_access_rebuild();'
 
 ddev drush cr
 
-ddev drush uli
+mv -f "$runtime_file" "$runtime_path"
+printf 'Drupal runtime credentials: %s\n' "$runtime_path"
+printf 'To open the site as an administrator, run ddev drush uli.\n'

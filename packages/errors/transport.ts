@@ -1,3 +1,5 @@
+import { Option, Schema } from "effect";
+
 const TRANSIENT_TRANSPORT_CODES = new Set([
   "EAI_AGAIN",
   "ECONNREFUSED",
@@ -14,34 +16,29 @@ const DEFAULT_CAUSE_DEPTH = 2;
 const NO_CAUSE_DEPTH_REMAINING = 0;
 const NEXT_CAUSE_DEPTH = 1;
 
-const errorCode = (value: unknown) =>
-  typeof value === "object" &&
-  value !== null &&
-  "code" in value &&
-  typeof value.code === "string"
-    ? value.code
-    : undefined;
-
-const nestedCause = (value: unknown) =>
-  typeof value === "object" && value !== null && "cause" in value
-    ? ({ found: true, value: value.cause } as const)
-    : ({ found: false } as const);
+const decodeCodedError = Schema.decodeUnknownOption(
+  Schema.Struct({ code: Schema.String })
+);
+const decodeCausedError = Schema.decodeUnknownOption(
+  Schema.Struct({ cause: Schema.Unknown })
+);
 
 const hasErrorCode = (
   cause: unknown,
   codes: ReadonlySet<string>,
   remainingCauseDepth: number
 ): boolean => {
-  const code = errorCode(cause);
-  if (code !== undefined && codes.has(code)) {
+  const coded = decodeCodedError(cause);
+  if (Option.isSome(coded) && codes.has(coded.value.code)) {
     return true;
   }
 
-  const innerCause = nestedCause(cause);
-  return !innerCause.found || remainingCauseDepth === NO_CAUSE_DEPTH_REMAINING
+  const caused = decodeCausedError(cause);
+  return Option.isNone(caused) ||
+    remainingCauseDepth === NO_CAUSE_DEPTH_REMAINING
     ? false
     : hasErrorCode(
-        innerCause.value,
+        caused.value.cause,
         codes,
         remainingCauseDepth - NEXT_CAUSE_DEPTH
       );

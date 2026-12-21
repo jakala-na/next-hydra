@@ -1,0 +1,22 @@
+{
+  "web": {
+    "registration": {
+      "form": {
+        "fields": {
+          "companyName": {
+            "label": "Company name",
+            "placeholder": "Company name"
+          },
+          "companyPhone": {
+            "label": "Company phone",
+            "placeholder": "Company phone"
+          },
+          "vatId": {
+            "label": "Tax ID / VAT number",
+            "placeholder": "Tax ID / VAT number"
+          }
+        }
+      }
+    }
+  }
+}

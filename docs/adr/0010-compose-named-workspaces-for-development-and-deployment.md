@@ -34,7 +34,7 @@ Both customer and named workspaces include Portless and preserve package-owned c
 
 ### Compose inside the Git deployment
 
-Deploy maintained applications directly from the same named folders used locally. Each Vercel project selects its application root, such as `workspaces/storefront-contentstack/apps/web`. Its committed Install Command installs source tooling, runs `compose storefront-contentstack`, and installs the selected dependency graph. Its Build Command runs that application's build from the composed workspace, leaving `.next` under the selected app root.
+Deploy maintained applications directly from the same named folders used locally. Each Vercel project selects its application root, such as `workspaces/commercetools-b2b/apps/web`. Its committed Install Command installs source tooling, runs `compose commercetools-b2b`, and installs the selected dependency graph. Its Build Command runs that application's build from the composed workspace, leaving `.next` under the selected app root.
 
 The hosting service materializes and builds the named application within its Git deployment. The PHP Drupal backend has its own deployment mechanism. Composition materializes code and dependencies; external service provisioning remains an explicit, separate operation.
 

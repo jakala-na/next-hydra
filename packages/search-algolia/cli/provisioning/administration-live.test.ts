@@ -25,6 +25,9 @@ const makeClients = () => {
   const setSettings = vi
     .fn<AlgoliaAdministrationClients["search"]["setSettings"]>()
     .mockResolvedValue({ taskID: 42, updatedAt: "2026-09-02T00:00:00Z" });
+  const getSettings = vi
+    .fn<AlgoliaAdministrationClients["search"]["getSettings"]>()
+    .mockResolvedValue({});
   const updateApiKey = vi
     .fn<AlgoliaAdministrationClients["search"]["updateApiKey"]>()
     .mockResolvedValue({ key: "existing-key", updatedAt: "2026-09-02" });
@@ -119,11 +122,6 @@ const makeClients = () => {
       createdAt: "2026-09-02T00:00:00Z",
       runID: "run-id",
     });
-  const tryTransformationBeforeUpdate = vi
-    .fn<
-      AlgoliaAdministrationClients["ingestion"]["tryTransformationBeforeUpdate"]
-    >()
-    .mockResolvedValue({ payloads: ["{}"] });
   const updateAuthentication = vi
     .fn<AlgoliaAdministrationClients["ingestion"]["updateAuthentication"]>()
     .mockResolvedValue({
@@ -169,7 +167,6 @@ const makeClients = () => {
         listTransformations,
         replaceTask,
         runTask,
-        tryTransformationBeforeUpdate,
         updateAuthentication,
         updateDestination,
         updateSource,
@@ -183,6 +180,7 @@ const makeClients = () => {
       search: {
         addApiKey,
         getLogs,
+        getSettings,
         listApiKeys,
         setSettings,
         updateApiKey,
@@ -201,13 +199,13 @@ const makeClients = () => {
       getAllConfigs,
       getLogs,
       getRun,
+      getSettings,
       listApiKeys,
       listAuthentications,
       listEvents,
       listSources,
       runTask,
       setSettings,
-      tryTransformationBeforeUpdate,
       updateApiKey,
       updateAuthentication,
       updateConfig,
@@ -284,6 +282,43 @@ describe(makeAlgoliaAdministration, () => {
         operation: "update",
       })
     );
+  });
+
+  it("preserves matching index settings without scheduling another write", async () => {
+    const { clients, spies } = makeClients();
+    spies.getSettings.mockResolvedValue({
+      distinct: false,
+      searchableAttributes: ["productCard.title"],
+    });
+    await makeAlgoliaAdministration(clients)
+      .configureIndex({
+        indexName: "products--store--en-US",
+        settings: {
+          distinct: false,
+          searchableAttributes: ["productCard.title"],
+        },
+      })
+      .pipe(Effect.runPromise);
+    expect(spies.setSettings).not.toHaveBeenCalled();
+    expect(spies.waitForTask).not.toHaveBeenCalled();
+  });
+
+  it("creates index settings when the native index is absent", async () => {
+    const { clients, spies } = makeClients();
+    spies.getSettings.mockRejectedValue({
+      message: "Index does not exist",
+      status: 404,
+    });
+    await makeAlgoliaAdministration(clients)
+      .configureIndex({
+        indexName: "products--store--en-US",
+        settings: { searchableAttributes: ["productCard.title"] },
+      })
+      .pipe(Effect.runPromise);
+    expect(spies.setSettings).toHaveBeenCalledExactlyOnceWith({
+      indexName: "products--store--en-US",
+      indexSettings: { searchableAttributes: ["productCard.title"] },
+    });
   });
 
   it("waits for index settings and creates idempotent Query Suggestions configuration", async () => {
@@ -429,7 +464,6 @@ describe(makeAlgoliaAdministration, () => {
       getRun: spies.getRun.mock.calls,
       runTask: spies.runTask.mock.calls,
       transformation: spies.createTransformation.mock.calls[0]?.[0],
-      transformationValidation: spies.tryTransformationBeforeUpdate.mock.calls,
     }).toMatchObject({
       authentication: {
         input: {
@@ -443,20 +477,6 @@ describe(makeAlgoliaAdministration, () => {
       transformation: {
         authenticationIDs: [transformationAuthenticationId],
       },
-      transformationValidation: [
-        [
-          {
-            transformationID: "transformation-id",
-            transformationTry: {
-              sampleRecord: {
-                objectID: "provisioning-validation-product",
-                variants: [],
-              },
-              type: "code",
-            },
-          },
-        ],
-      ],
     });
     const [sourceOptions] = spies.createSource.mock.calls.at(0) ?? [];
     expect(sourceOptions?.input).toMatchObject({
@@ -469,61 +489,6 @@ describe(makeAlgoliaAdministration, () => {
       sourceId: "source-id",
       taskId: "task-id",
       transformationId: "transformation-id",
-    });
-  });
-
-  it("adopts a legacy no-prefix Store source without its immutable project key", async () => {
-    const { clients, spies } = makeClients();
-    spies.listSources.mockResolvedValueOnce({
-      pagination: { itemsPerPage: 100, nbItems: 1, nbPages: 1, page: 1 },
-      sources: [
-        {
-          authenticationID: "old-commercetools-authentication-id",
-          createdAt: "2026-09-02T00:00:00Z",
-          input: {
-            projectKey: "project-key",
-            storeKeys: ["default-store"],
-            url: "https://api.us-central1.gcp.commercetools.com",
-          },
-          name: "Managed Product connector (unprefixed/default-store) source",
-          sourceID: "existing-source-id",
-          type: "commercetools",
-          updatedAt: "2026-09-02T00:00:00Z",
-        },
-      ],
-    });
-    const administration = makeAlgoliaAdministration(clients);
-
-    await administration
-      .configureCommercetoolsConnector({
-        algoliaAuthenticationId: "algolia-authentication-id",
-        commercetoolsAuthenticationId: "commercetools-authentication-id",
-        indexName: "acceptance--products--default-store",
-        legacyNames: ["Managed Product connector (unprefixed/default-store)"],
-        locales: ["en-US"],
-        name: "Managed Product connector (default-store)",
-        projectKey: "project-key",
-        storeKey: "default-store",
-        transformationAuthenticationIds: ["configuration-authentication-id"],
-        transformationCode:
-          "async function transform(record) { return [record]; }",
-        url: "https://api.us-central1.gcp.commercetools.com",
-      })
-      .pipe(Effect.runPromise);
-
-    expect(spies.createSource).not.toHaveBeenCalled();
-    expect(spies.updateSource).toHaveBeenCalledWith({
-      sourceID: "existing-source-id",
-      sourceUpdate: {
-        authenticationID: "commercetools-authentication-id",
-        input: {
-          fallbackIsInStockValue: false,
-          locales: ["en-US"],
-          storeKeys: ["default-store"],
-          url: "https://api.us-central1.gcp.commercetools.com",
-        },
-        name: "Managed Product connector (default-store) source",
-      },
     });
   });
 
@@ -642,164 +607,5 @@ describe(makeAlgoliaAdministration, () => {
     expect(String(error.cause)).toContain(
       'Application logs: DELETE /1/indexes/acceptance--products--default-store-temp-run-id -> 403: {"message":"Index not allowed with this API key"}'
     );
-  });
-
-  it("adopts the legacy no-prefix transformation configuration name", async () => {
-    const { clients, spies } = makeClients();
-    spies.listAuthentications.mockResolvedValueOnce({
-      authentications: [
-        {
-          authenticationID: "existing-secrets-authentication",
-          createdAt: "2026-09-02T00:00:00Z",
-          input: { CONFIGURATION: '{"version":1,"old":true}' },
-          name: "Managed Product transformation configuration (unprefixed/default-store)",
-          type: "secrets",
-          updatedAt: "2026-09-02T00:00:00Z",
-        },
-      ],
-      pagination: { itemsPerPage: 100, nbItems: 1, nbPages: 1, page: 1 },
-    });
-    const administration = makeAlgoliaAdministration(clients);
-
-    const authenticationId = await administration
-      .configureAlgoliaTransformationSecrets({
-        legacyNames: [
-          "Managed Product transformation configuration (unprefixed/default-store)",
-        ],
-        name: "Managed Product transformation configuration (default-store)",
-        values: { CONFIGURATION: '{"version":1,"updated":true}' },
-      })
-      .pipe(Effect.runPromise);
-
-    expect(authenticationId).toBe("existing-secrets-authentication");
-    expect(spies.updateAuthentication).toHaveBeenCalledWith({
-      authenticationID: "existing-secrets-authentication",
-      authenticationUpdate: {
-        input: { CONFIGURATION: '{"version":1,"updated":true}' },
-        name: "Managed Product transformation configuration (default-store)",
-      },
-    });
-  });
-
-  it("adopts the legacy no-prefix connector key and reconciles its scopes", async () => {
-    const { clients, spies } = makeClients();
-    spies.listApiKeys.mockResolvedValueOnce({
-      keys: [
-        {
-          acl: ["addObject"],
-          createdAt: 1_788_307_200_000,
-          description: "Managed connector key (unprefixed)",
-          indexes: ["acceptance--products--default-store"],
-          value: "existing-key",
-        },
-      ],
-    });
-    const administration = makeAlgoliaAdministration(clients);
-    const expectedApiKey = {
-      acl: [
-        "addObject",
-        "deleteObject",
-        "deleteIndex",
-        "editSettings",
-        "listIndexes",
-        "settings",
-      ],
-      description: "Managed connector key",
-      indexes: [
-        "acceptance--products--default-store",
-        "acceptance--products--default-store-temp-*",
-      ],
-    };
-
-    const connectorKey = await administration
-      .configureConnectorKey({
-        description: "Managed connector key",
-        indexNames: ["acceptance--products--default-store"],
-        legacyDescriptions: ["Managed connector key (unprefixed)"],
-      })
-      .pipe(Effect.runPromise);
-
-    expect(Redacted.value(connectorKey)).toBe("existing-key");
-    expect(spies.addApiKey).not.toHaveBeenCalled();
-    expect(spies.updateApiKey).toHaveBeenCalledWith({
-      apiKey: expectedApiKey,
-      key: "existing-key",
-    });
-    expect(spies.waitForApiKey).toHaveBeenCalledWith({
-      apiKey: expectedApiKey,
-      key: "existing-key",
-      operation: "update",
-    });
-  });
-
-  it("adopts a legacy no-prefix commerce authentication beyond the first page", async () => {
-    const { clients, spies } = makeClients();
-    spies.listAuthentications
-      .mockResolvedValueOnce({
-        authentications: [],
-        pagination: { itemsPerPage: 100, nbItems: 1, nbPages: 2, page: 1 },
-      })
-      .mockResolvedValueOnce({
-        authentications: [
-          {
-            authenticationID: "existing-commerce-authentication",
-            createdAt: "2026-09-02T00:00:00Z",
-            input: {
-              client_id: "connector-client-id",
-              scope: "view_products:project-key",
-            },
-            name: "Managed commercetools authentication (unprefixed)",
-            platform: "commercetools",
-            type: "oauth",
-            updatedAt: "2026-09-02T00:00:00Z",
-          },
-        ],
-        pagination: { itemsPerPage: 100, nbItems: 1, nbPages: 2, page: 2 },
-      });
-    const administration = makeAlgoliaAdministration(clients);
-
-    const authenticationId = await administration
-      .findCommercetoolsAuthentication({
-        legacyNames: ["Managed commercetools authentication (unprefixed)"],
-        name: "Managed commercetools authentication",
-      })
-      .pipe(Effect.runPromise);
-
-    expect(authenticationId).toEqual({
-      authenticationId: "existing-commerce-authentication",
-      clientId: "connector-client-id",
-      scope: "view_products:project-key",
-    });
-    expect(spies.listAuthentications).toHaveBeenNthCalledWith(1, {
-      itemsPerPage: 100,
-      page: 1,
-    });
-    expect(spies.listAuthentications).toHaveBeenNthCalledWith(2, {
-      itemsPerPage: 100,
-      page: 2,
-    });
-
-    await administration
-      .configureCommercetoolsAuthentication({
-        authUrl: "https://auth.us-central1.gcp.commercetools.com",
-        authenticationId: "existing-commerce-authentication",
-        clientId: "replacement-client-id",
-        clientSecret: Redacted.make("replacement-secret"),
-        name: "Managed commercetools authentication",
-        scope: "view_products:project-key view_stores:project-key",
-      })
-      .pipe(Effect.runPromise);
-    expect(spies.updateAuthentication).toHaveBeenCalledWith({
-      authenticationID: "existing-commerce-authentication",
-      authenticationUpdate: {
-        input: {
-          client_id: "replacement-client-id",
-          client_secret: "replacement-secret",
-          scope: "view_products:project-key view_stores:project-key",
-          url: "https://auth.us-central1.gcp.commercetools.com/oauth/token",
-        },
-        name: "Managed commercetools authentication",
-      },
-    });
   });
 });

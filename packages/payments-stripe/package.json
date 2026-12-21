@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./cli": "./cli.ts",
     "./checkout": "./checkout/payment-options-form.tsx",
     "./keys": "./keys.ts",
     "./server": "./server/card-payments.ts",
@@ -16,7 +17,7 @@
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/payments-stripe/tsconfig.json"
   },
   "dependencies": {
-    "@repo/commerce": "workspace:*",
+    "@repo/cli-core": "workspace:*",
     "@repo/commerce-provider": "workspace:@repo/commerce-commercetools@*",
     "@repo/i18n": "workspace:*",
     "@repo/payments": "workspace:*",
@@ -25,7 +26,8 @@
     "@t3-oss/env-nextjs": "catalog:",
     "react": "catalog:",
     "server-only": "catalog:",
-    "zod": "^3.25.28"
+    "zod": "^3.25.28",
+    "@repo/commerce-checkout": "workspace:*"
   },
   "devDependencies": {
     "@repo/e2e-testing": "workspace:*",

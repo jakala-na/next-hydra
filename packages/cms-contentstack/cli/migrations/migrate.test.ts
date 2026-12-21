@@ -21,11 +21,14 @@ import {
   ContentstackMigrationDiscoveryError,
 } from "./model";
 
-const migrationKey = "2026-08-23-120000-add-landing-page-seo-fields";
+const migrationKeys = [
+  "2026-08-23-120000-add-landing-page-seo-fields",
+  "2026-11-11-120000-add-navigation-brand-and-footer",
+];
 const stack = new ContentstackStack({
   apiKey: ContentstackApiKey.make("blt-api-key"),
   managementToken: Redacted.make("management-token"),
-  managementTokenAlias: "next-hydra-bootstrap",
+  managementTokenAlias: "stack-bootstrap",
 });
 const endpoints = new ContentstackRuntimeEndpoints({
   graphqlHost: "graphql.contentstack.com",
@@ -157,25 +160,30 @@ describe("Contentstack migrations", () => {
         Effect.provide(test.layer)
       );
 
-      expect(receipt.applied.map((migration) => migration.key)).toStrictEqual([
-        migrationKey,
-      ]);
-      expect(test.records).toStrictEqual([migrationKey]);
-      expect(test.events[0]).toMatch(/run:.*seo-fields\.js$/u);
-      expect(test.events[1]).toBe(`record:${migrationKey}`);
+      expect(receipt.applied.map((migration) => migration.key)).toStrictEqual(
+        migrationKeys
+      );
+      expect(test.records).toStrictEqual(migrationKeys);
+      expect(test.events).toStrictEqual(
+        migrationKeys.flatMap((key): unknown[] => [
+          expect.stringMatching(new RegExp(`^run:.*${key}\\.js$`, "u")),
+          `record:${key}`,
+        ])
+      );
     });
   });
 
   it.effect("skips migrations already present in the stack ledger", () => {
     const test = layersFor({
-      applied: [
-        new AppliedContentstackMigration({
-          appliedAt: "2026-08-23T12:00:00.000Z",
-          appliedBy: "next-hydra-cli",
-          key: migrationKey,
-          version: 1,
-        }),
-      ],
+      applied: migrationKeys.map(
+        (key) =>
+          new AppliedContentstackMigration({
+            appliedAt: "2026-11-11T12:00:00.000Z",
+            appliedBy: "cli",
+            key,
+            version: 1,
+          })
+      ),
     });
 
     return Effect.gen(function* () {
@@ -204,7 +212,7 @@ describe("Contentstack migrations", () => {
   });
 
   it.effect(
-    "resolves the CLI version, region, and token alias for status",
+    "resolves the token alias before reading the region it configures",
     () => {
       const test = layersFor();
 
@@ -213,13 +221,13 @@ describe("Contentstack migrations", () => {
           stack.managementTokenAlias
         ).pipe(Effect.provide(test.layer));
 
-        expect(state.pending.map((migration) => migration.key)).toStrictEqual([
-          migrationKey,
-        ]);
+        expect(state.pending.map((migration) => migration.key)).toStrictEqual(
+          migrationKeys
+        );
         expect(test.events).toStrictEqual([
           "version",
+          "resolve:stack-bootstrap",
           "region",
-          "resolve:next-hydra-bootstrap",
         ]);
       });
     }

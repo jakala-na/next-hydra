@@ -1,0 +1,92 @@
+---
+title: Local development
+description: Run the project on your computer, check your changes, and let outside services reach it.
+---
+
+## Start the project
+
+If you’ve just cloned the repository, install dependencies with `pnpm install` and ask your team for the [development settings](/docs/operate/environment-variables). Run the commands below from the project root.
+
+### With local Drupal
+
+Drupal sends publishing updates to port 3001. Start DDEV and use the web command that listens on that port.
+
+```bash
+(cd apps/drupal && ddev start)
+pnpm --filter @repo/drupal dev:web
+```
+
+If you also need the API or Admin app, run `pnpm exec turbo run dev --filter='!web'` in a second terminal.
+
+### With Contentstack
+
+Run `pnpm dev` to start the applications together. If you only need the site, run `pnpm --filter web dev`.
+
+## Addresses
+
+Each application has its own HTTPS address. `<project>` is the name of your project.
+
+| Application   | Address                                 |
+| ------------- | --------------------------------------- |
+| Site          | `https://web.<project>.localhost`       |
+| API           | `https://api.<project>.localhost`       |
+| Admin         | `https://admin.<project>.localhost`     |
+| Storybook     | `https://storybook.<project>.localhost` |
+| Email preview | `https://email.<project>.localhost`     |
+
+[Portless](https://portless.sh) provides these addresses. Trust its certificate once on each computer:
+
+```bash
+pnpm exec portless trust
+```
+
+If your project uses Merchant Center, its app runs at `http://localhost:3001`. See `apps/ct-admin/README.md` for the login flow.
+
+If an address does not open, run `pnpm exec portless doctor`. It checks the certificate and the ports.
+
+When you use a Git worktree, the address starts with the name of the branch, such as `https://my-branch.web.<project>.localhost`. You can run two branches at the same time.
+
+## Sign-in on your computer
+
+Your sign-in service only sends people back to addresses it knows. Add your local address in its dashboard. With WorkOS, this is:
+
+```text
+https://web.<project>.localhost/api/auth/callback
+```
+
+## Let a service reach your computer
+
+When a customer accepts an invitation, the sign-in service needs to send an event to your API. Set up the tunnel before sending your first invitation. The service can’t reach a local address. If your API needs a webhook signing secret to start, [reserve a stable address first](/docs/cookbook/b2b-store#4-let-workos-reach-your-api). For an already configured API, you can use a temporary [ngrok](https://ngrok.com) URL. Stop any existing API process before you begin.
+
+```bash
+# First terminal: everything except the API
+pnpm exec turbo run dev --filter='!api'
+
+# Second terminal: the API with a public address
+pnpm --filter api dev:public
+```
+
+The second command prints the public address. Use it in the step of your setup guide that registers the webhook. The address is new each time you start.
+
+## Check your changes
+
+| Command | What it does |
+| --- | --- |
+| `pnpm typecheck` | Finds type errors |
+| `pnpm test` | Runs the tests |
+| `pnpm lint` | Finds problems in the code |
+| `pnpm format` | Corrects the style and simple problems |
+| `pnpm build` | Builds all applications |
+| `pnpm test:e2e` | Runs the tests in a browser. `tests/e2e/README.md` lists the settings. |
+
+The first four need no keys and no connection to your services. A build needs your [environment variables](/docs/operate/environment-variables).
+
+## After you change content types
+
+Your code knows the fields of your content from generated files. Create them again after you change the content types in your CMS:
+
+```bash
+pnpm --filter cli cli cms generate --env-file <settings-file>
+```
+
+Commit the result, so that others and your build server have the same types.

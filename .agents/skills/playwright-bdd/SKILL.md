@@ -45,16 +45,27 @@ After making this assessment:
 
 ## Phase 1: Planning
 
-1. **Discover project configuration** — Search `playwright.config.ts` (or `playwright.config.js`) for `defineBddConfig(...)` calls. This reveals the features directory and the `steps` glob patterns pointing to step definition files.
-   - If multiple `defineBddConfig` calls exist, pick the most suitable one based on context (e.g. match directory names to the described feature area). Only ask the user to clarify if it is genuinely ambiguous.
-2. **Write BDD scenarios** — Check the existing feature files and create or update BDD scenarios according to the input. Strictly follow the "Scenario Writing Rules" section.
-3. **Show feature-file changes to the user and use the question tool with the question "Approve the proposed feature-file changes?"** — Show the exact new or changed Gherkin content to the user for negotiation:
+1. **Read the authoring packet before exploring implementation.** From the repository root, run:
+
+   ```sh
+   node .agents/skills/playwright-bdd/scripts/catalog.mjs
+   ```
+
+   This single command reads the configured canonical step files and prints their expressions, parameter placeholders, source locations and declared tag scopes, the feature inventory, reuse guidance, and two current teaching examples. It needs the repository's installed TypeScript tooling, but does not execute the Playwright config, step modules, applications, or provider setup. Use `--json` for structured output. It is source discovery and requires no composed application.
+
+   Read the entire packet, then `CONTEXT-MAP.md`, the relevant domain context and current requirements. Inspect relevant feature files from the inventory to establish coverage. Follow [the authoring guidance](references/authoring.md); its examples are selected for specific strengths, not a blanket endorsement of every existing scenario. Avoid broad production-code or step-body exploration while deciding intended behavior.
+
+   The helper is a static pilot for this repo's literal `defineBddConfig` and step declarations. It fails on unsupported declarations rather than silently dropping them. If it fails, resolve that limitation or use the selected runner's `bddgen export` plus focused inspection of the reported declarations. Do not treat a failed or partial inventory as evidence that no reusable step exists. Runtime matching, imported binding defaults, table contracts and selected-composition availability still require the actual runner or focused feature/binding inspection.
+
+2. **Draft BDD scenarios using the existing vocabulary.** Identify the business rule first; then reuse semantically matching expressions in the applicable scope, varying business data through parameters or tables. If current scenarios already specify the behavior accurately, continue the task without a feature change or approval request. A new phrase needs the closest existing candidates and a concrete semantic reason they cannot express the requirement. Do not invent a synonym or a new binding for different data values.
+3. **Present the exact proposal and ask for approval in the same final response.** The user must be able to read everything they are approving and reply directly to that message:
    - When presenting changes to existing scenarios, use unified diff format (```diff) to clearly show additions and removals. For entirely new scenarios, show them in plain Gherkin format.
    - Always show the target feature file path, so it's clear where the scenario will be added or modified.
-   - In the question tool use a concise approval question: "Approve the proposed feature-file changes?", don't show the full diff in the question itself.
+   - Include the behavioral source/coverage gap and catalog locations of reused steps. For each proposed new or changed expression, include its meaning, parameters/table shape, closest existing alternatives and why they do not fit. Present vocabulary additions with the feature diff in this same approval round; do not introduce another permission gate.
+   - Put the target path, rationale, and any vocabulary changes before the Gherkin. Immediately after the complete proposal, ask **"Approve the proposed feature-file changes?"** and let the user reply in chat.
    - If the user asks for a plan, do not finalize the plan until these feature-file changes have been shown and explicitly approved.
-   - Do not substitute a summary, checklist, or implementation plan for the feature-file diff/Gherkin. The user must see the proposed `.feature` file update itself.
-   - If the user requests changes, revise the proposed scenario text and re-present it.
+   - Keep the full proposal visible inline in the final response, even if it appeared earlier. A summary, link, or standalone approval widget cannot replace it. The user should never need to expand progress messages, tool output, or reasoning to see what they are approving.
+   - If the user requests changes, show the complete revised proposal and ask for approval again in the same final response.
    - Iterate until the user explicitly approves the scenarios. Do not proceed to implementation planning or implementation until the user confirms the scenarios are correct.
 4. **Only after scenario approval, plan implementation** — Once the user approves the Gherkin, produce or execute the implementation plan as requested. The plan should reference the approved scenarios as the source of truth.
 
@@ -65,42 +76,25 @@ After making this assessment:
 
 ## Phase 3: Verification
 
-Execute `npx bddgen && npx playwright test` to generate test files from features and run them with Playwright.
-
-Run only the relevant subset of tests by passing the paths of generated spec files to the Playwright CLI. The generated directory is defined by `defineBddConfig()` in `playwright.config.ts` (the `testDir` value).
-
-Example:
+Follow [the repository E2E guide](../../../docs/agents/e2e.md). Before application verification, select the named Development Workspace, materialize canonical changes, and require `compose <name> --check` to pass. Use that workspace's server and runner. Its `test:e2e` script generates the feature tests and runs Playwright; target relevant scenarios, for example:
 
 ```shell
-npx bddgen && npx playwright test .features-gen/@homepage/homepage.feature.spec.js
+pnpm --dir workspaces/<name> test:e2e -- --grep '<relevant scenario>' --workers=1
 ```
+
+Generation must pass after implementing any approved new bindings. The authoring packet is not a runner validation, browser test, or proof of application freshness.
 
 ## Scenario Writing Rules
 
-- **Scenarios must cover complete end-to-end user flows with a meaningful outcome.** A scenario should describe a user-facing behavior or outcome, not checking intermediate states.
+- **Give each scenario a meaningful observable outcome.** Focus on a business rule or coherent user journey. Establish unrelated prerequisites through domain setup steps; do not replay an entire journey solely to exercise one rule. Keep representative end-to-end journeys where the sequence itself matters.
 
-- **Keep the number of scenarios minimal.** Use the fewest scenarios needed to cover the main user flows for the feature.
+- **Avoid redundant coverage without hiding distinct rules.** Separate materially different outcomes; do not combine them into a long script just to reduce the scenario count.
 
-- **Reuse existing steps when composing scenarios.** Discover existing step definitions and feature files for steps that can be reused in new scenarios before inventing new phrasing. Use `npx bddgen export` or file search tool to list all registered step definitions.
+- **Reuse the catalog by meaning and scope.** Source locations identify candidates; identical wording in different scopes is not interchangeable. Existing coverage and vocabulary constrain phrasing, but do not replace the user's requirements or justify forcing an unsuitable step.
 
-- **Prefer business-aware step names over technical, heavily parameterized ones.** Bad: `When('I click {string} on {string}', ...)` Good: `When('I click the "Add" button in the product list', ...)`\
+- **Parameterize business data while keeping domain actions explicit.** Reuse expressions such as `{string} is a Company Member of {string} with the {string} role`. Prefer typed captures or constrained domain parameter types when useful. Avoid generic click/fill/assert expressions over arbitrary controls, selectors or routes.
 
-- **For multiple similar actions, prefer single step with a data table instead of multiple steps.** When a scenario involves providing several values of the same kind (e.g. filling form fields, adding list items), consolidate them into one step with a DataTable rather than repeating a step for each value. Bad:
-
-  ```gherkin
-  When I fill "Name" with "Alice"
-  And I fill "Email" with "alice@example.com"
-  And I fill "Role" with "Admin"
-  ```
-
-  Good:
-
-  ```gherkin
-  When I fill the form with:
-    | Name  | Alice             |
-    | Email | alice@example.com |
-    | Role  | Admin             |
-  ```
+- **Use tables for coherent data.** Follow the existing step's DataTable shape for one input or collection, such as Company Roles or Delivery Details. Use Scenario Outline/Examples for separate executions of the same rule with different values. Do not use a table to conceal unrelated actions.
 
 - **Add a short description to every feature.** Immediately below each `Feature:` line, add an indented one- or two-sentence description of the feature's main user-facing purpose. Use simple, concrete statements and the project's existing domain terms. Describe the feature as a whole; do not list scenarios, edge cases, or implementation details. Leave a blank line before and after the description.
 
@@ -126,37 +120,6 @@ features/
 
 Steps defined inside `features/@homepage/steps.ts` are automatically scoped to features in the same directory — no explicit `{ tags: '@homepage' }` needed.
 
-## Example Feature File
+## Teaching Examples
 
-```gherkin
-Feature: Shopping cart
-  Customers can collect products they intend to buy and review the current cart contents.
-
-  Scenario: Add item to cart
-    Given I am on a product page
-    And the cart is empty
-    When I add the product "banana" to the cart
-    Then the cart contains "banana"
-    And the cart badge shows 1
-```
-
-## Example Step Definitions
-
-```typescript
-import { Given, When, Then } from "./fixtures";
-
-Given("I am on a product page", async ({ page }) => {
-  await page.goto("/product");
-});
-
-When(
-  "I add the product {string} to the cart",
-  async ({ page }, name: string) => {
-    await page.getByRole("button", { name: `Add ${name}` }).click();
-  }
-);
-
-Then("the cart badge should show {int}", async ({ page }, count: number) => {
-  await expect(page.locator(".cart-badge")).toHaveText(String(count));
-});
-```
+The authoring packet embeds the current Company login and Company Member Invitations feature files directly from canonical source. Use the explanations in [references/authoring.md](references/authoring.md) to learn their reusable patterns without copying implementation bodies or maintaining duplicate example scenarios in this skill.

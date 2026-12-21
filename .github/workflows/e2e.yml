@@ -138,13 +138,13 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Materialize and install the application and its runner
-        run: pnpm --filter create-next-hydra compose storefront-contentstack
+        run: pnpm --filter create-next-hydra compose commercetools-b2b
 
       - name: Install Chromium
-        run: pnpm --dir workspaces/storefront-contentstack --filter @repo/e2e exec playwright install --with-deps chromium
+        run: pnpm --dir workspaces/commercetools-b2b --filter @repo/e2e exec playwright install --with-deps chromium
 
       - name: Run production regressions
-        run: pnpm --dir workspaces/storefront-contentstack test:e2e --output-logs=full
+        run: pnpm --dir workspaces/commercetools-b2b test:e2e --output-logs=full
 
       - name: Upload Playwright diagnostics
         if: ${{ !cancelled() }}
@@ -152,7 +152,7 @@ jobs:
         with:
           name: production-e2e-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            workspaces/storefront-contentstack/tests/e2e/playwright-report
-            workspaces/storefront-contentstack/tests/e2e/test-results
+            workspaces/commercetools-b2b/tests/e2e/playwright-report
+            workspaces/commercetools-b2b/tests/e2e/test-results
           if-no-files-found: ignore
           retention-days: 7

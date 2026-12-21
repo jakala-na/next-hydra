@@ -1,5 +1,50 @@
 # create-next-hydra
 
+## 0.7.1
+
+### Patch Changes
+
+- e038272: Resolve each project's dependencies from its own manifests and selected patches. New projects created with `--no-install` support a frozen first install. Named workspaces keep their own lockfiles across refreshes.
+
+## 0.7.0
+
+### Minor Changes
+
+- a590650: Remove the `--preset` flag, registry preset items and the catalog's `presets` field. Use the stack builder to share a selection or copy a command with explicit provider, recipe and add-on flags. Existing projects need no changes.
+
+### Patch Changes
+
+- 70d8460: Show the available provider flags when a choice is missing, explain when a service can be omitted, and finish project creation with a command to reopen the saved setup guide.
+
+## 0.6.0
+
+### Minor Changes
+
+- 540ddad: Compose commerce from explicit choices and provision more of the stack from the generated CLI.
+
+  - **Commerce choices:** pick purchasing and checkout with `--recipe <group>=<choice>`, for example `--recipe commerce.purchasing=b2b --recipe commerce.checkout=hosted`. Shopify is now a Commerce provider, and commercetools adds B2C purchasing, hosted checkout and a Merchant Center app.
+  - **Discovery and previews:** `catalog` (with `--details`) lists providers, add-ons and recipe choices. `--dry-run --json` previews a creation without writing files, `--no-install` skips dependency installation, and `--json-errors` returns structured errors with recovery steps.
+  - **Setup guide:** creation prints ordered setup steps and saves them to `setup-steps.json`; `setup <dir>` (with `--json`) shows them again.
+  - **Provisioning commands** in the generated `cli` app:
+    - `cms data` (`model`, `init`, `schema`, `validate`, `setup`) imports content from JSON. With the `commerce-data` add-on, `commerce data` (`schema`, `setup`) imports catalog and customer data.
+    - `auth claims provision` and `payments provision`.
+    - commercetools: `commerce connect deploy`, `commerce company-identities sync` and `commerce cleanup`.
+    - Shopify: `commerce webhooks provision`, `commerce customer-accounts` and `commerce redirect-theme prepare`.
+  - **Optional add-ons:** Storybook, the email preview, and `commerce-data`, which adds the demo catalogs and the `commerce data` commands. Leave `commerce-data` out when the project brings its own catalog. Generated applications include lint tooling and pass their own `pnpm lint`.
+  - **Plain questions:** the interactive prompts use short labels, and recipe choices are asked as questions.
+  - **Private registries:** registry settings in `components.json` or `package.json` are read from the folder where the command runs.
+  - **Removed:** the `add` command (and its `--overwrite` flag). Choose add-ons when creating a project.
+
+## 0.5.0
+
+### Minor Changes
+
+- 2bdda76: Support native TypeScript/TSX composition templates using LiquidJS comment directives, with diagnostics for invalid template references.
+
+  Display grouped, selection-specific setup instructions after project creation, composition, and registry installation.
+
+  Breaking: source composition templates must use the new comment-based syntax.
+
 ## 0.4.3
 
 ### Patch Changes

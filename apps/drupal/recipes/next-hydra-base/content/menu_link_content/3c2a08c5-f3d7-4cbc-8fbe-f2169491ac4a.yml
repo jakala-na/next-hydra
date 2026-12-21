@@ -32,3 +32,14 @@ default:
     - value: "menu_link_content:d53f6b84-47d8-4f88-b01b-fb40e8f46f9e"
   revision_translation_affected:
     - value: true
+translations:
+  en-ca:
+    title:
+      - value: Choosing the right excavator for the job
+    description:
+      - value: Select an excavator from real site constraints.
+  fr-ca:
+    title:
+      - value: Choisir la bonne pelle pour le chantier
+    description:
+      - value: Choisissez une pelle en fonction des contraintes réelles du chantier.

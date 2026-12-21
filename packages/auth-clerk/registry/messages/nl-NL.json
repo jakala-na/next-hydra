@@ -1,0 +1,8 @@
+{
+  "web": {
+    "header": {
+      "signingOut": "Bezig met afmelden…",
+      "signOutFailed": "Afmelden is niet gelukt. Probeer het opnieuw."
+    }
+  }
+}

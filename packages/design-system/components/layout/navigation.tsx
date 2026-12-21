@@ -41,18 +41,28 @@ export function Navigation({ navigationItems }: NavigationProps) {
     <nav className="hidden items-center lg:flex">
       <NavigationMenu>
         <NavigationMenuList>
-          {navigationItems.map((item, index) => {
+          {navigationItems.map((item) => {
             const hasChildren =
               Array.isArray(item.children) && item.children.length > 0;
 
             if (hasChildren) {
               return (
-                <NavigationMenuItem key={index}>
+                <NavigationMenuItem key={item.href ?? item.title}>
                   <NavigationMenuTrigger>{item.title}</NavigationMenuTrigger>
                   <NavigationMenuContent>
                     <div className="w-[400px] p-2">
-                      {item.children?.map((child, childIndex) => (
-                        <NavigationMenuLink asChild key={childIndex}>
+                      {item.href && (
+                        <NavigationMenuLink asChild>
+                          <MenuLink
+                            href={item.href}
+                            className="block rounded-md p-3 font-semibold text-sm transition-colors hover:bg-neutral-100"
+                          >
+                            {item.title}
+                          </MenuLink>
+                        </NavigationMenuLink>
+                      )}
+                      {item.children?.map((child) => (
+                        <NavigationMenuLink asChild key={child.href}>
                           <MenuLink
                             href={child.href}
                             className="group flex select-none gap-4 rounded-md p-3 leading-none no-underline outline-none transition-all hover:bg-neutral-100"

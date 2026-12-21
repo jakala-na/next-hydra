@@ -1,7 +1,12 @@
+import { createRequire } from "node:module";
 import path from "node:path";
 
 import baseConfig, { serverOnlyShim } from "@repo/testing";
 import { defineConfig, mergeConfig } from "vitest/config";
+
+const applicationRequire = createRequire(
+  path.join(import.meta.dirname, "package.json")
+);
 
 export default mergeConfig(
   baseConfig,
@@ -20,11 +25,10 @@ export default mergeConfig(
           ),
         },
         {
-          find: "@repo/commerce-provider",
-          replacement: path.resolve(
-            import.meta.dirname,
-            "node_modules/@repo/commerce-provider"
-          ),
+          // Resolve the selected package's exports before the shared @repo directory alias.
+          customResolver: (specifier) => applicationRequire.resolve(specifier),
+          find: /^@repo\/commerce-provider(?=\/|$)/u,
+          replacement: "@repo/commerce-provider",
         },
         { find: "@", replacement: path.resolve(import.meta.dirname, ".") },
       ],

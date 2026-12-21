@@ -1,0 +1,175 @@
+{
+  "web": {
+    "checkout": {
+      "title": "Finalizar compra",
+      "paymentOptions": {
+        "availableToSpend": "{amount} available to spend",
+        "card": "Card",
+        "cardInvalid": "Check your card details and try again.",
+        "cardNotReady": "Card entry is still loading.",
+        "chooseMethod": "Choose a payment method",
+        "netTerms": "Net {days}",
+        "paymentMethod": "Payment method",
+        "save": "Save payment options",
+        "saving": "Saving...",
+        "useShippingAddress": "Use shipping address for billing"
+      },
+      "steps": {
+        "contact": "Contacto",
+        "deliveryDetails": "Datos de entrega",
+        "shippingOptions": "Opciones de envío",
+        "paymentOptions": "Opciones de pago",
+        "reviewOrder": "Revisar pedido"
+      },
+      "status": {
+        "complete": "Completo",
+        "incomplete": "Incompleto"
+      },
+      "activeStep": "Paso activo",
+      "editingStep": "Editando",
+      "attention": "Este paso requiere atención",
+      "actions": {
+        "edit": "Editar"
+      },
+      "errorBoundary": {
+        "tryAgain": "Intentar de nuevo"
+      },
+      "cart": {
+        "title": "Carrito",
+        "items": "{count, plural, one {# artículo} other {# artículos}}",
+        "quantity": "Cant. {quantity}",
+        "violations": "Problemas del proceso de compra",
+        "subtotal": "Subtotal"
+      },
+      "contact": {
+        "fields": {
+          "email": "Correo electrónico",
+          "firstName": "Nombre",
+          "lastName": "Apellidos",
+          "phone": "Teléfono"
+        },
+        "actions": {
+          "save": "Guardar contacto",
+          "saving": "Guardando...",
+          "useCustomerProfile": "Usar perfil de cliente"
+        }
+      },
+      "deliveryDetails": {
+        "addressBook": {
+          "chooseShippingAddress": "Elige una dirección de envío",
+          "defaultShipping": "Dirección de envío predeterminada",
+          "makeDefaultShipping": "Establecer como dirección de envío predeterminada",
+          "saveShippingAddress": "Guardar esta dirección de envío",
+          "useNewAddress": "Usar una dirección nueva"
+        },
+        "fields": {
+          "addressLine1": "Dirección, línea 1",
+          "addressLine2": "Dirección, línea 2",
+          "city": "Ciudad",
+          "postalCode": "Código postal",
+          "region": "Región",
+          "country": "País"
+        },
+        "actions": {
+          "save": "Guardar datos de entrega",
+          "saving": "Guardando..."
+        }
+      },
+      "shippingOptions": {
+        "chooseOption": "Elige una opción de envío",
+        "choosePlan": "Elige un plan de entrega",
+        "delivery": "Entrega {number}",
+        "noOptions": "No hay opciones de envío disponibles para esta entrega.",
+        "noPlans": "No hay ningún plan de entrega disponible para esta dirección.",
+        "plan": "Plan de entrega {number}",
+        "quantity": "Cant. {quantity}",
+        "actions": {
+          "save": "Guardar opciones de envío",
+          "saving": "Guardando..."
+        }
+      },
+      "errors": {
+        "addressBook": {
+          "accessDenied": "La libreta de direcciones no está disponible para este proceso de compra.",
+          "providerFailure": "No se pudieron cargar las direcciones guardadas. Inténtalo de nuevo."
+        },
+        "cartMismatch": "Este proceso de compra ya no está actualizado. Actualiza la página e inténtalo de nuevo.",
+        "internal": "No se pudo completar el proceso de compra. Inténtalo de nuevo.",
+        "deliveryDetails": {
+          "addressBookEntryUnavailable": "Esta dirección guardada ya no está disponible.",
+          "sourceUnavailable": "Esta fuente de entrega no está disponible para este proceso de compra.",
+          "providerFailure": "No se pudieron guardar los datos de entrega. Inténtalo de nuevo.",
+          "unsupported": "Esta fuente de entrega aún no es compatible."
+        },
+        "notFound": "No se encontró el proceso de compra para esta solicitud.",
+        "paymentOptions": {
+          "unavailable": "Completa el paso actual del proceso de compra antes de preparar el pago."
+        },
+        "versionConflict": "El proceso de compra cambió antes de guardar. Actualiza la página e inténtalo de nuevo.",
+        "saveContact": {
+          "CheckoutCartMismatch": "Este proceso de compra ya no está actualizado. Actualiza la página e inténtalo de nuevo.",
+          "CheckoutCustomerProfileIncomplete": "En tu perfil de cliente faltan datos de contacto obligatorios. Introdúcelos abajo para continuar.",
+          "InputInvalid": "Introduce un correo electrónico, un nombre y unos apellidos.",
+          "CheckoutMutationOutcomeUnknown": "No hemos podido confirmar si se guardaron tus datos de contacto. Actualiza antes de volver a intentarlo.",
+          "CheckoutMutationSourceUnavailable": "Esta fuente de contacto no está disponible para este proceso de compra.",
+          "CheckoutMutationProviderFailure": "No se pudo guardar el contacto. Inténtalo de nuevo.",
+          "CommerceAccountUnavailable": "No se pudo guardar el contacto. Inténtalo de nuevo.",
+          "CommerceRequestFailure": "No se pudo guardar el contacto. Inténtalo de nuevo.",
+          "CheckoutMutationUnsupported": "Esta fuente de contacto aún no es compatible.",
+          "CheckoutUnavailable": "No se encontró el proceso de compra para esta solicitud.",
+          "CommerceRequestContextNotFound": "No se encontró el proceso de compra para esta solicitud.",
+          "CheckoutVersionConflict": "El proceso de compra cambió antes de guardar. Actualiza la página e inténtalo de nuevo."
+        },
+        "saveDeliveryDetails": {
+          "CheckoutCartMismatch": "Este proceso de compra ya no está actualizado. Actualiza la página e inténtalo de nuevo.",
+          "CheckoutMutationAddressBookEntryUnavailable": "Esta dirección guardada ya no está disponible.",
+          "InputInvalid": "Introduce la dirección, el código postal, la ciudad y el país.",
+          "CheckoutMutationOutcomeUnknown": "No hemos podido confirmar si se guardaron tus datos de entrega. Actualiza antes de volver a intentarlo.",
+          "CheckoutMutationSourceUnavailable": "Esta fuente de entrega no está disponible para este proceso de compra.",
+          "CheckoutMutationProviderFailure": "No se pudieron guardar los datos de entrega. Inténtalo de nuevo.",
+          "CommerceAccountUnavailable": "No se pudieron guardar los datos de entrega. Inténtalo de nuevo.",
+          "CommerceRequestFailure": "No se pudieron guardar los datos de entrega. Inténtalo de nuevo.",
+          "CheckoutMutationUnsupported": "Esta fuente de entrega aún no es compatible.",
+          "CheckoutUnavailable": "No se encontró el proceso de compra para esta solicitud.",
+          "CommerceRequestContextNotFound": "No se encontró el proceso de compra para esta solicitud.",
+          "CheckoutVersionConflict": "El proceso de compra cambió antes de guardar. Actualiza la página e inténtalo de nuevo.",
+          "AddressBookMutationRejected": "No se ha aceptado la dirección. Comprueba el país, la provincia, el código postal y la calle."
+        },
+        "savePaymentOptions": {
+          "CheckoutCartMismatch": "This checkout is no longer current. Refresh and try again.",
+          "InputInvalid": "Choose an available payment method and complete its details.",
+          "CheckoutMutationOutcomeUnknown": "We could not confirm whether your payment options were saved. Refresh before trying again.",
+          "CheckoutMutationProviderFailure": "Payment options could not be saved. Try again.",
+          "CheckoutPaymentMethodUnavailable": "That payment method is no longer available. Refresh and choose again.",
+          "CheckoutPaymentOptionsUnavailable": "Completa el paso actual del proceso de compra antes de preparar el pago.",
+          "CheckoutPaymentPreparationRefreshRequired": "Card details no longer match this checkout. Refresh and enter them again.",
+          "CheckoutUnavailable": "Checkout was not found for the current request.",
+          "CheckoutVersionConflict": "Checkout changed before your payment options could be saved. Refresh and try again.",
+          "CommerceAccountUnavailable": "Payment options could not be saved. Try again.",
+          "CommerceRequestContextNotFound": "Checkout was not found for the current request."
+        },
+        "saveShippingOptions": {
+          "CheckoutCartMismatch": "Este proceso de compra ya no está actualizado.",
+          "InputInvalid": "Elige una opción de envío para cada entrega.",
+          "CheckoutMutationOutcomeUnknown": "No pudimos confirmar si se guardaron las opciones. Actualiza la página.",
+          "CheckoutMutationProviderFailure": "No se pudieron guardar las opciones de envío.",
+          "CheckoutShippingOptionsRefreshRequired": "Las opciones de envío se guardaron, pero no se pudo actualizar el proceso de compra. Actualiza la página.",
+          "CheckoutShippingSelectionUnavailable": "Esa opción de envío ya no está disponible.",
+          "CheckoutUnavailable": "No se encontró el proceso de compra.",
+          "CheckoutVersionConflict": "El proceso de compra cambió antes de guardar.",
+          "CommerceAccountUnavailable": "No se pudieron guardar las opciones de envío.",
+          "CommerceRequestContextNotFound": "No se encontró el proceso de compra."
+        }
+      },
+      "violations": {
+        "unknownCountry": "este destino",
+        "shippingCountryUnavailable": "El envío a {country} no está disponible.",
+        "guestItemLimit": "Los carritos de invitado están limitados a {maxQuantity} artículos. Elimina al menos {excessQuantity, plural, one {# artículo} other {# artículos}}.",
+        "incompatibleCartItems": "Estos artículos no se pueden comprar juntos.",
+        "shippingAddressRestricted": "Esta dirección no puede recibir uno o más artículos del carrito.",
+        "policyUnavailable": "No se pudo verificar la disponibilidad del proceso de compra.",
+        "taxUnavailable": "No se pudieron calcular los impuestos. Inténtalo de nuevo o contacta con soporte."
+      }
+    }
+  }
+}

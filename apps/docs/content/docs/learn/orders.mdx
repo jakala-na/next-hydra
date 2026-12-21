@@ -1,0 +1,41 @@
+---
+title: Orders
+description: What customers see after a purchase, and how you add your own steps.
+---
+
+A customer calls about a jacket they bought last month. It’s on sale now, and the customer wants to know what they paid. Open the order. It preserves the item and price at the time of purchase, even if you’ve since removed the jacket from the catalog.
+
+## What customers see
+
+Signed-in customers find their orders at `/account/orders`. They can filter by date, order number and status.
+
+- In a B2C store, a customer sees only their own orders.
+- In a B2B store, a person sees the orders of the company they are buying for, if their [role](/docs/learn/permissions) allows it.
+
+## Three kinds of status
+
+An order has separate statuses, because they change at different times:
+
+| Status       | Tells you                                   |
+| ------------ | ------------------------------------------- |
+| Payment      | Whether the money was collected or refunded |
+| Fulfillment  | Whether the items were packed and shipped   |
+| Cancellation | Whether the order was canceled              |
+
+A company that pays on terms can have a shipped order that is not paid yet.
+
+## Process orders
+
+Your commerce platform processes orders in its own way, and many stores need nothing else. Two add-ons go further.
+
+**Order workflows** run your own steps after an order is placed. The steps included send a confirmation email, send a shipping email, and close the order when it is shipped and paid. Each step is saved, so a failed step can run again. Use this add-on to send orders to your own systems, such as an ERP.
+
+With Shopify, turn off Shopify's own emails for the same events, so that customers do not get two.
+
+With commercetools, **Fulfillment in Admin** adds `/fulfillment` to the Admin app. Staff can pack part of an order, record a shipment and enter its tracking number. You still book the shipment and buy the label through your carrier.
+
+Set `FULFILLMENT_API_URL` in the Admin app to `https://api.example.com/api/admin/fulfillment`. Use your API host in place of `api.example.com`. Configure the Admin token verifier in `apps/api`. Grant staff `fulfillment.read` to view orders and `fulfillment.manage` to record changes.
+
+## Next
+
+Try placing a [test order with a card](/docs/cookbook/b2c-store) or [buying on behalf of a company](/docs/cookbook/b2b-store).

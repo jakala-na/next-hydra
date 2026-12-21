@@ -1,14 +1,14 @@
-import { CheckoutOrderConfirmationPage } from "@repo/commerce/checkout";
-import { OrderId } from "@repo/commerce/domain/order";
+import { CheckoutOrderConfirmationPage } from "@repo/commerce-checkout/checkout";
 import {
   ANONYMOUS_ORDER_ACCESS_COOKIE_NAME,
   decodeAnonymousOrderAccessCookie,
-} from "@repo/commerce/lib/order/utils/anonymous-order-access-cookie";
+} from "@repo/commerce-checkout/lib/order/utils/anonymous-order-access-cookie";
 import {
   ORDER_PLACEMENT_RECOVERY_COOKIE_NAME,
   decodeOrderPlacementRecoveryCookie,
-} from "@repo/commerce/lib/order/utils/order-placement-recovery-cookie";
-import { hasLocale, setRequestLocale } from "@repo/i18n";
+} from "@repo/commerce-checkout/lib/order/utils/order-placement-recovery-cookie";
+import { OrderId } from "@repo/commerce-core/domain/order";
+import { hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import { Option, Schema } from "effect";
 import { cookies } from "next/headers";
@@ -33,8 +33,6 @@ export default async function CheckoutOrder({
     notFound();
   }
 
-  // oxlint-disable-next-line typescript/no-deprecated -- The app-wide next/root-params migration is outside this Checkout composition slice.
-  setRequestLocale(route.locale);
   const cookieStore = await cookies();
   const savedAnonymousAccess = decodeAnonymousOrderAccessCookie(
     cookieStore.get(ANONYMOUS_ORDER_ACCESS_COOKIE_NAME)?.value

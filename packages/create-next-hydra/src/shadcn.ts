@@ -10,9 +10,10 @@ import {
   Schema,
 } from "effect";
 import type { PlatformError } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import {
   getRegistriesConfig,
+  getRegistry,
   getRegistryItems,
   loadRegistry,
   loadRegistryItem,
@@ -23,7 +24,7 @@ import { RegistryFailure, RegistryWorkerFailure } from "./errors.ts";
 import { confirmStopped, groupExists } from "./process-group.ts";
 import { OutcomeJson, RequestJson } from "./shadcn-protocol.ts";
 import { stopped, writing } from "./staging.ts";
-import type { RegistryInstallation } from "./staging.ts";
+import type { Staging } from "./staging.ts";
 
 type LoadOptions = Parameters<typeof loadRegistry>[0];
 export type RegistryCatalog = Omit<
@@ -31,9 +32,67 @@ export type RegistryCatalog = Omit<
   "items"
 > & { readonly items: readonly RegistryItem[] };
 
+export interface PublisherCatalog {
+  readonly namespace: string;
+  readonly items?: readonly RegistryItem[];
+}
+
+// Read only the indexes configured in the invoking project. Never enumerate
+// Shadcn's public directory or include registry credentials in diagnostics.
+const publisherCatalogs = Effect.fn("Shadcn.publisherCatalogs")(function* (
+  cwd: string
+) {
+  const config = yield* Effect.tryPromise({
+    catch: () =>
+      new RegistryFailure({
+        operation: "read registry settings",
+        diagnostic: Redacted.make("Invalid registry configuration"),
+      }),
+    try: async () => await getRegistriesConfig(cwd),
+  });
+  const names = Object.keys(config.registries).filter(
+    (name) => name !== "@shadcn" && /^@[a-z][a-z0-9_-]*$/u.test(name)
+  );
+  return yield* Effect.forEach(
+    names,
+    (name) => {
+      const namespace = name.slice(1);
+      return Effect.tryPromise({
+        catch: () => namespace,
+        try: async (): Promise<PublisherCatalog> => {
+          const items: RegistryItem[] = [];
+          let page = await getRegistry(name, { config });
+          items.push(...page.items);
+          while (page.pagination?.hasMore) {
+            const { offset, limit } = page.pagination;
+            if (
+              limit <= 0 ||
+              offset + page.items.length !== items.length ||
+              !page.items.length
+            ) {
+              return { namespace };
+            }
+            // eslint-disable-next-line no-await-in-loop -- The preceding page determines the next offset.
+            page = await getRegistry(name, {
+              config,
+              searchParams: { offset: items.length, limit },
+            });
+            items.push(...page.items);
+          }
+          return { namespace, items };
+        },
+      }).pipe(Effect.catch(() => Effect.succeed({ namespace })));
+    },
+    { concurrency: 4 }
+  );
+});
+
 export class Shadcn extends Context.Service<
   Shadcn,
   {
+    readonly publisherCatalogs: (
+      cwd: string
+    ) => Effect.Effect<readonly PublisherCatalog[], RegistryFailure>;
     readonly getRegistryItems: (
       references: readonly string[],
       cwd: string
@@ -55,9 +114,8 @@ export class Shadcn extends Context.Service<
       RegistryFailure
     >;
     readonly install: (
-      staging: RegistryInstallation,
-      entries: readonly string[],
-      overwrite?: boolean
+      staging: Staging,
+      entries: readonly string[]
     ) => Effect.Effect<
       void,
       | RegistryFailure
@@ -75,6 +133,7 @@ export class Shadcn extends Context.Service<
         const path = yield* Path.Path;
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
         return Shadcn.of({
+          publisherCatalogs,
           getRegistryItems: (references, cwd) =>
             Effect.tryPromise({
               catch: (error) =>
@@ -91,11 +150,7 @@ export class Shadcn extends Context.Service<
                   config: await getRegistriesConfig(cwd),
                 }),
             }).pipe(Effect.uninterruptible),
-          install: Effect.fn("Shadcn.install")(function* (
-            staging,
-            entries,
-            overwrite = true
-          ) {
+          install: Effect.fn("Shadcn.install")(function* (staging, entries) {
             if (process.platform === "win32") {
               return yield* new RegistryWorkerFailure({ phase: "launch" });
             }
@@ -104,7 +159,6 @@ export class Shadcn extends Context.Service<
             const request = yield* Schema.encodeEffect(RequestJson)({
               application: staging.application,
               entries,
-              overwrite,
             });
             yield* fs
               .writeFileString(requestPath, request, { mode: 0o600 })

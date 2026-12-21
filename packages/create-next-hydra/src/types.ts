@@ -12,7 +12,6 @@ export type CreateOptions = {
   search?: string;
   without?: ("auth" | "cms" | "commerce" | "search")[];
   addOns?: string[];
-  preset?: string;
 };
 
 export type ResolvedCreateOptions = CreateOptions & {

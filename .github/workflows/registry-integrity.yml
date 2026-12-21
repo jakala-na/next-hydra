@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  LINT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+  CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
 
 jobs:
   source:
@@ -49,8 +49,14 @@ jobs:
       - name: Check generated registry manifests
         run: pnpm registry:check
 
+      - name: Test stack builder commands and links
+        run: pnpm --filter docs test
+
       - name: Test registry composition
         run: pnpm --filter create-next-hydra test
+
+      - name: Test order workflows on the Workflow SDK
+        run: pnpm --filter @repo/commerce-core test:workflow
 
       - name: Build composition tooling
         run: pnpm --filter create-next-hydra build
@@ -61,29 +67,34 @@ jobs:
           git diff --exit-code -- 'workspaces/*/turbo.json'
 
       - name: Prepare typed lint tooling
-        run: pnpm exec effect-tsgo patch --typescript --oxlint
+        run: |
+          pnpm exec effect-tsgo patch --typescript --oxlint
+          pnpm --filter docs exec fumadocs-mdx
+          pnpm --filter docs --filter web exec next typegen
 
-      - name: Check source outside application compositions
-        run: node packages/create-next-hydra/dist/lint-workspaces.js --source "--changed-from=$LINT_BASE"
+      - name: Lint source and templates
+        run: pnpm lint
 
-      - name: Discover lint matrix
+      - name: Typecheck composition tooling
+        run: pnpm typecheck
+
+      - name: Discover affected workspaces
         id: workspaces
         run: |
-          names=$(node packages/create-next-hydra/dist/lint-workspaces.js --list "--changed-from=$LINT_BASE")
+          names=$(node packages/create-next-hydra/dist/list-affected-workspaces.js "--changed-from=$CHECK_BASE")
           echo "names=$names" >> "$GITHUB_OUTPUT"
 
-  lint-composition:
-    name: Lint composition (${{ matrix.workspace }})
+  composed-applications:
+    name: Generated code / ${{ matrix.workspace }}
     needs: source
     if: ${{ needs.source.outputs.workspaces != '[]' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
         workspace: ${{ fromJSON(needs.source.outputs.workspaces) }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -109,34 +120,139 @@ jobs:
       - name: Install only composition tooling
         run: pnpm --filter 'next-hydra...' --filter 'create-next-hydra...' install --frozen-lockfile --ignore-scripts
 
+      - name: Materialize application and install selected dependencies
+        run: pnpm --filter create-next-hydra compose "${{ matrix.workspace }}"
+
+      - name: Typecheck and test the composed application
+        working-directory: workspaces/${{ matrix.workspace }}
+        run: pnpm exec turbo run typecheck test --concurrency=50% --continue=dependencies-successful
+
+      - name: Lint the composed application
+        working-directory: workspaces/${{ matrix.workspace }}
+        run: |
+          # Oxlint skips files Git ignores, and this file ignores every composed file.
+          rm .gitignore
+          pnpm exec effect-tsgo patch --typescript --oxlint
+          pnpm exec oxlint --quiet
+
+  new-application:
+    name: New application / ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: commercetools B2C with add-ons
+            selection: >-
+              --cms contentstack --auth clerk --commerce commercetools --search algolia
+              --recipe commerce.purchasing=b2c --recipe commerce.checkout=custom --recipe administration.host=admin
+              --add-on admin-app --add-on commerce-storefront-api
+              --add-on commercetools-connect-proxy --add-on commerce-order-workflow
+              --add-on commerce-fulfillment-api --add-on commerce-fulfillment-admin
+              --add-on customer-impersonation --add-on commerce-shopping-lists --add-on commerce-data
+          - name: Drupal
+            deferred: true
+            selection: --cms drupal --without auth --without commerce --without search
+          - name: Shopify B2C
+            deferred: true
+            selection: >-
+              --cms contentstack --auth clerk --commerce shopify --without search --recipe commerce.purchasing=b2c --recipe commerce.checkout=hosted
+          - name: Shopify B2B
+            deferred: true
+            selection: >-
+              --cms contentstack --auth clerk --commerce shopify --search algolia
+              --recipe commerce.purchasing=b2b --recipe commerce.checkout=hosted --recipe administration.host=admin
+              --add-on commerce-storefront-api
+          - name: commercetools B2B with Drupal
+            deferred: true
+            selection: >-
+              --cms drupal --auth workos --commerce commercetools --search algolia
+              --recipe commerce.purchasing=b2b --recipe commerce.checkout=custom --recipe administration.host=admin
+              --add-on commerce-shopping-lists --add-on commerce-fulfillment-admin --add-on commerce-storefront-api
+          - name: commercetools B2B
+            selection: >-
+              --cms contentstack --auth workos --commerce commercetools --search algolia --recipe commerce.purchasing=b2b --recipe commerce.checkout=custom --recipe administration.host=admin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v1
+        with:
+          install: false
+
+      - name: Setup Node.js and package cache
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install only composition tooling
+        run: pnpm --filter 'next-hydra...' --filter 'create-next-hydra...' install --frozen-lockfile --ignore-scripts
+
       - name: Build composition tooling
         run: pnpm --filter create-next-hydra build
 
-      - name: Prepare typed lint tooling
-        run: pnpm exec effect-tsgo patch --typescript --oxlint
-
-      - name: Install and lint the selected composition
+      - name: Create an application
         env:
-          LINT_WORKSPACE: ${{ matrix.workspace }}
-        run: node packages/create-next-hydra/dist/lint-workspaces.js "--workspace=$LINT_WORKSPACE" "--changed-from=$LINT_BASE"
+          SELECTION: ${{ matrix.selection }}
+          INSTALL: ${{ matrix.deferred && '--no-install' || '--install' }}
+        run: |
+          git switch --create new-application-source
+          read -r -a args <<< "$SELECTION"
+          node packages/create-next-hydra/dist/cli.js "$RUNNER_TEMP/application" --yes "${args[@]}" "$INSTALL" \
+            --repo-url "file://$GITHUB_WORKSPACE" --ref new-application-source
+
+      - name: Verify a frozen first install
+        if: matrix.deferred
+        working-directory: ${{ runner.temp }}/application
+        run: |
+          test -z "$(find . -name .git -prune -o -name node_modules -print -quit)"
+          sha256sum pnpm-lock.yaml > "$RUNNER_TEMP/lockfile.sha256"
+          pnpm install --frozen-lockfile
+          sha256sum --check "$RUNNER_TEMP/lockfile.sha256"
+
+      - name: Resolve the generated project without a lockfile
+        if: matrix.deferred
+        working-directory: ${{ runner.temp }}/application
+        run: |
+          mkdir "$RUNNER_TEMP/regenerated"
+          tar --exclude=.git --exclude=node_modules --exclude=pnpm-lock.yaml -cf - . | tar -xf - -C "$RUNNER_TEMP/regenerated"
+          cd "$RUNNER_TEMP/regenerated"
+          test ! -e pnpm-lock.yaml
+          pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+          test -s pnpm-lock.yaml
+
+      # First, because a new project has no generated files yet.
+      - name: Lint it
+        run: pnpm --dir "$RUNNER_TEMP/application" lint --max-warnings=0
+
+      - name: Typecheck and test it
+        run: pnpm --dir "$RUNNER_TEMP/application" exec turbo run typecheck test --concurrency=50% --continue=dependencies-successful
 
   validate:
     # Preserve the existing check name for branch protection.
     name: Validate registry integrity
-    needs: [source, lint-composition]
+    needs: [source, composed-applications, new-application]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Require source and every composition to pass
         env:
           SOURCE_RESULT: ${{ needs.source.result }}
-          COMPOSITION_RESULT: ${{ needs.lint-composition.result }}
-          LINT_WORKSPACES: ${{ needs.source.outputs.workspaces }}
+          NEW_APPLICATION_RESULT: ${{ needs.new-application.result }}
+          GENERATED_RESULT: ${{ needs.composed-applications.result }}
+          WORKSPACES: ${{ needs.source.outputs.workspaces }}
         run: |
-          if [[ "$SOURCE_RESULT" != "success" ]]; then
+          if [[ "$SOURCE_RESULT" != "success" || "$NEW_APPLICATION_RESULT" != "success" ]]; then
             exit 1
           fi
-          if [[ "$COMPOSITION_RESULT" != "success" && !( "$COMPOSITION_RESULT" == "skipped" && "$LINT_WORKSPACES" == "[]" ) ]]; then
-            echo "Source: $SOURCE_RESULT; compositions: $COMPOSITION_RESULT"
+          if [[ "$GENERATED_RESULT" != "success" && !( "$GENERATED_RESULT" == "skipped" && "$WORKSPACES" == "[]" ) ]]; then
+            echo "Generated applications: $GENERATED_RESULT"
             exit 1
           fi

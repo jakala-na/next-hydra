@@ -15,9 +15,9 @@ install:
   - canvas_headless
   - canvas_oauth
   - canvas_translate
+  - ckeditor5
   - cms_navigation
   - cms_pages
-  - ckeditor5
   - config_translation
   - content_translation
   - field_ui
@@ -51,6 +51,7 @@ install:
   - graphql_compose
   - graphql_compose_edges
   - graphql_compose_menus
+  - graphql_compose_metatags
   - graphql_compose_routes
   - graphql_compose_preview
 
@@ -63,6 +64,7 @@ config:
     - field.storage.node.field_display_title
     - field.storage.node.field_hide_display_title
     - field.storage.node.field_image
+    - field.storage.node.field_meta_tags
     - field.storage.node.field_summary
     - field.storage.paragraph.field_actions
     - field.storage.paragraph.field_articles
@@ -77,9 +79,6 @@ config:
       - editor.editor.canvas_html_block
     canvas_headless:
       - simple_oauth.oauth2_scope.canvas_headless
-    metatag:
-      - metatag.metatag_defaults.global
-      - metatag.metatag_defaults.node
     gin:
       - block.block.gin_breadcrumbs
       - block.block.gin_content
@@ -88,6 +87,10 @@ config:
       - block.block.gin_messages
       - block.block.gin_page_title
       - block.block.gin_primary_local_tasks
+    metatag:
+      - metatag.metatag_defaults.node
+      - metatag.metatag_defaults.front
+      - metatag.metatag_defaults.global
   actions:
     language.entity.en:
       createIfNotExists:
@@ -189,6 +192,26 @@ config:
         direction: ltr
         weight: 7
         locked: false
+    language.entity.en-ca:
+      createIfNotExists:
+        langcode: en
+        status: true
+        dependencies: {}
+        id: en-ca
+        label: "English (Canada)"
+        direction: ltr
+        weight: 8
+        locked: false
+    language.entity.fr-ca:
+      createIfNotExists:
+        langcode: en
+        status: true
+        dependencies: {}
+        id: fr-ca
+        label: "French (Canada)"
+        direction: ltr
+        weight: 9
+        locked: false
     language.negotiation:
       simpleConfigUpdate:
         url.prefixes:
@@ -200,6 +223,8 @@ config:
           it: it-IT
           pt-pt: pt-PT
           nl: nl-NL
+          en-ca: en-CA
+          fr-ca: fr-CA
         url.domains:
           en: ""
           en-gb: ""
@@ -209,6 +234,8 @@ config:
           it: ""
           pt-pt: ""
           nl: ""
+          en-ca: ""
+          fr-ca: ""
     locale.settings:
       simpleConfigUpdate:
         translation.import_enabled: true
@@ -331,6 +358,7 @@ config:
     system.site:
       simpleConfigUpdate:
         default_langcode: en
+        name: TitanMach
         page.front: /homepage
     node.settings:
       simpleConfigUpdate:

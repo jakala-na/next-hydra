@@ -10,7 +10,7 @@ import {
   toArticleTeaser,
 } from "../pages/article";
 
-export const featuredArticlesFragment = graphql(
+export const DrupalFeaturedArticles = graphql(
   `
     fragment DrupalFeaturedArticles on ParagraphFeaturedArticle {
       id
@@ -28,7 +28,7 @@ export const featuredArticlesFragment = graphql(
 );
 
 type FeaturedArticlesProps = {
-  data: FragmentOf<typeof featuredArticlesFragment>;
+  data: FragmentOf<typeof DrupalFeaturedArticles>;
   locale: Locale;
 };
 
@@ -36,7 +36,7 @@ export async function FeaturedArticles({
   data,
   locale,
 }: FeaturedArticlesProps) {
-  const block = readFragment(featuredArticlesFragment, data);
+  const block = readFragment(DrupalFeaturedArticles, data);
   const t = await getTranslations({ locale, namespace: "web.article" });
   const articles = block.articles.flatMap((article) => {
     if (article.__typename !== "NodeArticle") {
@@ -57,9 +57,9 @@ export async function FeaturedArticles({
   );
 }
 
-FeaturedArticles.fragment = featuredArticlesFragment;
+FeaturedArticles.fragment = DrupalFeaturedArticles;
 FeaturedArticles.getCacheTags = (data: FeaturedArticlesProps["data"]) => {
-  const block = readFragment(featuredArticlesFragment, data);
+  const block = readFragment(DrupalFeaturedArticles, data);
   return block.articles.flatMap((article) =>
     article.__typename === "NodeArticle"
       ? getArticleTeaserCacheTags(article)
@@ -67,9 +67,8 @@ FeaturedArticles.getCacheTags = (data: FeaturedArticlesProps["data"]) => {
   );
 };
 
-export const DrupalFeaturedArticles = featuredArticlesFragment;
 export const ParagraphFeaturedArticle = {
   Component: FeaturedArticles,
-  fragment: featuredArticlesFragment,
+  fragment: DrupalFeaturedArticles,
   getCacheTags: FeaturedArticles.getCacheTags,
 };

@@ -14,10 +14,10 @@ export const secure = async (
   }
 
   const base = arcjet({
-    // Get your site key from https://app.arcjet.com
-    key: arcjetKey,
     // Identify the user by their IP address
     characteristics: ["ip.src"],
+    // Get your site key from https://app.arcjet.com
+    key: arcjetKey,
     rules: [
       // Protect against common attacks with Arcjet Shield
       shield({
@@ -33,10 +33,6 @@ export const secure = async (
   const decision = await aj.protect(req);
 
   if (decision.isDenied()) {
-    console.warn(
-      `Arcjet decision: ${JSON.stringify(decision.reason, null, 2)}`
-    );
-
     if (decision.reason.isBot()) {
       throw new Error("No bots allowed");
     }

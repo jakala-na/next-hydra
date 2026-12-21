@@ -1,7 +1,7 @@
-import { RegistrationId } from "@repo/registration";
-import { RegistrationDecisionOutcomeUnknown } from "@repo/registration/public-errors";
+import { RegistrationId } from "@repo/company-registration";
+import { RegistrationDecisionOutcomeUnknown } from "@repo/company-registration/public-errors";
 import { Effect, Schema } from "effect";
-import { HttpClientError, HttpClientRequest } from "effect/unstable/http";
+import { HttpClientError, HttpClientRequest } from "effect/http";
 import { describe, expect, it } from "vitest";
 
 import { decideAdminRegistrationWithClient } from "./admin-registration-decide";
@@ -13,7 +13,7 @@ const input = {
   registrationId: "registration-1",
 };
 const registrationRequest = HttpClientRequest.post(
-  "https://registration.test/registrations/registration-1/approve"
+  "https://registration.test/api/admin/registrations/registration-1/approve"
 );
 
 const transportFailure = (code: string) =>
@@ -44,6 +44,27 @@ const makeClient = (
 });
 
 describe("admin registration client", () => {
+  it("passes the selected purchasing policy to the approval API", async () => {
+    const requests: Parameters<
+      RegistrationHttpApiClient["registrations"]["approve"]
+    >[0][] = [];
+    await Effect.runPromise(
+      decideAdminRegistrationWithClient(
+        makeClient((request) => {
+          requests.push(request);
+          return Effect.succeed({
+            registrationId: RegistrationId.make(input.registrationId),
+            status: "approval_processing",
+          });
+        }),
+        { ...input, purchasingPolicyKey: "contractors-standard" }
+      )
+    );
+    expect(requests).toMatchObject([
+      { payload: { purchasingPolicyKey: "contractors-standard" } },
+    ]);
+  });
+
   it("returns outcome unknown for a refused connection", async () => {
     const error = await Effect.runPromise(
       decideAdminRegistrationWithClient(

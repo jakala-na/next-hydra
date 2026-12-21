@@ -1,9 +1,13 @@
-/* oxlint-disable eslint/require-await -- WorkOS SDK test doubles intentionally implement asynchronous provider interfaces without network I/O. */
 import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
+/* oxlint-disable eslint/require-await -- WorkOS SDK test doubles intentionally implement asynchronous provider interfaces without network I/O. */
+import {
+  RoleAssignments,
+  scopedRolesFromDocument,
+} from "@repo/auth-contract/role-assignments";
 import {
   CompanyActor,
   registrationSystemActor,
-} from "@repo/registration/domain/actors";
+} from "@repo/company-registration/domain/actors";
 import {
   AcceptedAuthIdentity,
   AuthUserId,
@@ -13,12 +17,14 @@ import {
   InvitationId,
   PersonName,
   RegistrationId,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
+import { RegistrationInvitationRequest } from "@repo/company-registration/domain/invitation-request";
 import {
   CompanyMemberIntent,
   RegistrationApprovalIntent,
-} from "@repo/registration/domain/invitations";
-import type { InvitationExpired } from "@repo/registration/services/invitations";
+} from "@repo/company-registration/domain/invitations";
+import type { Invitations } from "@repo/company-registration/services/company-invitations";
+import type { InvitationExpired } from "@repo/company-registration/services/invitations";
 import {
   CompanyMemberInvitations,
   InvitationConflict,
@@ -27,9 +33,7 @@ import {
   InvitationNotFound,
   InvitationProviderFailure,
   RegistrationInvitations,
-} from "@repo/registration/services/invitations";
-import { RegistrationInvitationIssueAttempt } from "@repo/registration/services/registration-invitation-issue-attempts";
-import type { RegistrationInvitationIssueAttemptsService } from "@repo/registration/services/registration-invitation-issue-attempts";
+} from "@repo/company-registration/services/invitations";
 import {
   BadRequestException,
   NotFoundException,
@@ -39,7 +43,7 @@ import type {
   Invitation as WorkosInvitation,
   User as WorkosUser,
 } from "@workos-inc/node";
-import { Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
+import { Cause, DateTime, Effect, Exit, Layer, Redacted, Schema } from "effect";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -47,7 +51,10 @@ import {
   makeWorkosCompanyMemberIdentityProjection,
   makeWorkosInvitationCapabilities,
 } from "./invitations";
-import type { WorkosInvitationUserManagement } from "./invitations";
+import type {
+  WorkosCompanyMetadata,
+  WorkosInvitationUserManagement,
+} from "./invitations";
 
 type WorkosInvitationState = "pending" | "accepted" | "expired" | "revoked";
 
@@ -143,6 +150,7 @@ const makeUserManagement = (
   } = {}
 ): WorkosInvitationUserManagement => ({
   getInvitation: async () => makeWorkosInvitation("accepted"),
+  getUser: async () => await Promise.resolve(makeWorkosUser()),
   listInvitations: async () => ({ data: [] }),
   revokeInvitation: async () => makeWorkosInvitation("revoked"),
   sendInvitation: async (input) => {
@@ -162,38 +170,39 @@ const makeUserManagement = (
   ...overrides,
 });
 
-const makeIssueAttempts = (): RegistrationInvitationIssueAttemptsService => {
-  const attempts = new Map<
-    RegistrationId,
-    RegistrationInvitationIssueAttempt
-  >();
-
+const makeInvitationStore = (): Pick<
+  typeof Invitations.Service,
+  "prepareRegistration" | "attachRegistrationDelivery"
+> => {
+  const records = new Map<RegistrationId, RegistrationInvitationRequest>();
   return {
-    recordIssued: (input) =>
+    attachRegistrationDelivery: (input) =>
       Effect.sync(() => {
-        const current = attempts.get(input.registrationId);
+        const current = records.get(input.registrationId);
         if (!current) {
-          throw new Error("Invitation issue attempt was not started");
+          throw new Error("Invitation has not been prepared");
         }
-
-        const recorded = new RegistrationInvitationIssueAttempt({
-          excludedProviderInvitationIds: current.excludedProviderInvitationIds,
+        const invitation = new RegistrationInvitationRequest({
+          // oxlint-disable-next-line typescript/no-misused-spread -- This fixture reconstructs a Schema class immediately after copying its fields.
+          ...current,
           providerInvitationId: input.providerInvitationId,
-          registrationId: input.registrationId,
         });
-        attempts.set(input.registrationId, recorded);
-        return recorded;
+        records.set(input.registrationId, invitation);
+        return invitation;
       }),
-    start: (input) =>
-      Effect.sync(() => {
-        const existing = attempts.get(input.registrationId);
+    prepareRegistration: (input) =>
+      Effect.gen(function* () {
+        const existing = records.get(input.intent.registrationId);
         if (existing) {
-          return { attempt: existing, started: false };
+          return { created: false, invitation: existing };
         }
-
-        const attempt = new RegistrationInvitationIssueAttempt(input);
-        attempts.set(input.registrationId, attempt);
-        return { attempt, started: true };
+        const invitation = new RegistrationInvitationRequest({
+          // oxlint-disable-next-line typescript/no-misused-spread -- This fixture copies schema fields into a fresh Schema class instance.
+          ...input,
+          createdAt: yield* DateTime.nowAsDate,
+        });
+        records.set(input.intent.registrationId, invitation);
+        return { created: true, invitation };
       }),
   };
 };
@@ -201,7 +210,7 @@ const makeIssueAttempts = (): RegistrationInvitationIssueAttemptsService => {
 const makeLayer = (userManagement: WorkosInvitationUserManagement) => {
   const capabilities = makeWorkosInvitationCapabilities(
     userManagement,
-    makeIssueAttempts()
+    makeInvitationStore()
   );
 
   return Layer.mergeAll(
@@ -265,12 +274,17 @@ describe(makeWorkosInvitationCapabilities, () => {
       })
     );
 
-    expect(updatedUser).toStrictEqual({
-      metadata: {
-        membership:
-          '{"businessUnitId":"business-unit-1","roles":["buyer","approver"]}',
-      },
-      userId: acceptedIdentity.authUserId,
+    expect(updatedUser?.userId).toBe(acceptedIdentity.authUserId);
+    expect(Object.keys(updatedUser?.metadata ?? {})).toEqual([
+      "application_roles",
+    ]);
+    expect(
+      Schema.decodeUnknownSync(Schema.fromJsonString(RoleAssignments))(
+        updatedUser?.metadata?.application_roles
+      )
+    ).toEqual({
+      scopes: { "business-unit": { "business-unit-1": ["approver", "buyer"] } },
+      version: 1,
     });
   });
 
@@ -294,10 +308,15 @@ describe(makeWorkosInvitationCapabilities, () => {
       })
     );
 
-    expect(updatedUser).toStrictEqual({
-      metadata: { invitation: null, membership: null },
-      userId: acceptedIdentity.authUserId,
-    });
+    expect(updatedUser?.userId).toBe(acceptedIdentity.authUserId);
+    expect(Object.keys(updatedUser?.metadata ?? {})).toEqual([
+      "application_roles",
+    ]);
+    expect(
+      Schema.decodeUnknownSync(Schema.fromJsonString(RoleAssignments))(
+        updatedUser?.metadata?.application_roles
+      )
+    ).toEqual({ scopes: { "business-unit": {} }, version: 1 });
   });
 
   it("types only recoverable WorkOS membership projection failures", async () => {
@@ -342,10 +361,7 @@ describe(makeWorkosInvitationCapabilities, () => {
       })
     );
 
-    expect(Exit.isFailure(exit)).toBeTruthy();
-    if (Exit.isFailure(exit)) {
-      expect(Cause.hasDies(exit.cause)).toBeTruthy();
-    }
+    expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBeTruthy();
   });
 
   it("issues invitations through the WorkOS SDK and returns the domain issue context", async () => {
@@ -392,7 +408,7 @@ describe(makeWorkosInvitationCapabilities, () => {
           return makeWorkosInvitation("revoked");
         },
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const input = {
@@ -433,7 +449,7 @@ describe(makeWorkosInvitationCapabilities, () => {
           return makeWorkosInvitation("pending");
         },
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const failure = await Effect.runPromise(
@@ -465,7 +481,7 @@ describe(makeWorkosInvitationCapabilities, () => {
           return makeWorkosInvitation("pending");
         },
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const failure = await Effect.runPromise(
@@ -485,7 +501,7 @@ describe(makeWorkosInvitationCapabilities, () => {
     const issued = makeWorkosInvitation("pending", "invitation-retry", {
       inviterUserId: null,
     });
-    const attempts = makeIssueAttempts();
+    const attempts = makeInvitationStore();
     let invitationCreated = false;
     let sendCalls = 0;
     let sentInput:
@@ -541,7 +557,7 @@ describe(makeWorkosInvitationCapabilities, () => {
           throw new Error("response lost");
         },
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const firstFailure = await Effect.runPromise(
@@ -573,7 +589,7 @@ describe(makeWorkosInvitationCapabilities, () => {
           throw new Error("response lost");
         },
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const failure = await Effect.runPromise(
@@ -596,7 +612,7 @@ describe(makeWorkosInvitationCapabilities, () => {
           });
         },
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const failure = await Effect.runPromise(
@@ -643,7 +659,7 @@ describe(makeWorkosInvitationCapabilities, () => {
             makeWorkosInvitation("pending", "", { expiresAt: "invalid" })
           ),
       }),
-      makeIssueAttempts()
+      makeInvitationStore()
     );
 
     const failure = await Effect.runPromise(
@@ -890,5 +906,59 @@ describe(makeWorkosInvitationCapabilities, () => {
         )
       )
     );
+  });
+});
+
+describe("company role lifecycle", () => {
+  it("updates role assignments and revokes only the removed Business Unit", async () => {
+    let metadata: WorkosCompanyMetadata = {
+      application_roles: JSON.stringify({
+        scopes: { "business-unit": { "other-company": ["buyer"] } },
+        version: 1,
+      }),
+    };
+    const projection = makeWorkosCompanyMemberIdentityProjection(
+      makeUserManagement({
+        getUser: async () => makeWorkosUser(metadata),
+        updateUser: async (input) => {
+          metadata = Object.fromEntries(
+            Object.entries({ ...metadata, ...input.metadata }).flatMap(
+              ([key, value]) =>
+                value === null || value === undefined ? [] : [[key, value]]
+            )
+          );
+          return makeWorkosUser(metadata);
+        },
+      })
+    );
+    const input = {
+      authUserId: acceptedIdentity.authUserId,
+      businessUnitId: actor.businessUnitId,
+      roles: ["admin", "buyer"] as const,
+    };
+    const context = {
+      authUserId: input.authUserId,
+      scope: { id: input.businessUnitId, type: "business-unit" },
+    };
+    const readRoles = async () =>
+      await Effect.runPromise(
+        scopedRolesFromDocument(context, metadata.application_roles)
+      );
+    await Effect.runPromise(projection.projectMembership(input));
+    await expect(readRoles()).resolves.toEqual(["admin", "buyer"]);
+    await Effect.runPromise(
+      projection.projectMembership({ ...input, roles: ["buyer"] })
+    );
+    await expect(readRoles()).resolves.toEqual(["buyer"]);
+    await Effect.runPromise(projection.removeMembership(input));
+    await expect(readRoles()).resolves.toEqual([]);
+    await expect(
+      Effect.runPromise(
+        scopedRolesFromDocument(
+          { ...context, scope: { id: "other-company", type: "business-unit" } },
+          metadata.application_roles
+        )
+      )
+    ).resolves.toEqual(["buyer"]);
   });
 });

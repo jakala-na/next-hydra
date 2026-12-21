@@ -4,5 +4,6 @@ import { redirect } from "next/navigation";
 
 export const GET = async () => {
   const signInUrl = await getSignInUrl();
-  redirect(signInUrl as unknown as Route);
+  // SAFETY: WorkOS hosts the sign-in page, so this is never an application route.
+  redirect(signInUrl as Route);
 };

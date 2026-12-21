@@ -42,12 +42,25 @@ export function isCanonicalSource(file: string): boolean {
   );
 }
 
+export function isScriptFile(file: string): boolean {
+  return /\.[cm]?[jt]sx?$/u.test(file);
+}
+
+export function isCompositionTemplate(file: string): boolean {
+  return file.endsWith(".template") || /\.template\.[^/]+$/u.test(file);
+}
+
 export function eligiblePackageFile(file: string): boolean {
   const name = file.slice(file.lastIndexOf("/") + 1);
   return (
     !file.includes("/registry/") &&
+    !file.includes("/prototypes/") &&
     name !== "registry.json" &&
-    !name.endsWith(".template") &&
+    !isCompositionTemplate(name) &&
     !isEnvironmentFile(file)
   );
+}
+
+export function isCodeFile(target: string): boolean {
+  return /\.(?:tsx|jsx|ts|js|mts|cts|mjs|cjs)$/u.test(target);
 }

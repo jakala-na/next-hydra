@@ -171,6 +171,24 @@
           ],
           "title": "Hero section",
           "uid": "hero_section"
+        },
+        {
+          "uid": "rich_text",
+          "title": "Rich text",
+          "schema": [
+            {
+              "uid": "body",
+              "display_name": "Body",
+              "data_type": "json",
+              "mandatory": false,
+              "multiple": false,
+              "non_localizable": false,
+              "field_metadata": {
+                "allow_json_rte": true,
+                "rich_text_type": "advanced"
+              }
+            }
+          ]
         }
       ],
       "data_type": "blocks",
@@ -181,6 +199,16 @@
       "non_localizable": false,
       "uid": "components",
       "unique": false
+    },
+    {
+      "uid": "source_key",
+      "display_name": "Source key",
+      "data_type": "text",
+      "mandatory": false,
+      "multiple": false,
+      "non_localizable": true,
+      "unique": true,
+      "field_metadata": {}
     }
   ],
   "title": "Landing Page",
