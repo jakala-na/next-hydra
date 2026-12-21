@@ -2,16 +2,9 @@
 // Both upstreams are local. Next, its proxy, the GraphQL client, the draft
 // cookie, and the cache invalidation route all run in production mode.
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { once } from "node:events";
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-} from "node:fs";
+import { readFileSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { createServer } from "node:https";
 import path from "node:path";
@@ -20,8 +13,9 @@ import type { TestContext } from "node:test";
 import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 
+import { prepareWebApp } from "./production-web.ts";
+
 const host = "127.0.0.1";
-const workspace = path.resolve("workspaces/cms-contentstack");
 const secret = "local-test-only-contentstack-cache-secret";
 const reads: string[] = [];
 
@@ -52,8 +46,8 @@ function fixture(
       const page = {
         components: [],
         display_title: `Body-${marker}`,
-        system,
         seo_title: `Title-${marker}`,
+        system,
         url,
       };
       return { all_landing_page: { items: [page] } };
@@ -147,47 +141,7 @@ async function upstream(
 }
 
 async function startApp(t: TestContext) {
-  execFileSync(
-    "pnpm",
-    ["--filter", "create-next-hydra", "compose", "cms-contentstack", "--check"],
-    { stdio: "inherit" }
-  );
-  // Keep the same depth under the workspace for Turbopack and relative
-  // imports. Only the disposable copy receives fixture build output.
-  const scratch = path.join(workspace, ".turbo");
-  mkdirSync(scratch, { recursive: true });
-  const dir = mkdtempSync(path.join(scratch, "contentstack-cache-"));
-  const processes: ReturnType<typeof runNext>[] = [];
-  t.after(async () => {
-    await Promise.all(
-      processes.map(async (app) => {
-        if (app.exitCode !== null || app.signalCode !== null) {
-          return;
-        }
-        const exited = once(app, "exit");
-        app.kill();
-        await exited;
-      })
-    );
-    rmSync(dir, { force: true, recursive: true });
-  });
-  const source = path.join(workspace, "apps/web");
-  const cwd = dir;
-  cpSync(source, cwd, {
-    filter: (file) => {
-      const name = path.basename(file);
-      return (
-        !["node_modules", ".next", ".turbo"].includes(name) &&
-        !name.startsWith(".env")
-      );
-    },
-    recursive: true,
-  });
-  symlinkSync(
-    path.join(source, "node_modules"),
-    path.join(cwd, "node_modules"),
-    "junction"
-  );
+  const { dir, start } = prepareWebApp(t, "cms-contentstack");
   const cert = path.join(dir, "cert.pem");
   const key = path.join(dir, "key.pem");
   execFileSync(
@@ -218,7 +172,6 @@ async function startApp(t: TestContext) {
     ALGOLIA_APPLICATION_ID: "fixture",
     ALGOLIA_SEARCH_API_KEY: "fixture",
     CMS_HOMEPAGE_SLUG: "/",
-    REVALIDATION_SECRET: secret,
     CONTENTSTACK_API_KEY: "fixture",
     CONTENTSTACK_DELIVERY_TOKEN: "csfixture",
     CONTENTSTACK_ENVIRONMENT: "test",
@@ -234,32 +187,9 @@ async function startApp(t: TestContext) {
     NEXT_TELEMETRY_DISABLED: "1",
     NODE_ENV: "production",
     NODE_EXTRA_CA_CERTS: cert,
+    REVALIDATION_SECRET: secret,
   };
-  // Keep the event loop free to answer GraphQL calls during prerendering.
-  const runNext = (...args: string[]) =>
-    spawn(process.execPath, ["node_modules/next/dist/bin/next", ...args], {
-      cwd,
-      env,
-      stdio: ["ignore", "pipe", "inherit"],
-    });
-  const build = runNext("build", "--turbopack");
-  processes.push(build);
-  build.stdout.pipe(process.stdout, { end: false });
-  const result: unknown[] = await once(build, "exit");
-  const [code] = result;
-  assert.equal(code, 0, "Next production build failed");
-  const app = runNext("start", "-H", "localhost", "-p", "0");
-  processes.push(app);
-  let output = "";
-  for await (const chunk of app.stdout.iterator({ destroyOnReturn: false })) {
-    output += String(chunk);
-    const origin = /http:\/\/localhost:\d+/u.exec(output)?.[0];
-    if (origin && output.includes("Ready in")) {
-      app.stdout.resume();
-      return origin;
-    }
-  }
-  throw new Error(`Next failed to start: ${output}`);
+  return await start(env);
 }
 
 // Requests must stay sequential. Each revision belongs to exactly one
