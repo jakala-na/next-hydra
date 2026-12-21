@@ -7,7 +7,9 @@ import { withLogging, withSentry } from "@repo/observability/next-config";
 
 configurePortlessEnvironment("web");
 
-const nextConfig = withAnalyzer(withSentry(withLogging({ ...config, partialPrefetching: true })));
+const nextConfig = withAnalyzer(
+  withSentry(withLogging({ ...config, partialPrefetching: true }))
+);
 
 // Keep the final wrapper's closing template marker before the statement terminator.
 // oxfmt-ignore
