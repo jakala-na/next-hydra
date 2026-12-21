@@ -1,5 +1,6 @@
-import { getNavigation } from "@repo/cms/layout";
 import { getLocale } from "@repo/i18n";
+
+import { getNavigation } from "@/lib/cms-navigation";
 
 import { NavigationSearch } from "./navigation-search";
 

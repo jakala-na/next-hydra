@@ -134,6 +134,16 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/cms-metadata.ts",
+          "target": "~/apps/web/lib/cms-metadata.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cms-navigation.ts",
+          "target": "~/apps/web/lib/cms-navigation.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/cms-routing.ts",
           "target": "~/apps/web/lib/cms-routing.ts",
           "type": "registry:file"
@@ -201,6 +211,11 @@
         {
           "path": "lib/security-proxy.test.ts",
           "target": "~/apps/web/lib/security-proxy.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cms-metadata.test.ts",
+          "target": "~/apps/web/lib/cms-metadata.test.ts",
           "type": "registry:file"
         },
         {

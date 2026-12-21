@@ -12,6 +12,8 @@
     "./content-search-app": "./cli/content-search-app/index.ts",
     "./keys": "./keys.ts",
     "./layout": "./layout.tsx",
+    "./lib/page-metadata": "./lib/page-metadata.ts",
+    "./lib/sitemap": "./lib/sitemap.ts",
     "./lib/navigation": "./lib/navigation/index.tsx",
     "./next-config": "./next-config.ts",
     "./proxy": "./proxy.ts",
