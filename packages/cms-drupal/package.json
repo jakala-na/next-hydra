@@ -19,6 +19,7 @@
     "./proxy": "./proxy.ts",
     "./search": "./search.ts",
     "./security": "./security.ts",
+    "./routes/component-preview": "./routes/component-preview.tsx",
     "./routes/canvas": "./routes/canvas.ts",
     "./routes/disable-draft": "./routes/disable-draft.ts",
     "./routes/draft": "./routes/draft.ts",
