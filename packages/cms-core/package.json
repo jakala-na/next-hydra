@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./model.ts",
+    "./fetch-read": "./fetch-read.ts",
     "./profile": "./profile.ts",
     "./default-content": "./default-content.ts",
     "./cli": "./cli.ts",

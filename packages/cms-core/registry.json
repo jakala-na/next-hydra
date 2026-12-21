@@ -24,6 +24,11 @@
           "type": "registry:file"
         },
         {
+          "path": "fetch-read.ts",
+          "target": "~/packages/cms-core/fetch-read.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "migrations.test.ts",
           "target": "~/packages/cms-core/migrations.test.ts",
           "type": "registry:file"
