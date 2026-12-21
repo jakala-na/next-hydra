@@ -4,5 +4,5 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["release-create-next-hydra.mjs"]
+  "include": ["release-create-next-hydra.mjs", "test-contentstack-cache.ts"]
 }
