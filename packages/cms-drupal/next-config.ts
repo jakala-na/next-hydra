@@ -8,6 +8,9 @@ import { keys } from "./keys";
 export function withCMS(config: NextConfig) {
   const cmsKeys = keys();
   const drupalUrl = new URL(cmsKeys.DRUPAL_BASE_URL);
+  const publicFilesUrl = cmsKeys.DRUPAL_PUBLIC_FILES_URL
+    ? new URL(cmsKeys.DRUPAL_PUBLIC_FILES_URL)
+    : undefined;
   const canvasSiteUrl = cmsKeys.CANVAS_SITE_URL ?? drupalUrl.origin;
   const allowLocalDrupalImages =
     process.env.NODE_ENV === "development" &&
@@ -48,6 +51,19 @@ export function withCMS(config: NextConfig) {
           config.images?.dangerouslyAllowLocalIP ?? allowLocalDrupalImages,
         remotePatterns: [
           ...(config.images?.remotePatterns ?? []),
+          ...(publicFilesUrl
+            ? [
+                {
+                  protocol:
+                    publicFilesUrl.protocol === "http:"
+                      ? ("http" as const)
+                      : ("https" as const),
+                  hostname: publicFilesUrl.hostname,
+                  port: publicFilesUrl.port,
+                  pathname: `${publicFilesUrl.pathname.replace(/\/+$/u, "")}/**`,
+                },
+              ]
+            : []),
           {
             hostname: drupalUrl.hostname,
             pathname: "/sites/default/files/**",

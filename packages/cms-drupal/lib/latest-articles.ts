@@ -2,6 +2,7 @@ import type { ArticleTeaser } from "@repo/design-system/components/cms/article-c
 import type { Locale } from "@repo/i18n";
 import { gql } from "@urql/core";
 import { cacheLife, cacheTag } from "next/cache";
+import { draftMode } from "next/headers";
 
 import { graphqlClient } from "../client";
 import {
@@ -10,6 +11,11 @@ import {
 } from "../components/pages/article";
 import type { FragmentOf } from "../graphql";
 import { toDrupalLangcode } from "./locale";
+
+export const latestArticleTags = [
+  "node_list:article",
+  "media_list:image",
+] as const;
 
 type LatestArticlesQuery = {
   nodeArticles: {
@@ -43,9 +49,10 @@ export const latestArticlesQuery = gql<
 
 export async function fetchLatestArticles(
   limit: number,
-  locale: Locale
+  locale: Locale,
+  preview = false
 ): Promise<ArticleTeaser[]> {
-  const response = await graphqlClient().query(latestArticlesQuery, {
+  const response = await graphqlClient(preview).query(latestArticlesQuery, {
     langcode: toDrupalLangcode(locale),
     limit,
   });
@@ -62,7 +69,7 @@ export async function fetchLatestArticles(
   });
 }
 
-export async function getLatestArticles(
+async function getPublishedArticles(
   limit: number,
   locale: Locale
 ): Promise<ArticleTeaser[]> {
@@ -70,6 +77,13 @@ export async function getLatestArticles(
 
   const articles = await fetchLatestArticles(limit, locale);
   cacheLife("hours");
-  cacheTag("node_list:article");
+  cacheTag(...latestArticleTags);
   return articles;
+}
+
+export async function getLatestArticles(limit: number, locale: Locale) {
+  const { isEnabled } = await draftMode();
+  return isEnabled
+    ? await fetchLatestArticles(limit, locale, true)
+    : await getPublishedArticles(limit, locale);
 }

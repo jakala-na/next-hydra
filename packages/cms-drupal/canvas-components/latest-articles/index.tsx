@@ -1,5 +1,8 @@
 import type { CanvasComponentProps } from "@repo/cms-drupal/canvas-component-props";
-import { getLatestArticles } from "@repo/cms-drupal/lib/latest-articles";
+import {
+  getLatestArticles,
+  latestArticleTags,
+} from "@repo/cms-drupal/lib/latest-articles";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import { ArticleCard } from "@repo/design-system/components/cms/article-card";
 import {
@@ -43,7 +46,7 @@ export default function CanvasLatestArticles({
       description="Loads the latest published Drupal articles and displays article cards. Hours profile: client cache 5m; background revalidation after 1h; expiry after 1d."
       composition="cms"
       caching="Cached · revalidate after 1h"
-      cacheTags={["node_list:article"]}
+      cacheTags={latestArticleTags}
       streaming
     >
       <ArticleCollectionLayout

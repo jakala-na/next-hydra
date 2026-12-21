@@ -351,6 +351,16 @@
           "type": "registry:file"
         },
         {
+          "path": "fetch-drupal.test.ts",
+          "target": "~/packages/cms-drupal/fetch-drupal.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "fetch-drupal.ts",
+          "target": "~/packages/cms-drupal/fetch-drupal.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "generated/canvas-component-props.ts",
           "target": "~/packages/cms-drupal/generated/canvas-component-props.ts",
           "type": "registry:file"
@@ -383,6 +393,11 @@
         {
           "path": "layout.tsx",
           "target": "~/packages/cms-drupal/layout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cache-boundaries.test.ts",
+          "target": "~/packages/cms-drupal/lib/cache-boundaries.test.ts",
           "type": "registry:file"
         },
         {
@@ -493,6 +508,11 @@
         {
           "path": "pages/home-page.json",
           "target": "~/packages/cms-drupal/pages/home-page.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "persisted-queries.test.ts",
+          "target": "~/packages/cms-drupal/persisted-queries.test.ts",
           "type": "registry:file"
         },
         {

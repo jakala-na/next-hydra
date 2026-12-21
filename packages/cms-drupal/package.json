@@ -50,6 +50,7 @@
     "@repo/search": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
     "@urql/core": "^5.1.2",
+    "@urql/exchange-persisted": "^4.3.1",
     "effect": "catalog:",
     "gql.tada": "^1.8.10",
     "next": "catalog:",

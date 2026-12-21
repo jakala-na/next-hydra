@@ -1,5 +1,8 @@
-import { getDrupalAuthUri, keys } from "./keys";
-import type { DrupalKeys } from "./keys";
+import { z } from "zod";
+
+import { fetchDrupalRead } from "./fetch-drupal.ts";
+import { getDrupalAuthUri, keys } from "./keys.ts";
+import type { DrupalKeys } from "./keys.ts";
 
 export type DrupalAccessMode = "previewer" | "viewer";
 
@@ -20,14 +23,6 @@ type DrupalTokenProviderOptions = {
   readonly now?: () => number;
 };
 
-type DrupalTokenPayload = {
-  readonly access_token?: unknown;
-  readonly error?: unknown;
-  readonly error_description?: unknown;
-  readonly expires_in?: unknown;
-  readonly token_type?: unknown;
-};
-
 const TOKEN_EXPIRY_SKEW_MS = 30_000;
 const DEFAULT_TOKEN_LIFETIME_SECONDS = 300;
 const MILLISECONDS_PER_SECOND = 1000;
@@ -42,9 +37,7 @@ export class DrupalAuthenticationError extends Error {
   }
 }
 
-function credentialsFromKeys(
-  config: DrupalKeys
-): Readonly<Record<DrupalAccessMode, DrupalCredentials>> {
+function credentialsFromKeys(config: DrupalKeys) {
   return {
     previewer: {
       clientId: config.DRUPAL_PREVIEWER_CLIENT_ID,
@@ -57,20 +50,25 @@ function credentialsFromKeys(
   };
 }
 
-function errorMessage(payload: DrupalTokenPayload): string {
-  if (typeof payload.error_description === "string") {
-    return payload.error_description;
-  }
-  if (typeof payload.error === "string") {
-    return payload.error;
-  }
-  return "Drupal OAuth did not return an access token";
-}
+const tokenSchema = z.object({
+  access_token: z.string().min(1),
+  expires_in: z
+    .number()
+    .finite()
+    .nonnegative()
+    .default(DEFAULT_TOKEN_LIFETIME_SECONDS),
+  token_type: z.string().min(1).default("Bearer"),
+});
+
+const errorSchema = z.object({
+  error: z.string().optional(),
+  error_description: z.string().optional(),
+});
 
 export function createDrupalTokenProvider({
   authUri,
   credentials,
-  fetchImplementation = globalThis.fetch,
+  fetchImplementation = fetchDrupalRead,
   now = Date.now,
 }: DrupalTokenProviderOptions): (mode: DrupalAccessMode) => Promise<string> {
   const cache = new Map<DrupalAccessMode, TokenCacheEntry>();
@@ -78,6 +76,7 @@ export function createDrupalTokenProvider({
 
   const requestToken = async (mode: DrupalAccessMode) => {
     const credential = credentials[mode];
+    const requestedAt = now();
     const response = await fetchImplementation(authUri, {
       body: new URLSearchParams({
         client_id: credential.clientId,
@@ -87,34 +86,32 @@ export function createDrupalTokenProvider({
       cache: "no-store",
       headers: {
         "content-type": "application/x-www-form-urlencoded",
+        // Next can replay identical no-store requests across hot reloads.
+        "x-token-requested-at": String(requestedAt),
       },
       method: "POST",
     });
-    const payload = (await response
-      .json()
-      .catch(() => ({}))) as DrupalTokenPayload;
-
-    if (
-      !response.ok ||
-      typeof payload.access_token !== "string" ||
-      payload.access_token.length === 0
-    ) {
+    const payload: unknown = await response.json().catch(() => undefined);
+    const token = tokenSchema.safeParse(payload);
+    if (!response.ok || !token.success) {
+      const error = errorSchema.safeParse(payload).data;
       throw new DrupalAuthenticationError(
-        errorMessage(payload),
+        error?.error_description ??
+          error?.error ??
+          "Drupal OAuth did not return an access token",
         response.status
       );
     }
 
-    const tokenType =
-      typeof payload.token_type === "string" ? payload.token_type : "Bearer";
-    const expiresIn =
-      typeof payload.expires_in === "number"
-        ? payload.expires_in
-        : DEFAULT_TOKEN_LIFETIME_SECONDS;
-    const authorization = `${tokenType} ${payload.access_token}`;
+    const {
+      access_token: accessToken,
+      expires_in: expiresIn,
+      token_type: tokenType,
+    } = token.data;
+    const authorization = `${tokenType} ${accessToken}`;
     cache.set(mode, {
       authorization,
-      expiresAt: now() + expiresIn * MILLISECONDS_PER_SECOND,
+      expiresAt: requestedAt + expiresIn * MILLISECONDS_PER_SECOND,
     });
     return authorization;
   };
