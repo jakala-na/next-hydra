@@ -146,46 +146,6 @@ diff --git a/dist/client/src/lib/preview-contract.ts b/dist/client/src/lib/previ
      mocks: [],
    };
  }
-diff --git a/dist/client/src/lib/preview-content-entity-reference.ts b/dist/client/src/lib/preview-content-entity-reference.ts
---- a/dist/client/src/lib/preview-content-entity-reference.ts
-+++ b/dist/client/src/lib/preview-content-entity-reference.ts
-@@ -26,6 +26,23 @@
- 
- export interface ResolvedContentEntityReferenceFieldsResponse {
-   data: Record<string, unknown>;
-+}
-+
-+export function canonicalizeCanvasHeadlessPropValue(value: unknown): unknown {
-+  if (Array.isArray(value)) {
-+    return value.map(canonicalizeCanvasHeadlessPropValue);
-+  }
-+  if (!isRecord(value)) {
-+    return value;
-+  }
-+  return Object.fromEntries(
-+    Object.entries(value).map(([key, nestedValue]) => [
-+      key.replace(/[_-]([a-z])/g, (_, letter: string) =>
-+        letter.toUpperCase(),
-+      ),
-+      canonicalizeCanvasHeadlessPropValue(nestedValue),
-+    ]),
-+  );
- }
- 
- function isRecord(value: unknown): value is Record<string, unknown> {
-@@ -265,5 +282,10 @@
-   }
-   const result =
-     (await response.json()) as ResolvedContentEntityReferenceFieldsResponse;
--  return result.data;
--}
-+  return Object.fromEntries(
-+    Object.entries(result.data).map(([propName, value]) => [
-+      propName,
-+      canonicalizeCanvasHeadlessPropValue(value),
-+    ]),
-+  );
-+}
 diff --git a/dist/client/src/client/App.tsx b/dist/client/src/client/App.tsx
 --- a/dist/client/src/client/App.tsx
 +++ b/dist/client/src/client/App.tsx

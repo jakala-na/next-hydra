@@ -1,14 +1,16 @@
 import { isPageRedirect } from "@drupal-canvas/headless";
-import { getDraftData } from "@drupal-canvas/headless-next";
 import type { Locale } from "@repo/i18n";
+import { draftMode } from "next/headers";
 import type { ReactNode } from "react";
 
 import type { CanvasComponentProps } from "../generated/canvas-component-props";
-import { getCanvasPage } from "../lib/canvas-page";
+import { getCanvasPage, readPublishedCanvasPage } from "../lib/canvas-page";
 import {
   findPageShell,
   withApplicationContent,
+  withoutEmptySlotMarkup,
 } from "../lib/canvas-page-template";
+import { isDetachedPreview } from "../lib/canvas-preview-request";
 import { toDrupalPath } from "../lib/locale";
 import { CanvasComponentTree } from "./canvas-component-tree";
 
@@ -19,8 +21,49 @@ type Props = {
   locale: Locale;
 };
 
-/** Shared native template around CMS and application routes.
- * Page editing marks only routed content; template editing marks shared slots.
+function templateTree(
+  page: Awaited<ReturnType<typeof getCanvasPage>>,
+  detached = false
+) {
+  if (page && !isPageRedirect(page) && page.content) {
+    if (detached) {
+      return {
+        tree: page.content,
+        context: page.context,
+        preview: page.isPreview,
+      };
+    }
+    const shell = page.content;
+    if ("elements" in shell && findPageShell(shell)) {
+      return {
+        tree: withApplicationContent(
+          page.isPreview ? withoutEmptySlotMarkup(shell) : shell
+        ),
+      };
+    }
+  }
+  throw new Error(
+    "The Canvas site page template is missing. Install the base recipe."
+  );
+}
+
+async function publishedTemplate(locale: Locale) {
+  "use cache";
+  return templateTree(
+    await readPublishedCanvasPage(toDrupalPath("/site-shell", locale))
+  );
+}
+
+async function previewTemplate(locale: Locale) {
+  const [page, detached] = await Promise.all([
+    getCanvasPage(toDrupalPath("/site-shell", locale)),
+    isDetachedPreview(),
+  ]);
+  return templateTree(page, detached);
+}
+
+/** Cache the localized template, leaving the app slots and request-dependent
+ * Canvas components free to stream outside its cache scope.
  */
 export async function CmsPageLayout({
   children,
@@ -28,22 +71,10 @@ export async function CmsPageLayout({
   footer,
   locale,
 }: Props) {
-  // The published empty page exposes the shared native template through the
-  // standard content API, including staged template edits during preview.
-  const page = await getCanvasPage(toDrupalPath("/site-shell", locale));
-  // Signed template previews return the edited variant, which may have no shell.
-  const draft = await getDraftData();
-  const previewVariant = draft?.previewContext?.pageVariant;
-  if (
-    !page ||
-    isPageRedirect(page) ||
-    !page.content ||
-    (!previewVariant && !findPageShell(page.content))
-  ) {
-    throw new Error(
-      "The Canvas site page template is missing. Install the base recipe."
-    );
-  }
+  const { isEnabled } = await draftMode();
+  const template = isEnabled
+    ? await previewTemplate(locale)
+    : await publishedTemplate(locale);
   function SiteShell({
     preHeader,
     postHeader,
@@ -65,14 +96,7 @@ export async function CmsPageLayout({
   }
   return (
     <CanvasComponentTree
-      tree={
-        previewVariant
-          ? page.content
-          : withApplicationContent({
-              ...page.content,
-              canvasDraftMode: undefined,
-            })
-      }
+      {...template}
       components={{
         "application-content": (): ReactNode => children,
         "site-shell": SiteShell,

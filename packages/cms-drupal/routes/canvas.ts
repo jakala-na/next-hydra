@@ -1,26 +1,19 @@
+import { parsePreviewRequest } from "@drupal-canvas/headless";
 import {
   createComponentMetadataHandler,
-  createDraftRouteHandlers,
-  getDraftData,
   nextDraftAdapter,
 } from "@drupal-canvas/headless-next";
 import { createDraftServer } from "@drupal-canvas/headless/server";
 
+import { fetchDrupal } from "../fetch-drupal";
+import { canvasServer } from "../lib/canvas-server";
+import { scanComponents } from "../lib/component-manifest";
 import { toCanvasPreviewPath } from "../lib/locale";
 
-const draftRoutes = createDraftRouteHandlers();
 const componentMetadata = createComponentMetadataHandler({
+  fetchImpl: fetchDrupal,
   scanComponents:
-    process.env.NODE_ENV === "development"
-      ? async () => {
-          const { buildComponentMetadataPayload } =
-            await import("@drupal-canvas/headless/components-endpoint");
-
-          return await buildComponentMetadataPayload({
-            projectRoot: process.env.CANVAS_PROJECT_ROOT ?? process.cwd(),
-          });
-        }
-      : undefined,
+    process.env.NODE_ENV === "development" ? scanComponents : undefined,
 });
 
 export async function enableCanvasDraft(request: Request): Promise<Response> {
@@ -31,19 +24,24 @@ export async function enableCanvasDraft(request: Request): Promise<Response> {
       redirect: (path) =>
         new Response(null, { headers: { Location: path }, status: 307 }),
     },
+    fetchImpl: fetchDrupal,
   });
   const response = await server.enableDraftMode(request);
   const location = response.headers.get("location");
   if (response.status === 307 && location) {
-    const draft = await getDraftData();
+    // The signed entry path carries the preview language.
     response.headers.set(
       "location",
-      toCanvasPreviewPath(location, draft?.previewContext?.language)
+      toCanvasPreviewPath(location, parsePreviewRequest(location).language)
     );
   }
   return response;
 }
-export const renewCanvasDraft = draftRoutes.draftRenew.POST;
-export const disableCanvasDraft = draftRoutes.disableDraft.POST;
+export async function renewCanvasDraft(request: Request) {
+  return await canvasServer.renewDraftSession(request);
+}
+export async function disableCanvasDraft() {
+  return await canvasServer.disableDraftMode();
+}
 export const getCanvasComponents = componentMetadata.GET;
 export const optionsCanvasComponents = componentMetadata.OPTIONS;

@@ -1,203 +1,16 @@
-"""The schema's entry-point for queries."""
-type Query {
-  """Load a Menu by name."""
-  menu(
-    """Internal menu name. Eg MAIN"""
-    name: MenuAvailable!
-
-    """
-    Optionally set the response language. Eg en, ja, fr. Setting this langcode
-    will change the current language of the entire response.
-    """
-    langcode: String
-  ): Menu
-
-  """Schema information."""
-  info: SchemaInformation!
-
-  """Load a content preview."""
-  preview(
-    """The content UUID."""
-    id: ID!
-
-    """A preview access token."""
-    token: String
-
-    """
-    Optionally set the response language. Eg en, ja, fr. Setting this langcode
-    will change the current language of the entire response.
-    """
-    langcode: String
-  ): NodeUnion
-
-  """Load a Route by path."""
-  route(
-    """Internal path to load. Eg /about"""
-    path: String!
-
-    """
-    Optionally set the revision of the entity. Eg current, latest, or an ID.
-    """
-    revision: ID
-
-    """
-    Optionally set the response language. Eg en, ja, fr. Setting this langcode
-    will change the current language of the entire response.
-    """
-    langcode: String
-  ): RouteUnion
-}
-
-"""List of menus available to load."""
-enum MenuAvailable {
-  """Main navigation"""
-  MAIN
-}
-
-"""Entity type menu."""
-type Menu implements MenuInterface {
+"""Entity type canvas_page."""
+type CanvasPage implements CanvasPageInterface & EdgeNode {
   """The entity ID."""
   id: ID!
 
   """The Universally Unique IDentifier (UUID)."""
   uuid: ID!
 
-  """The menu items."""
-  items: [MenuItem!]!
-
-  """The menu name."""
-  name: String!
-}
-
-"""Entity type menu."""
-interface MenuInterface {
-  """The entity ID."""
-  id: ID!
-
-  """The Universally Unique IDentifier (UUID)."""
-  uuid: ID!
-
-  """The menu items."""
-  items: [MenuItem!]!
-
-  """The menu name."""
-  name: String!
-}
-
-"""A menu item defined in the CMS."""
-type MenuItem {
-  """The Universally Unique IDentifier (UUID)."""
-  id: ID!
-
-  """The title of the menu item."""
-  title: String!
-
-  """The description of the menu item."""
-  description: String
-
-  """The URL of the menu item."""
-  url: String
-
-  """The language of the menu item."""
-  langcode: Language!
-
-  """Whether this menu item links to an internal route."""
-  internal: Boolean!
-
-  """Whether this menu item is intended to be expanded."""
-  expanded: Boolean!
-
-  """Attributes of this menu item."""
-  attributes: MenuItemAttributes!
-
-  """Child menu items of this menu item."""
-  children: [MenuItem!]!
-
-  """
-  The route this menu item uses. Route loading can be disabled per menu type.
-  """
-  route: RouteUnion
-}
-
-"""A language definition provided by the CMS."""
-type Language {
-  """The language code."""
-  id: ID
-
-  """The language name."""
-  name: String
-
-  """The language direction."""
-  direction: String
-}
-
-"""Menu item options set within the CMS."""
-type MenuItemAttributes {
-  """Menu item attribute class."""
-  class: String
-}
-
-"""Route types that can exist in the system."""
-union RouteUnion = RouteInternal | RouteExternal
-
-"""Route within this website."""
-type RouteInternal implements Route {
-  """URL of this route."""
-  url: String!
-
-  """Whether this route is internal or external."""
-  internal: Boolean!
-
-  """Breadcrumb links for this route."""
-  breadcrumbs: [Link!]
-
-  """Content assigned to this route."""
-  entity: RouteEntityUnion
-}
-
-"""Routes represent incoming requests that resolve to content."""
-interface Route {
-  """URL of this route."""
-  url: String!
-
-  """Whether this route is internal or external."""
-  internal: Boolean!
-}
-
-"""A link."""
-type Link {
-  """The title of the link."""
-  title: String
-
-  """The URL of the link."""
-  url: String
-
-  """Whether the link is internal to this website."""
-  internal: Boolean!
-}
-
-"""A list of possible entities that can be returned by URL."""
-union RouteEntityUnion = NodeArticle | NodeLandingPage
-
-"""Editorial equipment guides rendered by the Next Hydra frontend."""
-type NodeArticle implements NodeInterface {
-  """The entity ID."""
-  id: ID!
-
-  """The Universally Unique IDentifier (UUID)."""
-  uuid: ID!
-
-  """Body"""
-  body: TextSummary!
-
-  """The time that the node was last edited."""
+  """The time the page was last edited."""
   changed: DateTime!
 
-  """The date and time that the content was created."""
+  """The time the page was created."""
   created: DateTime!
-
-  """Image"""
-  image: MediaUnion!
 
   """Language"""
   langcode: Language!
@@ -205,17 +18,8 @@ type NodeArticle implements NodeInterface {
   """URL alias"""
   path: String
 
-  """Promoted to front page"""
-  promote: Boolean!
-
   """Published"""
   status: Boolean!
-
-  """Sticky at top of lists"""
-  sticky: Boolean!
-
-  """Short teaser shown in article collections and page headers."""
-  summary: String!
 
   """Title"""
   title: String!
@@ -224,18 +28,31 @@ type NodeArticle implements NodeInterface {
   translations: [Translation!]!
 }
 
-"""Entity type node."""
-interface NodeInterface {
+"""A paginated set of results for CanvasPage."""
+type CanvasPageConnection implements Connection {
+  edges: [CanvasPageEdge!]!
+  nodes: [CanvasPage!]!
+  pageInfo: ConnectionPageInfo!
+}
+
+"""Edge for CanvasPage."""
+type CanvasPageEdge implements Edge {
+  cursor: Cursor!
+  node: CanvasPage!
+}
+
+"""Entity type canvas_page."""
+interface CanvasPageInterface {
   """The entity ID."""
   id: ID!
 
   """The Universally Unique IDentifier (UUID)."""
   uuid: ID!
 
-  """The time that the node was last edited."""
+  """The time the page was last edited."""
   changed: DateTime!
 
-  """The date and time that the content was created."""
+  """The time the page was created."""
   created: DateTime!
 
   """Language"""
@@ -244,18 +61,66 @@ interface NodeInterface {
   """URL alias"""
   path: String
 
-  """Promoted to front page"""
-  promote: Boolean!
-
   """Published"""
   status: Boolean!
-
-  """Sticky at top of lists"""
-  sticky: Boolean!
 
   """Title"""
   title: String!
 }
+
+"""Entity type canvas_page."""
+union CanvasPageUnion = CanvasPage
+
+"""A paginated set of results."""
+interface Connection {
+  """The edges of this connection."""
+  edges: [Edge!]!
+
+  """The nodes of the edges of this connection."""
+  nodes: [EdgeNode!]!
+
+  """Information to aid in pagination."""
+  pageInfo: ConnectionPageInfo!
+}
+
+"""Information about the page in a connection."""
+type ConnectionPageInfo {
+  """Whether there are more pages in this connection."""
+  hasNextPage: Boolean!
+
+  """Whether there are previous pages in this connection."""
+  hasPreviousPage: Boolean!
+
+  """The cursor for the first element in this page."""
+  startCursor: Cursor
+
+  """The cursor for the last element in this page."""
+  endCursor: Cursor
+}
+
+"""Choose how your sorts will occur and on which field."""
+enum ConnectionSortKeys {
+  """Sort by creation date"""
+  CREATED_AT
+
+  """Sort by updated date"""
+  UPDATED_AT
+
+  """Sort by entity title."""
+  TITLE
+
+  """Sort by sticky status."""
+  STICKY
+
+  """Sort by promoted status."""
+  PROMOTED
+
+  """Sort by term weight."""
+  WEIGHT
+}
+
+"""A cursor for use in pagination."""
+scalar Cursor
 
 """A DateTime object."""
 type DateTime {
@@ -275,32 +140,40 @@ type DateTime {
 }
 
 """
-Type represents date and time as number of milliseconds from start of the UNIX epoch.
+An edge in a connection.
+Provides the cursor to fetch data based on the position of the associated
+node. Specific edge implementations may provide more information about the
+relationship they represent.
 """
-scalar Timestamp
+interface Edge {
+  cursor: Cursor!
+  node: EdgeNode!
+}
 
-"""A field whose value exists in the standard IANA Time Zone Database."""
-scalar TimeZone
+"""This entity is accessible over an Edge connection."""
+interface EdgeNode {
+  id: ID!
+}
 
-"""A string that will have a value of format ±hh:mm"""
-scalar UtcOffset
+"""An email address."""
+scalar Email
 
-"""RFC 3339 compliant time string."""
-scalar Time
+"""A file object to represent an managed file."""
+type File {
+  """The name of the file."""
+  name: String
 
-"""A processed text format with summary defined by the CMS."""
-type TextSummary {
-  """The raw text value."""
-  value: String
+  """The URL of the file."""
+  url: String!
 
-  """The processed text value."""
-  processed: Html
+  """The size of the file in bytes."""
+  size: Int!
 
-  """The text format used to process the text value."""
-  format: String
+  """The mime type of the file."""
+  mime: String
 
-  """The processed text summary."""
-  summary: Html
+  """The description of the file."""
+  description: String
 }
 
 """
@@ -312,8 +185,59 @@ tags where the creating user had permission to input these.
 """
 scalar Html
 
-"""Entity type media."""
-union MediaUnion = MediaImage
+"""A image object to represent an managed file."""
+type Image {
+  """The URL of the image."""
+  url: String!
+
+  """The width of the image."""
+  width: Int!
+
+  """The height of the image."""
+  height: Int!
+
+  """The alt text of the image."""
+  alt: String
+
+  """The title text of the image."""
+  title: String
+
+  """The size of the image in bytes."""
+  size: Int!
+
+  """The mime type of the image."""
+  mime: String
+}
+
+"""Generic input for key-value pairs."""
+input KeyValueInput {
+  key: String!
+  value: String
+}
+
+"""A language definition provided by the CMS."""
+type Language {
+  """The language code."""
+  id: ID
+
+  """The language name."""
+  name: String
+
+  """The language direction."""
+  direction: String
+}
+
+"""A link."""
+type Link {
+  """The title of the link."""
+  title: String
+
+  """The URL of the link."""
+  url: String
+
+  """Whether the link is internal to this website."""
+  internal: Boolean!
+}
 
 """A locally hosted image file."""
 type MediaImage implements MediaInterface {
@@ -375,44 +299,194 @@ interface MediaInterface {
   status: Boolean!
 }
 
-"""A image object to represent an managed file."""
-type Image {
-  """The URL of the image."""
-  url: String!
+"""Entity type media."""
+union MediaUnion = MediaImage
 
-  """The width of the image."""
-  width: Int!
+"""Entity type menu."""
+type Menu implements MenuInterface {
+  """The entity ID."""
+  id: ID!
 
-  """The height of the image."""
-  height: Int!
+  """The Universally Unique IDentifier (UUID)."""
+  uuid: ID!
 
-  """The alt text of the image."""
-  alt: String
+  """The menu items."""
+  items: [MenuItem!]!
 
-  """The title text of the image."""
-  title: String
-
-  """The size of the image in bytes."""
-  size: Int!
-
-  """The mime type of the image."""
-  mime: String
+  """The menu name."""
+  name: String!
 }
 
-"""Available translations for content."""
-type Translation {
-  """The title of the translation."""
-  title: String
+"""List of menus available to load."""
+enum MenuAvailable {
+  """Footer"""
+  FOOTER
 
-  """The language of the translation."""
+  """Main navigation"""
+  MAIN
+}
+
+"""Entity type menu."""
+interface MenuInterface {
+  """The entity ID."""
+  id: ID!
+
+  """The Universally Unique IDentifier (UUID)."""
+  uuid: ID!
+
+  """The menu items."""
+  items: [MenuItem!]!
+
+  """The menu name."""
+  name: String!
+}
+
+"""A menu item defined in the CMS."""
+type MenuItem {
+  """The Universally Unique IDentifier (UUID)."""
+  id: ID!
+
+  """The title of the menu item."""
+  title: String!
+
+  """The description of the menu item."""
+  description: String
+
+  """The URL of the menu item."""
+  url: String
+
+  """The language of the menu item."""
   langcode: Language!
 
-  """The path to the translated content."""
+  """Whether this menu item links to an internal route."""
+  internal: Boolean!
+
+  """Whether this menu item is intended to be expanded."""
+  expanded: Boolean!
+
+  """Attributes of this menu item."""
+  attributes: MenuItemAttributes!
+
+  """Child menu items of this menu item."""
+  children: [MenuItem!]!
+
+  """
+  The route this menu item uses. Route loading can be disabled per menu type.
+  """
+  route: RouteUnion
+}
+
+"""Menu item options set within the CMS."""
+type MenuItemAttributes {
+  """Menu item attribute class."""
+  class: String
+}
+
+"""Entity type menu."""
+union MenuUnion = Menu
+
+"""The schema's entry-point for mutations."""
+type Mutation {
+  """Placeholder for mutation extension."""
+  _: Boolean!
+}
+
+"""Editorial equipment guides rendered by the Next Hydra frontend."""
+type NodeArticle implements NodeInterface & EdgeNode {
+  """The entity ID."""
+  id: ID!
+
+  """The Universally Unique IDentifier (UUID)."""
+  uuid: ID!
+
+  """Body"""
+  body: TextSummary!
+
+  """Additional content"""
+  canvasSlotAdditionalContent: UntypedStructuredData
+
+  """The time that the node was last edited."""
+  changed: DateTime!
+
+  """The date and time that the content was created."""
+  created: DateTime!
+
+  """Image"""
+  image: MediaUnion!
+
+  """Language"""
+  langcode: Language!
+
+  """URL alias"""
   path: String
+
+  """Promoted to front page"""
+  promote: Boolean!
+
+  """Published"""
+  status: Boolean!
+
+  """Sticky at top of lists"""
+  sticky: Boolean!
+
+  """Short teaser shown in article collections and page headers."""
+  summary: String!
+
+  """Title"""
+  title: String!
+
+  """Available translations for content."""
+  translations: [Translation!]!
+}
+
+"""A paginated set of results for NodeArticle."""
+type NodeArticleConnection implements Connection {
+  edges: [NodeArticleEdge!]!
+  nodes: [NodeArticle!]!
+  pageInfo: ConnectionPageInfo!
+}
+
+"""Edge for NodeArticle."""
+type NodeArticleEdge implements Edge {
+  cursor: Cursor!
+  node: NodeArticle!
+}
+
+"""Entity type node."""
+interface NodeInterface {
+  """The entity ID."""
+  id: ID!
+
+  """The Universally Unique IDentifier (UUID)."""
+  uuid: ID!
+
+  """The time that the node was last edited."""
+  changed: DateTime!
+
+  """The date and time that the content was created."""
+  created: DateTime!
+
+  """Language"""
+  langcode: Language!
+
+  """URL alias"""
+  path: String
+
+  """Promoted to front page"""
+  promote: Boolean!
+
+  """Published"""
+  status: Boolean!
+
+  """Sticky at top of lists"""
+  sticky: Boolean!
+
+  """Title"""
+  title: String!
 }
 
 """Routeable pages composed from Hydra CMS blocks."""
-type NodeLandingPage implements NodeInterface {
+type NodeLandingPage implements NodeInterface & EdgeNode {
   """The entity ID."""
   id: ID!
 
@@ -431,7 +505,9 @@ type NodeLandingPage implements NodeInterface {
   """Optional public heading; the node title remains the editorial name."""
   displayTitle: String
 
-  """Keep the display title available to metadata while hiding it visually."""
+  """
+  Keep the display title available to metadata while hiding it visually.
+  """
   hideDisplayTitle: Boolean
 
   """Language"""
@@ -456,8 +532,21 @@ type NodeLandingPage implements NodeInterface {
   translations: [Translation!]!
 }
 
-"""Entity type paragraph."""
-union ParagraphUnion = ParagraphDynamicProductCollection | ParagraphFeaturedArticle | ParagraphHero
+"""A paginated set of results for NodeLandingPage."""
+type NodeLandingPageConnection implements Connection {
+  edges: [NodeLandingPageEdge!]!
+  nodes: [NodeLandingPage!]!
+  pageInfo: ConnectionPageInfo!
+}
+
+"""Edge for NodeLandingPage."""
+type NodeLandingPageEdge implements Edge {
+  cursor: Cursor!
+  node: NodeLandingPage!
+}
+
+"""Entity type node."""
+union NodeUnion = NodeArticle | NodeLandingPage
 
 """Renders products selected by an external commerce category ID."""
 type ParagraphDynamicProductCollection implements ParagraphInterface {
@@ -489,24 +578,6 @@ type ParagraphDynamicProductCollection implements ParagraphInterface {
   status: Boolean!
 }
 
-"""Entity type paragraph."""
-interface ParagraphInterface {
-  """The entity ID."""
-  id: ID!
-
-  """The Universally Unique IDentifier (UUID)."""
-  uuid: ID!
-
-  """The time that the Paragraph was created."""
-  created: DateTime!
-
-  """The paragraphs entity language code."""
-  langcode: Language!
-
-  """Published"""
-  status: Boolean!
-}
-
 """A curated collection of article teasers."""
 type ParagraphFeaturedArticle implements ParagraphInterface {
   """The entity ID."""
@@ -533,9 +604,6 @@ type ParagraphFeaturedArticle implements ParagraphInterface {
   """Published"""
   status: Boolean!
 }
-
-"""Entity type node."""
-union NodeUnion = NodeArticle | NodeLandingPage
 
 """
 Hydra hero with tagline, heading, description, image, and up to two actions.
@@ -572,6 +640,164 @@ type ParagraphHero implements ParagraphInterface {
   tagline: String
 }
 
+"""Entity type paragraph."""
+interface ParagraphInterface {
+  """The entity ID."""
+  id: ID!
+
+  """The Universally Unique IDentifier (UUID)."""
+  uuid: ID!
+
+  """The time that the Paragraph was created."""
+  created: DateTime!
+
+  """The paragraphs entity language code."""
+  langcode: Language!
+
+  """Published"""
+  status: Boolean!
+}
+
+"""Entity type paragraph."""
+union ParagraphUnion = ParagraphDynamicProductCollection | ParagraphFeaturedArticle | ParagraphHero
+
+"""A field whose value conforms to the standard E.164"""
+scalar PhoneNumber
+
+"""The schema's entry-point for queries."""
+type Query {
+  """Load a Menu by name."""
+  menu(
+    """Internal menu name. Eg MAIN"""
+    name: MenuAvailable!
+
+    """
+    Optionally set the response language. Eg en, ja, fr. Setting this langcode
+    will change the current language of the entire response.
+    """
+    langcode: String
+  ): Menu
+
+  """Schema information."""
+  info: SchemaInformation!
+
+  """List of all CanvasPage on the platform."""
+  canvasPages(
+    """Returns the elements that come after the specified cursor."""
+    after: Cursor
+
+    """Returns the elements that come before the specified cursor."""
+    before: Cursor
+
+    """Returns up to the first n elements from the list."""
+    first: Int
+
+    """Returns up to the last n elements from the list."""
+    last: Int
+
+    """Reverse the order of the underlying list."""
+    reverse: Boolean = false
+
+    """Sort the underlying list by the given key."""
+    sortKey: ConnectionSortKeys
+
+    """Filter the results by language. Eg en, ja, fr."""
+    langcode: String
+  ): CanvasPageConnection!
+
+  """List of all NodeArticle on the platform."""
+  nodeArticles(
+    """Returns the elements that come after the specified cursor."""
+    after: Cursor
+
+    """Returns the elements that come before the specified cursor."""
+    before: Cursor
+
+    """Returns up to the first n elements from the list."""
+    first: Int
+
+    """Returns up to the last n elements from the list."""
+    last: Int
+
+    """Reverse the order of the underlying list."""
+    reverse: Boolean = false
+
+    """Sort the underlying list by the given key."""
+    sortKey: ConnectionSortKeys
+
+    """Filter the results by language. Eg en, ja, fr."""
+    langcode: String
+  ): NodeArticleConnection!
+
+  """List of all NodeLandingPage on the platform."""
+  nodeLandingPages(
+    """Returns the elements that come after the specified cursor."""
+    after: Cursor
+
+    """Returns the elements that come before the specified cursor."""
+    before: Cursor
+
+    """Returns up to the first n elements from the list."""
+    first: Int
+
+    """Returns up to the last n elements from the list."""
+    last: Int
+
+    """Reverse the order of the underlying list."""
+    reverse: Boolean = false
+
+    """Sort the underlying list by the given key."""
+    sortKey: ConnectionSortKeys
+
+    """Filter the results by language. Eg en, ja, fr."""
+    langcode: String
+  ): NodeLandingPageConnection!
+
+  """Load a content preview."""
+  preview(
+    """The content UUID."""
+    id: ID!
+
+    """A preview access token."""
+    token: String
+
+    """
+    Optionally set the response language. Eg en, ja, fr. Setting this langcode
+    will change the current language of the entire response.
+    """
+    langcode: String
+  ): NodeUnion
+
+  """Load a Route by path."""
+  route(
+    """Internal path to load. Eg /about"""
+    path: String!
+
+    """
+    Optionally set the revision of the entity. Eg current, latest, or an ID.
+    """
+    revision: ID
+
+    """
+    Optionally set the response language. Eg en, ja, fr. Setting this langcode
+    will change the current language of the entire response.
+    """
+    langcode: String
+  ): RouteUnion
+}
+
+"""Routes represent incoming requests that resolve to content."""
+interface Route {
+  """URL of this route."""
+  url: String!
+
+  """Whether this route is internal or external."""
+  internal: Boolean!
+}
+
+"""A list of possible entities that can be returned by URL."""
+union RouteEntityUnion = NodeArticle | NodeLandingPage
+
 """Route outside of this website."""
 type RouteExternal implements Route {
   """URL of this route."""
@@ -580,6 +806,24 @@ type RouteExternal implements Route {
   """Whether this route is internal or external."""
   internal: Boolean!
 }
+
+"""Route within this website."""
+type RouteInternal implements Route {
+  """URL of this route."""
+  url: String!
+
+  """Whether this route is internal or external."""
+  internal: Boolean!
+
+  """Breadcrumb links for this route."""
+  breadcrumbs: [Link!]
+
+  """Content assigned to this route."""
+  entity: RouteEntityUnion
+}
+
+"""Route types that can exist in the system."""
+union RouteUnion = RouteInternal | RouteExternal
 
 """Schema information provided by the system."""
 type SchemaInformation {
@@ -593,51 +837,6 @@ type SchemaInformation {
   languages: [Language!]!
 }
 
-"""The schema's entry-point for mutations."""
-type Mutation {
-  """Placeholder for mutation extension."""
-  _: Boolean!
-}
-
-"""The schema's entry-point for subscriptions."""
-type Subscription {
-  """Placeholder for subscription extension."""
-  _: Boolean!
-}
-
-"""An email address."""
-scalar Email
-
-"""A file object to represent an managed file."""
-type File {
-  """The name of the file."""
-  name: String
-
-  """The URL of the file."""
-  url: String!
-
-  """The size of the file in bytes."""
-  size: Int!
-
-  """The mime type of the file."""
-  mime: String
-
-  """The description of the file."""
-  description: String
-}
-
-"""Generic input for key-value pairs."""
-input KeyValueInput {
-  key: String!
-  value: String
-}
-
-"""Entity type menu."""
-union MenuUnion = Menu
-
-"""A field whose value conforms to the standard E.164"""
-scalar PhoneNumber
-
 """Sort direction."""
 enum SortDirection {
   """Ascending"""
@@ -645,6 +844,12 @@ enum SortDirection {
 
   """Descending"""
   DESC
+}
+
+"""The schema's entry-point for subscriptions."""
+type Subscription {
+  """Placeholder for subscription extension."""
+  _: Boolean!
 }
 
 """A processed text format defined by the CMS."""
@@ -659,6 +864,44 @@ type Text {
   format: String
 }
 
+"""A processed text format with summary defined by the CMS."""
+type TextSummary {
+  """The raw text value."""
+  value: String
+
+  """The processed text value."""
+  processed: Html
+
+  """The text format used to process the text value."""
+  format: String
+
+  """The processed text summary."""
+  summary: Html
+}
+
+"""RFC 3339 compliant time string."""
+scalar Time
+
+"""A field whose value exists in the standard IANA Time Zone Database."""
+scalar TimeZone
+
+"""
+Type represents date and time as number of milliseconds from start of the UNIX epoch.
+"""
+scalar Timestamp
+
+"""Available translations for content."""
+type Translation {
+  """The title of the translation."""
+  title: String
+
+  """The language of the translation."""
+  langcode: Language!
+
+  """The path to the translated content."""
+  path: String
+}
+
 """
 Unsupported entity or field type in the schema.
 This entity may not have been enabled in the schema yet and is being referenced via entity reference.
@@ -668,5 +911,10 @@ type UnsupportedType {
   unsupported: Boolean
 }
 
-"""Untyped structured data. Eg JSON, configuration, settings, attributes."""
+"""
+Untyped structured data. Eg JSON, configuration, settings, attributes.
+"""
 scalar UntypedStructuredData
+
+"""A string that will have a value of format ±hh:mm"""
+scalar UtcOffset

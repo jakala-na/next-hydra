@@ -1,5 +1,5 @@
 import type { Locale } from "@repo/i18n";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { ArticlePage } from "./pages/article";
 import { LandingPage } from "./pages/landing-page";
@@ -17,17 +17,17 @@ export const pageMap = {
   },
 } as const;
 
-type BaseData = {
-  __typename: string;
-};
-
 type PageMap = typeof pageMap;
 type PageKey = keyof PageMap;
-type PageData = ComponentProps<PageMap[PageKey]["Component"]>["data"];
 
+// Keep the entity type paired with its own fragment, so the preview slot
+// can only be passed to the article renderer.
 export type DataWithTypename =
-  | (PageData & BaseData)
-  | BaseData
+  | {
+      [K in PageKey]: ComponentProps<PageMap[K]["Component"]>["data"] & {
+        __typename: K;
+      };
+    }[PageKey]
   | null
   | undefined;
 
@@ -36,24 +36,30 @@ export function isPageKey(key: string): key is PageKey {
 }
 
 type PageRendererProps = {
+  additionalContent?: ReactNode;
   data: DataWithTypename;
   locale: Locale;
 };
 
-export default function PageRenderer({ data, locale }: PageRendererProps) {
+export default function PageRenderer({
+  additionalContent,
+  data,
+  locale,
+}: PageRendererProps) {
   if (!(data && isPageKey(data.__typename))) {
     return null;
   }
 
-  const { Component } = pageMap[data.__typename];
-
-  return (
-    <Component
-      // oxlint-disable-next-line typescript/no-explicit-any -- The typename guard selects the matching page fragment.
-      data={data as any}
-      locale={locale}
-    />
-  );
+  if (data.__typename === "NodeArticle") {
+    return (
+      <ArticlePage
+        additionalContent={additionalContent}
+        data={data}
+        locale={locale}
+      />
+    );
+  }
+  return <LandingPage data={data} locale={locale} />;
 }
 
 PageRenderer.fragments = Object.values(pageMap).map(({ fragment }) => fragment);
@@ -63,7 +69,7 @@ PageRenderer.getCacheTags = (data: DataWithTypename): string[] => {
     return [];
   }
 
-  const definition = pageMap[data.__typename];
-  // oxlint-disable-next-line typescript/no-explicit-any -- The typename guard selects the matching page fragment.
-  return definition.getCacheTags(data as any);
+  return data.__typename === "NodeArticle"
+    ? ArticlePage.getCacheTags(data)
+    : LandingPage.getCacheTags(data);
 };

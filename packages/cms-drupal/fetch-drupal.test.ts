@@ -1,3 +1,4 @@
+import { createComponentMetadataHandler } from "@drupal-canvas/headless/components-endpoint/handler";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { graphqlClient } from "./client";
@@ -84,5 +85,21 @@ describe("Drupal transport", () => {
         .slice(2)
         .every((entry) => entry.get("authorization") === "Bearer viewer-token")
     ).toBeTruthy();
+  });
+
+  it("redeems metadata assertions with the server transport", async () => {
+    vi.stubEnv("DRUPAL_BASE_URL", origin);
+    const fetchMock = answering(401);
+    const handler = createComponentMetadataHandler({
+      config: () => ({ baseUrl: origin }),
+      fetchImpl: fetchDrupal,
+    });
+    const response = await handler.GET(
+      new Request("https://web.example/api/canvas/components", {
+        headers: { authorization: "Bearer invalid-assertion" },
+      })
+    );
+    expect(response.ok).toBeFalsy();
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 });

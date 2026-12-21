@@ -1,8 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 
-const CACHE_TAG_PATTERN = /^[\w:.-]+$/;
+import { isRevalidatableTag } from "@repo/next-config/cache-tag";
+
 const MAXIMUM_CACHE_TAGS = 32;
-const MAXIMUM_CACHE_TAG_LENGTH = 255;
 
 export function cacheTagsFromParameter(value: string | null): string[] {
   if (!value) {
@@ -14,14 +14,7 @@ export function cacheTagsFromParameter(value: string | null): string[] {
     return [];
   }
 
-  return tags.every(
-    (tag) =>
-      tag.length > 0 &&
-      tag.length <= MAXIMUM_CACHE_TAG_LENGTH &&
-      CACHE_TAG_PATTERN.test(tag)
-  )
-    ? tags
-    : [];
+  return tags.every(isRevalidatableTag) ? tags : [];
 }
 
 export function revalidationSecretsMatch(

@@ -1,4 +1,5 @@
 import { isPageRedirect, getDraftData } from "@drupal-canvas/headless-next";
+import { CanvasComponentTreeSchema } from "@drupal-canvas/headless/json-render";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import type { Locale } from "@repo/i18n";
 import { hasLocale } from "@repo/i18n";
@@ -10,6 +11,7 @@ import { notFound, permanentRedirect, redirect } from "next/navigation";
 
 import { graphqlClient } from "../client";
 import { graphql } from "../graphql";
+import { fitCacheTags } from "../lib/cache-tags";
 import {
   getCanvasCachePolicy,
   getCanvasPageCacheability,
@@ -17,6 +19,7 @@ import {
 } from "../lib/canvas-cacheability";
 import { getCanvasPage } from "../lib/canvas-page";
 import { getPageContent } from "../lib/canvas-page-template";
+import { isDetachedPreview } from "../lib/canvas-preview-request";
 import { toDrupalLangcode, toDrupalPath } from "../lib/locale";
 import type {
   DrupalGraphqlPreviewContext,
@@ -28,7 +31,12 @@ import PageRenderer, { isPageKey } from "./page-renderer";
 
 const routeQuery = graphql(
   `
-    query DrupalRoute($path: String!, $revision: ID, $langcode: String) {
+    query DrupalRoute(
+      $path: String!
+      $revision: ID
+      $langcode: String
+      $preview: Boolean!
+    ) {
       route(path: $path, revision: $revision, langcode: $langcode) {
         __typename
         ... on RouteInternal {
@@ -36,6 +44,9 @@ const routeQuery = graphql(
             __typename
             ... on NodeInterface {
               id
+            }
+            ... on NodeArticle {
+              canvasSlotAdditionalContent @include(if: $preview)
             }
             ...DrupalArticlePage
             ...DrupalLandingPage
@@ -54,6 +65,9 @@ const pagePreviewQuery = graphql(
         __typename
         ... on NodeInterface {
           id
+        }
+        ... on NodeArticle {
+          canvasSlotAdditionalContent
         }
         ...DrupalArticlePage
         ...DrupalLandingPage
@@ -83,6 +97,7 @@ async function getRouteEntity(
   const response = await graphqlClient(preview).query(routeQuery, {
     langcode: toDrupalLangcode(locale),
     path: normalizeDrupalPath(path),
+    preview,
     revision,
   });
 
@@ -107,8 +122,13 @@ async function getCachedRouteEntity(path: string, locale: Locale) {
     return;
   }
 
-  cacheLife("hours");
-  cacheTag(...PageRenderer.getCacheTags(entity));
+  const tags = fitCacheTags(PageRenderer.getCacheTags(entity));
+  if (tags) {
+    cacheLife("hours");
+    cacheTag(...tags);
+  } else {
+    cacheLife(UNCACHED_CANVAS_LIFE);
+  }
   return entity;
 }
 
@@ -156,6 +176,9 @@ export async function Page(props: { url: string; locale: Locale }) {
   const previewContext = preview ? await getDrupalPreviewContext() : undefined;
   const normalizedPath = normalizeDrupalPath(url);
   const drupalPath = toDrupalPath(normalizedPath, locale);
+  if (preview && (await isDetachedPreview())) {
+    return null;
+  }
   const canvasPage = await getCanvasPage(drupalPath);
 
   if (canvasPage && isPageRedirect(canvasPage)) {
@@ -171,9 +194,6 @@ export async function Page(props: { url: string; locale: Locale }) {
   }
 
   const draft = preview ? await getDraftData() : undefined;
-  if (draft?.previewContext?.pageVariant) {
-    return null;
-  }
 
   // Existing Drupal/GraphQL revision previews keep their authenticated data path.
   // Canvas draft sessions and published content use the enabled content template.
@@ -220,7 +240,11 @@ export async function Page(props: { url: string; locale: Locale }) {
         }}
         composition="cms"
       >
-        <CanvasComponentTree tree={getPageContent(canvasPage.content)} />
+        <CanvasComponentTree
+          tree={getPageContent(canvasPage.content)}
+          context={canvasPage.context}
+          preview={canvasPage.isPreview}
+        />
       </ArchitectureBoundary>
     );
   }
@@ -233,15 +257,33 @@ export async function Page(props: { url: string; locale: Locale }) {
     notFound();
   }
 
+  // A signed preview must use the slot from its authorized revision or form.
+  const additionalContent =
+    entity.__typename === "NodeArticle"
+      ? CanvasComponentTreeSchema.nullish().parse(
+          entity.canvasSlotAdditionalContent
+        )
+      : undefined;
+
   return (
     <ArchitectureBoundary
       name="Drupal page"
       description="Loads the Drupal content for this URL and selects its page template. Outside preview, the hours profile allows client caching for 5m, background revalidation after 1h, and expiry after 1d."
       caching={preview ? "Bypassed · preview" : "Cached · revalidate after 1h"}
-      getCacheTags={() => PageRenderer.getCacheTags(entity)}
+      getCacheTags={() =>
+        preview ? [] : (fitCacheTags(PageRenderer.getCacheTags(entity)) ?? [])
+      }
       composition="cms"
     >
-      <PageRenderer data={entity} locale={locale} />
+      <PageRenderer
+        data={entity}
+        locale={locale}
+        additionalContent={
+          additionalContent ? (
+            <CanvasComponentTree tree={additionalContent} />
+          ) : undefined
+        }
+      />
     </ArchitectureBoundary>
   );
 }

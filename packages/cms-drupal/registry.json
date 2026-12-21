@@ -20,8 +20,16 @@
           },
           "assets": [
             {
-              "source": "patches/@drupal-canvas__headless-next.patch",
-              "target": "patches/@drupal-canvas__headless-next.patch"
+              "source": "patches/@drupal-canvas__headless@0.13.1.patch",
+              "target": "patches/@drupal-canvas__headless@0.13.1.patch"
+            },
+            {
+              "source": "patches/@drupal-canvas__headless-next@0.10.1.patch",
+              "target": "patches/@drupal-canvas__headless-next@0.10.1.patch"
+            },
+            {
+              "source": "patches/@drupal-canvas__headless-react@0.7.1.patch",
+              "target": "patches/@drupal-canvas__headless-react@0.7.1.patch"
             },
             {
               "source": "patches/@drupal-canvas__workbench@0.12.0.patch",
@@ -46,8 +54,16 @@
           ],
           "pnpmPatches": [
             {
-              "dependency": "@drupal-canvas/headless-next",
-              "path": "patches/@drupal-canvas__headless-next.patch"
+              "dependency": "@drupal-canvas/headless@0.13.1",
+              "path": "patches/@drupal-canvas__headless@0.13.1.patch"
+            },
+            {
+              "dependency": "@drupal-canvas/headless-next@0.10.1",
+              "path": "patches/@drupal-canvas__headless-next@0.10.1.patch"
+            },
+            {
+              "dependency": "@drupal-canvas/headless-react@0.7.1",
+              "path": "patches/@drupal-canvas__headless-react@0.7.1.patch"
             },
             {
               "dependency": "@drupal-canvas/workbench@0.12.0",
@@ -436,6 +452,26 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/canvas-preview-request.test.ts",
+          "target": "~/packages/cms-drupal/lib/canvas-preview-request.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/canvas-preview-request.ts",
+          "target": "~/packages/cms-drupal/lib/canvas-preview-request.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/canvas-server.ts",
+          "target": "~/packages/cms-drupal/lib/canvas-server.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/component-manifest.ts",
+          "target": "~/packages/cms-drupal/lib/component-manifest.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/content-path.ts",
           "target": "~/packages/cms-drupal/lib/content-path.ts",
           "type": "registry:file"
@@ -573,11 +609,6 @@
         {
           "path": "scripts/build-canvas-css.mjs",
           "target": "~/packages/cms-drupal/scripts/build-canvas-css.mjs",
-          "type": "registry:file"
-        },
-        {
-          "path": "scripts/canvas-workbench-headless-props.test.mjs",
-          "target": "~/packages/cms-drupal/scripts/canvas-workbench-headless-props.test.mjs",
           "type": "registry:file"
         },
         {

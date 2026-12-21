@@ -1,10 +1,12 @@
 import type { ArticleTeaser } from "@repo/design-system/components/cms/article-card";
 import { ArticlePage as ArticlePageView } from "@repo/design-system/components/cms/pages/article";
 import type { Locale } from "@repo/i18n";
+import type { ReactNode } from "react";
+import { z } from "zod/v4";
 
 import { graphql, readFragment } from "../../graphql";
 import type { FragmentOf } from "../../graphql";
-import { getNodeCacheTag } from "../../lib/cache-tags";
+import { getImageCacheTags, getNodeCacheTag } from "../../lib/cache-tags";
 import { toContentRoute } from "../../lib/content-route";
 
 export const articleTeaserFragment = graphql(`
@@ -19,6 +21,7 @@ export const articleTeaserFragment = graphql(`
     image {
       __typename
       ... on MediaImage {
+        id
         mediaImage {
           url
           width
@@ -44,14 +47,21 @@ export const articlePageFragment = graphql(
   [articleTeaserFragment]
 );
 
-function formatPublishedAt(value: unknown, locale: Locale) {
-  if (typeof value !== "string") {
+function formatPublishedAt(value: string | undefined, locale: Locale) {
+  if (value === undefined) {
     return;
   }
 
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "long",
   }).format(new Date(value));
+}
+
+export function getArticleTeaserCacheTags(
+  data: FragmentOf<typeof articleTeaserFragment>
+) {
+  const article = readFragment(articleTeaserFragment, data);
+  return [getNodeCacheTag(article), ...getImageCacheTags(article.image)];
 }
 
 export function toArticleTeaser(
@@ -77,29 +87,37 @@ export function toArticleTeaser(
     href: toContentRoute(article.path, locale),
     id: article.id,
     image,
-    publishedAt: formatPublishedAt(article.created.time, locale),
+    publishedAt: formatPublishedAt(
+      z.string().safeParse(article.created.time).data,
+      locale
+    ),
     summary: article.summary,
     title: article.title,
   };
 }
 
 type ArticlePageProps = {
+  additionalContent?: ReactNode;
   data: FragmentOf<typeof articlePageFragment>;
   locale: Locale;
 };
 
-export function ArticlePage({ data, locale }: ArticlePageProps) {
+export function ArticlePage({
+  additionalContent,
+  data,
+  locale,
+}: ArticlePageProps) {
   const article = readFragment(articlePageFragment, data);
   const teaser = toArticleTeaser(article, locale);
   if (!teaser) {
     return null;
   }
 
-  const bodyHtml =
-    typeof article.body.processed === "string" ? article.body.processed : "";
+  const bodyHtml = z.string().safeParse(article.body.processed).data ?? "";
 
   return (
     <ArticlePageView
+      additionalContent={additionalContent}
       body={
         <div
           // oxlint-disable-next-line react/no-danger -- Drupal returns filtered, processed HTML from an allowed text format.
@@ -117,5 +135,5 @@ export function ArticlePage({ data, locale }: ArticlePageProps) {
 ArticlePage.fragment = articlePageFragment;
 ArticlePage.getCacheTags = (data: ArticlePageProps["data"]) => {
   const article = readFragment(articlePageFragment, data);
-  return [getNodeCacheTag(article)];
+  return getArticleTeaserCacheTags(article);
 };

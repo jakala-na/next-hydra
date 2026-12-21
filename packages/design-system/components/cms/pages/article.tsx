@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { ArticleImage } from "../article-card";
 
 type ArticlePageProps = {
+  additionalContent?: ReactNode;
   body: ReactNode;
   image?: ArticleImage;
   publishedAt?: string;
@@ -12,6 +13,7 @@ type ArticlePageProps = {
 };
 
 export function ArticlePage({
+  additionalContent,
   body,
   image,
   publishedAt,
@@ -48,6 +50,8 @@ export function ArticlePage({
       ) : null}
 
       <div className="prose prose-lg container max-w-3xl">{body}</div>
+
+      <div className="mt-16 empty:hidden">{additionalContent}</div>
     </article>
   );
 }

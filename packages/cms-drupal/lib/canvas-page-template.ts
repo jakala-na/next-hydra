@@ -1,78 +1,103 @@
-import { normalizeCanvasComponentTreeSlot } from "@drupal-canvas/headless";
-import type { CanvasComponentTreeElement } from "@drupal-canvas/headless";
+import { isCanvasComponentTreeSlotEmpty } from "@drupal-canvas/headless";
+import type {
+  CanvasComponentTree,
+  CanvasComponentTreeElement,
+} from "@drupal-canvas/headless";
 
-const SHELL_ELEMENT = "js-site-shell";
-const CONTENT_REGION = "canvas-preview-content-region";
+/** The flat json-render document Canvas returns, as opposed to legacy Custom Elements. */
+export type JsonRenderSpec = Extract<
+  CanvasComponentTree,
+  { elements: unknown }
+>;
+
+const SHELL_TYPE = "js.site-shell";
+const APPLICATION_CONTENT_KEY = "application-content";
+const PAGE_CONTENT_KEY = "page-content";
+
+/** Narrow content to the json-render documents this Canvas version returns. */
+function asSpec(tree: CanvasComponentTree | null): JsonRenderSpec | null {
+  return tree && "elements" in tree ? tree : null;
+}
 
 /** Find the native template shell without depending on Drupal's structural wrappers. */
 export function findPageShell(
-  tree: CanvasComponentTreeElement | null
+  tree: CanvasComponentTree | null
 ): CanvasComponentTreeElement | undefined {
-  if (!tree) {
-    return;
-  }
-  if (tree.element === SHELL_ELEMENT) {
-    return tree;
-  }
-  for (const slot of Object.values(tree.slots ?? {})) {
-    for (const child of normalizeCanvasComponentTreeSlot(slot)) {
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The SDK normalizer returns a closed string-or-element union; only elements contain child slots.
-      if (typeof child !== "string") {
-        const shell = findPageShell(child);
-        if (shell) {
-          return shell;
-        }
-      }
-    }
-  }
+  return Object.values(asSpec(tree)?.elements ?? {}).find(
+    (element) => element.type === SHELL_TYPE
+  );
 }
 
-/** Retain native editor boundaries while substituting the Next.js route outlet. */
-export function withApplicationContent(
-  tree: CanvasComponentTreeElement
-): CanvasComponentTreeElement {
-  const outlet: CanvasComponentTreeElement = {
-    element: "js-application-content",
+/** Substitute the Next.js route outlet for the shell's routed content. */
+export function withApplicationContent(tree: JsonRenderSpec): JsonRenderSpec {
+  const elements = Object.fromEntries(
+    Object.entries(tree.elements).map(([key, element]) => [
+      key,
+      element.type === SHELL_TYPE
+        ? {
+            ...element,
+            slots: { ...element.slots, content: [APPLICATION_CONTENT_KEY] },
+          }
+        : element,
+    ])
+  );
+  elements[APPLICATION_CONTENT_KEY] = {
+    children: [],
+    props: {},
+    type: `js.${APPLICATION_CONTENT_KEY}`,
   };
-  function visit(node: CanvasComponentTreeElement): CanvasComponentTreeElement {
-    if (node.element === SHELL_ELEMENT) {
-      return {
-        ...node,
-        slots: {
-          ...node.slots,
-          content: tree.canvasDraftMode
-            ? { element: CONTENT_REGION, slots: { default: outlet } }
-            : outlet,
-        },
-      };
-    }
-    return {
-      ...node,
-      slots: Object.fromEntries(
-        Object.entries(node.slots ?? {}).map(([name, slot]) => [
-          name,
-          normalizeCanvasComponentTreeSlot(slot).map((child) =>
-            // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Preserve text leaves from the SDK's normalized string-or-element union.
-            typeof child === "string" ? child : visit(child)
-          ),
-        ])
-      ),
-    };
-  }
-  return visit(tree);
+  return { ...tree, elements };
 }
 
-/** Extract routed content, retaining upstream draft boundaries and component IDs. */
+/**
+ * Empty every slot that holds only default markup.
+ *
+ * Drupal's draft responses fill empty slots with Canvas's drop-zone
+ * placeholder markup. The editor-mode renderer replaces it with its own, but
+ * shared template chrome renders outside editor mode while a page is edited,
+ * where the placeholders would take up space around the header and footer.
+ */
+export function withoutEmptySlotMarkup(tree: JsonRenderSpec): JsonRenderSpec {
+  return {
+    ...tree,
+    elements: Object.fromEntries(
+      Object.entries(tree.elements).map(([key, element]) => [
+        key,
+        element.slots
+          ? {
+              ...element,
+              slots: Object.fromEntries(
+                Object.entries(element.slots).map(([name, slot]) => [
+                  name,
+                  isCanvasComponentTreeSlotEmpty(tree, slot) ? [] : slot,
+                ])
+              ),
+            }
+          : element,
+      ])
+    ),
+  };
+}
+
+/** Extract routed content, retaining component IDs and draft boundaries. */
 export function getPageContent(
-  tree: CanvasComponentTreeElement | null
-): CanvasComponentTreeElement | null {
-  const shell = findPageShell(tree);
-  if (!shell) {
+  tree: CanvasComponentTree | null
+): CanvasComponentTree | null {
+  const spec = asSpec(tree);
+  const shell = findPageShell(spec);
+  if (!(spec && shell)) {
     return tree;
   }
   return {
-    canvasDraftMode: tree?.canvasDraftMode,
-    element: "renderless-container",
-    slots: { default: shell.slots?.content ?? [] },
+    ...spec,
+    elements: {
+      ...spec.elements,
+      [PAGE_CONTENT_KEY]: {
+        type: "renderless-container",
+        props: {},
+        children: shell.slots?.content ?? [],
+      },
+    },
+    root: PAGE_CONTENT_KEY,
   };
 }

@@ -9,7 +9,7 @@
         "canvas-components/**",
         "scripts/generate-canvas-component-registry.mjs"
       ],
-      "outputs": [".canvas/components.ts"]
+      "outputs": [".canvas/components.ts", ".canvas/components.manifest.json"]
     },
     "canvas:typegen": {
       "env": ["!NEXT_PUBLIC_*"],
@@ -18,7 +18,7 @@
         "canvas-components/**",
         "scripts/generate-canvas-component-types.mjs"
       ],
-      "outputs": ["generated/canvas-component-props.ts"]
+      "outputs": [".canvas/component-props.ts"]
     },
     "typecheck": {
       "dependsOn": ["^typecheck", "canvas:registry", "canvas:typegen"]

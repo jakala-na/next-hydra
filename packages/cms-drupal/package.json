@@ -35,18 +35,19 @@
     "canvas:workbench": "pnpm run canvas:css && canvas-workbench --config scripts/canvas-workbench.config.mjs",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "generate": "node --use-system-ca scripts/gql-sync.ts",
-    "lint:prepare": "pnpm run canvas:registry",
+    "lint:prepare": "pnpm run canvas:registry && pnpm run canvas:typegen",
     "test": "NODE_ENV=test vitest run",
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cms-drupal/tsconfig.json"
   },
   "dependencies": {
-    "@drupal-canvas/headless": "^0.9.0",
-    "@drupal-canvas/headless-next": "^0.6.1",
-    "@drupal-canvas/headless-react": "^0.4.3",
+    "@drupal-canvas/headless": "0.13.1",
+    "@drupal-canvas/headless-next": "0.10.1",
+    "@drupal-canvas/headless-react": "0.7.1",
     "@repo/commerce": "workspace:*",
     "@repo/demo-architecture": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/i18n": "workspace:*",
+    "@repo/next-config": "workspace:*",
     "@repo/search": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
     "@urql/core": "^5.1.2",
@@ -72,6 +73,7 @@
     "dotenv": "^17.0.0",
     "playwright-bdd": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "yaml": "^2.9.0"
   }
 }

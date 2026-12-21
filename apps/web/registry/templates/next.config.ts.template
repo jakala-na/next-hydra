@@ -7,7 +7,7 @@ import type { NextConfig } from "next";
 
 import { env } from "@/env";
 
-let nextConfig: NextConfig = withLogging(config);
+let nextConfig: NextConfig = withLogging({ ...config, partialPrefetching: true });
 
 if (env.VERCEL) {
   nextConfig = withSentry(nextConfig);

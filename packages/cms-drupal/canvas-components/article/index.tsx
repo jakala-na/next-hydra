@@ -8,6 +8,7 @@ export type CanvasArticleProps = CanvasComponentProps<"article"> & {
 };
 
 export default function CanvasArticle({
+  additionalContent,
   body,
   image,
   locale = "en-US",
@@ -18,6 +19,7 @@ export default function CanvasArticle({
   const siteUrl = process.env.CANVAS_SITE_URL;
   return (
     <ArticlePage
+      additionalContent={additionalContent}
       body={body}
       image={
         image
