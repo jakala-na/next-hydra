@@ -7,6 +7,8 @@ import { applicationPackagePatterns } from "./package-catalog.ts";
 
 export const applicationIgnoreRules = `node_modules/
 .next/
+next-env.d.ts
+.canvas/
 .turbo/
 .env
 .env.*

@@ -5,6 +5,7 @@ export const cacheDirectories: ReadonlySet<string> = new Set([
   ".next",
   ".turbo",
   ".cache",
+  ".canvas",
   ".swc",
   ".vercel",
 ]);
