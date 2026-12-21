@@ -22,11 +22,11 @@ Keep cache badges concise: `Cached · revalidate after 15m`, `Cached · revalida
 
 The Next.js profile timings below are manually authored, not read from a live cache. Check the installed Next.js version's `cacheLife` documentation and resolved application configuration when changing cache calls, overriding profiles, or upgrading Next.js. Update the matching badge and source annotation in the same change. Do not import Next.js internal configuration into the demo runtime.
 
-Current annotations use the unmodified Next.js 16.3.1 profiles:
+Current annotations use the unmodified Next.js 16.5.3 profiles:
 
 | Data | Cache definition | Client cache | Background revalidation | Expiry |
 | --- | --- | --- | --- | --- |
-| Contentstack page | `getPageCached` in `cms-contentstack/components/pages/landing-page.tsx`, implicit `default` | 5m | After 15m | No time-based expiry |
+| Contentstack page | `publishedPage` in `cms-contentstack/lib/landing-page.ts`, implicit `default` | 5m | After 15m | No time-based expiry |
 | Drupal page | `getCachedRouteEntity` in `cms-drupal/components/page.tsx`, `hours` outside preview | 5m | After 1h | After 1d |
 | Latest articles | `cms-drupal/lib/latest-articles.ts`, `hours` | 5m | After 1h | After 1d |
 

@@ -26,16 +26,23 @@ For schema generation, also put the provider settings in this package's `.env`. 
 
 For Acquia, set `DRUPAL_FRONTEND_URL` in Drupal's runtime environment and optionally `DRUPAL_REVALIDATE_URL` for an internal callback address. In the frontend deployment, set `DRUPAL_BASE_URL` to Drupal's public URL and `NEXT_PUBLIC_WEB_URL` to the frontend's public URL. See [Acquia setup](../../apps/drupal/README.md#deploy-to-acquia).
 
+Published GraphQL queries use [Drupal automatic persisted queries](../../apps/drupal/README.md#automatic-persisted-queries). Only hash lookups that fit in the URL use GET. Registration, long requests, mutations and previews use authenticated POST. If Drupal rejects anonymous reads with HTTP 401, 403 or 405 or reports `PersistedQueryNotSupported`, the client falls back to authenticated queries for its lifetime.
+
 ## Optional configuration
 
 | Variable | Purpose |
 | --- | --- |
+| `DRUPAL_PUBLIC_FILES_URL` | Optional public file base URL for Next Image, including the path prefix when Drupal serves assets from a CDN. |
 | `DRUPAL_AUTH_URI` | Override the default `/oauth/token` endpoint. |
 | `DRUPAL_GRAPHQL_URI` | Override the default `/graphql` endpoint. |
 | `CANVAS_SITE_URL` | Override the Canvas backend URL; defaults to `DRUPAL_BASE_URL`. |
 | `CANVAS_JSONAPI_PREFIX` | JSON:API path fallback when discovery fails; defaults to `/jsonapi`. |
 | `FRAME_ANCESTORS` | Additional origins allowed to embed the frontend, alongside the CMS defaults. |
 | `CANVAS_EDITOR_ORIGINS` | Replace Drupal's default editor allowlist. Leave unset to keep the default; an empty value removes the provider origins. |
+
+Published Canvas templates and pages have separate cache entries. Each uses the lifetime and tags from its Drupal response. The template cache holds the localized component tree so request-specific application slots render independently. Drafts bypass published reads, including the latest article list.
+
+For Canvas and GraphQL pages with more than 128 distinct tags, the provider groups node, Canvas page and media IDs by entity type, largest group first. Keep entity list revalidation enabled for those types. Run `ddev drush php:script scripts/cache-tags` on existing installations to add the media and menu targets. If the tags still exceed the limits, the page skips caching.
 
 For framing settings, use comma-separated HTTP(S) origins, including ports where needed, without paths or wildcards. Set them in the frontend environment and restart or redeploy after changes.
 
@@ -54,9 +61,22 @@ pnpm --filter @repo/cms-drupal canvas:workbench
 pnpm --filter @repo/cms-drupal canvas:validate
 pnpm --filter @repo/cms-drupal canvas:push
 
+# Prepare generated files for a direct package check
+pnpm --filter @repo/cms-drupal lint:prepare
+
 # Check the provider
 pnpm --filter @repo/cms-drupal test
 pnpm --filter @repo/cms-drupal typecheck
 ```
 
+The workspace typecheck generates the registry, metadata manifest and prop types under `.canvas/` for the selected components. Keep the GraphQL schema and `gql/graphql-env.d.ts` in source control.
+
 `canvas:push` publishes components only. Edit and publish pages and templates in Drupal Canvas.
+
+## Headless rendering
+
+The renderer uses Canvas JSON render documents. Entity references expose `__type`, `__url` and Drupal field names. Define nested fields in `dataDependencies.entityFields` in each component's YAML. The type generator reads those expressions and uses Workbench mocks for scalar examples. Run `canvas:typegen:check` after generating types.
+
+The proxy forwards the actual preview URL to the SDK. Draft routes redeem assertions before mapping the language to a frontend locale. Template and pattern editors can render a detached tree. Library thumbnails use the first Workbench mock when available, then the Drupal default preview. Saved patterns come from Drupal. These previews require an active Canvas draft.
+
+The CMS page metadata adapter reads the same Canvas response as rendering. Public canonicals and translation links use the web origin. The sitemap queries published GraphQL connections by language, omits the internal site shell and uses the configured homepage slug for the root URL.
