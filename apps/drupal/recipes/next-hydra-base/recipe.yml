@@ -7,12 +7,16 @@ recipes:
   - core/recipes/content_editor_role
   - core/recipes/core_recommended_maintenance
   - core/recipes/image_media_type
+  - core/recipes/local_video_media_type
+  - core/recipes/document_media_type
 
 install:
   - canvas
   - canvas_headless
   - canvas_oauth
   - canvas_translate
+  - cms_navigation
+  - cms_pages
   - ckeditor5
   - config_translation
   - content_translation
@@ -28,9 +32,12 @@ install:
   - media_library
   - menu_link_content
   - menu_ui
+  - metatag
+  - metatag_open_graph
   - next
   - next_hydra
   - node
+  - options
   - path
   - toolbar
   - text
@@ -52,6 +59,7 @@ config:
     - editor.editor.basic_html
     - field.storage.node.field_components
     - field.storage.node.body
+    - field.storage.node.canvas_slot_additional_content
     - field.storage.node.field_display_title
     - field.storage.node.field_hide_display_title
     - field.storage.node.field_image
@@ -69,6 +77,9 @@ config:
       - editor.editor.canvas_html_block
     canvas_headless:
       - simple_oauth.oauth2_scope.canvas_headless
+    metatag:
+      - metatag.metatag_defaults.global
+      - metatag.metatag_defaults.node
     gin:
       - block.block.gin_breadcrumbs
       - block.block.gin_content
@@ -361,6 +372,9 @@ config:
         - "use text format basic_html"
         - "view article revisions"
         - "view landing_page revisions"
+    user.role.anonymous:
+      grantPermissions:
+        - "execute graphql_compose_server persisted graphql requests"
     user.role.viewer:
       grantPermissions:
         - "execute graphql_compose_server arbitrary graphql requests"

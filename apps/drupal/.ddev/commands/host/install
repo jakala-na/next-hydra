@@ -24,6 +24,10 @@ if [[ -f .ddev/commands/host/install-search ]]; then
 fi
 ddev drush cr
 
+### Refresh the primary frontend after all selected recipes have run
+ddev drush php:script scripts/canvas-components
+ddev drush php:script scripts/cache-tags
+
 ### Generate scopes
 ddev drush php:script scripts/scopes
 

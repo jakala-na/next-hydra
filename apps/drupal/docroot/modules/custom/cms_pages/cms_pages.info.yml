@@ -1,0 +1,9 @@
+name: CMS Pages
+type: module
+description: Adds Canvas pages to GraphQL, and lets recipes translate the layouts they share.
+core_version_requirement: ^11
+dependencies:
+  - canvas:canvas
+  - canvas:canvas_headless
+  - graphql_compose:graphql_compose
+  - drupal:language

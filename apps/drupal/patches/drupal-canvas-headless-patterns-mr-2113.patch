@@ -1,0 +1,2050 @@
+diff --git a/.changeset/headless-pattern-previews-headless-angular.md b/.changeset/headless-pattern-previews-headless-angular.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..4811c2d758a31a2d2dba8a71a2b16796c233b173
+--- /dev/null
++++ b/.changeset/headless-pattern-previews-headless-angular.md
+@@ -0,0 +1,5 @@
++---
++"@drupal-canvas/headless-angular": minor
++---
++
++Render saved pattern previews for Library thumbnails.
+diff --git a/.changeset/headless-pattern-previews-headless-astro.md b/.changeset/headless-pattern-previews-headless-astro.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..9d2f37cdcbd4612c93eea4fb3730046d269d2b7b
+--- /dev/null
++++ b/.changeset/headless-pattern-previews-headless-astro.md
+@@ -0,0 +1,5 @@
++---
++"@drupal-canvas/headless-astro": minor
++---
++
++Render saved pattern previews for Library thumbnails.
+diff --git a/.changeset/headless-pattern-previews-headless-host.md b/.changeset/headless-pattern-previews-headless-host.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..7e20ab0bb883c4f541909b637672edd4cfcf66cd
+--- /dev/null
++++ b/.changeset/headless-pattern-previews-headless-host.md
+@@ -0,0 +1,5 @@
++---
++"@drupal-canvas/headless-host": minor
++---
++
++Preserve pattern identity when headless preview sessions renew or recover.
+diff --git a/.changeset/headless-pattern-previews-headless-next.md b/.changeset/headless-pattern-previews-headless-next.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..6df86f4de38196677a03a7d4356572d9f40d3c09
+--- /dev/null
++++ b/.changeset/headless-pattern-previews-headless-next.md
+@@ -0,0 +1,5 @@
++---
++"@drupal-canvas/headless-next": minor
++---
++
++Render saved pattern previews for Library thumbnails.
+diff --git a/.changeset/headless-pattern-previews-headless-nuxt.md b/.changeset/headless-pattern-previews-headless-nuxt.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..e11e00814b7bd78fbe07d2a1738cfa7df4b047f0
+--- /dev/null
++++ b/.changeset/headless-pattern-previews-headless-nuxt.md
+@@ -0,0 +1,5 @@
++---
++"@drupal-canvas/headless-nuxt": minor
++---
++
++Render saved pattern previews for Library thumbnails.
+diff --git a/.changeset/headless-pattern-previews-headless-tanstack-start.md b/.changeset/headless-pattern-previews-headless-tanstack-start.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..2ce09aeb52d954cfb20e0067329adddd7bf29609
+--- /dev/null
++++ b/.changeset/headless-pattern-previews-headless-tanstack-start.md
+@@ -0,0 +1,5 @@
++---
++"@drupal-canvas/headless-tanstack-start": minor
++---
++
++Render saved pattern previews for Library thumbnails.
+diff --git a/.changeset/headless-pattern-previews-headless.md b/.changeset/headless-pattern-previews-headless.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..1993823052389c0be3be5521b3a6776f6011da33
+--- /dev/null
++++ b/.changeset/headless-pattern-previews-headless.md
+@@ -0,0 +1,5 @@
++---
++"@drupal-canvas/headless": minor
++---
++
++Add pattern editor and Library previews.
+diff --git a/modules/canvas_headless/README.md b/modules/canvas_headless/README.md
+index 79341839c33611774a4336871480226a3651a4df..c44abd0f03022f6d46cad6032f5c83f7eb66ed08 100644
+--- a/modules/canvas_headless/README.md
++++ b/modules/canvas_headless/README.md
+@@ -138,6 +138,20 @@ when minting an assertion and 404 from the content endpoint.
+ As with coupled previews, interface and content negotiation are expected to agree.
+ Cross-domain language negotiation is not supported for this internal preview hint.
+ 
++### Pattern previews
++
++Patterns are config entities without a canonical URL. Their editor preview
++enters the frontend at `/?_canvas_pattern={id}`, as page variants enter at
++`/?_canvas_pageVariant={id}`. With a preview-scoped token, the content
++endpoint's `pattern` query parameter replaces the routed content with that
++pattern's component tree. It renders the pattern's auto-save unless
++`excludeAutoSave` is `true`. Library thumbnails exclude auto-saves to render the
++saved pattern, which is what inserting it copies. The token's user needs view
++access to the pattern.
++
++In headless mode the Library lists only patterns built entirely from the active
++frontend's components.
++
+ ## Canvas entity endpoint
+ 
+ `GET /canvas/content-api/entity?type={entityType}&id={id}` renders one
+diff --git a/modules/canvas_headless/openapi.yml b/modules/canvas_headless/openapi.yml
+index a6472b86c6e244323737f9ce94095461f895a7c9..f167c93b7f538a3e99869dc573a18358c7a20f74 100644
+--- a/modules/canvas_headless/openapi.yml
++++ b/modules/canvas_headless/openapi.yml
+@@ -48,6 +48,12 @@ paths:
+           description: Optional page variant editor preview selector.
+           schema:
+             type: string
++        - name: pattern
++          in: query
++          required: false
++          description: Optional pattern preview selector. Renders the pattern's auto-save unless excludeAutoSave is true.
++          schema:
++            type: string
+         - name: excludeAutoSave
+           in: query
+           required: false
+diff --git a/modules/canvas_headless/src/CanvasContentEntityRenderer.php b/modules/canvas_headless/src/CanvasContentEntityRenderer.php
+index 6b44930b725f91d1f1a7014390d0ba06ee3d6083..155fb1ddb7fdd66b404fc21dc88b49d14355cea1 100644
+--- a/modules/canvas_headless/src/CanvasContentEntityRenderer.php
++++ b/modules/canvas_headless/src/CanvasContentEntityRenderer.php
+@@ -9,6 +9,7 @@ use Drupal\canvas\Entity\ComponentTreeConfigEntityBase;
+ use Drupal\canvas\Entity\ComponentTreeEntityInterface;
+ use Drupal\canvas\Entity\ContentTemplate;
+ use Drupal\canvas\Entity\PageVariant;
++use Drupal\canvas\Entity\Pattern;
+ use Drupal\canvas\EntityHandlers\ContentTemplateAwareViewBuilder;
+ use Drupal\canvas\PageVariantResolver;
+ use Drupal\canvas\Plugin\DisplayVariant\CanvasPageVariant;
+@@ -264,6 +265,40 @@ final class CanvasContentEntityRenderer {
+     ];
+   }
+ 
++  /**
++   * Builds a pattern's component tree on its own for a headless preview.
++   *
++   * Patterns have no host entity, so their tree renders standalone, as in
++   * \Drupal\canvas\Entity\Pattern::normalizeForClientSide(). The pattern
++   * editor renders the auto-saved tree. Library previews exclude auto-saves to
++   * render the saved tree, which is what inserting the pattern copies. Both
++   * render as editor previews.
++   *
++   * @return array{build: array, cacheability: \Drupal\Core\Cache\CacheableMetadata}
++   *   The pattern render array and its cacheability.
++   */
++  public function buildPatternPreview(Pattern $pattern, ?string $preview_language = NULL, bool $use_auto_save = TRUE): array {
++    $cacheability = (new CacheableMetadata())
++      ->addCacheableDependency($pattern);
++    if ($preview_language !== NULL) {
++      $cacheability->addCacheContexts(['languages:language_interface', 'languages:language_content']);
++    }
++    if ($use_auto_save) {
++      $auto_save = $this->autoSaveManager->getAutoSaveEntity($pattern);
++      $cacheability->addCacheableDependency($auto_save);
++      if ($auto_save->entity instanceof Pattern) {
++        $pattern = $auto_save->entity;
++        $cacheability->addCacheableDependency($pattern);
++      }
++    }
++
++    return [
++      'build' => self::previewComponentTree($pattern, $preview_language)
++        ->toRenderable($pattern, isPreview: TRUE),
++      'cacheability' => $cacheability,
++    ];
++  }
++
+   /**
+    * Merges a read-only preview's translation override onto its staged tree.
+    *
+diff --git a/modules/canvas_headless/src/Controller/AssertionController.php b/modules/canvas_headless/src/Controller/AssertionController.php
+index 12687348eb040e4ed334b33502ad70641462b226..1aa43682503bedb5f8ef2288cf9cdaad217beb5a 100644
+--- a/modules/canvas_headless/src/Controller/AssertionController.php
++++ b/modules/canvas_headless/src/Controller/AssertionController.php
+@@ -5,6 +5,7 @@ declare(strict_types=1);
+ namespace Drupal\canvas_headless\Controller;
+ 
+ use Drupal\canvas\Entity\PageVariant;
++use Drupal\canvas\Entity\Pattern;
+ use Drupal\canvas_headless\PreviewUrlGeneratorInterface;
+ use Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException;
+ use Drupal\Component\Plugin\Exception\PluginNotFoundException;
+@@ -138,10 +139,10 @@ class AssertionController extends ControllerBase {
+     if (!$entity->access('view')) {
+       throw new AccessDeniedHttpException('The entity may not be viewed.');
+     }
+-    // Page variants are config entities without a canonical URL. Their
+-    // headless editor preview enters the frontend at its root path and carries
+-    // the edited variant in the signed entry path's query string instead.
+-    if ($entity instanceof PageVariant) {
++    // Page variants and patterns are config entities without a canonical URL.
++    // Their headless editor preview enters the frontend at its root path and
++    // carries the edited entity in the signed entry path's query string.
++    if ($entity instanceof PageVariant || $entity instanceof Pattern) {
+       return '/';
+     }
+     try {
+@@ -180,7 +181,7 @@ class AssertionController extends ControllerBase {
+   /**
+    * Reads optional rendering context without changing preview authorization.
+    *
+-   * @return array{viewMode?: string, pageVariant?: string, language?: string, excludeAutoSave?: bool}
++   * @return array{viewMode?: string, pageVariant?: string, pattern?: string, language?: string, excludeAutoSave?: bool}
+    *   The rendering choices added to the signed entry path's query string.
+    */
+   protected function previewContext(Request $request): array {
+@@ -202,11 +203,13 @@ class AssertionController extends ControllerBase {
+       }
+       $context['viewMode'] = $view_mode;
+     }
+-    if ((string) $request->query->get('entity_type', '') === PageVariant::ENTITY_TYPE_ID) {
+-      $page_variant = (string) $request->query->get('entity', '');
+-      if ($page_variant !== '') {
+-        $context['pageVariant'] = $page_variant;
+-      }
++    $entity_type = (string) $request->query->get('entity_type', '');
++    $entity_id = (string) $request->query->get('entity', '');
++    if ($entity_type === PageVariant::ENTITY_TYPE_ID && $entity_id !== '') {
++      $context['pageVariant'] = $entity_id;
++    }
++    if ($entity_type === Pattern::ENTITY_TYPE_ID && $entity_id !== '') {
++      $context['pattern'] = $entity_id;
+     }
+     return $context;
+   }
+diff --git a/modules/canvas_headless/src/Controller/CanvasContentController.php b/modules/canvas_headless/src/Controller/CanvasContentController.php
+index 48991dceb4b58215596b3eeba22b2cf714b8c23b..01e326c327a66af45cad162a5db76e5fe1fc0fd5 100644
+--- a/modules/canvas_headless/src/Controller/CanvasContentController.php
++++ b/modules/canvas_headless/src/Controller/CanvasContentController.php
+@@ -8,6 +8,7 @@ use Drupal\canvas\AutoSave\AutoSaveManager;
+ use Drupal\canvas\CanvasClientCapabilities;
+ use Drupal\canvas\Entity\Component;
+ use Drupal\canvas\Entity\PageVariant;
++use Drupal\canvas\Entity\Pattern;
+ use Drupal\canvas\Plugin\Canvas\ComponentSource\JsComponent;
+ use Drupal\canvas_headless\Cache\HeadlessContentFormatCacheContext;
+ use Drupal\canvas_headless\CanvasContentContextBuilder;
+@@ -18,8 +19,10 @@ use Drupal\canvas_headless\CanvasContentTranslationLinks;
+ use Drupal\canvas_headless\PreviewTokenInspector;
+ use Drupal\canvas_headless\Routing\CanvasContentRoute;
+ use Drupal\canvas_headless\StackMiddleware\CanvasContentApiRequest;
++use Drupal\Core\Access\AccessResultInterface;
+ use Drupal\Core\Cache\CacheableJsonResponse;
+ use Drupal\Core\Cache\CacheableMetadata;
++use Drupal\Core\Config\Entity\ConfigEntityInterface;
+ use Drupal\Core\Entity\ContentEntityInterface;
+ use Drupal\Core\Entity\EntityTypeManagerInterface;
+ use Drupal\Core\Http\Exception\CacheableAccessDeniedHttpException;
+@@ -98,6 +101,8 @@ final class CanvasContentController {
+     \assert($component_preview_id === NULL || \is_string($component_preview_id));
+     $page_variant_preview_id = $api_query_parameters[CanvasContentApiRequest::PAGE_VARIANT_PREVIEW_QUERY] ?? NULL;
+     \assert($page_variant_preview_id === NULL || \is_string($page_variant_preview_id));
++    $pattern_preview_id = $api_query_parameters[CanvasContentApiRequest::PATTERN_PREVIEW_QUERY] ?? NULL;
++    \assert($pattern_preview_id === NULL || \is_string($pattern_preview_id));
+     if ($is_preview && $component_preview_id !== NULL) {
+       [$build, $render_cacheability] = $this->renderComponentPreview($component_preview_id);
+       if ($entity instanceof ContentEntityInterface) {
+@@ -111,6 +116,13 @@ final class CanvasContentController {
+         ->addCacheableDependency($render_cacheability)
+         ->addCacheableDependency($head_result['cacheability']);
+     }
++    elseif ($is_preview && $pattern_preview_id !== NULL) {
++      [$build, $render_cacheability] = $this->renderPatternPreview($pattern_preview_id, $preview_language, $use_auto_save);
++      $head_result = $this->headBuilder->buildFromRoute($request, $route_match);
++      $cacheability = (new BubbleableMetadata())
++        ->addCacheableDependency($render_cacheability)
++        ->addCacheableDependency($head_result['cacheability']);
++    }
+     elseif ($is_preview && $page_variant_preview_id !== NULL) {
+       [$build, $render_cacheability] = $this->renderPageVariantPreview($page_variant_preview_id, $preview_language, $use_auto_save);
+       $head_result = $this->headBuilder->buildFromRoute($request, $route_match);
+@@ -204,20 +216,75 @@ final class CanvasContentController {
+     if (!$variant instanceof PageVariant) {
+       throw new NotFoundHttpException('The page variant does not exist.');
+     }
++    $access = $this->previewSubjectViewAccess($variant, 'The page variant may not be viewed.');
++
++    $result = $this->entityRenderer->buildPageVariantPreview($variant, $preview_language, $use_auto_save);
++    $build = $result['build'];
++    $cacheability = $result['cacheability']
++      ->addCacheableDependency($access)
++      ->addCacheContexts([
++        'oauth2_scopes',
++        'url.query_args:' . CanvasContentApiRequest::API_QUERY_PARAMETERS_KEY,
++      ]);
++    if ($build !== NULL) {
++      $cacheability
++        ->addCacheableDependency(CacheableMetadata::createFromRenderArray($build))
++        ->applyTo($build);
++    }
++    return [$build, $cacheability];
++  }
++
++  /**
++   * Builds the selected pattern on its own, optionally from its auto-save.
++   *
++   * @return array{array, \Drupal\Core\Cache\CacheableMetadata}
++   *   The pattern render array and its cacheability.
++   */
++  private function renderPatternPreview(string $pattern_id, ?string $preview_language = NULL, bool $use_auto_save = TRUE): array {
++    $pattern = $this->entityTypeManager
++      ->getStorage(Pattern::ENTITY_TYPE_ID)
++      ->load($pattern_id);
++    if (!$pattern instanceof Pattern) {
++      throw new NotFoundHttpException('The pattern does not exist.');
++    }
++    $access = $this->previewSubjectViewAccess($pattern, 'The pattern may not be viewed.');
++
++    $result = $this->entityRenderer->buildPatternPreview($pattern, $preview_language, $use_auto_save);
++    $build = $result['build'];
++    $cacheability = $result['cacheability']
++      ->addCacheableDependency($access)
++      ->addCacheContexts([
++        'oauth2_scopes',
++        'url.query_args:' . CanvasContentApiRequest::API_QUERY_PARAMETERS_KEY,
++      ]);
++    $cacheability
++      ->addCacheableDependency(CacheableMetadata::createFromRenderArray($build))
++      ->applyTo($build);
++    return [$build, $cacheability];
++  }
++
++  /**
++   * Checks view access to a config entity as the preview token's subject.
++   *
++   * Preview tokens intentionally exclude administrative permissions. Check
++   * this read against the user bound to the token, whose access was also
++   * checked before Drupal minted the preview assertion. The account switch is
++   * required because the token and subject share a user ID while varying by
++   * OAuth scope in the permission cache.
++   *
++   * @throws \Drupal\Core\Http\Exception\CacheableAccessDeniedHttpException
++   *   When the subject may not view the entity.
++   */
++  private function previewSubjectViewAccess(ConfigEntityInterface $entity, string $denied_message): AccessResultInterface {
+     $preview_account = $this->currentUser->getAccount();
+     \assert($preview_account instanceof TokenAuthUserInterface);
+-    // Preview tokens intentionally exclude administrative permissions. Check
+-    // this read against the user bound to the token, whose access was also
+-    // checked before Drupal minted the page variant preview assertion. The
+-    // account switch is required because the token and subject share a user
+-    // ID while varying by OAuth scope in the permission cache.
+     $access_handler = $this->entityTypeManager
+-      ->getAccessControlHandler(PageVariant::ENTITY_TYPE_ID);
++      ->getAccessControlHandler($entity->getEntityTypeId());
+     $access_handler->resetCache();
+     $this->accountSwitcher->switchTo($preview_account->getSubject());
+     try {
+       $access = $access_handler->access(
+-        $variant,
++        $entity,
+         'view',
+         $preview_account->getSubject(),
+         TRUE,
+@@ -226,28 +293,15 @@ final class CanvasContentController {
+     finally {
+       $this->accountSwitcher->switchBack();
+     }
++    \assert($access instanceof AccessResultInterface);
+     if (!$access->isAllowed()) {
+       $cacheability = (new CacheableMetadata())
+-        ->addCacheableDependency($variant)
++        ->addCacheableDependency($entity)
+         ->addCacheableDependency($access)
+         ->addCacheContexts(['oauth2_scopes']);
+-      throw new CacheableAccessDeniedHttpException($cacheability, 'The page variant may not be viewed.');
+-    }
+-
+-    $result = $this->entityRenderer->buildPageVariantPreview($variant, $preview_language, $use_auto_save);
+-    $build = $result['build'];
+-    $cacheability = $result['cacheability']
+-      ->addCacheableDependency($access)
+-      ->addCacheContexts([
+-        'oauth2_scopes',
+-        'url.query_args:' . CanvasContentApiRequest::API_QUERY_PARAMETERS_KEY,
+-      ]);
+-    if ($build !== NULL) {
+-      $cacheability
+-        ->addCacheableDependency(CacheableMetadata::createFromRenderArray($build))
+-        ->applyTo($build);
++      throw new CacheableAccessDeniedHttpException($cacheability, $denied_message);
+     }
+-    return [$build, $cacheability];
++    return $access;
+   }
+ 
+   /**
+diff --git a/modules/canvas_headless/src/PreviewAssertionFactory.php b/modules/canvas_headless/src/PreviewAssertionFactory.php
+index 05ad9bc9af85bb542008da3af9ed52aca12e308f..0f74d9462832eeab25aaf8c555c9a54932d0c6d7 100644
+--- a/modules/canvas_headless/src/PreviewAssertionFactory.php
++++ b/modules/canvas_headless/src/PreviewAssertionFactory.php
+@@ -146,7 +146,7 @@ class PreviewAssertionFactory implements PreviewAssertionFactoryInterface {
+    *
+    * @param string $path
+    *   The validated entry path.
+-   * @param array{viewMode?: string, pageVariant?: string, language?: string, excludeAutoSave?: bool} $preview_context
++   * @param array{viewMode?: string, pageVariant?: string, pattern?: string, language?: string, excludeAutoSave?: bool} $preview_context
+    *   Explicit choices from the preview host.
+    *
+    * @return string
+@@ -157,7 +157,7 @@ class PreviewAssertionFactory implements PreviewAssertionFactoryInterface {
+       return $path;
+     }
+     $markers = [];
+-    foreach (['language', 'viewMode', 'pageVariant', 'excludeAutoSave'] as $name) {
++    foreach (['language', 'viewMode', 'pageVariant', 'pattern', 'excludeAutoSave'] as $name) {
+       if (isset($preview_context[$name])) {
+         $value = $preview_context[$name];
+         $markers['_canvas_' . $name] = \is_bool($value) ? ($value ? 'true' : 'false') : $value;
+diff --git a/modules/canvas_headless/src/PreviewAssertionFactoryInterface.php b/modules/canvas_headless/src/PreviewAssertionFactoryInterface.php
+index 14d93b4c91a833caf89bbd6cee0c79c2b840b32a..1f729a5f068ba4e70d341bd4fc555bcc275fde1a 100644
+--- a/modules/canvas_headless/src/PreviewAssertionFactoryInterface.php
++++ b/modules/canvas_headless/src/PreviewAssertionFactoryInterface.php
+@@ -27,7 +27,7 @@ interface PreviewAssertionFactoryInterface {
+    *   context. The grant requires PKCE proof of the running session to
+    *   redeem them; activation assertions (FALSE) travel in URLs and are
+    *   redeemed server-side, never touching script context.
+-   * @param array{viewMode?: string, pageVariant?: string, language?: string, excludeAutoSave?: bool} $preview_context
++   * @param array{viewMode?: string, pageVariant?: string, pattern?: string, language?: string, excludeAutoSave?: bool} $preview_context
+    *   Optional rendering context for an editor preview.
+    *
+    * @return string
+diff --git a/modules/canvas_headless/src/PreviewUrlGeneratorInterface.php b/modules/canvas_headless/src/PreviewUrlGeneratorInterface.php
+index 742369e52dc3ab0a31159a4350d49bf760fd7259..c20cb6e875a15b74e584e0c9c42fc6e5529bda27 100644
+--- a/modules/canvas_headless/src/PreviewUrlGeneratorInterface.php
++++ b/modules/canvas_headless/src/PreviewUrlGeneratorInterface.php
+@@ -39,7 +39,7 @@ interface PreviewUrlGeneratorInterface {
+    * @param string $path
+    *   The session entry path. Navigation only — access control lives
+    *   entirely in the token the assertion redeems for.
+-   * @param array{viewMode?: string, pageVariant?: string, language?: string, excludeAutoSave?: bool} $preview_context
++   * @param array{viewMode?: string, pageVariant?: string, pattern?: string, language?: string, excludeAutoSave?: bool} $preview_context
+    *   Optional rendering context retained during standalone renewal. Auto-saves
+    *   are included unless excludeAutoSave is TRUE.
+    *
+@@ -60,7 +60,7 @@ interface PreviewUrlGeneratorInterface {
+    * @param bool $renewal
+    *   TRUE for the in-place renewal lane; see
+    *   \Drupal\canvas_headless\PreviewAssertionFactoryInterface::issue().
+-   * @param array{viewMode?: string, pageVariant?: string, language?: string, excludeAutoSave?: bool} $preview_context
++   * @param array{viewMode?: string, pageVariant?: string, pattern?: string, language?: string, excludeAutoSave?: bool} $preview_context
+    *   Optional rendering context for an editor preview.
+    *
+    * @return string|null
+diff --git a/modules/canvas_headless/src/StackMiddleware/CanvasContentApiRequest.php b/modules/canvas_headless/src/StackMiddleware/CanvasContentApiRequest.php
+index 5b482de8b8598625df5e0088131b0cf8e9b8f449..5513cd528dbbe7bd053cb2b669c4bd7fd8332dcf 100644
+--- a/modules/canvas_headless/src/StackMiddleware/CanvasContentApiRequest.php
++++ b/modules/canvas_headless/src/StackMiddleware/CanvasContentApiRequest.php
+@@ -43,10 +43,13 @@ final class CanvasContentApiRequest implements HttpKernelInterface {
+ 
+   public const COMPONENT_PREVIEW_QUERY = 'componentId';
+ 
++  public const PATTERN_PREVIEW_QUERY = 'pattern';
++
+   private const SUPPORTED_API_QUERY_PARAMETERS = [
+     self::PREVIEW_VIEW_MODE_QUERY,
+     self::PAGE_VARIANT_PREVIEW_QUERY,
+     self::COMPONENT_PREVIEW_QUERY,
++    self::PATTERN_PREVIEW_QUERY,
+     self::PREVIEW_LANGUAGE_QUERY,
+     self::EXCLUDE_AUTO_SAVE_QUERY,
+   ];
+@@ -93,6 +96,7 @@ final class CanvasContentApiRequest implements HttpKernelInterface {
+     $target_query_string = http_build_query($target_query);
+     $is_detached_preview =
+       isset($api_query_parameters[self::COMPONENT_PREVIEW_QUERY]) ||
++      isset($api_query_parameters[self::PATTERN_PREVIEW_QUERY]) ||
+       isset($api_query_parameters[self::PAGE_VARIANT_PREVIEW_QUERY]);
+     $target_path = (string) parse_url($request_uri, PHP_URL_PATH);
+     $target_request_uri = $request->getBaseUrl() . $target_path;
+diff --git a/modules/canvas_headless/tests/src/Kernel/AssertionControllerTest.php b/modules/canvas_headless/tests/src/Kernel/AssertionControllerTest.php
+index 965d830a49973bbe051da431375156cf50e8b9fc..0230c571b3640d219dcdc6cd091b4fe8de614de4 100644
+--- a/modules/canvas_headless/tests/src/Kernel/AssertionControllerTest.php
++++ b/modules/canvas_headless/tests/src/Kernel/AssertionControllerTest.php
+@@ -5,6 +5,7 @@ declare(strict_types=1);
+ namespace Drupal\Tests\canvas_headless\Kernel;
+ 
+ use Drupal\canvas\Entity\PageVariant;
++use Drupal\canvas\Entity\Pattern;
+ use Drupal\canvas_headless\PreviewAssertionFactory;
+ use Drupal\Core\Url;
+ use Drupal\KernelTests\KernelTestBase;
+@@ -242,6 +243,28 @@ class AssertionControllerTest extends KernelTestBase {
+     self::assertFalse($claims->claims()->has('previewContext'));
+   }
+ 
++  /**
++   * Tests minting for a pattern without a canonical URL.
++   */
++  public function testMintForPattern(): void {
++    Pattern::create([
++      'id' => 'cards',
++      'label' => 'Cards',
++      'component_tree' => [],
++    ])->save();
++
++    $this->setCurrentUser($this->editor);
++    $response = $this->request(self::mintRequest([
++      'entity_type' => Pattern::ENTITY_TYPE_ID,
++      'entity' => 'cards',
++    ]));
++
++    self::assertSame(200, $response->getStatusCode());
++    $claims = self::decodeAssertion($response->getContent());
++    self::assertSame('/?_canvas_pattern=cards', $claims->claims()->get('path'));
++    self::assertFalse($claims->claims()->has('previewContext'));
++  }
++
+   /**
+    * Tests signed rendering context for activation, renewal, and recovery.
+    */
+diff --git a/modules/canvas_headless/tests/src/Kernel/CanvasContentControllerTest.php b/modules/canvas_headless/tests/src/Kernel/CanvasContentControllerTest.php
+index b84a2598683b29f4647d23d531f9cd34c1e07bed..a1e5062d1c3007629eac10b273c7fa6da010cbbe 100644
+--- a/modules/canvas_headless/tests/src/Kernel/CanvasContentControllerTest.php
++++ b/modules/canvas_headless/tests/src/Kernel/CanvasContentControllerTest.php
+@@ -14,6 +14,7 @@ use Drupal\canvas\Entity\ContentTemplate;
+ use Drupal\canvas\Entity\JavaScriptComponent;
+ use Drupal\canvas\Entity\Page;
+ use Drupal\canvas\Entity\PageVariant;
++use Drupal\canvas\Entity\Pattern;
+ use Drupal\canvas\Entity\StagedLanguageConfigOverride;
+ use Drupal\canvas\Plugin\Canvas\ComponentSource\Marker;
+ use Drupal\canvas_headless\Cache\HeadlessContentFormatCacheContext;
+@@ -1075,6 +1076,77 @@ final class CanvasContentControllerTest extends CanvasKernelTestBase {
+     self::assertNotContains(AutoSaveManager::CACHE_TAG, $stored_response->getCacheableMetadata()->getCacheTags());
+   }
+ 
++  /**
++   * Tests rendering a pattern from its auto-save or its saved tree.
++   */
++  public function testPatternPreview(): void {
++    $component = Component::load(self::COMPONENT_ID);
++    self::assertInstanceOf(Component::class, $component);
++    $tree = static fn (string $heading): array => [
++      [
++        'uuid' => '5f3c1d0e-7a2b-4c8d-9e6f-1a2b3c4d5e6f',
++        'component_id' => $component->id(),
++        'component_version' => $component->getActiveVersion(),
++        'inputs' => ['heading' => $heading],
++      ],
++    ];
++    $pattern = Pattern::create([
++      'id' => 'cards',
++      'label' => 'Cards',
++      'component_tree' => $tree('Saved pattern heading'),
++    ]);
++    self::assertEntityIsValid($pattern);
++    $pattern->save();
++    $draft = Pattern::load('cards');
++    self::assertInstanceOf(Pattern::class, $draft);
++    $draft->set('component_tree', $tree('Draft pattern heading'));
++    $this->container->get(AutoSaveManager::class)->saveEntity($draft);
++    $page_uri = '/page/' . $this->createPage()->id();
++    $pattern_preview_context = [
++      CanvasContentApiRequest::PATTERN_PREVIEW_QUERY => 'cards',
++    ];
++
++    // The selector is inert outside an authenticated headless preview.
++    $this->setCurrentAccount($this->editor);
++    $inert_content = \json_encode(
++      self::responseData($this->renderContentPath($page_uri, $pattern_preview_context))['content'],
++      JSON_THROW_ON_ERROR,
++    );
++    self::assertStringNotContainsString('pattern heading', $inert_content);
++
++    $this->setCurrentAccount($this->createTokenAccount(with_preview_scope: TRUE));
++    foreach ([
++      // The pattern editor renders the auto-save.
++      [$pattern_preview_context, 'Draft pattern heading', TRUE],
++      // Library previews render the saved pattern, which inserting it copies.
++      [
++        $pattern_preview_context + [CanvasContentApiRequest::EXCLUDE_AUTO_SAVE_QUERY => 'true'],
++        'Saved pattern heading',
++        FALSE,
++      ],
++    ] as [$preview_context, $heading, $uses_auto_save]) {
++      $response = $this->renderContentPath($page_uri, $preview_context);
++      $data = self::responseData($response);
++      self::assertSame('js-canvas-headless-test', $data['content']['element']);
++      self::assertSame($heading, $data['content']['props']['heading']);
++      self::assertSame('5f3c1d0e-7a2b-4c8d-9e6f-1a2b3c4d5e6f', $data['content']['props']['canvasUuid']);
++      self::assertTrue($data['route']['managedByCanvas']);
++      $cacheability = $response->getCacheableMetadata();
++      self::assertContains('config:canvas.pattern.cards', $cacheability->getCacheTags());
++      self::assertSame($uses_auto_save, \in_array(AutoSaveManager::CACHE_TAG, $cacheability->getCacheTags(), TRUE));
++      self::assertContains(
++        'url.query_args:' . CanvasContentApiRequest::API_QUERY_PARAMETERS_KEY,
++        $cacheability->getCacheContexts(),
++      );
++    }
++
++    $this->expectException(NotFoundHttpException::class);
++    $this->expectExceptionMessage('The pattern does not exist.');
++    $this->renderContentPath($page_uri, [
++      CanvasContentApiRequest::PATTERN_PREVIEW_QUERY => 'missing',
++    ]);
++  }
++
+   /**
+    * Tests SDC, block, and local JavaScript component rendering.
+    */
+@@ -2723,7 +2795,7 @@ final class CanvasContentControllerTest extends CanvasKernelTestBase {
+   /**
+    * Renders a routed entity through the public kernel boundary.
+    *
+-   * @param array{viewMode?: string, componentId?: string, pageVariant?: string, excludeAutoSave?: string} $preview_context
++   * @param array{viewMode?: string, componentId?: string, pageVariant?: string, pattern?: string, excludeAutoSave?: string} $preview_context
+    *   Optional editor preview context.
+    * @param string|null $capabilities
+    *   Optional comma-separated client capability tokens.
+diff --git a/modules/canvas_headless/tests/src/Unit/CanvasContentApiRequestTest.php b/modules/canvas_headless/tests/src/Unit/CanvasContentApiRequestTest.php
+index eff309b3a47033cb4885fec833e76509c6a4578f..1807606e885f968d2adcb04c8d1de01d41116516 100644
+--- a/modules/canvas_headless/tests/src/Unit/CanvasContentApiRequestTest.php
++++ b/modules/canvas_headless/tests/src/Unit/CanvasContentApiRequestTest.php
+@@ -368,6 +368,13 @@ final class CanvasContentApiRequestTest extends UnitTestCase {
+         TRUE,
+         '/',
+       ],
++      'pattern preview' => [
++        [
++          CanvasContentApiRequest::PATTERN_PREVIEW_QUERY => 'cards',
++        ],
++        TRUE,
++        '/',
++      ],
+     ];
+   }
+ 
+diff --git a/packages/headless-angular/README.md b/packages/headless-angular/README.md
+index bb2e2011c5fae4cd881a0f9ff4d7241ff3d14635..cf5d9d08598c0a17adb99ee964edcf69a6c047e1 100644
+--- a/packages/headless-angular/README.md
++++ b/packages/headless-angular/README.md
+@@ -124,6 +124,7 @@ adapter.
+ | `/api/canvas/page?path=…`                     | GET          | Page and public session data        |
+ | `/api/canvas/entity?type=…&id=…&viewMode=…`   | GET          | Entity render                       |
+ | `/api/canvas/component-preview?componentId=…` | GET          | SSR thumbnail preview               |
++| `/api/canvas/component-preview?patternId=…`   | GET          | SSR pattern thumbnail preview       |
+ 
+ Each request has its own cookie/server context. CHIPS cookie attributes and
+ expiry-based deletions are preserved; CSP merges the signed editor's
+diff --git a/packages/headless-angular/server/index.ts b/packages/headless-angular/server/index.ts
+index 685c881612c978b0441a304e2cd5bbc87e47c1b2..e2dc8b71892f149d033b88a549bc83fc71e18172 100644
+--- a/packages/headless-angular/server/index.ts
++++ b/packages/headless-angular/server/index.ts
+@@ -1,6 +1,7 @@
+ import {
+   CANVAS_COMPONENT_PREVIEW_PATH,
+   CANVAS_COMPONENT_PREVIEW_QUERY,
++  CANVAS_PATTERN_PREVIEW_QUERY,
+   getDraftEditorOrigin,
+   isDraftSessionExpired,
+   isPageRedirect,
+@@ -86,16 +87,22 @@ export function createCanvasRequest(
+   const loadPage = async (path: string): Promise<CanvasPageData> => {
+     assertCanvasPath(path);
+     const url = new URL(path, request.url);
+-    const component =
+-      url.pathname === CANVAS_COMPONENT_PREVIEW_PATH
+-        ? url.searchParams.get(CANVAS_COMPONENT_PREVIEW_QUERY)
+-        : null;
+-    return {
+-      page: component
+-        ? await server.fetchComponentPreview(component, path)
+-        : await server.fetchPage(path),
+-      session: await session(),
+-    };
++    const isLibraryPreview = url.pathname === CANVAS_COMPONENT_PREVIEW_PATH;
++    const component = isLibraryPreview
++      ? url.searchParams.get(CANVAS_COMPONENT_PREVIEW_QUERY)
++      : null;
++    const pattern = isLibraryPreview
++      ? url.searchParams.get(CANVAS_PATTERN_PREVIEW_QUERY)
++      : null;
++    let page: CanvasPageData['page'];
++    if (component) {
++      page = await server.fetchComponentPreview(component, path);
++    } else if (pattern) {
++      page = await server.fetchPatternPreview(pattern, path);
++    } else {
++      page = await server.fetchPage(path);
++    }
++    return { page, session: await session() };
+   };
+   const finalize = async (response: Response): Promise<Response> => {
+     const headers = new Headers(response.headers);
+diff --git a/packages/headless-astro/src/components/ComponentPreviewPage.astro b/packages/headless-astro/src/components/ComponentPreviewPage.astro
+index c6713a7a25727969289b22a28f1fed3b2387ee9c..7a91da7b7fce6329ffd7a5833df8c4a37de62a3c 100644
+--- a/packages/headless-astro/src/components/ComponentPreviewPage.astro
++++ b/packages/headless-astro/src/components/ComponentPreviewPage.astro
+@@ -1,19 +1,29 @@
+ ---
+-import { CANVAS_COMPONENT_PREVIEW_QUERY } from '@drupal-canvas/headless';
++import {
++  CANVAS_COMPONENT_PREVIEW_QUERY,
++  CANVAS_PATTERN_PREVIEW_QUERY,
++} from '@drupal-canvas/headless';
+ import { isPageRedirect } from '@drupal-canvas/headless/server';
+ import 'virtual:@drupal-canvas/headless/global.css';
+ import CanvasComponentTree from './CanvasComponentTree.astro';
+ import DraftSession from './DraftSession.astro';
+-import { fetchComponentPreview, getDraftData } from '../server';
++import {
++  fetchComponentPreview,
++  fetchPatternPreview,
++  getDraftData,
++} from '../server';
+ 
+ export const prerender = false;
+ 
+ const draftData = await getDraftData(Astro);
+ const componentId = Astro.url.searchParams.get(CANVAS_COMPONENT_PREVIEW_QUERY);
+-if (!draftData || !componentId) {
++const patternId = Astro.url.searchParams.get(CANVAS_PATTERN_PREVIEW_QUERY);
++if (!draftData || (!componentId && !patternId)) {
+   return Astro.redirect('/');
+ }
+-const page = await fetchComponentPreview(Astro, componentId);
++const page = componentId
++  ? await fetchComponentPreview(Astro, componentId)
++  : await fetchPatternPreview(Astro, patternId!);
+ if (!page || isPageRedirect(page)) {
+   return Astro.redirect('/');
+ }
+diff --git a/packages/headless-astro/src/server.ts b/packages/headless-astro/src/server.ts
+index d6c10c749f34fd907f991c8456bb0d7f6b1c30fa..454b859655022b057f2024e72f2bf9d3b630afb3 100644
+--- a/packages/headless-astro/src/server.ts
++++ b/packages/headless-astro/src/server.ts
+@@ -112,6 +112,15 @@ export function fetchComponentPreview(
+   return getDraftServer(context).fetchComponentPreview(componentId, previewUri);
+ }
+ 
++/** Fetches one saved pattern preview through the current draft session. */
++export function fetchPatternPreview(
++  context: AstroDraftContext,
++  patternId: string,
++  previewUri?: string,
++): Promise<PageResult | null> {
++  return getDraftServer(context).fetchPatternPreview(patternId, previewUri);
++}
++
+ /**
+  * The nonsecret JSON:API runtime configuration for this request's browser
+  * client (resolved endpoints, the proxy path, preview state). Serialize it
+diff --git a/packages/headless-host/src/index.test.ts b/packages/headless-host/src/index.test.ts
+index 9c958783ecf873fafff394254f502176d5e40839..171e769a8cb012e7f8715304e97f4cee88cb1a41 100644
+--- a/packages/headless-host/src/index.test.ts
++++ b/packages/headless-host/src/index.test.ts
+@@ -241,7 +241,10 @@ describe('headless height probing', () => {
+     host.destroy();
+   });
+ 
+-  it('preserves page variant identity when renewing', async () => {
++  it.each([
++    ['page_variant', 'alternate'],
++    ['pattern', 'cards'],
++  ])('preserves %s identity when renewing', async (entityType, entity) => {
+     const iframe = document.createElement('iframe');
+     document.body.append(iframe);
+     const fetchAssertion = vi.fn().mockResolvedValue('signed assertion');
+@@ -253,8 +256,8 @@ describe('headless height probing', () => {
+     });
+ 
+     await host.activate({
+-      entity_type: 'page_variant',
+-      entity: 'alternate',
++      entity_type: entityType,
++      entity,
+     });
+     const postMessage = vi.spyOn(iframe.contentWindow!, 'postMessage');
+     iframe.dispatchEvent(new Event('load'));
+@@ -278,8 +281,8 @@ describe('headless height probing', () => {
+     await vi.waitFor(() =>
+       expect(fetchAssertion).toHaveBeenCalledWith({
+         path: '/',
+-        entity_type: 'page_variant',
+-        entity: 'alternate',
++        entity_type: entityType,
++        entity,
+         renewal: '1',
+       }),
+     );
+diff --git a/packages/headless-host/src/index.ts b/packages/headless-host/src/index.ts
+index 44ff80ef5a7feb1816999c9490f2c5607f4b023d..7e095da5b5c744775555ba0ffe5636cbfdc93ac1 100644
+--- a/packages/headless-host/src/index.ts
++++ b/packages/headless-host/src/index.ts
+@@ -61,6 +61,7 @@
+ import {
+   CANVAS_COMPONENT_PREVIEW_PATH,
+   CANVAS_COMPONENT_PREVIEW_QUERY,
++  CANVAS_PATTERN_PREVIEW_QUERY,
+   HEADLESS_ASSERTION_MESSAGE,
+   HEADLESS_GEOMETRY_MESSAGE,
+   HEADLESS_GEOMETRY_REQUEST_MESSAGE,
+@@ -90,6 +91,7 @@ export type { PreviewContext } from '@drupal-canvas/headless';
+ export {
+   CANVAS_COMPONENT_PREVIEW_PATH,
+   CANVAS_COMPONENT_PREVIEW_QUERY,
++  CANVAS_PATTERN_PREVIEW_QUERY,
+   HEADLESS_ASSERTION_MESSAGE,
+   HEADLESS_GEOMETRY_MESSAGE,
+   HEADLESS_GEOMETRY_REQUEST_MESSAGE,
+@@ -369,7 +371,8 @@ export function createHeadlessPreviewHost(
+     const retainedParameterNames = [
+       'view_mode',
+       'language',
+-      ...(params.entity_type === 'page_variant'
++      ...(params.entity_type === 'page_variant' ||
++      params.entity_type === 'pattern'
+         ? ['entity_type', 'entity']
+         : []),
+     ];
+diff --git a/packages/headless-next/src/component-preview-page.tsx b/packages/headless-next/src/component-preview-page.tsx
+index 8766831f968877dc3fb7508d88215c0b02e2d4c3..09e8d4a799aa6b11f3b155046412903eb12c1aad 100644
+--- a/packages/headless-next/src/component-preview-page.tsx
++++ b/packages/headless-next/src/component-preview-page.tsx
+@@ -1,9 +1,16 @@
+-import { CANVAS_COMPONENT_PREVIEW_QUERY } from '@drupal-canvas/headless';
++import {
++  CANVAS_COMPONENT_PREVIEW_QUERY,
++  CANVAS_PATTERN_PREVIEW_QUERY,
++} from '@drupal-canvas/headless';
+ import { isPageRedirect } from '@drupal-canvas/headless/server';
+ 
+ import { CanvasComponentTree } from './canvas-component-tree';
+ import { CanvasRuntime } from './canvas-runtime';
+-import { fetchComponentPreview, getDraftData } from './server';
++import {
++  fetchComponentPreview,
++  fetchPatternPreview,
++  getDraftData,
++} from './server';
+ 
+ interface ComponentPreviewPageProps {
+   searchParams: Promise<Record<string, string | string[] | undefined>>;
+@@ -11,21 +18,26 @@ interface ComponentPreviewPageProps {
+ 
+ /**
+  * The isolated App Router page that reuses the current Canvas draft session
+- * for component-library thumbnails.
++ * for component and pattern library thumbnails.
+  * Mount it at app/api/canvas/component-preview/page.tsx.
+  */
+ export async function ComponentPreviewPage({
+   searchParams,
+ }: ComponentPreviewPageProps) {
+-  const rawComponentId = (await searchParams)[CANVAS_COMPONENT_PREVIEW_QUERY];
++  const query = await searchParams;
++  const rawComponentId = query[CANVAS_COMPONENT_PREVIEW_QUERY];
+   const componentId =
+     typeof rawComponentId === 'string' ? rawComponentId : null;
++  const rawPatternId = query[CANVAS_PATTERN_PREVIEW_QUERY];
++  const patternId = typeof rawPatternId === 'string' ? rawPatternId : null;
+   const draftData = await getDraftData();
+-  if (!draftData || !componentId) {
++  if (!draftData || (!componentId && !patternId)) {
+     return null;
+   }
+ 
+-  const page = await fetchComponentPreview(componentId);
++  const page = componentId
++    ? await fetchComponentPreview(componentId)
++    : await fetchPatternPreview(patternId!);
+   if (!page || isPageRedirect(page)) {
+     return null;
+   }
+diff --git a/packages/headless-next/src/server.ts b/packages/headless-next/src/server.ts
+index c201b795fe690c24c89f837d93c95fab810e8895..f398f6960a854307eb77d5a1e03936755fb11602 100644
+--- a/packages/headless-next/src/server.ts
++++ b/packages/headless-next/src/server.ts
+@@ -27,5 +27,6 @@ export const getDraftClient: DraftServer['getDraftClient'] =
+ export const fetchEntity = server.fetchEntity;
+ export const fetchPage = server.fetchPage;
+ export const fetchComponentPreview = server.fetchComponentPreview;
++export const fetchPatternPreview = server.fetchPatternPreview;
+ export const getJsonApiRuntimeConfig = server.getJsonApiRuntimeConfig;
+ export const handleJsonApiProxy = server.handleJsonApiProxy;
+diff --git a/packages/headless-nuxt/src/runtime/pages/component-preview.vue b/packages/headless-nuxt/src/runtime/pages/component-preview.vue
+index 739b953a08466560208c6637f729da2c91c46232..213f89a16ffbdc638eac1921c5d5a793e05c933d 100644
+--- a/packages/headless-nuxt/src/runtime/pages/component-preview.vue
++++ b/packages/headless-nuxt/src/runtime/pages/component-preview.vue
+@@ -1,29 +1,42 @@
+ <script setup lang="ts">
+ import { createError } from 'h3';
+ import { useAsyncData, useRequestEvent, useRoute } from 'nuxt/app';
+-import { CANVAS_COMPONENT_PREVIEW_QUERY } from '@drupal-canvas/headless';
++import {
++  CANVAS_COMPONENT_PREVIEW_QUERY,
++  CANVAS_PATTERN_PREVIEW_QUERY,
++} from '@drupal-canvas/headless';
+ import { isPageRedirect } from '@drupal-canvas/headless/server';
+ 
+ import CanvasComponentTree from '../components/CanvasComponentTree';
+-import { fetchComponentPreview, getDraftData } from '../server/session';
++import {
++  fetchComponentPreview,
++  fetchPatternPreview,
++  getDraftData,
++} from '../server/session';
+ 
+ const route = useRoute();
+ const rawComponentId = route.query[CANVAS_COMPONENT_PREVIEW_QUERY];
+ const componentId = typeof rawComponentId === 'string' ? rawComponentId : null;
+-if (!componentId) {
++const rawPatternId = route.query[CANVAS_PATTERN_PREVIEW_QUERY];
++const patternId = typeof rawPatternId === 'string' ? rawPatternId : null;
++if (!componentId && !patternId) {
+   throw createError({ statusCode: 404 });
+ }
+ // The request event exists only during SSR. useAsyncData carries that result
+ // in the Nuxt payload so hydration does not replace the preview with an empty
+ // client-side render.
+ const { data: page } = await useAsyncData(
+-  `canvas-component-preview:${componentId}`,
++  componentId
++    ? `canvas-component-preview:${componentId}`
++    : `canvas-pattern-preview:${patternId}`,
+   async () => {
+     const event = useRequestEvent();
+     if (!event || !(await getDraftData(event))) {
+       return null;
+     }
+-    const result = await fetchComponentPreview(event, componentId);
++    const result = componentId
++      ? await fetchComponentPreview(event, componentId)
++      : await fetchPatternPreview(event, patternId!);
+     return result && !isPageRedirect(result) ? result : null;
+   },
+ );
+diff --git a/packages/headless-nuxt/src/runtime/server/session.ts b/packages/headless-nuxt/src/runtime/server/session.ts
+index 2b6912902ed5f077e0c9332ec5784158ce91e588..c82404bd2514f046495c83b3fa92a28bdc1a9506 100644
+--- a/packages/headless-nuxt/src/runtime/server/session.ts
++++ b/packages/headless-nuxt/src/runtime/server/session.ts
+@@ -105,6 +105,15 @@ export function fetchComponentPreview(
+   return getDraftServer(event).fetchComponentPreview(componentId, previewUri);
+ }
+ 
++/** Fetches one saved pattern preview through the current draft session. */
++export function fetchPatternPreview(
++  event: H3Event,
++  patternId: string,
++  previewUri?: string,
++): Promise<PageResult | null> {
++  return getDraftServer(event).fetchPatternPreview(patternId, previewUri);
++}
++
+ /**
+  * The nonsecret JSON:API runtime configuration for this request's browser
+  * client (resolved endpoints, the proxy path, preview state). Serialize it
+diff --git a/packages/headless-tanstack-start/src/server.ts b/packages/headless-tanstack-start/src/server.ts
+index 44bb047cc531e1385d3043b9eebbce10377b0395..37587ee36df37a0727613861cd965d8df7b85c4a 100644
+--- a/packages/headless-tanstack-start/src/server.ts
++++ b/packages/headless-tanstack-start/src/server.ts
+@@ -1,4 +1,7 @@
+-import { CANVAS_COMPONENT_PREVIEW_QUERY } from '@drupal-canvas/headless';
++import {
++  CANVAS_COMPONENT_PREVIEW_QUERY,
++  CANVAS_PATTERN_PREVIEW_QUERY,
++} from '@drupal-canvas/headless';
+ import {
+   createDraftServer,
+   isPageRedirect,
+@@ -32,19 +35,25 @@ export const getDraftClient = server.getDraftClient;
+ export const fetchEntity = server.fetchEntity;
+ export const fetchPage = server.fetchPage;
+ export const fetchComponentPreview = server.fetchComponentPreview;
++export const fetchPatternPreview = server.fetchPatternPreview;
+ export const getJsonApiRuntimeConfig = server.getJsonApiRuntimeConfig;
+ export const handleJsonApiProxy = server.handleJsonApiProxy;
+ 
+-/** Safe loader data for the reserved isolated component-preview route. */
++/**
++ * Safe loader data for the reserved isolated component-preview route, which
++ * also renders pattern previews.
++ */
+ export async function getComponentPreviewData() {
+-  const componentId = new URL(getRequest().url).searchParams.get(
+-    CANVAS_COMPONENT_PREVIEW_QUERY,
+-  );
++  const { searchParams } = new URL(getRequest().url);
++  const componentId = searchParams.get(CANVAS_COMPONENT_PREVIEW_QUERY);
++  const patternId = searchParams.get(CANVAS_PATTERN_PREVIEW_QUERY);
+   const draftData = await getDraftData();
+-  if (!draftData || !componentId) {
++  if (!draftData || (!componentId && !patternId)) {
+     return null;
+   }
+-  const page = await fetchComponentPreview(componentId);
++  const page = componentId
++    ? await fetchComponentPreview(componentId)
++    : await fetchPatternPreview(patternId!);
+   if (!page || isPageRedirect(page)) {
+     return null;
+   }
+diff --git a/packages/headless/README.md b/packages/headless/README.md
+index a24b27f0b173803037ebea2c14006d8128b39391..c3ff54b303f12afcdf2e5c554c25694eaebce060 100644
+--- a/packages/headless/README.md
++++ b/packages/headless/README.md
+@@ -98,12 +98,12 @@ instead of `Page`. It contains `redirect.url`, `redirect.external`, and Drupal's
+ configured `redirect.statusCode`. Handle it before reading page fields using the
+ framework's redirect primitive.
+ 
+-Preview context (`language`, `viewMode`, `pageVariant`, and `excludeAutoSave`)
+-travels with each request URL. `fetchPage()` reads it through the framework
+-adapter and applies it only with a live draft session. Settings in the supplied
+-path override the current request's settings. An explicit context argument, for
+-example `server.fetchPage(path, { viewMode: 'teaser' })`, replaces all
+-URL-derived settings; pass `{}` to clear them.
++Preview context (`language`, `viewMode`, `pageVariant`, `pattern`, and
++`excludeAutoSave`) travels with each request URL. `fetchPage()` reads it through
++the framework adapter and applies it only with a live draft session. Settings in
++the supplied path override the current request's settings. An explicit context
++argument, for example `server.fetchPage(path, { viewMode: 'teaser' })`, replaces
++all URL-derived settings; pass `{}` to clear them.
+ 
+ Use `withPreviewContext(path, context)` to replace a URL's preview settings and
+ `parsePreviewRequest(path)` to read them and obtain the cleaned `requestUri`.
+@@ -112,6 +112,21 @@ Both preserve unrelated query parameters and fragments.
+ Draft previews include Canvas auto-saves by default. Set `excludeAutoSave: true`
+ in the context to use stored content.
+ 
++The pattern editor previews a pattern on its own: Drupal signs an entry path of
++`/?_canvas_pattern={id}`, and `fetchPage()` renders that pattern's auto-save in
++place of the route's content. Library thumbnails use the framework adapter's
++component-preview route. `server.fetchComponentPreview(id)` renders one
++component with its default values. `server.fetchPatternPreview(id)` renders one
++saved pattern, which is what inserting the pattern copies. Both keep only the
++request's preview language.
++
++Page template and pattern previews are detached: the edited page template or
++pattern replaces the content of every `fetchPage()` call during that request,
++because each call inherits `pageVariant` or `pattern` from the request URL. An
++app that renders its own page shell from a second `fetchPage()` call must skip
++that shell in these previews and render the previewed content on its own. Read
++the request's context with `parsePreviewRequest()` to detect them.
++
+ `page.route.negotiatedLanguage` identifies the negotiated content language.
+ `page.route.translations` lists every enabled language as
+ `{ langcode, name, nativeName, url, translationAvailable, current, external }`.
+diff --git a/packages/headless/src/constants.ts b/packages/headless/src/constants.ts
+index 2d2f8ed535c4fcf2f381b09f26f21cf17e3c10ad..595e221dc23a883b8fe1e5764a11d596ab7f7ac3 100644
+--- a/packages/headless/src/constants.ts
++++ b/packages/headless/src/constants.ts
+@@ -25,6 +25,9 @@ export const CANVAS_HEADLESS_CLIENT_ID = 'canvas_headless';
+ /** Query parameter selecting a one-component library preview. */
+ export const CANVAS_COMPONENT_PREVIEW_QUERY = 'componentId';
+ 
++/** Query parameter selecting a saved pattern's library preview. */
++export const CANVAS_PATTERN_PREVIEW_QUERY = 'patternId';
++
+ /** App route reserved for the isolated one-component preview document. */
+ export const CANVAS_COMPONENT_PREVIEW_PATH = '/api/canvas/component-preview';
+ 
+diff --git a/packages/headless/src/index.ts b/packages/headless/src/index.ts
+index 201305c149e07b146e21b54ecbc84816847c8944..95f0ad3d74cfd2ae20d4bf12cc84fd8fe0addf07 100644
+--- a/packages/headless/src/index.ts
++++ b/packages/headless/src/index.ts
+@@ -19,6 +19,7 @@
+ export {
+   CANVAS_COMPONENT_PREVIEW_QUERY,
+   CANVAS_COMPONENT_PREVIEW_PATH,
++  CANVAS_PATTERN_PREVIEW_QUERY,
+   CANVAS_HEADLESS_CAPABILITIES,
+   CANVAS_CLIENT_CAPABILITIES_HEADER,
+   CANVAS_HEADLESS_CLIENT_ID,
+diff --git a/packages/headless/src/preview-context.ts b/packages/headless/src/preview-context.ts
+index 5ef2f88afc24c04d40e884b83af9a7d370d217d4..1672c38fb8fd913e05c7e1be6c5117ae9cb66a85 100644
+--- a/packages/headless/src/preview-context.ts
++++ b/packages/headless/src/preview-context.ts
+@@ -3,10 +3,17 @@ export interface PreviewContext {
+   language?: string;
+   viewMode?: string;
+   pageVariant?: string;
++  /** The pattern rendered on its own, as in the pattern editor. */
++  pattern?: string;
+   excludeAutoSave?: boolean;
+ }
+ 
+-const stringContextKeys = ['language', 'viewMode', 'pageVariant'] as const;
++const stringContextKeys = [
++  'language',
++  'viewMode',
++  'pageVariant',
++  'pattern',
++] as const;
+ 
+ /** Reserves Canvas's prefix without changing the context key. */
+ function queryName(key: keyof PreviewContext): string {
+diff --git a/packages/headless/src/server/content-api.test.ts b/packages/headless/src/server/content-api.test.ts
+index d9f8ead6ffc24388a0f39d579384b4b5bd4dd777..9e7463e8114681ebc0daa5b14e36e38e6b6a0e34 100644
+--- a/packages/headless/src/server/content-api.test.ts
++++ b/packages/headless/src/server/content-api.test.ts
+@@ -304,6 +304,40 @@ describe('request-local preview context', () => {
+     });
+   });
+ 
++  it('renders the saved pattern for pattern previews in the requested language', async () => {
++    const fetchImpl = vi.fn().mockResolvedValue(Response.json(page));
++    await fetchPage(
++      withPreviewContext('/page/1', { ...context, pattern: 'edited' }),
++      {
++        baseUrl: 'https://drupal.example',
++        draftData,
++        patternPreviewId: 'cards',
++        fetchImpl,
++      },
++    );
++    const [url] = fetchImpl.mock.calls[0];
++    expect(Object.fromEntries(url.searchParams)).toEqual({
++      requestUri: '/page/1',
++      pattern: 'cards',
++      excludeAutoSave: 'true',
++      language: 'fr',
++    });
++  });
++
++  it('forwards the edited pattern from the request context', async () => {
++    const fetchImpl = vi.fn().mockResolvedValue(Response.json(page));
++    await fetchPage('/?_canvas_pattern=cards', {
++      baseUrl: 'https://drupal.example',
++      draftData,
++      fetchImpl,
++    });
++    const [url] = fetchImpl.mock.calls[0];
++    expect(Object.fromEntries(url.searchParams)).toEqual({
++      requestUri: '/',
++      pattern: 'cards',
++    });
++  });
++
+   it.each([
+     [false, true, undefined, context],
+     [true, true, undefined, undefined],
+diff --git a/packages/headless/src/server/content-api.ts b/packages/headless/src/server/content-api.ts
+index 9f98149d5e2b41927eded20607cae21bb9bded16..f65e4c9549b25ef05da1c7f74488c0840af0c2ab 100644
+--- a/packages/headless/src/server/content-api.ts
++++ b/packages/headless/src/server/content-api.ts
+@@ -45,11 +45,19 @@ export async function fetchPage(
+     baseUrl: string;
+     draftData?: DraftData | null;
+     componentPreviewId?: string;
++    /** A saved pattern to render as a library preview. */
++    patternPreviewId?: string;
+     previewContext?: PreviewContext;
+     fetchImpl?: typeof fetch;
+   },
+ ): Promise<PageResult | null> {
+-  const { baseUrl, draftData, componentPreviewId, fetchImpl = fetch } = options;
++  const {
++    baseUrl,
++    draftData,
++    componentPreviewId,
++    patternPreviewId,
++    fetchImpl = fetch,
++  } = options;
+ 
+   const headers: Record<string, string> = {
+     Accept: 'application/json',
+@@ -76,15 +84,28 @@ export async function fetchPage(
+     options.previewContext === undefined
+       ? previewRequest
+       : parsePreviewRequest(withPreviewContext('/', options.previewContext));
+-  // A component-library preview has no page template or content view mode.
+-  const context: PreviewContext = componentPreviewId
+-    ? { language: requestContext.language }
+-    : requestContext;
++  // A library preview has no page template or content view mode. A pattern
++  // preview shows the saved pattern, which is what inserting it copies.
++  let context: PreviewContext = requestContext;
++  if (componentPreviewId) {
++    context = { language: requestContext.language };
++  } else if (patternPreviewId) {
++    context = {
++      language: requestContext.language,
++      pattern: patternPreviewId,
++      excludeAutoSave: true,
++    };
++  }
+   if (liveDraft) {
+     if (context.excludeAutoSave) {
+       url.searchParams.set('excludeAutoSave', 'true');
+     }
+-    for (const key of ['language', 'viewMode', 'pageVariant'] as const) {
++    for (const key of [
++      'language',
++      'viewMode',
++      'pageVariant',
++      'pattern',
++    ] as const) {
+       if (context[key]) {
+         url.searchParams.set(key, context[key]);
+       }
+diff --git a/packages/headless/src/server/flows.test.ts b/packages/headless/src/server/flows.test.ts
+index 250a498245a1674ae327acf6545fae3f96174e74..7a64149b1db671113db458d156cd37a18efa9018 100644
+--- a/packages/headless/src/server/flows.test.ts
++++ b/packages/headless/src/server/flows.test.ts
+@@ -822,6 +822,7 @@ describe('fetchPage', () => {
+     ['language', '_canvas_language', 'en', 'pl'],
+     ['viewMode', '_canvas_viewMode', 'full', 'teaser'],
+     ['pageVariant', '_canvas_pageVariant', 'variant_a', 'variant_b'],
++    ['pattern', '_canvas_pattern', 'pattern_a', 'pattern_b'],
+   ])(
+     'keeps %s local when two tabs share authentication',
+     async (field, query, first, second) => {
+@@ -1118,6 +1119,26 @@ describe('fetchPage', () => {
+     },
+   );
+ 
++  it('fetches a saved pattern using only request language', async () => {
++    const fetchImpl = vi.fn().mockResolvedValue(Response.json(page));
++    const { server, seedSession } = makeServer(
++      fetchImpl as unknown as typeof fetch,
++    );
++    seedSession(liveDraftData({ path: '/?_canvas_pattern=edited' }));
++
++    await server.fetchPatternPreview(
++      'cards',
++      '/api/canvas/component-preview?_canvas_language=pl&_canvas_pattern=edited&_canvas_viewMode=teaser',
++    );
++
++    expect(fetchImpl).toHaveBeenCalledWith(
++      new URL(
++        'https://drupal.example/canvas/content-api?requestUri=%2F&excludeAutoSave=true&language=pl&pattern=cards',
++      ),
++      expect.any(Object),
++    );
++  });
++
+   it.each([
+     [undefined, true],
+     [true, true],
+diff --git a/packages/headless/src/server/flows.ts b/packages/headless/src/server/flows.ts
+index a0d33870d62a17dc87315cb813dbca11e5243a37..f73650266291ef428c293161a09a49eae369b0ef 100644
+--- a/packages/headless/src/server/flows.ts
++++ b/packages/headless/src/server/flows.ts
+@@ -266,6 +266,14 @@ export interface DraftServer {
+     componentId: string,
+     previewUri?: string,
+   ): Promise<PageResult | null>;
++  /**
++   * Fetches one saved pattern's library preview through the current draft
++   * session without changing that session's entry path.
++   */
++  fetchPatternPreview(
++    patternId: string,
++    previewUri?: string,
++  ): Promise<PageResult | null>;
+ }
+ 
+ /**
+@@ -547,5 +555,22 @@ export function createDraftServer(options: DraftServerOptions): DraftServer {
+         fetchImpl,
+       });
+     },
++
++    async fetchPatternPreview(
++      patternId: string,
++      previewUri?: string,
++    ): Promise<PageResult | null> {
++      const draftData = await getDraftData();
++      if (!draftData || patternId === '') {
++        return null;
++      }
++      return fetchPage('/', {
++        baseUrl: getConfig().baseUrl,
++        draftData,
++        patternPreviewId: patternId,
++        previewContext: await getPreviewContext(previewUri ?? '/'),
++        fetchImpl,
++      });
++    },
+   };
+ }
+diff --git a/ui/src/components/HeadlessComponentPreview.test.tsx b/ui/src/components/HeadlessComponentPreview.test.tsx
+index 0365bc2ba2d7106a8bb8259c27e431e8ffccf3f3..2f988ea38459738a41aff0da6308df1a9148bbeb 100644
+--- a/ui/src/components/HeadlessComponentPreview.test.tsx
++++ b/ui/src/components/HeadlessComponentPreview.test.tsx
+@@ -256,4 +256,67 @@ describe('HeadlessComponentPreview', () => {
+       { componentPreviewId: 'js.example' },
+     );
+   });
++
++  it('crops a pattern preview to all of its components in the pattern editor', () => {
++    const rect = (top: number, left: number) => ({
++      top,
++      right: left + 100,
++      bottom: top + 40,
++      left,
++      width: 100,
++      height: 40,
++    });
++    sessionMock.mockReturnValue({
++      geometry: [
++        {
++          type: 'component',
++          id: 'first-root',
++          markerFormat: 'template',
++          rect: rect(30, 20),
++        },
++        {
++          type: 'component',
++          id: 'second-root',
++          markerFormat: 'template',
++          rect: rect(90, 60),
++        },
++      ],
++    });
++
++    render(
++      <MemoryRouter initialEntries={['/pattern/hero']}>
++        <Routes>
++          <Route
++            path="/pattern/:patternId"
++            element={
++              <HeadlessComponentPreview
++                component={{ id: 'cards', name: 'Cards' }}
++                settings={settings}
++                previewType="pattern"
++              />
++            }
++          />
++        </Routes>
++      </MemoryRouter>,
++    );
++
++    expect(sessionMock).toHaveBeenCalledWith(
++      expect.any(Object),
++      settings,
++      'pattern',
++      'hero',
++      undefined,
++      800,
++      { patternPreviewId: 'cards' },
++    );
++    const preview = screen.getByLabelText('Cards headless preview thumbnail');
++    expect(preview).toHaveStyle({
++      width: '140px',
++      height: '100px',
++      visibility: 'visible',
++    });
++    expect(preview.firstElementChild).toHaveStyle({
++      transform: 'translate(-20px, -30px) scale(1)',
++    });
++  });
+ });
+diff --git a/ui/src/components/HeadlessComponentPreview.tsx b/ui/src/components/HeadlessComponentPreview.tsx
+index bd13c1c202c0ed1ef955181de2d695bb6ee8b013..49063574385d0a4c828122e54f2e56535b7ff12f 100644
+--- a/ui/src/components/HeadlessComponentPreview.tsx
++++ b/ui/src/components/HeadlessComponentPreview.tsx
+@@ -13,18 +13,25 @@ import type {
+   CanvasRect,
+ } from '@drupal-canvas/preview-geometry';
+ import type { HeadlessSettings } from '@drupal-canvas/types';
+-import type { JSComponent } from '@/types/Component';
+ 
+ import styles from './ComponentPreview.module.css';
+ 
+ interface HeadlessComponentPreviewProps {
+-  component: JSComponent;
++  /** The component or pattern to preview. */
++  component: { id: string; name: string };
+   settings: HeadlessSettings;
++  /** Whether `component` is a component or a pattern. */
++  previewType?: 'component' | 'pattern';
+ }
+ 
++/**
++ * Crops a component preview to its largest component, or a pattern preview to
++ * the union of its components, because a pattern may have several roots.
++ */
+ function getComponentCrop(
+   geometry: CanvasGeometry[],
+   iframeHeight: number,
++  previewType: 'component' | 'pattern',
+ ): CanvasRect | null {
+   const componentCrops = geometry.flatMap(({ type, rect }) => {
+     if (type !== 'component') {
+@@ -49,6 +56,21 @@ function getComponentCrop(
+       : [];
+   });
+ 
++  if (previewType === 'pattern' && componentCrops.length > 0) {
++    const top = Math.min(...componentCrops.map((crop) => crop.top));
++    const right = Math.max(...componentCrops.map((crop) => crop.right));
++    const bottom = Math.max(...componentCrops.map((crop) => crop.bottom));
++    const left = Math.min(...componentCrops.map((crop) => crop.left));
++    return {
++      top,
++      right,
++      bottom,
++      left,
++      width: right - left,
++      height: bottom - top,
++    };
++  }
++
+   return (
+     componentCrops.sort(
+       (first, second) =>
+@@ -58,26 +80,31 @@ function getComponentCrop(
+ }
+ 
+ /**
+- * Renders an app-owned component through the configured headless frontend.
++ * Renders an app-owned component or a pattern through the configured headless
++ * frontend.
+  */
+ const HeadlessComponentPreview: React.FC<HeadlessComponentPreviewProps> = ({
+   component,
+   settings,
++  previewType = 'component',
+ }) => {
+   const iframeRef = useRef<HTMLIFrameElement>(null);
+-  const { entityId, entityType, previewEntityId } = useParams();
++  const { entityId, entityType, previewEntityId, patternId } = useParams();
+   const { geometry } = useHeadlessDraftSession(
+     iframeRef,
+     settings,
+-    entityType,
+-    entityId ?? previewEntityId,
++    entityType ?? (patternId ? 'pattern' : undefined),
++    entityId ?? previewEntityId ?? patternId,
+     undefined,
+     COMPONENT_PREVIEW_IFRAME_HEIGHT,
+-    { componentPreviewId: component.id },
++    previewType === 'pattern'
++      ? { patternPreviewId: component.id }
++      : { componentPreviewId: component.id },
+   );
+   const componentCrop = getComponentCrop(
+     geometry,
+     COMPONENT_PREVIEW_IFRAME_HEIGHT,
++    previewType,
+   );
+   const crop = componentCrop ?? {
+     top: 0,
+diff --git a/ui/src/components/list/ComponentList.tsx b/ui/src/components/list/ComponentList.tsx
+index a9f3987f4ddcdfc1913208ccd28d50c5bd9ac952..e3d87c5c8d92fbdde9df24d07f86d5ee0698b248 100644
+--- a/ui/src/components/list/ComponentList.tsx
++++ b/ui/src/components/list/ComponentList.tsx
+@@ -1,15 +1,13 @@
+ import { useEffect, useMemo } from 'react';
+ import { useErrorBoundary } from 'react-error-boundary';
+-import { skipToken } from '@reduxjs/toolkit/query';
+ 
+ import ListItem from '@/components/list/ListItem';
+ import { LayoutItemType } from '@/features/ui/primaryPanelSlice';
+-import { useCanvasHeadlessSettings } from '@/hooks/useCanvasHeadlessSettings';
++import { useActiveFrontendComponentIds } from '@/hooks/useActiveFrontendComponentIds';
+ import {
+   useGetComponentsQuery,
+   useGetFoldersQuery,
+ } from '@/services/componentAndLayout';
+-import { useGetFrontendsQuery } from '@/services/headlessFrontends';
+ import { isMarkerComponentType } from '@/services/pageVariants';
+ 
+ import LibraryItemList from './LibraryItemList';
+@@ -17,11 +15,6 @@ import LibraryItemList from './LibraryItemList';
+ import type { CanvasComponent, ComponentsList } from '@/types/Component';
+ import type { FolderData } from './FolderList';
+ 
+-const normalizeFrontendUrl = (frontendUrl: string) => {
+-  const frontend = new URL(frontendUrl);
+-  return `${frontend.origin}${frontend.pathname === '/' ? '' : frontend.pathname}`;
+-};
+-
+ interface ComponentListProps {
+   searchTerm: string;
+   visibility: ComponentVisibility;
+@@ -34,13 +27,12 @@ export type ComponentVisibility =
+   | 'non-external-and-fallback-external';
+ 
+ const ComponentList = ({ searchTerm, visibility }: ComponentListProps) => {
+-  const headlessSettings = useCanvasHeadlessSettings();
+   const { data: allComponents, error, isLoading } = useGetComponentsQuery();
+   const {
+-    data: configuredFrontends,
++    componentIds: activeFrontendComponentIds,
+     error: frontendsError,
+     isLoading: frontendsLoading,
+-  } = useGetFrontendsQuery(headlessSettings ? undefined : skipToken);
++  } = useActiveFrontendComponentIds();
+   // Markers (e.g. the page variant "Page content" marker) are intrinsic
+   // placeholders managed by Canvas: they are never offered in the library.
+   // Memoized: a fresh object on every render would remount the whole list on
+@@ -62,16 +54,6 @@ const ComponentList = ({ searchTerm, visibility }: ComponentListProps) => {
+     isLoading: foldersLoading,
+   } = useGetFoldersQuery();
+   const { showBoundary } = useErrorBoundary();
+-  const activeFrontendComponentIds = useMemo(() => {
+-    if (!headlessSettings) {
+-      return null;
+-    }
+-    const activeFrontend = configuredFrontends?.find(
+-      (frontend) =>
+-        normalizeFrontendUrl(frontend.url) === headlessSettings.frontendUrl,
+-    );
+-    return new Set(activeFrontend?.components ?? []);
+-  }, [configuredFrontends, headlessSettings]);
+   const visibleComponents = useMemo(() => {
+     if (visibility === 'all') {
+       return components;
+diff --git a/ui/src/components/list/ListItem.tsx b/ui/src/components/list/ListItem.tsx
+index 0601c8a46d68f406431f833e28017a215bb629a6..0f1d02338b4f81a920f9407c22322c666a6b1d1e 100644
+--- a/ui/src/components/list/ListItem.tsx
++++ b/ui/src/components/list/ListItem.tsx
+@@ -45,6 +45,11 @@ function supportsPreview(item: LibraryItem): item is CanvasComponent | Pattern {
+   return 'default_markup' in item && !!item.default_markup;
+ }
+ 
++// Patterns preview through the headless frontend's preview document.
++function isPattern(item: LibraryItem): item is Pattern {
++  return 'layoutModel' in item;
++}
++
+ function supportsHeadlessPreview(item: LibraryItem): item is JSComponent {
+   return (
+     'source' in item &&
+@@ -85,7 +90,8 @@ const ListItem: React.FC<{
+   const headlessSettings = useCanvasHeadlessSettings();
+   const canPreview =
+     supportsPreview(item) ||
+-    (headlessSettings !== undefined && supportsHeadlessPreview(item));
++    (headlessSettings !== undefined &&
++      (supportsHeadlessPreview(item) || isPattern(item)));
+ 
+   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+     id: itemId,
+@@ -196,7 +202,8 @@ const ListItem: React.FC<{
+       !isMenuOpen &&
+       (supportsPreview(maybePreviewItem) ||
+         (headlessSettings !== undefined &&
+-          supportsHeadlessPreview(maybePreviewItem)))
++          (supportsHeadlessPreview(maybePreviewItem) ||
++            isPattern(maybePreviewItem))))
+     ) {
+       setPreviewingComponent(maybePreviewItem);
+     }
+@@ -338,6 +345,12 @@ const ListItem: React.FC<{
+                         component={previewingComponent}
+                         settings={headlessSettings}
+                       />
++                    ) : headlessSettings && isPattern(previewingComponent) ? (
++                      <HeadlessComponentPreview
++                        component={previewingComponent}
++                        settings={headlessSettings}
++                        previewType="pattern"
++                      />
+                     ) : supportsPreview(previewingComponent) ? (
+                       <ComponentPreview
+                         componentListItem={previewingComponent}
+diff --git a/ui/src/components/list/PatternList.test.tsx b/ui/src/components/list/PatternList.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..a2b5a34a32b2ac56095d48df8421e55baab3bf51
+--- /dev/null
++++ b/ui/src/components/list/PatternList.test.tsx
+@@ -0,0 +1,138 @@
++import { beforeEach, describe, expect, it, vi } from 'vitest';
++import { render, screen } from '@testing-library/react';
++
++import PatternList from '@/components/list/PatternList';
++import { NodeType } from '@/features/layout/layoutModelSlice';
++
++import type { ComponentNode } from '@/features/layout/layoutModelSlice';
++import type { PatternsList } from '@/types/Pattern';
++
++const queryMocks = vi.hoisted(() => ({
++  patterns: vi.fn(),
++  folders: vi.fn(),
++  frontends: vi.fn(),
++  headlessSettings: vi.fn(),
++}));
++
++vi.mock('@/services/patterns', () => ({
++  useGetPatternsQuery: queryMocks.patterns,
++}));
++
++vi.mock('@/services/componentAndLayout', () => ({
++  useGetFoldersQuery: queryMocks.folders,
++}));
++
++vi.mock('@/services/headlessFrontends', () => ({
++  useGetFrontendsQuery: queryMocks.frontends,
++}));
++
++vi.mock('@/hooks/useCanvasHeadlessSettings', () => ({
++  useCanvasHeadlessSettings: queryMocks.headlessSettings,
++}));
++
++vi.mock('react-error-boundary', () => ({
++  useErrorBoundary: () => ({ showBoundary: vi.fn() }),
++}));
++
++vi.mock('@/components/list/ListItem', () => ({
++  default: () => null,
++}));
++
++vi.mock('@/components/list/LibraryItemList', () => ({
++  default: ({
++    items,
++  }: {
++    items?: Record<string, { id: string; name: string }>;
++  }) => (
++    <div>
++      {Object.values(items ?? {}).map((item) => (
++        <span key={item.id}>{item.name}</span>
++      ))}
++    </div>
++  ),
++}));
++
++const node = (type: string, children: ComponentNode[] = []): ComponentNode => ({
++  nodeType: NodeType.Component,
++  uuid: `${type}-uuid`,
++  type: `${type}@abc123`,
++  slots: [
++    {
++      nodeType: NodeType.Slot,
++      id: `${type}-uuid/items`,
++      name: 'items',
++      components: children,
++    },
++  ],
++});
++
++const pattern = (id: string, name: string, layout: ComponentNode[]) => ({
++  id,
++  name,
++  layoutModel: { layout, model: {} },
++  default_markup: '',
++  css: '',
++  js_header: '',
++  js_footer: '',
++});
++
++const patterns: PatternsList = {
++  frontend: pattern('frontend', 'Frontend cards', [
++    node('js.collection', [node('js.card'), node('js.card')]),
++  ]),
++  nestedBlock: pattern('nested_block', 'Cards with a block', [
++    node('js.collection', [node('block.example')]),
++  ]),
++  otherFrontend: pattern('other_frontend', 'Other frontend cards', [
++    node('js.other_card'),
++  ]),
++};
++
++describe('PatternList', () => {
++  beforeEach(() => {
++    queryMocks.patterns.mockReturnValue({
++      data: patterns,
++      error: undefined,
++      isLoading: false,
++    });
++    queryMocks.folders.mockReturnValue({
++      data: undefined,
++      error: undefined,
++      isLoading: false,
++    });
++    queryMocks.headlessSettings.mockReturnValue({
++      frontendUrl: 'https://frontend.example',
++      frontends: ['https://frontend.example'],
++      frontendOrigin: 'https://frontend.example',
++      draftUrl: 'https://frontend.example/api/draft',
++      assertionUrl: '/canvas-headless/assertion',
++    });
++    queryMocks.frontends.mockReturnValue({
++      data: [
++        {
++          url: 'https://frontend.example',
++          components: ['js.collection', 'js.card'],
++        },
++        { url: 'https://other.example', components: ['js.other_card'] },
++      ],
++      error: undefined,
++      isLoading: false,
++    });
++  });
++
++  it('shows all patterns by default', () => {
++    render(<PatternList searchTerm="" />);
++
++    expect(screen.getByText('Frontend cards')).toBeInTheDocument();
++    expect(screen.getByText('Cards with a block')).toBeInTheDocument();
++    expect(screen.getByText('Other frontend cards')).toBeInTheDocument();
++  });
++
++  it('shows only patterns built from the active frontend components', () => {
++    render(<PatternList searchTerm="" frontendComponentsOnly={true} />);
++
++    expect(screen.getByText('Frontend cards')).toBeInTheDocument();
++    expect(screen.queryByText('Cards with a block')).not.toBeInTheDocument();
++    expect(screen.queryByText('Other frontend cards')).not.toBeInTheDocument();
++  });
++});
+diff --git a/ui/src/components/list/PatternList.tsx b/ui/src/components/list/PatternList.tsx
+index 9b246a64394bed295c770fb08dece76dea02bde8..8bf69133dd911765f46277e50f72b070e095b533 100644
+--- a/ui/src/components/list/PatternList.tsx
++++ b/ui/src/components/list/PatternList.tsx
+@@ -1,22 +1,60 @@
+-import { useEffect } from 'react';
++import { useEffect, useMemo } from 'react';
+ import { useErrorBoundary } from 'react-error-boundary';
+ 
+ import ListItem from '@/components/list/ListItem';
+ import { LayoutItemType } from '@/features/ui/primaryPanelSlice';
++import { useActiveFrontendComponentIds } from '@/hooks/useActiveFrontendComponentIds';
+ import { useGetFoldersQuery } from '@/services/componentAndLayout';
+ import { useGetPatternsQuery } from '@/services/patterns';
+ 
+ import LibraryItemList from './LibraryItemList';
+ 
++import type { ComponentNode } from '@/features/layout/layoutModelSlice';
+ import type { Pattern, PatternsList } from '@/types/Pattern';
+ import type { FolderData } from './FolderList';
+ 
+ interface PatternListProps {
+   searchTerm: string;
++  /**
++   * Lists only patterns built entirely from the active headless frontend's
++   * components, which are the only patterns that frontend can render.
++   */
++  frontendComponentsOnly?: boolean;
+ }
+ 
+-const PatternList = ({ searchTerm }: PatternListProps) => {
+-  const { data: patterns, error, isLoading } = useGetPatternsQuery();
++/** Whether every component in the tree is one of the given components. */
++const usesOnlyComponents = (
++  nodes: ComponentNode[],
++  componentIds: Set<string>,
++): boolean =>
++  nodes.every(
++    (node) =>
++      componentIds.has(node.type.split('@')[0]) &&
++      node.slots.every((slot) =>
++        usesOnlyComponents(slot.components, componentIds),
++      ),
++  );
++
++const PatternList = ({
++  searchTerm,
++  frontendComponentsOnly = false,
++}: PatternListProps) => {
++  const { data: allPatterns, error, isLoading } = useGetPatternsQuery();
++  const {
++    componentIds: frontendComponentIds,
++    error: frontendsError,
++    isLoading: frontendsLoading,
++  } = useActiveFrontendComponentIds();
++  const patterns = useMemo(() => {
++    if (!frontendComponentsOnly || !allPatterns || !frontendComponentIds) {
++      return allPatterns;
++    }
++    return Object.fromEntries(
++      Object.entries(allPatterns).filter(([, pattern]) =>
++        usesOnlyComponents(pattern.layoutModel.layout, frontendComponentIds),
++      ),
++    );
++  }, [allPatterns, frontendComponentIds, frontendComponentsOnly]);
+   const {
+     data: folders,
+     error: foldersError,
+@@ -25,10 +63,10 @@ const PatternList = ({ searchTerm }: PatternListProps) => {
+   const { showBoundary } = useErrorBoundary();
+ 
+   useEffect(() => {
+-    if (error || foldersError) {
+-      showBoundary(error || foldersError);
++    if (error || foldersError || frontendsError) {
++      showBoundary(error || foldersError || frontendsError);
+     }
+-  }, [error, showBoundary, foldersError]);
++  }, [error, showBoundary, foldersError, frontendsError]);
+ 
+   const renderItem = (item: Pattern) => {
+     return <ListItem item={item} type={LayoutItemType.PATTERN} />;
+@@ -38,7 +76,7 @@ const PatternList = ({ searchTerm }: PatternListProps) => {
+     <LibraryItemList<Pattern>
+       items={patterns as PatternsList}
+       folders={folders as FolderData}
+-      isLoading={isLoading || foldersLoading}
++      isLoading={isLoading || foldersLoading || frontendsLoading}
+       searchTerm={searchTerm}
+       layoutType={LayoutItemType.PATTERN}
+       topLevelLabel="Patterns"
+diff --git a/ui/src/components/sidePanel/Library.test.tsx b/ui/src/components/sidePanel/Library.test.tsx
+index d6385833a84036e1badbf013ef7708c881ff965d..c641fd3638a485fac30338365bd3658cc96b82d8 100644
+--- a/ui/src/components/sidePanel/Library.test.tsx
++++ b/ui/src/components/sidePanel/Library.test.tsx
+@@ -1,6 +1,6 @@
+ import { afterEach, describe, expect, it, vi } from 'vitest';
+ import { Theme } from '@radix-ui/themes';
+-import { render, screen } from '@testing-library/react';
++import { fireEvent, render, screen } from '@testing-library/react';
+ 
+ import Library from '@/components/sidePanel/Library';
+ import { getCanvasSettings } from '@/utils/drupal-globals';
+@@ -12,7 +12,15 @@ vi.mock('@/components/list/ComponentList', () => ({
+ }));
+ 
+ vi.mock('@/components/list/PatternList', () => ({
+-  default: () => <div>Pattern list</div>,
++  default: ({
++    frontendComponentsOnly,
++  }: {
++    frontendComponentsOnly?: boolean;
++  }) => (
++    <div data-testid="pattern-list">
++      {frontendComponentsOnly ? 'frontend-components-only' : 'all-patterns'}
++    </div>
++  ),
+ }));
+ 
+ vi.mock('@/components/sidePanel/LibraryToolbar', () => ({
+@@ -85,7 +93,7 @@ describe('Library', () => {
+     expect(screen.getByText('New menu available')).toBeInTheDocument();
+   });
+ 
+-  it('only exposes external components when a headless frontend is configured', () => {
++  it('only exposes external components and patterns when a headless frontend is configured', () => {
+     getCanvasSettings().canAccessHeadlessPreview = true;
+     getCanvasSettings().headless = {
+       frontendUrl: 'https://frontend.example',
+@@ -100,9 +108,13 @@ describe('Library', () => {
+     expect(screen.getByTestId('component-list')).toHaveTextContent(
+       'external-only',
+     );
+-    expect(
+-      screen.queryByTestId('canvas-library-patterns-tab-select'),
+-    ).not.toBeInTheDocument();
+     expect(screen.getByText('New menu unavailable')).toBeInTheDocument();
++
++    fireEvent.mouseDown(
++      screen.getByTestId('canvas-library-patterns-tab-select'),
++    );
++    expect(screen.getByTestId('pattern-list')).toHaveTextContent(
++      'frontend-components-only',
++    );
+   });
+ });
+diff --git a/ui/src/components/sidePanel/Library.tsx b/ui/src/components/sidePanel/Library.tsx
+index 14761eb493b9bd84cb6aaede1897ca13079802a2..0545473afa1b46a1f64f358bf6277d12dfb6ae9d 100644
+--- a/ui/src/components/sidePanel/Library.tsx
++++ b/ui/src/components/sidePanel/Library.tsx
+@@ -37,14 +37,12 @@ const Library = () => {
+           >
+             Components
+           </Tabs.Trigger>
+-          {!externalComponentsOnly && (
+-            <Tabs.Trigger
+-              value="patterns"
+-              data-testid="canvas-library-patterns-tab-select"
+-            >
+-              Patterns
+-            </Tabs.Trigger>
+-          )}
++          <Tabs.Trigger
++            value="patterns"
++            data-testid="canvas-library-patterns-tab-select"
++          >
++            Patterns
++          </Tabs.Trigger>
+         </Tabs.List>
+         <Flex py="2" className={styles.tabWrapper}>
+           <Tabs.Content
+@@ -65,23 +63,24 @@ const Library = () => {
+               />
+             </ErrorBoundary>
+           </Tabs.Content>
+-          {!externalComponentsOnly && (
+-            <Tabs.Content
+-              value={'patterns'}
+-              className={styles.tabContent}
+-              data-testid="canvas-library-patterns-tab-content"
+-            >
+-              <ErrorBoundary title="An unexpected error has occurred while fetching patterns.">
+-                <LibraryToolbar
+-                  type={'pattern'}
+-                  searchTerm={searchTerm}
+-                  onSearch={setSearchTerm}
+-                  showNewMenu={true}
+-                />
+-                <PatternList searchTerm={debouncedSearchTerm} />
+-              </ErrorBoundary>
+-            </Tabs.Content>
+-          )}
++          <Tabs.Content
++            value={'patterns'}
++            className={styles.tabContent}
++            data-testid="canvas-library-patterns-tab-content"
++          >
++            <ErrorBoundary title="An unexpected error has occurred while fetching patterns.">
++              <LibraryToolbar
++                type={'pattern'}
++                searchTerm={searchTerm}
++                onSearch={setSearchTerm}
++                showNewMenu={true}
++              />
++              <PatternList
++                searchTerm={debouncedSearchTerm}
++                frontendComponentsOnly={externalComponentsOnly}
++              />
++            </ErrorBoundary>
++          </Tabs.Content>
+         </Flex>
+       </Tabs.Root>
+     </>
+diff --git a/ui/src/features/layout/preview/HeadlessPreview.tsx b/ui/src/features/layout/preview/HeadlessPreview.tsx
+index 29a94f220afda530c3a0d8a3a002644a9059fe2d..ff6e8e91269f621e2112d31ebdc1d3c5239ccd85 100644
+--- a/ui/src/features/layout/preview/HeadlessPreview.tsx
++++ b/ui/src/features/layout/preview/HeadlessPreview.tsx
+@@ -258,8 +258,16 @@ const HeadlessPreview: React.FC<HeadlessPreviewProps> = ({
+ }) => {
+   const viewportWidth = useAppSelector(selectViewportWidth);
+   const viewportMinHeight = useAppSelector(selectViewportMinHeight);
+-  const { entityId, entityType, previewEntityId, viewMode } = useParams();
+-  const contentEntityId = entityId ?? previewEntityId;
++  const {
++    entityId,
++    entityType: routeEntityType,
++    previewEntityId,
++    viewMode,
++    patternId,
++  } = useParams();
++  // The pattern editor routes by pattern ID alone.
++  const entityType = routeEntityType ?? (patternId ? 'pattern' : undefined);
++  const contentEntityId = entityId ?? previewEntityId ?? patternId;
+   const autoSavesHashRef = useRef(autoSavesHash);
+   autoSavesHashRef.current = autoSavesHash;
+   const currentFrame = useMemo<PreviewFrameDescriptor | null>(() => {
+diff --git a/ui/src/features/layout/preview/useHeadlessDraftSession.ts b/ui/src/features/layout/preview/useHeadlessDraftSession.ts
+index 94d530f57fb50104f005c37445288601e81f5f53..ffaaafaac119f7e6c3af58190f5893cc3a481897 100644
+--- a/ui/src/features/layout/preview/useHeadlessDraftSession.ts
++++ b/ui/src/features/layout/preview/useHeadlessDraftSession.ts
+@@ -8,6 +8,7 @@ import {
+ import {
+   CANVAS_COMPONENT_PREVIEW_PATH,
+   CANVAS_COMPONENT_PREVIEW_QUERY,
++  CANVAS_PATTERN_PREVIEW_QUERY,
+   createHeadlessPreviewHost,
+ } from '@drupal-canvas/headless-host';
+ 
+@@ -39,6 +40,8 @@ export interface HeadlessPreviewContext {
+   language?: string;
+   viewMode?: string;
+   componentPreviewId?: string;
++  /** A saved pattern to render in the Library preview document. */
++  patternPreviewId?: string;
+ }
+ 
+ const WAITING_TEXT = 'Waiting for the preview to report its draft session…';
+@@ -133,7 +136,9 @@ export function useHeadlessDraftSession(
+ ): HeadlessDraftSession {
+   const { frontendUrl, frontendOrigin, draftUrl, assertionUrl } = settings;
+   const mainPreviewOwnerRef = useRef(Symbol('canvas-headless-main-preview'));
+-  const isComponentPreview = Boolean(previewContext?.componentPreviewId);
++  const isComponentPreview = Boolean(
++    previewContext?.componentPreviewId || previewContext?.patternPreviewId,
++  );
+   const subscribeToCurrentMainPreview = useCallback(
+     (listener: () => void) => subscribeToMainPreview(draftUrl, listener),
+     [draftUrl],
+@@ -157,6 +162,7 @@ export function useHeadlessDraftSession(
+     previewContext?.viewMode,
+     previewContext?.language,
+     previewContext?.componentPreviewId,
++    previewContext?.patternPreviewId,
+   ]);
+   const [statusText, setStatusText] = useState(WAITING_TEXT);
+   const [geometry, setGeometry] = useState<CanvasGeometry[]>([]);
+@@ -264,14 +270,22 @@ export function useHeadlessDraftSession(
+     if (viewportHeightRef.current !== undefined) {
+       host.setViewportHeight(viewportHeightRef.current);
+     }
+-    if (previewContext?.componentPreviewId) {
++    if (isComponentPreview) {
++      // Components and patterns share the frontend's preview document.
+       const previewUrl = new URL(
+         `${frontendUrl}${CANVAS_COMPONENT_PREVIEW_PATH}`,
+       );
+-      previewUrl.searchParams.set(
+-        CANVAS_COMPONENT_PREVIEW_QUERY,
+-        previewContext.componentPreviewId,
+-      );
++      if (previewContext?.componentPreviewId) {
++        previewUrl.searchParams.set(
++          CANVAS_COMPONENT_PREVIEW_QUERY,
++          previewContext.componentPreviewId,
++        );
++      } else if (previewContext?.patternPreviewId) {
++        previewUrl.searchParams.set(
++          CANVAS_PATTERN_PREVIEW_QUERY,
++          previewContext.patternPreviewId,
++        );
++      }
+       host.attach(previewUrl.toString());
+     } else {
+       void host.activate({
+@@ -307,6 +321,7 @@ export function useHeadlessDraftSession(
+     previewContext?.viewMode,
+     previewContext?.language,
+     previewContext?.componentPreviewId,
++    previewContext?.patternPreviewId,
+     sessionKey,
+   ]);
+ 
+diff --git a/ui/src/hooks/useActiveFrontendComponentIds.ts b/ui/src/hooks/useActiveFrontendComponentIds.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..bd321e3d572fe552824520b127676cb53849c149
+--- /dev/null
++++ b/ui/src/hooks/useActiveFrontendComponentIds.ts
+@@ -0,0 +1,36 @@
++import { useMemo } from 'react';
++import { skipToken } from '@reduxjs/toolkit/query';
++
++import { useCanvasHeadlessSettings } from '@/hooks/useCanvasHeadlessSettings';
++import { useGetFrontendsQuery } from '@/services/headlessFrontends';
++
++const normalizeFrontendUrl = (frontendUrl: string) => {
++  const frontend = new URL(frontendUrl);
++  return `${frontend.origin}${frontend.pathname === '/' ? '' : frontend.pathname}`;
++};
++
++/**
++ * Returns the IDs of the components the active headless frontend synced.
++ *
++ * The set is null when no headless frontend is active, meaning no frontend
++ * restricts the Library.
++ */
++export function useActiveFrontendComponentIds() {
++  const headlessSettings = useCanvasHeadlessSettings();
++  const {
++    data: configuredFrontends,
++    error,
++    isLoading,
++  } = useGetFrontendsQuery(headlessSettings ? undefined : skipToken);
++  const componentIds = useMemo(() => {
++    if (!headlessSettings) {
++      return null;
++    }
++    const activeFrontend = configuredFrontends?.find(
++      (frontend) =>
++        normalizeFrontendUrl(frontend.url) === headlessSettings.frontendUrl,
++    );
++    return new Set(activeFrontend?.components ?? []);
++  }, [configuredFrontends, headlessSettings]);
++  return { componentIds, error, isLoading };
++}

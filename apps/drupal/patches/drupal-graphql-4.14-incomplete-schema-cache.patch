@@ -1,0 +1,300 @@
+diff --git a/src/Cache/SchemaAstCache.php b/src/Cache/SchemaAstCache.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..72df741693fac39bf22abf4d39d7f4b2cfd81124
+--- /dev/null
++++ b/src/Cache/SchemaAstCache.php
+@@ -0,0 +1,272 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\graphql\Cache;
++
++use Drupal\Core\Cache\Cache;
++use Drupal\Core\Cache\CacheBackendInterface;
++use Drupal\Core\DependencyInjection\DependencySerializationTrait;
++
++/**
++ * Restricts which parsed schema documents may be cached persistently.
++ */
++final class SchemaAstCache implements CacheBackendInterface {
++
++  use DependencySerializationTrait {
++    __sleep as private dependencySerializationSleep;
++  }
++
++  /**
++   * Items for non-persistent cache types, keyed by cache ID.
++   *
++   * @var object[]
++   */
++  protected array $items = [];
++
++  /**
++   * Constructs a SchemaAstCache.
++   *
++   * @param \Drupal\Core\Cache\CacheBackendInterface $backend
++   *   The cache bin to write persistent items to.
++   * @param string[] $persistentTypes
++   *   The cache types that may be written to the bin. Everything else is kept
++   *   in this object for the lifetime of the request only.
++   */
++  public function __construct(
++    protected CacheBackendInterface $backend,
++    protected array $persistentTypes = ['full'],
++  ) {}
++
++  /**
++   * {@inheritdoc}
++   */
++  public function __sleep(): array {
++    // The documents are large and must never outlive the request, and the
++    // wrapped bin is a service that the trait replaces with its ID.
++    $this->items = [];
++    return $this->dependencySerializationSleep();
++  }
++
++  /**
++   * Determines whether a cache ID may be stored in the wrapped bin.
++   *
++   * @param string $cid
++   *   The cache ID.
++   *
++   * @return bool
++   *   TRUE if the item may be persisted.
++   */
++  private function isPersistent(string $cid): bool {
++    $type = explode(':', $cid, 2)[0];
++    return in_array($type, $this->persistentTypes, TRUE);
++  }
++
++  /**
++   * Returns a process local item if it exists and may be returned.
++   *
++   * Validity is derived from the expiry the same way MemoryBackend does it, so
++   * that invalidate() behaves as callers expect.
++   *
++   * @param string $cid
++   *   The cache ID.
++   * @param bool $allow_invalid
++   *   Whether to return expired items.
++   *
++   * @return object|false
++   *   The cache item, or FALSE.
++   */
++  private function getLocal(string $cid, bool $allow_invalid) {
++    if (!isset($this->items[$cid])) {
++      return FALSE;
++    }
++
++    $item = clone $this->items[$cid];
++    $item->valid = $item->expire === Cache::PERMANENT || $item->expire >= $this->now();
++    return ($item->valid || $allow_invalid) ? $item : FALSE;
++  }
++
++  /**
++   * Returns the current time.
++   *
++   * Deliberately not the request time from the time service: items here never
++   * outlive the request, so the distinction cannot matter, and avoiding the
++   * dependency keeps this usable without a container.
++   *
++   * @return int
++   *   The current timestamp.
++   */
++  private function now(): int {
++    return time();
++  }
++
++  /**
++   * {@inheritdoc}
++   *
++   * @param string $cid
++   *   The cache ID.
++   * @param bool $allow_invalid
++   *   Whether to return expired items.
++   *
++   * @return object|false
++   *   The cache item, or FALSE.
++   */
++  public function get($cid, $allow_invalid = FALSE) {
++    return $this->isPersistent($cid)
++      ? $this->backend->get($cid, $allow_invalid)
++      : $this->getLocal($cid, $allow_invalid);
++  }
++
++  /**
++   * {@inheritdoc}
++   *
++   * @param string[] $cids
++   *   The cache IDs to look up. Modified to contain the IDs that were not
++   *   found.
++   * @param bool $allow_invalid
++   *   Whether to return expired items.
++   *
++   * @return object[]
++   *   The cache items that were found, keyed by cache ID.
++   */
++  public function getMultiple(&$cids, $allow_invalid = FALSE) {
++    $items = [];
++    $persistent = [];
++
++    foreach ($cids as $cid) {
++      if ($this->isPersistent($cid)) {
++        $persistent[] = $cid;
++      }
++      elseif ($item = $this->getLocal($cid, $allow_invalid)) {
++        $items[$cid] = $item;
++      }
++    }
++
++    if ($persistent) {
++      $items += $this->backend->getMultiple($persistent, $allow_invalid);
++    }
++
++    // The interface requires the IDs that were found to be removed.
++    $cids = array_filter($cids, function ($cid) use ($items) {
++      return !isset($items[$cid]);
++    });
++
++    return $items;
++  }
++
++  /**
++   * {@inheritdoc}
++   *
++   * @param string $cid
++   *   The cache ID.
++   * @param mixed $data
++   *   The data to store.
++   * @param int $expire
++   *   The expiry timestamp, or Cache::PERMANENT.
++   * @param string[] $tags
++   *   The cache tags.
++   */
++  public function set($cid, $data, $expire = Cache::PERMANENT, array $tags = []): void {
++    if ($this->isPersistent($cid)) {
++      $this->backend->set($cid, $data, $expire, $tags);
++      return;
++    }
++
++    // Tags are recorded for completeness only. Nothing invalidates by tag here,
++    // because these items never outlive the request.
++    $this->items[$cid] = (object) [
++      'cid' => $cid,
++      'data' => $data,
++      'created' => (float) $this->now(),
++      'expire' => $expire,
++      'tags' => array_unique($tags),
++      'valid' => TRUE,
++    ];
++  }
++
++  /**
++   * {@inheritdoc}
++   */
++  public function setMultiple(array $items): void {
++    foreach ($items as $cid => $item) {
++      $this->set($cid, $item['data'], $item['expire'] ?? Cache::PERMANENT, $item['tags'] ?? []);
++    }
++  }
++
++  /**
++   * {@inheritdoc}
++   *
++   * @param string $cid
++   *   The cache ID.
++   */
++  public function delete($cid): void {
++    unset($this->items[$cid]);
++    $this->backend->delete($cid);
++  }
++
++  /**
++   * {@inheritdoc}
++   */
++  public function deleteMultiple(array $cids): void {
++    foreach ($cids as $cid) {
++      unset($this->items[$cid]);
++    }
++    $this->backend->deleteMultiple($cids);
++  }
++
++  /**
++   * {@inheritdoc}
++   */
++  public function deleteAll(): void {
++    $this->items = [];
++    $this->backend->deleteAll();
++  }
++
++  /**
++   * {@inheritdoc}
++   *
++   * @param string $cid
++   *   The cache ID.
++   */
++  public function invalidate($cid): void {
++    $this->invalidateMultiple([$cid]);
++  }
++
++  /**
++   * {@inheritdoc}
++   */
++  public function invalidateMultiple(array $cids): void {
++    foreach ($cids as $cid) {
++      if (isset($this->items[$cid])) {
++        $this->items[$cid]->expire = $this->now() - 1;
++      }
++    }
++    $this->backend->invalidateMultiple($cids);
++  }
++
++  /**
++   * {@inheritdoc}
++   */
++  public function invalidateAll(): void {
++    foreach ($this->items as $item) {
++      $item->expire = $this->now() - 1;
++    }
++    $this->backend->invalidateAll();
++  }
++
++  /**
++   * {@inheritdoc}
++   */
++  public function garbageCollection(): void {
++    $this->backend->garbageCollection();
++  }
++
++  /**
++   * {@inheritdoc}
++   */
++  public function removeBin(): void {
++    $this->items = [];
++    $this->backend->removeBin();
++  }
++
++}
+diff --git a/src/Plugin/GraphQL/Schema/SdlSchemaPluginBase.php b/src/Plugin/GraphQL/Schema/SdlSchemaPluginBase.php
+index 12f5d9763a296343d01b26f9c05059335cf813eb..ff1ec040f3186b6a8468be53bf85214529f17d3c 100644
+--- a/src/Plugin/GraphQL/Schema/SdlSchemaPluginBase.php
++++ b/src/Plugin/GraphQL/Schema/SdlSchemaPluginBase.php
+@@ -10,6 +10,7 @@ use Drupal\Core\Cache\CacheableDependencyInterface;
+ use Drupal\Core\Cache\RefinableCacheableDependencyTrait;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
++use Drupal\graphql\Cache\SchemaAstCache;
+ use Drupal\graphql\GraphQL\ResolverRegistryInterface;
+ use Drupal\graphql\Plugin\SchemaExtensionPluginInterface;
+ use Drupal\graphql\Plugin\SchemaExtensionPluginManager;
+@@ -107,7 +108,8 @@ abstract class SdlSchemaPluginBase extends PluginBase implements SchemaPluginInt
+   ) {
+     parent::__construct($configuration, $pluginId, $pluginDefinition);
+     $this->inDevelopment = !empty($config['development']);
+-    $this->astCache = $astCache;
++    // Use caching backend that only allows full ast cache to be persisted.
++    $this->astCache = new SchemaAstCache($astCache);
+     $this->extensionManager = $extensionManager;
+     $this->moduleHandler = $moduleHandler;
+   }

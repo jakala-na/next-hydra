@@ -1,0 +1,25 @@
+diff --git a/src/Plugin/Canvas/ComponentSource/JsonSchemaPropsComponentSourceBase.php b/src/Plugin/Canvas/ComponentSource/JsonSchemaPropsComponentSourceBase.php
+index a9dddb80..c7388b34 100644
+--- a/src/Plugin/Canvas/ComponentSource/JsonSchemaPropsComponentSourceBase.php
++++ b/src/Plugin/Canvas/ComponentSource/JsonSchemaPropsComponentSourceBase.php
+@@ -961,13 +961,16 @@ abstract class JsonSchemaPropsComponentSourceBase extends ComponentSourceBase im
+     foreach ($prop_field_definitions as $sdc_prop_name => $static_prop_source_field_definition) {
+       // Uncollapse if set; otherwise fall back to the default static prop
+       // source, but *made empty* instead of the default value.
+-      // Note that ::clientModelToInput() guarantees $inputValues contains a
+-      // value for every required prop, even when a required property is allowed
+-      // to be empty during editing for improved usability.
++      // Note that a required prop may be absent from $inputValues: while
++      // ::clientModelToInput() retains empty required free-form prose props for
++      // improved usability, it omits other required props (for example links
++      // and enums) whose field widget was emptied by the Content Author. Those
++      // get an empty field widget here, and validation reports them as missing.
+       // @see ::getDefaultExplicitInput()
+       // @see ::clientModelToInput()
++      // @see ::validateComponentInput()
+       // @see https://www.drupal.org/i/3529788
+-      \assert(\array_key_exists($sdc_prop_name, $inputValues) || !\in_array($sdc_prop_name, $this->getExplicitInputDefinitions()['required'], TRUE));
++      // @see https://www.drupal.org/i/3537945
+       $source = $this->uncollapse($inputValues[$sdc_prop_name] ?? NULL, $sdc_prop_name);
+       // Any component instance with props populated with a StaticPropSource
+       // MUST use the StaticPropSource shape stored in the Component version. If

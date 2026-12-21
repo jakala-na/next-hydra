@@ -1,12 +1,25 @@
 {
-  "_hash": "adefe5e0274986e1a9e49b8736f3494a568a41dbc4b0633e2ac7de5e06e46a74",
+  "_hash": "5a55c6495e15fd94d7d36c77a67b77e6545ff46c4d40e234193756206b45bb86",
   "patches": {
     "drupal/canvas": [
       {
         "package": "drupal/canvas",
+        "description": "Preview, list and edit Canvas patterns through Canvas Headless frontends (upstream MR !2113 at 8580d350)",
+        "url": "patches/drupal-canvas-headless-patterns-mr-2113.patch",
+        "sha256": "80a42cf3e9fe1d4d85862a60f7a4a9f84ccf18b70fe28ddef699e4ab2f4ae939",
+        "depth": 1,
+        "extra": {
+          "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3592431",
+          "merge-request": "https://git.drupalcode.org/project/canvas/-/merge_requests/2113",
+          "patched-commit": "8580d350a95c250243f1d5ce7856fb7b52d740be",
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
         "description": "Expose complete Headless cacheability metadata",
         "url": "patches/drupal-canvas-cacheability.patch",
-        "sha256": "249507c1b1a82040c0c0ae80bb29b77fd69a70efea4b3221db64a9c5c1fef271",
+        "sha256": "969ed0f8cf5eddea6dfe4a2ffa63e28aeb4cb8ec71695e4fb93a311301848780",
         "depth": 1,
         "extra": {
           "provenance": "root"
@@ -16,25 +29,111 @@
         "package": "drupal/canvas",
         "description": "Resolve Canvas entity references in translated default content",
         "url": "patches/drupal-canvas-default-content-translations.patch",
-        "sha256": "9fd94c6ead669b21ffb22af68fb2f969fe0479b2a90073abb2e46b26ce8c8d55",
+        "sha256": "63e435223315a95a9b1b454186dd2aeacb96e0d2b83cd7f0df22091734330706",
+        "depth": 1,
+        "extra": {
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Build the component instance form when a required prop such as a link was emptied",
+        "url": "patches/drupal-canvas-emptied-required-prop-form.patch",
+        "sha256": "897e17db0d5e8583c903e3d5d927caacf74e92712009745e6de3d6fb9e4211d5",
+        "depth": 1,
+        "extra": {
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Show an empty slot's description and an add button that inserts the next Library component into it",
+        "url": "patches/drupal-canvas-empty-slot-description-and-add.patch",
+        "sha256": "7678eb9149e7acb066d1f9bb13585c5efd44c4fa9c65d5e9465b2f0d546fba37",
+        "depth": 1,
+        "extra": {
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Accept an emptied optional number prop instead of failing validation with NaN",
+        "url": "patches/drupal-canvas-empty-optional-number-prop.patch",
+        "sha256": "468c391984eb3dabc266d720bcb67326749ad2c567b72ff860347cdf505183b0",
+        "depth": 1,
+        "extra": {
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Let a translation fork its layout from the default translation (upstream MR !1924 at 93e63aa4)",
+        "url": "patches/drupal-canvas-translation-forks-mr-1924.patch",
+        "sha256": "ad9d806be9bd5ef0290ba57dc345cab0ad854877c1ac41f96c9de4df9d01d9aa",
+        "depth": 1,
+        "extra": {
+          "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3592261",
+          "merge-request": "https://git.drupalcode.org/project/canvas/-/merge_requests/1924",
+          "patched-commit": "93e63aa42c5f175f9e5155f295a16a61615c2c4c",
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Preview the forked translation open in the editor, and translations at their own path, through Canvas Headless",
+        "url": "patches/drupal-canvas-headless-translation-preview.patch",
+        "sha256": "27d5e3a2f7513356a70d239afa9f061d64189b02ed4d4b1117d5ebb5345c9319",
+        "depth": 1,
+        "extra": {
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Fork translations of templated content: a forked translation owns its exposed slots (builds on MR !1924)",
+        "url": "patches/drupal-canvas-node-translation-forks.patch",
+        "sha256": "ee5fb4a79b3a94eb05c4638f91f8bb4916a68bc552e3701fddc26cadc9087c3a",
+        "depth": 1,
+        "extra": {
+          "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3498525",
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Render templated content in preview mode for Canvas Headless drafts, so editors can drop components into empty exposed slots",
+        "url": "patches/drupal-canvas-headless-empty-exposed-slot-preview.patch",
+        "sha256": "abc132dd3eb5310326ecb3cd5d31c30487b5591719aef09241200f9d384dbd3c",
         "depth": 1,
         "extra": {
           "provenance": "root"
         }
       }
     ],
-    "drupal/canvas_translate": [
+    "drupal/graphql": [
       {
-        "package": "drupal/canvas_translate",
-        "description": "Support page variant translations (upstream MR !9 at 38b37e37)",
-        "url": "patches/drupal-canvas-translate-page-variants.patch",
-        "sha256": "76914a3d3aa7f78a3b77a2bc2e9614880a85ce260912dd07873da32e5fa7b10c",
+        "package": "drupal/graphql",
+        "description": "Return nothing instead of failing when content has no translation in the requested language (upstream MR !129 at af1868a0, its two entity loaders only)",
+        "url": "patches/drupal-graphql-4.14-missing-translation.patch",
+        "sha256": "f0a8d8427e2414ed6a68920097d6b3c8abe310c6ff7a0b6b2bdc0d4c43104c10",
         "depth": 1,
         "extra": {
-          "issue": "https://www.drupal.org/project/canvas_translate/issues/3620535",
-          "merge-request": "https://git.drupalcode.org/project/canvas_translate/-/merge_requests/9",
-          "base-commit": "50e7b63f66c7be345d07ba47339e5603c76984f8",
-          "patched-commit": "38b37e378a589c8318e7e78d099f03fd5b9bd103",
+          "issue": "https://git.drupalcode.org/project/graphql/-/work_items/3623246",
+          "merge-request": "https://git.drupalcode.org/project/graphql/-/merge_requests/129",
+          "patched-commit": "af1868a0d9dcb2078bd58b18192d3e13531cfaba",
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/graphql",
+        "description": "Never cache a schema with fields missing when several requests build it at once (upstream MR !116 at f5f7c581, without tests)",
+        "url": "patches/drupal-graphql-4.14-incomplete-schema-cache.patch",
+        "sha256": "62447f903cdb8b9b6760e586bbe915bd21f32b12800ffa038697b265587ce525",
+        "depth": 1,
+        "extra": {
+          "issue": "https://git.drupalcode.org/project/graphql/-/work_items/3613619",
+          "merge-request": "https://git.drupalcode.org/project/graphql/-/merge_requests/116",
+          "patched-commit": "f5f7c5811377e597afa8d4fd1f5641436f14ada6",
           "provenance": "root"
         }
       }

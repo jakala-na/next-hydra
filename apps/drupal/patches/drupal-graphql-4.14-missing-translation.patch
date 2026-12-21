@@ -1,0 +1,32 @@
+diff --git a/src/Plugin/GraphQL/DataProducer/Entity/EntityLoad.php b/src/Plugin/GraphQL/DataProducer/Entity/EntityLoad.php
+index fb59adb110eb9e0fde700b90e521772dc9814941..9fea4b9204f118219239d8b4945143918ee32b92 100644
+--- a/src/Plugin/GraphQL/DataProducer/Entity/EntityLoad.php
++++ b/src/Plugin/GraphQL/DataProducer/Entity/EntityLoad.php
+@@ -150,6 +150,11 @@ class EntityLoad extends DataProducerPluginBase implements ContainerFactoryPlugi
+ 
+       // Get the correct translation.
+       if (isset($language) && $language !== $entity->language()->getId() && $entity instanceof TranslatableInterface) {
++        // Do not fall back to another language when the requested translation
++        // does not exist, getTranslation() would throw an exception.
++        if (!$entity->hasTranslation($language)) {
++          return NULL;
++        }
+         $entity = $entity->getTranslation($language);
+         $entity->addCacheContexts(["static:language:{$language}"]);
+       }
+diff --git a/src/Plugin/GraphQL/DataProducer/Entity/EntityLoadByUuid.php b/src/Plugin/GraphQL/DataProducer/Entity/EntityLoadByUuid.php
+index 5b596fc7f8e1e21c6a66eb151df4fe382bf6e4e6..47c3385161449ba8da9a9834ae37df524d2c6496 100644
+--- a/src/Plugin/GraphQL/DataProducer/Entity/EntityLoadByUuid.php
++++ b/src/Plugin/GraphQL/DataProducer/Entity/EntityLoadByUuid.php
+@@ -130,6 +130,11 @@ class EntityLoadByUuid extends DataProducerPluginBase implements ContainerFactor
+ 
+       // Get the correct translation.
+       if (isset($language) && $language != $entity->language()->getId() && $entity instanceof TranslatableInterface) {
++        // Do not fall back to another language when the requested translation
++        // does not exist, getTranslation() would throw an exception.
++        if (!$entity->hasTranslation($language)) {
++          return NULL;
++        }
+         $entity = $entity->getTranslation($language);
+         $entity->addCacheContexts(["static:language:{$language}"]);
+       }

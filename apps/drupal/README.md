@@ -48,6 +48,18 @@ cd apps/drupal
 ddev launch
 ```
 
+## Automatic persisted queries
+
+The base recipe enables Automatic Persisted Queries (APQ) on the GraphQL Compose server. Published reads use anonymous GET requests with a query hash and variables. When Drupal has no matching query, the viewer registers the full query by authenticated POST. Keep both OAuth clients configured. Previews always use the previewer token and POST.
+
+For an existing installation, enable `automatic_persisted_query` with weight `0` under `persisted_queries_settings` in `graphql.graphql_servers.graphql_compose_server`. Grant the anonymous role `execute graphql_compose_server persisted graphql requests` and retain its public content and media access. Do not grant it arbitrary GraphQL requests or bypass access. Keep the viewer and previewer permissions for authenticated queries. Deploy the updated CMS Navigation module, rebuild Drupal caches and restart the frontend so existing clients retry APQ. Verify that anonymous requests with query text receive HTTP 403.
+
+### Shared HTTP caches
+
+APQ works without a CDN. By default Drupal keeps its existing HTTP cache policy. To allow a shared cache to reuse anonymous hash lookups at `/graphql`, set `DRUPAL_GRAPHQL_CACHE_MAX_AGE` on Drupal to a positive number of seconds, for example `60`, and rebuild Drupal caches. The override applies only to GET requests without cookies, authorization or query text. Drupal can still veto caching, including on hash misses.
+
+Use the complete query string in the cache key, including variables and extensions. Respect `Vary` and `Cache-Control`, and bypass authenticated requests. Purge affected responses **before** sending frontend revalidation. Otherwise the next render can cache an old CDN result beyond the HTTP lifetime. Leave the override unset until your deployment coordinates purges. No CDN purge service is included.
+
 ## Start an existing local site
 
 Use the normal update flow when the local database is already installed:
@@ -257,16 +269,34 @@ After changing the Drupal content model:
 
 ## Canvas development revision
 
-Canvas is pinned to `dev-1.x#9211e2e8109501ceeb2d7f1a3a8ef3c913432a67` to match the latest Headless SDK protocol (Headless 0.9, Next 0.6, React 0.4). Composer records the exact source revision. Development revisions do not receive Drupal release security coverage; move back to a compatible tagged release when available.
+Canvas is pinned to `dev-1.x#bf8d2180093bacc8c851c1abcc7c1a5122cb5dc7` with Canvas Translate 1.0.0-beta1 and Custom Elements 3.5.0. Upgrade this set together with Headless 0.13.1, Headless Next 0.10.1, Headless React 0.7.1 and their locked patches. Composer records the exact source revision. Development revisions do not receive Drupal release security coverage; move back to a compatible tagged release when available.
 
-Unlike release archives, this development checkout does not include compiled editor assets. Composer's post-install and post-update hooks run `scripts/build-canvas.sh`, using the upstream npm lockfile to build missing assets. Node 24.5+ (or 22.19–22.x), npm, and network access are required on the build machine. DDEV's Node 24 runtime is suitable. To rebuild manually, remove the generated `docroot/modules/contrib/canvas/ui/dist` directory and run `ddev exec bash scripts/build-canvas.sh`.
+Unlike release archives, this development checkout does not include compiled editor assets. Composer's post-install and post-update hooks run `scripts/build-canvas.sh`, using the upstream npm lockfile to build both the editor and the embedded preview. Node 24.5+ (or 22.23.4–22.x), npm, and network access are required on the build machine. DDEV's Node 24 runtime is suitable. To rebuild manually, remove the generated `docroot/modules/contrib/canvas/ui/dist` directory and run `ddev exec bash scripts/build-canvas.sh`.
 
 The starter recipe installs the native `site` page template (`canvas.page_variant.site`) on its Canvas pages. Its `site-shell` component provides four shared slots around the page-content marker. The frontend supplies the application header and footer, and renders the shared template once around the route outlet. Canvas pages render their main-content slot, including draft edits. Commerce and other application-owned routes use the empty `/site-shell` Canvas page to obtain the shared template through the standard content API. No custom regions endpoint or React region-marker patch is required.
 
 Articles use the enabled `canvas.content_template.node.article.full` content template automatically. Its Article and Rich text components bind to the node's existing title, summary, creation date, image, and processed body fields. The template selects the same `site` page template. Edit and publish the content template in Canvas to change all article full views together; article lists and cards keep their existing GraphQL rendering. The recipe includes a French article translation and revalidation configuration for content-template changes.
 
-After updating an existing installation, run `ddev drush updatedb -y` and `ddev drush cr`. The recipe is the fresh-install source of truth; use `ddev install` to reset a disposable local site and verify it from scratch. That command replaces the database and generates new credentials, which must be copied into `apps/web/.env.local`.
+Before upgrading an existing installation, back up the database, files and exported configuration. Deploy the matching frontend lockfile and Drupal dependencies together. Reinstall Canvas from clean sources if Composer reports local changes from previously applied patches. Run the following from the Drupal app. The View Unpublished upgrade requires rebuilding access records.
 
-Remaining Canvas PHP patches cover cacheability metadata and translated default-content imports. Multilingual preview now uses upstream signed language context, mapped to frontend locale URLs by the CMS provider. The Next adapter patch only corrects monorepo registry paths; Workbench retains component visibility, mock selection, and nested prop casing fixes.
+```bash
+ddev drush updatedb -y
+ddev drush php:eval 'node_access_rebuild();'
+ddev drush cr
+```
+
+The recipe is the fresh-install source of truth; use `ddev install` to reset a disposable local site and verify it from scratch. That command replaces the database and generates new credentials, which must be copied into `apps/web/.env.local`.
+
+DDEV installation and Acquia bootstrap refresh the primary Canvas Library after applying the selected recipes. On a single-frontend site, run `ddev drush php:script scripts/canvas-components` after importing code component configuration. This replaces the first frontend's component list with the sorted intersection of enabled external code components and enabled Library entries. Empty results abort without saving. Runtime URL overrides, page templates and content templates remain untouched. Review component ownership before using this on a multi-frontend site.
+
+Database updates preserve the site's existing editorial configuration. Merge the following changes through your normal configuration deployment before activating the new sitemap and component definitions.
+
+- Enable `cms_pages`, `cms_navigation`, `metatag` and `metatag_open_graph`. Include global, node, Article and Canvas page Metatag defaults. Review the base recipe's `graphql_compose.settings` changes and enable connections for Canvas pages, Articles and landing pages. Clear Drupal caches after changing the schema.
+- Sync the external component definitions. For per-article composition, add the translatable `canvas_slot_additional_content` field from the recipe, enable it in GraphQL Compose for signed revision and unsaved form previews, and expose the Article component's `additionalContent` slot through the full Article content template. Keep the component UUID from your own template. Publish the updated template after reviewing translations.
+- Run `ddev drush php:script scripts/cache-tags` after configuring the Article frontend. This adds missing revalidation targets for custom menu links, Metatag defaults and installed Image, Video and Document media bundles. Existing target settings are preserved. If you maintain your own targets, enable entity and list tags for media and send the additional `menu` tag on menu link changes.
+
+The base recipe installs local Video and Document media types alongside Image. Each Article can now contain its own components below the body. A translation shares the original structure until an editor forks the layout. Resetting a fork can discard translation-only components. Review the translation before resetting.
+
+Canvas patches support headless patterns, translation forks on pages and templated content, localized preview aliases, translated seed content, empty drop zones, emptied required inputs and optional numbers. Response metadata preserves empty JSON objects. The Next adapter handles monorepo registry paths, and the React server entry keeps the component registry on the server. Workbench preserves Drupal field names. The GraphQL 4.14 patches handle missing translations and prevent incomplete schemas entering the persistent cache.
 
 The headless template is explicitly selected on Canvas pages, rather than made Drupal’s site-wide default. This keeps Drupal-owned login and administrative routes renderable without a JavaScript frontend.

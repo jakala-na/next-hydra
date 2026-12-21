@@ -1,0 +1,26 @@
+diff --git a/modules/canvas_headless/src/CanvasContentEntityRenderer.php b/modules/canvas_headless/src/CanvasContentEntityRenderer.php
+index 155fb1d..7b004b5 100644
+--- a/modules/canvas_headless/src/CanvasContentEntityRenderer.php
++++ b/modules/canvas_headless/src/CanvasContentEntityRenderer.php
+@@ -211,11 +211,16 @@ final class CanvasContentEntityRenderer {
+       if ($template !== NULL) {
+         $cacheability->addCacheableDependency($template);
+       }
+-      if ($is_preview && $template !== NULL && $preview_language !== NULL) {
+-        // Auto-saved config lives outside the config override system. Merge
+-        // translations onto its draft tree, as the coupled preview does.
+-        $template = clone $template;
+-        $template->setComponentTree(self::previewComponentTree($template, $preview_language)->getValue());
++      if ($is_preview && $template !== NULL) {
++        if ($preview_language !== NULL) {
++          // Auto-saved config lives outside the config override system. Merge
++          // translations onto its draft tree, as the coupled preview does.
++          $template = clone $template;
++          $template->setComponentTree(self::previewComponentTree($template, $preview_language)->getValue());
++        }
++        // The view builder renders the template outside preview mode, where an
++        // empty exposed slot renders nothing. Build it in preview mode, so the
++        // empty slot keeps its placeholder and editors can drop components in.
+         $build = $template->build($entity, TRUE);
+       }
+       else {
