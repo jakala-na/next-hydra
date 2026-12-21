@@ -15,7 +15,7 @@ const targets = new Map(catalog.items.map((item) => [item.name, item.targets]));
 
 export const slots = {
   auth: { label: "Auth", options: ["clerk", "workos", "none"] },
-  cms: { label: "CMS", options: ["drupal", "contentstack"] },
+  cms: { label: "CMS", options: ["drupal", "contentstack", "contentful"] },
   commerce: {
     label: "Commerce",
     options: ["shopify", "commercetools", "none"],
@@ -85,12 +85,12 @@ const cards = [
   },
   {
     hint: "Relay events through commercetools Connect.",
-    id: "commerce-commercetools-connect-proxy",
+    id: "commercetools-connect-proxy",
     label: "Connect events",
   },
   {
     hint: "Refresh cached pages when products change.",
-    id: "commerce-commercetools-catalog-events",
+    id: "commercetools-catalog-events",
     label: "Catalog updates",
   },
   {
@@ -118,6 +118,14 @@ function plan(stack: Stack, project: Project, addOns: string[]) {
       "commerce.purchasing": [project],
     },
   });
+}
+
+export function supportsSearch(
+  stack: Stack,
+  project: Project,
+  search: Stack["search"]
+) {
+  return search === "none" || Boolean(plan({ ...stack, search }, project, []));
 }
 
 export function resolveStack({ stack, project, addOns }: Configuration) {
@@ -212,6 +220,9 @@ export function configure(input: Configuration): Configuration {
       stack.auth = input.project === "b2b" ? "workos" : "clerk";
     }
   }
+  if (!supportsSearch(stack, input.project, stack.search)) {
+    stack.search = "none";
+  }
   let addOns: string[] = [];
   for (const { id } of cards) {
     if (!input.addOns.includes(id)) {
@@ -257,7 +268,7 @@ export function readConfiguration(
       .map((id) =>
         id === "commerce-api" || id === "commerce-commercetools-checkout-api"
           ? "commerce-storefront-api"
-          : id
+          : id.replace(/^commerce-commercetools-/u, "commercetools-")
       ),
     dryRun: params.get("dry-run") === "1",
     project: project === "b2b" || project === "b2c" ? project : "site",

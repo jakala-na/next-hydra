@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
+  FileText,
   Folder,
   FolderOpen,
   Layers,
@@ -36,6 +37,7 @@ import {
   resolveStack,
   slots,
   stackUrl,
+  supportsSearch,
 } from "./stack-configuration";
 import type { Configuration, Slot } from "./stack-configuration";
 
@@ -45,6 +47,7 @@ const providers = {
   algolia: { Icon: Algolia, label: "Algolia" },
   clerk: { Icon: Clerk, label: "Clerk" },
   commercetools: { Icon: Commercetools, label: "commercetools" },
+  contentful: { Icon: FileText, label: "Contentful" },
   contentstack: { Icon: Contentstack, label: "Contentstack" },
   drupal: { Icon: Drupal, label: "Drupal" },
   none: { Icon: Minus, label: "None" },
@@ -359,9 +362,12 @@ function Explorer({ config }: { config: Configuration }) {
                               key={option}
                               value={option}
                               disabled={
-                                slot === "auth" &&
-                                project !== "site" &&
-                                option === "none"
+                                (slot === "auth" &&
+                                  project !== "site" &&
+                                  option === "none") ||
+                                (slot === "search" &&
+                                  option === "algolia" &&
+                                  !supportsSearch(stack, project, option))
                               }
                             >
                               {providers[option].label}

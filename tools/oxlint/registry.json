@@ -130,7 +130,7 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/workspace/lint",
+          "id": "next-hydra/recipe/workspace/lint",
           "kind": "recipe",
           "packages": [
             {
@@ -207,7 +207,10 @@
         }
       ],
       "meta": {
-        "nextHydra": { "id": "next-hydra/commerce/lint", "kind": "recipe" },
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/lint",
+          "kind": "recipe"
+        },
         "composition": {
           "slotBindings": [
             {
@@ -235,7 +238,7 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/workspace/storybook-lint",
+          "id": "next-hydra/recipe/workspace/storybook-lint",
           "kind": "recipe"
         },
         "composition": {

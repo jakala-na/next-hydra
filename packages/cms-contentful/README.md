@@ -1,0 +1,192 @@
+# Contentful provider
+
+This provider serves one locale on the US Contentful endpoints. Both site variants include a homepage at `/`, a maintenance article, and header and footer menus. Search is unavailable. Use the same default locale in Contentful and `packages/site-config/localization.ts`. Keep the demo storefront configured for that locale.
+
+## Starter content
+
+Composition installs one homepage recipe at `recipe/homepage.ts`. Both `cms data init` and `cms provision` use it.
+
+| Project | Homepage blocks in display order |
+| --- | --- |
+| CMS only | Hero linking to the maintenance guide, featured articles |
+| CMS with Shopify or commercetools | Hero linking to the maintenance guide, three products from the active catalog, featured articles |
+
+Commerce projects include the product content type, renderer and GraphQL fields. The default grid needs no category import. For a custom profile, see [Customize the initial demo content](#customize-the-initial-demo-content).
+
+## Provision a site
+
+Start with an empty Contentful space using the site's default locale, or an environment you already provisioned with this command. Run the examples from the project root. The CLI runs in `apps/cli`, so the examples use full paths.
+
+### 1. Set up your own Contentful app
+
+This app gives the CLI permission to create content types and import content. You only need to set it up once. No personal access token, hosted frontend or separate server is required.
+
+1. Make a private folder outside the project. Use a different folder name for each project. Run these commands in the same terminal you'll use below.
+
+   ```sh
+   PRIVATE_DIR="$HOME/.config/contentful/my-site"
+   mkdir -p -m 700 "$PRIVATE_DIR"
+   echo "$PRIVATE_DIR"
+   ```
+
+2. In **Organization settings → Apps**, click **Create app**. Give it a name such as “Site setup” and save it. Copy the **App definition ID** from the app details. Leave the frontend and editor locations empty. [Contentful's backend app guide](https://www.contentful.com/developers/docs/extensibility/app-framework/app-identities-and-events/) shows the screens.
+3. Open the app's **Security** tab and click **Generate key pair**. Move the downloaded private key into the folder printed above and name it `app.pem`. Keep it private. It can request access for every installation of this app.
+4. Open your space, go to **Apps → Custom apps**, find your app and choose **Install**. Select the environment you want to provision, usually `master`, and authorize access. [Installation instructions](https://www.contentful.com/developers/docs/extensibility/app-framework/tutorial/#install-your-app-to-a-space)
+5. Open **Settings → API keys** in that space. Create or select a [delivery and preview key pair](https://www.contentful.com/developers/docs/references/authentication/) with access to that environment. Copy the space ID, delivery token and preview token.
+
+### 2. Save the CLI settings
+
+Create `app.env` in the same private folder. Replace the example values below. Use the full folder path printed in step 1 for the key file. Keep both files outside Git and the web app.
+
+```dotenv
+CONTENTFUL_SPACE_ID=your-space-id
+CONTENTFUL_ENVIRONMENT=master
+CONTENTFUL_APP_DEFINITION_ID=your-app-definition-id
+CONTENTFUL_APP_PRIVATE_KEY_FILE="/full/path/to/my-site/app.pem"
+CONTENTFUL_DELIVERY_TOKEN=your-delivery-token
+CONTENTFUL_PREVIEW_TOKEN=your-preview-token
+```
+
+```sh
+chmod 600 "$PRIVATE_DIR/app.pem" "$PRIVATE_DIR/app.env"
+```
+
+### 3. Provision the site
+
+```sh
+pnpm --filter cli cli --env-file "$PRIVATE_DIR/app.env" cms provision \
+  --state-directory "$PRIVATE_DIR/state" --output "$PWD/apps/web/.env.local"
+```
+
+Provisioning checks your settings, content profile and output destination first. After confirmation it generates a [ten-minute app token](https://www.contentful.com/developers/docs/extensibility/app-framework/app-identity/) in memory, applies the schema, imports the starter content and checks the homepage through the delivery and preview APIs. It then syncs the GraphQL schema and generates types for the installed components. If it expires during a run, repeat the command with the same state directory.
+
+The local publisher creates a new file. If `apps/web/.env.local` already exists, use a fresh output path such as `"$PRIVATE_DIR/web.env"` and merge the six runtime settings into the existing file. Set `NEXT_PUBLIC_WEB_URL` separately to your site origin. To reuse preview URLs across runs, set `CONTENTFUL_PREVIEW_SECRET` in `app.env` to a separate random value of at least 32 characters. Otherwise provisioning generates a fresh secret. Finish with [Live Preview](#live-preview).
+
+### Use an existing app access token
+
+If your organization provides an app access token for the target environment, skip the app setup. In your private `app.env` file, set `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT` and `CONTENTFUL_APP_ACCESS_TOKEN` alongside the delivery and preview tokens. Omit `CONTENTFUL_APP_DEFINITION_ID` and `CONTENTFUL_APP_PRIVATE_KEY_FILE`. If the token expires, get a fresh one and rerun the command with the same state directory.
+
+## Customize the initial demo content
+
+The following commands work offline. Choose a fresh directory and follow the [shared profile guide](../cms-core/README.md). To use the edited profile on first import, pass the same `--directory` to `cms provision`.
+
+```sh
+pnpm --filter cli cli cms data model
+pnpm --filter cli cli cms data init --directory "$PWD/content"
+pnpm --filter cli cli cms data validate --directory "$PWD/content"
+pnpm --filter cli cli cms data setup --directory "$PWD/content" --plan
+```
+
+The demo import is a one-time setup. To retry an interrupted import, use the same profile, target and state directory. Make later editorial changes in Contentful and use `cms migrate` for schema upgrades. An enabled announcement appears only when it has a message, link title and valid link URL. Use HTTP(S) URLs ending in jpg, jpeg, png, gif or webp for images. Local files use the separate Upload API, whose app access still needs live verification.
+
+```sh
+pnpm --filter cli cli --env-file "$PRIVATE_DIR/app.env" cms data setup \
+  --directory "$PWD/content" --state-directory "$PRIVATE_DIR/state"
+```
+
+### Preview the import before publishing
+
+`cms provision` saves and publishes demo content automatically. To inspect the drafts first, install the model with `cms migrate`, prepare your content directory, then run the following command.
+
+```sh
+pnpm --filter cli cli --env-file "$PRIVATE_DIR/app.env" cms data setup \
+  --directory "$PWD/content" --state-directory "$PRIVATE_DIR/state" --draft-only
+```
+
+Inspect the drafts with the Preview API. To publish, run the same command without `--draft-only` using the same state directory and unchanged source. Entries marked `published: false` and their owned blocks and actions stay in draft.
+
+Contentful assigns IDs to entries and assets. Each source item owns its writes. A page saves its CTAs, blocks and page entry, conditionally publishing each with the version returned by Contentful. Migrate SDK saves the returned IDs in the item's journal when the attempt finishes and writes one tracking record on success. A rejected publication can retry against the saved draft. If a create response is lost or the process terminates before saving the journal, inspect Contentful for an untracked draft before retrying. Keep the state directory with the project. Starting with an empty directory against existing content can create duplicates.
+
+When a page links to a page that has no ID yet, the SDK creates a title-only draft through the target migration's stub handler. The CTA uses the returned ID immediately. The normal page import fills in that draft and applies its publication setting. This handles forward, reciprocal and self-links.
+
+The SDK records failures per item. A failed draft or publication can leave other entries published, including entries that link to an unavailable target. The command reports a failed run. Fix the cause and retry with the same state directory to resume unfinished work.
+
+## Links and collections
+
+**Call to action** entries have a label, an internal reference to an Article or Landing page, and an optional external URL. The internal reference takes priority and follows changes to the page path. In a hero, select up to two actions in display order. An announcement links to one action. In a content profile, use `{"label":"Read guide","entryKey":"maintenance-guide"}` or `{"label":"Contact","url":"https://example.com/contact"}`. The importer creates the linked entries.
+
+**Featured articles** displays one to three selected articles in order. In `entries.json` use a block such as `{"type":"featured-articles","key":"guides","title":"Equipment guides","articleKeys":["maintenance-guide"]}`. The articles must exist in the same locale. Published pages can only feature published articles.
+
+**Dynamic product collection** is installed with Shopify or commercetools. The shared storefront grid uses the current buyer and locale. Set the limit to 3, 6 or 9. Leave the category empty to show products from across the catalog. The optional `productCategory` field takes a native commerce category or collection ID. Saving the entry refreshes the server grid in preview.
+
+For imports, use a source key instead of a native ID, for example `{"type":"product-collection","key":"equipment","title":"Equipment","limit":6,"categoryKey":"equipment"}`. A source key requires the commerce data add-on. Use the directory and migration state from the matching catalog import. Check the source before provisioning.
+
+```sh
+pnpm --filter cli cli cms data setup --directory "$PWD/content" \
+  --commerce-directory "$PWD/catalog" --plan
+
+pnpm --filter cli cli --env-file "$PRIVATE_DIR/app.env" cms provision \
+  --directory "$PWD/content" --commerce-directory "$PWD/catalog" \
+  --state-directory "$PRIVATE_DIR/state" --output "$PWD/apps/web/.env.local"
+```
+
+Include the selected commerce provider settings in the CLI environment for category imports. Use `--bindings` if the catalog bindings file is outside the catalog directory. The default product grid requires no category import.
+
+## Schema setup and optional upgrades
+
+Provisioning creates the complete [demo content model](migrations/scripts/2026-12-18-120000-create-editorial-types.ts) in one step, including navigation and rich text embeds. New projects need no separate migration command.
+
+To review the model or apply your own later changes, use the same private app settings as provisioning. Migration commands need no runtime keys. Check the target shown by the plan before applying it.
+
+```sh
+pnpm --filter cli cli --env-file "$PRIVATE_DIR/app.env" cms migrate status
+pnpm --filter cli cli --env-file "$PRIVATE_DIR/app.env" cms migrate plan
+pnpm --filter cli cli --env-file "$PRIVATE_DIR/app.env" cms migrate
+```
+
+- `status` reads the environment's history and lists the current version and pending filenames without loading migration code.
+- `plan` evaluates only pending scripts against an in-memory copy of the current schema. Each script sees the previous script's projected result. It previews field and type changes without sending writes, even on an empty space.
+- `migrate` rebuilds and validates the plan, creates the administrative `schemaMigration` type if needed, then saves and activates changes in order. Provision runs this step before importing content. The migration command itself leaves editorial entries alone.
+
+Each successful script gets an unpublished entry containing its timestamped key, SHA-256 checksum and application time. The last key is the current version. Keep applied files unchanged and add later scripts for corrections. A changed checksum, a gap in history or an out-of-order insertion stops the run.
+
+### Author a migration
+
+```sh
+pnpm --filter cli cli cms migrate create add-article-seo-title
+```
+
+This offline command generates a TypeScript file under `packages/cms-contentful/migrations/scripts` with a UTC timestamp. Replace the placeholder with an `up` function using the [Contentful migration DSL](https://github.com/contentful/contentful-migration). Keep all changes inside the function and use only the DSL and supplied schema snapshot. Planning runs trusted local code. Keep scripts self-contained since the checksum covers the script file.
+
+Use this runner for content types and fields. Before any writes, the planner rejects removal, omission or disabling of existing fields, loss of localization, changes to field or array item types, changes between asset and entry links, and narrower lists of allowed linked content types. These changes need a separate data migration. The planner uses the offline parser from the pinned `contentful-migration` package. Recheck its request format and preview tests before changing that dependency.
+
+Run one migration process per environment. Activation and history updates are separate requests. Check for an existing compatible field before creating it so retries after a lost receipt are safe. If an update was saved but activation failed, inspect the pending type in Contentful, activate the intended change and rerun the plan. Keep content imports separate with `cms data setup`.
+
+## Sync the GraphQL schema
+
+After changing the content model in Contentful, run these commands from the workspace root.
+
+```sh
+pnpm --filter cli cli --env-file "$PWD/apps/web/.env.local" cms generate
+pnpm --filter @repo/cms-contentful typecheck
+```
+
+Generation reads the selected environment using `CONTENTFUL_SPACE_ID`, `CONTENTFUL_DELIVERY_TOKEN` and optionally `CONTENTFUL_ENVIRONMENT` (defaults to `master`). It needs no management credentials. Commit `gql/schema.graphql` and `gql/graphql-env.d.ts` in this package. The generated `gql/graphql-cache.d.ts` stays local.
+
+The typecheck includes `gql.tada check --fail-on-warn`. Query variables and results come from the documents and synced schema. Contentful exposes some values such as menus and rich text as opaque JSON, so the renderer checks those values at runtime.
+
+## Component registry
+
+The server resolves each block by its Contentful GraphQL `__typename`. The same registry serves landing page components and rich text embeds. Articles use a separate page adapter.
+
+1. Define a `graphql` fragment with `@_unmask` alongside the adapter, as in [hero-fragment.ts](components/blocks/hero-fragment.ts). Select `__typename` and `sys { id }`. Use the same name for the fragment and its export, then infer the adapter data with `ResultOf<typeof HeroBlock>`.
+2. Export a React adapter named after the GraphQL type, as in [hero.tsx](components/blocks/hero.tsx). It can be async and import server-only code. Use `renderRichText(data.body)` for nested blocks and `livePreviewHelper?.getUIProps(...)` to map UI props to Contentful field IDs.
+3. Register the adapter in [componentMap](components/component-registry.ts) and the fragment in the [PageBlocks fragment](components/block-fragments.ts). Both the page query and the reference lookup use those fragments. Allow the new type in the landing page and rich text field validations in your content model.
+
+The registry stays on the server in draft mode. To preview unsaved changes to an adapter's own fields, wrap its presentation component in a client subscription like `PreviewHero`. Pass serializable fields and rendered children to the client. Keep server clients and adapter functions in the server component.
+
+## Rich text embeds
+
+Use **Embed** in a rich text body to insert a hero, rich text block, featured articles, image or, in a storefront, a dynamic product collection. Inline entries show an article or landing page title as a localized link. Use a hyperlink to choose your own label for a page, asset or URL.
+
+The renderer follows up to four levels of embedded blocks. It skips circular references and missing embeds, and keeps the label of an unresolved hyperlink. Live Preview subscribes to the loaded entries and assets. Saving an inspected entry refreshes the server render so it can load newly linked entries and assets.
+
+## Live Preview
+
+```sh
+pnpm --filter cli cli cms preview --frontend-origin https://www.example.com
+```
+
+In Contentful Settings → Preview, configure **Landing page** and **Article** with the printed template. Replace SECRET with the URL-encoded web preview secret and keep the entry and locale placeholders. Passing `--production-url` to provision also prints the template. Neither command changes the space's preview settings.
+
+Open the homepage in Live Preview, select the hero heading and edit its title. A separate public session should still show the published heading. Visit `/api/disable-draft` to exit Draft Mode. Draft requests bypass the published cache. Published reads use the hours cache profile and the `contentful` tag.

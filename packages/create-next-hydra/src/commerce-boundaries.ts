@@ -536,6 +536,7 @@ export const checkCommerceBoundaries = (
     "packages/commerce-commercetools"
   );
   const cmsRoots = [
+    nodePath.resolve(repoRoot, "packages/cms-contentful"),
     nodePath.resolve(repoRoot, "packages/cms-contentstack"),
     nodePath.resolve(repoRoot, "packages/cms-drupal"),
   ];

@@ -301,6 +301,26 @@ export const eraseDemoInstrumentation = (target: string, source: string) =>
               )
           );
           const child = children.length === 1 ? children[0] : undefined;
+          // Outside JSX, a lone expression needs parentheses in place of its
+          // JSX braces. Keep comments and recursively unwrap nested boundaries.
+          if (
+            !inJsxChildren &&
+            child &&
+            ts.isJsxExpression(child) &&
+            child.expression &&
+            !child.dotDotDotToken
+          ) {
+            edits.push(
+              {
+                start: node.getStart(file),
+                end: child.getStart(file) + 1,
+                text: "(",
+              },
+              { start: child.end - 1, end: node.end, text: ")" }
+            );
+            visit(child.expression);
+            return;
+          }
           const lastChild = children.at(-1);
           const singleElement =
             child !== undefined &&

@@ -123,7 +123,7 @@
               "order": 10
             }
           ],
-          "messageDirectory": "packages/cms-drupal/registry/messages/articles"
+          "messageDirectory": "packages/cms-core/registry/messages/articles"
         },
         "setup": {
           "group": "cms",
@@ -859,7 +859,7 @@
       "title": "Drupal search integration",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/cms/drupal-search",
+          "id": "next-hydra/recipe/cms/drupal-search",
           "kind": "recipe",
           "packages": [
             {

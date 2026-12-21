@@ -2,7 +2,7 @@
 
 Select B2C for personal purchasing or B2B for company purchasing. Both use Shopify Plus Customer Account OAuth, hosted checkout, and the selected Clerk or WorkOS identity provider. B2B includes company-location selection, company carts, buyer-context catalog pricing, member management, and the company registration and approval workflows.
 
-Select `shopify` for the existing commerce provider slot. The package-owned `commerce-shopify-b2c` recipe supplies the application runtime bindings and checkout route. Domain-coupled catalog/cart UI stays in Commerce Core. The application explicitly composes the buying context and concrete provider Layers.
+Select `shopify` for the existing commerce provider slot. The `commerce.purchasing=b2c` choice supplies the application runtime bindings and checkout route. Domain-coupled catalog/cart UI stays in Commerce Core. The application explicitly composes the buying context and concrete provider Layers.
 
 ## Setup
 
@@ -218,7 +218,7 @@ The named `shopify-b2c` (B2C) and `shopify-b2b` workspaces use Contentstack and 
 
 ## Company purchasing and B2B Markets
 
-Select `commerce-shopify-b2b` with the Shopify Commerce Provider and either supported Auth Provider. It is an alternative to the authenticated B2C add-on; the planner rejects combining them. The internal `commerce-shopify-customer-session` recipe owns the shared OAuth routes and the Auth-specific identity-provider documentation. Recipes install package-owned workflows and thin route/composition files.
+Choose `commerce.purchasing=b2b`, `commerce.checkout=hosted` and `administration.host=admin` with Shopify and either supported Auth Provider. The internal `commerce-shopify-customer-session` recipe owns the shared OAuth routes and the Auth-specific identity-provider documentation. Recipes install package-owned workflows and thin route/composition files.
 
 The B2B assembly supplies Core's `CommerceBuyerAccounts` through live Customer Account API company-contact locations and uses Commerce B2B's shared buying-context program, company selector and selection action. Company IDs submitted by the browser are selectors only. Membership and customer identity are verified again before purchasing through the Customer Account API. Authorized locations grant the domain `buyer` role. Explicit native role-ID bindings can additionally grant `admin` for invitation management; role display names never authorize. Invitation acceptance uses a separate server-only Admin API credential.
 
@@ -232,7 +232,7 @@ Use [catalog B2B setup](catalog/README.md#company-assortments-and-fixed-prices) 
 
 ## Company member invitations
 
-The `commerce-shopify-b2b` recipe includes the existing Company Registration invitation workflow and the selected Auth Provider's invitation transport. No extra add-on is selected. Its `/[locale]/account` route renders the shared site-authenticated overview; `/[locale]/account/members` renders Commerce B2B's package-owned member and invitation page, and the included API application's `/api/webhooks/clerk` or `/api/webhooks/workos` route delegates signature verification to that Auth Provider. The application runtime composes these Layers; business logic stays in packages. The B2B recipe also installs the reviewer application and new-company registration routes.
+The `commerce.purchasing=b2b` choice includes the existing Company Registration invitation workflow and the selected Auth Provider's invitation transport. No extra add-on is selected. Its `/[locale]/account` route renders the shared site-authenticated overview; `/[locale]/account/members` renders Commerce B2B's package-owned member and invitation page, and the included API application's `/api/webhooks/clerk` or `/api/webhooks/workos` route delegates signature verification to that Auth Provider. The application runtime composes these Layers; business logic stays in packages. The B2B recipe also installs the reviewer application and new-company registration routes.
 
 Configure `company-invitations.env.example` in the **web application's server environment**, alongside the existing customer-session and selected Auth credentials:
 
@@ -261,7 +261,7 @@ References: [native contact creation](https://shopify.dev/docs/api/admin-graphql
 
 ## Company registration and approval
 
-Selecting Shopify B2B automatically includes the company application form, registration API, reviewer application and durable registration workflow, using Clerk or WorkOS. It does not install custom checkout, its delivery API or Stripe. The named `shopify-b2b` workspace demonstrates this assembly without a registration Add-on. The former `commerce-shopify-company-registration` Add-on remains accepted as a compatibility alias and is omitted from new prompts.
+Selecting Shopify B2B automatically includes the company application form, registration API, reviewer application and durable registration workflow, using Clerk or WorkOS. It does not install custom checkout, its delivery API or Stripe. The named `shopify-b2b` workspace demonstrates this assembly without a registration Add-on.
 
 The header's sign-up link points to `/register`, and customers without a company location receive a company-application link. Applications record the explicit Core Store selected by the request. Reviewer authentication remains separate from customer sign-in: configure the selected Auth Provider's existing admin application, API reviewer token verification and reviewer permissions as described by that provider. Set the web/API/admin public origins, `REGISTRATION_APPROVER_EMAIL`, and the existing email delivery credentials. The application owns its concrete Layer choices; provider modules implement native company/account operations. The provider-neutral Postgres recipe supplies registration and invitation persistence.
 
@@ -316,7 +316,7 @@ An empty configuration explicitly retains manual assignment. No automatic policy
 
 New compositions use `recipes: { "commerce.purchasing": ["b2c"], "commerce.checkout": ["hosted"] }` in their workspace definition, or pass `--recipe commerce.purchasing=b2c` during creation. The CLI selects and reports hosted checkout as the sole supported implementation. B2B uses `commerce.purchasing=b2b`; B2C and B2B cannot be selected together in the current integration.
 
-B2C and B2B both include Shopify Plus Customer Account OAuth. B2B also installs company registration and approval with its API and Admin applications. The Storefront API remains an independent add-on. Older B2C customer-account selections resolve to the same B2C assembly.
+B2C and B2B both include Shopify Plus Customer Account OAuth. B2B also installs company registration and approval with its API and Admin applications. The Storefront API remains an independent add-on.
 
 ## Promotions
 

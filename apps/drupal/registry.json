@@ -814,7 +814,7 @@
       "title": "Drupal Algolia Content indexing",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/drupal/algolia",
+          "id": "next-hydra/recipe/drupal/algolia",
           "kind": "recipe",
           "compatibility": {
             "requires": ["next-hydra/cms/drupal", "next-hydra/search/algolia"]

@@ -131,6 +131,20 @@ export function validateContentProfile(
         if (!model.blockTypes.includes(block.type)) {
           throw new Error(`Undeclared block type: ${block.type}`);
         }
+        if (block.type === "featured-articles") {
+          unique(block.articleKeys, "Featured articles");
+          for (const key of block.articleKeys) {
+            const article = byIdentity.get(entryIdentity(key, entry.locale));
+            if (
+              article?.type !== "article" ||
+              (entry.published && !article.published)
+            ) {
+              throw new Error(
+                `Invalid featured article: ${key}/${entry.locale}`
+              );
+            }
+          }
+        }
         if (block.type === "hero") {
           asset(block.imageKey, entry.locale);
           for (const target of block.links ?? []) {

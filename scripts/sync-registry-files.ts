@@ -116,6 +116,11 @@ const manifests = [
     sourceRoot: "packages/auth-workos",
   },
   {
+    item: "cms-contentful",
+    manifest: "packages/cms-contentful/registry.json",
+    sourceRoot: "packages/cms-contentful",
+  },
+  {
     item: "cms-contentstack",
     manifest: "packages/cms-contentstack/registry.json",
     sourceRoot: "packages/cms-contentstack",
@@ -314,6 +319,8 @@ function sourceFiles(
     )
     // Prototypes are maintainer references, not generated workspace source.
     .filter((file) => !file.startsWith(`${sourceRoot}/prototypes/`))
+    // These cart and checkout contracts need both purchasing packages.
+    .filter((file) => !file.startsWith("packages/commerce-b2c/testing/"))
     // The SDK runtime harness runs in the maintainer repository.
     .filter(
       (file) =>

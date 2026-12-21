@@ -166,6 +166,27 @@ function View() { return <Demo>
 );
 
 it.effect(
+  "returns a conditional JSX expression directly when removing a demo boundary",
+  () =>
+    Effect.gen(function* () {
+      const output = yield* eraseDemoInstrumentation(
+        "collection.tsx",
+        `
+import { ArchitectureBoundary as Demo } from "@repo/demo-architecture/boundary";
+function View() {
+  return <Demo>
+    {/* preview */ live ? <Demo><Preview /></Demo> : <Layout />}
+  </Demo>;
+}
+`
+      );
+      expect(output).toContain(
+        "return (/* preview */ live ? (<Preview />) : <Layout />);"
+      );
+    })
+);
+
+it.effect(
   "preserves text token boundaries and custom component child grouping",
   () =>
     Effect.gen(function* () {

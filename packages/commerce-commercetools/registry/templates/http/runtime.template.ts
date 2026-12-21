@@ -1,9 +1,6 @@
 /*{% echo imports %}*/
 import { accessTokenVerifierLayer } from "@repo/auth/access-token";
 
-/*{% if enabled.blended %}*/
-/*{% echo slots.blended | prepend: 'export const { CommerceBaseApp, purchasingMode, orderPrograms } = ' | append: ';' %}*/
-/*{% else %}*/
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import type { CommerceBaseStableServices } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
@@ -67,7 +64,6 @@ export const CommerceBaseApp = makeCommerceBaseApp({
   layer: commerceLayer,
   productDiscoveryLayer: Layer.orDie(productDiscoveryLayer),
 });
-/*{% endif %}*/
 
 export const storefrontHttp = {
   authenticationLayer: accessTokenVerifierLayer(),

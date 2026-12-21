@@ -1,0 +1,1746 @@
+directive @contentSourceMaps(outsidePreview: Boolean) on QUERY
+
+directive @contentfulSchemaMetadata(contentTypePublishedCounters: JSON) on SCHEMA
+
+directive @delegatedResourceLink(contentTypeId: String, field: JSON) on FIELD_DEFINITION | OBJECT
+
+directive @enumMapper(value: JSON) on ENUM_VALUE
+
+directive @featureFlag(featureName: String) on FIELD
+
+directive @fieldResolver(data: JSON, kind: String) on FIELD_DEFINITION
+
+directive @timeline(where: TimelineFilterInput!) on QUERY
+
+directive @typeIdentifier(contentTypeId: String) on OBJECT
+
+"""
+Contentful content type announcement
+"""
+type Announcement implements Entry & _Node {
+  _id: ID!
+  action(locale: String, preview: Boolean, useFallbackLocale: Boolean, where: CallToActionFilter): CallToAction
+  contentfulMetadata: ContentfulMetadata!
+  enabled(locale: String, useFallbackLocale: Boolean): Boolean
+  linkedFrom(allowedLocales: [String]): AnnouncementLinkingCollections
+  message(locale: String, useFallbackLocale: Boolean): String
+  sys: Sys!
+  title(locale: String, useFallbackLocale: Boolean): String
+}
+
+type AnnouncementCollection {
+  items: [Announcement]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+type AnnouncementCursorCollection {
+  items: [Announcement]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+input AnnouncementFilter {
+  AND: [AnnouncementFilter]
+  OR: [AnnouncementFilter]
+  action: cfCallToActionNestedFilter
+  action_exists: Boolean
+  contentfulMetadata: ContentfulMetadataFilter
+  enabled: Boolean
+  enabled_exists: Boolean
+  enabled_not: Boolean
+  message: String
+  message_contains: String
+  message_exists: Boolean
+  message_in: [String]
+  message_not: String
+  message_not_contains: String
+  message_not_in: [String]
+  sys: SysFilter
+  title: String
+  title_contains: String
+  title_exists: Boolean
+  title_in: [String]
+  title_not: String
+  title_not_contains: String
+  title_not_in: [String]
+}
+
+type AnnouncementLinkingCollections {
+  entryCollection(limit: Int = 100, locale: String, preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): EntryCollection
+  entryCursorCollection(limit: Int = 100, locale: String, pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): EntryCursorCollection
+}
+
+enum AnnouncementOrder {
+  enabled_ASC
+  enabled_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+"""
+Contentful content type article
+"""
+type Article implements Entry & _Node {
+  _id: ID!
+  body(locale: String, useFallbackLocale: Boolean): ArticleBody
+  contentfulMetadata: ContentfulMetadata!
+  image(locale: String, preview: Boolean, useFallbackLocale: Boolean): Asset
+  linkedFrom(allowedLocales: [String]): ArticleLinkingCollections
+  path(locale: String, useFallbackLocale: Boolean): String
+  summary(locale: String, useFallbackLocale: Boolean): String
+  sys: Sys!
+  title(locale: String, useFallbackLocale: Boolean): String
+}
+
+type ArticleBody {
+  json: JSON!
+  links: ArticleBodyLinks!
+}
+
+type ArticleBodyAssets {
+  block: [Asset]!
+  hyperlink: [Asset]!
+}
+
+type ArticleBodyEntries {
+  block: [Entry]!
+  hyperlink: [Entry]!
+  inline: [Entry]!
+}
+
+type ArticleBodyLinks {
+  assets: ArticleBodyAssets!
+  entries: ArticleBodyEntries!
+  resources: ArticleBodyResources!
+}
+
+type ArticleBodyResources {
+  block: [ArticleBodyResourcesBlock!]!
+  hyperlink: [ArticleBodyResourcesHyperlink!]!
+  inline: [ArticleBodyResourcesInline!]!
+}
+
+type ArticleBodyResourcesBlock implements ResourceLink {
+  sys: ResourceSys!
+}
+
+type ArticleBodyResourcesHyperlink implements ResourceLink {
+  sys: ResourceSys!
+}
+
+type ArticleBodyResourcesInline implements ResourceLink {
+  sys: ResourceSys!
+}
+
+type ArticleCollection {
+  items: [Article]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+type ArticleCursorCollection {
+  items: [Article]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+input ArticleFilter {
+  AND: [ArticleFilter]
+  OR: [ArticleFilter]
+  body_contains: String
+  body_exists: Boolean
+  body_not_contains: String
+  contentfulMetadata: ContentfulMetadataFilter
+  image_exists: Boolean
+  path: String
+  path_contains: String
+  path_exists: Boolean
+  path_in: [String]
+  path_not: String
+  path_not_contains: String
+  path_not_in: [String]
+  summary: String
+  summary_contains: String
+  summary_exists: Boolean
+  summary_in: [String]
+  summary_not: String
+  summary_not_contains: String
+  summary_not_in: [String]
+  sys: SysFilter
+  title: String
+  title_contains: String
+  title_exists: Boolean
+  title_in: [String]
+  title_not: String
+  title_not_contains: String
+  title_not_in: [String]
+}
+
+type ArticleLinkingCollections {
+  callToActionCollection(limit: Int = 100, locale: String, order: [ArticleLinkingCollectionsCallToActionCollectionOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): CallToActionCollection
+  callToActionCursorCollection(limit: Int = 100, locale: String, order: [ArticleLinkingCollectionsCallToActionCursorCollectionOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): CallToActionCursorCollection
+  entryCollection(limit: Int = 100, locale: String, preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): EntryCollection
+  entryCursorCollection(limit: Int = 100, locale: String, pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): EntryCursorCollection
+  featuredArticlesCollection(limit: Int = 100, locale: String, order: [ArticleLinkingCollectionsFeaturedArticlesCollectionOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): FeaturedArticlesCollection
+  featuredArticlesCursorCollection(limit: Int = 100, locale: String, order: [ArticleLinkingCollectionsFeaturedArticlesCursorCollectionOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): FeaturedArticlesCursorCollection
+}
+
+enum ArticleLinkingCollectionsCallToActionCollectionOrder {
+  externalUrl_ASC
+  externalUrl_DESC
+  label_ASC
+  label_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+}
+
+enum ArticleLinkingCollectionsCallToActionCursorCollectionOrder {
+  externalUrl_ASC
+  externalUrl_DESC
+  label_ASC
+  label_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+}
+
+enum ArticleLinkingCollectionsFeaturedArticlesCollectionOrder {
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+enum ArticleLinkingCollectionsFeaturedArticlesCursorCollectionOrder {
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+enum ArticleOrder {
+  path_ASC
+  path_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+"""Represents a binary file in a space. An asset can be any file type."""
+type Asset implements _Node {
+  _id: ID!
+  contentType(locale: String, useFallbackLocale: Boolean): String
+  contentfulMetadata: ContentfulMetadata!
+  description(locale: String, useFallbackLocale: Boolean): String
+  fileName(locale: String, useFallbackLocale: Boolean): String
+  height(locale: String, useFallbackLocale: Boolean): Int
+  linkedFrom(allowedLocales: [String]): AssetLinkingCollections
+  size(locale: String, useFallbackLocale: Boolean): Int
+  sys: Sys!
+  title(locale: String, useFallbackLocale: Boolean): String
+  url(locale: String, transform: ImageTransformOptions, useFallbackLocale: Boolean): String
+  width(locale: String, useFallbackLocale: Boolean): Int
+}
+
+type AssetCollection {
+  items: [Asset]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+type AssetCursorCollection {
+  items: [Asset]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+input AssetFilter {
+  AND: [AssetFilter]
+  OR: [AssetFilter]
+  contentType: String
+  contentType_contains: String
+  contentType_exists: Boolean
+  contentType_in: [String]
+  contentType_not: String
+  contentType_not_contains: String
+  contentType_not_in: [String]
+  contentfulMetadata: ContentfulMetadataFilter
+  description: String
+  description_contains: String
+  description_exists: Boolean
+  description_in: [String]
+  description_not: String
+  description_not_contains: String
+  description_not_in: [String]
+  fileName: String
+  fileName_contains: String
+  fileName_exists: Boolean
+  fileName_in: [String]
+  fileName_not: String
+  fileName_not_contains: String
+  fileName_not_in: [String]
+  height: Int
+  height_exists: Boolean
+  height_gt: Int
+  height_gte: Int
+  height_in: [Int]
+  height_lt: Int
+  height_lte: Int
+  height_not: Int
+  height_not_in: [Int]
+  size: Int
+  size_exists: Boolean
+  size_gt: Int
+  size_gte: Int
+  size_in: [Int]
+  size_lt: Int
+  size_lte: Int
+  size_not: Int
+  size_not_in: [Int]
+  sys: SysFilter
+  title: String
+  title_contains: String
+  title_exists: Boolean
+  title_in: [String]
+  title_not: String
+  title_not_contains: String
+  title_not_in: [String]
+  url: String
+  url_contains: String
+  url_exists: Boolean
+  url_in: [String]
+  url_not: String
+  url_not_contains: String
+  url_not_in: [String]
+  width: Int
+  width_exists: Boolean
+  width_gt: Int
+  width_gte: Int
+  width_in: [Int]
+  width_lt: Int
+  width_lte: Int
+  width_not: Int
+  width_not_in: [Int]
+}
+
+type AssetLinkingCollections {
+  articleCollection(limit: Int = 100, locale: String, preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): ArticleCollection
+  articleCursorCollection(limit: Int = 100, locale: String, pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): ArticleCursorCollection
+  entryCollection(limit: Int = 100, locale: String, preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): EntryCollection
+  entryCursorCollection(limit: Int = 100, locale: String, pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): EntryCursorCollection
+  heroCollection(limit: Int = 100, locale: String, preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): HeroCollection
+  heroCursorCollection(limit: Int = 100, locale: String, pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): HeroCursorCollection
+}
+
+enum AssetOrder {
+  contentType_ASC
+  contentType_DESC
+  fileName_ASC
+  fileName_DESC
+  height_ASC
+  height_DESC
+  size_ASC
+  size_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  url_ASC
+  url_DESC
+  width_ASC
+  width_DESC
+}
+
+"""
+Contentful content type callToAction
+"""
+type CallToAction implements Entry & _Node {
+  _id: ID!
+  contentfulMetadata: ContentfulMetadata!
+  externalUrl(locale: String, useFallbackLocale: Boolean): String
+  internalContent(locale: String, preview: Boolean, useFallbackLocale: Boolean): CallToActionInternalContent
+  label(locale: String, useFallbackLocale: Boolean): String
+  linkedFrom(allowedLocales: [String]): CallToActionLinkingCollections
+  sys: Sys!
+}
+
+type CallToActionCollection {
+  items: [CallToAction]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+type CallToActionCursorCollection {
+  items: [CallToAction]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+input CallToActionFilter {
+  AND: [CallToActionFilter]
+  OR: [CallToActionFilter]
+  contentfulMetadata: ContentfulMetadataFilter
+  externalUrl: String
+  externalUrl_contains: String
+  externalUrl_exists: Boolean
+  externalUrl_in: [String]
+  externalUrl_not: String
+  externalUrl_not_contains: String
+  externalUrl_not_in: [String]
+  internalContent_exists: Boolean
+  label: String
+  label_contains: String
+  label_exists: Boolean
+  label_in: [String]
+  label_not: String
+  label_not_contains: String
+  label_not_in: [String]
+  sys: SysFilter
+}
+
+union CallToActionInternalContent = Article | LandingPage
+
+type CallToActionLinkingCollections {
+  announcementCollection(limit: Int = 100, locale: String, order: [CallToActionLinkingCollectionsAnnouncementCollectionOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): AnnouncementCollection
+  announcementCursorCollection(limit: Int = 100, locale: String, order: [CallToActionLinkingCollectionsAnnouncementCursorCollectionOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): AnnouncementCursorCollection
+  entryCollection(limit: Int = 100, locale: String, preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): EntryCollection
+  entryCursorCollection(limit: Int = 100, locale: String, pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): EntryCursorCollection
+  heroCollection(limit: Int = 100, locale: String, order: [CallToActionLinkingCollectionsHeroCollectionOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): HeroCollection
+  heroCursorCollection(limit: Int = 100, locale: String, order: [CallToActionLinkingCollectionsHeroCursorCollectionOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): HeroCursorCollection
+}
+
+enum CallToActionLinkingCollectionsAnnouncementCollectionOrder {
+  enabled_ASC
+  enabled_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+enum CallToActionLinkingCollectionsAnnouncementCursorCollectionOrder {
+  enabled_ASC
+  enabled_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+enum CallToActionLinkingCollectionsHeroCollectionOrder {
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  tagline_ASC
+  tagline_DESC
+  title_ASC
+  title_DESC
+}
+
+enum CallToActionLinkingCollectionsHeroCursorCollectionOrder {
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  tagline_ASC
+  tagline_DESC
+  title_ASC
+  title_DESC
+}
+
+enum CallToActionOrder {
+  externalUrl_ASC
+  externalUrl_DESC
+  label_ASC
+  label_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+}
+
+type ContentfulMetadata {
+  tags: [ContentfulTag]!
+  concepts: [TaxonomyConcept]!
+}
+
+"""
+Represents a taxonomy concept entity for finding and organizing content easily.
+        Find out more here: https://www.contentful.com/developers/docs/references/content-delivery-api/#/reference/content-concepts
+"""
+type TaxonomyConcept {
+  id: String
+}
+
+input ContentfulMetadataFilter {
+  tags: ContentfulMetadataTagsFilter
+  tags_exists: Boolean
+  concepts_exists: Boolean
+  concepts: ContentfulMetadataConceptsFilter
+}
+
+input ContentfulMetadataConceptsFilter {
+  id_contains_all: [String]
+  id_contains_some: [String]
+  id_contains_none: [String]
+  descendants: ContentfulMetadataConceptsDescendantsFilter
+}
+
+input ContentfulMetadataConceptsDescendantsFilter {
+  id_contains_all: [String]
+  id_contains_some: [String]
+  id_contains_none: [String]
+}
+
+input ContentfulMetadataTagsFilter {
+  id_contains_all: [String]
+  id_contains_none: [String]
+  id_contains_some: [String]
+}
+
+"""
+Represents a tag entity for finding and organizing content easily.
+      Find out more here: https://www.contentful.com/developers/docs/references/content-delivery-api/#/reference/content-tags
+"""
+type ContentfulTag {
+  id: String
+  name: String
+}
+
+type CursorPages {
+  next: String
+  prev: String
+}
+
+"""
+A date-time string at UTC, such as 2007-12-03T10:15:30Z,
+    compliant with the 'date-time' format outlined in section 5.6 of
+    the RFC 3339 profile of the ISO 8601 standard for representation
+    of dates and times using the Gregorian calendar.
+"""
+scalar DateTime
+
+"""
+The 'Dimension' type represents dimensions as whole numeric values between `1` and `4000`.
+"""
+scalar Dimension
+
+interface Entry {
+  contentfulMetadata: ContentfulMetadata!
+  sys: Sys!
+}
+
+type EntryCollection {
+  items: [Entry]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+type EntryCursorCollection {
+  items: [Entry]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+input EntryFilter {
+  AND: [EntryFilter]
+  OR: [EntryFilter]
+  contentfulMetadata: ContentfulMetadataFilter
+  sys: SysFilter
+}
+
+enum EntryOrder {
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+}
+
+"""
+Contentful content type featuredArticles
+"""
+type FeaturedArticles implements Entry & _Node {
+  _id: ID!
+  articlesCollection(limit: Int = 100, locale: String, order: [FeaturedArticlesArticlesCollectionOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: ArticleFilter): FeaturedArticlesArticlesCollection
+  articlesCursorCollection(limit: Int = 100, locale: String, order: [FeaturedArticlesArticlesCursorCollectionOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: ArticleFilter): FeaturedArticlesArticlesCursorCollection
+  body(locale: String, useFallbackLocale: Boolean): FeaturedArticlesBody
+  contentfulMetadata: ContentfulMetadata!
+  linkedFrom(allowedLocales: [String]): FeaturedArticlesLinkingCollections
+  sys: Sys!
+  title(locale: String, useFallbackLocale: Boolean): String
+}
+
+type FeaturedArticlesArticlesCollection {
+  items: [Article]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+enum FeaturedArticlesArticlesCollectionOrder {
+  path_ASC
+  path_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+type FeaturedArticlesArticlesCursorCollection {
+  items: [Article]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+enum FeaturedArticlesArticlesCursorCollectionOrder {
+  path_ASC
+  path_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+type FeaturedArticlesBody {
+  json: JSON!
+  links: FeaturedArticlesBodyLinks!
+}
+
+type FeaturedArticlesBodyAssets {
+  block: [Asset]!
+  hyperlink: [Asset]!
+}
+
+type FeaturedArticlesBodyEntries {
+  block: [Entry]!
+  hyperlink: [Entry]!
+  inline: [Entry]!
+}
+
+type FeaturedArticlesBodyLinks {
+  assets: FeaturedArticlesBodyAssets!
+  entries: FeaturedArticlesBodyEntries!
+  resources: FeaturedArticlesBodyResources!
+}
+
+type FeaturedArticlesBodyResources {
+  block: [FeaturedArticlesBodyResourcesBlock!]!
+  hyperlink: [FeaturedArticlesBodyResourcesHyperlink!]!
+  inline: [FeaturedArticlesBodyResourcesInline!]!
+}
+
+type FeaturedArticlesBodyResourcesBlock implements ResourceLink {
+  sys: ResourceSys!
+}
+
+type FeaturedArticlesBodyResourcesHyperlink implements ResourceLink {
+  sys: ResourceSys!
+}
+
+type FeaturedArticlesBodyResourcesInline implements ResourceLink {
+  sys: ResourceSys!
+}
+
+type FeaturedArticlesCollection {
+  items: [FeaturedArticles]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+type FeaturedArticlesCursorCollection {
+  items: [FeaturedArticles]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+input FeaturedArticlesFilter {
+  AND: [FeaturedArticlesFilter]
+  OR: [FeaturedArticlesFilter]
+  articles: cfArticleNestedFilter
+  articlesCollection_exists: Boolean
+  body_contains: String
+  body_exists: Boolean
+  body_not_contains: String
+  contentfulMetadata: ContentfulMetadataFilter
+  sys: SysFilter
+  title: String
+  title_contains: String
+  title_exists: Boolean
+  title_in: [String]
+  title_not: String
+  title_not_contains: String
+  title_not_in: [String]
+}
+
+type FeaturedArticlesLinkingCollections {
+  entryCollection(limit: Int = 100, locale: String, preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): EntryCollection
+  entryCursorCollection(limit: Int = 100, locale: String, pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): EntryCursorCollection
+  landingPageCollection(limit: Int = 100, locale: String, order: [FeaturedArticlesLinkingCollectionsLandingPageCollectionOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): LandingPageCollection
+  landingPageCursorCollection(limit: Int = 100, locale: String, order: [FeaturedArticlesLinkingCollectionsLandingPageCursorCollectionOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): LandingPageCursorCollection
+}
+
+enum FeaturedArticlesLinkingCollectionsLandingPageCollectionOrder {
+  path_ASC
+  path_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+enum FeaturedArticlesLinkingCollectionsLandingPageCursorCollectionOrder {
+  path_ASC
+  path_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+enum FeaturedArticlesOrder {
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+"""
+Contentful content type hero
+"""
+type Hero implements Entry & _Node {
+  _id: ID!
+  actionsCollection(limit: Int = 100, locale: String, order: [HeroActionsCollectionOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: CallToActionFilter): HeroActionsCollection
+  actionsCursorCollection(limit: Int = 100, locale: String, order: [HeroActionsCursorCollectionOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: CallToActionFilter): HeroActionsCursorCollection
+  body(locale: String, useFallbackLocale: Boolean): HeroBody
+  contentfulMetadata: ContentfulMetadata!
+  image(locale: String, preview: Boolean, useFallbackLocale: Boolean): Asset
+  linkedFrom(allowedLocales: [String]): HeroLinkingCollections
+  sys: Sys!
+  tagline(locale: String, useFallbackLocale: Boolean): String
+  title(locale: String, useFallbackLocale: Boolean): String
+}
+
+type HeroActionsCollection {
+  items: [CallToAction]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+enum HeroActionsCollectionOrder {
+  externalUrl_ASC
+  externalUrl_DESC
+  label_ASC
+  label_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+}
+
+type HeroActionsCursorCollection {
+  items: [CallToAction]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+enum HeroActionsCursorCollectionOrder {
+  externalUrl_ASC
+  externalUrl_DESC
+  label_ASC
+  label_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+}
+
+type HeroBody {
+  json: JSON!
+  links: HeroBodyLinks!
+}
+
+type HeroBodyAssets {
+  block: [Asset]!
+  hyperlink: [Asset]!
+}
+
+type HeroBodyEntries {
+  block: [Entry]!
+  hyperlink: [Entry]!
+  inline: [Entry]!
+}
+
+type HeroBodyLinks {
+  assets: HeroBodyAssets!
+  entries: HeroBodyEntries!
+  resources: HeroBodyResources!
+}
+
+type HeroBodyResources {
+  block: [HeroBodyResourcesBlock!]!
+  hyperlink: [HeroBodyResourcesHyperlink!]!
+  inline: [HeroBodyResourcesInline!]!
+}
+
+type HeroBodyResourcesBlock implements ResourceLink {
+  sys: ResourceSys!
+}
+
+type HeroBodyResourcesHyperlink implements ResourceLink {
+  sys: ResourceSys!
+}
+
+type HeroBodyResourcesInline implements ResourceLink {
+  sys: ResourceSys!
+}
+
+type HeroCollection {
+  items: [Hero]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+type HeroCursorCollection {
+  items: [Hero]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+input HeroFilter {
+  AND: [HeroFilter]
+  OR: [HeroFilter]
+  actions: cfCallToActionNestedFilter
+  actionsCollection_exists: Boolean
+  body_contains: String
+  body_exists: Boolean
+  body_not_contains: String
+  contentfulMetadata: ContentfulMetadataFilter
+  image_exists: Boolean
+  sys: SysFilter
+  tagline: String
+  tagline_contains: String
+  tagline_exists: Boolean
+  tagline_in: [String]
+  tagline_not: String
+  tagline_not_contains: String
+  tagline_not_in: [String]
+  title: String
+  title_contains: String
+  title_exists: Boolean
+  title_in: [String]
+  title_not: String
+  title_not_contains: String
+  title_not_in: [String]
+}
+
+type HeroLinkingCollections {
+  entryCollection(limit: Int = 100, locale: String, preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): EntryCollection
+  entryCursorCollection(limit: Int = 100, locale: String, pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): EntryCursorCollection
+  landingPageCollection(limit: Int = 100, locale: String, order: [HeroLinkingCollectionsLandingPageCollectionOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): LandingPageCollection
+  landingPageCursorCollection(limit: Int = 100, locale: String, order: [HeroLinkingCollectionsLandingPageCursorCollectionOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): LandingPageCursorCollection
+}
+
+enum HeroLinkingCollectionsLandingPageCollectionOrder {
+  path_ASC
+  path_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+enum HeroLinkingCollectionsLandingPageCursorCollectionOrder {
+  path_ASC
+  path_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+enum HeroOrder {
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  tagline_ASC
+  tagline_DESC
+  title_ASC
+  title_DESC
+}
+
+"""The 'HexColor' type represents color in `rgb:ffffff` string format."""
+scalar HexColor
+
+enum ImageFormat {
+  """AVIF image format."""
+  AVIF
+
+  """JPG image format."""
+  JPG
+
+  """
+  Progressive JPG format stores multiple passes of an image in progressively higher detail.
+          When a progressive image is loading, the viewer will first see a lower quality pixelated version which
+          will gradually improve in detail, until the image is fully downloaded. This is to display an image as
+          early as possible to make the layout look as designed.
+  """
+  JPG_PROGRESSIVE
+
+  """PNG image format"""
+  PNG
+
+  """
+  8-bit PNG images support up to 256 colors and weigh less than the standard 24-bit PNG equivalent.
+          The 8-bit PNG format is mostly used for simple images, such as icons or logos.
+  """
+  PNG8
+
+  """WebP image format."""
+  WEBP
+}
+
+enum ImageResizeFocus {
+  """Focus the resizing on the bottom."""
+  BOTTOM
+
+  """Focus the resizing on the bottom left."""
+  BOTTOM_LEFT
+
+  """Focus the resizing on the bottom right."""
+  BOTTOM_RIGHT
+
+  """Focus the resizing on the center."""
+  CENTER
+
+  """Focus the resizing on the largest face."""
+  FACE
+
+  """Focus the resizing on the area containing all the faces."""
+  FACES
+
+  """Focus the resizing on the left."""
+  LEFT
+
+  """Focus the resizing on the right."""
+  RIGHT
+
+  """Focus the resizing on the top."""
+  TOP
+
+  """Focus the resizing on the top left."""
+  TOP_LEFT
+
+  """Focus the resizing on the top right."""
+  TOP_RIGHT
+}
+
+enum ImageResizeStrategy {
+  """
+  Crops a part of the original image to fit into the specified dimensions.
+  """
+  CROP
+
+  """
+  Resizes the image to the specified dimensions, cropping the image if needed.
+  """
+  FILL
+
+  """Resizes the image to fit into the specified dimensions."""
+  FIT
+
+  """
+  Resizes the image to the specified dimensions, padding the image if needed.
+          Uses desired background color as padding color.
+  """
+  PAD
+
+  """
+  Resizes the image to the specified dimensions, changing the original aspect ratio if needed.
+  """
+  SCALE
+
+  """Creates a thumbnail from the image."""
+  THUMB
+}
+
+input ImageTransformOptions {
+  """
+  Desired background color, used with corner radius or `PAD` resize strategy.
+          Defaults to transparent (for `PNG`, `PNG8` and `WEBP`) or white (for `JPG` and `JPG_PROGRESSIVE`).
+  """
+  backgroundColor: HexColor
+
+  """
+  Desired corner radius in pixels.
+          Results in an image with rounded corners (pass `-1` for a full circle/ellipse).
+          Defaults to `0`. Uses desired background color as padding color,
+          unless the format is `JPG` or `JPG_PROGRESSIVE` and resize strategy is `PAD`, then defaults to white.
+  """
+  cornerRadius: Int
+
+  """Desired image format. Defaults to the original image format."""
+  format: ImageFormat
+
+  """Desired height in pixels. Defaults to the original image height."""
+  height: Dimension
+
+  """
+  Desired quality of the image in percents.
+          Used for `PNG8`, `JPG`, `JPG_PROGRESSIVE` and `WEBP` formats.
+  """
+  quality: Quality
+
+  """Desired resize focus area. Defaults to `CENTER`."""
+  resizeFocus: ImageResizeFocus
+
+  """Desired resize strategy. Defaults to `FIT`."""
+  resizeStrategy: ImageResizeStrategy
+
+  """Desired width in pixels. Defaults to the original image width."""
+  width: Dimension
+}
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
+"""
+scalar JSON
+
+"""
+Contentful content type landingPage
+"""
+type LandingPage implements Entry & _Node {
+  _id: ID!
+  componentsCollection(limit: Int = 100, locale: String, preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: LandingPageComponentsFilter): LandingPageComponentsCollection
+  componentsCursorCollection(limit: Int = 100, locale: String, pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: LandingPageComponentsFilter): LandingPageComponentsCursorCollection
+  contentfulMetadata: ContentfulMetadata!
+  linkedFrom(allowedLocales: [String]): LandingPageLinkingCollections
+  path(locale: String, useFallbackLocale: Boolean): String
+  sys: Sys!
+  title(locale: String, useFallbackLocale: Boolean): String
+}
+
+type LandingPageCollection {
+  items: [LandingPage]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+type LandingPageComponentsCollection {
+  items: [LandingPageComponentsItem]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+type LandingPageComponentsCursorCollection {
+  items: [LandingPageComponentsItem]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+input LandingPageComponentsFilter {
+  AND: [LandingPageComponentsFilter]
+  OR: [LandingPageComponentsFilter]
+  body_contains: String
+  body_exists: Boolean
+  body_not_contains: String
+  contentfulMetadata: ContentfulMetadataFilter
+  sys: SysFilter
+  title: String
+  title_contains: String
+  title_exists: Boolean
+  title_in: [String]
+  title_not: String
+  title_not_contains: String
+  title_not_in: [String]
+}
+
+union LandingPageComponentsItem = FeaturedArticles | Hero | RichTextBlock
+
+type LandingPageCursorCollection {
+  items: [LandingPage]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+input LandingPageFilter {
+  AND: [LandingPageFilter]
+  OR: [LandingPageFilter]
+  components: cfcomponentsMultiTypeNestedFilter
+  componentsCollection_exists: Boolean
+  contentfulMetadata: ContentfulMetadataFilter
+  path: String
+  path_contains: String
+  path_exists: Boolean
+  path_in: [String]
+  path_not: String
+  path_not_contains: String
+  path_not_in: [String]
+  sys: SysFilter
+  title: String
+  title_contains: String
+  title_exists: Boolean
+  title_in: [String]
+  title_not: String
+  title_not_contains: String
+  title_not_in: [String]
+}
+
+type LandingPageLinkingCollections {
+  callToActionCollection(limit: Int = 100, locale: String, order: [LandingPageLinkingCollectionsCallToActionCollectionOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): CallToActionCollection
+  callToActionCursorCollection(limit: Int = 100, locale: String, order: [LandingPageLinkingCollectionsCallToActionCursorCollectionOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): CallToActionCursorCollection
+  entryCollection(limit: Int = 100, locale: String, preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): EntryCollection
+  entryCursorCollection(limit: Int = 100, locale: String, pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): EntryCursorCollection
+}
+
+enum LandingPageLinkingCollectionsCallToActionCollectionOrder {
+  externalUrl_ASC
+  externalUrl_DESC
+  label_ASC
+  label_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+}
+
+enum LandingPageLinkingCollectionsCallToActionCursorCollectionOrder {
+  externalUrl_ASC
+  externalUrl_DESC
+  label_ASC
+  label_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+}
+
+enum LandingPageOrder {
+  path_ASC
+  path_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+"""
+Contentful content type navigation
+"""
+type Navigation implements Entry & _Node {
+  _id: ID!
+  brandName(locale: String, useFallbackLocale: Boolean): String
+  contentfulMetadata: ContentfulMetadata!
+  footer(locale: String, useFallbackLocale: Boolean): JSON
+  footerDescription(locale: String, useFallbackLocale: Boolean): String
+  linkedFrom(allowedLocales: [String]): NavigationLinkingCollections
+  menu(locale: String, useFallbackLocale: Boolean): JSON
+  sys: Sys!
+  title(locale: String, useFallbackLocale: Boolean): String
+}
+
+type NavigationCollection {
+  items: [Navigation]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+type NavigationCursorCollection {
+  items: [Navigation]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+input NavigationFilter {
+  AND: [NavigationFilter]
+  OR: [NavigationFilter]
+  brandName: String
+  brandName_contains: String
+  brandName_exists: Boolean
+  brandName_in: [String]
+  brandName_not: String
+  brandName_not_contains: String
+  brandName_not_in: [String]
+  contentfulMetadata: ContentfulMetadataFilter
+  footerDescription: String
+  footerDescription_contains: String
+  footerDescription_exists: Boolean
+  footerDescription_in: [String]
+  footerDescription_not: String
+  footerDescription_not_contains: String
+  footerDescription_not_in: [String]
+  footer_exists: Boolean
+  menu_exists: Boolean
+  sys: SysFilter
+  title: String
+  title_contains: String
+  title_exists: Boolean
+  title_in: [String]
+  title_not: String
+  title_not_contains: String
+  title_not_in: [String]
+}
+
+type NavigationLinkingCollections {
+  entryCollection(limit: Int = 100, locale: String, preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): EntryCollection
+  entryCursorCollection(limit: Int = 100, locale: String, pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): EntryCursorCollection
+}
+
+enum NavigationOrder {
+  brandName_ASC
+  brandName_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+"""
+The 'Quality' type represents quality as whole numeric values between `1` and `100`.
+"""
+scalar Quality
+
+type Query {
+  _node(id: ID!, locale: String, preview: Boolean, useFallbackLocale: Boolean): _Node
+  _nodes(ids: [ID!]!, locale: String, preview: Boolean, useFallbackLocale: Boolean): [_Node]!
+  announcement(id: String!, locale: String, preview: Boolean, useFallbackLocale: Boolean): Announcement
+  announcementCollection(limit: Int = 100, locale: String, order: [AnnouncementOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: AnnouncementFilter): AnnouncementCollection
+  announcementCursorCollection(limit: Int = 100, locale: String, order: [AnnouncementOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: AnnouncementFilter): AnnouncementCursorCollection
+  article(id: String!, locale: String, preview: Boolean, useFallbackLocale: Boolean): Article
+  articleCollection(limit: Int = 100, locale: String, order: [ArticleOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: ArticleFilter): ArticleCollection
+  articleCursorCollection(limit: Int = 100, locale: String, order: [ArticleOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: ArticleFilter): ArticleCursorCollection
+  asset(id: String!, locale: String, preview: Boolean, useFallbackLocale: Boolean): Asset
+  assetCollection(limit: Int = 100, locale: String, order: [AssetOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: AssetFilter): AssetCollection
+  assetCursorCollection(limit: Int = 100, locale: String, order: [AssetOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: AssetFilter): AssetCursorCollection
+  callToAction(id: String!, locale: String, preview: Boolean, useFallbackLocale: Boolean): CallToAction
+  callToActionCollection(limit: Int = 100, locale: String, order: [CallToActionOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: CallToActionFilter): CallToActionCollection
+  callToActionCursorCollection(limit: Int = 100, locale: String, order: [CallToActionOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: CallToActionFilter): CallToActionCursorCollection
+  entryCollection(limit: Int = 100, locale: String, order: [EntryOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: EntryFilter): EntryCollection
+  entryCursorCollection(limit: Int = 100, locale: String, order: [EntryOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: EntryFilter): EntryCursorCollection
+  featuredArticles(id: String!, locale: String, preview: Boolean, useFallbackLocale: Boolean): FeaturedArticles
+  featuredArticlesCollection(limit: Int = 100, locale: String, order: [FeaturedArticlesOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: FeaturedArticlesFilter): FeaturedArticlesCollection
+  featuredArticlesCursorCollection(limit: Int = 100, locale: String, order: [FeaturedArticlesOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: FeaturedArticlesFilter): FeaturedArticlesCursorCollection
+  hero(id: String!, locale: String, preview: Boolean, useFallbackLocale: Boolean): Hero
+  heroCollection(limit: Int = 100, locale: String, order: [HeroOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: HeroFilter): HeroCollection
+  heroCursorCollection(limit: Int = 100, locale: String, order: [HeroOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: HeroFilter): HeroCursorCollection
+  landingPage(id: String!, locale: String, preview: Boolean, useFallbackLocale: Boolean): LandingPage
+  landingPageCollection(limit: Int = 100, locale: String, order: [LandingPageOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: LandingPageFilter): LandingPageCollection
+  landingPageCursorCollection(limit: Int = 100, locale: String, order: [LandingPageOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: LandingPageFilter): LandingPageCursorCollection
+  navigation(id: String!, locale: String, preview: Boolean, useFallbackLocale: Boolean): Navigation
+  navigationCollection(limit: Int = 100, locale: String, order: [NavigationOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: NavigationFilter): NavigationCollection
+  navigationCursorCollection(limit: Int = 100, locale: String, order: [NavigationOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: NavigationFilter): NavigationCursorCollection
+  richTextBlock(id: String!, locale: String, preview: Boolean, useFallbackLocale: Boolean): RichTextBlock
+  richTextBlockCollection(limit: Int = 100, locale: String, order: [RichTextBlockOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: RichTextBlockFilter): RichTextBlockCollection
+  richTextBlockCursorCollection(limit: Int = 100, locale: String, order: [RichTextBlockOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: RichTextBlockFilter): RichTextBlockCursorCollection
+  schemaMigration(id: String!, locale: String, preview: Boolean, useFallbackLocale: Boolean): SchemaMigration
+  schemaMigrationCollection(limit: Int = 100, locale: String, order: [SchemaMigrationOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean, where: SchemaMigrationFilter): SchemaMigrationCollection
+  schemaMigrationCursorCollection(limit: Int = 100, locale: String, order: [SchemaMigrationOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean, where: SchemaMigrationFilter): SchemaMigrationCursorCollection
+}
+
+interface ResourceLink {
+  sys: ResourceSys!
+}
+
+type ResourceSys {
+  linkType: String!
+  urn: String!
+}
+
+"""
+Contentful content type richTextBlock
+"""
+type RichTextBlock implements Entry & _Node {
+  _id: ID!
+  body(locale: String, useFallbackLocale: Boolean): RichTextBlockBody
+  contentfulMetadata: ContentfulMetadata!
+  linkedFrom(allowedLocales: [String]): RichTextBlockLinkingCollections
+  sys: Sys!
+  title(locale: String, useFallbackLocale: Boolean): String
+}
+
+type RichTextBlockBody {
+  json: JSON!
+  links: RichTextBlockBodyLinks!
+}
+
+type RichTextBlockBodyAssets {
+  block: [Asset]!
+  hyperlink: [Asset]!
+}
+
+type RichTextBlockBodyEntries {
+  block: [Entry]!
+  hyperlink: [Entry]!
+  inline: [Entry]!
+}
+
+type RichTextBlockBodyLinks {
+  assets: RichTextBlockBodyAssets!
+  entries: RichTextBlockBodyEntries!
+  resources: RichTextBlockBodyResources!
+}
+
+type RichTextBlockBodyResources {
+  block: [RichTextBlockBodyResourcesBlock!]!
+  hyperlink: [RichTextBlockBodyResourcesHyperlink!]!
+  inline: [RichTextBlockBodyResourcesInline!]!
+}
+
+type RichTextBlockBodyResourcesBlock implements ResourceLink {
+  sys: ResourceSys!
+}
+
+type RichTextBlockBodyResourcesHyperlink implements ResourceLink {
+  sys: ResourceSys!
+}
+
+type RichTextBlockBodyResourcesInline implements ResourceLink {
+  sys: ResourceSys!
+}
+
+type RichTextBlockCollection {
+  items: [RichTextBlock]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+type RichTextBlockCursorCollection {
+  items: [RichTextBlock]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+input RichTextBlockFilter {
+  AND: [RichTextBlockFilter]
+  OR: [RichTextBlockFilter]
+  body_contains: String
+  body_exists: Boolean
+  body_not_contains: String
+  contentfulMetadata: ContentfulMetadataFilter
+  sys: SysFilter
+  title: String
+  title_contains: String
+  title_exists: Boolean
+  title_in: [String]
+  title_not: String
+  title_not_contains: String
+  title_not_in: [String]
+}
+
+type RichTextBlockLinkingCollections {
+  entryCollection(limit: Int = 100, locale: String, preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): EntryCollection
+  entryCursorCollection(limit: Int = 100, locale: String, pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): EntryCursorCollection
+  landingPageCollection(limit: Int = 100, locale: String, order: [RichTextBlockLinkingCollectionsLandingPageCollectionOrder], preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): LandingPageCollection
+  landingPageCursorCollection(limit: Int = 100, locale: String, order: [RichTextBlockLinkingCollectionsLandingPageCursorCollectionOrder], pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): LandingPageCursorCollection
+}
+
+enum RichTextBlockLinkingCollectionsLandingPageCollectionOrder {
+  path_ASC
+  path_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+enum RichTextBlockLinkingCollectionsLandingPageCursorCollectionOrder {
+  path_ASC
+  path_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+enum RichTextBlockOrder {
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+  title_ASC
+  title_DESC
+}
+
+"""
+Contentful content type schemaMigration
+"""
+type SchemaMigration implements Entry & _Node {
+  _id: ID!
+  appliedAt(locale: String, useFallbackLocale: Boolean): DateTime
+  checksum(locale: String, useFallbackLocale: Boolean): String
+  contentfulMetadata: ContentfulMetadata!
+  linkedFrom(allowedLocales: [String]): SchemaMigrationLinkingCollections
+  migrationKey(locale: String, useFallbackLocale: Boolean): String
+  sys: Sys!
+}
+
+type SchemaMigrationCollection {
+  items: [SchemaMigration]!
+  limit: Int!
+  skip: Int!
+  total: Int!
+}
+
+type SchemaMigrationCursorCollection {
+  items: [SchemaMigration]!
+  limit: Int!
+  pages: CursorPages!
+}
+
+input SchemaMigrationFilter {
+  AND: [SchemaMigrationFilter]
+  OR: [SchemaMigrationFilter]
+  appliedAt: DateTime
+  appliedAt_exists: Boolean
+  appliedAt_gt: DateTime
+  appliedAt_gte: DateTime
+  appliedAt_in: [DateTime]
+  appliedAt_lt: DateTime
+  appliedAt_lte: DateTime
+  appliedAt_not: DateTime
+  appliedAt_not_in: [DateTime]
+  checksum: String
+  checksum_contains: String
+  checksum_exists: Boolean
+  checksum_in: [String]
+  checksum_not: String
+  checksum_not_contains: String
+  checksum_not_in: [String]
+  contentfulMetadata: ContentfulMetadataFilter
+  migrationKey: String
+  migrationKey_contains: String
+  migrationKey_exists: Boolean
+  migrationKey_in: [String]
+  migrationKey_not: String
+  migrationKey_not_contains: String
+  migrationKey_not_in: [String]
+  sys: SysFilter
+}
+
+type SchemaMigrationLinkingCollections {
+  entryCollection(limit: Int = 100, locale: String, preview: Boolean, skip: Int = 0, useFallbackLocale: Boolean): EntryCollection
+  entryCursorCollection(limit: Int = 100, locale: String, pageNext: String, pagePrev: String, preview: Boolean, useFallbackLocale: Boolean): EntryCursorCollection
+}
+
+enum SchemaMigrationOrder {
+  appliedAt_ASC
+  appliedAt_DESC
+  checksum_ASC
+  checksum_DESC
+  migrationKey_ASC
+  migrationKey_DESC
+  sys_firstPublishedAt_ASC
+  sys_firstPublishedAt_DESC
+  sys_id_ASC
+  sys_id_DESC
+  sys_publishedAt_ASC
+  sys_publishedAt_DESC
+  sys_publishedVersion_ASC
+  sys_publishedVersion_DESC
+}
+
+type Sys {
+  environmentId: String!
+  firstPublishedAt: DateTime
+  id: String!
+
+  """The locale that was requested."""
+  locale: String
+  publishedAt: DateTime
+  publishedVersion: Int
+  spaceId: String!
+}
+
+input SysFilter {
+  firstPublishedAt: DateTime
+  firstPublishedAt_exists: Boolean
+  firstPublishedAt_gt: DateTime
+  firstPublishedAt_gte: DateTime
+  firstPublishedAt_in: [DateTime]
+  firstPublishedAt_lt: DateTime
+  firstPublishedAt_lte: DateTime
+  firstPublishedAt_not: DateTime
+  firstPublishedAt_not_in: [DateTime]
+  id: String
+  id_contains: String
+  id_exists: Boolean
+  id_in: [String]
+  id_not: String
+  id_not_contains: String
+  id_not_in: [String]
+  publishedAt: DateTime
+  publishedAt_exists: Boolean
+  publishedAt_gt: DateTime
+  publishedAt_gte: DateTime
+  publishedAt_in: [DateTime]
+  publishedAt_lt: DateTime
+  publishedAt_lte: DateTime
+  publishedAt_not: DateTime
+  publishedAt_not_in: [DateTime]
+  publishedVersion: Float
+  publishedVersion_exists: Boolean
+  publishedVersion_gt: Float
+  publishedVersion_gte: Float
+  publishedVersion_in: [Float]
+  publishedVersion_lt: Float
+  publishedVersion_lte: Float
+  publishedVersion_not: Float
+  publishedVersion_not_in: [Float]
+}
+
+input TimelineFilterInput {
+  """Preview content starting from a given release date"""
+  release_lte: String
+
+  """Preview content starting from a given timestamp"""
+  timestamp_lte: DateTime
+}
+
+interface _Node {
+  _id: ID!
+}
+
+input cfArticleNestedFilter {
+  AND: [cfArticleNestedFilter]
+  OR: [cfArticleNestedFilter]
+  body_contains: String
+  body_exists: Boolean
+  body_not_contains: String
+  contentfulMetadata: ContentfulMetadataFilter
+  image_exists: Boolean
+  path: String
+  path_contains: String
+  path_exists: Boolean
+  path_in: [String]
+  path_not: String
+  path_not_contains: String
+  path_not_in: [String]
+  summary: String
+  summary_contains: String
+  summary_exists: Boolean
+  summary_in: [String]
+  summary_not: String
+  summary_not_contains: String
+  summary_not_in: [String]
+  sys: SysFilter
+  title: String
+  title_contains: String
+  title_exists: Boolean
+  title_in: [String]
+  title_not: String
+  title_not_contains: String
+  title_not_in: [String]
+}
+
+input cfCallToActionNestedFilter {
+  AND: [cfCallToActionNestedFilter]
+  OR: [cfCallToActionNestedFilter]
+  contentfulMetadata: ContentfulMetadataFilter
+  externalUrl: String
+  externalUrl_contains: String
+  externalUrl_exists: Boolean
+  externalUrl_in: [String]
+  externalUrl_not: String
+  externalUrl_not_contains: String
+  externalUrl_not_in: [String]
+  internalContent_exists: Boolean
+  label: String
+  label_contains: String
+  label_exists: Boolean
+  label_in: [String]
+  label_not: String
+  label_not_contains: String
+  label_not_in: [String]
+  sys: SysFilter
+}
+
+input cfcomponentsMultiTypeNestedFilter {
+  AND: [cfcomponentsMultiTypeNestedFilter]
+  OR: [cfcomponentsMultiTypeNestedFilter]
+  body_contains: String
+  body_exists: Boolean
+  body_not_contains: String
+  contentfulMetadata: ContentfulMetadataFilter
+  sys: SysFilter
+  title: String
+  title_contains: String
+  title_exists: Boolean
+  title_in: [String]
+  title_not: String
+  title_not_contains: String
+  title_not_in: [String]
+}

@@ -81,7 +81,7 @@ export interface CommerceHttpDependencies<
     StableServices
   >;
   readonly orderPrograms: OrderHttpPrograms;
-  readonly purchasingMode: "b2c" | "b2b" | "blended";
+  readonly purchasingMode: "b2c" | "b2b";
   readonly accountContextLayer?: Layer.Layer<
     CommercetoolsAccountContext,
     Config.ConfigError
@@ -295,10 +295,7 @@ const accountSessionLayer = <Services>(
             );
             const personal =
               request.context._tag === "B2CPurchasingContextRequest";
-            if (
-              dependencies.purchasingMode !== "blended" &&
-              personal !== (dependencies.purchasingMode === "b2c")
-            ) {
+            if (personal !== (dependencies.purchasingMode === "b2c")) {
               return yield* Effect.fail(forbidden());
             }
             const context = yield* resolver.resolve(request.context).pipe(

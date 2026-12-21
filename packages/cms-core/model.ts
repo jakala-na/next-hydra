@@ -39,6 +39,13 @@ export const ContentAsset = Schema.Struct({
 export type ContentAsset = typeof ContentAsset.Type;
 export const ContentBlock = Schema.Union([
   Schema.Struct({
+    articleKeys: Schema.NonEmptyArray(ContentKey).check(Schema.isMaxLength(3)),
+    body: Schema.optionalKey(RichText),
+    key: ContentKey,
+    title: text,
+    type: Schema.Literal("featured-articles"),
+  }),
+  Schema.Struct({
     body: Schema.optionalKey(RichText),
     imageKey: Schema.optionalKey(ContentKey),
     key: ContentKey,
@@ -110,7 +117,12 @@ export const ContentAnnouncement = Schema.Struct({
 export type ContentAnnouncement = typeof ContentAnnouncement.Type;
 export const ContentModel = Schema.Struct({
   blockTypes: Schema.Array(
-    Schema.Literals(["hero", "rich-text", "product-collection"])
+    Schema.Literals([
+      "hero",
+      "rich-text",
+      "featured-articles",
+      "product-collection",
+    ])
   ),
   defaultLocale: text,
   entryTypes: Schema.NonEmptyArray(Schema.Literals(["page", "article"])),
@@ -133,6 +145,9 @@ export const [ContentPage, ContentArticle] = ContentEntry.members;
 export type ContentPage = typeof ContentPage.Type;
 export type ContentArticle = typeof ContentArticle.Type;
 export interface ContentDependencies {
+  /** Linked entries resolved from the current locale's migration records. */
+  readonly articles?: Readonly<Record<string, string>>;
+  readonly links?: Readonly<Record<string, string>>;
   readonly assets: Readonly<Record<string, string>>;
   readonly categories: Readonly<Record<string, string>>;
   /** Native entry identity resolved from the owning article/page definition. */

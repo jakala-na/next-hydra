@@ -5,7 +5,7 @@
       "name": "cms-core",
       "type": "registry:item",
       "meta": {
-        "nextHydra": { "id": "next-hydra/cms/core", "kind": "package" }
+        "nextHydra": { "id": "next-hydra/package/cms/core", "kind": "package" }
       },
       "files": [
         {

@@ -311,20 +311,6 @@
       "files": []
     },
     {
-      "name": "customer-impersonation-admin",
-      "type": "registry:item",
-      "title": "Standalone Admin customer impersonation (legacy selection)",
-      "registryDependencies": ["auth-impersonation-admin"],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/add-on/customer-impersonation-admin",
-          "kind": "add-on",
-          "deprecated": "Select customer-impersonation and administration.host for new compositions."
-        }
-      },
-      "files": []
-    },
-    {
       "name": "auth-impersonation-http",
       "type": "registry:item",
       "title": "Shared impersonation HTTP contract and clients",
@@ -452,18 +438,13 @@
           "conditionalDependencies": [
             {
               "providers": ["auth"],
-              "recipeIds": ["next-hydra/commerce/admin"],
+              "recipeIds": ["next-hydra/recipe/commerce/admin"],
               "items": ["auth-impersonation-admin"]
             },
             {
               "providers": ["commerce", "auth"],
               "recipeIds": ["next-hydra/recipe/commercetools-admin"],
               "items": ["commerce-commercetools-admin-impersonation"]
-            },
-            {
-              "providers": ["auth"],
-              "legacy": true,
-              "items": ["auth-impersonation-admin"]
             }
           ]
         }

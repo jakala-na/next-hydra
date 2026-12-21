@@ -1,0 +1,54 @@
+import { createClient, fetchExchange } from "@urql/core";
+import type {
+  AnyVariables,
+  CombinedError,
+  TypedDocumentNode,
+} from "@urql/core";
+import { isObject } from "effect/Predicate";
+
+export interface GraphqlTarget {
+  space: string;
+  environment: string;
+  token: string;
+}
+
+function onlyUnresolvableLinks(error: CombinedError) {
+  return (
+    !error.networkError &&
+    error.graphQLErrors.length > 0 &&
+    error.graphQLErrors.every(({ extensions }) => {
+      const details = extensions?.contentful;
+      return isObject(details) && details.code === "UNRESOLVABLE_LINK";
+    })
+  );
+}
+
+export async function fetchGraphql<Data, Variables extends AnyVariables>(
+  { space, environment, token }: GraphqlTarget,
+  document: TypedDocumentNode<Data, Variables>,
+  variables: NoInfer<Variables>,
+  preview: boolean
+): Promise<Data> {
+  const client = createClient({
+    exchanges: [fetchExchange],
+    fetchOptions: {
+      ...(preview ? { cache: "no-store" as const } : {}),
+      headers: { Authorization: `Bearer ${token}` },
+    },
+    preferGetMethod: false,
+    requestPolicy: "network-only",
+    url: `https://graphql.contentful.com/content/v1/spaces/${encodeURIComponent(space)}/environments/${encodeURIComponent(environment)}`,
+  });
+  const { data, error } = await client.query<Data, Variables>(
+    document,
+    variables
+  );
+  if (
+    data === undefined ||
+    data === null ||
+    (error && !onlyUnresolvableLinks(error))
+  ) {
+    throw new Error("Contentful could not resolve the editorial query.");
+  }
+  return data;
+}

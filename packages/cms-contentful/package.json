@@ -1,0 +1,68 @@
+{
+  "name": "@repo/cms-contentful",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./cli": "./cli/index.ts",
+    "./components/page": "./components/page.tsx",
+    "./keys": "./keys.ts",
+    "./layout": "./layout.tsx",
+    "./lib/page-metadata": "./lib/page-metadata.ts",
+    "./lib/sitemap": "./lib/sitemap.ts",
+    "./next-config": "./next-config.ts",
+    "./proxy": "./proxy.ts",
+    "./security": "./security.ts",
+    "./typescript-config.json": "./typescript-config.json",
+    "./routes/draft": "./routes/draft.ts",
+    "./routes/disable-draft": "./routes/disable-draft.ts"
+  },
+  "scripts": {
+    "test": "NODE_ENV=test vitest run",
+    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cms-contentful/tsconfig.json && gql.tada check --fail-on-warn",
+    "generate": "node scripts/gql-sync.ts"
+  },
+  "dependencies": {
+    "@contentful/live-preview": "^4.10.28",
+    "@contentful/node-apps-toolkit": "^4.1.0",
+    "@contentful/rich-text-react-renderer": "^16.3.0",
+    "@contentful/rich-text-types": "^17.3.0",
+    "@gql.tada/cli-utils": "catalog:",
+    "@repo/cli-core": "workspace:*",
+    "@repo/cms-core": "workspace:*",
+    "@repo/commerce-core": "workspace:*",
+    "@repo/demo-architecture": "workspace:*",
+    "@repo/design-system": "workspace:*",
+    "@repo/i18n": "workspace:*",
+    "@repo/seo": "workspace:*",
+    "@repo/site-config": "workspace:*",
+    "@t3-oss/env-nextjs": "catalog:",
+    "@urql/core": "^5.1.2",
+    "contentful-migration": "5.1.1",
+    "dotenv": "^17.0.0",
+    "effect": "catalog:",
+    "gql.tada": "catalog:",
+    "jose": "^6.1.3",
+    "migrate-sdk": "0.17.1",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "server-only": "catalog:",
+    "zod": "^3.25.28"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@mswjs/interceptors": "0.41.3",
+    "@repo/testing": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "next": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "effect": "catalog:"
+  }
+}

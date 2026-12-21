@@ -9,7 +9,7 @@
       "description": "Personal Customer context for ordinary checkout without company membership.",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/b2c",
+          "id": "next-hydra/package/commerce/b2c",
           "kind": "package",
           "conditionalDependencies": [
             {
@@ -49,11 +49,6 @@
         {
           "path": "commerce-context/programs.ts",
           "target": "~/packages/commerce-b2c/commerce-context/programs.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "commerce-context/purchasing-context.ts",
-          "target": "~/packages/commerce-b2c/commerce-context/purchasing-context.ts",
           "type": "registry:file"
         },
         {
@@ -122,11 +117,6 @@
           "type": "registry:file"
         },
         {
-          "path": "package.json",
-          "target": "~/packages/commerce-b2c/package.json",
-          "type": "registry:file"
-        },
-        {
           "path": "permissions.ts",
           "target": "~/packages/commerce-b2c/permissions.ts",
           "type": "registry:file"
@@ -134,6 +124,11 @@
         {
           "path": "README.md",
           "target": "~/packages/commerce-b2c/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/packages/commerce-b2c/package.json",
+          "target": "~/packages/commerce-b2c/package.json",
           "type": "registry:file"
         },
         {
@@ -166,7 +161,7 @@
       "description": "Example customers and identity links with their import.",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/b2c/data",
+          "id": "next-hydra/recipe/commerce/b2c/data",
           "kind": "recipe",
           "packages": [
             {
@@ -223,7 +218,7 @@
       "registryDependencies": ["commerce-b2c-account-form"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/b2c-profile-web",
+          "id": "next-hydra/recipe/commerce/b2c-profile-web",
           "kind": "recipe"
         },
         "composition": {
@@ -285,7 +280,7 @@
       "registryDependencies": ["commerce-b2c", "commerce-form-fields"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/b2c-account-form",
+          "id": "next-hydra/recipe/commerce/b2c-account-form",
           "kind": "recipe"
         },
         "composition": {
@@ -307,7 +302,7 @@
       "registryDependencies": ["commerce-b2c", "commerce-b2c-account-form"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/registration/personal/web",
+          "id": "next-hydra/recipe/commerce/registration/personal/web",
           "kind": "recipe",
           "typeScriptAliases": [
             {
@@ -408,83 +403,12 @@
       ]
     },
     {
-      "name": "commerce-registration-blended-web",
-      "type": "registry:item",
-      "title": "Blended registration web assembly",
-      "registryDependencies": [
-        "commerce-registration-company-web",
-        "commerce-registration-personal-web",
-        "commerce-b2b",
-        "commerce-registration-company-link"
-      ],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/commerce/registration/blended/web",
-          "kind": "recipe",
-          "packages": [
-            {
-              "cwd": "packages/commerce-b2c",
-              "section": "devDependencies",
-              "name": "@repo/commerce-b2b",
-              "specifier": "workspace:*"
-            },
-            {
-              "cwd": "packages/commerce-b2c",
-              "section": "devDependencies",
-              "name": "@repo/commerce-checkout",
-              "specifier": "workspace:*"
-            }
-          ]
-        },
-        "composition": {
-          "slotBindings": [
-            {
-              "target": "apps/web/app/[locale]/register/page.tsx",
-              "slot": "alternative",
-              "module": "@repo/commerce-b2c/registration/link",
-              "export": "CustomerRegistrationLink"
-            },
-            {
-              "target": "apps/web/app/[locale]/register/personal/page.tsx",
-              "slot": "alternative",
-              "module": "@repo/company-registration/components/registration-link",
-              "export": "CompanyRegistrationLink"
-            }
-          ],
-          "templates": [],
-          "messageDirectory": "packages/commerce-b2c/registry/messages/blended-registration"
-        }
-      },
-      "files": [
-        {
-          "path": "testing/purchasing-context.test.ts",
-          "target": "~/packages/commerce-b2c/testing/purchasing-context.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "testing/b2c-cart.test.ts",
-          "target": "~/packages/commerce-b2c/testing/b2c-cart.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "testing/checkout-http.test.ts",
-          "target": "~/packages/commerce-b2c/testing/checkout-http.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "registration/link.tsx",
-          "target": "~/packages/commerce-b2c/registration/link.tsx",
-          "type": "registry:file"
-        }
-      ]
-    },
-    {
       "name": "commerce-b2c-authorization",
       "type": "registry:item",
       "title": "commerce-b2c permission composition",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/b2c/authorization",
+          "id": "next-hydra/recipe/commerce/b2c/authorization",
           "kind": "recipe"
         },
         "composition": {
@@ -508,7 +432,7 @@
       "registryDependencies": ["commerce-b2c", "commerce-order-history-web"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/b2c/orders/web",
+          "id": "next-hydra/recipe/commerce/b2c/orders/web",
           "kind": "recipe",
           "typeScriptAliases": [
             {
@@ -573,96 +497,17 @@
       ]
     },
     {
-      "name": "commerce-blended-orders-web",
-      "type": "registry:item",
-      "title": "Customer and company order history",
-      "registryDependencies": [
-        "commerce-b2c",
-        "commerce-b2b",
-        "commerce-order-history-web"
-      ],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/commerce/orders/blended-web",
-          "kind": "recipe",
-          "packages": [
-            {
-              "cwd": "packages/commerce-b2c",
-              "name": "@repo/commerce-b2b",
-              "specifier": "workspace:*",
-              "section": "dependencies"
-            }
-          ]
-        },
-        "composition": {
-          "templates": [
-            {
-              "source": "packages/commerce-b2c/registry/templates/orders-blended-listing.template.tsx",
-              "target": "apps/web/app/[locale]/account/orders/page.tsx",
-              "slots": {}
-            },
-            {
-              "source": "packages/commerce-b2c/registry/templates/orders-blended-detail.template.tsx",
-              "target": "apps/web/app/[locale]/account/orders/[id]/page.tsx",
-              "slots": {}
-            },
-            {
-              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
-              "target": "apps/web/app/[locale]/account/orders/loading.tsx",
-              "slots": { "content": "element" }
-            },
-            {
-              "source": "packages/commerce-core/registry/templates/customer-area-loading.template.tsx",
-              "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
-              "slots": { "content": "element" }
-            }
-          ],
-          "slotBindings": [
-            {
-              "target": "apps/web/app/[locale]/account/orders/loading.tsx",
-              "slot": "content",
-              "module": "@repo/commerce-core/orders/loading",
-              "export": "OrderListingSkeleton"
-            },
-            {
-              "target": "apps/web/app/[locale]/account/orders/[id]/loading.tsx",
-              "slot": "content",
-              "module": "@repo/commerce-core/orders/loading",
-              "export": "OrderDetailSkeleton"
-            },
-            {
-              "target": "apps/web/components/layout/customer-account-navigation.ts",
-              "slot": "sections",
-              "module": "@repo/commerce-core/orders/navigation",
-              "export": "orderHistoryNavigation",
-              "order": 10
-            }
-          ]
-        }
-      },
-      "files": [
-        {
-          "path": "orders/blended-pages.tsx",
-          "target": "~/packages/commerce-b2c/orders/blended-pages.tsx",
-          "type": "registry:file"
-        }
-      ]
-    },
-    {
       "name": "commerce-b2c-shopping-lists-authorization",
       "type": "registry:item",
       "title": "Customer shopping-list authorization",
-      "registryDependencies": [
-        "commerce-b2c",
-        "commerce-shopping-lists-authorization"
-      ],
+      "registryDependencies": ["commerce-b2c"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/b2c/shopping-lists/authorization",
+          "id": "next-hydra/recipe/commerce/shopping-lists/b2c",
           "kind": "recipe",
           "compatibility": {
-            "conflicts": [
-              "next-hydra/commerce/b2b/shopping-lists/authorization"
+            "provides": [
+              "next-hydra/capability/commerce/shopping-lists/authorization"
             ]
           }
         },

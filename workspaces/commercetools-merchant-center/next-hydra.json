@@ -11,7 +11,7 @@
   },
   "addOns": [
     "customer-impersonation",
-    "commerce-commercetools-catalog-events",
+    "commercetools-catalog-events",
     "commerce-data"
   ]
 }

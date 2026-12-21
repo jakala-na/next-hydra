@@ -2,12 +2,16 @@ import { fileURLToPath } from "node:url";
 
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Layer, Option, Queue, Terminal } from "effect";
+import { Effect, Layer } from "effect";
 import { TestConsole } from "effect/testing";
 import { loadRegistry } from "shadcn/registry";
 
 import { promptProviders, promptRecipes } from "../src/selection-prompts.ts";
 import type { RegistryCatalog } from "../src/shadcn.ts";
+import { keyboard as terminalKeyboard } from "./fixtures/terminal.ts";
+
+const keyboard = (...answers: Parameters<typeof terminalKeyboard>) =>
+  terminalKeyboard(...answers).pipe(Layer.provideMerge(NodeServices.layer));
 
 const registry = (purchasingMax = 1): RegistryCatalog => ({
   homepage: "",
@@ -81,43 +85,6 @@ const registry = (purchasingMax = 1): RegistryCatalog => ({
   name: "prompts",
 });
 
-const keyboard = (
-  answers: readonly (readonly string[])[],
-  frames?: string[]
-) => {
-  const remaining = [...answers];
-  return Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(100),
-      display: (text) =>
-        Effect.sync(() => {
-          frames?.push(text);
-        }),
-      readInput: Effect.gen(function* () {
-        const queue = yield* Effect.acquireRelease(
-          Queue.unbounded<Terminal.UserInput>(),
-          Queue.shutdown
-        );
-        const answer = remaining.shift();
-        if (answer === undefined) {
-          return yield* Effect.die("Unexpected extra prompt");
-        }
-        yield* Queue.offerAll(
-          queue,
-          answer.map((name) => ({
-            input: Option.none(),
-            key: { name, ctrl: false, meta: false, shift: false },
-          }))
-        );
-        return Queue.asDequeue(queue);
-      }),
-      readLine: Effect.die("Prompts must use keyboard input"),
-      rows: Effect.succeed(30),
-    })
-  ).pipe(Layer.provideMerge(NodeServices.layer));
-};
-
 const initial = { addOns: [], providers: { commerce: "shop" }, recipes: {} };
 
 const addOnWithChoices: RegistryCatalog = {
@@ -130,7 +97,13 @@ const addOnWithChoices: RegistryCatalog = {
       title: "Gift wrapping",
       type: "registry:item",
       registryDependencies: ["gift-package"],
-      meta: { nextHydra: { id: "example/gift", kind: "add-on" } },
+      meta: {
+        nextHydra: {
+          id: "example/gift",
+          kind: "add-on",
+          compatibility: { requiresCapabilities: ["wrapping"] },
+        },
+      },
     },
     {
       name: "gift-package",
@@ -146,17 +119,26 @@ const addOnWithChoices: RegistryCatalog = {
               order: 10,
               min: 1,
               max: 1,
-              choices: [{ value: "paper", title: "Paper", recipe: "paper" }],
+              choices: [
+                { value: "paper", title: "Paper", recipe: "paper" },
+                { value: "box", title: "Box", recipe: "box" },
+              ],
             },
           ],
         },
       },
     },
-    {
-      name: "paper",
-      type: "registry:item",
-      meta: { nextHydra: { id: "example/paper", kind: "recipe" } },
-    },
+    ...["paper", "box"].map((name) => ({
+      name,
+      type: "registry:item" as const,
+      meta: {
+        nextHydra: {
+          id: `example/${name}`,
+          kind: "recipe",
+          compatibility: { provides: ["wrapping"] },
+        },
+      },
+    })),
   ],
 };
 
@@ -198,7 +180,7 @@ describe("Effect recipe prompts", () => {
   for (const commerce of ["shopify", "commercetools"]) {
     for (const purchasing of ["b2c", "b2b"]) {
       it.effect(
-        `omits bundled registration and the legacy navigation filter from ${commerce} ${purchasing} prompts`,
+        `offers optional features separately from included registration in ${commerce} ${purchasing} prompts`,
         () => {
           const frames: string[] = [];
           return Effect.gen(function* () {
@@ -231,11 +213,13 @@ describe("Effect recipe prompts", () => {
             );
             const output = frames.join("\n");
             expect(output).toContain("Storefront API");
-            expect(output).not.toContain("Navigation search");
-            expect(output).not.toContain("CMS navigation filter");
+            expect(output).toContain("Shopping lists");
             expect(output).not.toMatch(/company registration/iu);
           }).pipe(
-            Effect.provide([keyboard([["return"]], frames), TestConsole.layer])
+            Effect.provide([
+              keyboard([["up", "return"]], frames),
+              TestConsole.layer,
+            ])
           );
         }
       );
@@ -258,7 +242,7 @@ describe("Effect recipe prompts", () => {
   );
 
   it.effect(
-    "offers an Add-on before asking the required groups it introduces",
+    "offers an add-on and lets the user choose its capability supplier",
     () =>
       Effect.gen(function* () {
         const selection = yield* promptRecipes(
@@ -273,11 +257,14 @@ describe("Effect recipe prompts", () => {
         expect(selection).toEqual({
           addOns: ["example/gift"],
           providers: {},
-          recipes: { "gift.style": ["paper"] },
+          recipes: { "gift.style": ["box"] },
         });
       }).pipe(
         Effect.provide([
-          keyboard([["space", "return"], ["return"]]),
+          keyboard([
+            ["space", "return"],
+            ["down", "return"],
+          ]),
           TestConsole.layer,
         ])
       )
@@ -297,9 +284,7 @@ describe("Effect recipe prompts", () => {
         );
       }).pipe(
         Effect.provide([
-          keyboard([["down", "return"], ["return"]]).pipe(
-            Layer.provideMerge(NodeServices.layer)
-          ),
+          keyboard([["down", "return"], ["return"]]),
           TestConsole.layer,
         ])
       )
@@ -319,9 +304,72 @@ describe("Effect recipe prompts", () => {
         });
       }).pipe(
         Effect.provide([
-          keyboard([["return"], ["down", "return"], ["return"]]).pipe(
-            Layer.provideMerge(NodeServices.layer)
-          ),
+          keyboard([["return"], ["down", "return"], ["return"]]),
+          TestConsole.layer,
+        ])
+      )
+  );
+
+  it.effect(
+    "offers choices that supply the required capabilities together",
+    () =>
+      Effect.gen(function* () {
+        const permissions = ["read", "write"];
+        const source: RegistryCatalog = {
+          homepage: "",
+          name: "example",
+          items: [
+            { name: "app-web", type: "registry:item" },
+            {
+              name: "reports",
+              type: "registry:item",
+              meta: {
+                nextHydra: {
+                  id: "example/add-on/reports",
+                  kind: "add-on",
+                  compatibility: { requiresCapabilities: permissions },
+                  recipeGroups: [
+                    {
+                      id: "permissions",
+                      title: "Permissions",
+                      order: 1,
+                      min: 2,
+                      max: 2,
+                      choices: permissions.map((value) => ({
+                        value,
+                        title: value,
+                        recipe: value,
+                      })),
+                    },
+                  ],
+                },
+              },
+            },
+            ...permissions.map((name) => ({
+              name,
+              type: "registry:item" as const,
+              meta: {
+                nextHydra: {
+                  id: `example/recipe/${name}`,
+                  kind: "recipe",
+                  compatibility: { provides: [name] },
+                },
+              },
+            })),
+          ],
+        };
+        const result = yield* promptRecipes(
+          source,
+          { providers: {}, addOns: [] },
+          true
+        );
+        expect(result.recipes).toEqual({ permissions: ["read", "write"] });
+      }).pipe(
+        Effect.provide([
+          keyboard([
+            ["space", "return"],
+            ["space", "return"],
+          ]),
           TestConsole.layer,
         ])
       )

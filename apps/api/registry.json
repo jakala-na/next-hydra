@@ -84,31 +84,12 @@
       "files": []
     },
     {
-      "name": "commerce-blended-http-runtime",
-      "type": "registry:item",
-      "title": "Blended purchasing runtime",
-      "registryDependencies": ["commerce-checkout-http"],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/commerce/blended-http-runtime",
-          "kind": "recipe"
-        }
-      },
-      "files": [
-        {
-          "path": "lib/commerce/runtime.ts",
-          "target": "~/apps/api/lib/commerce/runtime.ts",
-          "type": "registry:file"
-        }
-      ]
-    },
-    {
       "name": "commerce-registration-api",
       "type": "registry:item",
       "title": "Company registration API",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/registration/api",
+          "id": "next-hydra/recipe/commerce/registration/api",
           "kind": "recipe",
           "providerDependencies": [
             { "cwd": "apps/api", "section": "dependencies", "slot": "auth" },
@@ -346,7 +327,10 @@
       "type": "registry:item",
       "title": "Commerce API application shell",
       "meta": {
-        "nextHydra": { "id": "next-hydra/commerce/api/base", "kind": "recipe" },
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/api/base",
+          "kind": "recipe"
+        },
         "composition": {
           "templates": [
             {
@@ -442,7 +426,7 @@
       "registryDependencies": ["commerce-api-base"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/api/workflow",
+          "id": "next-hydra/recipe/commerce/api/workflow",
           "kind": "recipe",
           "packages": [
             {

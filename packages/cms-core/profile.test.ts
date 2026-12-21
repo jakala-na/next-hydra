@@ -22,6 +22,59 @@ describe("Portable CMS content", () => {
     expect(jsonSchema(ContentProfile).$schema).toContain("2020-12");
   });
 
+  it("validates curated article links against the page locale and publication state", () => {
+    const installed = {
+      ...model,
+      blockTypes: [...model.blockTypes, "featured-articles" as const],
+    };
+    const profile = defaultContent(installed, ({ hero, guides }) => [
+      hero,
+      guides,
+    ]);
+    const change = (articleKeys: string[]) => ({
+      ...profile,
+      entries: profile.entries.map((entry) =>
+        entry.type === "page"
+          ? {
+              ...entry,
+              blocks: [
+                {
+                  articleKeys,
+                  key: "guides",
+                  title: "Guides",
+                  type: "featured-articles",
+                },
+              ],
+            }
+          : entry
+      ),
+    });
+    expect(validateContentProfile(profile, installed)).toEqual(profile);
+    expect(() => validateContentProfile(change(["home"]), installed)).toThrow(
+      "Invalid featured article"
+    );
+    expect(() => validateContentProfile(change(["absent"]), installed)).toThrow(
+      "Invalid featured article"
+    );
+    expect(() =>
+      validateContentProfile(
+        change(["maintenance-guide", "maintenance-guide"]),
+        installed
+      )
+    ).toThrow("must be unique");
+    expect(() =>
+      validateContentProfile(
+        {
+          ...change(["maintenance-guide"]),
+          entries: change(["maintenance-guide"]).entries.map((entry) =>
+            entry.type === "article" ? { ...entry, published: false } : entry
+          ),
+        },
+        installed
+      )
+    ).toThrow("Invalid featured article");
+  });
+
   it("rejects dangling links, duplicate routes and absent translations", () => {
     const profile = defaultContent(model);
     const missing = {

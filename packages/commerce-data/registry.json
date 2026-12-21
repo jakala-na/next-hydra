@@ -58,7 +58,7 @@
               "target": "packages/commerce-data/demo/images/b2b/replacement-attachment.png"
             }
           ],
-          "compatibility": { "requires": ["next-hydra/commerce/core"] }
+          "compatibility": { "requires": ["next-hydra/package/commerce/core"] }
         }
       },
       "registryDependencies": ["commerce-core"],

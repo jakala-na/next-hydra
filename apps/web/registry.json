@@ -20,7 +20,7 @@
           ]
         },
         "nextHydra": {
-          "id": "next-hydra/app/web",
+          "id": "next-hydra/package/app/web",
           "kind": "package",
           "providerSlots": {
             "cms": "required",
@@ -370,60 +370,6 @@
       "registryDependencies": ["auth-e2e"]
     },
     {
-      "name": "app-web-navigation-search",
-      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
-      "type": "registry:item",
-      "title": "CMS navigation filter (legacy)",
-      "description": "Filter CMS navigation links locally; retained for existing explicit selections.",
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/add-on/navigation-search",
-          "kind": "add-on",
-          "deprecated": "Selecting a Search provider installs desktop and mobile header search automatically. This legacy Add-on only filters CMS navigation links.",
-          "packages": [
-            {
-              "cwd": "apps/web",
-              "section": "dependencies",
-              "name": "lucide-react",
-              "specifier": "^0.511.0"
-            }
-          ],
-          "compatibility": {
-            "conflicts": ["next-hydra/search/algolia"]
-          }
-        },
-        "composition": {
-          "slotBindings": [
-            {
-              "target": "apps/web/app/[locale]/layout.tsx",
-              "slot": "search",
-              "module": "@/components/layout/header-search",
-              "export": "HeaderSearch"
-            },
-            {
-              "target": "apps/web/app/[locale]/layout.tsx",
-              "slot": "mobileSearch",
-              "module": "@/components/layout/header-search",
-              "export": "HeaderSearch",
-              "as": "MobileHeaderSearch"
-            }
-          ]
-        }
-      },
-      "files": [
-        {
-          "path": "components/layout/header-search.tsx",
-          "target": "~/apps/web/components/layout/header-search.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/layout/navigation-search.tsx",
-          "target": "~/apps/web/components/layout/navigation-search.tsx",
-          "type": "registry:file"
-        }
-      ]
-    },
-    {
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "commerce-web",
       "type": "registry:item",
@@ -431,7 +377,7 @@
       "description": "Standard Commerce routes and runtime wiring, installed automatically with Commerce.",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/web",
+          "id": "next-hydra/recipe/commerce/web",
           "kind": "recipe"
         },
         "composition": {
@@ -539,7 +485,7 @@
       "registryDependencies": ["commerce-checkout"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/checkout/web",
+          "id": "next-hydra/recipe/commerce/checkout/web",
           "kind": "recipe",
           "typeScriptAliases": [
             {
@@ -599,7 +545,7 @@
       "title": "Company registration application bindings",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/registration/company/web-bindings",
+          "id": "next-hydra/recipe/commerce/registration/company/web-bindings",
           "kind": "recipe"
         }
       },
@@ -647,7 +593,7 @@
       "title": "Search web integration",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/search/web",
+          "id": "next-hydra/recipe/search/web",
           "kind": "recipe",
           "providerSlots": {
             "search": "required"
@@ -754,7 +700,7 @@
       "title": "commerce-search-web",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/search/commerce-web",
+          "id": "next-hydra/recipe/search/commerce-web",
           "kind": "recipe"
         },
         "composition": {
@@ -813,65 +759,6 @@
         }
       ],
       "registryDependencies": ["commerce-search-cli"]
-    },
-    {
-      "name": "commerce-commercetools-complete-web",
-      "type": "registry:item",
-      "title": "Complete Commercetools storefront web wiring",
-      "registryDependencies": [],
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/commerce/commercetools/complete/web",
-          "kind": "recipe"
-        }
-      },
-      "files": [
-        {
-          "path": "lib/app-runtime.ts",
-          "target": "~/apps/web/lib/app-runtime.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/commerce-context-actions.test.ts",
-          "target": "~/apps/web/lib/commerce-context-actions.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/commerce-context-actions.ts",
-          "target": "~/apps/web/lib/commerce-context-actions.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/commerce-context-procedures.ts",
-          "target": "~/apps/web/lib/commerce-context-procedures.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/commerce-runtime.ts",
-          "target": "~/apps/web/lib/commerce-runtime.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/layout/header-business-unit.tsx",
-          "target": "~/apps/web/components/layout/header-business-unit.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/commerce-request-input.ts",
-          "target": "~/apps/web/lib/commerce-request-input.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/commerce-config.ts",
-          "target": "~/apps/web/lib/commerce-config.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/layout/commerce-account-links.ts",
-          "target": "~/apps/web/components/layout/commerce-account-links.ts",
-          "type": "registry:file"
-        }
-      ]
     }
   ]
 }

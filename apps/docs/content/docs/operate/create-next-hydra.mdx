@@ -27,7 +27,7 @@ The command asks for every choice you did not give. The directory must be new or
 
 | Option | Values |
 | --- | --- |
-| `--cms` | `contentstack`, `drupal` |
+| `--cms` | `contentful`, `contentstack`, `drupal` |
 | `--commerce` | `commercetools`, `shopify` |
 | `--auth` | `clerk`, `workos` |
 | `--search` | `algolia` |
@@ -36,6 +36,20 @@ The command asks for every choice you did not give. The directory must be new or
 | `--add-on` | An [add-on](#add-ons), or the address of your own |
 
 You can repeat `--without`, `--recipe` and `--add-on`.
+
+Choose `--without search` with Contentful. The stack builder turns off Algolia when you select this CMS.
+
+The root registry supplies the default namespace. For example, `--cms contentful` selects `next-hydra/cms/contentful`. To select a publisher explicitly, configure its Shadcn registry in the directory where you run the command. For example, add this setting to `components.json`.
+
+```json
+{
+  "registries": {
+    "@acme": "https://registry.example.org/{name}.json"
+  }
+}
+```
+
+With this setting, `--cms acme:contentful` requests `cms/contentful.json` from that registry and checks that the provider declares `acme/cms/contentful`. Use `--add-on acme:commerce/reports` for a nested add-on. The unqualified `--cms contentful` continues to use the default registry.
 
 ### Recipe questions
 
@@ -83,20 +97,20 @@ pnpm create next-hydra@latest my-store --yes \
 
 Repeat `--add-on` for each feature you want. The [add-on guide](/docs/learn/add-ons) explains which ones work together.
 
-| Name | Add-on |
-| --- | --- |
-| `admin-app` | Admin app |
-| `commerce-data` | Demo catalog and data import |
-| `commerce-shopping-lists` | Shopping lists |
-| `commerce-order-workflow` | Order workflows |
-| `customer-impersonation` | Customer impersonation |
-| `commerce-fulfillment-admin` | Fulfillment screen in Admin |
-| `commerce-fulfillment-api` | Fulfillment API |
-| `commerce-storefront-api` | Storefront API |
-| `commerce-commercetools-catalog-events` | Catalog cache updates |
-| `commerce-commercetools-connect-proxy` | commercetools Connect event delivery |
-| `storybook` | Storybook |
-| `email-preview` | Email preview |
+| Name                           | Add-on                               |
+| ------------------------------ | ------------------------------------ |
+| `admin-app`                    | Admin app                            |
+| `commerce-data`                | Demo catalog and data import         |
+| `commerce-shopping-lists`      | Shopping lists                       |
+| `commerce-order-workflow`      | Order workflows                      |
+| `customer-impersonation`       | Customer impersonation               |
+| `commerce-fulfillment-admin`   | Fulfillment screen in Admin          |
+| `commerce-fulfillment-api`     | Fulfillment API                      |
+| `commerce-storefront-api`      | Storefront API                       |
+| `commercetools-catalog-events` | Catalog cache updates                |
+| `commercetools-connect-proxy`  | commercetools Connect event delivery |
+| `storybook`                    | Storybook                            |
+| `email-preview`                | Email preview                        |
 
 B2B includes [company registration](/docs/learn/add-ons#what-b2b-includes) on the Storefront and Admin APIs. You can leave both API add-ons off and still submit and review applications.
 
@@ -108,19 +122,28 @@ Use `commerce-storefront-api` to expose shopping and supported checkout operatio
 pnpm dlx create-next-hydra@latest catalog
 ```
 
-This lists all providers, recipes and add-ons as JSON.
+The JSON catalog lists providers, recipe choices and add-ons from the source and configured registry indexes. Use `selectionName` for provider and add-on flags. Check `unavailableRegistries` for publishers whose indexes could not be read.
 
-| Option      | What it does                                   |
-| ----------- | ---------------------------------------------- |
-| `--no-json` | Prints text for people                         |
-| `--details` | Adds what each item needs and cannot work with |
+| Option | What it does |
+| --- | --- |
+| `--no-json` | Prints text for people |
+| `--details` | Shows requirements, conflicts and choices that fill capabilities |
+| `--graph` | Includes details and the complete internal dependency graph |
 
-Give some choices to see what works with them:
+Explore a partial storefront before choosing how customers buy.
 
 ```bash
-pnpm dlx create-next-hydra@latest catalog \
-  --commerce shopify --recipe commerce.purchasing=b2b
+pnpm dlx create-next-hydra@latest catalog --details \
+  --cms contentful --auth clerk --commerce shopify \
+  --add-on commerce-shopping-lists
 ```
+
+Shopify uses PostgreSQL for shopping lists. The commercetools provider uses its native Shopping Lists API. Authorization depends on `--recipe commerce.purchasing=b2c` or `--recipe commerce.purchasing=b2b`. The catalog skips internal capabilities that are always supplied automatically.
+
+- Read `catalog.capabilities` to match each requirement to flags and implementation recipes.
+- Check `context.capabilities` for filled, missing or conflicting implementations. Before choosing an add-on, look at `context.addOns` for the capabilities it would change.
+- Read `context.automaticChoices` for choices the CLI can make for you, such as hosted checkout for Shopify. Automatic selection pauses at the first unanswered question. Check `context.validation` for any remaining decisions.
+- An add-on can be compatible while a required choice is pending. Read its `pendingGroups` in `context.addOns` to see which required questions it adds. A missing capability stays visible until you select its supplier.
 
 ## Read the setup guide again
 

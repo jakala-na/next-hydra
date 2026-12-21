@@ -9,7 +9,7 @@
       "registryDependencies": ["commerce-core", "commerce-checkout-policy"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/checkout",
+          "id": "next-hydra/package/commerce/checkout",
           "kind": "package"
         },
         "composition": {
@@ -345,7 +345,7 @@
       "title": "Checkout policy messages",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/checkout/policy",
+          "id": "next-hydra/recipe/commerce/checkout/policy",
           "kind": "recipe"
         },
         "composition": {
@@ -361,7 +361,7 @@
       "registryDependencies": ["commerce-checkout"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/checkout/http",
+          "id": "next-hydra/recipe/commerce/checkout/http",
           "kind": "recipe"
         },
         "composition": {

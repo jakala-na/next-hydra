@@ -210,7 +210,7 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/search/core",
+          "id": "next-hydra/package/search/core",
           "kind": "package",
           "conditionalDependencies": [
             { "providers": ["commerce"], "items": ["search-commerce"] }
@@ -254,7 +254,7 @@
       "title": "search-commerce",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/search/commerce",
+          "id": "next-hydra/recipe/search/commerce",
           "kind": "recipe",
           "packages": [
             {

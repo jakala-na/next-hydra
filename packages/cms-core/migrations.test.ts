@@ -1,5 +1,6 @@
 import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
 import { Effect } from "effect";
+import { DestinationError } from "migrate-sdk";
 import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";
 import { describe, expect, it } from "vitest";
 
@@ -8,6 +9,95 @@ import { makeContentRegistry } from "./migrations";
 import { installedContentModel } from "./model";
 
 describe("CMS Migrate execution", () => {
+  it.each(["content", "publication"] as const)(
+    "waits for selected articles and resumes after an article %s failure",
+    async (failure) => {
+      const base = defaultContent(
+        {
+          ...installedContentModel(false),
+          blockTypes: ["hero", "featured-articles"],
+          defaultLocale: "en-US",
+          locales: ["en-US"],
+        },
+        ({ guides }) => [
+          { ...guides, articleKeys: ["safety", "maintenance-guide"] },
+        ]
+      );
+      const article = base.entries.find((entry) => entry.type === "article");
+      if (!article) {
+        throw new Error("Expected a guide");
+      }
+      const profile = {
+        ...base,
+        entries: [
+          ...base.entries,
+          { ...article, key: "safety", path: "/safety" },
+        ],
+      };
+      const store = InMemoryMigrationStore.layer();
+      const calls: string[] = [];
+      const featured: unknown[] = [];
+      let fail = true;
+      const run = async () => {
+        await Effect.runPromise(
+          Effect.gen(function* () {
+            const registry = yield* makeContentRegistry(
+              profile,
+              {
+                publicationTarget: "staging",
+                target: "editorial",
+                write: (task, _profile, _previous, deps) =>
+                  Effect.gen(function* () {
+                    calls.push(`${task.phase}:${task.sourceKey}`);
+                    if (
+                      fail &&
+                      task.phase === failure &&
+                      task.sourceKey === "safety"
+                    ) {
+                      return yield* new DestinationError({
+                        message: "Article unavailable",
+                      });
+                    }
+                    if (task.phase === "content" && task.sourceKey === "home") {
+                      featured.push(deps?.articles);
+                    }
+                    return {
+                      id: deps?.entry ?? `native:${task.key}`,
+                      key: task.key,
+                    };
+                  }),
+              },
+              store,
+              {}
+            );
+            yield* provisionMigrationGroup(registry, "cms-content");
+          })
+        );
+      };
+      await expect(run()).rejects.toThrow("Provisioning did not complete");
+      // Navigation uses the profile's paths and does not need an article ID.
+      expect(
+        calls.filter((call) => call.endsWith(":home") || call.endsWith(":main"))
+      ).toEqual(["navigation:main"]);
+      fail = false;
+      await run();
+      expect(featured).toEqual([
+        {
+          "maintenance-guide": "native:maintenance-guide/en-US",
+          safety: "native:safety/en-US",
+        },
+      ]);
+      expect(
+        calls.filter((call) => call === "content:maintenance-guide")
+      ).toHaveLength(1);
+      expect(calls.slice(-3)).toEqual([
+        "publication:safety",
+        "content:home",
+        "publication:home",
+      ]);
+    }
+  );
+
   it("resumes unchanged content and publishes independently to another environment", async () => {
     const profile = defaultContent({
       ...installedContentModel(false),
@@ -52,7 +142,7 @@ describe("CMS Migrate execution", () => {
 });
 
 describe("CMS content updates", () => {
-  it("pages resolve assets and the existing category migration's tracking in the shared project store", async () => {
+  it("resolves assets and tracked categories without running catalog products", async () => {
     const { Schema } = await import("effect");
     const {
       MigrationDefinition,
@@ -97,6 +187,22 @@ describe("CMS content updates", () => {
         })
       )
     );
+
+    let productWrites = 0;
+    const products = MigrationDefinition.make({
+      dependencies: { required: [categories.id] },
+      group: "wholesale",
+      id: "wholesale-products",
+      process: () =>
+        Effect.sync(() => {
+          productWrites += 1;
+        }),
+      source: documentRows(
+        Schema.Struct({ key: Schema.String }),
+        Effect.succeed([{ item: { key: "coffee" }, key: "coffee" }])
+      ),
+      store: categoryStore,
+    });
 
     const base = defaultContent({
       ...installedContentModel(true),
@@ -160,7 +266,7 @@ describe("CMS content updates", () => {
           { "hero-image": "image-version" },
           {
             categories,
-            definitions: [categories],
+            definitions: [categories, products],
             store: categoryStore,
             target: "commerce-target",
           }
@@ -169,6 +275,7 @@ describe("CMS content updates", () => {
       })
     );
     expect(categoryWrites).toBe(1);
+    expect(productWrites).toBe(0);
     expect(resolved).toEqual({
       assets: { "hero-image": "asset-from-sdk-store" },
       categories: { drinks: "category-from-original-store" },
@@ -230,7 +337,6 @@ describe("CMS content updates", () => {
   });
 
   it("reuses tracked native identities when retrying a failed first translation", async () => {
-    const { DestinationError } = await import("migrate-sdk");
     const profile = defaultContent({
       ...installedContentModel(false),
       locales: ["en-US", "de-DE"],

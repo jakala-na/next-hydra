@@ -14,14 +14,14 @@ import contribution1_fr_FR from "../auth-clerk/registry/messages/fr-FR.json" wit
 import contribution1_it_IT from "../auth-clerk/registry/messages/it-IT.json" with { type: "json" };
 import contribution1_nl_NL from "../auth-clerk/registry/messages/nl-NL.json" with { type: "json" };
 import contribution1_pt_PT from "../auth-clerk/registry/messages/pt-PT.json" with { type: "json" };
-import contribution2_de_DE from "../cms-drupal/registry/messages/articles/de-DE.json" with { type: "json" };
-import contribution2_en_GB from "../cms-drupal/registry/messages/articles/en-GB.json" with { type: "json" };
-import contribution2_en_US from "../cms-drupal/registry/messages/articles/en-US.json" with { type: "json" };
-import contribution2_es_ES from "../cms-drupal/registry/messages/articles/es-ES.json" with { type: "json" };
-import contribution2_fr_FR from "../cms-drupal/registry/messages/articles/fr-FR.json" with { type: "json" };
-import contribution2_it_IT from "../cms-drupal/registry/messages/articles/it-IT.json" with { type: "json" };
-import contribution2_nl_NL from "../cms-drupal/registry/messages/articles/nl-NL.json" with { type: "json" };
-import contribution2_pt_PT from "../cms-drupal/registry/messages/articles/pt-PT.json" with { type: "json" };
+import contribution2_de_DE from "../cms-core/registry/messages/articles/de-DE.json" with { type: "json" };
+import contribution2_en_GB from "../cms-core/registry/messages/articles/en-GB.json" with { type: "json" };
+import contribution2_en_US from "../cms-core/registry/messages/articles/en-US.json" with { type: "json" };
+import contribution2_es_ES from "../cms-core/registry/messages/articles/es-ES.json" with { type: "json" };
+import contribution2_fr_FR from "../cms-core/registry/messages/articles/fr-FR.json" with { type: "json" };
+import contribution2_it_IT from "../cms-core/registry/messages/articles/it-IT.json" with { type: "json" };
+import contribution2_nl_NL from "../cms-core/registry/messages/articles/nl-NL.json" with { type: "json" };
+import contribution2_pt_PT from "../cms-core/registry/messages/articles/pt-PT.json" with { type: "json" };
 import contribution3_de_DE from "../commerce-b2b/registry/messages/de-DE.json" with { type: "json" };
 import contribution3_en_GB from "../commerce-b2b/registry/messages/en-GB.json" with { type: "json" };
 import contribution3_en_US from "../commerce-b2b/registry/messages/en-US.json" with { type: "json" };
@@ -38,136 +38,128 @@ import contribution4_fr_FR from "../commerce-b2c/registry/messages/account-form/
 import contribution4_it_IT from "../commerce-b2c/registry/messages/account-form/it-IT.json" with { type: "json" };
 import contribution4_nl_NL from "../commerce-b2c/registry/messages/account-form/nl-NL.json" with { type: "json" };
 import contribution4_pt_PT from "../commerce-b2c/registry/messages/account-form/pt-PT.json" with { type: "json" };
-import contribution5_de_DE from "../commerce-b2c/registry/messages/blended-registration/de-DE.json" with { type: "json" };
-import contribution5_en_GB from "../commerce-b2c/registry/messages/blended-registration/en-GB.json" with { type: "json" };
-import contribution5_en_US from "../commerce-b2c/registry/messages/blended-registration/en-US.json" with { type: "json" };
-import contribution5_es_ES from "../commerce-b2c/registry/messages/blended-registration/es-ES.json" with { type: "json" };
-import contribution5_fr_FR from "../commerce-b2c/registry/messages/blended-registration/fr-FR.json" with { type: "json" };
-import contribution5_it_IT from "../commerce-b2c/registry/messages/blended-registration/it-IT.json" with { type: "json" };
-import contribution5_nl_NL from "../commerce-b2c/registry/messages/blended-registration/nl-NL.json" with { type: "json" };
-import contribution5_pt_PT from "../commerce-b2c/registry/messages/blended-registration/pt-PT.json" with { type: "json" };
-import contribution6_de_DE from "../commerce-b2c/registry/messages/profile/de-DE.json" with { type: "json" };
-import contribution6_en_GB from "../commerce-b2c/registry/messages/profile/en-GB.json" with { type: "json" };
-import contribution6_en_US from "../commerce-b2c/registry/messages/profile/en-US.json" with { type: "json" };
-import contribution6_es_ES from "../commerce-b2c/registry/messages/profile/es-ES.json" with { type: "json" };
-import contribution6_fr_FR from "../commerce-b2c/registry/messages/profile/fr-FR.json" with { type: "json" };
-import contribution6_it_IT from "../commerce-b2c/registry/messages/profile/it-IT.json" with { type: "json" };
-import contribution6_nl_NL from "../commerce-b2c/registry/messages/profile/nl-NL.json" with { type: "json" };
-import contribution6_pt_PT from "../commerce-b2c/registry/messages/profile/pt-PT.json" with { type: "json" };
-import contribution7_de_DE from "../commerce-b2c/registry/messages/registration/de-DE.json" with { type: "json" };
-import contribution7_en_GB from "../commerce-b2c/registry/messages/registration/en-GB.json" with { type: "json" };
-import contribution7_en_US from "../commerce-b2c/registry/messages/registration/en-US.json" with { type: "json" };
-import contribution7_es_ES from "../commerce-b2c/registry/messages/registration/es-ES.json" with { type: "json" };
-import contribution7_fr_FR from "../commerce-b2c/registry/messages/registration/fr-FR.json" with { type: "json" };
-import contribution7_it_IT from "../commerce-b2c/registry/messages/registration/it-IT.json" with { type: "json" };
-import contribution7_nl_NL from "../commerce-b2c/registry/messages/registration/nl-NL.json" with { type: "json" };
-import contribution7_pt_PT from "../commerce-b2c/registry/messages/registration/pt-PT.json" with { type: "json" };
-import contribution8_de_DE from "../commerce-checkout/registry/messages/de-DE.json" with { type: "json" };
-import contribution8_en_GB from "../commerce-checkout/registry/messages/en-GB.json" with { type: "json" };
-import contribution8_en_US from "../commerce-checkout/registry/messages/en-US.json" with { type: "json" };
-import contribution8_es_ES from "../commerce-checkout/registry/messages/es-ES.json" with { type: "json" };
-import contribution8_fr_FR from "../commerce-checkout/registry/messages/fr-FR.json" with { type: "json" };
-import contribution9_de_DE from "../commerce-checkout/registry/messages/http/de-DE.json" with { type: "json" };
-import contribution9_en_GB from "../commerce-checkout/registry/messages/http/en-GB.json" with { type: "json" };
-import contribution9_en_US from "../commerce-checkout/registry/messages/http/en-US.json" with { type: "json" };
-import contribution9_es_ES from "../commerce-checkout/registry/messages/http/es-ES.json" with { type: "json" };
-import contribution9_fr_FR from "../commerce-checkout/registry/messages/http/fr-FR.json" with { type: "json" };
-import contribution9_it_IT from "../commerce-checkout/registry/messages/http/it-IT.json" with { type: "json" };
-import contribution9_nl_NL from "../commerce-checkout/registry/messages/http/nl-NL.json" with { type: "json" };
-import contribution9_pt_PT from "../commerce-checkout/registry/messages/http/pt-PT.json" with { type: "json" };
-import contribution8_it_IT from "../commerce-checkout/registry/messages/it-IT.json" with { type: "json" };
-import contribution8_nl_NL from "../commerce-checkout/registry/messages/nl-NL.json" with { type: "json" };
-import contribution10_de_DE from "../commerce-checkout/registry/messages/policy/de-DE.json" with { type: "json" };
-import contribution10_en_GB from "../commerce-checkout/registry/messages/policy/en-GB.json" with { type: "json" };
-import contribution10_en_US from "../commerce-checkout/registry/messages/policy/en-US.json" with { type: "json" };
-import contribution10_es_ES from "../commerce-checkout/registry/messages/policy/es-ES.json" with { type: "json" };
-import contribution10_fr_FR from "../commerce-checkout/registry/messages/policy/fr-FR.json" with { type: "json" };
-import contribution10_it_IT from "../commerce-checkout/registry/messages/policy/it-IT.json" with { type: "json" };
-import contribution10_nl_NL from "../commerce-checkout/registry/messages/policy/nl-NL.json" with { type: "json" };
-import contribution10_pt_PT from "../commerce-checkout/registry/messages/policy/pt-PT.json" with { type: "json" };
-import contribution8_pt_PT from "../commerce-checkout/registry/messages/pt-PT.json" with { type: "json" };
-import contribution11_de_DE from "../commerce-commercetools/registry/messages/de-DE.json" with { type: "json" };
-import contribution11_en_GB from "../commerce-commercetools/registry/messages/en-GB.json" with { type: "json" };
-import contribution11_en_US from "../commerce-commercetools/registry/messages/en-US.json" with { type: "json" };
-import contribution11_es_ES from "../commerce-commercetools/registry/messages/es-ES.json" with { type: "json" };
-import contribution11_fr_FR from "../commerce-commercetools/registry/messages/fr-FR.json" with { type: "json" };
-import contribution11_it_IT from "../commerce-commercetools/registry/messages/it-IT.json" with { type: "json" };
-import contribution11_nl_NL from "../commerce-commercetools/registry/messages/nl-NL.json" with { type: "json" };
-import contribution11_pt_PT from "../commerce-commercetools/registry/messages/pt-PT.json" with { type: "json" };
-import contribution13_de_DE from "../commerce-core/registry/messages/company-form-fields/de-DE.json" with { type: "json" };
-import contribution13_en_GB from "../commerce-core/registry/messages/company-form-fields/en-GB.json" with { type: "json" };
-import contribution13_en_US from "../commerce-core/registry/messages/company-form-fields/en-US.json" with { type: "json" };
-import contribution13_es_ES from "../commerce-core/registry/messages/company-form-fields/es-ES.json" with { type: "json" };
-import contribution13_fr_FR from "../commerce-core/registry/messages/company-form-fields/fr-FR.json" with { type: "json" };
-import contribution13_it_IT from "../commerce-core/registry/messages/company-form-fields/it-IT.json" with { type: "json" };
-import contribution13_nl_NL from "../commerce-core/registry/messages/company-form-fields/nl-NL.json" with { type: "json" };
-import contribution13_pt_PT from "../commerce-core/registry/messages/company-form-fields/pt-PT.json" with { type: "json" };
-import contribution12_de_DE from "../commerce-core/registry/messages/de-DE.json" with { type: "json" };
-import contribution12_en_GB from "../commerce-core/registry/messages/en-GB.json" with { type: "json" };
-import contribution12_en_US from "../commerce-core/registry/messages/en-US.json" with { type: "json" };
-import contribution12_es_ES from "../commerce-core/registry/messages/es-ES.json" with { type: "json" };
-import contribution14_de_DE from "../commerce-core/registry/messages/form-fields/de-DE.json" with { type: "json" };
-import contribution14_en_GB from "../commerce-core/registry/messages/form-fields/en-GB.json" with { type: "json" };
-import contribution14_en_US from "../commerce-core/registry/messages/form-fields/en-US.json" with { type: "json" };
-import contribution14_es_ES from "../commerce-core/registry/messages/form-fields/es-ES.json" with { type: "json" };
-import contribution14_fr_FR from "../commerce-core/registry/messages/form-fields/fr-FR.json" with { type: "json" };
-import contribution14_it_IT from "../commerce-core/registry/messages/form-fields/it-IT.json" with { type: "json" };
-import contribution14_nl_NL from "../commerce-core/registry/messages/form-fields/nl-NL.json" with { type: "json" };
-import contribution14_pt_PT from "../commerce-core/registry/messages/form-fields/pt-PT.json" with { type: "json" };
-import contribution12_fr_FR from "../commerce-core/registry/messages/fr-FR.json" with { type: "json" };
-import contribution12_it_IT from "../commerce-core/registry/messages/it-IT.json" with { type: "json" };
-import contribution12_nl_NL from "../commerce-core/registry/messages/nl-NL.json" with { type: "json" };
-import contribution15_de_DE from "../commerce-core/registry/messages/order-history/de-DE.json" with { type: "json" };
-import contribution15_en_GB from "../commerce-core/registry/messages/order-history/en-GB.json" with { type: "json" };
-import contribution15_en_US from "../commerce-core/registry/messages/order-history/en-US.json" with { type: "json" };
-import contribution15_es_ES from "../commerce-core/registry/messages/order-history/es-ES.json" with { type: "json" };
-import contribution15_fr_FR from "../commerce-core/registry/messages/order-history/fr-FR.json" with { type: "json" };
-import contribution15_it_IT from "../commerce-core/registry/messages/order-history/it-IT.json" with { type: "json" };
-import contribution15_nl_NL from "../commerce-core/registry/messages/order-history/nl-NL.json" with { type: "json" };
-import contribution15_pt_PT from "../commerce-core/registry/messages/order-history/pt-PT.json" with { type: "json" };
-import contribution12_pt_PT from "../commerce-core/registry/messages/pt-PT.json" with { type: "json" };
-import contribution16_de_DE from "../commerce-core/registry/messages/shopping-lists/de-DE.json" with { type: "json" };
-import contribution16_en_GB from "../commerce-core/registry/messages/shopping-lists/en-GB.json" with { type: "json" };
-import contribution16_en_US from "../commerce-core/registry/messages/shopping-lists/en-US.json" with { type: "json" };
-import contribution16_es_ES from "../commerce-core/registry/messages/shopping-lists/es-ES.json" with { type: "json" };
-import contribution16_fr_FR from "../commerce-core/registry/messages/shopping-lists/fr-FR.json" with { type: "json" };
-import contribution16_it_IT from "../commerce-core/registry/messages/shopping-lists/it-IT.json" with { type: "json" };
-import contribution16_nl_NL from "../commerce-core/registry/messages/shopping-lists/nl-NL.json" with { type: "json" };
-import contribution16_pt_PT from "../commerce-core/registry/messages/shopping-lists/pt-PT.json" with { type: "json" };
-import contribution17_de_DE from "../commerce-shopify/registry/messages/customer-accounts/de-DE.json" with { type: "json" };
-import contribution17_en_GB from "../commerce-shopify/registry/messages/customer-accounts/en-GB.json" with { type: "json" };
-import contribution17_en_US from "../commerce-shopify/registry/messages/customer-accounts/en-US.json" with { type: "json" };
-import contribution17_es_ES from "../commerce-shopify/registry/messages/customer-accounts/es-ES.json" with { type: "json" };
-import contribution17_fr_FR from "../commerce-shopify/registry/messages/customer-accounts/fr-FR.json" with { type: "json" };
-import contribution17_it_IT from "../commerce-shopify/registry/messages/customer-accounts/it-IT.json" with { type: "json" };
-import contribution17_nl_NL from "../commerce-shopify/registry/messages/customer-accounts/nl-NL.json" with { type: "json" };
-import contribution17_pt_PT from "../commerce-shopify/registry/messages/customer-accounts/pt-PT.json" with { type: "json" };
-import contribution19_de_DE from "../company-registration/registry/messages/company-link/de-DE.json" with { type: "json" };
-import contribution19_en_GB from "../company-registration/registry/messages/company-link/en-GB.json" with { type: "json" };
-import contribution19_en_US from "../company-registration/registry/messages/company-link/en-US.json" with { type: "json" };
-import contribution19_es_ES from "../company-registration/registry/messages/company-link/es-ES.json" with { type: "json" };
-import contribution19_fr_FR from "../company-registration/registry/messages/company-link/fr-FR.json" with { type: "json" };
-import contribution19_it_IT from "../company-registration/registry/messages/company-link/it-IT.json" with { type: "json" };
-import contribution19_nl_NL from "../company-registration/registry/messages/company-link/nl-NL.json" with { type: "json" };
-import contribution19_pt_PT from "../company-registration/registry/messages/company-link/pt-PT.json" with { type: "json" };
-import contribution18_de_DE from "../company-registration/registry/messages/de-DE.json" with { type: "json" };
-import contribution18_en_GB from "../company-registration/registry/messages/en-GB.json" with { type: "json" };
-import contribution18_en_US from "../company-registration/registry/messages/en-US.json" with { type: "json" };
-import contribution18_es_ES from "../company-registration/registry/messages/es-ES.json" with { type: "json" };
-import contribution18_fr_FR from "../company-registration/registry/messages/fr-FR.json" with { type: "json" };
-import contribution18_it_IT from "../company-registration/registry/messages/it-IT.json" with { type: "json" };
-import contribution18_nl_NL from "../company-registration/registry/messages/nl-NL.json" with { type: "json" };
-import contribution18_pt_PT from "../company-registration/registry/messages/pt-PT.json" with { type: "json" };
+import contribution5_de_DE from "../commerce-b2c/registry/messages/profile/de-DE.json" with { type: "json" };
+import contribution5_en_GB from "../commerce-b2c/registry/messages/profile/en-GB.json" with { type: "json" };
+import contribution5_en_US from "../commerce-b2c/registry/messages/profile/en-US.json" with { type: "json" };
+import contribution5_es_ES from "../commerce-b2c/registry/messages/profile/es-ES.json" with { type: "json" };
+import contribution5_fr_FR from "../commerce-b2c/registry/messages/profile/fr-FR.json" with { type: "json" };
+import contribution5_it_IT from "../commerce-b2c/registry/messages/profile/it-IT.json" with { type: "json" };
+import contribution5_nl_NL from "../commerce-b2c/registry/messages/profile/nl-NL.json" with { type: "json" };
+import contribution5_pt_PT from "../commerce-b2c/registry/messages/profile/pt-PT.json" with { type: "json" };
+import contribution6_de_DE from "../commerce-b2c/registry/messages/registration/de-DE.json" with { type: "json" };
+import contribution6_en_GB from "../commerce-b2c/registry/messages/registration/en-GB.json" with { type: "json" };
+import contribution6_en_US from "../commerce-b2c/registry/messages/registration/en-US.json" with { type: "json" };
+import contribution6_es_ES from "../commerce-b2c/registry/messages/registration/es-ES.json" with { type: "json" };
+import contribution6_fr_FR from "../commerce-b2c/registry/messages/registration/fr-FR.json" with { type: "json" };
+import contribution6_it_IT from "../commerce-b2c/registry/messages/registration/it-IT.json" with { type: "json" };
+import contribution6_nl_NL from "../commerce-b2c/registry/messages/registration/nl-NL.json" with { type: "json" };
+import contribution6_pt_PT from "../commerce-b2c/registry/messages/registration/pt-PT.json" with { type: "json" };
+import contribution7_de_DE from "../commerce-checkout/registry/messages/de-DE.json" with { type: "json" };
+import contribution7_en_GB from "../commerce-checkout/registry/messages/en-GB.json" with { type: "json" };
+import contribution7_en_US from "../commerce-checkout/registry/messages/en-US.json" with { type: "json" };
+import contribution7_es_ES from "../commerce-checkout/registry/messages/es-ES.json" with { type: "json" };
+import contribution7_fr_FR from "../commerce-checkout/registry/messages/fr-FR.json" with { type: "json" };
+import contribution8_de_DE from "../commerce-checkout/registry/messages/http/de-DE.json" with { type: "json" };
+import contribution8_en_GB from "../commerce-checkout/registry/messages/http/en-GB.json" with { type: "json" };
+import contribution8_en_US from "../commerce-checkout/registry/messages/http/en-US.json" with { type: "json" };
+import contribution8_es_ES from "../commerce-checkout/registry/messages/http/es-ES.json" with { type: "json" };
+import contribution8_fr_FR from "../commerce-checkout/registry/messages/http/fr-FR.json" with { type: "json" };
+import contribution8_it_IT from "../commerce-checkout/registry/messages/http/it-IT.json" with { type: "json" };
+import contribution8_nl_NL from "../commerce-checkout/registry/messages/http/nl-NL.json" with { type: "json" };
+import contribution8_pt_PT from "../commerce-checkout/registry/messages/http/pt-PT.json" with { type: "json" };
+import contribution7_it_IT from "../commerce-checkout/registry/messages/it-IT.json" with { type: "json" };
+import contribution7_nl_NL from "../commerce-checkout/registry/messages/nl-NL.json" with { type: "json" };
+import contribution9_de_DE from "../commerce-checkout/registry/messages/policy/de-DE.json" with { type: "json" };
+import contribution9_en_GB from "../commerce-checkout/registry/messages/policy/en-GB.json" with { type: "json" };
+import contribution9_en_US from "../commerce-checkout/registry/messages/policy/en-US.json" with { type: "json" };
+import contribution9_es_ES from "../commerce-checkout/registry/messages/policy/es-ES.json" with { type: "json" };
+import contribution9_fr_FR from "../commerce-checkout/registry/messages/policy/fr-FR.json" with { type: "json" };
+import contribution9_it_IT from "../commerce-checkout/registry/messages/policy/it-IT.json" with { type: "json" };
+import contribution9_nl_NL from "../commerce-checkout/registry/messages/policy/nl-NL.json" with { type: "json" };
+import contribution9_pt_PT from "../commerce-checkout/registry/messages/policy/pt-PT.json" with { type: "json" };
+import contribution7_pt_PT from "../commerce-checkout/registry/messages/pt-PT.json" with { type: "json" };
+import contribution10_de_DE from "../commerce-commercetools/registry/messages/de-DE.json" with { type: "json" };
+import contribution10_en_GB from "../commerce-commercetools/registry/messages/en-GB.json" with { type: "json" };
+import contribution10_en_US from "../commerce-commercetools/registry/messages/en-US.json" with { type: "json" };
+import contribution10_es_ES from "../commerce-commercetools/registry/messages/es-ES.json" with { type: "json" };
+import contribution10_fr_FR from "../commerce-commercetools/registry/messages/fr-FR.json" with { type: "json" };
+import contribution10_it_IT from "../commerce-commercetools/registry/messages/it-IT.json" with { type: "json" };
+import contribution10_nl_NL from "../commerce-commercetools/registry/messages/nl-NL.json" with { type: "json" };
+import contribution10_pt_PT from "../commerce-commercetools/registry/messages/pt-PT.json" with { type: "json" };
+import contribution12_de_DE from "../commerce-core/registry/messages/company-form-fields/de-DE.json" with { type: "json" };
+import contribution12_en_GB from "../commerce-core/registry/messages/company-form-fields/en-GB.json" with { type: "json" };
+import contribution12_en_US from "../commerce-core/registry/messages/company-form-fields/en-US.json" with { type: "json" };
+import contribution12_es_ES from "../commerce-core/registry/messages/company-form-fields/es-ES.json" with { type: "json" };
+import contribution12_fr_FR from "../commerce-core/registry/messages/company-form-fields/fr-FR.json" with { type: "json" };
+import contribution12_it_IT from "../commerce-core/registry/messages/company-form-fields/it-IT.json" with { type: "json" };
+import contribution12_nl_NL from "../commerce-core/registry/messages/company-form-fields/nl-NL.json" with { type: "json" };
+import contribution12_pt_PT from "../commerce-core/registry/messages/company-form-fields/pt-PT.json" with { type: "json" };
+import contribution11_de_DE from "../commerce-core/registry/messages/de-DE.json" with { type: "json" };
+import contribution11_en_GB from "../commerce-core/registry/messages/en-GB.json" with { type: "json" };
+import contribution11_en_US from "../commerce-core/registry/messages/en-US.json" with { type: "json" };
+import contribution11_es_ES from "../commerce-core/registry/messages/es-ES.json" with { type: "json" };
+import contribution13_de_DE from "../commerce-core/registry/messages/form-fields/de-DE.json" with { type: "json" };
+import contribution13_en_GB from "../commerce-core/registry/messages/form-fields/en-GB.json" with { type: "json" };
+import contribution13_en_US from "../commerce-core/registry/messages/form-fields/en-US.json" with { type: "json" };
+import contribution13_es_ES from "../commerce-core/registry/messages/form-fields/es-ES.json" with { type: "json" };
+import contribution13_fr_FR from "../commerce-core/registry/messages/form-fields/fr-FR.json" with { type: "json" };
+import contribution13_it_IT from "../commerce-core/registry/messages/form-fields/it-IT.json" with { type: "json" };
+import contribution13_nl_NL from "../commerce-core/registry/messages/form-fields/nl-NL.json" with { type: "json" };
+import contribution13_pt_PT from "../commerce-core/registry/messages/form-fields/pt-PT.json" with { type: "json" };
+import contribution11_fr_FR from "../commerce-core/registry/messages/fr-FR.json" with { type: "json" };
+import contribution11_it_IT from "../commerce-core/registry/messages/it-IT.json" with { type: "json" };
+import contribution11_nl_NL from "../commerce-core/registry/messages/nl-NL.json" with { type: "json" };
+import contribution14_de_DE from "../commerce-core/registry/messages/order-history/de-DE.json" with { type: "json" };
+import contribution14_en_GB from "../commerce-core/registry/messages/order-history/en-GB.json" with { type: "json" };
+import contribution14_en_US from "../commerce-core/registry/messages/order-history/en-US.json" with { type: "json" };
+import contribution14_es_ES from "../commerce-core/registry/messages/order-history/es-ES.json" with { type: "json" };
+import contribution14_fr_FR from "../commerce-core/registry/messages/order-history/fr-FR.json" with { type: "json" };
+import contribution14_it_IT from "../commerce-core/registry/messages/order-history/it-IT.json" with { type: "json" };
+import contribution14_nl_NL from "../commerce-core/registry/messages/order-history/nl-NL.json" with { type: "json" };
+import contribution14_pt_PT from "../commerce-core/registry/messages/order-history/pt-PT.json" with { type: "json" };
+import contribution11_pt_PT from "../commerce-core/registry/messages/pt-PT.json" with { type: "json" };
+import contribution15_de_DE from "../commerce-core/registry/messages/shopping-lists/de-DE.json" with { type: "json" };
+import contribution15_en_GB from "../commerce-core/registry/messages/shopping-lists/en-GB.json" with { type: "json" };
+import contribution15_en_US from "../commerce-core/registry/messages/shopping-lists/en-US.json" with { type: "json" };
+import contribution15_es_ES from "../commerce-core/registry/messages/shopping-lists/es-ES.json" with { type: "json" };
+import contribution15_fr_FR from "../commerce-core/registry/messages/shopping-lists/fr-FR.json" with { type: "json" };
+import contribution15_it_IT from "../commerce-core/registry/messages/shopping-lists/it-IT.json" with { type: "json" };
+import contribution15_nl_NL from "../commerce-core/registry/messages/shopping-lists/nl-NL.json" with { type: "json" };
+import contribution15_pt_PT from "../commerce-core/registry/messages/shopping-lists/pt-PT.json" with { type: "json" };
+import contribution16_de_DE from "../commerce-shopify/registry/messages/customer-accounts/de-DE.json" with { type: "json" };
+import contribution16_en_GB from "../commerce-shopify/registry/messages/customer-accounts/en-GB.json" with { type: "json" };
+import contribution16_en_US from "../commerce-shopify/registry/messages/customer-accounts/en-US.json" with { type: "json" };
+import contribution16_es_ES from "../commerce-shopify/registry/messages/customer-accounts/es-ES.json" with { type: "json" };
+import contribution16_fr_FR from "../commerce-shopify/registry/messages/customer-accounts/fr-FR.json" with { type: "json" };
+import contribution16_it_IT from "../commerce-shopify/registry/messages/customer-accounts/it-IT.json" with { type: "json" };
+import contribution16_nl_NL from "../commerce-shopify/registry/messages/customer-accounts/nl-NL.json" with { type: "json" };
+import contribution16_pt_PT from "../commerce-shopify/registry/messages/customer-accounts/pt-PT.json" with { type: "json" };
+import contribution18_de_DE from "../company-registration/registry/messages/company-link/de-DE.json" with { type: "json" };
+import contribution18_en_GB from "../company-registration/registry/messages/company-link/en-GB.json" with { type: "json" };
+import contribution18_en_US from "../company-registration/registry/messages/company-link/en-US.json" with { type: "json" };
+import contribution18_es_ES from "../company-registration/registry/messages/company-link/es-ES.json" with { type: "json" };
+import contribution18_fr_FR from "../company-registration/registry/messages/company-link/fr-FR.json" with { type: "json" };
+import contribution18_it_IT from "../company-registration/registry/messages/company-link/it-IT.json" with { type: "json" };
+import contribution18_nl_NL from "../company-registration/registry/messages/company-link/nl-NL.json" with { type: "json" };
+import contribution18_pt_PT from "../company-registration/registry/messages/company-link/pt-PT.json" with { type: "json" };
+import contribution17_de_DE from "../company-registration/registry/messages/de-DE.json" with { type: "json" };
+import contribution17_en_GB from "../company-registration/registry/messages/en-GB.json" with { type: "json" };
+import contribution17_en_US from "../company-registration/registry/messages/en-US.json" with { type: "json" };
+import contribution17_es_ES from "../company-registration/registry/messages/es-ES.json" with { type: "json" };
+import contribution17_fr_FR from "../company-registration/registry/messages/fr-FR.json" with { type: "json" };
+import contribution17_it_IT from "../company-registration/registry/messages/it-IT.json" with { type: "json" };
+import contribution17_nl_NL from "../company-registration/registry/messages/nl-NL.json" with { type: "json" };
+import contribution17_pt_PT from "../company-registration/registry/messages/pt-PT.json" with { type: "json" };
 // Generated by pnpm registry:sync for tests that run from canonical source.
 import { mergeJsonObjects } from "../create-next-hydra/src/json-template";
-import contribution20_de_DE from "../search/registry/messages/de-DE.json" with { type: "json" };
-import contribution20_en_GB from "../search/registry/messages/en-GB.json" with { type: "json" };
-import contribution20_en_US from "../search/registry/messages/en-US.json" with { type: "json" };
-import contribution20_es_ES from "../search/registry/messages/es-ES.json" with { type: "json" };
-import contribution20_fr_FR from "../search/registry/messages/fr-FR.json" with { type: "json" };
-import contribution20_it_IT from "../search/registry/messages/it-IT.json" with { type: "json" };
-import contribution20_nl_NL from "../search/registry/messages/nl-NL.json" with { type: "json" };
-import contribution20_pt_PT from "../search/registry/messages/pt-PT.json" with { type: "json" };
+import contribution19_de_DE from "../search/registry/messages/de-DE.json" with { type: "json" };
+import contribution19_en_GB from "../search/registry/messages/en-GB.json" with { type: "json" };
+import contribution19_en_US from "../search/registry/messages/en-US.json" with { type: "json" };
+import contribution19_es_ES from "../search/registry/messages/es-ES.json" with { type: "json" };
+import contribution19_fr_FR from "../search/registry/messages/fr-FR.json" with { type: "json" };
+import contribution19_it_IT from "../search/registry/messages/it-IT.json" with { type: "json" };
+import contribution19_nl_NL from "../search/registry/messages/nl-NL.json" with { type: "json" };
+import contribution19_pt_PT from "../search/registry/messages/pt-PT.json" with { type: "json" };
 import { catalogLocale, messagesByLocale } from "./messages-by-locale";
 
 interface LocalizedContribution<Messages> {
@@ -401,17 +393,6 @@ const contribution19: LocalizedContribution<typeof contribution19_en_US> = {
   "pt-PT": contribution19_pt_PT,
 };
 
-const contribution20: LocalizedContribution<typeof contribution20_en_US> = {
-  "de-DE": contribution20_de_DE,
-  "en-GB": contribution20_en_GB,
-  "en-US": contribution20_en_US,
-  "es-ES": contribution20_es_ES,
-  "fr-FR": contribution20_fr_FR,
-  "it-IT": contribution20_it_IT,
-  "nl-NL": contribution20_nl_NL,
-  "pt-PT": contribution20_pt_PT,
-};
-
 type MessageCatalog = (typeof messagesByLocale)["en-US"] &
   typeof contribution0_en_US &
   typeof contribution1_en_US &
@@ -432,8 +413,7 @@ type MessageCatalog = (typeof messagesByLocale)["en-US"] &
   typeof contribution16_en_US &
   typeof contribution17_en_US &
   typeof contribution18_en_US &
-  typeof contribution19_en_US &
-  typeof contribution20_en_US;
+  typeof contribution19_en_US;
 
 export function getMessageCatalog(requestedLocale?: string): MessageCatalog {
   const locale = catalogLocale(requestedLocale);
@@ -454,7 +434,7 @@ export function getMessageCatalog(requestedLocale?: string): MessageCatalog {
   mergeJsonObjects(
     messages,
     contribution2[locale],
-    "packages/cms-drupal/registry/messages/articles",
+    "packages/cms-core/registry/messages/articles",
     "keep-first"
   );
   mergeJsonObjects(
@@ -472,96 +452,90 @@ export function getMessageCatalog(requestedLocale?: string): MessageCatalog {
   mergeJsonObjects(
     messages,
     contribution5[locale],
-    "packages/commerce-b2c/registry/messages/blended-registration",
-    "keep-first"
-  );
-  mergeJsonObjects(
-    messages,
-    contribution6[locale],
     "packages/commerce-b2c/registry/messages/profile",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution7[locale],
+    contribution6[locale],
     "packages/commerce-b2c/registry/messages/registration",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution8[locale],
+    contribution7[locale],
     "packages/commerce-checkout/registry/messages",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution9[locale],
+    contribution8[locale],
     "packages/commerce-checkout/registry/messages/http",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution10[locale],
+    contribution9[locale],
     "packages/commerce-checkout/registry/messages/policy",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution11[locale],
+    contribution10[locale],
     "packages/commerce-commercetools/registry/messages",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution12[locale],
+    contribution11[locale],
     "packages/commerce-core/registry/messages",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution13[locale],
+    contribution12[locale],
     "packages/commerce-core/registry/messages/company-form-fields",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution14[locale],
+    contribution13[locale],
     "packages/commerce-core/registry/messages/form-fields",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution15[locale],
+    contribution14[locale],
     "packages/commerce-core/registry/messages/order-history",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution16[locale],
+    contribution15[locale],
     "packages/commerce-core/registry/messages/shopping-lists",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution17[locale],
+    contribution16[locale],
     "packages/commerce-shopify/registry/messages/customer-accounts",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution18[locale],
+    contribution17[locale],
     "packages/company-registration/registry/messages",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution19[locale],
+    contribution18[locale],
     "packages/company-registration/registry/messages/company-link",
     "keep-first"
   );
   mergeJsonObjects(
     messages,
-    contribution20[locale],
+    contribution19[locale],
     "packages/search/registry/messages",
     "keep-first"
   );

@@ -7,7 +7,7 @@
       "title": "Workspace administration CLI",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/workspace/cli",
+          "id": "next-hydra/recipe/workspace/cli",
           "kind": "recipe",
           "providerDependencies": [
             { "cwd": "apps/cli", "slot": "cms", "section": "dependencies" }
@@ -76,7 +76,7 @@
       "title": "Search administration CLI",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/search/cli",
+          "id": "next-hydra/recipe/search/cli",
           "kind": "recipe",
           "providerDependencies": [
             { "cwd": "apps/cli", "slot": "search", "section": "dependencies" }
@@ -117,7 +117,7 @@
       "title": "commerce-search-cli",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/search/commerce-cli",
+          "id": "next-hydra/recipe/search/commerce-cli",
           "kind": "recipe",
           "providerDependencies": [
             { "cwd": "apps/cli", "slot": "commerce", "section": "dependencies" }

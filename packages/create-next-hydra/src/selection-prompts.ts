@@ -5,12 +5,21 @@ import { InvalidComposition } from "./errors.ts";
 import type { Selection } from "./model.ts";
 import { recipeValues } from "./recipe-groups.ts";
 import {
-  inspectRegistryItems,
+  resolveSelection,
+  selectionName,
+  selectionReference,
+} from "./selection-names.ts";
+import {
+  automaticRecipeChoice,
+  addOnGraph,
+  inspectSelectionGraph,
+  nextRecipeQuestion,
   providerFlags,
   recipeChoiceGroups,
   registryIndex,
   selectRegistryItems,
 } from "./selection.ts";
+import type { RecipeQuestion } from "./selection.ts";
 import type { RegistryCatalog } from "./shadcn.ts";
 
 type ProviderSlot = keyof Selection["providers"];
@@ -28,6 +37,22 @@ const providerSlotText = {
   search: { label: "Search", question: "Which search service will you use?" },
 } satisfies Record<ProviderSlot, { label: string; question: string }>;
 
+// Keep publisher choices qualified so acquisition can fetch the artifact
+// by its public address, even when a local item has the same title.
+function promptOption(
+  index: Effect.Success<ReturnType<typeof registryIndex>>,
+  name: string,
+  slot: string,
+  id: string
+) {
+  const title = index.items.get(name)?.title ?? name;
+  if (!name.startsWith("@")) {
+    return { title, value: id };
+  }
+  const value = selectionName(index, slot, id);
+  return { title: `${title} (${value})`, value };
+}
+
 export const parseRecipeFlags = Effect.fn("Selection.parseRecipeFlags")(
   function* (flags: readonly string[]) {
     const selections = new Map<string, string[]>();
@@ -39,10 +64,10 @@ export const parseRecipeFlags = Effect.fn("Selection.parseRecipeFlags")(
         return yield* new InvalidComposition({
           code: "INVALID_RECIPE_SYNTAX",
           details: { requested: flag },
+          message: `Invalid recipe selection ${flag}. Use --recipe <group>=<choice>.`,
           recovery: [
             "Use --recipe <group>=<choice>. Run catalog --details to discover group and choice names.",
           ],
-          message: `Invalid recipe selection ${flag}. Use --recipe <group>=<choice>.`,
         });
       }
       selections.set(group, [...(selections.get(group) ?? []), value]);
@@ -74,7 +99,12 @@ export const promptProviders = Effect.fn("Selection.promptProviders")(
         continue;
       }
       const requirements = new Set<string>();
-      const pending = ["app-web", ...Object.values(providers)];
+      const pending = [
+        "app-web",
+        ...Object.values(
+          resolveSelection(index, { addOns: [], providers }).providers
+        ),
+      ];
       const seen = new Set<string>();
       while (pending.length > 0) {
         const reference = pending.pop();
@@ -99,19 +129,19 @@ export const promptProviders = Effect.fn("Selection.promptProviders")(
       if (!interactive) {
         const flags = requirements.has("forbidden")
           ? []
-          : providerFlags(index.metadataByName, slot);
+          : providerFlags(index, slot);
         if (!requirements.has("required")) {
           flags.push(`--without ${slot}`);
         }
         return yield* new InvalidComposition({
           code: "PROVIDER_SLOT_UNANSWERED",
           details: { slot },
+          message: `Missing choice for ${providerSlotText[slot].label}.`,
           recovery: [
             flags.length
               ? `Choose ${new Intl.ListFormat("en", { type: "disjunction" }).format(flags)}.`
               : `No ${slot} provider is available in this registry.`,
           ],
-          message: `Missing choice for ${providerSlotText[slot].label}.`,
         });
       }
       if (requirements.has("forbidden")) {
@@ -119,12 +149,7 @@ export const promptProviders = Effect.fn("Selection.promptProviders")(
       }
       const choices = [...index.metadataByName].flatMap(([name, metadata]) =>
         metadata.kind === "provider" && metadata.slot === slot
-          ? [
-              {
-                title: index.items.get(name)?.title ?? name,
-                value: metadata.id,
-              },
-            ]
+          ? [promptOption(index, name, slot, metadata.id)]
           : []
       );
       if (!requirements.has("required")) {
@@ -147,10 +172,6 @@ export const promptProviders = Effect.fn("Selection.promptProviders")(
   }
 );
 
-type RecipeQuestion = Effect.Success<
-  ReturnType<typeof recipeChoiceGroups>
->[number];
-
 const askRecipeGroup = Effect.fn("Selection.askRecipeGroup")(function* (
   group: RecipeQuestion,
   interactive: boolean
@@ -162,23 +183,17 @@ const askRecipeGroup = Effect.fn("Selection.askRecipeGroup")(function* (
     return yield* new InvalidComposition({
       code: "INCOMPATIBLE_RECIPE_GROUP",
       details: {
-        group: group.id,
         choices: group.choices.map((choice) => ({
           value: choice.value,
           reason: choice.disabledReason,
         })),
+        group: group.id,
       },
       message: `${group.title}: no compatible selection is available. ${group.choices.map((choice) => `${choice.title}: ${choice.disabledReason ?? "available"}`).join("; ")}`,
     });
   }
-  const [single] = available;
-  if (
-    single !== undefined &&
-    group.autoSelectSingle === true &&
-    group.min === 1 &&
-    group.max === 1 &&
-    available.length === 1
-  ) {
+  const single = automaticRecipeChoice(group);
+  if (single) {
     yield* Console.log(`Selected ${single.title} (required).`);
     for (const unavailable of group.choices.filter(
       (choice) => choice.disabledReason !== undefined
@@ -196,15 +211,15 @@ const askRecipeGroup = Effect.fn("Selection.askRecipeGroup")(function* (
     return yield* new InvalidComposition({
       code: "RECIPE_REQUIRED",
       details: {
-        group: group.id,
-        min: group.min,
-        max: group.max,
         available: available.map((choice) => choice.value),
+        group: group.id,
+        max: group.max,
+        min: group.min,
       },
+      message: `${group.title}: use --recipe ${group.id}=<choice>. Available: ${available.map((choice) => choice.value).join(", ")}.`,
       recovery: [
         `Select --recipe ${group.id}=<choice> from the compatible choices. Ask the user if the available choices change the requested outcome.`,
       ],
-      message: `${group.title}: use --recipe ${group.id}=<choice>. Available: ${available.map((choice) => choice.value).join(", ")}.`,
     });
   }
   const choices = group.choices.map((choice) => ({
@@ -219,10 +234,10 @@ const askRecipeGroup = Effect.fn("Selection.askRecipeGroup")(function* (
   if (group.max === 1) {
     if (group.min === 0) {
       choices.push({
-        title: "None",
-        value: "",
         description: undefined,
         disabled: false,
+        title: "None",
+        value: "",
       });
     }
     const value = yield* Prompt.Select({ choices, message: group.title });
@@ -251,7 +266,7 @@ const askRecipeGroups = Effect.fn("Selection.askRecipeGroups")(function* (
   };
   while (true) {
     const groups = yield* recipeChoiceGroups(registry, selection, references);
-    const group = groups.find((candidate) => !answers.has(candidate.id));
+    const group = nextRecipeQuestion(groups, selection);
     if (group === undefined) {
       break;
     }
@@ -278,31 +293,26 @@ export const promptRecipes = Effect.fn("Selection.promptRecipes")(function* (
   if (interactive) {
     const index = yield* registryIndex(registry, references);
     const choices = [];
-    const fixedSelection = selection;
+    const fixedSelection = resolveSelection(index, selection);
     for (const [name, metadata] of index.metadataByName) {
       if (
         metadata.kind !== "add-on" ||
-        metadata.deprecated ||
         fixedSelection.addOns.some(
           (reference) => index.references.get(reference) === name
         )
       ) {
         continue;
       }
-      const candidate = {
-        ...fixedSelection,
-        addOns: [...fixedSelection.addOns, metadata.id],
-      };
-      const outcome = yield* inspectRegistryItems(
-        registry,
-        candidate,
-        references
-      ).pipe(Effect.result);
+      const outcome = yield* addOnGraph(
+        index,
+        fixedSelection,
+        metadata.id
+      ).pipe(
+        Effect.flatMap((graph) => inspectSelectionGraph(index, graph)),
+        Effect.result
+      );
       if (Result.isSuccess(outcome)) {
-        choices.push({
-          title: index.items.get(name)?.title ?? name,
-          value: metadata.id,
-        });
+        choices.push(promptOption(index, name, "add-on", metadata.id));
       }
     }
     if (choices.length > 0) {
@@ -343,7 +353,9 @@ export const printSelection = Effect.fn("Selection.printSelection")(function* (
       const provider = selection.providers[slot];
       return provider === undefined
         ? []
-        : [`  ${providerSlotText[slot].label}: ${title(provider)}`];
+        : [
+            `  ${providerSlotText[slot].label}: ${title(selectionReference(index, slot, provider))}`,
+          ];
     }),
   ];
   for (const group of groups) {
@@ -358,7 +370,9 @@ export const printSelection = Effect.fn("Selection.printSelection")(function* (
     }
   }
   if (selection.addOns.length > 0) {
-    lines.push(`  Add-ons: ${selection.addOns.map(title).join(", ")}`);
+    lines.push(
+      `  Add-ons: ${selection.addOns.map((value) => title(selectionReference(index, "add-on", value))).join(", ")}`
+    );
   }
   yield* Console.log(lines.join("\n"));
 });

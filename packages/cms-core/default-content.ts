@@ -1,4 +1,9 @@
-import type { ContentModel, ContentProfile, RichText } from "./model";
+import type {
+  ContentBlock,
+  ContentModel,
+  ContentProfile,
+  RichText,
+} from "./model";
 
 const body = (text: string): RichText => [
   { children: [{ text }], type: "paragraph" },
@@ -35,8 +40,17 @@ const frenchCanadian = {
 const copyFor = (locale: string) =>
   locale === "fr-CA" ? frenchCanadian : english;
 
-/** Portable version of the existing editorial and commerce recipe content. */
-export function defaultContent(model: ContentModel): ContentProfile {
+/** A recipe chooses the homepage layout for each locale of the portable profile. */
+export type Homepage = (content: {
+  hero: Extract<ContentBlock, { type: "hero" }>;
+  guides: Extract<ContentBlock, { type: "featured-articles" }>;
+  locale: string;
+}) => readonly ContentBlock[];
+
+export function defaultContent(
+  model: ContentModel,
+  homepage: Homepage = ({ hero }) => [hero]
+): ContentProfile {
   return {
     announcements: [],
     assets: [],
@@ -44,16 +58,23 @@ export function defaultContent(model: ContentModel): ContentProfile {
       const copy = copyFor(locale);
       return [
         {
-          blocks: [
-            {
+          blocks: homepage({
+            guides: {
+              articleKeys: ["maintenance-guide"],
+              key: "guides",
+              title: copy.guides,
+              type: "featured-articles",
+            },
+            hero: {
               body: body(copy.intro),
               key: "welcome",
               links: [{ entryKey: "maintenance-guide", label: copy.readGuide }],
               tagline: copy.tagline,
               title: copy.hero,
-              type: "hero" as const,
+              type: "hero",
             },
-          ],
+            locale,
+          }).filter((block) => model.blockTypes.includes(block.type)),
           key: "home",
           locale,
           path: "/",

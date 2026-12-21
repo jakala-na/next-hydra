@@ -11,11 +11,14 @@ Provider-owned Complete Checkout for B2C and guest buyers. It uses Commercetools
     "auth": "workos",
     "commerce": "commercetools"
   },
-  "addOns": ["commerce-commercetools-checkout"]
+  "recipes": {
+    "commerce.purchasing": ["b2c"],
+    "commerce.checkout": ["hosted"]
+  }
 }
 ```
 
-Clerk is also supported. `workspaces/commercetools-hosted/next-hydra.json` is the reference definition. Checkout is required: every Commercetools storefront includes exactly one implementation. This selection replaces the default custom checkout assembly with hosted Checkout. Omitting it keeps custom checkout installed, and composition rejects combining the two assemblies. The optional `commerce-storefront-api` selection independently controls cart/catalog HTTP routes.
+Clerk is also supported. `workspaces/commercetools-hosted/next-hydra.json` is the reference definition. Each storefront selects exactly one checkout implementation. The optional `commerce-storefront-api` selection independently controls cart/catalog HTTP routes.
 
 The recipe installs Core, B2C accounts/registration, provider checkout modules, thin routes and application composition templates. It omits `commerce-checkout`, its API routes, company registration/admin, and `payments-stripe`. To serve other clients, select `commerce-storefront-api`. It installs the Storefront API in `apps/api` at `/api/storefront` with its schema at `/api/storefront/openapi.json`. Hosted checkout stays in the browser SDK. The API includes cart, catalog and account operations.
 

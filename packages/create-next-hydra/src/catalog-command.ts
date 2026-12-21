@@ -1,10 +1,17 @@
 import { Console, Effect, Result } from "effect";
 import { Command, Flag } from "effect/cli";
 
+import {
+  catalogCapabilities,
+  selectedCapabilities,
+} from "./catalog-capabilities.ts";
 import { cliDiagnostic } from "./cli-diagnostics.ts";
+import { IncompatibleSelection } from "./errors.ts";
 import type { Selection } from "./model.ts";
+import { recipeValues } from "./recipe-groups.ts";
 import type { RecipeGroup } from "./recipe-groups.ts";
-import { acquireRegistry } from "./registry.ts";
+import { acquireRegistry, discoverRegistry } from "./registry.ts";
+import { selectionName } from "./selection-names.ts";
 import {
   selectionFlags,
   selectionRequestFromOptions,
@@ -12,11 +19,14 @@ import {
   sourceRequestFromOptions,
 } from "./selection-options.ts";
 import {
-  inspectRegistryItems,
-  recipeChoiceGroups,
+  inspectSelectionGraph,
+  automaticRecipeChoices,
+  addOnGraph,
+  selectionGraph,
   registryIndex,
   selectRegistryItems,
 } from "./selection.ts";
+import type { decodeMetadata } from "./selection.ts";
 import type { RegistryCatalog } from "./shadcn.ts";
 import { Workspaces } from "./workspaces.ts";
 
@@ -28,13 +38,42 @@ const byId = <T extends { readonly id: string }>(values: readonly T[]): T[] =>
 /** Discovery reads the same metadata and evaluates choices through composition. */
 export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
   registry: RegistryCatalog,
-  selection?: Selection,
+  request?: Selection,
   details?: boolean,
-  references: ReadonlyMap<string, string> = new Map()
+  references: ReadonlyMap<string, string> = new Map(),
+  graph?: boolean
 ) {
   const index: Index = yield* registryIndex(registry, references);
+  const detailed = details === true || graph === true;
+  const capabilities = detailed ? catalogCapabilities(index) : [];
+  const visible = new Set(capabilities.map((capability) => capability.id));
+  const detailsFor = (
+    metadata?: Effect.Success<ReturnType<typeof decodeMetadata>>
+  ) => {
+    if (!detailed || !metadata) {
+      return {};
+    }
+    const { provides, requiresCapabilities, ...rules } =
+      metadata.compatibility ?? {};
+    const supplies = provides?.filter((id) => visible.has(id));
+    const requires = requiresCapabilities?.filter((id) => visible.has(id));
+    const compatibility = graph
+      ? metadata.compatibility
+      : {
+          ...rules,
+          ...(supplies && supplies.length > 0 && { provides: supplies }),
+          ...(requires &&
+            requires.length > 0 && { requiresCapabilities: requires }),
+        };
+    return {
+      ...(metadata.providerSlots && { providerSlots: metadata.providerSlots }),
+      ...(compatibility &&
+        Object.keys(compatibility).length > 0 && { compatibility }),
+    };
+  };
   const canonicalId = (reference: string) =>
-    index.metadataByName.get(index.references.get(reference) ?? "")?.id ??
+    index.metadataFor(reference)?.id ??
+    index.references.get(reference) ??
     reference;
   const groups = new Map<string, { group: RecipeGroup; owners: string[] }>();
   const nodes = [...index.metadataByName].flatMap(([name, metadata]) => {
@@ -54,91 +93,151 @@ export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
     return [
       {
         id: metadata.id,
-        name,
         kind: metadata.kind,
+        name,
+        selectionName: selectionName(
+          index,
+          metadata.slot ?? metadata.kind,
+          metadata.id
+        ),
         title: item.title ?? name,
         ...(item.description ? { description: item.description } : {}),
         ...(metadata.slot ? { slot: metadata.slot } : {}),
-        ...(metadata.deprecated ? { deprecated: metadata.deprecated } : {}),
-        ...(details === true
+        ...detailsFor(metadata),
+        ...(graph
           ? {
-              providerSlots: metadata.providerSlots ?? {},
-              compatibility: metadata.compatibility ?? {},
-              dependencies: item.registryDependencies ?? [],
               conditionalDependencies: metadata.conditionalDependencies ?? [],
+              dependencies: item.registryDependencies ?? [],
             }
           : {}),
       },
     ];
   });
+  const capabilityIds = new Set(
+    graph
+      ? [...index.metadataByName.values()].flatMap((metadata) => [
+          ...(metadata.compatibility?.provides ?? []),
+          ...(metadata.compatibility?.requiresCapabilities ?? []),
+        ])
+      : []
+  );
   const catalog = {
-    providers: byId(nodes.filter((node) => node.kind === "provider")),
     addOns: byId(nodes.filter((node) => node.kind === "add-on")),
+    providers: byId(nodes.filter((node) => node.kind === "provider")),
     recipeGroups: byId(
       [...groups.values()].map(({ group, owners }) => ({
         ...group,
         owners,
         choices: group.choices.map((choice) => {
-          const metadata = index.metadataByName.get(
-            index.references.get(choice.recipe) ?? ""
-          );
+          const metadata = index.metadataFor(choice.recipe);
           return {
             ...choice,
-            ...(details === true
-              ? {
-                  compatibility: metadata?.compatibility ?? {},
-                  providerSlots: metadata?.providerSlots ?? {},
-                }
-              : {}),
+            ...detailsFor(metadata),
           };
         }),
       }))
     ),
-    ...(details === true
+    ...(capabilities.length > 0 && { capabilities }),
+    ...(graph
       ? {
-          nodes: byId(nodes),
-          edges: [...index.metadataByName].flatMap(([name, metadata]) => [
-            ...(index.items.get(name)?.registryDependencies ?? []).map(
-              (to) => ({
-                from: metadata.id,
+          edges: [...index.items].flatMap(([name, item]) => {
+            const metadata = index.metadataByName.get(name);
+            return [
+              ...(metadata?.recipeGroups ?? []).flatMap((group) =>
+                group.choices.map((choice) => ({
+                  from: metadata?.id ?? name,
+                  to: canonicalId(choice.recipe),
+                  reference: choice.recipe,
+                  kind: "recipe-choice" as const,
+                  group: group.id,
+                  value: choice.value,
+                }))
+              ),
+              ...(item.registryDependencies ?? []).map((to) => ({
+                from: metadata?.id ?? name,
                 to: canonicalId(to),
                 reference: to,
                 kind: "dependency" as const,
-              })
-            ),
-            ...(metadata.compatibility?.requires ?? []).map((to) => ({
-              from: metadata.id,
-              to: canonicalId(to),
-              reference: to,
-              kind: "requires" as const,
-            })),
-            ...(metadata.compatibility?.conflicts ?? []).map((to) => ({
-              from: metadata.id,
-              to: canonicalId(to),
-              reference: to,
-              kind: "conflicts" as const,
-            })),
-            ...(metadata.conditionalDependencies ?? []).flatMap((condition) =>
-              condition.items.map((to) => ({
-                from: metadata.id,
+              })),
+              ...(metadata?.compatibility?.requires ?? []).map((to) => ({
+                from: metadata?.id ?? name,
                 to: canonicalId(to),
                 reference: to,
-                kind: "conditional" as const,
-                when: condition,
-              }))
+                kind: "requires" as const,
+              })),
+              ...(metadata?.compatibility?.requiresCapabilities ?? []).map(
+                (to) => ({
+                  from: metadata?.id ?? name,
+                  to,
+                  reference: to,
+                  kind: "requires-capability" as const,
+                })
+              ),
+              ...(metadata?.compatibility?.provides ?? []).map((to) => ({
+                from: metadata?.id ?? name,
+                to,
+                reference: to,
+                kind: "provides" as const,
+              })),
+              ...(metadata?.compatibility?.conflicts ?? []).map((to) => ({
+                from: metadata?.id ?? name,
+                to: canonicalId(to),
+                reference: to,
+                kind: "conflicts" as const,
+              })),
+              ...(metadata?.conditionalDependencies ?? []).flatMap(
+                (condition) =>
+                  condition.items.map((to) => ({
+                    from: metadata?.id ?? name,
+                    to: canonicalId(to),
+                    reference: to,
+                    kind: "conditional" as const,
+                    when: condition,
+                  }))
+              ),
+            ];
+          }),
+          nodes: byId([
+            ...nodes,
+            ...[...capabilityIds].map((id) => ({
+              id,
+              kind: "capability" as const,
+              name: id,
+              title: id,
+              dependencies: [],
+            })),
+            ...[...index.items].flatMap(([name, item]) =>
+              index.metadataByName.has(name)
+                ? []
+                : [
+                    {
+                      id: name,
+                      name,
+                      title: item.title ?? name,
+                      kind: "item" as const,
+                      dependencies: item.registryDependencies ?? [],
+                    },
+                  ]
             ),
           ]),
         }
       : {}),
   };
-  if (!selection) {
+  if (!request) {
     return { catalog };
   }
-  const recipeGroups = yield* recipeChoiceGroups(
-    registry,
+  const {
+    groups: recipeGroups,
     selection,
-    references
-  );
+    automatic,
+  } = yield* automaticRecipeChoices(index, request);
+  const selected = detailed
+    ? yield* selectionGraph(index, selection, true).pipe(Effect.result)
+    : undefined;
+  const bindings =
+    selected && Result.isSuccess(selected)
+      ? selectedCapabilities(index, selected.success, capabilities)
+      : [];
   const validation = yield* selectRegistryItems(
     registry,
     selection,
@@ -147,21 +246,61 @@ export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
   const addOns = yield* Effect.all(
     catalog.addOns.map((addOn) =>
       Effect.gen(function* () {
-        const candidate = {
-          ...selection,
-          addOns: [...new Set([...selection.addOns, addOn.id])],
-        };
-        const outcome = yield* inspectRegistryItems(
-          registry,
-          candidate,
-          references
+        const candidateGraph = yield* addOnGraph(index, request, addOn.id).pipe(
+          Effect.result
+        );
+        const outcome = yield* (
+          Result.isSuccess(candidateGraph)
+            ? inspectSelectionGraph(index, candidateGraph.success)
+            : Effect.fail(candidateGraph.failure)
         ).pipe(Effect.result);
+        const changes =
+          detailed && Result.isSuccess(candidateGraph)
+            ? selectedCapabilities(
+                index,
+                candidateGraph.success,
+                capabilities,
+                bindings
+              )
+            : [];
+        const inferred = Result.isSuccess(candidateGraph)
+          ? candidateGraph.success.automatic.filter(
+              (choice) =>
+                !automatic.some(
+                  (existing) =>
+                    existing.group === choice.group &&
+                    existing.value === choice.value
+                )
+            )
+          : [];
+        const pendingGroups =
+          Result.isSuccess(candidateGraph) && Result.isSuccess(outcome)
+            ? candidateGraph.success.groups
+                .filter(
+                  (group) =>
+                    group.min > 0 &&
+                    recipeValues(
+                      candidateGraph.success.selection.recipes,
+                      group.id
+                    ) === undefined &&
+                    !recipeGroups.some((existing) => existing.id === group.id)
+                )
+                .map((group) => group.id)
+            : [];
+        const error = Result.isFailure(outcome) ? outcome.failure : undefined;
+        const blocked =
+          detailed &&
+          error instanceof IncompatibleSelection &&
+          !error.conflicts.length &&
+          error.missing.every((id) => visible.has(id));
         return {
-          id: addOn.id,
           compatible: Result.isSuccess(outcome),
-          ...(Result.isFailure(outcome)
-            ? { error: cliDiagnostic(outcome.failure) }
-            : {}),
+          id: addOn.id,
+          ...(pendingGroups.length > 0 && { pendingGroups }),
+          ...(inferred.length > 0 && { automaticChoices: inferred }),
+          ...(changes.length > 0 && { capabilities: changes }),
+          ...(blocked && { blockedBy: error.missing }),
+          ...(error && !blocked && { error: cliDiagnostic(error) }),
         };
       })
     )
@@ -170,6 +309,8 @@ export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
     catalog,
     context: {
       selection,
+      ...(automatic.length > 0 && { automaticChoices: automatic }),
+      ...(bindings.length > 0 && { capabilities: bindings }),
       recipeGroups: recipeGroups.map((group) => ({
         ...group,
         choices: group.choices.map((choice) => ({
@@ -180,7 +321,7 @@ export const describeCatalog = Effect.fn("CLI.describeCatalog")(function* (
       addOns,
       validation: Result.isSuccess(validation)
         ? { valid: true as const }
-        : { valid: false as const, error: cliDiagnostic(validation.failure) },
+        : { error: cliDiagnostic(validation.failure), valid: false as const },
     },
   };
 });
@@ -195,7 +336,7 @@ export function renderCatalog(
       (provider) => provider.slot === slot
     );
     lines.push(
-      `  --${slot}: ${providers.map((provider) => `${provider.name} (${provider.id})`).join(", ")}`
+      `  --${slot}: ${providers.map((provider) => `${provider.selectionName} (${provider.id})`).join(", ")}`
     );
   }
   lines.push(
@@ -215,10 +356,25 @@ export function renderCatalog(
   lines.push("Add-ons:");
   for (const addOn of report.catalog.addOns) {
     lines.push(
-      `  --add-on ${addOn.name}: ${addOn.title}${addOn.deprecated ? ` (deprecated: ${addOn.deprecated})` : ""}${details && addOn.description ? ` — ${addOn.description}` : ""}`
+      `  --add-on ${addOn.selectionName}: ${addOn.title}${details && addOn.description ? ` — ${addOn.description}` : ""}`
     );
   }
+  for (const capability of report.catalog.capabilities ?? []) {
+    lines.push(
+      `  ${capability.id} required by ${capability.requiredBy.join(", ") || "the application"}:`
+    );
+    for (const option of capability.options) {
+      lines.push(
+        `    ${option.when.join(" ") || "default"}${option.slots ? ` (requires ${option.slots.join(", ")})` : ""}${option.excludes ? ` (excludes ${option.excludes.join(", ")})` : ""} → ${option.recipe}${option.title === option.recipe ? "" : ` (${option.title})`}`
+      );
+    }
+  }
   if (report.context) {
+    for (const binding of report.context.capabilities ?? []) {
+      lines.push(
+        `  ${binding.id}: ${binding.status} ${binding.providedBy.join(", ")}`.trimEnd()
+      );
+    }
     lines.push(
       "Evaluated selection:",
       JSON.stringify(report.context.selection),
@@ -232,10 +388,20 @@ export function renderCatalog(
         );
       }
     }
-    for (const addOn of report.context.addOns.filter(
-      (addOn) => !addOn.compatible
-    )) {
-      lines.push(`  ${addOn.id}: ${addOn.error?.message}`);
+    for (const addOn of report.context.addOns) {
+      if (addOn.pendingGroups) {
+        lines.push(
+          `  ${addOn.id} adds required choices in ${addOn.pendingGroups.join(", ")}`
+        );
+      }
+      if (addOn.compatible) {
+        continue;
+      }
+      if (addOn.error) {
+        lines.push(`  ${addOn.id}: ${addOn.error.message}`);
+      } else if (addOn.capabilities) {
+        lines.push(`  ${addOn.id} needs ${addOn.blockedBy?.join(", ")}`);
+      }
     }
     lines.push(
       report.context.validation.valid
@@ -247,12 +413,12 @@ export function renderCatalog(
     lines.push("Graph edges:");
     for (const edge of report.catalog.edges ?? []) {
       lines.push(
-        `  ${edge.from} --${edge.kind}--> ${edge.to}${"when" in edge ? ` ${JSON.stringify(edge.when)}` : ""}`
+        `  ${edge.from} --${edge.kind}${edge.kind === "recipe-choice" ? ` ${edge.group}=${edge.value}` : ""}--> ${edge.to}${"when" in edge ? ` ${JSON.stringify(edge.when)}` : ""}`
       );
     }
   }
   lines.push(
-    "JSON is the default; use --no-json for this summary. --details includes requirements, conflicts and dependency edges.",
+    "Use --no-json for this summary, --details for requirements and capabilities, or --graph for internal dependencies.",
     "Pass provider/recipe/add-on flags to inspect options in context. Validate creation with create-next-hydra <directory> --dry-run.",
     "Discovery does not write application files, install dependencies or provision services."
   );
@@ -265,7 +431,18 @@ export const catalogCommand = (cwd: string) =>
     {
       ...selectionFlags(),
       ...sourceFlags(),
-      details: Flag.Boolean("details").pipe(Flag.withDefault(false)),
+      details: Flag.Boolean("details").pipe(
+        Flag.withDefault(false),
+        Flag.withDescription(
+          "Include requirements, conflicts and capability choices."
+        )
+      ),
+      graph: Flag.Boolean("graph").pipe(
+        Flag.withDefault(false),
+        Flag.withDescription(
+          "Include details and the full internal dependency graph."
+        )
+      ),
       json: Flag.Boolean("json").pipe(
         Flag.withDefault(true),
         Flag.withDescription(
@@ -288,32 +465,49 @@ export const catalogCommand = (cwd: string) =>
             Effect.gen(function* () {
               const acquired = hasContext
                 ? yield* acquireRegistry(source.root, {
+                    inspect: true,
                     registry,
                     registryConfigDirectory: cwd,
                     selection: request,
-                    inspect: true,
                   })
                 : undefined;
-              const selectedRegistry = acquired?.registry ?? registry;
+              const { registry: selectedRegistry, unavailable } =
+                yield* discoverRegistry(
+                  cwd,
+                  acquired?.registry ?? registry,
+                  acquired?.references
+                );
               const described = yield* describeCatalog(
                 selectedRegistry,
                 hasContext ? request : undefined,
                 options.details,
-                acquired?.references
+                acquired?.references,
+                options.graph
               );
               const report = {
                 format: "workspace-catalog",
-                version: 1,
                 source:
                   source.kind === "repository"
                     ? { kind: source.kind, commit: source.commit }
                     : { kind: source.kind },
+                version: 1,
+                ...(unavailable.length > 0 && {
+                  unavailableRegistries: unavailable,
+                }),
                 ...described,
               };
               yield* Console.log(
                 options.json
                   ? JSON.stringify(report)
-                  : renderCatalog(described, options.details)
+                  : [
+                      renderCatalog(
+                        described,
+                        options.details || options.graph
+                      ),
+                      ...unavailable.map(
+                        (name) => `Registry index unavailable: @${name}`
+                      ),
+                    ].join("\n")
               );
             })
         );

@@ -20,7 +20,7 @@
           ]
         },
         "nextHydra": {
-          "id": "next-hydra/commerce/core",
+          "id": "next-hydra/package/commerce/core",
           "kind": "package",
           "providerSlots": { "auth": "required", "search": "optional" },
           "providerDependencies": [
@@ -1115,7 +1115,7 @@
         "nextHydra": {
           "id": "next-hydra/add-on/commerce-storefront-api",
           "kind": "add-on",
-          "compatibility": { "requires": ["next-hydra/commerce/core"] },
+          "compatibility": { "requires": ["next-hydra/package/commerce/core"] },
           "conditionalDependencies": [
             {
               "providers": ["commerce"],
@@ -1139,7 +1139,7 @@
       "registryDependencies": ["commerce-core"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/order-history-web",
+          "id": "next-hydra/recipe/commerce/order-history-web",
           "kind": "recipe"
         },
         "composition": {
@@ -1176,7 +1176,7 @@
       "registryDependencies": ["commerce-form-fields"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/company-form-fields",
+          "id": "next-hydra/recipe/commerce/company-form-fields",
           "kind": "recipe"
         },
         "composition": {
@@ -1192,7 +1192,7 @@
       "registryDependencies": [],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/form-fields",
+          "id": "next-hydra/recipe/commerce/form-fields",
           "kind": "recipe"
         },
         "composition": {
@@ -1211,7 +1211,7 @@
         "nextHydra": {
           "id": "next-hydra/add-on/commerce-order-workflow",
           "kind": "add-on",
-          "compatibility": { "requires": ["next-hydra/commerce/core"] },
+          "compatibility": { "requires": ["next-hydra/package/commerce/core"] },
           "conditionalDependencies": [
             {
               "providers": ["commerce"],
@@ -1492,40 +1492,21 @@
           "id": "next-hydra/add-on/commerce-shopping-lists",
           "kind": "add-on",
           "compatibility": {
-            "requires": [
-              "next-hydra/commerce/core",
-              "next-hydra/commerce/shopping-lists/authorization"
+            "requires": ["next-hydra/package/commerce/core"],
+            "requiresCapabilities": [
+              "next-hydra/capability/commerce/shopping-lists/authorization",
+              "next-hydra/capability/commerce/shopping-lists/storage"
             ]
           },
           "conditionalDependencies": [
             {
               "providers": ["commerce"],
-              "providerIds": ["next-hydra/commerce/commercetools"],
-              "items": ["commerce-commercetools-shopping-lists"]
-            },
-            {
-              "providers": ["commerce"],
-              "providerIds": ["next-hydra/commerce/shopify"],
-              "items": ["commerce-shopify-shopping-lists"]
-            },
-            {
-              "providers": ["commerce"],
-              "recipeIds": ["next-hydra/commerce/commercetools/purchasing/b2b"],
+              "recipeChoices": { "commerce.purchasing": "b2b" },
               "items": ["commerce-b2b-shopping-lists-authorization"]
             },
             {
               "providers": ["commerce"],
-              "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2b"],
-              "items": ["commerce-b2b-shopping-lists-authorization"]
-            },
-            {
-              "providers": ["commerce"],
-              "recipeIds": ["next-hydra/commerce/commercetools/purchasing/b2c"],
-              "items": ["commerce-b2c-shopping-lists-authorization"]
-            },
-            {
-              "providers": ["commerce"],
-              "recipeIds": ["next-hydra/commerce/shopify/purchasing/b2c"],
+              "recipeChoices": { "commerce.purchasing": "b2c" },
               "items": ["commerce-b2c-shopping-lists-authorization"]
             }
           ],
@@ -1722,7 +1703,7 @@
       "registryDependencies": ["commerce-core", "db"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/shopping-lists/postgres",
+          "id": "next-hydra/recipe/commerce/shopping-lists/postgres",
           "kind": "recipe",
           "packages": [
             {
@@ -1814,18 +1795,6 @@
           "type": "registry:file"
         }
       ]
-    },
-    {
-      "name": "commerce-shopping-lists-authorization",
-      "type": "registry:item",
-      "title": "Shopping-list authorization composition",
-      "meta": {
-        "nextHydra": {
-          "id": "next-hydra/commerce/shopping-lists/authorization",
-          "kind": "recipe"
-        }
-      },
-      "files": []
     }
   ]
 }
