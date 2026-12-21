@@ -1,29 +1,52 @@
 import { Announcement } from "@repo/design-system/components/cms/announcement";
 import type { Locale } from "@repo/i18n";
 import { getPathname } from "@repo/i18n/navigation";
-import { cacheLife, cacheTag } from "next/cache";
 import { draftMode } from "next/headers";
+import { cache } from "react";
 import type { ReactNode } from "react";
 
 import { PreviewProvider } from "./components/live-preview";
 import { keys } from "./keys";
+import { cacheContent } from "./lib/cache-tags";
 import { query } from "./lib/client";
-import { layoutQuery, navigationProps } from "./lib/layout-query";
+import {
+  navigationQuery,
+  navigationProps,
+  announcementQuery,
+  announcementProps,
+} from "./lib/layout-query";
 
-async function publishedLayout(locale: Locale) {
+async function publishedNavigation(locale: Locale) {
   "use cache";
-  cacheLife("hours");
-  cacheTag("contentful");
-  return await query(layoutQuery, { locale, preview: false });
+  const data = await query(navigationQuery, { locale, preview: false });
+  cacheContent("menu", data);
+  return data;
 }
 
-export async function getNavigation(locale: Locale) {
-  const { isEnabled } = await draftMode();
-  const data = isEnabled
-    ? await query(layoutQuery, { locale, preview: true }, true)
-    : await publishedLayout(locale);
-  return navigationProps(data);
+async function publishedAnnouncement(locale: Locale) {
+  "use cache";
+  const data = await query(announcementQuery, { locale, preview: false });
+  cacheContent("announcement", data);
+  return data;
 }
+
+// The shared shell and CMS layout render separately. Start both reads together
+// and reuse them for this render, including in draft mode.
+export const getNavigation = cache(async (locale: Locale) => {
+  const { isEnabled } = await draftMode();
+  const [navigation, announcement] = await Promise.all([
+    isEnabled
+      ? query(navigationQuery, { locale, preview: true }, true)
+      : publishedNavigation(locale),
+    isEnabled
+      ? query(announcementQuery, { locale, preview: true }, true)
+      : publishedAnnouncement(locale),
+  ]);
+  return {
+    ...navigationProps(navigation),
+    announcement: announcementProps(announcement),
+  };
+});
 
 export async function CmsPageLayout({
   locale,
@@ -36,6 +59,7 @@ export async function CmsPageLayout({
   header: ReactNode;
   footer: ReactNode;
 }) {
+  const draft = await draftMode();
   const { announcement } = await getNavigation(locale);
   const content = (
     <>
@@ -55,7 +79,6 @@ export async function CmsPageLayout({
       {footer}
     </>
   );
-  const draft = await draftMode();
   if (!draft.isEnabled) {
     return content;
   }

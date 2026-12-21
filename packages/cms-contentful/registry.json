@@ -354,6 +354,16 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/cache-tags.test.ts",
+          "target": "~/packages/cms-contentful/lib/cache-tags.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cache-tags.ts",
+          "target": "~/packages/cms-contentful/lib/cache-tags.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/client.ts",
           "target": "~/packages/cms-contentful/lib/client.ts",
           "type": "registry:file"
@@ -366,6 +376,11 @@
         {
           "path": "lib/fields.ts",
           "target": "~/packages/cms-contentful/lib/fields.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/graphql.test.ts",
+          "target": "~/packages/cms-contentful/lib/graphql.test.ts",
           "type": "registry:file"
         },
         {

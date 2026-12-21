@@ -189,4 +189,21 @@ pnpm --filter cli cli cms preview --frontend-origin https://www.example.com
 
 In Contentful Settings → Preview, configure **Landing page** and **Article** with the printed template. Replace SECRET with the URL-encoded web preview secret and keep the entry and locale placeholders. Passing `--production-url` to provision also prints the template. Neither command changes the space's preview settings.
 
-Open the homepage in Live Preview, select the hero heading and edit its title. A separate public session should still show the published heading. Visit `/api/disable-draft` to exit Draft Mode. Draft requests bypass the published cache. Published reads use the hours cache profile and the `contentful` tag.
+Open the homepage in Live Preview, select the hero heading and edit its title. A separate public session should still show the published heading. Visit `/api/disable-draft` to exit Draft Mode. Draft requests bypass the published cache.
+
+## Delivery and invalidation
+
+Published GraphQL reads send a persisted query hash by GET. A new hash can return HTTP 404 with `PersistedQueryNotFound`. The client then registers the query by POST. Large requests and unsupported GETs use POST. Delivery credentials stay in the authorization header. If you configure a shared CDN, keep cache keys isolated by space, environment, variables and authorization. Preview uses the preview token with an uncached POST and never registers a query.
+
+Metadata and rendering share the same page read within one request. Published pages include linked blocks, rich text references and assets. Pages, announcements and sitemap data use the `hours` profile. Navigation uses `days`. Missing pages and responses with more than 128 tags or invalid tags bypass persistent caching.
+
+Set `REVALIDATION_SECRET` on the web app and configure a Contentful webhook to POST to `/api/revalidate` on publish, unpublish and delete. Use the header `Authorization: Bearer <REVALIDATION_SECRET>` and a JSON body. The simplest payload is `{"tags":["contentful"]}`. For narrower invalidation, use the tags below. Replace `<id>` with the affected Contentful `sys.id`.
+
+| Change | Tags |
+| --- | --- |
+| Page or article, including its path | `contentful:entry:<id>` and `contentful:sitemap` |
+| Linked entry or asset | `contentful:entry:<id>` or `contentful:asset:<id>` |
+| Navigation or announcement | `menu` or `announcement` |
+| All pages and sitemap | `contentful:pages` |
+
+Use the broad `contentful` tag when publishing a previously unresolved link whose ID was absent from the delivery response, or when multiple entries can change which page owns a path. The webhook must supply the tags. Provisioning leaves webhook configuration to the site owner.

@@ -26,6 +26,7 @@ Current annotations use the unmodified Next.js 16.5.3 profiles:
 
 | Data | Cache definition | Client cache | Background revalidation | Expiry |
 | --- | --- | --- | --- | --- |
+| Contentful page | `published` in `cms-contentful/lib/page.ts`, `hours` for taggable published entries | 5m | After 1h | After 1d |
 | Contentstack page | `publishedPage` in `cms-contentstack/lib/landing-page.ts`, implicit `default` | 5m | After 15m | No time-based expiry |
 | Drupal page | `getCachedRouteEntity` in `cms-drupal/components/page.tsx`, `hours` outside preview | 5m | After 1h | After 1d |
 | Latest articles | `cms-drupal/lib/latest-articles.ts`, `hours` | 5m | After 1h | After 1d |

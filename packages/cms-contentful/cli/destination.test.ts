@@ -758,12 +758,10 @@ describe("Contentful provisioning", () => {
       await migrate("migrate");
       await provision("next.env");
       expect(writes).toHaveLength(count);
-      expect(queries).toEqual([
-        "false Bearer delivery",
-        "true Bearer preview",
-        "false Bearer delivery",
-        "true Bearer preview",
-      ]);
+      expect(queries).toEqual({
+        delivery: ["Bearer delivery", "Bearer delivery"],
+        preview: ["Bearer preview", "Bearer preview"],
+      });
       const output = path.join(directory, "web.env");
       expect(statSync(output).mode.toString(8).slice(-3)).toBe("600");
       const env = parseEnv(readFileSync(output, "utf-8"));

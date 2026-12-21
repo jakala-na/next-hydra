@@ -122,17 +122,29 @@ export function mockEnvironment(environment = "editorial") {
 
 export function simulateSpace(appToken: string, environment = "master") {
   const { api, writes } = mockEnvironment(environment);
-  const queries: string[] = [];
+  const queries = {
+    delivery: new Array<string | null>(),
+    preview: new Array<string | null>(),
+  };
   const request = (url: string, init: RequestInit) => {
-    const { hostname, pathname } = new URL(url);
+    const { hostname, pathname, searchParams } = new URL(url);
     const headers = new Headers(init.headers);
     if (hostname === "graphql.contentful.com") {
-      const { variables } = z
-        .object({
-          variables: z.object({ path: z.literal("/"), preview: z.boolean() }),
-        })
-        .parse(JSON.parse(z.string().parse(init.body)));
-      queries.push(`${variables.preview} ${headers.get("authorization")}`);
+      const variables = z.object({
+        path: z.literal("/"),
+        preview: z.boolean(),
+      });
+      const parsed =
+        init.method === "GET"
+          ? variables.parse(
+              JSON.parse(z.string().parse(searchParams.get("variables")))
+            )
+          : z
+              .object({ variables })
+              .parse(JSON.parse(z.string().parse(init.body))).variables;
+      queries[parsed.preview ? "preview" : "delivery"].push(
+        headers.get("authorization")
+      );
       return Response.json({
         data: {
           articleCollection: { items: [] },

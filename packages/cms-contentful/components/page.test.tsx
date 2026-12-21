@@ -5,8 +5,8 @@ import type { ResultOf } from "../graphql";
 import { resolveEntry } from "../lib/content";
 import type { ArticlePage, LandingPage } from "../lib/content";
 import { fetchGraphql } from "../lib/graphql";
-import { navigationProps } from "../lib/layout-query";
-import type { layoutQuery } from "../lib/layout-query";
+import { announcementProps, navigationProps } from "../lib/layout-query";
+import type { announcementQuery } from "../lib/layout-query";
 import { pageQuery } from "../lib/page-query";
 import { inspectorFor } from "../lib/utils/live-preview-helper";
 import { PageRenderer } from "./page-renderer";
@@ -212,15 +212,19 @@ describe("Contentful announcements", () => {
     footer: null,
     footerDescription: null,
     menu: { items: [menuItem] },
+    sys: { id: "nav" },
   };
   type Announcement = NonNullable<
-    ResultOf<typeof layoutQuery>["announcementCollection"]
+    ResultOf<typeof announcementQuery>["announcementCollection"]
   >["items"][number];
-  const layout = (item: Announcement) =>
-    navigationProps({
-      announcementCollection: { items: [item] },
-      navigationCollection: { items: [navigation] },
-    });
+  const layout = (item: Omit<NonNullable<Announcement>, "sys"> | null) => ({
+    ...navigationProps({ navigationCollection: { items: [navigation] } }),
+    announcement: announcementProps({
+      announcementCollection: {
+        items: [item && { ...item, sys: { id: "notice" } }],
+      },
+    }),
+  });
 
   it.each([
     null,
