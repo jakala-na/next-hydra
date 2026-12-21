@@ -2,9 +2,9 @@ import { Announcement as AnnouncementView } from "@repo/design-system/components
 import type { Locale } from "@repo/i18n";
 import { gql } from "@urql/core";
 import { cacheLife, cacheTag } from "next/cache";
-import { draftMode, headers } from "next/headers";
 
 import { graphqlClient } from "../client";
+import { getLivePreviewHash } from "../lib/live-preview";
 import { transformLocale } from "../lib/utils/transform-locale";
 
 type AnnouncementQuery = {
@@ -52,13 +52,9 @@ async function getCachedAnnouncement(locale: Locale) {
 }
 
 export async function SiteAnnouncement({ locale }: { locale: Locale }) {
-  const { isEnabled: preview } = await draftMode();
-  const requestHeaders = preview ? await headers() : undefined;
-  const announcement = preview
-    ? await loadAnnouncement(
-        locale,
-        requestHeaders?.get("x-live-preview") ?? ""
-      )
+  const hash = await getLivePreviewHash();
+  const announcement = hash
+    ? await loadAnnouncement(locale, hash)
     : await getCachedAnnouncement(locale);
 
   if (

@@ -279,6 +279,21 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/landing-page.ts",
+          "target": "~/packages/cms-contentstack/lib/landing-page.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/live-preview.test.ts",
+          "target": "~/packages/cms-contentstack/lib/live-preview.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/live-preview.ts",
+          "target": "~/packages/cms-contentstack/lib/live-preview.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/navigation/index.tsx",
           "target": "~/packages/cms-contentstack/lib/navigation/index.tsx",
           "type": "registry:file"
