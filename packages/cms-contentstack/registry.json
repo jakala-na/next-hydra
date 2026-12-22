@@ -936,6 +936,11 @@
               "slots": {}
             },
             {
+              "source": "packages/cms-contentstack/registry/templates/search-runtime.template.ts",
+              "target": "packages/cms-contentstack/search-runtime.ts",
+              "slots": {}
+            },
+            {
               "source": "packages/cms-contentstack/registry/templates/content-search-app.template.ts",
               "target": "packages/cms-contentstack/cli/content-search-app/index.ts",
               "slots": {}
@@ -980,6 +985,11 @@
         {
           "path": "search-provider.ts",
           "target": "~/packages/cms-contentstack/search-provider.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search-projection.ts",
+          "target": "~/packages/cms-contentstack/search-projection.ts",
           "type": "registry:file"
         },
         {

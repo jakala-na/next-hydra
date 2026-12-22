@@ -20,6 +20,7 @@
     "./next-config": "./next-config.ts",
     "./proxy": "./proxy.ts",
     "./search": "./search.ts",
+    "./search/runtime": "./search.ts",
     "./security": "./security.ts",
     "./routes/component-preview": "./routes/component-preview.tsx",
     "./routes/canvas": "./routes/canvas.ts",
