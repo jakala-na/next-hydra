@@ -11,6 +11,11 @@ const checkOnly = process.argv.includes("--check");
 const managedSourceDirectory = "registry";
 const manifests = [
   {
+    item: "cs-admin",
+    manifest: "apps/cs-admin/registry.json",
+    sourceRoot: "apps/cs-admin",
+  },
+  {
     item: "cms-core",
     manifest: "packages/cms-core/registry.json",
     sourceRoot: "packages/cms-core",

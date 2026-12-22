@@ -3,7 +3,7 @@ import { routing } from "@repo/i18n/routing";
 import type { SitemapPage } from "@repo/seo/sitemap";
 import type { CombinedError } from "@urql/core";
 import { Option, Schema } from "effect";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { graphqlClient } from "../client";
 import { graphql } from "../graphql";
@@ -90,7 +90,8 @@ async function localePages(locale: Locale): Promise<SitemapPage[]> {
 /** Every published page, in each language it's written in. */
 export async function getSitemapPages(): Promise<SitemapPage[]> {
   "use cache";
-  cacheTag("landing_page", "article");
+  cacheLife("cms");
+  cacheTag("contentstack", "contentstack:sitemap", "landing_page", "article");
   const pages = await Promise.all(routing.locales.map(localePages));
   return pages.flat();
 }

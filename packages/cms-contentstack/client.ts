@@ -18,6 +18,7 @@ const makeClient = (livePreviewHash?: string) => {
 
   const headers: ContentstackHeaders = {
     access_token: keys().CONTENTSTACK_DELIVERY_TOKEN,
+    branch: keys().CONTENTSTACK_BRANCH,
   };
 
   if (livePreviewHash) {

@@ -1,9 +1,9 @@
 import type { Locale } from "@repo/i18n";
-import { cacheTag } from "next/cache";
 import { cache } from "react";
 
 import { graphqlClient } from "../client";
 import { landingPageQuery } from "../components/pages/landing-page-query";
+import { cacheContent } from "./cache-tags";
 import { getLivePreviewHash } from "./live-preview";
 import { transformLocale } from "./utils/transform-locale";
 
@@ -29,8 +29,9 @@ async function readPage(url: string, locale: Locale, livePreviewHash?: string) {
 
 async function publishedPage(url: string, locale: Locale) {
   "use cache";
-  cacheTag("landing_page");
-  return await readPage(url, locale);
+  const pageData = await readPage(url, locale);
+  const tags = cacheContent("landing_page", pageData, url);
+  return { pageData, tags };
 }
 
 // Share one read between metadata and rendering within this request. Only
@@ -39,8 +40,12 @@ export const getLandingPage = cache(async (path: string, locale: Locale) => {
   // Catch-all params omit the leading slash used by Contentstack's URL field.
   const url = `/${path.replace(leadingSlashes, "")}`;
   const livePreviewHash = await getLivePreviewHash();
-  const pageData = livePreviewHash
-    ? await readPage(url, locale, livePreviewHash)
-    : await publishedPage(url, locale);
-  return { livePreviewHash, pageData };
+  if (livePreviewHash) {
+    return {
+      livePreviewHash,
+      pageData: await readPage(url, locale, livePreviewHash),
+      tags: undefined,
+    };
+  }
+  return { livePreviewHash, ...(await publishedPage(url, locale)) };
 });

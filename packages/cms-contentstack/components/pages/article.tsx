@@ -1,11 +1,11 @@
 import { ArticlePage as ArticlePageView } from "@repo/design-system/components/cms/pages/article";
 import type { Locale } from "@repo/i18n";
-import { cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import { graphqlClient } from "../../client";
 import { graphql } from "../../graphql";
+import { cacheContent } from "../../lib/cache-tags";
 import { getLivePreviewHash } from "../../lib/live-preview";
 import { renderRichText } from "../../lib/utils/rich-text-utils";
 import { transformLocale } from "../../lib/utils/transform-locale";
@@ -28,6 +28,10 @@ const query = graphql(`
         imageConnection {
           edges {
             node {
+              __typename
+              system {
+                uid
+              }
               url
             }
           }
@@ -53,8 +57,9 @@ async function load(url: string, locale: Locale, preview?: string) {
 }
 async function cached(url: string, locale: Locale) {
   "use cache";
-  cacheTag("article");
-  return await load(url, locale);
+  const article = await load(url, locale);
+  cacheContent("article", article, url);
+  return article;
 }
 export const getArticle = cache(async (url: string, locale: Locale) => {
   const hash = await getLivePreviewHash();

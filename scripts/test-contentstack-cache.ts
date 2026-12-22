@@ -13,6 +13,7 @@ import type { TestContext } from "node:test";
 import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 
+import { cmsCacheKeys } from "../packages/next-config/keys.ts";
 import { prepareWebApp } from "./production-web.ts";
 
 const host = "127.0.0.1";
@@ -53,7 +54,14 @@ function fixture(
       return { all_landing_page: { items: [page] } };
     }
     case "getMenu": {
-      const link = { children: [], external_url: "/guide", label: marker };
+      const link = {
+        children: [],
+        external_url: null,
+        internal_contentConnection: {
+          edges: [{ node: { system: { uid: "linked-guide" }, url: "/guide" } }],
+        },
+        label: marker,
+      };
       const menu = { main_navigation: { items: [link] } };
       return { all_navigation: { items: [menu] } };
     }
@@ -83,6 +91,7 @@ async function graphql(req: IncomingMessage, preview: boolean) {
   const editor = req.headers.live_preview;
   assert.ok(!Array.isArray(editor));
   assert.equal(Boolean(editor), preview);
+  assert.equal(req.headers.branch, "test-branch");
   assert.equal(req.headers.access_token, "csfixture");
   assert.equal(req.headers.preview_token, preview ? "cspreview" : undefined);
 
@@ -168,17 +177,16 @@ async function startApp(t: TestContext) {
   );
   const tls = { cert: readFileSync(cert), key: readFileSync(key) };
   const env = {
-    ...process.env,
     ALGOLIA_APPLICATION_ID: "fixture",
     ALGOLIA_SEARCH_API_KEY: "fixture",
     CMS_HOMEPAGE_SLUG: "/",
     CONTENTSTACK_API_KEY: "fixture",
+    CONTENTSTACK_BRANCH: "test-branch",
     CONTENTSTACK_DELIVERY_TOKEN: "csfixture",
     CONTENTSTACK_ENVIRONMENT: "test",
     CONTENTSTACK_GRAPHQL_HOST_NAME: await upstream(t, tls, false),
     CONTENTSTACK_LIVE_PREVIEW_HOST_NAME: await upstream(t, tls, true),
     CONTENTSTACK_PREVIEW_TOKEN: "cspreview",
-    CONTENTSTACK_WEBHOOK_SECRET: "fixture",
     NEXT_PUBLIC_CONTENTSTACK_API_KEY: "fixture",
     NEXT_PUBLIC_CONTENTSTACK_ENVIRONMENT: "test",
     NEXT_PUBLIC_POSTHOG_HOST: "http://localhost:3000",
@@ -261,6 +269,7 @@ await test(
       );
       assert.equal(res.status, 200);
       assert.deepEqual(await res.json(), {
+        cacheMode: cmsCacheKeys().CMS_CACHE_MODE,
         paths: [],
         revalidated: true,
         tags: tags.split(","),
@@ -368,5 +377,10 @@ await test(
     );
     assert.match(await read("/sitemap.xml", []), /Sitemap-en-us-public-4/u);
     await expectCachedGuide(/Body-PageQuery-en-us-public-4/u);
+    revision += 1;
+    await expire("contentstack:entry:linked-guide");
+    const refreshed = await read("/guide", ["getMenu"]);
+    assert.match(refreshed, /getMenu-en-us-public-5/u);
+    assert.match(refreshed, /Body-PageQuery-en-us-public-4/u);
   }
 );
