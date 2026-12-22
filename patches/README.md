@@ -10,9 +10,9 @@ The published entry point is minified. The patch adds a readable internal helper
 
 ## T3 Env
 
-The web baseline includes `@t3-oss/env-core@0.13.10`. Import `createEnv` from `@t3-oss/env-core/explicit` and list each input by name in `runtimeEnvStrict`. This entry point keeps T3 Env's schema checks and server-only access guards while omitting the fallback that reads the entire process environment.
+Import `createEnv` from `@t3-oss/env-nextjs` and list each input by name in `runtimeEnv`. The web baseline patches both T3 Env packages at 0.13.10. The Next.js wrapper requires named inputs and the core library throws if no runtime environment is supplied. Neither reads the entire process environment as a fallback.
 
-Next.js needs to identify the environment variables a cached function reads to reuse its result across builds. Reuse also requires a cache that survives deployment. Keep the catalog version and patch selector in sync until upstream provides an entry point with the same behavior.
+Next.js needs to identify the environment variables a cached function reads to reuse its result across builds. Reuse also requires a cache that survives deployment. Keep the catalog version and both patch selectors in sync until upstream supports this behavior.
 
 ## Canvas Headless
 

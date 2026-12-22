@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-core/explicit";
+import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 export const keys = () =>
@@ -7,8 +7,7 @@ export const keys = () =>
       // Added by Sentry Integration, Vercel Marketplace
       NEXT_PUBLIC_SENTRY_DSN: z.string().url().optional(),
     },
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
       SENTRY_AUTH_TOKEN: process.env.SENTRY_AUTH_TOKEN,
       SENTRY_ORG: process.env.SENTRY_ORG,

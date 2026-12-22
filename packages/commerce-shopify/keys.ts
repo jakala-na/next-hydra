@@ -1,11 +1,9 @@
-import { createEnv } from "@t3-oss/env-core/explicit";
+import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 export const keys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       SHOPIFY_BUYER_IP_HEADER: process.env.SHOPIFY_BUYER_IP_HEADER,
       SHOPIFY_STOREFRONT_API_VERSION:
         process.env.SHOPIFY_STOREFRONT_API_VERSION,

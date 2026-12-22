@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@react-email/components": "0.4.0",
-    "@t3-oss/env-core": "catalog:",
+    "@t3-oss/env-nextjs": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "resend": "^4.5.1",

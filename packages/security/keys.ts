@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-core/explicit";
+import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 const frameOrigin = z
@@ -12,9 +12,7 @@ const frameOrigin = z
 
 export const keys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       ARCJET_KEY: process.env.ARCJET_KEY,
       FRAME_ANCESTORS: process.env.FRAME_ANCESTORS,
     },

@@ -1,22 +1,18 @@
-import { createEnv } from "@t3-oss/env-core/explicit";
+import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 // Config loading and authenticated callbacks share the same cache policy.
 export const cmsCacheKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
     emptyStringAsUndefined: true,
-    runtimeEnvStrict: { CMS_CACHE_MODE: process.env.CMS_CACHE_MODE },
+    runtimeEnv: { CMS_CACHE_MODE: process.env.CMS_CACHE_MODE },
     server: { CMS_CACHE_MODE: z.enum(["timed", "webhook"]).default("timed") },
   });
 
 // Type generation loads Next config without a provisioned web environment.
 export const buildKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       ANALYZE: process.env.ANALYZE,
     },
     server: {
@@ -29,8 +25,7 @@ export const keys = () =>
     client: {
       NEXT_PUBLIC_WEB_URL: z.string().url(),
     },
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL,
       NEXT_RUNTIME: process.env.NEXT_RUNTIME,
     },
@@ -44,9 +39,8 @@ export const keys = () =>
 export const apiKeys = () =>
   createEnv({
     client: { NEXT_PUBLIC_API_URL: z.string().url().optional() },
-    clientPrefix: "NEXT_PUBLIC_",
     emptyStringAsUndefined: true,
-    runtimeEnvStrict: { NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL },
+    runtimeEnv: { NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL },
   });
 
 const relatedProjectsSchema = z.array(
@@ -113,8 +107,7 @@ const developmentUrl = z
 export const developmentKeys = () =>
   createEnv({
     client: { NEXT_PUBLIC_WEB_URL: developmentUrl },
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL,
       PORTLESS_NGROK_URL: process.env.PORTLESS_NGROK_URL,
       PORTLESS_TAILSCALE_URL: process.env.PORTLESS_TAILSCALE_URL,
@@ -130,8 +123,7 @@ export const developmentKeys = () =>
 export const portlessKeys = () =>
   createEnv({
     client: { NEXT_PUBLIC_API_URL: z.string().optional() },
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
       PORTLESS_AUTO_ENV: process.env.PORTLESS_AUTO_ENV,
       PORTLESS_URL: process.env.PORTLESS_URL,

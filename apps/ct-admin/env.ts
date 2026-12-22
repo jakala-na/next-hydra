@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-core/explicit";
+import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 export const publicKeys = () =>
@@ -12,9 +12,8 @@ export const publicKeys = () =>
       NEXT_PUBLIC_CT_ADMIN_TEAM_ID: z.string().optional(),
       NEXT_PUBLIC_CT_ADMIN_URL: z.string().url().optional(),
     },
-    clientPrefix: "NEXT_PUBLIC_",
     emptyStringAsUndefined: true,
-    runtimeEnvStrict: {
+    runtimeEnv: {
       NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
       NEXT_PUBLIC_CT_ADMIN_APPLICATION_ID:
         process.env.NEXT_PUBLIC_CT_ADMIN_APPLICATION_ID,

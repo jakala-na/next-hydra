@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-core/explicit";
+import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 export const keys = () =>
@@ -6,8 +6,7 @@ export const keys = () =>
     client: {
       NEXT_PUBLIC_WEB_URL: z.string().url(),
     },
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL,
     },
   });

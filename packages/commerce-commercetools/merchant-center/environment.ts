@@ -1,11 +1,10 @@
-import { createEnv } from "@t3-oss/env-core/explicit";
+import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 export const merchantCenterApiKeys = () =>
   createEnv({
     client: { NEXT_PUBLIC_API_URL: z.string().url() },
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       MERCHANT_CENTER_CLOUD: process.env.MERCHANT_CENTER_CLOUD,
       MERCHANT_CENTER_ENTRY_POINT: process.env.MERCHANT_CENTER_ENTRY_POINT,
       NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,

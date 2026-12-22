@@ -25,7 +25,7 @@
     "@repo/next-config": "workspace:*",
     "@repo/observability": "workspace:*",
     "@sentry/nextjs": "catalog:",
-    "@t3-oss/env-core": "catalog:",
+    "@t3-oss/env-nextjs": "catalog:",
     "effect": "catalog:",
     "lucide-react": "^0.511.0",
     "next": "catalog:",

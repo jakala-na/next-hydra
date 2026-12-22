@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-core/explicit";
+import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 const MIN_COOKIE_PASSWORD_LENGTH = 32;
@@ -8,8 +8,7 @@ export const keys = () =>
     client: {
       NEXT_PUBLIC_WORKOS_REDIRECT_URI: z.string().url(),
     },
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       NEXT_PUBLIC_WORKOS_REDIRECT_URI:
         process.env.NEXT_PUBLIC_WORKOS_REDIRECT_URI,
       WORKOS_API_KEY: process.env.WORKOS_API_KEY,
@@ -25,9 +24,7 @@ export const keys = () =>
 
 export const webhookKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       WORKOS_WEBHOOK_SECRET: process.env.WORKOS_WEBHOOK_SECRET,
     },
     server: {
@@ -37,9 +34,7 @@ export const webhookKeys = () =>
 
 export const adminKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       ADMIN_WORKOS_API_KEY: process.env.ADMIN_WORKOS_API_KEY,
       ADMIN_WORKOS_CLIENT_ID: process.env.ADMIN_WORKOS_CLIENT_ID,
     },

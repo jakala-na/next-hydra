@@ -53,7 +53,7 @@
     "@repo/next-config": "workspace:*",
     "@repo/seo": "workspace:*",
     "@repo/search": "workspace:*",
-    "@t3-oss/env-core": "catalog:",
+    "@t3-oss/env-nextjs": "catalog:",
     "@urql/exchange-persisted": "^4.3.1",
     "@urql/core": "^5.1.2",
     "@gql.tada/cli-utils": "catalog:",

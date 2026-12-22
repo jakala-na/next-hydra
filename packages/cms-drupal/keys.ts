@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-core/explicit";
+import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 const optionalUrl = z.preprocess(
@@ -37,22 +37,16 @@ const server = {
   DRUPAL_VIEWER_CLIENT_SECRET: z.string().min(1),
 };
 
-/**
- * The patched explicit entry point keeps T3 validation and client access guards
- * without its implicit process.env fallback, so Next.js can track cache inputs.
- */
 export function keys() {
   // Canvas distinguishes an empty editor allowlist from an unset override.
   // Optional endpoint schemas handle their own empty values instead.
   return createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
     onValidationError: (issues) => {
       throw new Error("Invalid Drupal environment variables", {
         cause: issues,
       });
     },
-    runtimeEnvStrict: {
+    runtimeEnv: {
       CANVAS_EDITOR_ORIGINS: process.env.CANVAS_EDITOR_ORIGINS,
       CANVAS_SITE_URL: process.env.CANVAS_SITE_URL,
       DRUPAL_AUTH_URI: process.env.DRUPAL_AUTH_URI,
@@ -92,9 +86,7 @@ export function getDrupalGraphqlUri(
 /** Schema generation only needs the viewer, never preview credentials. */
 export const viewerKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       DRUPAL_AUTH_URI: process.env.DRUPAL_AUTH_URI,
       DRUPAL_BASE_URL: process.env.DRUPAL_BASE_URL,
       DRUPAL_GRAPHQL_URI: process.env.DRUPAL_GRAPHQL_URI,

@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-core/explicit";
+import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 const delivery = {
@@ -9,9 +9,7 @@ const delivery = {
 
 export const deliveryKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       CONTENTFUL_DELIVERY_TOKEN: process.env.CONTENTFUL_DELIVERY_TOKEN,
       CONTENTFUL_ENVIRONMENT: process.env.CONTENTFUL_ENVIRONMENT,
       CONTENTFUL_SPACE_ID: process.env.CONTENTFUL_SPACE_ID,
@@ -21,17 +19,13 @@ export const deliveryKeys = () =>
 
 export const previewPathKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: { CMS_HOMEPAGE_SLUG: process.env.CMS_HOMEPAGE_SLUG },
+    runtimeEnv: { CMS_HOMEPAGE_SLUG: process.env.CMS_HOMEPAGE_SLUG },
     server: { CMS_HOMEPAGE_SLUG: z.string().trim().min(1).default("/") },
   });
 
 export const keys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       CONTENTFUL_DELIVERY_TOKEN: process.env.CONTENTFUL_DELIVERY_TOKEN,
       CONTENTFUL_ENVIRONMENT: process.env.CONTENTFUL_ENVIRONMENT,
       CONTENTFUL_PREVIEW_SECRET: process.env.CONTENTFUL_PREVIEW_SECRET,
@@ -49,9 +43,7 @@ export const keys = () =>
 // Missing webhook credentials disable this receiver.
 export const webhookKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       CONTENTFUL_DELIVERY_TOKEN: process.env.CONTENTFUL_DELIVERY_TOKEN,
       CONTENTFUL_ENVIRONMENT: process.env.CONTENTFUL_ENVIRONMENT,
       CONTENTFUL_SPACE_ID: process.env.CONTENTFUL_SPACE_ID,

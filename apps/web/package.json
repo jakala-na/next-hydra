@@ -42,7 +42,7 @@
     "@repo/search-provider": "workspace:@repo/search-algolia@*",
     "@repo/seo": "workspace:*",
     "@sentry/nextjs": "catalog:",
-    "@t3-oss/env-core": "catalog:",
+    "@t3-oss/env-nextjs": "catalog:",
     "@zanreal/nemo": "3.0.1",
     "date-fns": "^4.1.0",
     "effect": "catalog:",

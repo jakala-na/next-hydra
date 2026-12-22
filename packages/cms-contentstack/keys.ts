@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-core/explicit";
+import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 const server = {
@@ -18,8 +18,7 @@ export const keys = () =>
       NEXT_PUBLIC_CONTENTSTACK_API_KEY: z.string(),
       NEXT_PUBLIC_CONTENTSTACK_ENVIRONMENT: z.string(),
     },
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       CONTENTSTACK_API_KEY: process.env.CONTENTSTACK_API_KEY,
       CONTENTSTACK_BRANCH: process.env.CONTENTSTACK_BRANCH ?? "main",
       CONTENTSTACK_DELIVERY_TOKEN: process.env.CONTENTSTACK_DELIVERY_TOKEN,
@@ -43,18 +42,14 @@ export const keys = () =>
 /** Regional endpoints do not require stack credentials. */
 export const regionKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: { CONTENTSTACK_REGION: process.env.CONTENTSTACK_REGION },
+    runtimeEnv: { CONTENTSTACK_REGION: process.env.CONTENTSTACK_REGION },
     server: { CONTENTSTACK_REGION: server.CONTENTSTACK_REGION.default("NA") },
   });
 
 /** Schema generation needs delivery access only. */
 export const deliveryKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       CONTENTSTACK_API_KEY: process.env.CONTENTSTACK_API_KEY,
       CONTENTSTACK_DELIVERY_TOKEN: process.env.CONTENTSTACK_DELIVERY_TOKEN,
       CONTENTSTACK_ENVIRONMENT: process.env.CONTENTSTACK_ENVIRONMENT,
@@ -76,9 +71,7 @@ export const deliveryKeys = () =>
 // Missing webhook credentials disable this receiver.
 export const webhookKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       CONTENTSTACK_API_KEY: process.env.CONTENTSTACK_API_KEY,
       CONTENTSTACK_BRANCH: process.env.CONTENTSTACK_BRANCH,
       CONTENTSTACK_DELIVERY_TOKEN: process.env.CONTENTSTACK_DELIVERY_TOKEN,

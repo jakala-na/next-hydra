@@ -23,7 +23,7 @@
     "@repo/payments": "workspace:*",
     "@stripe/react-stripe-js": "^6.8.2",
     "@stripe/stripe-js": "^9.15.0",
-    "@t3-oss/env-core": "catalog:",
+    "@t3-oss/env-nextjs": "catalog:",
     "react": "catalog:",
     "server-only": "catalog:",
     "zod": "^3.25.28",

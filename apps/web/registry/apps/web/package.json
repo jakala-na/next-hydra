@@ -20,7 +20,7 @@
     "@repo/design-system": "workspace:*",
     "@repo/i18n": "workspace:*",
     "@repo/next-config": "workspace:*",
-    "@t3-oss/env-core": "catalog:",
+    "@t3-oss/env-nextjs": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

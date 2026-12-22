@@ -10,7 +10,7 @@
     "@logtail/next": "^0.2.0",
     "@sentry/effect": "^10.54.0",
     "@sentry/nextjs": "catalog:",
-    "@t3-oss/env-core": "catalog:",
+    "@t3-oss/env-nextjs": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "server-only": "catalog:",

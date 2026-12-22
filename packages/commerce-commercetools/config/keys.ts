@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-core/explicit";
+import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 import {
@@ -16,8 +16,6 @@ const commerceEnvironmentFields = {
 
 export const serverKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
     createFinalSchema: (environmentFields, isServer) =>
       z.object(environmentFields).superRefine((environment, context) => {
         if (!isServer) {
@@ -39,7 +37,7 @@ export const serverKeys = () =>
           });
         }
       }),
-    runtimeEnvStrict: {
+    runtimeEnv: {
       COMMERCETOOLS_CLIENT_ID: process.env.COMMERCETOOLS_CLIENT_ID,
       COMMERCETOOLS_CLIENT_SECRET: process.env.COMMERCETOOLS_CLIENT_SECRET,
       COMMERCETOOLS_PROJECT_KEY: process.env.COMMERCETOOLS_PROJECT_KEY,
@@ -53,9 +51,7 @@ export const keys = serverKeys;
 
 export const purchasingPolicyKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       COMMERCETOOLS_COMPANY_PURCHASING_POLICIES:
         process.env.COMMERCETOOLS_COMPANY_PURCHASING_POLICIES,
     },
@@ -66,9 +62,7 @@ export const purchasingPolicyKeys = () =>
 
 export const catalogKeys = () =>
   createEnv({
-    client: {},
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       COMMERCETOOLS_CATALOG_DISTRIBUTION_CHANNEL_ID:
         process.env.COMMERCETOOLS_CATALOG_DISTRIBUTION_CHANNEL_ID,
       COMMERCETOOLS_CATALOG_STORE_KEY:

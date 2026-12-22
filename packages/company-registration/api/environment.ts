@@ -1,12 +1,11 @@
-import { createEnv } from "@t3-oss/env-core/explicit";
+import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 export const registrationApiKeys = () => {
   const reviewUrl = process.env.REGISTRATION_REVIEW_URL?.trim();
   return createEnv({
     client: { NEXT_PUBLIC_WEB_URL: z.string().url() },
-    clientPrefix: "NEXT_PUBLIC_",
-    runtimeEnvStrict: {
+    runtimeEnv: {
       NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL,
       REGISTRATION_APPROVER_EMAIL: process.env.REGISTRATION_APPROVER_EMAIL,
       REGISTRATION_REVIEW_URL:

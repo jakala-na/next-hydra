@@ -32,7 +32,7 @@
     "@repo/auth-contract": "workspace:*",
     "@repo/commerce-commercetools": "workspace:*",
     "@repo/company-registration": "workspace:*",
-    "@t3-oss/env-core": "catalog:",
+    "@t3-oss/env-nextjs": "catalog:",
     "@tanstack/react-query": "5.105.3",
     "gql.tada": "catalog:",
     "graphql": "^16.12.0",
