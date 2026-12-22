@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "$schema": "../../packages/create-next-hydra/schema/source-registry.json",
   "items": [
     {
       "name": "cs-admin",
