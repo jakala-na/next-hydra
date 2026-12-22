@@ -32,9 +32,9 @@ function templateTree(
   if (page && !isPageRedirect(page) && page.content) {
     if (detached) {
       return {
-        tree: page.content,
         context: page.context,
         preview: page.isPreview,
+        tree: page.content,
       };
     }
     const shell = page.content;
@@ -66,19 +66,7 @@ async function previewTemplate(locale: Locale) {
   return templateTree(page, detached);
 }
 
-/** Cache the localized template, leaving the app slots and request-dependent
- * Canvas components free to stream outside its cache scope.
- */
-export async function CmsPageLayout({
-  children,
-  header,
-  footer,
-  locale,
-}: Props) {
-  const { isEnabled } = await draftMode();
-  const template = isEnabled
-    ? await previewTemplate(locale)
-    : await publishedTemplate(locale);
+function createPageComponents({ children, header, footer }: Props) {
   function SiteShell({
     preHeader,
     postHeader,
@@ -98,13 +86,24 @@ export async function CmsPageLayout({
       </>
     );
   }
+  return {
+    "application-content": (): ReactNode => children,
+    "site-shell": SiteShell,
+  };
+}
+
+/** Cache the localized template, leaving the app slots and request-dependent
+ * Canvas components free to stream outside its cache scope.
+ */
+export async function CmsPageLayout(props: Props) {
+  const { isEnabled } = await draftMode();
+  const template = isEnabled
+    ? await previewTemplate(props.locale)
+    : await publishedTemplate(props.locale);
   return (
     <CanvasComponentTree
       {...template}
-      components={{
-        "application-content": (): ReactNode => children,
-        "site-shell": SiteShell,
-      }}
+      components={createPageComponents(props)}
     />
   );
 }

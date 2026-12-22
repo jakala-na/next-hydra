@@ -93,9 +93,9 @@ export function getPageContent(
     elements: {
       ...spec.elements,
       [PAGE_CONTENT_KEY]: {
-        type: "renderless-container",
-        props: {},
         children: shell.slots?.content ?? [],
+        props: {},
+        type: "renderless-container",
       },
     },
     root: PAGE_CONTENT_KEY,

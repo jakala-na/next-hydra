@@ -17,7 +17,8 @@ export async function LandingPage(props: { url: string; locale: Locale }) {
     notFound();
   }
 
-  const { pageData, livePreviewHash, tags } = await getLandingPage(url, locale);
+  const page = await getLandingPage(url, locale);
+  const { pageData, livePreviewHash } = page;
 
   if (!pageData) {
     return <ArticlePage url={url} locale={locale} />;
@@ -29,12 +30,12 @@ export async function LandingPage(props: { url: string; locale: Locale }) {
     <ArchitectureBoundary
       name="Contentstack page"
       description="Loads a Contentstack page and its blocks. Published pages use the shared CMS cache profile."
-      cacheTags={tags}
+      cacheTags={page.tags}
       getCaching={() => {
         if (livePreviewHash) {
           return "Bypassed · preview";
         }
-        return tags ? "Cached · CMS profile" : "Uncached · per request";
+        return page.tags ? "Cached · CMS profile" : "Uncached · per request";
       }}
       composition="cms"
     >
