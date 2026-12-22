@@ -1,10 +1,18 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/shadcn.css";
 @import "fumadocs-ui/css/preset.css";
+@import "fumadocs-twoslash/twoslash.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+
+.twoslash-popup-container,
+.twoslash-completion-list {
+  --popup-width: min(20rem, 100vw - 6rem);
+  width: var(--popup-width);
+  margin-right: calc(-1 * var(--popup-width));
+}
 
 @theme inline {
   --font-mono: var(--font-jetbrains), monospace;

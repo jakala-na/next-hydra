@@ -9,22 +9,55 @@ Use the Drupal project from [Getting started](/docs/getting-started). The projec
 
 ## Rename a field in the response
 
-Open `packages/cms-drupal/components/blocks/hero-section-fragment.ts` and `hero-section.tsx` side by side. In the fragment, find this line.
+Open `packages/cms-drupal/components/blocks/hero-section-fragment.ts` and `hero-section.tsx` side by side. Find the highlighted line near the top of the fragment.
 
-```graphql
-heroHeading: heading
+```graphql title="hero-section-fragment.ts"
+fragment DrupalHeroSection on ParagraphHero {
+  tagline
+  heroHeading: heading # [!code highlight]
+  heroDescription: description
+  # Other fields omitted
+}
 ```
 
-Hover over `heading`. GraphQLSP shows `ParagraphHero.heading: String!`, which means Drupal promises a string. The name on the left is the **alias** your component sees. Change just that name.
+In your editor, hover over `heading`. GraphQLSP shows `ParagraphHero.heading: String!`, which means Drupal promises a string. The name on the left is the **alias** your component sees. Change `heroHeading` to `headline`.
 
-```graphql
-headline: heading
+Here’s how the change reaches React. This example selects just two fields from the Drupal schema. Hover over or tap `headline` on the last line to inspect its type.
+
+```ts twoslash noCopy
+import {
+  graphql,
+  readFragment,
+  type FragmentOf,
+} from "@repo/cms-drupal/graphql";
+declare const props: { data: FragmentOf<typeof DrupalHeroSection> };
+// ---cut---
+const DrupalHeroSection = graphql(`
+  fragment DrupalHeroSection on ParagraphHero {
+    tagline
+    headline: heading
+  }
+`);
+
+const data = readFragment(DrupalHeroSection, props.data);
+//    ^?
+
+data.headline;
+//   ^|
 ```
 
-Switch to `hero-section.tsx`. TypeScript now flags `data.heroHeading`. Delete `heroHeading` and ask for completions after `data.`. Choose `headline` and hover over it. Its type is still `string`.
+Notice how `headline` is a `string`, while `tagline` can be `null`. That’s why the component handles a missing tagline and passes the headline straight to `title`.
 
-```tsx
-title={data.headline}
+Switch to `hero-section.tsx`. TypeScript now flags `data.heroHeading`. Delete `heroHeading` and ask for completions after `data.`. Choose `headline`.
+
+```tsx title="hero-section.tsx"
+<HeroSectionComponent
+  ctaLinks={ctaLinks}
+  description={data.heroDescription}
+  image={image}
+  tagline={data.tagline ?? undefined}
+  title={data.headline} // [!code highlight]
+/>
 ```
 
 The page displays the same headline. You changed the name in the response without changing the field in Drupal, writing a new interface or running a generator.
