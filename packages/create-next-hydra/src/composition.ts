@@ -445,6 +445,7 @@ export class Composition extends Context.Service<
           manifests,
         } = yield* completePackages({
           capture,
+          defaultCatalog: settings.data.catalog,
           files: sourceFiles,
           governed,
           omittedDependencies: request.demoArchitecture

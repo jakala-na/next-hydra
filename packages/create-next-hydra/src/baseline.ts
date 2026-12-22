@@ -47,6 +47,7 @@ const encodeJson = Schema.encodeEffect(
   Schema.fromJsonString(Schema.Unknown, { space: 2 })
 );
 const WorkspaceSettings = Schema.Struct({
+  catalog: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   overrides: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   packages: Schema.Array(Schema.String),
   patchedDependencies: Schema.optionalKey(
