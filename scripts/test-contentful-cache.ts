@@ -1,7 +1,7 @@
 // Run from the repository root, using a provisioned editorial space:
 // node --use-system-ca --env-file=workspaces/cms-contentful/apps/web/.env.local scripts/test-contentful-cache.ts
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
@@ -64,6 +64,7 @@ await test(
   async (t) => {
     const { dir, start } = prepareWebApp(t, "cms-contentful");
     const secret = randomUUID();
+    const signingSecret = randomBytes(32).toString("hex");
     const config = keys();
     const preview = config.CONTENTFUL_PREVIEW_SECRET;
     assert.ok(
@@ -75,6 +76,7 @@ await test(
     writeFileSync(log, "");
     const origin = await start(
       {
+        CONTENTFUL_WEBHOOK_SIGNING_SECRET: signingSecret,
         NEXT_PUBLIC_WEB_URL: "http://localhost:3000",
         NEXT_TELEMETRY_DISABLED: "1",
         NODE_ENV: "production",
@@ -154,7 +156,52 @@ await test(
     await render("/", ["Announcement"]);
     await expire("contentful:sitemap");
     await render("/sitemap.xml", ["Sitemap"]);
-    await expire(`contentful:entry:${article.id}`);
+    // Emulate Contentful's canonical request independently of the receiver SDK.
+    const endpoint = "/api/cms/invalidate";
+    const body = JSON.stringify({
+      fields: { path: { "en-US": article.route } },
+      sys: {
+        contentType: { sys: { id: "article" } },
+        environment: { sys: { id: config.CONTENTFUL_ENVIRONMENT } },
+        id: article.id,
+        space: { sys: { id: config.CONTENTFUL_SPACE_ID } },
+      },
+    });
+    const signed = {
+      "x-contentful-signed-headers":
+        "x-contentful-signed-headers,x-contentful-timestamp,x-contentful-topic",
+      "x-contentful-timestamp": String(Date.now()),
+      "x-contentful-topic": "ContentManagement.Entry.publish",
+    };
+    const canonicalHeaders = Object.entries(signed)
+      .map(([key, value]) => `${key}:${value}`)
+      .join(";");
+    const signature = createHmac("sha256", signingSecret)
+      .update(["POST", endpoint, canonicalHeaders, body].join("\n"))
+      .digest("hex");
+    const publish = async () =>
+      await request(endpoint, {
+        body,
+        headers: {
+          ...signed,
+          "content-type": "application/json",
+          "x-contentful-signature": signature,
+        },
+        method: "POST",
+      });
+    const callback = await publish();
+    assert.equal(callback.status, 200);
+    const result: unknown = await callback.json();
+    assert.ok(
+      result instanceof Object &&
+        "cacheMode" in result &&
+        "invalidated" in result &&
+        Number.isSafeInteger(result.invalidated)
+    );
+    assert.equal(result.cacheMode, cmsCacheKeys().CMS_CACHE_MODE);
+    assert.ok(Number(result.invalidated) > 0);
+    const replay = await publish();
+    assert.equal(replay.status, 401);
     await render(article.route, ["Page"]);
     // The seeded homepage consumes the same article via Featured Articles.
     await render("/", ["Page"]);

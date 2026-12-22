@@ -40,8 +40,8 @@ The third entry appears only in stores. To see the first one in action, [customi
 Next.js caches published content. When an editor publishes a change, a webhook tells the frontend which cached content to refresh on the next request.
 
 - Drupal sends cache tags to `/api/revalidate`. Configure the same `REVALIDATION_SECRET` on both sides.
-- Contentstack Admin manages signed webhooks for each branch, publishing environment and frontend. Set `CONTENTSTACK_SIGNING_PUBLIC_KEY` on the frontend.
-- For Contentful, use `cms webhooks` to preview the plan and `--apply` to provision it. Give each frontend its own `CMS_WEBHOOK_SECRET`.
+- Contentstack Admin manages signed webhooks for each branch, publishing environment and frontend. Set `CONTENTSTACK_SIGNING_PUBLIC_KEY` to the [regional public key](https://www.contentstack.com/docs/headless-cms/secure-your-webhooks) on each frontend. Keep default signing enabled.
+- Contentful uses [one signing key per space](https://www.contentful.com/developers/docs/extensibility/webhooks/secrets/). Set `CONTENTFUL_WEBHOOK_SIGNING_SECRET` in the private CLI file and on each trusted frontend. Reuse the existing key or generate one with `openssl rand -hex 32` for a new setup. Deploy the receivers, preview with `cms webhooks`, then use `--apply` to enable signing and provision the webhooks.
 
 Contentstack and Contentful send events to `/api/cms/invalidate`. Follow your project’s setup guide to connect the receiver and verify a publish. The default refresh interval is 15 minutes. Webhooks work immediately in either mode. After verification, set `CMS_CACHE_MODE=webhook` on that frontend and redeploy to extend the fallback to 24 hours. Drupal can set shorter limits.
 

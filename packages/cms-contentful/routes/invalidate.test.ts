@@ -1,43 +1,51 @@
 // @vitest-environment node
+import { signRequest } from "@contentful/node-apps-toolkit/requests";
 import { lookupTag } from "@repo/cms-core/cache-dependencies";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { contentfulInvalidation, POST } from "./invalidate";
 
 const env = {
-  CMS_WEBHOOK_SECRET: "s".repeat(40),
   CONTENTFUL_DELIVERY_TOKEN: "delivery",
   CONTENTFUL_ENVIRONMENT: "stage",
   CONTENTFUL_SPACE_ID: "space",
+  CONTENTFUL_WEBHOOK_SIGNING_SECRET: "s".repeat(64),
 };
+const path = "/api/cms/invalidate";
 function incoming(
   topic: string,
   environment = "stage",
-  secret = env.CMS_WEBHOOK_SECRET
-) {
-  return new Request("https://store.example.com/api/cms/invalidate", {
-    body: JSON.stringify({
-      sys: {
-        environment: { sys: { id: environment } },
-        id: "target",
-        space: { sys: { id: "space" } },
-      },
-    }),
-    headers: {
-      "x-cms-webhook-secret": secret,
-      "x-contentful-topic": `ContentManagement.${topic}`,
+  secret = env.CONTENTFUL_WEBHOOK_SIGNING_SECRET,
+  timestamp = Date.now(),
+  body = JSON.stringify({
+    sys: {
+      environment: { sys: { id: environment } },
+      id: "target",
+      space: { sys: { id: "space" } },
     },
+  })
+) {
+  const headers = { "x-contentful-topic": `ContentManagement.${topic}` };
+  const signed = signRequest(
+    secret,
+    { body, headers, method: "POST", path },
+    timestamp
+  );
+  return new Request(`https://store.example.com${path}`, {
+    body,
+    headers: { ...headers, ...signed },
     method: "POST",
   });
 }
 describe("direct Contentful invalidation", () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
 
   it("rejects requests when webhook credentials are missing", async () => {
-    vi.stubEnv("CMS_WEBHOOK_SECRET", undefined);
+    vi.stubEnv("CONTENTFUL_WEBHOOK_SIGNING_SECRET", undefined);
     await expect(POST(incoming("Asset.publish"))).resolves.toMatchObject({
       status: 401,
     });
@@ -49,7 +57,7 @@ describe("direct Contentful invalidation", () => {
     const fetchPage = vi.fn<typeof fetch>();
     vi.stubGlobal("fetch", fetchPage);
     await expect(
-      post(incoming("Asset.publish", "stage", "incorrect"))
+      post(incoming("Asset.publish", "stage", "w".repeat(64)))
     ).resolves.toMatchObject({ status: 401 });
     await expect(
       post(incoming("Asset.publish", "master"))
@@ -61,14 +69,96 @@ describe("direct Contentful invalidation", () => {
     expect(fetchPage).not.toHaveBeenCalled();
   });
 
+  it("authenticates the original body, path, topic and timestamp before looking up parents", async () => {
+    const expire = vi.fn<(tag: string) => void>();
+    const post = contentfulInvalidation(env, expire);
+    const lookup = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", lookup);
+    const original = incoming("Entry.publish");
+    const body = await original.text();
+    const headers = Object.fromEntries(original.headers);
+    const unsignedTopic = signRequest(env.CONTENTFUL_WEBHOOK_SIGNING_SECRET, {
+      body,
+      method: "POST",
+      path,
+    });
+    const requests = [
+      new Request(original.url, { body, method: "POST" }),
+      new Request(original.url, { body: `${body} `, headers, method: "POST" }),
+      new Request(`${original.url}/other`, { body, headers, method: "POST" }),
+      new Request(original.url, {
+        body,
+        headers: {
+          ...headers,
+          "x-contentful-topic": "ContentManagement.Entry.delete",
+        },
+        method: "POST",
+      }),
+      new Request(original.url, {
+        body,
+        headers: { ...headers, ...unsignedTopic },
+        method: "POST",
+      }),
+      new Request(original.url, {
+        body,
+        headers: {
+          ...headers,
+          "x-contentful-timestamp": String(Date.now() - 1000),
+        },
+        method: "POST",
+      }),
+      incoming("Entry.publish", "stage", undefined, Date.now() - 60_000),
+      incoming("Entry.publish", "stage", undefined, Date.now() + 30_000),
+    ];
+    const responses = await Promise.all(requests.map(post));
+    expect(responses.map((r) => r.status)).toEqual(requests.map(() => 401));
+    expect(expire).not.toHaveBeenCalled();
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("suppresses simultaneous and completed replays and allows a failed delivery to retry", async () => {
+    vi.useFakeTimers();
+    const expire = vi.fn<(tag: string) => void>();
+    const post = contentfulInvalidation(env, expire);
+    const lookup = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 429 }))
+      .mockResolvedValueOnce(Response.json({ items: [], total: 0 }));
+    vi.stubGlobal("fetch", lookup);
+    const original = incoming("Entry.publish");
+    const failed = await post(original.clone());
+    const results = await Promise.all([
+      post(original.clone()),
+      post(original.clone()),
+    ]);
+    expect(results.map((r) => r.status)).toEqual(
+      expect.arrayContaining([200, 401])
+    );
+    expire.mockClear();
+    const duplicate = await contentfulInvalidation(
+      env,
+      expire
+    )(original.clone());
+    vi.advanceTimersByTime(60_000);
+    const stale = await post(original);
+    expect([failed.status, duplicate.status, stale.status]).toEqual([
+      503, 401, 401,
+    ]);
+    expect(expire).not.toHaveBeenCalled();
+    expect(lookup).toHaveBeenCalledTimes(2);
+  });
+
   it("expires localized path lookups and sitemap membership on article publication", async () => {
     const tags: string[] = [];
     const post = contentfulInvalidation(env, (tag) => {
       tags.push(tag);
     });
-    const request = incoming("Entry.publish");
-    const article = new Request(request.url, {
-      body: JSON.stringify({
+    const article = incoming(
+      "Entry.publish",
+      "stage",
+      env.CONTENTFUL_WEBHOOK_SIGNING_SECRET,
+      Date.now(),
+      JSON.stringify({
         fields: { path: { "en-US": "/story", "fr-CA": "/histoire" } },
         sys: {
           contentType: { sys: { id: "article" } },
@@ -76,10 +166,8 @@ describe("direct Contentful invalidation", () => {
           id: "story",
           space: { sys: { id: "space" } },
         },
-      }),
-      headers: request.headers,
-      method: "POST",
-    });
+      })
+    );
     vi.stubGlobal("fetch", (url: URL) => {
       expect(url.searchParams.get("links_to_entry")).toBe("story");
       return Response.json({ items: [{ sys: { id: "section" } }], total: 1 });

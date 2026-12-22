@@ -57,6 +57,22 @@ describe("direct Contentstack invalidation", () => {
     });
   });
 
+  it("rejects unsigned deliveries and malformed signing keys before expiring tags", async () => {
+    const expire = vi.fn<(tag: string) => void>();
+    const unsigned = incoming("model", "stage");
+    unsigned.headers.delete("x-contentstack-request-signature");
+    const post = contentstackInvalidation(env, expire);
+    const misconfigured = contentstackInvalidation(
+      { ...env, CONTENTSTACK_SIGNING_PUBLIC_KEY: "invalid" },
+      expire
+    );
+    await expect(post(unsigned)).resolves.toMatchObject({ status: 401 });
+    await expect(
+      misconfigured(incoming("model", "stage"))
+    ).resolves.toMatchObject({ status: 401 });
+    expect(expire).not.toHaveBeenCalled();
+  });
+
   it("rejects changes to the signed request body before parent lookup", async () => {
     const expire = vi.fn<(tag: string) => void>();
     const post = contentstackInvalidation(env, expire);

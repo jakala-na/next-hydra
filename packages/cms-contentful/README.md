@@ -253,9 +253,13 @@ Create `gateways.json` in the private folder from the app setup (`$HOME/.config/
 
 Use the actual environment ID. [Alias subscriptions](https://www.contentful.com/developers/docs/extensibility/webhooks/overview/) have different delivery rules. Check mappings after a promotion. A gateway is active by default. Set `enabled` to false to create a disabled webhook.
 
-Save `CONTENTFUL_SPACE_ID` and `CONTENTFUL_MANAGEMENT_TOKEN` in a private `hooks.env` file alongside `gateways.json`. Use a [user management token](https://www.contentful.com/developers/docs/references/authentication/) with webhook management and environment read permissions. The provisioning app token has insufficient scope. Keep the management token off the frontend and out of the JSON file.
+Save `CONTENTFUL_SPACE_ID` and `CONTENTFUL_MANAGEMENT_TOKEN` in a private `hooks.env` file alongside `gateways.json`. Use a [user management token](https://www.contentful.com/developers/docs/references/authentication/) with access to webhook definitions, webhook signing settings and environment reads. The provisioning app token has insufficient scope. Keep the management token off the frontend and out of the JSON file.
 
-For each gateway generate a distinct random secret, for example with `openssl rand -hex 32`. Set `CMS_WEBHOOK_SECRET_WEB`, `CMS_WEBHOOK_SECRET_SHOP`, `CMS_WEBHOOK_SECRET_STAGE` and `CMS_WEBHOOK_SECRET_DEV` in the same private file. On each corresponding frontend set just its own value as `CMS_WEBHOOK_SECRET` alongside its normal delivery credentials. Contentful sends the value in a [secret header](https://www.contentful.com/developers/docs/extensibility/webhooks/headers/). Deploy the receiver before enabling delivery.
+Contentful uses [one webhook signing secret per space](https://www.contentful.com/developers/docs/extensibility/webhooks/secrets/). All environments and frontends in that space share it. Anyone with this key can sign requests for the whole space. Give it only to trusted server deployments.
+
+1. Check **Settings → Webhooks → Settings**. If request verification is enabled, retrieve the original signing secret from your secret store. Contentful only shows the last four characters through the API. If you have lost the key, coordinate rotation with every webhook consumer before continuing.
+2. For a space without signing, generate a key once with `openssl rand -hex 32`. Set `CONTENTFUL_WEBHOOK_SIGNING_SECRET` in the private `hooks.env` and on each receiving frontend to the same 64-character value. Keep the management token in the CLI file only.
+3. Deploy the receivers, then preview and apply the plan below. Applying enables signing for **all** webhooks in the space before enabling new destinations. Run one provisioning job at a time per space. For upgrades, applying also removes the old secret header from managed hooks. Retire the old per-gateway secrets after verifying delivery.
 
 From the workspace root, use absolute paths because the CLI starts in `apps/cli`.
 
@@ -268,9 +272,13 @@ pnpm --filter cli cli \
   --config "$HOME/.config/contentful/my-site/gateways.json" --apply
 ```
 
-The first command previews changes. The second creates or updates managed webhooks. The name and `x-cms-gateway` marker must both match `cms.<project>.<id>`. A conflicting name stops the plan. To remove omitted gateways, preview with `--prune` and use `--prune --apply` after reviewing the plan. An empty gateway list with both flags removes all managed hooks for this project. Other hooks remain untouched. Use `--refresh --apply` when rotating masked secrets. Writes run sequentially. After a partial failure, run the preview again.
+The first command previews changes. The second creates or updates managed webhooks. The CLI rechecks signing before creation. It retains an existing key and stops if the visible suffix differs. A matching suffix alone cannot validate the full key. Verify a real publish on each frontend. The name and `x-cms-gateway` marker must both match `cms.<project>.<id>`. A conflicting name stops the plan. To remove omitted gateways, preview with `--prune` and use `--prune --apply` after reviewing the plan. An empty gateway list with both flags removes all managed hooks for this project. Other hooks remain untouched. Use `--refresh --apply` to rewrite managed definitions. Neither refresh nor pruning rotates or deletes the space key. Writes run sequentially. After a partial failure, run the preview again.
 
-The receiver checks the secret, space, environment and topic. On publication it queries the Delivery API for direct parents with `links_to_entry` or `links_to_asset` and invalidates those tags along with the changed ID. Removal events invalidate previously tagged IDs. Missed deliveries rely on the configured cache expiration or manual invalidation. There is no event replay on this path.
+The receiver uses [Contentful request verification](https://www.contentful.com/developers/docs/extensibility/webhooks/request-verification/) on the POST path, original body and signed headers, including the event topic and timestamp. Keep the path, body and headers intact through proxies. It checks the space and environment before expiring tags. HTTP 401 indicates a missing or invalid signature, a clock difference beyond the accepted window, or an identical delivery already processed on this instance. Keep clocks synchronized. Requests must be less than 60 seconds old and at most five seconds ahead.
+
+Each running instance remembers in-flight and successful signatures until expiry. A failed lookup permits a retry. Separate instances and cold starts share only the timestamp check, so a duplicate within the window can invalidate the same tags again. No shared database is required.
+
+On publication the receiver queries the Delivery API for direct parents with `links_to_entry` or `links_to_asset` and invalidates those tags along with the changed ID. Removal events invalidate previously tagged IDs. Missed deliveries rely on the configured cache expiration or manual invalidation.
 
 Select `sys { id }` on each expanded entry and `__typename` with `sys { id }` on assets. If GraphQL returns a partial page with `UNRESOLVABLE_LINK`, the published parent’s ID lets the receiver invalidate the page when the missing target is published. See [how tags reach a page](../cms-core/README.md#how-tags-reach-a-page).
 

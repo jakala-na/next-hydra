@@ -45,6 +45,15 @@ const inventory = z.object({
   total: z.number().int().nonnegative(),
 });
 
+const signingPath = "/webhook_settings/signing_secret";
+const signingMetadata = z.object({
+  redactedValue: z.string().length(4),
+  sys: z.object({
+    space: z.object({ sys: z.object({ id: z.string() }) }),
+    type: z.literal("WebhookSigningSecret"),
+  }),
+});
+
 function managementRequest(base: string, headers: Record<string, string>) {
   return async (
     path: string,
@@ -67,6 +76,9 @@ function managementRequest(base: string, headers: Record<string, string>) {
         `CMS management ${method} request failed. Check connectivity and region.`
       );
     });
+    if (path === signingPath && method === "GET" && response.status === 404) {
+      return response;
+    }
     if (!response.ok) {
       throw new Error(
         `CMS management ${method} returned HTTP ${response.status}. Check the target, token permissions and webhook settings.`
@@ -79,7 +91,7 @@ function managementRequest(base: string, headers: Record<string, string>) {
 export function contentfulHooks(
   space: string,
   token: string,
-  secrets: Map<string, string>
+  signingSecret?: string
 ): HookAdapter {
   const base = `https://api.contentful.com/spaces/${encodeURIComponent(space)}`;
   const api = managementRequest(base, {
@@ -87,6 +99,22 @@ export function contentfulHooks(
     "Content-Type": "application/vnd.contentful.management.v1+json",
   });
   const path = "/webhook_definitions";
+  async function checkKey(response: Response, secret: string) {
+    const { sys, redactedValue } = signingMetadata.parse(await response.json());
+    if (sys.space.sys.id !== space || !secret.endsWith(redactedValue)) {
+      throw new Error(
+        "The configured signing secret does not match the Contentful space. Retrieve the existing key from your secret store. This command never rotates it."
+      );
+    }
+  }
+  async function signingEnabled(secret: string) {
+    const response = await api(signingPath);
+    if (response.status === 404) {
+      return false;
+    }
+    await checkKey(response, secret);
+    return true;
+  }
   return {
     list: async () =>
       await readAll(async (skip) => {
@@ -104,23 +132,14 @@ export function contentfulHooks(
             url: h.url,
             valid:
               (h.transformation === undefined || h.transformation === null) &&
-              h.headers?.length === 2 &&
-              h.headers.some(
-                (x) =>
-                  x.key.toLowerCase() === "x-cms-webhook-secret" && x.secret
-              ),
+              h.headers?.length === 1 &&
+              h.headers[0]?.key.toLowerCase() === marker,
             version: h.sys.version,
           })),
           total: page.total,
         };
       }),
     async prepare(row, name, url) {
-      const secret = secrets.get(row.id);
-      if (!secret || !/^[-A-Za-z0-9_]{32,}$/u.test(secret)) {
-        throw new Error(
-          `Set CMS_WEBHOOK_SECRET_${row.id.toUpperCase()} to a random base64url or hex value of at least 32 characters.`
-        );
-      }
       if (!/^[-\w]{1,64}$/u.test(row.environment)) {
         throw new Error(`Use a valid environment ID for ${name}.`);
       }
@@ -141,10 +160,7 @@ export function contentfulHooks(
           filters: [
             { equals: [{ doc: "sys.environment.sys.id" }, row.environment] },
           ],
-          headers: [
-            { key: marker, value: name },
-            { key: "x-cms-webhook-secret", secret: true, value: secret },
-          ],
+          headers: [{ key: marker, value: name }],
           name,
           topics,
           url,
@@ -167,6 +183,38 @@ export function contentfulHooks(
       }
       await api(path, "POST", body);
     },
+    async signing() {
+      if (!signingSecret || !/^[0-9a-zA-Z+/=_-]{64}$/u.test(signingSecret)) {
+        throw new Error(
+          "Set CONTENTFUL_WEBHOOK_SIGNING_SECRET to the 64-character signing secret for this space."
+        );
+      }
+      const target = {
+        name: "space-wide webhook signing",
+        scope: space,
+        url: base + signingPath,
+      };
+      if (await signingEnabled(signingSecret)) {
+        return { ...target, action: "retain" };
+      }
+      return {
+        ...target,
+        action: "create",
+        async write() {
+          // PUT is an upsert. Recheck after planning, even for --refresh.
+          if (await signingEnabled(signingSecret)) {
+            return;
+          }
+          const response = await api(
+            signingPath,
+            "PUT",
+            { value: signingSecret },
+            { "If-None-Match": "*" }
+          );
+          await checkKey(response, signingSecret);
+        },
+      };
+    },
   };
 }
 
@@ -174,12 +222,12 @@ export const connectWebhooks = (rows: readonly Gateway[]) =>
   Effect.gen(function* () {
     const space = yield* Config.NonEmptyString("CONTENTFUL_SPACE_ID");
     const token = yield* Config.Redacted("CONTENTFUL_MANAGEMENT_TOKEN");
-    const secrets = new Map<string, string>();
-    for (const row of rows) {
-      const secret = yield* Config.Redacted(
-        `CMS_WEBHOOK_SECRET_${row.id.toUpperCase()}`
-      );
-      secrets.set(row.id, Redacted.value(secret));
-    }
-    return contentfulHooks(space, Redacted.value(token), secrets);
+    const signingSecret = rows.some((row) => row.enabled !== false)
+      ? yield* Config.Redacted("CONTENTFUL_WEBHOOK_SIGNING_SECRET")
+      : undefined;
+    return contentfulHooks(
+      space,
+      Redacted.value(token),
+      signingSecret && Redacted.value(signingSecret)
+    );
   });

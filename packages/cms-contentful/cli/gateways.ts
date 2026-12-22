@@ -75,6 +75,7 @@ export interface DesiredHook {
 
 export interface HookAdapter {
   list: () => Promise<RemoteHook[]>;
+  signing: () => Promise<Change>;
   prepare: (row: Gateway, name: string, url: string) => Promise<DesiredHook>;
   save: (body: unknown, current?: RemoteHook) => Promise<void>;
   remove: (current: RemoteHook) => Promise<void>;
@@ -168,6 +169,9 @@ export async function planWebhooks(
         : {}),
     });
   }
+  if (config.gateways.some((row) => row.enabled !== false)) {
+    changes.unshift(await adapter.signing());
+  }
   return changes;
 }
 
@@ -192,7 +196,7 @@ export function webhookCommand<E, R, F>(
       refresh: Flag.Boolean("refresh").pipe(
         Flag.withDefault(false),
         Flag.withDescription(
-          "Rewrite existing hooks, including masked credentials."
+          "Rewrite managed hooks without changing the space signing key."
         )
       ),
     },

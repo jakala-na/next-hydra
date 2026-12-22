@@ -34,9 +34,9 @@ const publication = z.object({
 
 function contentstackVerifier(pem: Buffer, stack: string): VerifyEvent {
   const key = createPublicKey(pem);
-  return (headers, body) => {
-    const signature = headers["x-contentstack-request-signature"];
-    if (signature === undefined || Array.isArray(signature)) {
+  return (request, body) => {
+    const signature = request.headers.get("x-contentstack-request-signature");
+    if (!signature) {
       return false;
     }
     const valid = signature

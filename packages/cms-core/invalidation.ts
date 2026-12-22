@@ -3,10 +3,7 @@ import { cmsCacheKeys } from "@repo/next-config/keys";
 import { referenceChangeTags } from "./cache-dependencies";
 import type { ContentKind } from "./cache-dependencies";
 
-export type VerifyEvent = (
-  headers: Record<string, string>,
-  body: Buffer
-) => boolean;
+export type VerifyEvent = (request: Request, body: Buffer) => boolean;
 
 export async function readDeliveryPage<T>(
   url: URL,
@@ -25,7 +22,8 @@ export async function readDeliveryPage<T>(
   return schema.parse(await response.json());
 }
 
-async function verifiedBody(request: Request, verify?: VerifyEvent) {
+async function verifiedBody(request: Request, verifier: Target["verify"]) {
+  const verify = verifier();
   if (!verify || !request.body) {
     return false;
   }
@@ -45,7 +43,7 @@ async function verifiedBody(request: Request, verify?: VerifyEvent) {
     chunks.push(value);
   }
   const body = Buffer.concat(chunks);
-  return verify(Object.fromEntries(request.headers), body) ? body : false;
+  return verify(request, body) ? body : false;
 }
 
 export interface Publication {
@@ -89,7 +87,7 @@ export function invalidationRoute({
   expire,
 }: Target) {
   return async function POST(request: Request) {
-    const body = await verifiedBody(request, verify()).catch(() => undefined);
+    const body = await verifiedBody(request, verify).catch(() => undefined);
     if (!Buffer.isBuffer(body)) {
       return new Response(null, { status: 401 });
     }

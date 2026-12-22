@@ -33,10 +33,32 @@ function adapter(records: RemoteHook[]): HookAdapter {
     }),
     remove: vi.fn<HookAdapter["remove"]>(),
     save: vi.fn<HookAdapter["save"]>(),
+    signing: vi.fn<HookAdapter["signing"]>().mockResolvedValue({
+      action: "retain",
+      name: "signing",
+      scope: "space",
+      url: "https://api.contentful.com",
+    }),
   };
 }
 
 describe("webhook planning", () => {
+  it("leaves space signing alone when disabling or retiring all destinations", async () => {
+    const cms = adapter([existing]);
+    const disabled = await planWebhooks(
+      { ...config, gateways: [{ ...row, enabled: false }] },
+      cms,
+      options
+    );
+    const retired = await planWebhooks({ ...config, gateways: [] }, cms, {
+      ...options,
+      prune: true,
+    });
+    expect(disabled.map((change) => change.action)).toEqual(["update"]);
+    expect(retired.map((change) => change.action)).toEqual(["remove"]);
+    expect(cms.signing).not.toHaveBeenCalled();
+  });
+
   it("rejects collisions, credential-bearing URLs, duplicates and unknown fields", async () => {
     for (const gateways of [
       [row, row],
@@ -69,15 +91,23 @@ describe("webhook planning", () => {
       { ...existing, name: "cms.other.web", owner: "cms.other.web" },
     ]);
     const plan = await planWebhooks(config, cms, options);
-    expect(plan.map((x) => x.action)).toEqual(["unchanged", "retain"]);
+    expect(plan.map((x) => x.action)).toEqual([
+      "retain",
+      "unchanged",
+      "retain",
+    ]);
     const changed = await planWebhooks(
       { ...config, gateways: [{ ...row, origin: "https://new.example.com" }] },
       cms,
       { ...options, prune: true }
     );
-    expect(changed.map((x) => x.action)).toEqual(["update", "remove"]);
+    expect(changed.map((x) => x.action)).toEqual([
+      "retain",
+      "update",
+      "remove",
+    ]);
     expect(cms.remove).not.toHaveBeenCalled();
-    await changed[1]?.write?.();
+    await changed[2]?.write?.();
     expect(cms.remove).toHaveBeenCalledExactlyOnceWith(orphan);
     expect(cms.save).not.toHaveBeenCalled();
   });

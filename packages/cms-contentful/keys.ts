@@ -24,16 +24,17 @@ export const keys = () =>
 export const webhookKeys = () =>
   createEnv({
     runtimeEnv: {
-      CMS_WEBHOOK_SECRET: process.env.CMS_WEBHOOK_SECRET,
       CONTENTFUL_DELIVERY_TOKEN: process.env.CONTENTFUL_DELIVERY_TOKEN,
       CONTENTFUL_ENVIRONMENT: process.env.CONTENTFUL_ENVIRONMENT,
       CONTENTFUL_SPACE_ID: process.env.CONTENTFUL_SPACE_ID,
+      CONTENTFUL_WEBHOOK_SIGNING_SECRET:
+        process.env.CONTENTFUL_WEBHOOK_SIGNING_SECRET,
     },
     server: {
-      CMS_WEBHOOK_SECRET: z.string().optional(),
       CONTENTFUL_DELIVERY_TOKEN: z.string().optional(),
       CONTENTFUL_ENVIRONMENT: z.string().optional(),
       CONTENTFUL_SPACE_ID: z.string().optional(),
+      CONTENTFUL_WEBHOOK_SIGNING_SECRET: z.string().optional(),
     },
   });
 

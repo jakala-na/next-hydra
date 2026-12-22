@@ -7,8 +7,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { runWith } from "./test-environment";
+import { contentfulHooks } from "./webhooks";
 
-const secret = "s".repeat(36);
+const secret = "s".repeat(64);
+const metadata = {
+  redactedValue: secret.slice(-4),
+  sys: { space: { sys: { id: "space" } }, type: "WebhookSigningSecret" },
+};
 const token = "management-fixture";
 const web = {
   environment: "master",
@@ -21,10 +26,9 @@ const stage = {
   origin: "https://stage.example.com",
 };
 const env = {
-  CMS_WEBHOOK_SECRET_STAGE: "z".repeat(36),
-  CMS_WEBHOOK_SECRET_WEB: secret,
   CONTENTFUL_MANAGEMENT_TOKEN: token,
   CONTENTFUL_SPACE_ID: "space",
+  CONTENTFUL_WEBHOOK_SIGNING_SECRET: secret,
 };
 const directory = mkdtempSync(path.join(tmpdir(), "cms-hooks-"));
 const file = path.join(directory, "targets.json");
@@ -34,7 +38,31 @@ describe("Contentful webhook command", () => {
     vi.unstubAllGlobals();
   });
 
-  it("provisions all destinations directly, stays read-only by default and handles masked headers", async () => {
+  it("refuses mismatched keys, inaccessible settings and signing changes since planning", async () => {
+    const unavailable = { ...metadata, redactedValue: "abcd" };
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 403 }))
+      .mockResolvedValueOnce(Response.json(unavailable))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(Response.json(unavailable));
+    vi.stubGlobal("fetch", fetcher);
+    const adapter = contentfulHooks("space", token, secret);
+    await expect(adapter.signing()).rejects.toThrow("403");
+    await expect(adapter.signing()).rejects.toThrow("does not match");
+    const plan = await adapter.signing();
+    expect(plan.action).toBe("create");
+    await expect(plan.write?.()).rejects.toThrow("does not match");
+    expect(fetcher.mock.calls.map(([, init]) => init?.method)).toEqual([
+      "GET",
+      "GET",
+      "GET",
+      "GET",
+    ]);
+  });
+
+  it("plans read-only, creates signing once before destinations and keeps it on refresh", async () => {
+    const signed: { body: unknown; condition: string | null }[] = [];
     const run = runWith(env);
     const hooks: { name: string; sys: { id: string; version: number } }[] = [];
     const writes: string[] = [];
@@ -44,6 +72,18 @@ describe("Contentful webhook command", () => {
       expect(new Headers(init.headers).get("Authorization")).toBe(
         `Bearer ${token}`
       );
+      if (url.pathname === "/spaces/space/webhook_settings/signing_secret") {
+        if (init.method === "PUT") {
+          signed.push({
+            body: JSON.parse(await new Response(init.body).text()),
+            condition: new Headers(init.headers).get("If-None-Match"),
+          });
+          writes.push("sign");
+        }
+        return signed.length
+          ? Response.json(metadata)
+          : new Response(null, { status: 404 });
+      }
       if (url.pathname.includes("/environments/")) {
         return Response.json({ sys: { id: url.pathname.split("/").at(-1) } });
       }
@@ -53,16 +93,11 @@ describe("Contentful webhook command", () => {
       writes.push(String(init.method));
       const body = await new Response(init.body).text();
       expect(body).not.toContain(token);
+      expect(body).not.toContain(secret);
       const hook = z
         .object({ name: z.string() })
         .passthrough()
-        .parse(
-          JSON.parse(
-            body
-              .replaceAll(secret, "***")
-              .replaceAll(env.CMS_WEBHOOK_SECRET_STAGE, "***")
-          )
-        );
+        .parse(JSON.parse(body));
       if (init.method === "POST") {
         hooks.push({
           ...hook,
@@ -98,30 +133,30 @@ describe("Contentful webhook command", () => {
       await run(...args);
       expect(writes).toEqual([]);
       await run(...args, "--apply");
-      expect(hooks[0]).toMatchObject({
-        active: true,
-        headers: [
-          { key: "x-cms-gateway", value: "cms.demo.web" },
-          { key: "x-cms-webhook-secret", secret: true },
-        ],
-        topics: [
-          "Entry.publish",
-          "Entry.unpublish",
-          "Entry.delete",
-          "Asset.publish",
-          "Asset.unpublish",
-          "Asset.delete",
-        ],
-        url: `${web.origin}/api/cms/invalidate`,
-      });
-      expect(hooks[1]).toMatchObject({
-        filters: [{ equals: [{ doc: "sys.environment.sys.id" }, "stage"] }],
-      });
+      expect(signed).toEqual([{ body: { value: secret }, condition: "*" }]);
+      expect(hooks).toMatchObject([
+        {
+          active: true,
+          headers: [{ key: "x-cms-gateway", value: "cms.demo.web" }],
+          topics: [
+            "Entry.publish",
+            "Entry.unpublish",
+            "Entry.delete",
+            "Asset.publish",
+            "Asset.unpublish",
+            "Asset.delete",
+          ],
+          url: `${web.origin}/api/cms/invalidate`,
+        },
+        {
+          filters: [{ equals: [{ doc: "sys.environment.sys.id" }, "stage"] }],
+        },
+      ]);
       await run(...args, "--apply");
-      expect(writes).toEqual(["POST", "POST"]);
+      expect(writes).toEqual(["sign", "POST", "POST"]);
       await run(...args, "--apply", "--refresh");
       await run(...args, "--apply");
-      expect(writes).toEqual(["POST", "POST", "PUT", "PUT"]);
+      expect(writes).toEqual(["sign", "POST", "POST", "PUT", "PUT"]);
     } finally {
       rmSync(directory, { force: true, recursive: true });
     }
