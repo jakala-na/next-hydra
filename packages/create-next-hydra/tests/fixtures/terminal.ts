@@ -1,6 +1,16 @@
 import { Effect, Layer, Option, Queue, Terminal } from "effect";
 import type { Cause } from "effect";
 
+const terminalSize = (columns: number, rows: number) =>
+  Effect.gen(function* () {
+    const sizes = yield* Effect.acquireRelease(
+      Queue.make<Terminal.Size, Cause.Done>(),
+      Queue.shutdown
+    );
+    yield* Queue.offer(sizes, { columns, rows });
+    return Queue.asDequeue(sizes);
+  });
+
 export const terminalInput = (
   answer: "yes" | "no" | "cancel",
   onPrompt = Effect.void
@@ -33,6 +43,7 @@ export const terminalInput = (
         }),
         readLine: Effect.die("Unexpected line input"),
         rows: Effect.succeed(24),
+        size: terminalSize(80, 24),
       });
     })
   );
@@ -70,6 +81,7 @@ export const keyboard = (
       }),
       readLine: Effect.die("Prompts must use keyboard input"),
       rows: Effect.succeed(30),
+      size: terminalSize(100, 30),
     })
   );
 };

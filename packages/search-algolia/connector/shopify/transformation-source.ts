@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 
-import ts from "typescript";
+import { ScriptTarget } from "typescript/ast";
+import { API, ModuleKind } from "typescript/sync";
 
 /** Emit the same pure mapper used locally, rather than a second handwritten implementation. */
 export const shopifyTransformationSource = async (): Promise<string> => {
@@ -10,12 +11,13 @@ export const shopifyTransformationSource = async (): Promise<string> => {
     )
   );
   const source = modules.join("\n").replaceAll(/^import[\s\S]*?;\n/gmu, "");
-  const compiled = ts
+  using api = new API();
+  const compiled = api
     .transpileModule(source, {
       compilerOptions: {
-        module: ts.ModuleKind.ESNext,
+        module: ModuleKind.ESNext,
         removeComments: true,
-        target: ts.ScriptTarget.ES2022,
+        target: ScriptTarget.ES2022,
       },
     })
     .outputText.replaceAll(/^export\s+/gmu, "");

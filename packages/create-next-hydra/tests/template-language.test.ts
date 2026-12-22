@@ -4,7 +4,14 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Path } from "effect";
 import { format } from "oxfmt";
 import { loadRegistry } from "shadcn/registry";
-import ts from "typescript";
+import {
+  ScriptKind,
+  isIdentifier,
+  isJsxText,
+  isLiteralExpression,
+} from "typescript/ast";
+import type { Node } from "typescript/ast";
+import { API } from "typescript/sync";
 
 import {
   isCompositionTemplate,
@@ -27,19 +34,20 @@ export const content = <main>{ /*{% if enabled.account %}*/
   /*{% endif %}*/ }</main>;`;
 
 function sourceStructure(file: string, code: string) {
-  const parsed = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
+  using api = new API();
+  using parsed = api.createSourceFile(file, code);
   const structure: (string | number)[] = [];
-  const visit = (node: ts.Node) => {
+  const visit = (node: Node) => {
     structure.push(node.kind);
-    if (ts.isIdentifier(node) || ts.isLiteralExpression(node)) {
+    if (isIdentifier(node) || isLiteralExpression(node)) {
       structure.push(node.text);
-    } else if (ts.isJsxText(node)) {
+    } else if (isJsxText(node)) {
       structure.push(node.text.replaceAll(/\s*\n\s*/gu, " ").trim());
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
     structure.push("end");
   };
-  visit(parsed);
+  visit(parsed.sourceFile);
   return structure;
 }
 
@@ -410,21 +418,18 @@ export const content = (
                 `export const ${selected.find((binding) => binding.module === file)?.export ?? "values"} = ["example.permission"] as const;`
               )
           );
-          const parsed = ts.createSourceFile(
-            template.target,
-            output,
-            ts.ScriptTarget.Latest,
-            true,
-            ts.ScriptKind.TSX
-          );
+          using api = new API();
+          using parsed = api.createSourceFile(template.target, output, {
+            scriptKind: ScriptKind.TSX,
+          });
           const identifiers = new Set<string>();
-          const visit = (node: ts.Node) => {
-            if (ts.isIdentifier(node)) {
+          const visit = (node: Node) => {
+            if (isIdentifier(node)) {
               identifiers.add(node.text);
             }
-            ts.forEachChild(node, visit);
+            node.forEachChild(visit);
           };
-          visit(parsed);
+          visit(parsed.sourceFile);
           for (const [slot, property] of Object.entries({
             account: "AccountSlot",
             businessUnit: "BusinessUnitSwitcher",

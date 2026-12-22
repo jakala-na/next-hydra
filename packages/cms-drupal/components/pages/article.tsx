@@ -3,47 +3,12 @@ import { ArticlePage as ArticlePageView } from "@repo/design-system/components/c
 import type { Locale } from "@repo/i18n";
 import { Option, Schema } from "effect";
 
-import { graphql, readFragment } from "../../graphql";
+import { readFragment } from "../../graphql";
 import type { FragmentOf } from "../../graphql";
 import { getNodeCacheTag } from "../../lib/cache-tags";
 import { toContentRoute } from "../../lib/content-route";
-
-export const articleTeaserFragment = graphql(`
-  fragment DrupalArticleTeaser on NodeArticle {
-    id
-    title
-    summary
-    path
-    created {
-      time
-    }
-    image {
-      __typename
-      ... on MediaImage {
-        mediaImage {
-          url
-          width
-          height
-          alt
-        }
-      }
-    }
-  }
-`);
-
-export const articlePageFragment = graphql(
-  `
-    fragment DrupalArticlePage on NodeArticle {
-      __typename
-      id
-      body {
-        processed
-      }
-      ...DrupalArticleTeaser
-    }
-  `,
-  [articleTeaserFragment]
-);
+import { articlePageFragment } from "./article-page-fragment";
+import { articleTeaserFragment } from "./article-teaser-fragment";
 
 // The schema types Drupal's date and HTML scalars as unknown.
 const decodeText = Schema.decodeUnknownOption(Schema.String);

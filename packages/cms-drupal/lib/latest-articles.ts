@@ -1,45 +1,30 @@
 import type { ArticleTeaser } from "@repo/design-system/components/cms/article-card";
 import type { Locale } from "@repo/i18n";
-import { gql } from "@urql/core";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { graphqlClient } from "../client";
-import {
-  articleTeaserFragment,
-  toArticleTeaser,
-} from "../components/pages/article";
-import type { FragmentOf } from "../graphql";
+import { toArticleTeaser } from "../components/pages/article";
+import { articleTeaserFragment } from "../components/pages/article-teaser-fragment";
+import { graphql } from "../graphql";
 import { toDrupalLangcode } from "./locale";
 
-type LatestArticlesQuery = {
-  nodeArticles: {
-    nodes: FragmentOf<typeof articleTeaserFragment>[];
-  };
-};
-
-type LatestArticlesQueryVariables = {
-  langcode: string;
-  limit: number;
-};
-
-export const latestArticlesQuery = gql<
-  LatestArticlesQuery,
-  LatestArticlesQueryVariables
->`
-  query DrupalLatestArticles($limit: Int!, $langcode: String) {
-    nodeArticles(
-      first: $limit
-      langcode: $langcode
-      reverse: true
-      sortKey: CREATED_AT
-    ) {
-      nodes {
-        ...DrupalArticleTeaser
+export const latestArticlesQuery = graphql(
+  `
+    query DrupalLatestArticles($limit: Int!, $langcode: String) {
+      nodeArticles(
+        first: $limit
+        langcode: $langcode
+        reverse: true
+        sortKey: CREATED_AT
+      ) {
+        nodes {
+          ...DrupalArticleTeaser
+        }
       }
     }
-  }
-  ${articleTeaserFragment}
-`;
+  `,
+  [articleTeaserFragment]
+);
 
 export async function fetchLatestArticles(
   limit: number,

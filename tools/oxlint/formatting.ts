@@ -11,4 +11,6 @@ export const applicationFormatConfig = defineConfig({
     ...applicationIgnorePatterns,
   ],
   sortPackageJson: false,
+  // Preserve the authored order of utility classes across generated templates.
+  sortTailwindcss: false,
 });

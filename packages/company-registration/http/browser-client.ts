@@ -82,9 +82,11 @@ export interface RegistrationDecisionInput {
   purchasingPolicyKey?: string;
 }
 type DecisionPayload = {
-  -readonly [K in keyof NonNullable<
-    ConstructorParameters<typeof RegistrationDecisionRequest>[0]
-  >]: NonNullable<
+  -readonly [
+    K in keyof NonNullable<
+      ConstructorParameters<typeof RegistrationDecisionRequest>[0]
+    >
+  ]: NonNullable<
     ConstructorParameters<typeof RegistrationDecisionRequest>[0]
   >[K];
 };

@@ -10,7 +10,10 @@ import type {
   RegistrationFormInput,
   RegistrationFormTranslator,
 } from "@repo/company-registration";
-import { CreateRegistrationRequest } from "@repo/company-registration/http/registration-api";
+import {
+  CreateRegistrationRequest,
+  RegistrationAddressInput,
+} from "@repo/company-registration/http/registration-api";
 import {
   registrationSubmissionOutcomeUnknown,
   RegistrationSubmissionPublicError,
@@ -29,14 +32,14 @@ const toRegistrationInput = (
   input: RegistrationFormInput
 ): CreateRegistrationRequest =>
   new CreateRegistrationRequest({
-    address: {
+    address: new RegistrationAddressInput({
       additionalStreetInfo: input.address.additionalStreetInfo,
       city: input.address.city,
       country: input.address.country,
       postalCode: input.address.postalCode,
       region: input.address.region,
       streetName: input.address.streetName,
-    },
+    }),
     companyName: input.companyName,
     companyPhone: input.companyPhone,
     contactFirstName: input.contactFirstName,

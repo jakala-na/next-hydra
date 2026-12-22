@@ -626,9 +626,7 @@ const makeProcedure = <
             const program = options.handler(decoded.success, context).pipe(
               Effect.result,
               Effect.map(
-                (
-                  result
-                ): Result.Result<Output["Type"], ActionFailure<Error>> =>
+                (result): Result.Result<Output["Type"], ActionFailure<Error>> =>
                   Result.isSuccess(result)
                     ? Result.succeed(result.success)
                     : Result.fail(options.mapError(result.failure, context))

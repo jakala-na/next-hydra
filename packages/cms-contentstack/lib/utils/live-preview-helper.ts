@@ -69,14 +69,12 @@ export function entryLivePreview(
   entry: EntryWithSystem,
   livePreview: boolean
 ): LivePreviewHelper | undefined {
-  if (
-    !(
-      entry.system?.content_type_uid &&
-      entry.system?.uid &&
-      entry.system?.locale &&
-      livePreview
-    )
-  ) {
+  if (!(
+    entry.system?.content_type_uid &&
+    entry.system?.uid &&
+    entry.system?.locale &&
+    livePreview
+  )) {
     return;
   }
 

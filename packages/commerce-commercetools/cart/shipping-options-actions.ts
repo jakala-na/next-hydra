@@ -30,12 +30,10 @@ export const clearSelectedDeliveryPlanActions = (
           },
         ]
   ),
-  ...cart.shipping.map(
-    (shipping): CartUpdateAction => ({
-      action: "removeShippingMethod",
-      shippingKey: shipping.shippingKey,
-    })
-  ),
+  ...cart.shipping.map((shipping): CartUpdateAction => ({
+    action: "removeShippingMethod",
+    shippingKey: shipping.shippingKey,
+  })),
   ...cart.itemShippingAddresses.flatMap((address): CartUpdateAction[] =>
     address.key !== null &&
     address.key !== undefined &&
@@ -99,23 +97,21 @@ export const buildSaveShippingOptionsActions = (
       shippingMethod: { id: shippingMethodId, typeId: "shipping-method" },
     })
   );
-  const setTargets = cart.lineItems.map(
-    (lineItem): CartUpdateAction => ({
-      action: "setLineItemShippingDetails",
-      lineItemId: lineItem.id,
-      shippingDetails: {
-        targets: groupRouting.flatMap(({ addressKey, group, shippingKey }) =>
-          group.targets
-            .filter((target) => target.lineItemId === lineItem.id)
-            .map((target) => ({
-              addressKey,
-              quantity: target.quantity,
-              shippingMethodKey: shippingKey,
-            }))
-        ),
-      },
-    })
-  );
+  const setTargets = cart.lineItems.map((lineItem): CartUpdateAction => ({
+    action: "setLineItemShippingDetails",
+    lineItemId: lineItem.id,
+    shippingDetails: {
+      targets: groupRouting.flatMap(({ addressKey, group, shippingKey }) =>
+        group.targets
+          .filter((target) => target.lineItemId === lineItem.id)
+          .map((target) => ({
+            addressKey,
+            quantity: target.quantity,
+            shippingMethodKey: shippingKey,
+          }))
+      ),
+    },
+  }));
 
   return [
     ...clearSelectedDeliveryPlanActions(cart),

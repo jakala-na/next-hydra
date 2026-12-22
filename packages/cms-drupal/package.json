@@ -51,7 +51,7 @@
     "@repo/seo": "workspace:*",
     "@repo/search": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
-    "@urql/core": "^5.1.2",
+    "@urql/core": "^6.0.4",
     "@gql.tada/cli-utils": "catalog:",
     "dotenv": "^17.0.0",
     "effect": "catalog:",

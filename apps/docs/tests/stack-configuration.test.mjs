@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+// oxlint-disable-next-line vitest/no-import-node-test -- The docs package runs this suite with node --test.
 import { test } from "node:test";
 
 import {
@@ -9,7 +10,7 @@ import {
   stackUrl,
 } from "../app/(home)/stack-configuration.ts";
 
-/** @param {string} query Configurator options from a shared URL. */
+/** @param {string} query - Configurator options from a shared URL. */
 const read = (query) => readConfiguration(new URLSearchParams(query));
 
 await test("Contentful selects the matching homepage and omits unsupported search", () => {

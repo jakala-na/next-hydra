@@ -231,7 +231,7 @@ it.effect(
           allowBuilds: { sharp: true },
           catalog: {
             next: "16.3.1",
-            typescript: "npm:@typescript/typescript6@6.0.2",
+            typescript: "7.1.2",
           },
           packages: ["apps/*", "packages/*"],
           patchedDependencies: {},
@@ -361,7 +361,7 @@ it.effect(
                           cwd: ".",
                           name: "oxlint",
                           section: "devDependencies",
-                          specifier: "1.78.0",
+                          specifier: "1.98.0",
                         },
                       ],
                     },
@@ -420,7 +420,7 @@ it.effect(
           .readFileString("/application/package.json")
           .pipe(Effect.flatMap(json));
         expect(root).toMatchObject({
-          devDependencies: { oxlint: "1.78.0" },
+          devDependencies: { oxlint: "1.98.0" },
           scripts: {
             format:
               "effect-tsgo patch --typescript --oxlint && pnpm --recursive --if-present run typegen && ultracite fix",

@@ -51,7 +51,9 @@ export type CartPublicState = typeof CartPublicState.Type;
 export type CartPublicStateEncoded = typeof CartPublicState.Encoded;
 
 type MutableCartPublicCheckoutDetails = {
-  -readonly [Key in keyof CartPublicCheckoutDetails]: CartPublicCheckoutDetails[Key];
+  -readonly [
+    Key in keyof CartPublicCheckoutDetails
+  ]: CartPublicCheckoutDetails[Key];
 };
 
 export const toCartPublicCheckoutDetails = (

@@ -1,7 +1,8 @@
 import { Schema } from "effect";
 import { Liquid, Output, Tag, TypeGuards, Value, Variable } from "liquidjs";
 import type { Template as LiquidTemplate } from "liquidjs";
-import ts from "typescript";
+import { ScriptTarget } from "typescript/ast";
+import { API, JsxEmit, ModuleKind, formatDiagnostics } from "typescript/sync";
 
 import type { Template } from "./templates.ts";
 
@@ -37,24 +38,19 @@ function matchesPath(variable: Variable, path: readonly string[]): boolean {
 export function parseTemplate(template: Template, source: string) {
   const text = Object.values(template.slots).includes("string-lines");
   if (!text) {
+    using api = new API();
     const diagnostics =
-      ts.transpileModule(source, {
+      api.transpileModule(source, {
         compilerOptions: {
-          jsx: ts.JsxEmit.Preserve,
-          module: ts.ModuleKind.ESNext,
-          target: ts.ScriptTarget.Latest,
+          jsx: JsxEmit.Preserve,
+          module: ModuleKind.ESNext,
+          target: ScriptTarget.ESNext,
         },
         fileName: template.source,
         reportDiagnostics: true,
       }).diagnostics ?? [];
     if (diagnostics.length > 0) {
-      throw new Error(
-        ts.formatDiagnostics(diagnostics, {
-          getCanonicalFileName: (file) => file,
-          getCurrentDirectory: () => process.cwd(),
-          getNewLine: () => "\n",
-        })
-      );
+      throw new Error(formatDiagnostics(diagnostics, api));
     }
   }
   const paths: string[][] = text ? [] : [["imports"]];

@@ -8,17 +8,10 @@ import type { Locale } from "@repo/i18n";
 import { Option } from "effect";
 import { Suspense } from "react";
 
-import { graphql, readFragment } from "../../graphql";
+import { readFragment } from "../../graphql";
 import type { FragmentOf } from "../../graphql";
 import { decodeCommerceCategoryId } from "../../lib/commerce-category";
-
-export const DrupalDynamicProductCollection = graphql(`
-  fragment DrupalDynamicProductCollection on ParagraphDynamicProductCollection {
-    productHeading: heading
-    productDescription: description
-    productCategory
-  }
-`);
+import { DrupalDynamicProductCollection } from "./dynamic-product-collection-fragment";
 
 type DynamicProductCollectionProps = {
   data: FragmentOf<typeof DrupalDynamicProductCollection>;

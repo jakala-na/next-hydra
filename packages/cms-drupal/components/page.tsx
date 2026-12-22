@@ -26,7 +26,7 @@ import type {
 import { getDrupalPreviewContext } from "../lib/preview-session";
 import { CanvasComponentTree } from "./canvas-component-tree";
 import PageRenderer, { isSupportedPage } from "./page-renderer";
-import { articlePageFragment } from "./pages/article";
+import { articlePageFragment } from "./pages/article-page-fragment";
 import { landingPageFragment } from "./pages/landing-page-query";
 
 const routeQuery = graphql(

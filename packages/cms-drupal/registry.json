@@ -104,7 +104,7 @@
             {
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",
               "slot": "pageBlocks",
-              "module": "../blocks/hero-section",
+              "module": "../blocks/hero-section-fragment",
               "export": "DrupalHeroSection",
               "order": 0
             },
@@ -118,7 +118,7 @@
             {
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",
               "slot": "pageBlocks",
-              "module": "../blocks/featured-articles",
+              "module": "../blocks/featured-articles-fragment",
               "export": "DrupalFeaturedArticles",
               "order": 10
             }
@@ -353,8 +353,18 @@
           "type": "registry:file"
         },
         {
+          "path": "components/blocks/featured-articles-fragment.ts",
+          "target": "~/packages/cms-drupal/components/blocks/featured-articles-fragment.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "components/blocks/featured-articles.tsx",
           "target": "~/packages/cms-drupal/components/blocks/featured-articles.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/hero-section-fragment.ts",
+          "target": "~/packages/cms-drupal/components/blocks/hero-section-fragment.ts",
           "type": "registry:file"
         },
         {
@@ -395,6 +405,16 @@
         {
           "path": "components/page.tsx",
           "target": "~/packages/cms-drupal/components/page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/pages/article-page-fragment.ts",
+          "target": "~/packages/cms-drupal/components/pages/article-page-fragment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/pages/article-teaser-fragment.ts",
+          "target": "~/packages/cms-drupal/components/pages/article-teaser-fragment.ts",
           "type": "registry:file"
         },
         {
@@ -802,7 +822,7 @@
             {
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",
               "slot": "pageBlocks",
-              "module": "../blocks/dynamic-product-collection",
+              "module": "../blocks/dynamic-product-collection-fragment",
               "export": "DrupalDynamicProductCollection",
               "order": 20
             }
@@ -823,6 +843,11 @@
         {
           "path": "canvas-components/product-collection/index.tsx",
           "target": "~/packages/cms-drupal/canvas-components/product-collection/index.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/dynamic-product-collection-fragment.ts",
+          "target": "~/packages/cms-drupal/components/blocks/dynamic-product-collection-fragment.ts",
           "type": "registry:file"
         },
         {

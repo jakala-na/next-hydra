@@ -1,6 +1,6 @@
 import { graphql } from "../../graphql";
 
-export const ArticleTeaserFields = graphql(`
+const ArticleTeaserFields = graphql(`
   fragment ArticleTeaserFields on Article @_unmask {
     __typename
     sys {

@@ -69,28 +69,25 @@ export const productTypeDrafts = (
   readonly key: string;
 })[] =>
   model.productTypes.map((type) => ({
-    attributes: type.attributes.map(
-      (attribute): AttributeDefinition => ({
-        attributeConstraint:
-          attribute.variantConstraint === undefined
-            ? "None"
-            : (
-                {
-                  combination: "CombinationUnique",
-                  same: "SameForAll",
-                  unique: "Unique",
-                } as const
-              )[attribute.variantConstraint],
-        inputHint: "SingleLine",
-        isRequired:
-          attribute.required && attribute.type !== "product-reference",
-        isSearchable: attribute.type !== "product-reference",
-        label: { ...attribute.labels },
-        level: "Variant",
-        name: attribute.key,
-        type: nativeType(attribute, model),
-      })
-    ),
+    attributes: type.attributes.map((attribute): AttributeDefinition => ({
+      attributeConstraint:
+        attribute.variantConstraint === undefined
+          ? "None"
+          : (
+              {
+                combination: "CombinationUnique",
+                same: "SameForAll",
+                unique: "Unique",
+              } as const
+            )[attribute.variantConstraint],
+      inputHint: "SingleLine",
+      isRequired: attribute.required && attribute.type !== "product-reference",
+      isSearchable: attribute.type !== "product-reference",
+      label: { ...attribute.labels },
+      level: "Variant",
+      name: attribute.key,
+      type: nativeType(attribute, model),
+    })),
     description: type.description,
     key: type.key,
     name: modelLabel(type.labels, model.defaultLocale),

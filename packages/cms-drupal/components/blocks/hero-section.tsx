@@ -1,31 +1,9 @@
 import { HeroSection as HeroSectionComponent } from "@repo/design-system/components/cms/blocks/hero-section";
 import type { Locale } from "@repo/i18n";
 
-import { graphql, readFragment } from "../../graphql";
+import { readFragment } from "../../graphql";
 import type { FragmentOf } from "../../graphql";
-
-export const DrupalHeroSection = graphql(`
-  fragment DrupalHeroSection on ParagraphHero {
-    tagline
-    heroHeading: heading
-    heroDescription: description
-    actions {
-      title
-      url
-    }
-    image {
-      __typename
-      ... on MediaImage {
-        mediaImage {
-          url
-          width
-          height
-          alt
-        }
-      }
-    }
-  }
-`);
+import { DrupalHeroSection } from "./hero-section-fragment";
 
 type HeroSectionProps = {
   data: FragmentOf<typeof DrupalHeroSection>;

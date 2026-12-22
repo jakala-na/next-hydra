@@ -50,9 +50,7 @@ const REQUEST_TIMEOUT_STATUS_CODE = 408;
 const RATE_LIMIT_STATUS_CODE = 429;
 const SERVER_ERROR_STATUS_CODE = 500;
 
-const providerFailureReason = (
-  cause: unknown
-): IdentityProviderFailureReason =>
+const providerFailureReason = (cause: unknown): IdentityProviderFailureReason =>
   hasTransientTransportCode(cause) ||
   (isClerkAPIResponseError(cause) &&
     (cause.status === REQUEST_TIMEOUT_STATUS_CODE ||

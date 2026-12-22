@@ -30,6 +30,10 @@ const commandLayer = (
                 exitCode: Effect.succeed(
                   ChildProcessSpawner.ExitCode(exitCode)
                 ),
+                exitStatus: Effect.succeed({
+                  _tag: "Exited",
+                  code: ChildProcessSpawner.ExitCode(exitCode),
+                }),
                 getInputFd: () => Sink.drain,
                 getOutputFd: () => Stream.empty,
                 isRunning: Effect.succeed(false),
@@ -85,6 +89,9 @@ describe("Contentstack CLI diagnostics", () => {
           throw new Error("Expected a CSDX command");
         }
         const name = command.args[1] ?? "";
+        if (Redacted.isRedacted(name)) {
+          throw new TypeError("Expected a public CSDX subcommand");
+        }
         commands.push(name);
         if (name === "auth:tokens:add") {
           expect(command.args).not.toContain(token);

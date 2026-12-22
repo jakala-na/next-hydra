@@ -2,7 +2,7 @@ const SURROUNDING_SLASHES = /^\/+|\/+$/gu;
 const NEXT_DYNAMIC_ROUTE_PLACEHOLDER = /^%%drp:url:[0-9a-f]*%%$/u;
 
 function toCmsPath(path: string): string {
-  const normalizedPath = path.trim().replace(SURROUNDING_SLASHES, "");
+  const normalizedPath = path.trim().replaceAll(SURROUNDING_SLASHES, "");
 
   return normalizedPath ? `/${normalizedPath}` : "/";
 }

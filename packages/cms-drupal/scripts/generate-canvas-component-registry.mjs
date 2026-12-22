@@ -4,6 +4,10 @@ import { fileURLToPath } from "node:url";
 
 import { buildComponentRegistryModule } from "@drupal-canvas/headless/component-registry";
 
+function isFileNotFoundError(error) {
+  return error instanceof Error && "code" in error && error.code === "ENOENT";
+}
+
 const projectRoot = fileURLToPath(new URL("..", import.meta.url));
 const modulePath = path.resolve(projectRoot, ".canvas/components.ts");
 const source = await buildComponentRegistryModule({ modulePath, projectRoot });
@@ -21,8 +25,4 @@ try {
 if (currentSource !== source) {
   await mkdir(path.dirname(modulePath), { recursive: true });
   await writeFile(modulePath, source);
-}
-
-function isFileNotFoundError(error) {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
 }

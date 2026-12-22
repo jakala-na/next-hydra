@@ -89,15 +89,13 @@ export const createContentIndexingHandoff = (
                 )
             )
         )
-        .map(
-          (type): NextTask => ({
-            detail: `Select ${type.label} (${type.uid}) for the branch and environment you index. Map fields ${type.mappingFields.join(", ")} to searchable text under ${type.searchTextRoot}. Match the branch and locale paths in Algolia > ${indexName} > Configuration > Searchable attributes.`,
-            id: `cms.contentstack.mapping.${type.uid}`,
-            title: `Configure content mappings: ${type.label}`,
-            verify: `${type.label} has mappings for every locale passed to search provision.`,
-            where: `Contentstack > Algolia app > mappings > ${type.uid}`,
-          })
-        ),
+        .map((type): NextTask => ({
+          detail: `Select ${type.label} (${type.uid}) for the branch and environment you index. Map fields ${type.mappingFields.join(", ")} to searchable text under ${type.searchTextRoot}. Match the branch and locale paths in Algolia > ${indexName} > Configuration > Searchable attributes.`,
+          id: `cms.contentstack.mapping.${type.uid}`,
+          title: `Configure content mappings: ${type.label}`,
+          verify: `${type.label} has mappings for every locale passed to search provision.`,
+          where: `Contentstack > Algolia app > mappings > ${type.uid}`,
+        })),
       ...contentTypes.flatMap((type) =>
         type.instructions.length
           ? [

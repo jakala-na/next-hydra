@@ -13,6 +13,7 @@ import {
   Stream,
 } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import type { CommandLine } from "effect/process";
 
 import {
   RuntimeEnvironmentPreflightError,
@@ -27,7 +28,7 @@ import {
 import { runtimeEnvironmentDestinationFromFlags } from "./runtime-environment-cli";
 
 interface Invocation {
-  readonly args: readonly string[];
+  readonly args: readonly CommandLine.Word[];
   readonly body?: string;
   readonly command: string;
 }
@@ -79,9 +80,8 @@ const fakeSpawner = (
       }
       const stdout = new TextEncoder().encode(response.stdout ?? "");
       const stderr = new TextEncoder().encode(response.stderr ?? "");
-      return ChildProcessSpawner.makeHandle({
-        all: Stream.fromIterable([stdout, stderr]),
-        exitCode: response.collectionFailure
+      const exitCode: ChildProcessSpawner.ChildProcessHandle["exitCode"] =
+        response.collectionFailure
           ? PlatformError.systemError({
               _tag: "Unknown",
               description: "simulated result collection failure",
@@ -90,7 +90,13 @@ const fakeSpawner = (
             })
           : Effect.succeed(
               ChildProcessSpawner.ExitCode(response.exitCode ?? 0)
-            ),
+            );
+      return ChildProcessSpawner.makeHandle({
+        all: Stream.fromIterable([stdout, stderr]),
+        exitCode,
+        exitStatus: exitCode.pipe(
+          Effect.map((code) => ({ _tag: "Exited", code }))
+        ),
         getInputFd: () => Sink.drain,
         getOutputFd: () => Stream.empty,
         isRunning: Effect.succeed(false),

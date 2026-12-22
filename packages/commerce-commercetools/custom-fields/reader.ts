@@ -150,12 +150,10 @@ const decodeDocument = <Definition extends AnyCustomTypeDefinition>(
             Effect.andThen(
               Schema.decodeEffect(definition.schema)(normalized.fields)
             ),
-            Effect.map(
-              (values): DecodedDocument<Definition> => ({
-                normalized,
-                values,
-              })
-            ),
+            Effect.map((values): DecodedDocument<Definition> => ({
+              normalized,
+              values,
+            })),
             Effect.map(Option.some)
           ),
       })

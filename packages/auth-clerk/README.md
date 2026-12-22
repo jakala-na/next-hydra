@@ -5,9 +5,9 @@ Provider-neutral typed manifests live in `auth-contract`, with definitions owned
 Clerk implements the same `PermissionAdapter` Effect service as WorkOS. An application explicitly selects `source: "organization"` or `source: "metadata"`. The sources never supplement each other or fall back to one another.
 
 ```ts
-import { Permissions } from "@repo/auth-contract/permissions";
 import { permissionAdapterLayer } from "@repo/auth-clerk/permissions";
 import { clerkPermissionSessionLayer } from "@repo/auth-clerk/permissions-server";
+import { Permissions } from "@repo/auth-contract/permissions";
 import { Layer } from "effect";
 
 const permissionsLayer = Permissions.layer(context).pipe(

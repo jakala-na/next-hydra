@@ -1,6 +1,7 @@
 import { CheckoutOrderConfirmationPage } from "@repo/commerce-checkout/checkout";
 import {
   ANONYMOUS_ORDER_ACCESS_COOKIE_NAME,
+  AnonymousOrderAccessCookie,
   decodeAnonymousOrderAccessCookie,
 } from "@repo/commerce-checkout/lib/order/utils/anonymous-order-access-cookie";
 import {
@@ -44,7 +45,10 @@ export default async function CheckoutOrder({
     savedAnonymousAccess ??
     (recovery === undefined
       ? undefined
-      : { cartId: recovery.cartId, orderId: orderId.value });
+      : new AnonymousOrderAccessCookie({
+          cartId: recovery.cartId,
+          orderId: orderId.value,
+        }));
   return (
     <CheckoutOrderConfirmationPage
       anonymousAccess={anonymousAccess}

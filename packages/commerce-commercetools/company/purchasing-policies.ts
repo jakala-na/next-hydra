@@ -91,12 +91,10 @@ export const companyPurchasingPoliciesLayerFrom = (
               "The native Store does not match the approved pricing policy."
             );
           }
-          if (
-            !(
-              nativeUnit.storeMode === "Explicit" &&
-              nativeUnit.stores?.some(({ key }) => key === storeKey)
-            )
-          ) {
+          if (!(
+            nativeUnit.storeMode === "Explicit" &&
+            nativeUnit.stores?.some(({ key }) => key === storeKey)
+          )) {
             const saved = yield* Effect.tryPromise({
               catch: () =>
                 fail(

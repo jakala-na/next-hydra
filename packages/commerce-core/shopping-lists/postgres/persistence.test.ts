@@ -238,10 +238,10 @@ const draft = {
             expectedRevision: created.revision,
           })
         );
-        expect(stale._tag).toBe("Failure");
-        if (stale._tag === "Failure") {
-          expect(stale.failure.reason).toBe("conflict");
-        }
+        expect(stale).toMatchObject({
+          _tag: "Failure",
+          failure: { reason: "conflict" },
+        });
         const rejected = yield* Effect.result(
           lists.update(buyer, {
             ...updated,

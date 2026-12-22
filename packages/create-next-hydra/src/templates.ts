@@ -1,7 +1,13 @@
 import { Array as EffectArray, Effect, Order, Schema } from "effect";
 import type { PlatformError } from "effect";
 import type { RegistryItem } from "shadcn/schema";
-import ts from "typescript";
+import {
+  isExpressionStatement,
+  isImportDeclaration,
+  isStringLiteral,
+} from "typescript/ast";
+import type { Statement } from "typescript/ast";
+import { API } from "typescript/sync";
 
 import { InvalidComposition } from "./errors.ts";
 import { relativeFile } from "./files.ts";
@@ -99,23 +105,19 @@ export const orderBindings = (
       Order.String(a.export, b.export)
   );
 
-const isDirective = (statement: ts.Statement) =>
-  ts.isExpressionStatement(statement) &&
-  ts.isStringLiteral(statement.expression);
+const isDirective = (statement: Statement) =>
+  isExpressionStatement(statement) && isStringLiteral(statement.expression);
 
 /**
  * Moves imports above the statements they follow. A template can keep an import
  * beside the code in the same condition, so selection removes both.
  */
 function hoistImports(file: string, content: string): string {
-  const source = ts.createSourceFile(
-    file,
-    content,
-    ts.ScriptTarget.Latest,
-    true
-  );
+  using api = new API();
+  using parsed = api.createSourceFile(file, content);
+  const { sourceFile: source } = parsed;
   const first = source.statements.findIndex(
-    (statement) => !ts.isImportDeclaration(statement) && !isDirective(statement)
+    (statement) => !isImportDeclaration(statement) && !isDirective(statement)
   );
   const start = source.statements[first];
   if (start === undefined) {
@@ -123,7 +125,7 @@ function hoistImports(file: string, content: string): string {
   }
   const imports = source.statements
     .slice(first)
-    .filter((statement) => ts.isImportDeclaration(statement));
+    .filter((statement) => isImportDeclaration(statement));
   const body: string[] = [];
   let position = start.getFullStart();
   for (const statement of imports) {

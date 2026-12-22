@@ -2,28 +2,11 @@ import { ArticleCollection } from "@repo/design-system/components/cms/blocks/art
 import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n";
 
-import { graphql, readFragment } from "../../graphql";
+import { readFragment } from "../../graphql";
 import type { FragmentOf } from "../../graphql";
 import { getNodeCacheTag } from "../../lib/cache-tags";
-import { articleTeaserFragment, toArticleTeaser } from "../pages/article";
-
-export const DrupalFeaturedArticles = graphql(
-  `
-    fragment DrupalFeaturedArticles on ParagraphFeaturedArticle {
-      id
-      heading
-      description
-      articles {
-        __typename
-        ... on NodeArticle {
-          id
-          ...DrupalArticleTeaser
-        }
-      }
-    }
-  `,
-  [articleTeaserFragment]
-);
+import { toArticleTeaser } from "../pages/article";
+import { DrupalFeaturedArticles } from "./featured-articles-fragment";
 
 type FeaturedArticlesProps = {
   data: FragmentOf<typeof DrupalFeaturedArticles>;

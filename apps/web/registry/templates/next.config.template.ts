@@ -11,8 +11,10 @@ const nextConfig = withAnalyzer(withSentry(withLogging(config)));
 
 // Keep the final wrapper's closing template marker before the statement terminator.
 // oxfmt-ignore
-export default /*{% echo slots.finalConfiguration.open %}*/ withCMS(
-  /*{% echo slots.configuration.open %}*/ withI18n(
-    nextConfig
-  ) /*{% echo slots.configuration.close %}*/
-) /*{% echo slots.finalConfiguration.close %}*/;
+export default (
+  /*{% echo slots.finalConfiguration.open %}*/ withCMS(
+    /*{% echo slots.configuration.open %}*/ withI18n(
+      nextConfig
+    ) /*{% echo slots.configuration.close %}*/
+  ) /*{% echo slots.finalConfiguration.close %}*/
+);

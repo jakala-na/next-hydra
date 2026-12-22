@@ -23,7 +23,7 @@
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",
-    "@effect/sql-pg": "4.0.6",
+    "@effect/sql-pg": "4.2.1",
     "drizzle-orm": "1.0.0-rc.5"
   },
   "devDependencies": {

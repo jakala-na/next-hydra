@@ -174,7 +174,7 @@ describe(CompanyMembersManagement, () => {
     const pendingInput = container.querySelector('input[value="pending-1"]');
     const form = pendingInput?.closest("form");
     if (!(form instanceof HTMLFormElement)) {
-      throw new Error("Expected the pending invitation cancellation form");
+      throw new TypeError("Expected the pending invitation cancellation form");
     }
 
     act(() => {

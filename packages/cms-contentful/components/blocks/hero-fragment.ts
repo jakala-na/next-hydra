@@ -1,5 +1,5 @@
 import { graphql } from "../../graphql";
-import { CallToActionFields } from "../call-to-action";
+import { CallToActionFields } from "../call-to-action-fragment";
 
 export const HeroBlock = graphql(
   `

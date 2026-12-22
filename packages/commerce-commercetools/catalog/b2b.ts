@@ -391,22 +391,18 @@ export const makeCompanyCatalogDestination = (
       const actions: ProductSelectionUpdateAction[] = [
         ...existing.results
           .filter(({ product }) => !productIds.includes(product.id))
-          .map(
-            ({ product }): ProductSelectionUpdateAction => ({
-              action: "removeProduct",
-              product,
-            })
-          ),
+          .map(({ product }): ProductSelectionUpdateAction => ({
+            action: "removeProduct",
+            product,
+          })),
         ...productIds
           .filter(
             (id) => !existing.results.some(({ product }) => product.id === id)
           )
-          .map(
-            (id): ProductSelectionUpdateAction => ({
-              action: "addProduct",
-              product: { id, typeId: "product" },
-            })
-          ),
+          .map((id): ProductSelectionUpdateAction => ({
+            action: "addProduct",
+            product: { id, typeId: "product" },
+          })),
       ];
       if (actions.length > 0) {
         yield* write.productSelections.update({

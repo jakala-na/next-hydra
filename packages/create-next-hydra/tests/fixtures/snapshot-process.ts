@@ -9,17 +9,19 @@ export const snapshotProcess = Layer.succeed(
     if (command._tag !== "StandardCommand" || command.command !== "git") {
       return Effect.die(new Error("Expected private snapshot Git command"));
     }
-    const operation = command.args.find((arg) =>
-      [
-        "init",
-        "read-tree",
-        "add",
-        "write-tree",
-        "commit-tree",
-        "update-ref",
-        "rev-parse",
-      ].includes(arg)
-    );
+    const operation = command.args
+      .map(String)
+      .find((arg) =>
+        [
+          "init",
+          "read-tree",
+          "add",
+          "write-tree",
+          "commit-tree",
+          "update-ref",
+          "rev-parse",
+        ].includes(arg)
+      );
     if (!operation) {
       return Effect.die(new Error("Use real Git to test snapshot inspection"));
     }
@@ -32,6 +34,10 @@ export const snapshotProcess = Layer.succeed(
       ChildProcessSpawner.makeHandle({
         all: Stream.empty,
         exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+        exitStatus: Effect.succeed({
+          _tag: "Exited",
+          code: ChildProcessSpawner.ExitCode(0),
+        }),
         getInputFd: () => Sink.drain,
         getOutputFd: () => Stream.empty,
         isRunning: Effect.succeed(false),

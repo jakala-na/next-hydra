@@ -17,9 +17,9 @@ const manifest = Schema.decodeUnknownSync(
 // Resolve dependencies outside the monorepo: its lockfile can conceal a broken
 // published dependency range even when source tests and builds pass.
 /**
- * @param {string} command Executable to start.
- * @param {string[]} args Its arguments.
- * @param {string} cwd Directory to run it in.
+ * @param {string} command - Executable to start.
+ * @param {string[]} args - Its arguments.
+ * @param {string} cwd - Directory to run it in.
  */
 const run = (command, args, cwd) => {
   const result = spawnSync(command, args, {

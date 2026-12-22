@@ -34,6 +34,7 @@ export async function CompanyProfilePage({
     >
       <CompanyProfileForm
         key={`${profile.businessUnitId}:${profile.revision}`}
+        // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment, effecttsgo/schema-class-object-literal -- Client component props must be plain, serializable data.
         profile={{
           billingAddress: profile.billingAddress,
           businessUnitId: profile.businessUnitId,

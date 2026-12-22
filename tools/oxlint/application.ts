@@ -21,6 +21,16 @@ const vitest = defineConfig({
     ...override,
     rules: {
       ...override.rules,
+      // Let the formatter own test spacing. Both test() and it() are used
+      // by Vitest and the Effect test helpers.
+      "vitest/consistent-test-it": "off",
+      "vitest/padding-around-after-all-blocks": "off",
+      "vitest/padding-around-after-each-blocks": "off",
+      "vitest/padding-around-before-all-blocks": "off",
+      "vitest/padding-around-before-each-blocks": "off",
+      "vitest/padding-around-describe-blocks": "off",
+      "vitest/padding-around-expect-groups": "off",
+      "vitest/padding-around-test-blocks": "off",
       "vitest/no-standalone-expect": [
         "error",
         {
@@ -157,6 +167,9 @@ export const applicationLintConfig = defineConfig({
     "promise/prefer-await-to-then": "off",
     radix: "warn",
     "react/function-component-definition": "off",
+    // React Compiler reports unsupported syntax (notably yield* in Effect
+    // generators) as TODOs. Keep its actionable diagnostics enabled.
+    "react/todo": "off",
     "react/no-array-index-key": "warn",
     "react/no-danger": "warn",
     "react/no-unstable-nested-components": "warn",
@@ -198,10 +211,36 @@ export const applicationLintConfig = defineConfig({
     // changing behaviour: `Effect.succeed(undefined)`, `Option.some(undefined)`,
     // `reduce(fn, undefined)`, `mockResolvedValue(undefined)`.
     "unicorn/no-useless-undefined": "off",
+    // Helpers local to an Effect program belong beside the steps that use them.
+    "unicorn/consistent-function-scoping": "off",
     "unicorn/prefer-node-protocol": "warn",
     "use-isnan": "warn",
   },
   overrides: [
+    {
+      // TypeScript checks redeclarations and allows a schema and its type
+      // to share a name.
+      files: ["**/*.{ts,tsx,mts,cts}"],
+      rules: { "no-redeclare": "off" },
+    },
+    {
+      // Tests use structural fixtures for data-only schema classes. Production
+      // code must construct the class, including nested inputs.
+      files: ["**/*.test.{ts,tsx}", "packages/*/testing/**"],
+      rules: {
+        "typescript/no-unsafe-class-instance-assignment": "off",
+        "effecttsgo/schema-class-object-literal": "off",
+      },
+    },
+    {
+      // Empty projections intentionally have no keys until the first pick.
+      files: [
+        "packages/actions/index{,.test}.ts",
+        "packages/commerce-commercetools/custom-fields/reader.ts",
+        "packages/commerce-commercetools/product-attributes/reader.ts",
+      ],
+      rules: { "typescript/no-generated-empty-object-type": "off" },
+    },
     {
       // A loading region contains layout, headings and skeletons. An output
       // element can only contain phrasing content.

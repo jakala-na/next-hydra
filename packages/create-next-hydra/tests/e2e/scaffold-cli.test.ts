@@ -83,6 +83,10 @@ const sourceRepository = Effect.gen(function* () {
     "commit.gpgsign=false",
     "-c",
     "core.hooksPath=/dev/null",
+    // A local clone hardlinks loose objects. Background repacking after
+    // commit can remove those objects during the clone or race cleanup.
+    "-c",
+    "maintenance.auto=false",
     "commit",
     "-qm",
     "Application source",

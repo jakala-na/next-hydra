@@ -32,7 +32,7 @@ import { setReactHookFormRootError } from "@repo/form/react-hook-form";
 import { useLocale, useTranslations } from "@repo/i18n";
 import { Result, Schema } from "effect";
 import type { FieldPath } from "react-hook-form";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import {
   getCountryOptions,
@@ -106,7 +106,10 @@ export function RegistrationForm({ submit }: RegistrationFormProps) {
       Schema.toStandardSchemaV1(registrationFormSchema)
     ),
   });
-  const selectedCountry = form.watch("address.country");
+  const selectedCountry = useWatch({
+    control: form.control,
+    name: "address.country",
+  });
   const isRegionRequired = requiresRegion(selectedCountry);
   const countryOptions = getCountryOptions(locale);
   const formError = form.formState.errors.root?.serverError?.message;

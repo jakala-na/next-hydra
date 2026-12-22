@@ -103,7 +103,7 @@ export function HeroSection({
                 })}
               </div>
             ) : null}
-            {/** TODO: Add statistics from CMS */}
+            {/** These sample statistics are static until the CMS supplies them. */}
             <div className="grid grid-cols-3 gap-8 border-t pt-8">
               <div>
                 <div className="font-bold text-3xl text-primary">50+</div>

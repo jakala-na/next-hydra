@@ -134,7 +134,7 @@ const renderForm = (action: InviteCompanyMemberAction) => {
     !(lastName instanceof HTMLInputElement) ||
     !(form instanceof HTMLFormElement)
   ) {
-    throw new Error("Expected the customer invitation form to render");
+    throw new TypeError("Expected the customer invitation form to render");
   }
 
   return { container, email, firstName, form, lastName };
@@ -174,7 +174,7 @@ describe(CompanyMemberInvitationForm, () => {
     email.value = "new.member@example.com";
     const approver = container.querySelector("#company-member-role-approver");
     if (!(approver instanceof HTMLButtonElement)) {
-      throw new Error("Expected the Approver role control to render");
+      throw new TypeError("Expected the Approver role control to render");
     }
 
     act(() => {
@@ -210,7 +210,7 @@ describe(CompanyMemberInvitationForm, () => {
     email.value = "new.member@example.com";
     const buyer = container.querySelector("#company-member-role-buyer");
     if (!(buyer instanceof HTMLButtonElement)) {
-      throw new Error("Expected the Buyer role control to render");
+      throw new TypeError("Expected the Buyer role control to render");
     }
 
     act(() => {

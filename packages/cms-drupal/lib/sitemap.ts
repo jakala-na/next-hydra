@@ -1,7 +1,7 @@
 import type { Locale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import type { SitemapPage } from "@repo/seo/sitemap";
-import { gql } from "@urql/core";
+import { gql as dynamicGql } from "@urql/core";
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
 
@@ -14,7 +14,9 @@ import { toDrupalLangcode } from "./locale";
 const pageLists = ["canvasPages", "nodeArticles", "nodeLandingPages"] as const;
 type PageList = (typeof pageLists)[number];
 
-const pagesQuery = (list: PageList) => gql`
+// GraphQL variables cannot select a field name. Only interpolate a field from
+// pageLists here. gql.tada handles static documents, and pagesResult checks this response.
+const pagesQuery = (list: PageList) => dynamicGql`
   query DrupalSitemap($after: Cursor, $langcode: String!) {
     pages: ${list}(after: $after, first: 100, langcode: $langcode) {
       nodes {

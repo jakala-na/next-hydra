@@ -1,0 +1,18 @@
+---
+title: December 22, 2026
+description: Use the workspace TypeScript compiler for type checks and GraphQL fragment inference.
+---
+
+## Use one TypeScript installation
+
+New projects use TypeScript 7.1.2 from the default pnpm catalog. Select the workspace TypeScript version in your editor so its inferred types match the compiler used by `pnpm typecheck`.
+
+## Edit GraphQL fragments
+
+TypeScript infers the fields available after you read a gql.tada fragment. For field completion, diagnostics and fragment navigation inside a GraphQL string, enable GraphQLSP in your editor. Shopify projects use the Storefront and Customer Account schemas bundled with Hydrogen.
+
+Run `pnpm typecheck` to include the provider's GraphQL checks. Running `tsc` alone skips those checks.
+
+## Update an existing project
+
+If you maintain a project with separate TypeScript packages, migrate any scripts that use the classic compiler API before switching the catalog. Keep the compiler, Effect TS Go and Oxlint versions compatible. New projects pair Effect 4.2.1 with Effect TS Go 0.79.0, Oxlint 1.98.0 and Ultracite 8.4.0. Run `pnpm lint` to apply the Effect patches and check your project.

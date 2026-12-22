@@ -4,6 +4,7 @@ import type {
 } from "@repo/auth-contract/permissions";
 import {
   definePublicError,
+  ErrorIssue,
   InputInvalid,
   makeInputInvalid,
   makeSchemaErrorIssues,
@@ -138,10 +139,10 @@ const readFailure = (
     return Effect.fail(
       makeInputInvalid({
         issues: [
-          {
+          new ErrorIssue({
             message: "The cursor does not match this Order query.",
             path: ["after"],
-          },
+          }),
         ],
         message: "Start from the first Order page with these filters.",
       })

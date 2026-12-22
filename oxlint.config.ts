@@ -57,6 +57,12 @@ const maintainerLintConfig = defineConfig({
       },
     },
     {
+      // The CLI program is generated during composition. Without it, the
+      // source checkout sees an unknown service requirement at runMain.
+      files: ["apps/cli/src/index.ts"],
+      rules: { "effecttsgo/missing-effect-context": "off" },
+    },
+    {
       files: ["oxlint.boundaries.config.ts"],
       rules: {
         "sort-keys": "off",

@@ -1,10 +1,10 @@
 import type { EmailMessage, EmailProviderFailure } from "@repo/email";
 import { EmailProvider } from "@repo/email";
-import RegistrationApprovedTemplate from "@repo/email/templates/registration-approved";
-import RegistrationAwaitingApprovalTemplate from "@repo/email/templates/registration-awaiting-approval";
-import RegistrationAwaitingApproverTemplate from "@repo/email/templates/registration-awaiting-approver";
-import RegistrationInvitationExpiredTemplate from "@repo/email/templates/registration-invitation-expired";
-import RegistrationRejectedTemplate from "@repo/email/templates/registration-rejected";
+import { RegistrationApprovedTemplate } from "@repo/email/templates/registration-approved";
+import { RegistrationAwaitingApprovalTemplate } from "@repo/email/templates/registration-awaiting-approval";
+import { RegistrationAwaitingApproverTemplate } from "@repo/email/templates/registration-awaiting-approver";
+import { RegistrationInvitationExpiredTemplate } from "@repo/email/templates/registration-invitation-expired";
+import { RegistrationRejectedTemplate } from "@repo/email/templates/registration-rejected";
 import { Effect, Layer, Redacted } from "effect";
 
 import type { Registration } from "../domain/registration";

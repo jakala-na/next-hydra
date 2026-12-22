@@ -269,6 +269,11 @@
           "type": "registry:file"
         },
         {
+          "path": "components/call-to-action-fragment.ts",
+          "target": "~/packages/cms-contentful/components/call-to-action-fragment.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "components/call-to-action.ts",
           "target": "~/packages/cms-contentful/components/call-to-action.ts",
           "type": "registry:file"

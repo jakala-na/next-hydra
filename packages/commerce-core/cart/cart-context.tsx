@@ -79,7 +79,11 @@ export function CartProvider({
 
   useEffect(() => {
     let active = true;
+    // Handle only a rejected snapshot. A catch here would also swallow errors
+    // from applying the snapshot.
+    // oxlint-disable-next-line promise/prefer-catch
     void cartPromise.then(
+      // oxlint-disable-next-line promise/always-return -- Terminal state update, with no chained consumer.
       (snapshot) => {
         if (active && mutationSource.current !== cartPromise) {
           setCart(snapshot);

@@ -1,7 +1,11 @@
 import { parseBearerAuthorization } from "@repo/auth-contract/http/bearer-token";
 import { Permissions } from "@repo/auth-contract/permissions";
 import type { InputInvalid } from "@repo/errors";
-import { makeInputInvalid, makeSchemaErrorIssues } from "@repo/errors";
+import {
+  ErrorIssue,
+  makeInputInvalid,
+  makeSchemaErrorIssues,
+} from "@repo/errors";
 import { unexpectedHttpErrorsLayer } from "@repo/errors/http";
 import { Effect, Layer } from "effect";
 import type { Redacted } from "effect";
@@ -43,7 +47,7 @@ const failureResponse = (
     case "invalidInput": {
       return Effect.fail(
         makeInputInvalid({
-          issues: [{ message: error.message, path: [] }],
+          issues: [new ErrorIssue({ message: error.message, path: [] })],
           message: error.message,
         })
       );

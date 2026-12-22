@@ -7,12 +7,10 @@ import {
   AddressBookProviderFailure,
   AddressBookReference,
   AddressBookWriteOutcomeUnknown,
+  SaveAddressBookEntryInput,
   addressBookMutationRejected,
 } from "@repo/commerce-core/domain/address-book";
-import type {
-  AddressBookOperation,
-  SaveAddressBookEntryInput,
-} from "@repo/commerce-core/domain/address-book";
+import type { AddressBookOperation } from "@repo/commerce-core/domain/address-book";
 import {
   addressRegionCode,
   addressRegions,
@@ -398,13 +396,13 @@ export const customerAddressBookLayerWith = ({
             const { operation } = change;
             if (operation === "edit") {
               yield* save(
-                {
+                new SaveAddressBookEntryInput({
                   address: change.address,
                   defaultBilling: false,
                   defaultShipping: false,
                   reference,
                   types: ["shipping", "billing"],
-                },
+                }),
                 "edit"
               );
               return;
