@@ -285,17 +285,6 @@ Before changing production settings, verify a Git-triggered preview and a subseq
 
 No hosted project settings are changed by composition. General references: [Vercel build configuration](https://vercel.com/docs/builds/configure-a-build), [Vercel monorepos](https://vercel.com/docs/monorepos).
 
-## CMS production cache tests
-
-Run these from the repository root after composing the matching workspace. Each test checks freshness, builds a disposable copy of the web app and starts a local production server. Revalidation targets that server only.
-
-```sh
-node scripts/test-contentstack-cache.ts
-node --use-system-ca --env-file=workspaces/cms-contentful/apps/web/.env.local scripts/test-contentful-cache.ts
-```
-
-Contentstack uses two local GraphQL fixtures and requires OpenSSL. Contentful reads the provisioned starter space, including its published article, with delivery and preview credentials. Supply the path to that workspace’s web environment file. The test observes outbound HTTP requests without logging credentials, variables or content. It checks warm reads, individual tag invalidations, two consecutive draft renders and the return to published content. It makes no edits to the space.
-
 ## Browser tests
 
 Every composed web workspace receives the same project-level E2E runner delivered to customers. Run `pnpm --dir workspaces/<name> test:e2e` inside its dependency graph. Pass Turbo options directly and Playwright arguments after `--`, for example `pnpm --dir workspaces/commercetools-b2b test:e2e --output-logs=full -- --grep 'Anonymous checkout' --workers=1`. This command does not materialize or refresh the workspace implicitly.

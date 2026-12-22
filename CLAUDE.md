@@ -44,6 +44,8 @@ This checkout is canonical source. Runnable applications under `workspaces/<name
 
 Choose verification for the change. Package/domain and provider tests can run from source. Application integration tests and browser verification need a current composition. Presentation-only changes normally use focused component checks and visual inspection; changed customer journeys use relevant existing BDD scenarios, adding or changing scenarios only when their specified behavior needs to change. Materialization does not by itself require an E2E run. See the [E2E guide](docs/agents/e2e.md) for composed-workspace execution, manual freshness preflight and targeted execution.
 
+Keep one-off verification harnesses, live CMS probes, diagnostic scripts and their output in the gitignored `.scratch/research/` directory. Use them to verify the work and report what you exercised. Leave them out of commits, package scripts and setup guides. Commit a new harness only when the user explicitly requests it or agrees to a concrete recurring need that the existing test suite cannot cover.
+
 Test current behavior and contracts. Never add regression tests solely to prove that an old design, API, file, or code path was removed. When an unreleased feature's design changes, update or replace its tests rather than preserving assertions comparing the old and new designs.
 
 Shared tests should exercise domain and capability seams using explicit fixtures or the installed configuration, without assuming a provider implementation. Tests requiring a particular workflow or composition must belong to the recipe that installs it; never copy them into customer workspaces without that composition. Keep recipe-selection and cross-composition tests in maintainer tooling.
