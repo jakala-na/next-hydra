@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@repo/i18n": "workspace:*",
-    "@t3-oss/env-nextjs": "catalog:",
+    "@t3-oss/env-core": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "schema-dts": "^1.1.5",

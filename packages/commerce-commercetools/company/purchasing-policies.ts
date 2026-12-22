@@ -8,6 +8,7 @@ import { Effect, Layer, Schema } from "effect";
 
 import { commercetoolsRestClientLayer } from "../client/layers";
 import { CommercetoolsRestClient } from "../client/rest-client";
+import { purchasingPolicyKeys } from "../config/keys";
 import { assignBusinessUnitCustomerGroup } from "./purchasing";
 import { CommercetoolsPurchasingPolicyBindings } from "./purchasing-policy-bindings";
 
@@ -158,7 +159,7 @@ export const companyPurchasingPoliciesLayerFrom = (
 export const companyPurchasingPoliciesLayer = Layer.suspend(() => {
   const bindings = Schema.decodeSync(
     Schema.fromJsonString(CommercetoolsPurchasingPolicyBindings)
-  )(process.env.COMMERCETOOLS_COMPANY_PURCHASING_POLICIES ?? "[]");
+  )(purchasingPolicyKeys().COMMERCETOOLS_COMPANY_PURCHASING_POLICIES);
   if (new Set(bindings.map(({ key }) => key)).size !== bindings.length) {
     throw new Error("Company purchasing policy keys must be unique.");
   }

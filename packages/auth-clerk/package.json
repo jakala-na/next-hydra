@@ -18,7 +18,7 @@
     "@repo/i18n": "workspace:*",
     "@repo/observability": "workspace:*",
     "@repo/company-registration": "workspace:*",
-    "@t3-oss/env-nextjs": "catalog:",
+    "@t3-oss/env-core": "catalog:",
     "next-themes": "^0.4.6",
     "react": "catalog:",
     "react-dom": "catalog:",

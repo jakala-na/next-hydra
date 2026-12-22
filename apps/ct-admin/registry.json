@@ -118,6 +118,11 @@
           "type": "registry:file"
         },
         {
+          "path": "env.ts",
+          "target": "~/apps/ct-admin/env.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "gql/mc-env.d.ts",
           "target": "~/apps/ct-admin/gql/mc-env.d.ts",
           "type": "registry:file"

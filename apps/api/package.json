@@ -28,7 +28,7 @@
     "@repo/payments-stripe": "workspace:*",
     "@repo/company-registration": "workspace:*",
     "@repo/testing": "workspace:*",
-    "@t3-oss/env-nextjs": "catalog:",
+    "@t3-oss/env-core": "catalog:",
     "effect": "catalog:",
     "import-in-the-middle": "2.0.0",
     "next": "catalog:",

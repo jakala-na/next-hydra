@@ -1,4 +1,4 @@
-import { createEnv } from "@t3-oss/env-nextjs";
+import { createEnv } from "@t3-oss/env-core/explicit";
 import { z } from "zod";
 
 export const keys = () => {
@@ -7,7 +7,9 @@ export const keys = () => {
     publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
   }
   return createEnv({
-    runtimeEnv: {
+    client: {},
+    clientPrefix: "NEXT_PUBLIC_",
+    runtimeEnvStrict: {
       STRIPE_PUBLISHABLE_KEY: publishableKey,
       STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     },

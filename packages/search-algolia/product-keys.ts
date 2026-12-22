@@ -1,10 +1,12 @@
-import { createEnv } from "@t3-oss/env-nextjs";
+import { createEnv } from "@t3-oss/env-core/explicit";
 import { z } from "zod";
 
 export const keys = () =>
   createEnv({
+    client: {},
+    clientPrefix: "NEXT_PUBLIC_",
     emptyStringAsUndefined: true,
-    runtimeEnv: {
+    runtimeEnvStrict: {
       ALGOLIA_PRICE_CUSTOMER_GROUP_IDS:
         process.env.ALGOLIA_PRICE_CUSTOMER_GROUP_IDS,
     },

@@ -3,6 +3,7 @@ import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import type { Layer } from "effect";
 import { Effect, Redacted, Schema } from "effect";
 
+import { purchasingPolicyKeys } from "../admin/keys";
 import { ShopifyCustomerAccounts } from "../customer-account/accounts";
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Provider-owned product Layer composition.
 import { productDiscoveryLayerWith } from "../product";
@@ -202,6 +203,6 @@ export const companyProductDiscoveryLayer = companyProductDiscoveryLayerWith(
   ShopifyCompanyAdmin.layer,
   () =>
     Schema.decodeSync(Schema.fromJsonString(ShopifyPurchasingPolicyBindings))(
-      process.env.SHOPIFY_COMPANY_PURCHASING_POLICIES ?? "[]"
+      purchasingPolicyKeys().SHOPIFY_COMPANY_PURCHASING_POLICIES
     )
 );

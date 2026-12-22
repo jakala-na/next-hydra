@@ -2,6 +2,7 @@
 
 import { HeroSection } from "@repo/design-system/components/cms/blocks/hero-section";
 
+import { canvasMediaKeys } from "../../canvas-keys";
 import type { CanvasComponentProps } from "../../generated/canvas-component-props";
 import { hasSlotContent } from "../../lib/slot-content";
 
@@ -11,7 +12,7 @@ function resolveDrupalMediaUrl(source: string): string {
   try {
     return new URL(source).toString();
   } catch {
-    const siteUrl = process.env.CANVAS_SITE_URL;
+    const siteUrl = canvasMediaKeys().CANVAS_SITE_URL;
     return siteUrl ? new URL(source, siteUrl).toString() : source;
   }
 }

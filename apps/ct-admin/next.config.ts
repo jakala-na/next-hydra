@@ -1,11 +1,10 @@
 import type { NextConfig } from "next";
 
+import { publicKeys } from "./env";
+
 const nextConfig: NextConfig = {
   // The document is proxied by Merchant Center; chunks belong to our host.
-  assetPrefix:
-    process.env.NEXT_PUBLIC_CT_ADMIN_URL === ""
-      ? undefined
-      : process.env.NEXT_PUBLIC_CT_ADMIN_URL,
+  assetPrefix: publicKeys().NEXT_PUBLIC_CT_ADMIN_URL,
   crossOrigin: "anonymous",
   // gql.tada uses the classic TypeScript API; the catalog alias has no native CLI entry.
   experimental: { useTypeScriptCli: false },

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { publicKeys } from "../env";
 import { createAuthentication } from "../lib/authentication";
 import { resolveConfiguration } from "../lib/config";
 import type { ApplicationConfiguration } from "../lib/config";
@@ -13,13 +14,14 @@ const additionalOAuthScopes = features.flatMap(
   (feature) => feature.additionalOAuthScopes
 );
 
+const env = publicKeys();
 const configuration: ApplicationConfiguration = {
   additionalOAuthScopes,
-  applicationId: process.env.NEXT_PUBLIC_CT_ADMIN_APPLICATION_ID,
-  cloudIdentifier: process.env.NEXT_PUBLIC_CT_ADMIN_CLOUD ?? "gcp-us",
-  developmentTeamId: process.env.NEXT_PUBLIC_CT_ADMIN_TEAM_ID,
-  entryPointUriPath: process.env.NEXT_PUBLIC_CT_ADMIN_ENTRY_POINT ?? "admin",
-  initialProjectKey: process.env.NEXT_PUBLIC_CT_ADMIN_PROJECT_KEY,
+  applicationId: env.NEXT_PUBLIC_CT_ADMIN_APPLICATION_ID,
+  cloudIdentifier: env.NEXT_PUBLIC_CT_ADMIN_CLOUD,
+  developmentTeamId: env.NEXT_PUBLIC_CT_ADMIN_TEAM_ID,
+  entryPointUriPath: env.NEXT_PUBLIC_CT_ADMIN_ENTRY_POINT,
+  initialProjectKey: env.NEXT_PUBLIC_CT_ADMIN_PROJECT_KEY,
   oAuthScopes: {
     manage: [
       ...new Set(additionalOAuthScopes.flatMap((group) => group.manage)),

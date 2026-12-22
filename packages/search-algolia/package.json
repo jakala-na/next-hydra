@@ -24,7 +24,7 @@
     "@algolia/ingestion": "^1.57.0",
     "@repo/cli-core": "workspace:*",
     "@repo/search": "workspace:*",
-    "@t3-oss/env-nextjs": "catalog:",
+    "@t3-oss/env-core": "catalog:",
     "algoliasearch": "^5.57.0",
     "effect": "catalog:",
     "server-only": "catalog:",

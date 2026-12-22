@@ -192,8 +192,8 @@ catalogs:
     '@sentry/nextjs':
       specifier: 10.54.0
       version: 10.54.0
-    '@t3-oss/env-nextjs':
-      specifier: ^0.13.4
+    '@t3-oss/env-core':
+      specifier: 0.13.10
       version: 0.13.10
     '@types/node':
       specifier: 24.13.3
@@ -266,6 +266,7 @@ patchedDependencies:
   '@drupal-canvas/headless-react@0.7.1': a23cf8dd79f6364b27bc97b6a7c366839394ebd4846a3f11db6a375c800c609c
   '@drupal-canvas/headless@0.13.1': 429f1c1feecdcd99c43634f149e4a2777d657648cddfbad8df16fcef95536aa8
   '@drupal-canvas/workbench@0.12.0': 50ed704752ed7ce0a858bceb726f1bb2397aa7569b68dcfb8647d4d379c9cbd7
+  '@t3-oss/env-core@0.13.10': cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c
   '@zanreal/nemo@3.0.1': cd7667f0bd3656cfcac13b4f10edceea343a620ab8f7d81f45fd2664a9414a4d
   migrate-sdk@0.17.1: ae427ded81e81252672c2240fc4636a55c2da8fabfb240692211c3337093c4ff
 
@@ -357,9 +358,9 @@ importers:
       '@sentry/nextjs':
         specifier: 'catalog:'
         version: 10.54.0(@opentelemetry/core@2.7.1)(@opentelemetry/sdk-trace-base@2.7.1)(next@16.5.3)(react@19.2.8)(supports-color@10.2.2)(webpack@5.102.1)
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(arktype@2.1.20)(typescript@7.0.2)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(arktype@2.1.20)(typescript@7.0.2)(zod@3.25.76)
       effect:
         specifier: 'catalog:'
         version: 4.0.6
@@ -454,9 +455,9 @@ importers:
       '@repo/testing':
         specifier: workspace:*
         version: link:../../packages/testing
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(arktype@2.1.20)(typescript@7.0.2)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(arktype@2.1.20)(typescript@7.0.2)(zod@3.25.76)
       effect:
         specifier: 'catalog:'
         version: 4.0.6
@@ -634,6 +635,9 @@ importers:
       '@repo/company-registration':
         specifier: workspace:*
         version: link:../../packages/company-registration
+      '@t3-oss/env-core':
+        specifier: 'catalog:'
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       '@tanstack/react-query':
         specifier: 5.105.3
         version: 5.105.3(@types/react@19.2.10)(react@19.2.8)
@@ -994,9 +998,9 @@ importers:
       '@sentry/nextjs':
         specifier: 'catalog:'
         version: 10.54.0(@opentelemetry/core@2.7.1)(@opentelemetry/sdk-trace-base@2.7.1)(next@16.5.3)(react@19.2.8)(supports-color@10.2.2)(webpack@5.102.1)
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(arktype@2.1.20)(typescript@7.0.2)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(arktype@2.1.20)(typescript@7.0.2)(zod@3.25.76)
       '@zanreal/nemo':
         specifier: 3.0.1
         version: 3.0.1(patch_hash=cd7667f0bd3656cfcac13b4f10edceea343a620ab8f7d81f45fd2664a9414a4d)(next@16.5.3)
@@ -1101,9 +1105,9 @@ importers:
       '@next/third-parties':
         specifier: 'catalog:'
         version: 16.5.3(next@16.5.3)(react@19.2.8)
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       '@vercel/analytics':
         specifier: ^1.5.0
         version: 1.6.1(next@16.5.3)(react@19.2.8)
@@ -1168,9 +1172,9 @@ importers:
       '@repo/observability':
         specifier: workspace:*
         version: link:../observability
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       next:
         specifier: 'catalog:'
         version: 16.5.3(@babel/core@7.26.10)(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.13.3)(babel-plugin-macros@3.1.0)(react-dom@19.2.8)(react@19.2.8)
@@ -1278,9 +1282,9 @@ importers:
       '@repo/observability':
         specifier: workspace:*
         version: link:../observability
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       '@workos-inc/authkit-nextjs':
         specifier: ^2.13.0
         version: 2.13.0(express@5.2.1)(next@16.5.3)(react-dom@19.2.8)(react@19.2.8)
@@ -1409,9 +1413,9 @@ importers:
       '@repo/site-config':
         specifier: workspace:*
         version: link:../site-config
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       '@urql/core':
         specifier: ^5.1.2
         version: 5.2.0(graphql@16.12.0)
@@ -1536,9 +1540,9 @@ importers:
       '@repo/site-config':
         specifier: workspace:*
         version: link:../site-config
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       '@urql/core':
         specifier: ^5.1.2
         version: 5.2.0(graphql@16.12.0)
@@ -1682,9 +1686,9 @@ importers:
       '@repo/seo':
         specifier: workspace:*
         version: link:../seo
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       '@urql/core':
         specifier: ^5.1.2
         version: 5.2.0(graphql@16.12.0)
@@ -2049,9 +2053,9 @@ importers:
       '@repo/versioned-store':
         specifier: workspace:*
         version: link:../versioned-store
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       '@urql/core':
         specifier: ^5.1.2
         version: 5.2.0(graphql@16.12.0)
@@ -2301,9 +2305,9 @@ importers:
       '@shopify/hydrogen':
         specifier: 2026.10.2
         version: 2026.10.2(@typescript/typescript6@6.0.2)(graphql@16.12.0)(react@19.2.8)(vite@7.3.0)
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       migrate-sdk:
         specifier: 0.17.1
         version: 0.17.1(patch_hash=ae427ded81e81252672c2240fc4636a55c2da8fabfb240692211c3337093c4ff)(@effect/platform-node@4.0.6)(effect@4.0.6)
@@ -2392,9 +2396,9 @@ importers:
       '@repo/versioned-store':
         specifier: workspace:*
         version: link:../versioned-store
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       next:
         specifier: 'catalog:'
         version: 16.5.3(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.13.3)(babel-plugin-macros@3.1.0)(react-dom@19.2.8)(react@19.2.8)
@@ -2788,9 +2792,9 @@ importers:
       '@react-email/components':
         specifier: 0.4.0
         version: 0.4.0(react-dom@19.2.8)(react@19.2.8)
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       react:
         specifier: 19.2.8
         version: 19.2.8
@@ -2855,9 +2859,9 @@ importers:
       '@repo/design-system':
         specifier: workspace:*
         version: link:../design-system
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       '@vercel/toolbar':
         specifier: ^0.1.37
         version: 0.1.41(@vercel/analytics@1.6.1)(debug@4.4.3)(next@16.5.3)(react-dom@19.2.8)(react@19.2.8)(vite@7.3.0)
@@ -2955,11 +2959,8 @@ importers:
         specifier: ^6.8.2
         version: 6.19.1
       '@t3-oss/env-core':
-        specifier: ^0.13.4
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
-      '@t3-oss/env-nextjs':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       zod:
         specifier: ^3.25.28
         version: 3.25.76
@@ -2997,9 +2998,9 @@ importers:
       '@sentry/nextjs':
         specifier: 'catalog:'
         version: 10.54.0(@opentelemetry/core@2.7.1)(@opentelemetry/sdk-trace-base@2.7.1)(next@16.5.3)(react@19.2.8)(supports-color@10.2.2)(webpack@5.102.1)
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       next:
         specifier: 'catalog:'
         version: 16.5.3(@babel/core@7.26.10)(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.13.3)(babel-plugin-macros@3.1.0)(react-dom@19.2.8)(react@19.2.8)
@@ -3083,9 +3084,9 @@ importers:
       '@stripe/stripe-js':
         specifier: ^9.15.0
         version: 9.15.0
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       react:
         specifier: 19.2.8
         version: 19.2.8
@@ -3129,9 +3130,9 @@ importers:
 
   packages/rate-limit:
     dependencies:
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       '@upstash/ratelimit':
         specifier: ^2.0.5
         version: 2.0.7(@upstash/redis@1.35.8)
@@ -3233,9 +3234,9 @@ importers:
       '@repo/site-config':
         specifier: workspace:*
         version: link:../site-config
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       algoliasearch:
         specifier: ^5.57.0
         version: 5.57.0
@@ -3276,9 +3277,9 @@ importers:
       '@nosecone/next':
         specifier: 1.0.0-beta.7
         version: 1.0.0-beta.7(next@16.5.3)
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       next:
         specifier: 'catalog:'
         version: 16.5.3(@babel/core@7.26.10)(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.13.3)(babel-plugin-macros@3.1.0)(react-dom@19.2.8)(react@19.2.8)
@@ -3301,9 +3302,9 @@ importers:
       '@repo/i18n':
         specifier: workspace:*
         version: link:../i18n
-      '@t3-oss/env-nextjs':
+      '@t3-oss/env-core':
         specifier: 'catalog:'
-        version: 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
+        version: 0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
       react:
         specifier: 19.2.8
         version: 19.2.8
@@ -9305,23 +9306,6 @@ packages:
 
   '@t3-oss/env-core@0.13.10':
     resolution: {integrity: sha512-NNFfdlJ+HmPHkLi2HKy7nwuat9SIYOxei9K10lO2YlcSObDILY7mHZNSHsieIM3A0/5OOzw/P/b+yLvPdaG52g==}
-    peerDependencies:
-      arktype: ^2.1.0
-      typescript: '>=5.0.0'
-      valibot: ^1.0.0-beta.7 || ^1.0.0
-      zod: ^3.24.0 || ^4.0.0
-    peerDependenciesMeta:
-      arktype:
-        optional: true
-      typescript:
-        optional: true
-      valibot:
-        optional: true
-      zod:
-        optional: true
-
-  '@t3-oss/env-nextjs@0.13.10':
-    resolution: {integrity: sha512-JfSA2WXOnvcc/uMdp31paMsfbYhhdvLLRxlwvrnlPE9bwM/n0Z+Qb9xRv48nPpvfMhOrkrTYw1I5Yc06WIKBJQ==}
     peerDependencies:
       arktype: ^2.1.0
       typescript: '>=5.0.0'
@@ -25198,29 +25182,13 @@ snapshots:
     dependencies:
       defer-to-connect: 2.0.1
 
-  '@t3-oss/env-core@0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)':
+  '@t3-oss/env-core@0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)':
     optionalDependencies:
       arktype: 2.1.20
       typescript: '@typescript/typescript6@6.0.2'
       zod: 3.25.76
 
-  '@t3-oss/env-core@0.13.10(arktype@2.1.20)(typescript@7.0.2)(zod@3.25.76)':
-    optionalDependencies:
-      arktype: 2.1.20
-      typescript: 7.0.2
-      zod: 3.25.76
-
-  '@t3-oss/env-nextjs@0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)':
-    dependencies:
-      '@t3-oss/env-core': 0.13.10(@typescript/typescript6@6.0.2)(arktype@2.1.20)(zod@3.25.76)
-    optionalDependencies:
-      arktype: 2.1.20
-      typescript: '@typescript/typescript6@6.0.2'
-      zod: 3.25.76
-
-  '@t3-oss/env-nextjs@0.13.10(arktype@2.1.20)(typescript@7.0.2)(zod@3.25.76)':
-    dependencies:
-      '@t3-oss/env-core': 0.13.10(arktype@2.1.20)(typescript@7.0.2)(zod@3.25.76)
+  '@t3-oss/env-core@0.13.10(patch_hash=cec2184939fcd872d1a2ecd809d6b8ce2c6bec1a91eff7fb5ae51a2058321f2c)(arktype@2.1.20)(typescript@7.0.2)(zod@3.25.76)':
     optionalDependencies:
       arktype: 2.1.20
       typescript: 7.0.2

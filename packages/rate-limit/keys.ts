@@ -1,9 +1,11 @@
-import { createEnv } from "@t3-oss/env-nextjs";
+import { createEnv } from "@t3-oss/env-core/explicit";
 import { z } from "zod";
 
 export const keys = () =>
   createEnv({
-    runtimeEnv: {
+    client: {},
+    clientPrefix: "NEXT_PUBLIC_",
+    runtimeEnvStrict: {
       UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
       UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
     },

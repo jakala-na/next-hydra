@@ -8,6 +8,7 @@ import { makeRegistrationBrowserClient } from "@repo/company-registration/http/b
 import { REGISTRATION_READ_PERMISSION } from "@repo/company-registration/permission-definitions";
 import { useMemo } from "react";
 
+import { publicKeys } from "../env";
 import { useApplicationContext } from "../lib/context";
 import { merchantCenterForwardFetch } from "../lib/forward-to";
 import { MainPage } from "./layout";
@@ -20,7 +21,7 @@ export function RegistrationApprovalsScreen() {
     environment.entryPointUriPath,
     project.allAppliedPermissions
   );
-  const endpoint = process.env.NEXT_PUBLIC_API_URL;
+  const endpoint = publicKeys().NEXT_PUBLIC_API_URL;
   const connection = useMemo(() => {
     if (!endpoint) {
       return {

@@ -30,6 +30,7 @@
     "@emotion/react": "^11.14.0",
     "@graphql-typed-document-node/core": "^3.2.0",
     "@repo/commerce-commercetools": "workspace:*",
+    "@t3-oss/env-core": "catalog:",
     "@tanstack/react-query": "5.105.3",
     "gql.tada": "catalog:",
     "graphql": "^16.12.0",

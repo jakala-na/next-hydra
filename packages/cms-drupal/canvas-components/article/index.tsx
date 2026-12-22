@@ -1,6 +1,7 @@
 import { ArticlePage } from "@repo/design-system/components/cms/pages/article";
 import type { Locale } from "@repo/i18n";
 
+import { canvasMediaKeys } from "../../canvas-keys";
 import type { CanvasComponentProps } from "../../generated/canvas-component-props";
 import { hasSlotContent } from "../../lib/slot-content";
 
@@ -17,7 +18,7 @@ export default function CanvasArticle({
   summary,
   title,
 }: CanvasArticleProps) {
-  const siteUrl = process.env.CANVAS_SITE_URL;
+  const siteUrl = canvasMediaKeys().CANVAS_SITE_URL;
   const hasAdditionalContent = hasSlotContent(additionalContent);
   return (
     <ArticlePage

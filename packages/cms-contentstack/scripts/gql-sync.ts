@@ -8,6 +8,8 @@ import {
 } from "@gql.tada/cli-utils";
 import { config } from "dotenv";
 
+import { deliveryKeys } from "../keys.ts";
+
 const tsconfig = fileURLToPath(new URL("../tsconfig.json", import.meta.url));
 const schemaUrl = new URL("../gql/schema.graphql", import.meta.url);
 
@@ -64,11 +66,8 @@ if (import.meta.main) {
       CONTENTSTACK_API_KEY: apiKey,
       CONTENTSTACK_DELIVERY_TOKEN: deliveryToken,
       CONTENTSTACK_ENVIRONMENT: environment,
-      CONTENTSTACK_GRAPHQL_HOST_NAME: host = "graphql.contentstack.com",
-    } = process.env;
-    if (!apiKey || !deliveryToken || !environment) {
-      throw new Error("The GraphQL delivery configuration is incomplete");
-    }
+      CONTENTSTACK_GRAPHQL_HOST_NAME: host,
+    } = deliveryKeys();
     await generateContentstackGraphql(
       deliveryGraphqlUrl(host, apiKey, environment),
       deliveryToken

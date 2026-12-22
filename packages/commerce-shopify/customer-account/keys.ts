@@ -1,10 +1,12 @@
-import { createEnv } from "@t3-oss/env-nextjs";
+import { createEnv } from "@t3-oss/env-core/explicit";
 import { z } from "zod";
 
 /** Required by authenticated customer-session recipes and the commerce HTTP API. */
 export const customerAccountKeys = () =>
   createEnv({
-    runtimeEnv: {
+    client: {},
+    clientPrefix: "NEXT_PUBLIC_",
+    runtimeEnvStrict: {
       SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID:
         process.env.SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID,
       SHOPIFY_CUSTOMER_SESSION_SECRET:

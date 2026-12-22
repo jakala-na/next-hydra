@@ -1,3 +1,5 @@
+import { portlessKeys } from "./keys";
+
 const AUTH_CALLBACK_PATH = "/api/auth/callback";
 const PORTLESS_ROUTE_LABELS_AFTER_APPLICATION = 2;
 
@@ -36,9 +38,13 @@ const callbackUrl = (origin: string): string =>
 export const configurePortlessEnvironment = (
   currentApplication: PortlessApplication
 ): void => {
-  const currentUrl = process.env.PORTLESS_URL;
+  const {
+    PORTLESS_URL: currentUrl,
+    PORTLESS_AUTO_ENV,
+    NEXT_PUBLIC_API_URL: configuredApiUrl,
+  } = portlessKeys();
 
-  if (!currentUrl || process.env.PORTLESS_AUTO_ENV === "0") {
+  if (!currentUrl || PORTLESS_AUTO_ENV === "0") {
     return;
   }
 
@@ -50,7 +56,6 @@ export const configurePortlessEnvironment = (
     return;
   }
 
-  const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL;
   // The sample origin follows the active worktree just like an unset value.
   const defaultApiHost = new URL(apiUrl).hostname
     .split(".")

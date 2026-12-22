@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@next/third-parties": "catalog:",
-    "@t3-oss/env-nextjs": "catalog:",
+    "@t3-oss/env-core": "catalog:",
     "@vercel/analytics": "^1.5.0",
     "posthog-js": "^1.246.0",
     "posthog-node": "^4.17.2",

@@ -2,18 +2,20 @@ import withBundleAnalyzer from "@next/bundle-analyzer";
 import type { NextConfig } from "next";
 
 import { publishedCacheLife } from "./cache-life";
-import { buildKeys, cmsCacheKeys } from "./keys";
+import { buildKeys, cmsCacheKeys, developmentKeys } from "./keys";
 
 const otelRegex = /@opentelemetry\/instrumentation/u;
 
 const build = buildKeys();
+const development = developmentKeys();
 const { CMS_CACHE_MODE: cmsCacheMode } = cmsCacheKeys();
 const developmentOrigins = () => [
   ...new Set(
     [
-      build.NEXT_PUBLIC_WEB_URL,
-      build.PORTLESS_URL,
-      build.PORTLESS_NGROK_URL,
+      development.NEXT_PUBLIC_WEB_URL,
+      development.PORTLESS_URL,
+      development.PORTLESS_NGROK_URL,
+      development.PORTLESS_TAILSCALE_URL,
     ].flatMap((origin) => {
       if (origin === undefined) {
         return [];

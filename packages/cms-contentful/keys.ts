@@ -1,9 +1,37 @@
-import { createEnv } from "@t3-oss/env-nextjs";
+import { createEnv } from "@t3-oss/env-core/explicit";
 import { z } from "zod";
+
+const delivery = {
+  CONTENTFUL_DELIVERY_TOKEN: z.string().min(1),
+  CONTENTFUL_ENVIRONMENT: z.string().min(1).default("master"),
+  CONTENTFUL_SPACE_ID: z.string().min(1),
+};
+
+export const deliveryKeys = () =>
+  createEnv({
+    client: {},
+    clientPrefix: "NEXT_PUBLIC_",
+    runtimeEnvStrict: {
+      CONTENTFUL_DELIVERY_TOKEN: process.env.CONTENTFUL_DELIVERY_TOKEN,
+      CONTENTFUL_ENVIRONMENT: process.env.CONTENTFUL_ENVIRONMENT,
+      CONTENTFUL_SPACE_ID: process.env.CONTENTFUL_SPACE_ID,
+    },
+    server: delivery,
+  });
+
+export const previewPathKeys = () =>
+  createEnv({
+    client: {},
+    clientPrefix: "NEXT_PUBLIC_",
+    runtimeEnvStrict: { CMS_HOMEPAGE_SLUG: process.env.CMS_HOMEPAGE_SLUG },
+    server: { CMS_HOMEPAGE_SLUG: z.string().trim().min(1).default("/") },
+  });
 
 export const keys = () =>
   createEnv({
-    runtimeEnv: {
+    client: {},
+    clientPrefix: "NEXT_PUBLIC_",
+    runtimeEnvStrict: {
       CONTENTFUL_DELIVERY_TOKEN: process.env.CONTENTFUL_DELIVERY_TOKEN,
       CONTENTFUL_ENVIRONMENT: process.env.CONTENTFUL_ENVIRONMENT,
       CONTENTFUL_PREVIEW_SECRET: process.env.CONTENTFUL_PREVIEW_SECRET,
@@ -11,11 +39,9 @@ export const keys = () =>
       CONTENTFUL_SPACE_ID: process.env.CONTENTFUL_SPACE_ID,
     },
     server: {
-      CONTENTFUL_DELIVERY_TOKEN: z.string().min(1),
-      CONTENTFUL_ENVIRONMENT: z.string().min(1).default("master"),
+      ...delivery,
       CONTENTFUL_PREVIEW_SECRET: z.string().min(32).optional(),
       CONTENTFUL_PREVIEW_TOKEN: z.string().min(1).optional(),
-      CONTENTFUL_SPACE_ID: z.string().min(1),
     },
   });
 
@@ -23,7 +49,9 @@ export const keys = () =>
 // Missing webhook credentials disable this receiver.
 export const webhookKeys = () =>
   createEnv({
-    runtimeEnv: {
+    client: {},
+    clientPrefix: "NEXT_PUBLIC_",
+    runtimeEnvStrict: {
       CONTENTFUL_DELIVERY_TOKEN: process.env.CONTENTFUL_DELIVERY_TOKEN,
       CONTENTFUL_ENVIRONMENT: process.env.CONTENTFUL_ENVIRONMENT,
       CONTENTFUL_SPACE_ID: process.env.CONTENTFUL_SPACE_ID,

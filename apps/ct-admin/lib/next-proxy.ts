@@ -1,15 +1,17 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
+import { publicKeys } from "../env";
 import { cloudHosts } from "./config";
 
 export const merchantCenterProxy = (request: NextRequest) => {
+  const env = publicKeys();
   const nonce = btoa(crypto.randomUUID());
-  const assetOrigin = process.env.NEXT_PUBLIC_CT_ADMIN_URL
-    ? new URL(process.env.NEXT_PUBLIC_CT_ADMIN_URL).origin
+  const assetOrigin = env.NEXT_PUBLIC_CT_ADMIN_URL
+    ? new URL(env.NEXT_PUBLIC_CT_ADMIN_URL).origin
     : "'self'";
   const gateway = Object.entries(cloudHosts).find(
-    ([cloud]) => cloud === (process.env.NEXT_PUBLIC_CT_ADMIN_CLOUD ?? "gcp-us")
+    ([cloud]) => cloud === env.NEXT_PUBLIC_CT_ADMIN_CLOUD
   );
   if (!gateway) {
     throw new Error("Unsupported Merchant Center cloud.");

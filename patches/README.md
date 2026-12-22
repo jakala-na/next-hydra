@@ -8,6 +8,12 @@ Rewrites, redirects, and other terminal middleware responses retain earlier resp
 
 The published entry point is minified. The patch adds a readable internal helper and connects it to `executeMiddlewareChain`; it adds no public API. The web app's `lib/proxy-chain.test.ts` covers the patch with the actual next-intl middleware. Remove the patch when an upstream release passes those regression tests without it.
 
+## T3 Env
+
+The web baseline includes `@t3-oss/env-core@0.13.10`. Import `createEnv` from `@t3-oss/env-core/explicit` and list each input by name in `runtimeEnvStrict`. This entry point keeps T3 Env's schema checks and server-only access guards while omitting the fallback that reads the entire process environment.
+
+Next.js needs to identify the environment variables a cached function reads to reuse its result across builds. Reuse also requires a cache that survives deployment. Keep the catalog version and patch selector in sync until upstream provides an entry point with the same behavior.
+
 ## Canvas Headless
 
 Drupal compositions select a matching set of SDK patches. Remove each patch when the corresponding upstream release supports the behavior and its regression checks pass.

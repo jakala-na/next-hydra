@@ -38,7 +38,7 @@
     "@repo/next-config": "workspace:*",
     "@repo/seo": "workspace:*",
     "@repo/site-config": "workspace:*",
-    "@t3-oss/env-nextjs": "catalog:",
+    "@t3-oss/env-core": "catalog:",
     "@urql/core": "^5.1.2",
     "@urql/exchange-persisted": "^4.3.1",
     "contentful-migration": "5.1.1",

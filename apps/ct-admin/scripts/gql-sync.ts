@@ -5,12 +5,13 @@ import path from "node:path";
 import { generateOutput, generateSchema } from "@gql.tada/cli-utils";
 import "dotenv/config";
 
+import { publicKeys } from "../env.ts";
 import { cloudHosts } from "../lib/config.ts";
 
 const directory = path.resolve(import.meta.dirname, "..");
 
 try {
-  const cloudIdentifier = process.env.NEXT_PUBLIC_CT_ADMIN_CLOUD ?? "gcp-us";
+  const cloudIdentifier = publicKeys().NEXT_PUBLIC_CT_ADMIN_CLOUD;
   const cloud = Object.entries(cloudHosts).find(
     ([identifier]) => identifier === cloudIdentifier
   );

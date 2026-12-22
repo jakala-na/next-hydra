@@ -48,7 +48,7 @@
     "@repo/search": "workspace:*",
     "@repo/seo": "workspace:*",
     "@repo/site-config": "workspace:*",
-    "@t3-oss/env-nextjs": "catalog:",
+    "@t3-oss/env-core": "catalog:",
     "@urql/core": "^5.1.2",
     "dotenv": "^17.0.0",
     "effect": "catalog:",
