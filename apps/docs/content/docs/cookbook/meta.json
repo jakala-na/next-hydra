@@ -2,6 +2,7 @@
   "title": "Cookbook",
   "pages": [
     "customize-hero",
+    "graphql-fragments",
     "search-drupal",
     "shopify-store",
     "b2c-store",

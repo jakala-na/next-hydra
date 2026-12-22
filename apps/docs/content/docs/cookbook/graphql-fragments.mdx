@@ -1,0 +1,52 @@
+---
+title: Edit a GraphQL fragment
+description: Change a field in a Drupal fragment and see gql.tada update the TypeScript type in React.
+---
+
+How does the homepage hero know it can read `data.heroHeading`? Try changing the name in the GraphQL fragment. Your editor will show you which line of React needs to change, even before you run the site.
+
+Use the Drupal project from [Getting started](/docs/getting-started). The project includes a local schema, so you can try this with Drupal stopped. For suggestions inside the query as well as in TypeScript, [set up GraphQL in your editor](/docs/operate/local-development#edit-graphql-in-your-editor).
+
+## Rename a field in the response
+
+Open `packages/cms-drupal/components/blocks/hero-section-fragment.ts` and `hero-section.tsx` side by side. In the fragment, find this line.
+
+```graphql
+heroHeading: heading
+```
+
+Hover over `heading`. GraphQLSP shows `ParagraphHero.heading: String!`, which means Drupal promises a string. The name on the left is the **alias** your component sees. Change just that name.
+
+```graphql
+headline: heading
+```
+
+Switch to `hero-section.tsx`. TypeScript now flags `data.heroHeading`. Delete `heroHeading` and ask for completions after `data.`. Choose `headline` and hover over it. Its type is still `string`.
+
+```tsx
+title={data.headline}
+```
+
+The page displays the same headline. You changed the name in the response without changing the field in Drupal, writing a new interface or running a generator.
+
+## Follow the fragment to the page
+
+Open `packages/cms-drupal/components/pages/landing-page-query.ts`. Use **Go to Definition** on `...DrupalHeroSection` to jump back to the hero fragment.
+
+The page spreads the fragment to request the fields the hero needs. It also passes `DrupalHeroSection` in the array after the query string so `graphql()` can include the fragment definition. When you add another field to the hero fragment, the page already requests it.
+
+Back in `hero-section.tsx`, look for the line that gives the component access to those fields.
+
+```ts
+const data = readFragment(DrupalHeroSection, props.data);
+```
+
+The prop has type `FragmentOf<typeof DrupalHeroSection>`. It proves the caller included the fragment. `readFragment` exposes the selected fields to TypeScript without making another request. This is **fragment masking**. Adding a field elsewhere in the page query doesn’t make it available to the hero.
+
+The Contentful and Contentstack heroes use `@_unmask` and read their fields directly. Look for `HeroBlock` in `packages/cms-contentful/components/blocks/hero-fragment.ts` or `HeroSectionBlock` in `packages/cms-contentstack/components/blocks/hero-section-fragment.ts`.
+
+## Check your work
+
+Run `pnpm typecheck` from your project root. It checks TypeScript and validates the CMS queries against your local schema. You can keep the alias or undo both edits.
+
+If you add a field in the CMS itself, [refresh the local schema](/docs/operate/local-development#after-you-change-content-types) before you select it. Once the field is in the schema, gql.tada infers the result as you edit the query.

@@ -81,6 +81,27 @@ The second command prints the public address. Use it in the step of your setup g
 
 The first four need no keys and no connection to your services. A build needs your [environment variables](/docs/operate/environment-variables).
 
+## Edit GraphQL in your editor
+
+Open your project root and run `pnpm install`. New projects include TypeScript 7.1.2, gql.tada and a local schema for your CMS. You can edit queries and check the result types with the CMS stopped. The [GraphQLSP integration for TypeScript 7](https://github.com/0no-co/GraphQLSP#configuration-platforms-and-limits) currently supports macOS and Linux.
+
+### Cursor and VS Code
+
+Install the recommended [TypeScript Native Preview](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview) and [GraphQLSP](https://marketplace.visualstudio.com/items?itemName=0no-co.vscode-graphqlsp) extensions. If your editor doesn’t list one, use a compatible VSIX from its publisher. Reload the window and select the workspace TypeScript version when prompted. Your project’s `.vscode/settings.json` points the native server at `./node_modules/typescript`.
+
+### Zed
+
+Open a TypeScript file. Your project’s `.zed/settings.json` starts the local GraphQLSP executable, which launches the workspace TypeScript server. If you opened the project before installing dependencies, restart the language server.
+
+### Check the connection
+
+Try [editing the hero fragment](/docs/cookbook/graphql-fragments) in a Drupal project. In any CMS package, check both parts of the workflow.
+
+- Inside a `graphql()` string, ask for field suggestions. GraphQLSP reads the schema configured in the package’s `tsconfig.json`.
+- In the component, ask for completions on the result. TypeScript uses gql.tada to suggest the fields you selected.
+
+If only the second check works, confirm GraphQLSP is running. If GraphQLSP doesn’t suggest a field you just added in the CMS, [refresh the schema](#after-you-change-content-types). Run `pnpm exec tsc --version` to compare the compiler with the version your editor selected.
+
 ## After you change content types
 
 Your code knows the fields of your content from generated files. Create them again after you change the content types in your CMS:

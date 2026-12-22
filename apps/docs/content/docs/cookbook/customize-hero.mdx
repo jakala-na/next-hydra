@@ -23,19 +23,19 @@ Save and publish the page, then reload the homepage. Try a narrow browser window
 
 ## Find the component that draws the headline
 
-Open `packages/cms-drupal/components/blocks/hero-section.tsx`. Look for two lines in different parts of the file.
+Open `packages/cms-drupal/components/blocks/hero-section-fragment.ts`. Look for the field that supplies the headline.
 
 ```graphql
 heroHeading: heading
 ```
 
-The GraphQL fragment asks Drupal for the field called `heading` and gives it a local name. Further down, the React component passes that value to the design system.
+The GraphQL fragment asks Drupal for `heading` and gives it the local name `heroHeading`. Open `hero-section.tsx` in the same folder to see the React component pass that value to the design system.
 
 ```tsx
 title={data.heroHeading}
 ```
 
-That’s the handoff. The CMS package knows Drupal’s field names. The shared component needs only a title. If you’re changing typography, you can leave the query alone.
+That’s the handoff. The CMS package knows Drupal’s field names. The shared component needs only a title. If you’re changing typography, you can leave the query alone. To see how TypeScript knows which fields are available, [edit the hero fragment](/docs/cookbook/graphql-fragments).
 
 ## Try a smaller heading
 
