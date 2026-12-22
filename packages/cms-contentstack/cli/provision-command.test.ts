@@ -75,7 +75,6 @@ async function run(version = CONTENTSTACK_CLI_VERSION) {
             homepagePath: "/",
             previewToken: Redacted.make("private-preview"),
             region: endpoints.region,
-            webhookSecret: Redacted.make("private-webhook"),
           })
         ),
       verify: () => Effect.void,

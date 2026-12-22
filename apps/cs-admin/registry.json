@@ -131,7 +131,7 @@
               "id": "cs-admin.cache",
               "order": 20,
               "title": "Connect cache invalidation destinations",
-              "detail": "Grant read access to branches and environments and read/write access to webhooks. Add a trusted frontend for each branch and environment in App Config. Enable and apply, then publish and verify HTTP 200, a positive invalidated count and the site update. For a 24-hour fallback, set CMS_CACHE_MODE=webhook on that frontend and redeploy. Check cacheMode in the next response under Stack Settings → Webhooks."
+              "detail": "Grant read access to branches and environments and read/write access to webhooks. Set CONTENTSTACK_SIGNING_PUBLIC_KEY to the regional PEM public key on each receiving frontend and deploy it. Keep default request signing enabled. Add a trusted frontend for each branch and environment in App Config. Enable and apply, then publish and verify HTTP 200, a positive invalidated count and the site update. For a 24-hour fallback, set CMS_CACHE_MODE=webhook on that frontend and redeploy. Check cacheMode in the next response under Stack Settings → Webhooks."
             }
           ]
         }

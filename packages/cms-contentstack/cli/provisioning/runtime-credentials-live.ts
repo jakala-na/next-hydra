@@ -129,13 +129,6 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
       const previewTokenConfig = yield* Config.option(
         Config.Redacted("CONTENTSTACK_PREVIEW_TOKEN")
       );
-      const webhookSecret = yield* Config.option(
-        Config.Redacted("CONTENTSTACK_WEBHOOK_SECRET")
-      ).pipe(
-        Effect.map((configured) =>
-          Option.getOrElse(configured, () => Redacted.make(""))
-        )
-      );
       const configuredDeliveryToken = deliveryTokenConfig.pipe(
         Option.filter((value) => Redacted.value(value).trim().length > 0)
       );
@@ -163,7 +156,6 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                 homepagePath,
                 previewToken,
                 region: endpoints.region,
-                webhookSecret,
               });
             if (
               Option.isSome(configuredDeliveryToken) &&

@@ -143,7 +143,7 @@
               "title": "Verify webhook delivery before extending the cache lifetime",
               "order": 50,
               "optional": true,
-              "detail": "The default refresh interval is 15 minutes. Use Contentstack Admin or your own stack webhooks to connect each frontend. Publish a test change and confirm HTTP 200 with a positive invalidated count and updated content. Only then set CMS_CACHE_MODE=webhook on that deployment and redeploy for a 24-hour fallback. Publish again and confirm cacheMode is webhook in the response. See packages/cms-contentstack/README.md."
+              "detail": "The default refresh interval is 15 minutes. Set CONTENTSTACK_SIGNING_PUBLIC_KEY to the regional PEM public key on each frontend and deploy it. Use Contentstack Admin or configure stack webhooks with default request signing. Publish a test change and confirm HTTP 200 with a positive invalidated count and updated content. Only then set CMS_CACHE_MODE=webhook on that deployment and redeploy for a 24-hour fallback. Publish again and confirm cacheMode is webhook in the response. See packages/cms-contentstack/README.md."
             }
           ]
         }

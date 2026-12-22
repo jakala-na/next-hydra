@@ -20,7 +20,6 @@ export const keys = () =>
         "graphql-preview.contentstack.com",
       CONTENTSTACK_PREVIEW_TOKEN: process.env.CONTENTSTACK_PREVIEW_TOKEN,
       CONTENTSTACK_REGION: process.env.CONTENTSTACK_REGION ?? "NA",
-      CONTENTSTACK_WEBHOOK_SECRET: process.env.CONTENTSTACK_WEBHOOK_SECRET,
       NEXT_PUBLIC_CONTENTSTACK_API_KEY:
         process.env.NEXT_PUBLIC_CONTENTSTACK_API_KEY,
       NEXT_PUBLIC_CONTENTSTACK_ENVIRONMENT:
@@ -35,7 +34,6 @@ export const keys = () =>
       CONTENTSTACK_LIVE_PREVIEW_HOST_NAME: z.string(),
       CONTENTSTACK_PREVIEW_TOKEN: z.string().startsWith("cs"),
       CONTENTSTACK_REGION: z.string(),
-      CONTENTSTACK_WEBHOOK_SECRET: z.string().optional(),
     },
   });
 
