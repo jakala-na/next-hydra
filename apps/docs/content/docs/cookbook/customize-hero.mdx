@@ -35,7 +35,7 @@ The GraphQL fragment asks Drupal for `heading` and gives it the local name `hero
 title={data.heroHeading}
 ```
 
-That’s the handoff. The CMS package knows Drupal’s field names. The shared component needs only a title. If you’re changing typography, you can leave the query alone. To see how TypeScript knows which fields are available, [edit the hero fragment](/docs/cookbook/graphql-fragments).
+That’s the handoff. The CMS package knows Drupal’s field names. The shared component needs only a title. If you’re changing typography, you can leave the query alone.
 
 ## Try a smaller heading
 
@@ -52,3 +52,5 @@ This edit affects every page that uses the shared hero. If only one campaign nee
 ## Check your work
 
 Run `pnpm typecheck` from the project root. A style change needs no new GraphQL types. If you decide to change the fields in Drupal, [regenerate the types](/docs/operate/local-development#after-you-change-content-types) before you use them in React.
+
+Ready to put something new below the hero? [Add a testimonial block](/docs/cookbook/add-component) that editors can move anywhere on the page.

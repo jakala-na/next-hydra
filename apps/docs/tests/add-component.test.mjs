@@ -10,16 +10,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 register("fumadocs-mdx/node/loader", import.meta.url);
 
-await test("the fragment tutorial shows the inferred fields and editor completions", async () => {
+await test("the testimonial block shows the inferred fields and editor completions", async () => {
   const { default: Tutorial } =
-    await import("../content/docs/cookbook/graphql-fragments.mdx");
+    await import("../content/docs/cookbook/add-component.mdx");
   const html = renderToStaticMarkup(
     createElement(Tutorial, { components: { ...defaults, ...twoslash } })
   );
   const text = html.replaceAll(/<[^>]+>/gu, "");
 
-  assert.ok(text.includes("headline: string;"));
-  assert.ok(text.includes("tagline: string | null;"));
+  assert.ok(text.includes("customerName: string;"));
+  assert.ok(text.includes("company: string | null;"));
   assert.ok(html.includes("twoslash-completion-list"));
   assert.ok(html.includes("line highlighted"));
 });

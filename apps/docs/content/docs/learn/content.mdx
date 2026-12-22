@@ -28,12 +28,11 @@ export const componentMap = {
 } as const;
 ```
 
-The third entry appears only in stores. To see the first one in action, [customize the homepage hero](/docs/cookbook/customize-hero). When you’re ready to add a block of your own in Drupal, follow the same path.
+The third entry appears only in stores. To see the first one in action, [customize the homepage hero](/docs/cookbook/customize-hero).
 
-1. Create the block type and its fields in the CMS.
-2. Run `pnpm --filter cli cli cms generate --env-file <settings-file>`, so your code knows the new fields.
-3. Write a component in `components/blocks` of the CMS package. Copy `hero-section.tsx` as a start.
-4. Register the component in the list above. Add its fragment to both the query and the fragment list in `components/pages/landing-page-query.ts`. See [how the hero fragment connects to the page](/docs/cookbook/graphql-fragments#follow-the-fragment-to-the-page).
+Each Drupal block keeps a GraphQL fragment next to its React component. The fragment lists the fields the block needs. The landing page includes those fragments in its query, so it can fetch all the blocks together. The React component turns the fields into props for the design system.
+
+To extend the content model yourself, [add a testimonial to a landing page](/docs/cookbook/add-component).
 
 ## Publishing
 

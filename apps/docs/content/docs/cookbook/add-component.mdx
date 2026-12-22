@@ -1,0 +1,219 @@
+---
+title: Add a component to a landing page
+description: Give editors a testimonial block they can place anywhere on a Drupal landing page.
+---
+
+An editor wants to put a customer quote between the homepage hero and the equipment guides. Here’s what she sent you.
+
+<div className="not-prose my-6 rounded-xl border bg-fd-secondary/40 px-6 py-8">
+  <figure className="mx-auto max-w-xl border-l-4 border-fd-primary pl-5">
+    <blockquote className="text-xl leading-relaxed">
+      “We dug the whole trench without taking down the fence. The smaller
+      excavator fit through the gate.”
+    </blockquote>
+    <figcaption className="mt-4 text-sm">
+      <strong>Maya Chen</strong>, Cedar Ridge Landscaping
+    </figcaption>
+  </figure>
+</div>
+
+Next week she’ll have another quote for a different page. Give her a **Testimonial** option in the same menu she uses to add a hero. She can then add, move and edit quotes without asking you to change the page.
+
+Start with the Drupal project from [Getting started](/docs/getting-started). We’ll use the **Homepage** landing page under **Content**. The sample Canvas page has a separate component library.
+
+## 1. Build the testimonial in the design system
+
+The design needs a quote and a name. Some customers prefer to leave their employer out, so the comma should disappear along with the company name.
+
+Create `packages/design-system/components/cms/blocks/testimonial.tsx`.
+
+```tsx title="testimonial.tsx"
+type TestimonialProps = {
+  quote: string;
+  author: string;
+  company?: string;
+};
+
+export function Testimonial({ quote, author, company }: TestimonialProps) {
+  return (
+    <figure className="mx-auto my-12 max-w-xl border-l-4 border-primary pl-5">
+      <blockquote className="text-xl leading-relaxed">“{quote}”</blockquote>
+      <figcaption className="mt-4 text-sm">
+        <strong>{author}</strong>
+        {company && `, ${company}`}
+      </figcaption>
+    </figure>
+  );
+}
+```
+
+The component takes plain strings. You can try it with sample copy while someone else sets up the fields in Drupal. It also works on a page written entirely in React.
+
+## 2. Let editors add a testimonial
+
+In Drupal, each block in a landing page’s **Components** field is a _paragraph_. Go to **Structure → Paragraph types** and add **Testimonial** with the machine name `testimonial`. Under **Manage fields**, add these fields. Allow one value for each.
+
+| Label         | Machine name          | Field type         | Required |
+| ------------- | --------------------- | ------------------ | -------- |
+| Quote         | `field_quote`         | Text (plain, long) | Yes      |
+| Customer name | `field_customer_name` | Text (plain)       | Yes      |
+| Company       | `field_company`       | Text (plain)       | No       |
+
+Under **Structure → Content types → Landing page → Manage fields**, edit **Components**. Allow **Testimonial** alongside the existing paragraph types and save.
+
+Edit **Homepage**. In **Components**, add a testimonial and drag it between the hero and the equipment guides. Enter the quote above and save. Drupal can store the new block now. The site still needs to request its fields and choose a component to render it.
+
+## 3. Make the fields available to your code
+
+Open `/admin/config/graphql_compose` on your Drupal site. Under **Paragraph**, expand **Testimonial**, select **Enable GraphQL** and turn on **Enable field** for all three fields. Save the configuration.
+
+From the project root, refresh the local schema. Use the settings file that `ddev install` printed in [Getting started](/docs/getting-started#4-connect-the-site-to-drupal).
+
+```bash
+pnpm --filter cli cli cms generate --env-file <settings-file>
+```
+
+Search `packages/cms-drupal/gql/schema.graphql` for `ParagraphTestimonial`. Look for `quote: String!`, `customerName: String!` and `company: String`. The missing `!` on `company` tells you an editor can leave it blank.
+
+You’ve finished the part that needs a running Drupal site. With [GraphQL set up in your editor](/docs/operate/local-development#edit-graphql-in-your-editor), you can work through the next steps against the local schema.
+
+## 4. Put the fragment next to the block
+
+Keep the two files for the Drupal block together in `packages/cms-drupal/components/blocks/`. Start with `testimonial-fragment.ts`. A fragment lists the fields one component needs from a larger query.
+
+```ts title="testimonial-fragment.ts" twoslash include drupal-testimonial
+// @filename: graphql.ts
+export { graphql } from "@/examples/testimonial/graphql";
+// @filename: components/blocks/testimonial-fragment.ts
+// ---cut---
+import { graphql } from "../../graphql";
+
+export const DrupalTestimonial = graphql(`
+  fragment DrupalTestimonial on ParagraphTestimonial {
+    quote
+    customerName
+    company
+  }
+`);
+```
+
+Inside the braces, ask for completions. GraphQLSP suggests fields from the local schema. In React, gql.tada narrows that list to the fields you selected. Here’s what TypeScript sees when the block reads its fragment. Hover over or tap `company` to inspect its type.
+
+```ts twoslash noCopy
+// @include: drupal-testimonial
+// @filename: components/blocks/testimonial.ts
+import { readFragment, type FragmentOf } from "gql.tada";
+import { DrupalTestimonial } from "./testimonial-fragment";
+declare const props: { data: FragmentOf<typeof DrupalTestimonial> };
+// ---cut---
+const data = readFragment(DrupalTestimonial, props.data);
+//    ^?
+
+data.company;
+//   ^|
+```
+
+## 5. Connect Drupal to the design system
+
+Create `testimonial.tsx` beside the fragment. This is where Drupal’s `customerName` becomes the design system’s `author`. The optional company comes back as `null` when it’s missing, so pass `undefined` to the optional prop.
+
+```tsx title="testimonial.tsx"
+import { Testimonial } from "@repo/design-system/components/cms/blocks/testimonial";
+
+import { readFragment } from "../../graphql";
+import type { FragmentOf } from "../../graphql";
+import { DrupalTestimonial } from "./testimonial-fragment";
+
+type TestimonialBlockProps = {
+  data: FragmentOf<typeof DrupalTestimonial>;
+};
+
+function TestimonialBlock(props: TestimonialBlockProps) {
+  const data = readFragment(DrupalTestimonial, props.data);
+  return (
+    <Testimonial
+      author={data.customerName} // [!code highlight]
+      company={data.company ?? undefined} // [!code highlight]
+      quote={data.quote}
+    />
+  );
+}
+
+export const ParagraphTestimonial = {
+  Component: TestimonialBlock,
+  fragment: DrupalTestimonial,
+  getCacheTags: (): string[] => [],
+};
+```
+
+`FragmentOf` requires the caller to include this fragment. `readFragment` gives the component access to the selected fields without making a request. The page already tracks changes to this inline paragraph, so there are no extra cache tags to return.
+
+Keep both files open side by side. If you leave `company` out of the fragment, TypeScript flags `data.company` here. Select it in the fragment and the error clears. You can see the change in your editor without refreshing the page or running a generator.
+
+## 6. Include the block in the page query
+
+Open `packages/cms-drupal/components/pages/landing-page-query.ts`. The landing page already asks for an ordered list of components. Add the highlighted lines, keeping any other fragments your page uses.
+
+```ts title="landing-page-query.ts"
+import { graphql } from "../../graphql";
+import { DrupalFeaturedArticles } from "../blocks/featured-articles-fragment";
+import { DrupalHeroSection } from "../blocks/hero-section-fragment";
+import { DrupalTestimonial } from "../blocks/testimonial-fragment"; // [!code highlight]
+
+// [!code word:...DrupalTestimonial]
+export const landingPageFragment = graphql(
+  `
+    fragment DrupalLandingPage on NodeLandingPage {
+      __typename
+      id
+      title
+      displayTitle
+      hideDisplayTitle
+      components {
+        __typename
+        ... on ParagraphInterface {
+          id
+        }
+        ...DrupalHeroSection
+        ...DrupalFeaturedArticles
+        ...DrupalTestimonial
+      }
+    }
+  `,
+  [DrupalHeroSection, DrupalFeaturedArticles, DrupalTestimonial] // [!code highlight]
+);
+```
+
+The spread `...DrupalTestimonial` asks for the quote wherever Drupal returns that kind of paragraph. The array gives `graphql()` the fragment definition to include in the request. Use **Go to Definition** on the spread to jump back to the block’s file.
+
+Both the route query and the preview query in `components/page.tsx` already spread `...DrupalLandingPage`. The quote travels with the page in either case, even when an editor adds several testimonials.
+
+## 7. Tell React which component to render
+
+In `packages/cms-drupal/components/component-registry.ts`, add the import and the entry shown below. Keep the `componentFragments` export at the bottom of the file.
+
+```ts title="component-registry.ts"
+import { ParagraphFeaturedArticle } from "./blocks/featured-articles";
+import { ParagraphHero } from "./blocks/hero-section";
+import { ParagraphTestimonial } from "./blocks/testimonial"; // [!code highlight]
+
+export const componentMap = {
+  ParagraphFeaturedArticle,
+  ParagraphHero,
+  ParagraphTestimonial, // [!code highlight]
+} as const;
+```
+
+The renderer looks up each block by its GraphQL `__typename`. When it sees `ParagraphTestimonial`, it renders `TestimonialBlock` in that position. That’s why the key has to match the name in the schema.
+
+## Check your work
+
+Run `pnpm typecheck` from the project root. It checks the React props and validates the GraphQL documents against the local schema. If the query fails, check that you added the fragment in both places in `landing-page-query.ts`.
+
+A coding agent can use the same files and checks without access to Drupal. For example, ask it to review the change before you publish.
+
+> Trace `ParagraphTestimonial` from the landing page query to the design system. Check that the credit still works when the company is missing. Run `pnpm --filter @repo/cms-drupal typecheck` and explain any errors.
+
+Publish **Homepage** and open it on the site. The quote should appear between the hero and **Equipment guides**. Clear **Company**, publish again and check that the credit reads **Maya Chen** without a trailing comma. Move the testimonial below the guides. The quote should follow it without another code change.
+
+Share the Drupal configuration changes with your team and commit the generated files under `packages/cms-drupal/gql/` with your code. The next developer can edit the fragment using the same schema.

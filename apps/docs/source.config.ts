@@ -17,7 +17,11 @@ export default defineConfig({
       ...rehypeCodeDefaultOptions,
       transformers: [
         ...(rehypeCodeDefaultOptions.transformers ?? []),
-        transformerTwoslash(),
+        transformerTwoslash({
+          twoslashOptions: {
+            compilerOptions: { paths: { "@/*": ["./*"] } },
+          },
+        }),
       ],
     },
   },
