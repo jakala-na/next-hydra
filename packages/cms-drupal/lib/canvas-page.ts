@@ -35,6 +35,8 @@ export async function readPublishedCanvasPage(path: string) {
     return page;
   }
 
+  // Next.js takes the shorter lifetime for each field, preserving Drupal's limits.
+  cacheLife("cms");
   cacheLife(policy.life);
   cacheTag(...policy.tags);
   return page;

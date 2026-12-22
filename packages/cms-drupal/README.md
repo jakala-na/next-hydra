@@ -42,7 +42,9 @@ Published GraphQL queries use [Drupal automatic persisted queries](../../apps/dr
 | `FRAME_ANCESTORS` | Additional origins allowed to embed the frontend, alongside the CMS defaults. |
 | `CANVAS_EDITOR_ORIGINS` | Replace Drupal's default editor allowlist. Leave unset to keep the default; an empty value removes the provider origins. |
 
-Published Canvas templates and pages have separate cache entries. Each uses the lifetime and tags from its Drupal response. The template cache holds the localized component tree so request-specific application slots render independently. Drafts bypass published reads, including the latest article list.
+Published CMS reads use a 15-minute background refresh by default. Drupal invalidates tags immediately in either mode. Load a page, publish an edit and verify HTTP 200 from `POST /api/revalidate` and the updated page. To reduce background reads, set `CMS_CACHE_MODE=webhook` on that frontend and redeploy for a 24-hour fallback. Publish again and confirm `"cacheMode": "webhook"` in the response. If delivery stops, restore `CMS_CACHE_MODE=timed` and redeploy.
+
+Published Canvas templates and pages have separate cache entries. Each keeps its Drupal tags. Shorter lifetimes and uncacheable responses from Drupal take precedence over the shared profile. The template cache holds the localized component tree so request-specific application slots render independently. Drafts bypass published reads, including the latest article list.
 
 For Canvas and GraphQL pages with more than 128 distinct tags, the provider groups node, Canvas page and media IDs by entity type, largest group first. Keep entity list revalidation enabled for those types. Run `ddev drush php:script scripts/cache-tags` on existing installations to add the media and menu targets. If the tags still exceed the limits, the page skips caching.
 

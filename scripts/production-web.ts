@@ -38,10 +38,10 @@ export function prepareWebApp(
   const cwd = dir;
   cpSync(source, cwd, {
     filter: (file) => {
-      const name = path.basename(file);
+      const basename = path.basename(file);
       return (
-        !["node_modules", ".next", ".turbo"].includes(name) &&
-        !name.startsWith(".env")
+        !["node_modules", ".next", ".turbo"].includes(basename) &&
+        !basename.startsWith(".env")
       );
     },
     recursive: true,
@@ -51,7 +51,10 @@ export function prepareWebApp(
     path.join(cwd, "node_modules"),
     "junction"
   );
-  async function start(env: NodeJS.ProcessEnv, preload?: string) {
+  async function start(
+    overrides: Record<string, string | undefined>,
+    preload?: string
+  ) {
     // Keep the event loop free to answer GraphQL calls during prerendering.
     const runNext = (...args: string[]) =>
       spawn(
@@ -63,7 +66,8 @@ export function prepareWebApp(
         ],
         {
           cwd,
-          env,
+          // Inherit the parent shell when launching Next, just as the CLI does.
+          env: { ...process.env, ...overrides },
           stdio: ["ignore", "pipe", "inherit"],
         }
       );

@@ -126,7 +126,7 @@ async function getCachedRouteEntity(path: string, locale: Locale) {
 
   const tags = fitCacheTags(PageRenderer.getCacheTags(entity));
   if (tags) {
-    cacheLife("hours");
+    cacheLife("cms");
     cacheTag(...tags);
   } else {
     cacheLife(UNCACHED_CANVAS_LIFE);
@@ -204,7 +204,7 @@ export async function Page(props: { url: string; locale: Locale }) {
     return (
       <ArchitectureBoundary
         name="Canvas page"
-        description="Shows the mapped Next.js cacheLife arguments and cache tags used for this Canvas response. Preview bypasses caching."
+        description="Shows Drupal’s cache limits and tags. The shared CMS profile caps these lifetimes. Preview bypasses caching."
         getCaching={() => {
           if (preview) {
             return "Bypassed · preview";
@@ -270,8 +270,15 @@ export async function Page(props: { url: string; locale: Locale }) {
   return (
     <ArchitectureBoundary
       name="Drupal page"
-      description="Loads the Drupal content for this URL and selects its page template. Outside preview, the hours profile allows client caching for 5m, background revalidation after 1h, and expiry after 1d."
-      caching={preview ? "Bypassed · preview" : "Cached · revalidate after 1h"}
+      description="Loads the Drupal content for this URL and selects its page template. Taggable published pages use the shared CMS cache profile."
+      getCaching={() => {
+        if (preview) {
+          return "Bypassed · preview";
+        }
+        return fitCacheTags(PageRenderer.getCacheTags(entity))
+          ? "Cached · CMS profile"
+          : "Uncached · per request";
+      }}
       getCacheTags={() =>
         preview ? [] : (fitCacheTags(PageRenderer.getCacheTags(entity)) ?? [])
       }

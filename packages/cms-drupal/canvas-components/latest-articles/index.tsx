@@ -43,9 +43,9 @@ export default function CanvasLatestArticles({
   return (
     <ArchitectureBoundary
       name="Latest articles"
-      description="Loads the latest published Drupal articles and displays article cards. Hours profile: client cache 5m; background revalidation after 1h; expiry after 1d."
+      description="Published article lists use the shared CMS cache profile. Preview reads bypass it."
       composition="cms"
-      caching="Cached · revalidate after 1h"
+      caching="Published · CMS profile"
       cacheTags={latestArticleTags}
       streaming
     >

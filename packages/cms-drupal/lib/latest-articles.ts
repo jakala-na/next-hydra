@@ -76,7 +76,7 @@ async function getPublishedArticles(
   "use cache";
 
   const articles = await fetchLatestArticles(limit, locale);
-  cacheLife("hours");
+  cacheLife("cms");
   cacheTag(...latestArticleTags);
   return articles;
 }

@@ -119,7 +119,7 @@ async function publishedPages(
 /** Every published page search engines may index, in each language it's written in. */
 export async function getSitemapPages(): Promise<SitemapPage[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLife("cms");
   cacheTag(
     "node_list",
     "node_list:article",

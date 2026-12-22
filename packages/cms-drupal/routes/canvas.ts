@@ -5,6 +5,7 @@ import {
 } from "@drupal-canvas/headless-next";
 import { createDraftServer } from "@drupal-canvas/headless/server";
 
+import { canvasPreviewKeys } from "../canvas-keys";
 import { fetchDrupal } from "../fetch-drupal";
 import { canvasServer } from "../lib/canvas-server";
 import { scanComponents } from "../lib/component-manifest";
@@ -13,7 +14,7 @@ import { toCanvasPreviewPath } from "../lib/locale";
 const componentMetadata = createComponentMetadataHandler({
   fetchImpl: fetchDrupal,
   scanComponents:
-    process.env.NODE_ENV === "development" ? scanComponents : undefined,
+    canvasPreviewKeys().NODE_ENV === "development" ? scanComponents : undefined,
 });
 
 export async function enableCanvasDraft(request: Request): Promise<Response> {

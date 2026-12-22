@@ -172,6 +172,13 @@
               "commands": ["pnpm --filter cli cli cms data --help"]
             },
             {
+              "id": "cms.cache",
+              "title": "Verify Drupal cache invalidation",
+              "order": 45,
+              "optional": true,
+              "detail": "Publish a test change. Confirm POST /api/revalidate returns HTTP 200 and the site updates. To extend the 15-minute fallback to 24 hours, set CMS_CACHE_MODE=webhook on that frontend and redeploy. Publish again and confirm cacheMode is webhook in the response. Drupal can specify shorter lifetimes."
+            },
+            {
               "id": "cms.homepage",
               "title": "Choose a different homepage",
               "order": 50,
@@ -315,6 +322,11 @@
         {
           "path": "canvas-components/text/index.tsx",
           "target": "~/packages/cms-drupal/canvas-components/text/index.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "canvas-keys.ts",
+          "target": "~/packages/cms-drupal/canvas-keys.ts",
           "type": "registry:file"
         },
         {

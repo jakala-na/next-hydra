@@ -5,20 +5,23 @@
   "type": "module",
   "exports": {
     ".": "./model.ts",
+    "./cache-dependencies": "./cache-dependencies.ts",
     "./fetch-read": "./fetch-read.ts",
     "./profile": "./profile.ts",
     "./default-content": "./default-content.ts",
     "./cli": "./cli.ts",
     "./migrations": "./migrations.ts",
-    "./commerce": "./commerce.ts"
+    "./commerce": "./commerce.ts",
+    "./invalidation": "./invalidation.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cms-core/tsconfig.json"
   },
   "dependencies": {
-    "@repo/site-config": "workspace:*",
     "@repo/cli-core": "workspace:*",
+    "@repo/next-config": "workspace:*",
+    "@repo/site-config": "workspace:*",
     "effect": "catalog:",
     "migrate-sdk": "0.17.1"
   },

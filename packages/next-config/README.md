@@ -1,8 +1,12 @@
 # Shared Next.js configuration
 
+## Published CMS content
+
+The shared `cms` profile applies to published CMS reads. Set `CMS_CACHE_MODE` independently for each frontend before building. Leave it unset or use `timed` (15-minute revalidation, 24-hour expiration) until a real publish updates the site. To reduce background reads, set `webhook` (24-hour revalidation, seven-day expiration) and redeploy. Both modes accept immediate invalidation. Successful invalidation responses report the build’s `cacheMode`. A reported mode alone does not prove end-to-end delivery.
+
 ## Cache revalidation
 
-The web baseline owns one `/api/revalidate` route for all cache invalidation, including CMS callbacks and commerce backend events. It is bound to Next.js cache operations through `@repo/next-config/revalidation`. Callers translate their own events into cache tags and paths; the endpoint has no CMS or commerce knowledge.
+The web baseline provides a shared `/api/revalidate` route for authenticated cache invalidation, including CMS callbacks and commerce backend events. It is bound to Next.js cache operations through `@repo/next-config/revalidation`. Callers translate their own events into cache tags and paths; the endpoint has no CMS or commerce knowledge.
 
 Set `REVALIDATION_SECRET` in web to at least 32 random characters. Use the same value in trusted callers. For the commercetools catalog handoff, bind API to web as `WEB_INTERNAL_URL` on Vercel Services or set `REVALIDATION_ENDPOINT=https://web.example.com/api/revalidate` in API for separate deployments.
 

@@ -1575,6 +1575,9 @@ importers:
       '@repo/cli-core':
         specifier: workspace:*
         version: link:../cli-core
+      '@repo/next-config':
+        specifier: workspace:*
+        version: link:../next-config
       '@repo/site-config':
         specifier: workspace:*
         version: link:../site-config

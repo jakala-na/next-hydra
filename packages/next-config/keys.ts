@@ -2,6 +2,31 @@ import { vercel } from "@t3-oss/env-core/presets-zod";
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
+// Config loading and authenticated callbacks only. Keep T3 Env out of cached Drupal reads.
+export const cmsCacheKeys = () =>
+  createEnv({
+    emptyStringAsUndefined: true,
+    runtimeEnv: { CMS_CACHE_MODE: process.env.CMS_CACHE_MODE },
+    server: { CMS_CACHE_MODE: z.enum(["timed", "webhook"]).default("timed") },
+  });
+
+// Type generation loads Next config without a provisioned web environment.
+export const buildKeys = () =>
+  createEnv({
+    client: { NEXT_PUBLIC_WEB_URL: z.string().optional() },
+    runtimeEnv: {
+      ANALYZE: process.env.ANALYZE,
+      NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL,
+      PORTLESS_NGROK_URL: process.env.PORTLESS_NGROK_URL,
+      PORTLESS_URL: process.env.PORTLESS_URL,
+    },
+    server: {
+      ANALYZE: z.string().optional(),
+      PORTLESS_NGROK_URL: z.string().optional(),
+      PORTLESS_URL: z.string().optional(),
+    },
+  });
+
 export const keys = () =>
   createEnv({
     client: {

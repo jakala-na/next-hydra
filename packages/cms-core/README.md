@@ -54,3 +54,21 @@ For Contentstack, first complete normal cms provision and configure its alias:
 The stack needs the selected content types and blocks, including the recipe's source key fields, and the profile's locales before import. Assets and entries use the Management Token alias. Publication targets the named environment. Entry identity is scoped to the stack and branch and shared across publish environments. The importer adopts starter entries by route and the existing navigation by its singleton identity, then assigns source keys. Run `cms migrate` before importing branded navigation into a stack created before the brand and footer fields were added. Delivery and preview use their own runtime tokens.
 
 Keep the same profile key, target and state directory when updating or retrying. The importer upserts declared entries. Omitted pages/articles are retained; removing source records is not an implicit deletion request. Ordinary CLI/API errors describe failures, and the Migrate state records completed work. Verify published routes, translated navigation and draft preview in the actual frontend after import. A plan alone proves only local source validity.
+
+## Published reference invalidation
+
+Every frontend uses the `cms` profile in `packages/next-config/index.ts` for published CMS reads. Keep `CMS_CACHE_MODE=timed` (15-minute revalidation) until a publish reaches the frontend and you see the change. Successful callbacks invalidate tags immediately in both modes. To reduce background reads, set `CMS_CACHE_MODE=webhook` (24-hour revalidation) on the verified frontend and redeploy. Publish again and check the response for `"cacheMode": "webhook"`. Restore `timed` and redeploy if delivery stops.
+
+Drupal sends authenticated tags to `/api/revalidate` and can specify shorter lifetimes. For direct Contentful or Contentstack invalidation, send authenticated webhooks to each frontend’s `/api/cms/invalidate` route. Contentful projects provision webhooks with the CMS CLI. Contentstack projects manage stack webhooks from App Config. See the installed CMS provider’s README for setup.
+
+### How tags reach a page
+
+Select the ID of each expanded entry and asset in the GraphQL query. Collect tags before mapping results to view props. For example, if a page loads Tabs → Section → Article, its cached result carries the IDs of Tabs, Section and any resolved Article. Changing the Article invalidates its tag on every page that used it.
+
+When a referenced Article is missing from GraphQL, the page still has the Section tag. On publication the webhook receiver asks the Delivery API for the Article’s direct parents and invalidates their tags. If Section itself was missing, publishing it invalidates Tabs the same way. This depends on the delivery service exposing the parent link and the query selecting the parent’s ID.
+
+Keep project-specific membership rules in `queryTags` in the installed provider’s `lib/cache-tags.ts`. A filtered collection such as “latest three articles” needs a membership tag on the query, even when empty. Emit the same tag for relevant publication events. Custom JSON references, cross-space links and external search results may need their own rules.
+
+### Recovery and timing
+
+Each webhook expires tags with `revalidateTag(tag, { expire: 0 })`. The next read repopulates the cache. A missed delivery or a stale Delivery API response can leave old content cached until the fallback refresh. If a change is missing, check the delivery log, verify the published response and retry the event or use the authenticated `/api/revalidate` endpoint. See the provider README for the recovery command.

@@ -26,17 +26,19 @@ const schema = z.object({
   DRUPAL_AUTH_URI: optionalUrl,
   DRUPAL_BASE_URL: z.string().url(),
   DRUPAL_GRAPHQL_URI: optionalUrl,
+  DRUPAL_PREVIEWER_CLIENT_ID: z.string().min(1),
+  DRUPAL_PREVIEWER_CLIENT_SECRET: z.string().min(1),
   DRUPAL_PUBLIC_FILES_URL: optionalUrl.refine(
     (value) => !value || /^https?:\/\/[^/?#*]+(?:\/[^?#*]*)?$/iu.test(value),
     "Expected an HTTP(S) file base URL without a query, fragment or wildcard"
   ),
-  DRUPAL_PREVIEWER_CLIENT_ID: z.string().min(1),
-  DRUPAL_PREVIEWER_CLIENT_SECRET: z.string().min(1),
   DRUPAL_VIEWER_CLIENT_ID: z.string().min(1),
   DRUPAL_VIEWER_CLIENT_SECRET: z.string().min(1),
 });
 
-// Explicit reads keep unrelated environment variables out of cached Drupal reads.
+// Keep this module free of T3 Env imports. In cached Drupal reads, the remote
+// cache tracked the entire environment and fell back to a per-build key.
+// Validate only the variables read by name, including intentionally empty values.
 export function keys(): z.infer<typeof schema> {
   // An empty editor allowlist deliberately disables all editor origins.
   const parsed = schema.safeParse({
@@ -45,9 +47,9 @@ export function keys(): z.infer<typeof schema> {
     DRUPAL_AUTH_URI: process.env.DRUPAL_AUTH_URI,
     DRUPAL_BASE_URL: process.env.DRUPAL_BASE_URL,
     DRUPAL_GRAPHQL_URI: process.env.DRUPAL_GRAPHQL_URI,
-    DRUPAL_PUBLIC_FILES_URL: process.env.DRUPAL_PUBLIC_FILES_URL,
     DRUPAL_PREVIEWER_CLIENT_ID: process.env.DRUPAL_PREVIEWER_CLIENT_ID,
     DRUPAL_PREVIEWER_CLIENT_SECRET: process.env.DRUPAL_PREVIEWER_CLIENT_SECRET,
+    DRUPAL_PUBLIC_FILES_URL: process.env.DRUPAL_PUBLIC_FILES_URL,
     DRUPAL_VIEWER_CLIENT_ID: process.env.DRUPAL_VIEWER_CLIENT_ID,
     DRUPAL_VIEWER_CLIENT_SECRET: process.env.DRUPAL_VIEWER_CLIENT_SECRET,
   });
