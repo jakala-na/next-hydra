@@ -9,11 +9,13 @@ import { Argument, Command, Flag } from "effect/cli";
 
 import { contentfulModel, starterContent } from "./content-model";
 import { contentfulDestination } from "./destination";
+import { webhookCommand } from "./gateways";
 import { generateGraphql, syncGraphql } from "./generate";
 import { prepareInstallation, targetFlags } from "./installation";
 import { ensureModel, planModel, migrationStatus } from "./model";
 import { previewInstructions, provisionCommand } from "./provision";
 import { createScript } from "./scripts";
+import { connectWebhooks } from "./webhooks";
 
 export function createCmsCommand<E, R>(
   configProvider: Effect.Effect<ConfigProvider.ConfigProvider, E, R>,
@@ -134,6 +136,7 @@ export function createCmsCommand<E, R>(
   );
   return Command.make("cms").pipe(
     Command.withSubcommands([
+      webhookCommand(configProvider, connectWebhooks),
       provisionCommand(configProvider, contentfulModel, generate),
       generateCommand,
       migrate,

@@ -18,3 +18,23 @@ export const keys = () =>
       CONTENTFUL_SPACE_ID: z.string().min(1),
     },
   });
+
+// Webhook authentication must work independently of preview and editor setup.
+// Missing webhook credentials disable this receiver.
+export const webhookKeys = () =>
+  createEnv({
+    runtimeEnv: {
+      CMS_WEBHOOK_SECRET: process.env.CMS_WEBHOOK_SECRET,
+      CONTENTFUL_DELIVERY_TOKEN: process.env.CONTENTFUL_DELIVERY_TOKEN,
+      CONTENTFUL_ENVIRONMENT: process.env.CONTENTFUL_ENVIRONMENT,
+      CONTENTFUL_SPACE_ID: process.env.CONTENTFUL_SPACE_ID,
+    },
+    server: {
+      CMS_WEBHOOK_SECRET: z.string().optional(),
+      CONTENTFUL_DELIVERY_TOKEN: z.string().optional(),
+      CONTENTFUL_ENVIRONMENT: z.string().optional(),
+      CONTENTFUL_SPACE_ID: z.string().optional(),
+    },
+  });
+
+export type WebhookKeys = Partial<ReturnType<typeof webhookKeys>>;

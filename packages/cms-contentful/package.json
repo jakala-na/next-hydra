@@ -15,7 +15,8 @@
     "./security": "./security.ts",
     "./typescript-config.json": "./typescript-config.json",
     "./routes/draft": "./routes/draft.ts",
-    "./routes/disable-draft": "./routes/disable-draft.ts"
+    "./routes/disable-draft": "./routes/disable-draft.ts",
+    "./routes/invalidate": "./routes/invalidate.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",

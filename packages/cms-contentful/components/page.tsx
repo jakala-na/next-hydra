@@ -17,15 +17,13 @@ export async function Page({ url, locale }: { url: string; locale: Locale }) {
   return (
     <ArchitectureBoundary
       name="Contentful page"
-      description="Includes linked entries and assets. Published pages revalidate after an hour and expire after a day."
+      description="Includes linked entries and assets. Published pages use the shared CMS cache profile."
       cacheTags={data.tags}
       getCaching={() => {
         if (draft.isEnabled) {
           return "Bypassed · preview";
         }
-        return data.tags
-          ? "Cached · revalidate after 1h"
-          : "Uncached · per request";
+        return data.tags ? "Cached · CMS profile" : "Uncached · per request";
       }}
       composition="cms"
     >

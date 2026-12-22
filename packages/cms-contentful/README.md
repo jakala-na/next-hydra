@@ -197,13 +197,81 @@ Published GraphQL reads send a persisted query hash by GET. A new hash can retur
 
 Metadata and rendering share the same page read within one request. Published pages include linked blocks, rich text references and assets. Pages, announcements and sitemap data use the `hours` profile. Navigation uses `days`. Missing pages and responses with more than 128 tags or invalid tags bypass persistent caching.
 
-Set `REVALIDATION_SECRET` on the web app and configure a Contentful webhook to POST to `/api/revalidate` on publish, unpublish and delete. Use the header `Authorization: Bearer <REVALIDATION_SECRET>` and a JSON body. The simplest payload is `{"tags":["contentful"]}`. For narrower invalidation, use the tags below. Replace `<id>` with the affected Contentful `sys.id`.
+### Published cache lifetime
 
-| Change | Tags |
-| --- | --- |
-| Page or article, including its path | `contentful:entry:<id>` and `contentful:sitemap` |
-| Linked entry or asset | `contentful:entry:<id>` or `contentful:asset:<id>` |
-| Navigation or announcement | `menu` or `announcement` |
-| All pages and sitemap | `contentful:pages` |
+Leave `CMS_CACHE_MODE` unset or set it to `timed` on the web deployment until you verify webhook delivery. The receiver expires matching tags immediately in both modes. The setting only controls the fallback for published pages, navigation, announcements and sitemaps.
 
-Use the broad `contentful` tag when publishing a previously unresolved link whose ID was absent from the delivery response, or when multiple entries can change which page owns a path. The webhook must supply the tags. Provisioning leaves webhook configuration to the site owner.
+| Web setting       | Background refresh after | Hard expiration |
+| ----------------- | ------------------------ | --------------- |
+| `timed` (default) | 15 minutes               | 24 hours        |
+| `webhook`         | 24 hours                 | 7 days          |
+
+The first request after the refresh interval can receive cached content while Next.js refreshes it. After hard expiration, the request waits for fresh content. The client can reuse a page for five minutes. These intervals do not schedule polling.
+
+**Verify each frontend before extending its cache lifetime**
+
+1. Configure webhooks as described below. Load a published page, edit its title and publish.
+2. Check the delivery log for `POST /api/cms/invalidate`. Expect HTTP 200 and a positive `invalidated` count. Confirm the new title in a fresh page load.
+3. To reduce background CMS reads, set `CMS_CACHE_MODE=webhook` on that frontend and redeploy. Publish again and confirm `"cacheMode": "webhook"` in the response.
+
+If deliveries stop, restore `CMS_CACHE_MODE=timed` and redeploy. This setting does not monitor delivery health.
+
+### Direct webhooks
+
+Run `cms webhooks` in the composed CLI to configure every frontend in a space. Each gateway sends native Contentful events directly to `POST /api/cms/invalidate`. The command covers entry and asset publish, unpublish and delete across content types.
+
+Create `gateways.json` in the private folder from the app setup (`$HOME/.config/contentful/my-site`). The project name and gateway IDs are stable identifiers. Use up to 24 lowercase letters, digits or underscores, starting with a letter. Use HTTPS origins without a path or trailing slash. Each row has one environment ID and one origin. Multiple frontends can share an environment.
+
+```json
+{
+  "project": "store",
+  "gateways": [
+    {
+      "id": "web",
+      "environment": "master",
+      "origin": "https://www.example.com"
+    },
+    {
+      "id": "shop",
+      "environment": "master",
+      "origin": "https://shop.example.com"
+    },
+    {
+      "id": "stage",
+      "environment": "staging",
+      "origin": "https://staging.example.com"
+    },
+    {
+      "id": "dev",
+      "environment": "development",
+      "origin": "https://dev.example.com",
+      "enabled": false
+    }
+  ]
+}
+```
+
+Use the actual environment ID. [Alias subscriptions](https://www.contentful.com/developers/docs/extensibility/webhooks/overview/) have different delivery rules. Check mappings after a promotion. A gateway is active by default. Set `enabled` to false to create a disabled webhook.
+
+Save `CONTENTFUL_SPACE_ID` and `CONTENTFUL_MANAGEMENT_TOKEN` in a private `hooks.env` file alongside `gateways.json`. Use a [user management token](https://www.contentful.com/developers/docs/references/authentication/) with webhook management and environment read permissions. The provisioning app token has insufficient scope. Keep the management token off the frontend and out of the JSON file.
+
+For each gateway generate a distinct random secret, for example with `openssl rand -hex 32`. Set `CMS_WEBHOOK_SECRET_WEB`, `CMS_WEBHOOK_SECRET_SHOP`, `CMS_WEBHOOK_SECRET_STAGE` and `CMS_WEBHOOK_SECRET_DEV` in the same private file. On each corresponding frontend set just its own value as `CMS_WEBHOOK_SECRET` alongside its normal delivery credentials. Contentful sends the value in a [secret header](https://www.contentful.com/developers/docs/extensibility/webhooks/headers/). Deploy the receiver before enabling delivery.
+
+From the workspace root, use absolute paths because the CLI starts in `apps/cli`.
+
+```sh
+pnpm --filter cli cli \
+  --env-file "$HOME/.config/contentful/my-site/hooks.env" cms webhooks \
+  --config "$HOME/.config/contentful/my-site/gateways.json"
+pnpm --filter cli cli \
+  --env-file "$HOME/.config/contentful/my-site/hooks.env" cms webhooks \
+  --config "$HOME/.config/contentful/my-site/gateways.json" --apply
+```
+
+The first command previews changes. The second creates or updates managed webhooks. The name and `x-cms-gateway` marker must both match `cms.<project>.<id>`. A conflicting name stops the plan. To remove omitted gateways, preview with `--prune` and use `--prune --apply` after reviewing the plan. An empty gateway list with both flags removes all managed hooks for this project. Other hooks remain untouched. Use `--refresh --apply` when rotating masked secrets. Writes run sequentially. After a partial failure, run the preview again.
+
+The receiver checks the secret, space, environment and topic. On publication it queries the Delivery API for direct parents with `links_to_entry` or `links_to_asset` and invalidates those tags along with the changed ID. Removal events invalidate previously tagged IDs. Missed deliveries rely on the configured cache expiration or manual invalidation. There is no event replay on this path.
+
+Select `sys { id }` on each expanded entry and `__typename` with `sys { id }` on assets. If GraphQL returns a partial page with `UNRESOLVABLE_LINK`, the published parent’s ID lets the receiver invalidate the page when the missing target is published. See [how tags reach a page](../cms-core/README.md#how-tags-reach-a-page).
+
+For manual recovery, send `{"tags":["contentful"]}` to `POST /api/revalidate` with `Authorization: Bearer <REVALIDATION_SECRET>`. Check [delivery freshness](https://www.contentful.com/help/faq/webhooks/) if a cached GraphQL result still shows the previous revision.

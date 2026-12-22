@@ -42,7 +42,7 @@ const sitemapQuery = graphql(`
 
 export async function getSitemapPages(): Promise<SitemapPage[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLife("cms");
   cacheTag("contentful", "contentful:sitemap", "contentful:pages");
   const pages: SitemapPage[] = [];
   for (const locale of routing.locales) {

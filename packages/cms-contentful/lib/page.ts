@@ -36,7 +36,7 @@ async function load(path: string, locale: Locale, preview: boolean) {
 async function published(path: string, locale: Locale) {
   "use cache";
   const data = await load(path, locale, false);
-  const tags = cacheContent("contentful:pages", data);
+  const tags = cacheContent("contentful:pages", data, path);
   return data && { ...data, tags };
 }
 export const getPage = cache(async (path: string, locale: Locale) => {

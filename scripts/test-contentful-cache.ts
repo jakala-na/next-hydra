@@ -7,18 +7,16 @@ import path from "node:path";
 import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 
+import { keys } from "../packages/cms-contentful/keys.ts";
+import { cmsCacheKeys } from "../packages/next-config/keys.ts";
 import { prepareWebApp } from "./production-web.ts";
 
-async function publishedArticle() {
+async function publishedArticle(config: ReturnType<typeof keys>) {
   const {
     CONTENTFUL_SPACE_ID: space,
-    CONTENTFUL_ENVIRONMENT: environment = "master",
+    CONTENTFUL_ENVIRONMENT: environment,
     CONTENTFUL_DELIVERY_TOKEN: token,
-  } = process.env;
-  assert.ok(
-    space && token,
-    "Load Contentful delivery credentials from the provisioned workspace"
-  );
+  } = config;
   const url = `https://graphql.contentful.com/content/v1/spaces/${encodeURIComponent(space)}/environments/${encodeURIComponent(environment)}`;
   const res = await fetch(url, {
     body: JSON.stringify({
@@ -66,17 +64,17 @@ await test(
   async (t) => {
     const { dir, start } = prepareWebApp(t, "cms-contentful");
     const secret = randomUUID();
-    const preview = process.env.CONTENTFUL_PREVIEW_SECRET;
+    const config = keys();
+    const preview = config.CONTENTFUL_PREVIEW_SECRET;
     assert.ok(
-      preview && process.env.CONTENTFUL_PREVIEW_TOKEN,
+      preview && config.CONTENTFUL_PREVIEW_TOKEN,
       "Load the workspace preview credentials"
     );
-    const article = await publishedArticle();
+    const article = await publishedArticle(config);
     const log = path.join(dir, ".contentful-reads");
     writeFileSync(log, "");
     const origin = await start(
       {
-        ...process.env,
         NEXT_PUBLIC_WEB_URL: "http://localhost:3000",
         NEXT_TELEMETRY_DISABLED: "1",
         NODE_ENV: "production",
@@ -101,7 +99,12 @@ await test(
         method: "POST",
       });
       assert.equal(res.status, 200);
-      await res.text();
+      assert.deepEqual(await res.json(), {
+        cacheMode: cmsCacheKeys().CMS_CACHE_MODE,
+        paths: [],
+        revalidated: true,
+        tags: [tag],
+      });
     }
     async function render(route: string, expected: string[], cookie = "") {
       writeFileSync(log, "");
@@ -153,6 +156,9 @@ await test(
     await render("/sitemap.xml", ["Sitemap"]);
     await expire(`contentful:entry:${article.id}`);
     await render(article.route, ["Page"]);
+    // The seeded homepage consumes the same article via Featured Articles.
+    await render("/", ["Page"]);
+    await render("/", []);
     const params = new URLSearchParams({
       id: article.id,
       locale: "en-US",
