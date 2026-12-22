@@ -44,8 +44,12 @@ Canvas Translate beta supports independent translated layouts with the bundled C
 
 ## Rendering and navigation
 
-The web app uses Next.js 16.5.3. Contentful, Drupal and Contentstack supply page metadata and published sitemap entries. Preview requests stay outside the published page cache. The web app prerenders the default locale’s homepage and loads other CMS paths on demand. Canvas shares the localized template across routes. Each page and template follows its own Drupal cache lifetime and tags. Preview article lists use the previewer account.
+The web app uses Next.js 16.5.3. Contentful, Drupal and Contentstack supply page metadata and published sitemap entries. Preview requests stay outside the published page cache. The web app prerenders the default locale’s homepage and loads other CMS paths on demand. Canvas shares the localized template across routes. Drupal tags and shorter cache limits apply to each page and template. Preview article lists use the previewer account.
 
 Desktop and mobile menus keep local page transitions in Next.js. Pointing at a link or focusing it with the keyboard starts prefetching that destination.
 
 Published Contentful queries use automatic persisted queries. The frontend caches the page and its linked content separately from navigation, announcements and the sitemap. See the Contentful package README for webhook tags.
+
+## Connect publishing to the frontend
+
+Contentstack projects include a private Contentstack Admin app for managing webhooks across branches, environments and frontend URLs. Contentful projects can manage webhooks with `cms webhooks`. Both receivers look up direct parents on publication to refresh pages with previously missing references. Follow the [publishing guide](/docs/learn/content#publishing) to verify delivery before extending the default cache lifetime.

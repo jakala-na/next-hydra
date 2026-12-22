@@ -9,3 +9,5 @@ Upgrade the Drupal Canvas editor, Translate, Headless SDKs and Next.js together.
 Use automatic persisted queries for published Drupal reads. The base recipe grants anonymous users access to persisted queries. Existing sites can enable APQ through the Drupal upgrade instructions. Shared HTTP caching is optional.
 
 Use authenticated persisted GETs for published Contentful queries and private POSTs for Live Preview. Share reads between metadata and rendering, and allow independent invalidation of pages, linked entries, assets, menus, announcements and the sitemap.
+
+Include a project-owned Contentstack Admin app and a Contentful webhook CLI. Both providers can invalidate linked pages directly on publication. The shared CMS profile defaults to 15-minute revalidation. After verifying webhook delivery, projects can choose a 24-hour fallback per frontend with `CMS_CACHE_MODE=webhook`. Drupal’s shorter cache limits still apply.

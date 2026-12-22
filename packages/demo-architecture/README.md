@@ -20,18 +20,14 @@ Keep cache badges concise: `Cached · revalidate after 15m`, `Cached · revalida
 
 ### Keeping cache timings in sync
 
-The Next.js profile timings below are manually authored, not read from a live cache. Check the installed Next.js version's `cacheLife` documentation and resolved application configuration when changing cache calls, overriding profiles, or upgrading Next.js. Update the matching badge and source annotation in the same change. Do not import Next.js internal configuration into the demo runtime.
+The CMS badges refer to the `cms` cache profile configured in `packages/next-config/index.ts`. Contentful pages, Contentstack pages, Drupal pages and the latest articles list share this profile. Their published reads use the frontend’s `CMS_CACHE_MODE`. Update the annotations and this table when changing the profile. Keep Next.js internals out of the demo runtime.
 
-Current annotations use the unmodified Next.js 16.5.3 profiles:
+| Mode              | Client cache | Background revalidation | Expiry   |
+| ----------------- | ------------ | ----------------------- | -------- |
+| `timed` (default) | 5m           | After 15m               | After 1d |
+| `webhook`         | 5m           | After 24h               | After 7d |
 
-| Data | Cache definition | Client cache | Background revalidation | Expiry |
-| --- | --- | --- | --- | --- |
-| Contentful page | `published` in `cms-contentful/lib/page.ts`, `hours` for taggable published entries | 5m | After 1h | After 1d |
-| Contentstack page | `publishedPage` in `cms-contentstack/lib/landing-page.ts`, implicit `default` | 5m | After 15m | No time-based expiry |
-| Drupal page | `getCachedRouteEntity` in `cms-drupal/components/page.tsx`, `hours` outside preview | 5m | After 1h | After 1d |
-| Latest articles | `cms-drupal/lib/latest-articles.ts`, `hours` | 5m | After 1h | After 1d |
-
-Revalidation starts on the next request after the interval. After expiry, a request waits for fresh content. Invalidation and eviction can remove entries earlier. Canvas uses `getCacheLife` to read the same mapped policy object passed to Next.js by `getCachedCanvasPage`. Drupal’s permanent value (`-1`) maps to `{ stale: 300, revalidate: Infinity, expire: Infinity }`; positive values map to `{ stale: Math.min(300, maxAge), revalidate: maxAge, expire: maxAge }`. Missing or rejected metadata uses the shared zero-lifetime policy. Preview bypasses the cached function and displays no `cacheLife` arguments. The popover shows these raw arguments without substituting a named profile. These are configured lifetimes, not countdowns or evidence of cache hits. Displayed tags are those accepted by the same application policy.
+Revalidation starts on the next request after the interval. After expiry, a request waits for fresh content. Invalidation and eviction can remove entries earlier. Canvas uses `getCacheLife` to read the same mapped policy object passed to Next.js by `getCachedCanvasPage`. Drupal’s permanent value (`-1`) maps to `{ stale: 300, revalidate: Infinity, expire: Infinity }`; positive values map to `{ stale: Math.min(300, maxAge), revalidate: maxAge, expire: maxAge }`. Missing or rejected metadata uses the shared zero-lifetime policy. Preview bypasses the cached function and displays no `cacheLife` arguments. The popover shows these Drupal arguments. Next.js takes the shorter of each Drupal value and the corresponding `cms` profile value. These are configured lifetimes, not countdowns or evidence of cache hits. Displayed tags are those accepted by the same application policy.
 
 ## Authoring contract
 
