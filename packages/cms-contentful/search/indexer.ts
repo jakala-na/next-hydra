@@ -81,7 +81,6 @@ const unpublishGraceMs = 10_000;
 async function readEntry(target: IndexTarget, id: string, locale: string) {
   const data = await fetchGraphql(target, single, { id, locale }, false, {
     cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
   });
   const items = data.entryCollection?.items;
   if (!items || items.length > 1 || (items.length && items[0]?.sys.id !== id)) {
@@ -215,7 +214,7 @@ export async function indexContent(
         page,
         { article: type === "article", locale, skip },
         false,
-        { cache: "no-store", signal: AbortSignal.timeout(20_000) }
+        { cache: "no-store" }
       );
       const collection = type === "article" ? data.articles : data.pages;
       if (

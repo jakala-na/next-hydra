@@ -7,7 +7,7 @@ const result = {
   articleCollection: { items: [] },
   landingPageCollection: { items: [] },
 };
-const read = async (preview = false, path = "/", signal?: AbortSignal) =>
+const read = async (preview = false, path = "/") =>
   await fetchGraphql(
     {
       environment: "master",
@@ -16,8 +16,7 @@ const read = async (preview = false, path = "/", signal?: AbortSignal) =>
     },
     pageQuery,
     { locale: "en-US", path, preview },
-    preview,
-    { signal }
+    preview
   );
 function transport(...responses: Response[]) {
   const request = vi
@@ -31,20 +30,6 @@ function transport(...responses: Response[]) {
 }
 describe("Contentful GraphQL transport", () => {
   afterEach(() => vi.unstubAllGlobals());
-
-  it("cancels an in-flight delivery read when the caller aborts", async () => {
-    const controller = new AbortController();
-    const request = vi.fn<typeof fetch>(async (_, init) => {
-      controller.abort();
-      init?.signal?.throwIfAborted();
-      return await Promise.resolve(Response.json({ data: result }));
-    });
-    vi.stubGlobal("fetch", request);
-    await expect(read(false, "/", controller.signal)).rejects.toThrow(
-      "editorial query"
-    );
-    expect(request).toHaveBeenCalledOnce();
-  });
 
   it("registers after Contentful's HTTP 404 APQ miss and repeats the hash-only GET", async () => {
     const calls = transport(

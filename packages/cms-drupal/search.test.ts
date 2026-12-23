@@ -104,10 +104,8 @@ describe(createDrupalSearchProjection, () => {
       [`${prefix}/guides/%C3%A9t%C3%A9`, "/guides/été"],
       [`${prefix}-guide`, `${prefix}-guide`],
     ]) {
-      const hit = projection.toContentSearchHit(
-        { ...record, path },
-        { locale }
-      );
+      const input = { ...record, path };
+      const hit = projection.toContentSearchHit(input, { locale });
       expect(hit.contentCard.path).toBe(expected);
     }
   });
