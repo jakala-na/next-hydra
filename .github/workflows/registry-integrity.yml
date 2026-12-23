@@ -66,13 +66,6 @@ jobs:
           node packages/create-next-hydra/dist/cli.js compose --all --no-install
           git diff --exit-code -- 'workspaces/*/turbo.json'
 
-      - name: Prepare typed lint tooling
-        run: |
-          pnpm exec effect-tsgo patch --typescript --oxlint
-          pnpm --filter @repo/cms-drupal typegen
-          pnpm --filter docs exec fumadocs-mdx
-          pnpm --filter docs --filter web exec next typegen
-
       - name: Lint source and templates
         run: pnpm lint
 
@@ -129,12 +122,7 @@ jobs:
         run: pnpm exec turbo run typecheck test --concurrency=50% --continue=dependencies-successful
 
       - name: Lint the composed application
-        working-directory: workspaces/${{ matrix.workspace }}
-        run: |
-          # Oxlint skips files Git ignores, and this file ignores every composed file.
-          rm .gitignore
-          pnpm exec effect-tsgo patch --typescript --oxlint
-          pnpm exec oxlint --quiet
+        run: pnpm lint:workspace "${{ matrix.workspace }}"
 
   new-application:
     name: New application / ${{ matrix.name }}

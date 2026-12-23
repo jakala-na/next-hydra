@@ -15,7 +15,7 @@ export default defineConfig({
   rules: {
     "func-style": "off",
     "react/function-component-definition": "off",
-    "sort-keys": "warn",
+    "sort-keys": "off",
     "typescript/consistent-type-definitions": "off",
     "typescript/prefer-nullish-coalescing": [
       "error",

@@ -7,11 +7,11 @@ description: Create a Contentful site, choose providers by registry namespace an
 
 Choose Contentful for an editorial site or a storefront with Shopify or commercetools. The starter homepage includes a hero and hand-picked articles. Storefronts also get a product collection from the connected catalog.
 
-At launch, Contentful projects used `--without search`. See [site search](/docs/learn/search) for current options.
+Create an editorial site with [Algolia search](/docs/learn/search).
 
 ```sh
 pnpm dlx create-next-hydra@latest my-site --yes \
-  --cms contentful --without auth --without commerce --without search
+  --cms contentful --search algolia --without auth --without commerce
 ```
 
 Follow the setup guide in your new project to install a Contentful app in an empty environment. Run `cms provision` with the app credentials to create the content types, import the starter entries and generate GraphQL types from your environment.

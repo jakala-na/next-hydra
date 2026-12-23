@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { signRequest } from "@contentful/node-apps-toolkit/requests";
-import { localization } from "@repo/site-config";
+import { internalPaths } from "@repo/i18n/routing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { contentfulInvalidation, POST } from "./invalidate";
@@ -192,9 +192,7 @@ describe("direct Contentful invalidation", () => {
     const tags = operations.revalidateTag.mock.calls.map(([tag]) => tag);
     const paths = operations.revalidatePath.mock.calls.map(([route]) => route);
     expect(paths.toSorted()).toEqual(
-      localization.locales
-        .flatMap((locale) => [`/${locale}/story`, `/${locale}/été`])
-        .toSorted()
+      ["/story", "/été"].flatMap(internalPaths).toSorted()
     );
     expect(tags).toEqual(
       expect.arrayContaining(["entry:section", "entry:story", "sitemap"])

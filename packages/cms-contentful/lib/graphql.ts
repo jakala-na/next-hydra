@@ -35,7 +35,7 @@ export async function fetchGraphql<Data, Variables extends AnyVariables>(
   document: TypedDocumentNode<Data, Variables>,
   variables: NoInfer<Variables>,
   preview: boolean,
-  request?: Pick<RequestInit, "signal" | "cache">
+  { signal, ...request }: Pick<RequestInit, "signal" | "cache"> = {}
 ): Promise<Data> {
   const client = createClient({
     exchanges: [
@@ -57,7 +57,14 @@ export async function fetchGraphql<Data, Variables extends AnyVariables>(
       fetchExchange,
     ],
     fetch: async (input, init) => {
-      const response = await fetchCmsRead(input, init);
+      // urql installs its teardown signal after reading fetchOptions.
+      const response = await fetchCmsRead(input, {
+        ...init,
+        signal:
+          signal && init?.signal
+            ? AbortSignal.any([signal, init.signal])
+            : (signal ?? init?.signal),
+      });
       if (init?.method === "GET" && response.status === 405) {
         await response.body?.cancel();
         return Response.json({

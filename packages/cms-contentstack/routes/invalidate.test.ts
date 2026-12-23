@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { constants, generateKeyPairSync, sign } from "node:crypto";
 
-import { localization } from "@repo/site-config";
+import { internalPaths } from "@repo/i18n/routing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { contentstackInvalidation, POST } from "./invalidate";
@@ -139,7 +139,7 @@ describe("direct Contentstack invalidation", () => {
     );
     await expect(post(root)).resolves.toMatchObject({ status: 200 });
     expect(operations.revalidatePath.mock.calls).toEqual(
-      localization.locales.map((locale) => [`/${locale}`])
+      internalPaths("/").map((path) => [path])
     );
     expect(operations.revalidateTag).toHaveBeenCalledWith("entry:home", {
       expire: 0,
@@ -197,7 +197,8 @@ describe("direct Contentstack invalidation", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       cacheMode: "webhook",
-      invalidated: new Set(tags).size + localization.locales.length,
+      invalidated:
+        new Set(tags).size + operations.revalidatePath.mock.calls.length,
     });
     expect(queries).toEqual([
       JSON.stringify({
@@ -205,7 +206,7 @@ describe("direct Contentstack invalidation", () => {
       }),
     ]);
     expect(operations.revalidatePath.mock.calls).toEqual(
-      localization.locales.map((locale) => [`/${locale}/story`])
+      internalPaths("/story").map((path) => [path])
     );
     expect(tags).toEqual(
       expect.arrayContaining(["entry:parent", "entry:child", "sitemap"])

@@ -1,14 +1,16 @@
+import { localization } from "@repo/site-config";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resolvePreview } from "./preview";
 
+const locale = localization.defaultLocale;
 const target = { environment: "master", space: "space", token: "preview" };
 const secret = "a".repeat(32);
 const url = new URL(
-  `https://example.test/api/draft?secret=${secret}&id=home&locale=en-US`
+  `https://example.test/api/draft?secret=${secret}&id=home&locale=${locale}`
 );
 async function preview(request = url) {
-  return await resolvePreview(request, target, secret, "en-US");
+  return await resolvePreview(request, target, secret, locale);
 }
 function respond(path: string) {
   vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
@@ -42,7 +44,7 @@ describe("Contentful draft entry", () => {
     "//external.test",
     "/\\external.test",
     "/api/draft",
-    "/en-US/guide",
+    `/${locale}/guide`,
     "/../..//external.test",
     "https://external.test/",
   ])("rejects an unsafe path %s", async (path) => {

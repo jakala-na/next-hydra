@@ -10,12 +10,7 @@ const prohibited = String.raw`(^/api(/|$)|/\.{1,2}(/|$)|\s$)`;
 export const up: SchemaMigration = (migration, schema) => {
   for (const id of ["article", "landingPage"]) {
     const field = schema.get(id)?.fields.find((item) => item.id === "path");
-    if (
-      !field ||
-      field.type !== "Symbol" ||
-      !field.localized ||
-      !field.required
-    ) {
+    if (field?.type !== "Symbol" || !field.localized || !field.required) {
       throw new Error(
         `Expected a required localized short text field at ${id}.path.`
       );

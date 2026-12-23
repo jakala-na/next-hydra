@@ -1,13 +1,21 @@
 import { createContentWriter } from "@repo/search-algolia/content-indexer";
 import type { ContentReindexOptions } from "@repo/search/content-indexing";
 import { localization } from "@repo/site-config";
-import { Config, ConfigProvider, Effect, Option, Redacted } from "effect";
+import { Config, ConfigProvider, Data, Effect, Option, Redacted } from "effect";
 import { z } from "zod";
 
 import { resourceId } from "../lib/fields";
 import { indexContent } from "../search/indexer";
 import { maxRecordBytes } from "../search/keys";
 import { contentTypes } from "../search/mappings";
+
+class ContentReindexError extends Data.TaggedError("ContentReindexError")<{
+  readonly message: string;
+  readonly cause?: unknown;
+}> {}
+
+const invalidOptions = (message: string) =>
+  Effect.fail(new ContentReindexError({ message }));
 
 export function reindexContent(
   options: ContentReindexOptions,
@@ -16,16 +24,16 @@ export function reindexContent(
   return Effect.gen(function* () {
     const { type, entry, dryRun } = options;
     if (type !== undefined && entry !== undefined) {
-      return yield* Effect.fail(new Error("Choose either --type or --entry."));
+      return yield* invalidOptions("Choose either --type or --entry.");
     }
     const parsed = z.enum(contentTypes).optional().safeParse(type);
     if (!parsed.success) {
-      return yield* Effect.fail(
-        new Error(`Choose --type ${contentTypes.join(" or ")}.`)
+      return yield* invalidOptions(
+        `Choose --type ${contentTypes.join(" or ")}.`
       );
     }
     if (entry !== undefined && !resourceId.safeParse(entry).success) {
-      return yield* Effect.fail(new Error("Invalid --entry ID."));
+      return yield* invalidOptions("Invalid --entry ID.");
     }
     const locales =
       options.locales && options.locales.length > 0
@@ -33,8 +41,8 @@ export function reindexContent(
         : localization.locales;
     const configured = new Set<string>(localization.locales);
     if (locales.some((locale) => !configured.has(locale))) {
-      return yield* Effect.fail(
-        new Error(`Choose --locale from ${localization.locales.join(", ")}.`)
+      return yield* invalidOptions(
+        `Choose --locale from ${localization.locales.join(", ")}.`
       );
     }
     const budget = maxRecordBytes.safeParse(
@@ -43,10 +51,8 @@ export function reindexContent(
       )
     );
     if (!budget.success) {
-      return yield* Effect.fail(
-        new Error(
-          "ALGOLIA_MAX_RECORD_BYTES must be an integer from 1 to 100000."
-        )
+      return yield* invalidOptions(
+        "ALGOLIA_MAX_RECORD_BYTES must be an integer from 1 to 100000."
       );
     }
     const space = yield* Config.NonEmptyString("CONTENTFUL_SPACE_ID");
@@ -69,7 +75,11 @@ export function reindexContent(
         );
     const report = yield* Effect.tryPromise({
       catch: (cause) =>
-        cause instanceof Error ? cause : new Error("Content indexing failed."),
+        new ContentReindexError({
+          cause,
+          message:
+            cause instanceof Error ? cause.message : "Content indexing failed.",
+        }),
       try: async () =>
         await indexContent(
           {

@@ -160,7 +160,7 @@ export const applicationLintConfig = defineConfig({
     "react/no-array-index-key": "warn",
     "react/no-danger": "warn",
     "react/no-unstable-nested-components": "warn",
-    "sort-keys": "warn",
+    "sort-keys": "off",
     // Effect generators use `return yield* failure` as a typed terminal exit,
     // which this syntax-only rule reports as an inconsistent return value.
     "typescript/consistent-return": "off",
@@ -228,12 +228,6 @@ export const applicationLintConfig = defineConfig({
         "**/environment.ts",
       ],
       rules: { "effecttsgo/process-env": "off" },
-    },
-    {
-      files: ["oxlint.config.ts", "oxfmt.config.ts", "tools/oxlint/*.ts"],
-      rules: {
-        "sort-keys": "off",
-      },
     },
     {
       files: ["packages/testing/**"],

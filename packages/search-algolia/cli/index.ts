@@ -55,7 +55,7 @@ export interface SearchCliComposition<CommerceError, ContentError> {
     readonly reindex?: (
       options: ContentReindexOptions,
       provider: ConfigProvider.ConfigProvider
-    ) => EffectType.Effect<string, unknown>;
+    ) => EffectType.Effect<string, ContentError>;
     readonly indexingOperations: readonly ContentIndexingOperation[];
     readonly createIndexingHandoff: (
       indexName: string,

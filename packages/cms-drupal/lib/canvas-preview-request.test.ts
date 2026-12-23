@@ -1,15 +1,16 @@
 // @vitest-environment node
 import { parsePreviewRequest } from "@drupal-canvas/headless";
+import { routing } from "@repo/i18n/routing";
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 
 import { cmsProxy } from "../proxy";
-import { toCanvasPreviewPath } from "./locale";
+import { toCanvasPreviewPath, toDrupalLangcode } from "./locale";
 
 describe("Canvas editor URL", () => {
   it("replaces client-supplied context with the URL of the actual request", () => {
     const request = new NextRequest(
-      "https://web.example/fr-FR/guide?_canvas_pattern=header",
+      "https://web.example/guide?_canvas_pattern=header",
       {
         headers: {
           "x-canvas-preview-request-url":
@@ -26,10 +27,16 @@ describe("Canvas editor URL", () => {
     expect(response.headers.has("x-canvas-preview-request-url")).toBeFalsy();
   });
 
-  it("uses the verified entry path language and preserves the template", () => {
-    const path = "/guide?_canvas_language=fr&_canvas_pageVariant=site";
-    expect(toCanvasPreviewPath(path, parsePreviewRequest(path).language)).toBe(
-      `/fr-FR${path}`
-    );
+  it("preserves the requested page and template when changing preview language", () => {
+    const path = "/guide?_canvas_pageVariant=site";
+    for (const locale of routing.locales) {
+      const preview = toCanvasPreviewPath(path, toDrupalLangcode(locale));
+      expect(parsePreviewRequest(preview)).toMatchObject({
+        pageVariant: "site",
+      });
+      expect(
+        toCanvasPreviewPath(preview, toDrupalLangcode(routing.defaultLocale))
+      ).toBe(path);
+    }
   });
 });

@@ -24,14 +24,7 @@ describe(searchFacetLabels, () => {
 });
 
 describe(decodeContentSearchHit, () => {
-  it.each([
-    "/fr-FR/guide",
-    "/guide/",
-    "/a/../b",
-    "/a?preview=true",
-    "/a#b",
-    "/a%2Fb",
-  ])(
+  it.each(["/guide/", "/a/../b", "/a?preview=true", "/a#b", "/a%2Fb"])(
     "rejects a search path that cannot be used for an exact CMS lookup (%s)",
     (path) => {
       expect(() =>

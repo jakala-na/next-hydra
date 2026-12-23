@@ -244,11 +244,6 @@
           "type": "registry:file"
         },
         {
-          "path": "cli/model.test.ts",
-          "target": "~/packages/cms-contentful/cli/model.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "cli/model.ts",
           "target": "~/packages/cms-contentful/cli/model.ts",
           "type": "registry:file"

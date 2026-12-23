@@ -17,20 +17,16 @@ That distinction helps when something goes wrong. If the article opens at its UR
 
 ### Index Contentful articles and landing pages
 
-Choose Contentful with Algolia and follow **Search · Contentful** in your setup guide to deploy the signed webhook receiver in the web app. Add `search-index` to the `webhooks` list for each gateway that should index content. Preview the plan with `cms webhooks --config <path-to-gateways.json>`, then add `--apply` to provision the webhooks.
+Follow **Search · Contentful** in your [setup guide](/docs/operate/setup-guide) to connect Contentful to Algolia. Publishing an entry updates its published translations in the index. Unpublishing a translation removes its result.
 
-Publishing an entry refreshes its published translations in Algolia. Unpublishing a translation removes its result.
-
-For an existing Contentful environment, review `cms migrate plan` and run `cms migrate` to validate paths and enforce uniqueness within each content type. The migration leaves published values unchanged. Before indexing, remove locale prefixes from [page paths](/docs/learn/content#pages-and-addresses). If an article and a landing page share a path in the same locale, give one of them a new path.
-
-To index existing articles without republishing them, run these commands from the project root with the Contentful and Algolia credentials described in `packages/cms-contentful/README.md`.
+To index all published articles and landing pages without republishing them, run these commands from the project root.
 
 ```sh
-pnpm --filter cli cli search reindex --type article --dry-run
-pnpm --filter cli cli search reindex --type article
+pnpm --filter cli cli search reindex --dry-run
+pnpm --filter cli cli search reindex
 ```
 
-Omit `--type article` to include landing pages. Use `--locale fr-FR` to limit the scan to French if your site serves that locale. To repair a missed unpublish, use `--entry <entry-id>` instead of `--type`.
+Use `--type article` for articles only, `--locale fr-FR` for French or `--entry <entry-id>` for a single entry.
 
 ## What changes with a store?
 

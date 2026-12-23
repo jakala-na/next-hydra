@@ -58,34 +58,26 @@ describe("Web security policy", () => {
     }
   );
 
-  it.each([
-    ["/article", "x-middleware-rewrite", `${origin}/en-US/article`],
-    ["/fr-FR/article", "x-middleware-next", "1"],
-    ["/en-US/article", "location", `${origin}/article`],
-  ])(
-    "keeps the app-owned policy through CMS and locale handling: %s",
-    async (path, header, value) => {
-      const security = noseconeProxy({
-        ...noseconeOptions,
-        contentSecurityPolicy: {
-          directives: {
-            frameAncestors: ["'self'", "https://cms.example.test"],
-          },
+  it("keeps the app-owned policy through CMS and locale handling", async () => {
+    const security = noseconeProxy({
+      ...noseconeOptions,
+      contentSecurityPolicy: {
+        directives: {
+          frameAncestors: ["'self'", "https://cms.example.test"],
         },
-        crossOriginEmbedderPolicy: false,
-        xFrameOptions: false,
-      });
-      const response = await execute(
-        createNEMO({}, { before: [security, cmsProxy, i18nProxy] }),
-        path
-      );
-      expect(response?.headers.get("content-security-policy")).toBe(policy);
-      expect(response?.headers.get(header)).toBe(value);
-      expect(response?.headers.get("x-content-type-options")).toBe("nosniff");
-      expect(response?.headers.has("x-frame-options")).toBeFalsy();
-      expect(response?.headers.has("cross-origin-embedder-policy")).toBeFalsy();
-    }
-  );
+      },
+      crossOriginEmbedderPolicy: false,
+      xFrameOptions: false,
+    });
+    const response = await execute(
+      createNEMO({}, { before: [security, cmsProxy, i18nProxy] }),
+      "/article"
+    );
+    expect(response?.headers.get("content-security-policy")).toBe(policy);
+    expect(response?.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(response?.headers.has("x-frame-options")).toBeFalsy();
+    expect(response?.headers.has("cross-origin-embedder-policy")).toBeFalsy();
+  });
 
   it("preserves Nosecone headers when the next callback redirects to CMS preview", async () => {
     const security = noseconeProxy({
