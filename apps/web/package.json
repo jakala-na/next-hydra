@@ -25,6 +25,7 @@
     "@repo/auth": "workspace:@repo/auth-workos@*",
     "@repo/auth-contract": "workspace:*",
     "@repo/cms": "workspace:@repo/cms-contentstack@*",
+    "@repo/cms-core": "workspace:*",
     "@repo/commerce-provider": "workspace:@repo/commerce-commercetools@*",
     "@repo/demo-architecture": "workspace:*",
     "@repo/design-system": "workspace:*",

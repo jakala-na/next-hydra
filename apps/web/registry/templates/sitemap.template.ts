@@ -1,11 +1,11 @@
 import { getSitemapPages } from "@repo/cms/lib/sitemap";
+import { resolveCmsPagePath } from "@repo/cms-core/routing";
 import { buildSitemap } from "@repo/seo/sitemap";
 import type { SitemapPage } from "@repo/seo/sitemap";
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 
 import { env } from "@/env";
-import { resolveCmsPagePath } from "@/lib/cms-routing";
 /*{% echo imports %}*/
 
 const pageLists: readonly (() => Promise<SitemapPage[]>)[] = [

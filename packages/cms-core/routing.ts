@@ -18,3 +18,20 @@ export function resolveCmsPagePath(
     ? toCmsPath(requestedPath)
     : toCmsPath(homepageSlug);
 }
+
+/** The web catch-all must look up the exact path stored in the CMS. */
+export function publicCmsPagePath(path: string, homepageSlug: string) {
+  const href = path === toCmsPath(homepageSlug) ? "/" : path;
+  if (
+    !href.startsWith("/") ||
+    href.startsWith("/api/") ||
+    /[?#%\\]/u.test(href)
+  ) {
+    return;
+  }
+  const segments = href === "/" ? undefined : href.slice(1).split("/");
+  if (segments?.some((part) => !part || part === "." || part === "..")) {
+    return;
+  }
+  return resolveCmsPagePath(segments, homepageSlug) === path ? href : undefined;
+}

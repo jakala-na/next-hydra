@@ -298,6 +298,8 @@ The mapper reserves room for required fields, then fits the summary, image descr
 
 Set `locales` in `packages/site-config/localization.ts` to the Contentful locale codes the site serves, such as `["en-US", "fr-FR"]`. Keep page paths relative to the application. The site adds the locale prefix when it builds links. Use one Content index per environment. Each published translation has its own record and search filters results by the visitor's locale.
 
+Store the exact CMS path the web route looks up, for example `/guides/été`. Use decoded text and omit trailing slashes on non-root paths. If `CMS_HOMEPAGE_SLUG` is `home`, store the homepage as `/home` and leave `/` unused. Search links the homepage to `/`. If a link would resolve to a different path, indexing rejects the batch. Run `search reindex --entry <entry-id> --dry-run` to identify the affected locale.
+
 A single webhook covers all languages. Publishing an entry refreshes its published translations together. A French page can inherit a changed English summary while keeping its published French title and path. Unpublishing French removes its record and keeps the English result. If one read fails, the receiver requests a retry before submitting any changes for that entry.
 
 An unpublish event can lack locale status. If some locales still show an older publication and others are missing, the receiver returns HTTP 503 during the first ten seconds to allow Delivery to catch up. On a later retry it removes only the missing translations. Use `search reindex --entry <entry-id>` if a withdrawal is still missing after retries.

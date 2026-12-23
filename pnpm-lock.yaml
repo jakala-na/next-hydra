@@ -936,6 +936,9 @@ importers:
       '@repo/cms':
         specifier: workspace:@repo/cms-contentstack@*
         version: link:../../packages/cms-contentstack
+      '@repo/cms-core':
+        specifier: workspace:*
+        version: link:../../packages/cms-core
       '@repo/commerce-b2b':
         specifier: workspace:*
         version: link:../../packages/commerce-b2b

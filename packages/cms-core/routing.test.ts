@@ -1,6 +1,37 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveCmsPagePath } from "./cms-routing";
+import { publicCmsPagePath, resolveCmsPagePath } from "./routing";
+
+describe(publicCmsPagePath, () => {
+  it.each(["home", "/home", "//home//"])(
+    "reserves the public root for the configured homepage %s",
+    (slug) => {
+      expect(publicCmsPagePath("/home", slug)).toBe("/");
+      expect(publicCmsPagePath("/", slug)).toBeUndefined();
+    }
+  );
+
+  it("preserves the default homepage and nested localized paths", () => {
+    expect(publicCmsPagePath("/", "/")).toBe("/");
+    expect(publicCmsPagePath("/guides/été", "home")).toBe("/guides/été");
+  });
+
+  it.each([
+    "//host",
+    "/about/",
+    "/about ",
+    "/a//b",
+    "/a/./b",
+    "/a/../b",
+    "/a%2Fb",
+    "/a?b",
+    "/a#b",
+    "/a\\b",
+    "/api/draft",
+  ])("rejects paths that do not reach the requested page (%s)", (path) => {
+    expect(publicCmsPagePath(path, "/")).toBeUndefined();
+  });
+});
 
 describe(resolveCmsPagePath, () => {
   it.each(["homepage", "/homepage", "//homepage//"])(

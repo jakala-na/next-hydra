@@ -1,3 +1,4 @@
+import { resolveCmsPagePath } from "@repo/cms-core/routing";
 import { Page as CmsPage } from "@repo/cms/components/page";
 import { getPageMetadata } from "@repo/cms/lib/page-metadata";
 import { hasLocale } from "@repo/i18n";
@@ -6,7 +7,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { env } from "@/env";
-import { resolveCmsPagePath } from "@/lib/cms-routing";
 
 export const instant = false;
 export const generateStaticParams = () => [{ url: [] }];

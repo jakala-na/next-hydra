@@ -629,6 +629,27 @@ describe("published Content indexing", () => {
     expect(requests).toHaveLength(0);
   });
 
+  it.each(["/guide/", "/", "/guides//intro", "/guides/../intro", "/api/draft"])(
+    "rejects an unreachable CMS path %s before webhook or CLI writes",
+    async (entryPath) => {
+      delivery.mockImplementation(
+        async () =>
+          await Promise.resolve(
+            graph({
+              entryCollection: { items: [{ ...article, path: entryPath }] },
+            })
+          )
+      );
+      await expect(status(webhook())).resolves.toBe(503);
+      await expect(
+        Effect.runPromise(
+          reindexContent({ dryRun: false, entry: "a" }, provider)
+        )
+      ).rejects.toThrow("public path");
+      expect(requests).toHaveLength(0);
+    }
+  );
+
   it("backfills both configured types and normalizes the homepage", async () => {
     delivery
       .mockResolvedValueOnce(

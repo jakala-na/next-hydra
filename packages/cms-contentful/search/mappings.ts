@@ -1,4 +1,5 @@
 import type { Block, Inline, Text } from "@contentful/rich-text-types";
+import { publicCmsPagePath } from "@repo/cms-core/routing";
 import type { ContentWrite } from "@repo/search-algolia/content-indexer";
 import { decodeContentSearchHit } from "@repo/search/contract";
 
@@ -73,16 +74,11 @@ export function mapEntry(
     return;
   }
   const { id } = entry.sys;
-  const homepage = scope.homepage.trim().replaceAll(/^\/+|\/+$/gu, "");
-  const path = entry.path === `/${homepage}` ? "/" : entry.path;
-  if (
-    !path ||
-    !/^\/(?!\/)/u.test(path) ||
-    /[?#\\]/u.test(path) ||
-    path.startsWith("/api/") ||
-    !entry.title?.trim()
-  ) {
-    throw new Error(`Invalid title or public path for Contentful entry ${id}.`);
+  const path = entry.path && publicCmsPagePath(entry.path, scope.homepage);
+  if (!path || !entry.title?.trim()) {
+    throw new Error(
+      `Invalid title or public path for Contentful entry ${id} (${scope.locale}).`
+    );
   }
   const article = entry.__typename === "Article" ? entry : undefined;
   const image = imageProps(article?.image ?? null);

@@ -79,6 +79,16 @@
           "type": "registry:file"
         },
         {
+          "path": "routing.test.ts",
+          "target": "~/packages/cms-core/routing.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routing.ts",
+          "target": "~/packages/cms-core/routing.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "tsconfig.json",
           "target": "~/packages/cms-core/tsconfig.json",
           "type": "registry:file"

@@ -8,6 +8,7 @@
     "./cache-dependencies": "./cache-dependencies.ts",
     "./fetch-read": "./fetch-read.ts",
     "./profile": "./profile.ts",
+    "./routing": "./routing.ts",
     "./default-content": "./default-content.ts",
     "./cli": "./cli.ts",
     "./migrations": "./migrations.ts",

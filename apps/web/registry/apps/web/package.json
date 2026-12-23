@@ -16,6 +16,7 @@
     "typecheck": "pnpm run typegen && pnpm --workspace-root exec tsc --noEmit --project apps/web/tsconfig.json"
   },
   "dependencies": {
+    "@repo/cms-core": "workspace:*",
     "@repo/demo-architecture": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/i18n": "workspace:*",
