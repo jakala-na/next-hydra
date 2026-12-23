@@ -1,7 +1,12 @@
 import { cmsCacheKeys } from "@repo/next-config/keys";
+import type { RevalidationOperations } from "@repo/next-config/revalidation";
+import { localization } from "@repo/site-config";
 
 import { referenceChangeTags } from "./cache-dependencies";
 import type { ContentKind } from "./cache-dependencies";
+import { isCmsPagePath } from "./routing";
+
+export type { RevalidationOperations } from "@repo/next-config/revalidation";
 
 export type VerifyEvent = (request: Request, body: Buffer) => boolean;
 
@@ -53,17 +58,17 @@ export interface Publication {
   id: string;
   kind: ContentKind;
   selectors: string[];
+  paths?: readonly unknown[];
   parents: () => Promise<string[]>;
 }
 
 interface Target {
-  provider: string;
+  operations: RevalidationOperations;
   verify: () => VerifyEvent | undefined;
   publication: (
     payload: unknown,
     headers: Headers
   ) => Publication | "ignored" | undefined;
-  expire: (tag: string) => void;
 }
 
 export async function readAll<T>(
@@ -84,10 +89,9 @@ export async function readAll<T>(
 }
 
 export function invalidationRoute({
-  provider,
+  operations: { revalidatePath, revalidateTag },
   verify,
   publication,
-  expire,
 }: Target) {
   return async function POST(request: Request) {
     const body = await verifiedBody(request, verify).catch(() => undefined);
@@ -108,22 +112,30 @@ export function invalidationRoute({
     }
     try {
       const tags = new Set([
-        ...referenceChangeTags(provider, change.kind, change.id),
+        ...referenceChangeTags(change.kind, change.id),
         ...change.selectors,
       ]);
       for (const tag of tags) {
-        expire(tag);
+        revalidateTag(tag, { expire: 0 });
+      }
+      // next-intl rewrites even the default locale. A new path can also
+      // replace a cached miss in any locale that inherits the published value.
+      const paths = new Set(change.paths?.filter(isCmsPagePath));
+      for (const path of paths) {
+        for (const locale of localization.locales) {
+          revalidatePath(path === "/" ? `/${locale}` : `/${locale}${path}`);
+        }
       }
       for (const id of await change.parents()) {
-        const tag = `${provider}:entry:${id}`;
+        const tag = `entry:${id}`;
         if (!tags.has(tag)) {
-          expire(tag);
+          revalidateTag(tag, { expire: 0 });
           tags.add(tag);
         }
       }
       return Response.json({
         cacheMode: cmsCacheKeys().CMS_CACHE_MODE,
-        invalidated: tags.size,
+        invalidated: tags.size + paths.size * localization.locales.length,
       });
     } catch {
       return new Response(null, { status: 503 });

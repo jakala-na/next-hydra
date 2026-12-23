@@ -16,7 +16,9 @@ Use the [shared page path schema](../../packages/cms-core/routing.ts) for portab
 | `guide`, `//host`, `/a//b`, `/guide/`, `/a/../b` | Reject ambiguous or relative paths |
 | `/api/draft`, `/a?b`, `/a#b`, `/a%2Fb` | Reject reserved routes, URL suffixes and encoded input |
 
-[Cache lookup tags](../../packages/cms-core/cache-dependencies.ts) hash the exact path used for a read or supplied by invalidation. Valid paths retain their existing cache identities. [Autocomplete and result cards](../../packages/search/autocomplete-routing.ts) use the same localized URL builder. The default root links to `/`, the French root to `/fr-FR` and a French article to `/fr-FR/guides/été`. Store paths without language prefixes in [Algolia](../ctfl-search/spec.md).
+[Cache invalidation](../../packages/cms-core/invalidation.ts) uses `revalidatePath` for each distinct valid Contentful or Contentstack page path across all configured locales, including fallbacks. Use the internal rewrite destination, such as `/en-US` for the default root or `/fr-FR/guides/été` for a translated article. Shared `entry:<id>` and `asset:<id>` tags expire references across locales and cover the old URL after a move or removal. Sitemap, navigation and announcement queries retain membership tags.
+
+[Autocomplete and result cards](../../packages/search/autocomplete-routing.ts) use the same localized URL builder. The default root links to `/`, the French root to `/fr-FR` and a French article to `/fr-FR/guides/été`. Store paths without language prefixes in [Algolia](../ctfl-search/spec.md).
 
 ## Provider behavior
 

@@ -3,13 +3,15 @@ import {
   readAll,
   readDeliveryPage,
 } from "@repo/cms-core/invalidation";
-import type { VerifyEvent } from "@repo/cms-core/invalidation";
-import { revalidateTag } from "next/cache";
+import type {
+  RevalidationOperations,
+  VerifyEvent,
+} from "@repo/cms-core/invalidation";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 
 import { webhookKeys } from "../keys";
 import type { WebhookKeys } from "../keys";
-import { queryTags } from "../lib/cache-tags";
 import { resourceId } from "../lib/fields";
 import { withSignedDelivery } from "../lib/signed-webhook";
 
@@ -28,16 +30,30 @@ const page = z.object({
   total: z.number().int().nonnegative(),
 });
 
+function queryChanges(type: string | undefined, path: unknown) {
+  if (type === "landingPage" || type === "article") {
+    const localized = z.record(z.unknown()).safeParse(path).data;
+    return { paths: Object.values(localized ?? {}), selectors: ["sitemap"] };
+  }
+  // Removal events can omit contentType. The sitemap has no entry tags.
+  if (!type) {
+    return { selectors: ["sitemap"] };
+  }
+  if (type === "navigation") {
+    return { selectors: ["menu"] };
+  }
+  return { selectors: type === "announcement" ? ["announcement"] : [] };
+}
+
 function receiver(
   env: WebhookKeys,
-  expire: (tag: string) => void,
+  operations: RevalidationOperations,
   verify: VerifyEvent
 ) {
   const space = env.CONTENTFUL_SPACE_ID;
   const environment = env.CONTENTFUL_ENVIRONMENT ?? "master";
   return invalidationRoute({
-    expire,
-    provider: "contentful",
+    operations,
     publication: (payload, headers) => {
       const topic =
         /^ContentManagement\.(?<kind>Entry|Asset)\.(?<action>publish|unpublish|delete)$/u.exec(
@@ -88,7 +104,7 @@ function receiver(
             };
           });
         },
-        selectors: asset ? [] : queryTags(type, fields?.path),
+        ...(asset ? { selectors: [] } : queryChanges(type, fields?.path)),
       };
     },
     verify: () => verify,
@@ -97,18 +113,19 @@ function receiver(
 
 export function contentfulInvalidation(
   env: WebhookKeys,
-  expire: (tag: string) => void
+  operations: RevalidationOperations
 ) {
   return async (request: Request) =>
     await withSignedDelivery(
       env.CONTENTFUL_WEBHOOK_SIGNING_SECRET,
-      async (verify) => await receiver(env, expire, verify)(request)
+      async (verify) => await receiver(env, operations, verify)(request)
     );
 }
 
 export async function POST(request: Request) {
-  const handle = contentfulInvalidation(webhookKeys(), (tag) => {
-    revalidateTag(tag, { expire: 0 });
+  const handle = contentfulInvalidation(webhookKeys(), {
+    revalidatePath,
+    revalidateTag,
   });
   return await handle(request);
 }

@@ -1,4 +1,3 @@
-import { lookupTag } from "@repo/cms-core/cache-dependencies";
 import { describe, expect, it } from "vitest";
 
 import { contentTags } from "./cache-tags";
@@ -35,12 +34,12 @@ describe("Contentstack published reference dependencies", () => {
     };
     expect(new Set(contentTags("landing_page", page))).toEqual(
       new Set([
-        "contentstack",
+        "cms",
         "landing_page",
-        "contentstack:entry:home",
-        "contentstack:entry:landing",
-        "contentstack:entry:article",
-        "contentstack:asset:cover",
+        "entry:home",
+        "entry:landing",
+        "entry:article",
+        "asset:cover",
       ])
     );
   });
@@ -53,22 +52,16 @@ describe("Contentstack published reference dependencies", () => {
       ],
     };
     expect(contentTags("article", { body: { json } })).toEqual(
-      expect.arrayContaining([
-        "contentstack:entry:draft",
-        "contentstack:asset:photo",
-      ])
+      expect.arrayContaining(["entry:draft", "asset:photo"])
     );
   });
 
-  it("tags a missing route and a resolved owner even with no target nodes", () => {
-    expect(contentTags("landing_page", undefined, "/path")).toContain(
-      lookupTag("contentstack", "/path")
-    );
+  it("tags a resolved owner even with no target nodes", () => {
     expect(
       contentTags("menu", {
         children: [{ internal_contentConnection: { edges: [] } }],
         system: { uid: "nav" },
       })
-    ).toContain("contentstack:entry:nav");
+    ).toContain("entry:nav");
   });
 });

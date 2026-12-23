@@ -65,11 +65,15 @@ Drupal sends authenticated tags to `/api/revalidate` and can specify shorter lif
 
 ### How tags reach a page
 
+For Contentful and Contentstack, the receiver calls `revalidatePath` for each valid page path in every configured locale. It uses the destination after the locale rewrite, including the default locale. For example, a page at `/guide` can invalidate `/en-US/guide` and `/fr-FR/guide`. The root maps to `/en-US` and `/fr-FR`. This refreshes a previously missing route when a translation or fallback becomes available.
+
+The page itself carries `entry:<id>`, so renames and removals also expire the old cached result even if the payload omits the previous path. Shared `entry:<id>` and `asset:<id>` tags cover references across locales. Use `cms` for manual recovery of all published reads.
+
 Select the ID of each expanded entry and asset in the GraphQL query. Collect tags before mapping results to view props. For example, if a page loads Tabs → Section → Article, its cached result carries the IDs of Tabs, Section and any resolved Article. Changing the Article invalidates its tag on every page that used it.
 
 When a referenced Article is missing from GraphQL, the page still has the Section tag. On publication the webhook receiver asks the Delivery API for the Article’s direct parents and invalidates their tags. If Section itself was missing, publishing it invalidates Tabs the same way. This depends on the delivery service exposing the parent link and the query selecting the parent’s ID.
 
-Keep project-specific membership rules in `queryTags` in the installed provider’s `lib/cache-tags.ts`. A filtered collection such as “latest three articles” needs a membership tag on the query, even when empty. Emit the same tag for relevant publication events. Custom JSON references, cross-space links and external search results may need their own rules.
+Keep project-specific membership rules in `queryChanges` in the installed provider’s `routes/invalidate.ts`. A filtered collection such as “latest three articles” needs a membership tag on the query, even when empty. Emit the same tag for relevant publication events. Custom JSON references, cross-space links and external search results may need their own rules.
 
 ### Recovery and timing
 

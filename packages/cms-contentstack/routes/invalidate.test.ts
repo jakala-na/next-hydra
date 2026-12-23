@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { constants, generateKeyPairSync, sign } from "node:crypto";
 
-import { lookupTag } from "@repo/cms-core/cache-dependencies";
+import { localization } from "@repo/site-config";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { contentstackInvalidation, POST } from "./invalidate";
@@ -9,6 +9,13 @@ import { contentstackInvalidation, POST } from "./invalidate";
 const { privateKey, publicKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,
 });
+function cacheOperations() {
+  return {
+    revalidatePath: vi.fn<(path: string) => void>(),
+    revalidateTag: vi.fn<(tag: string, profile: { expire: number }) => void>(),
+  };
+}
+
 const env = {
   CONTENTSTACK_API_KEY: "stack",
   CONTENTSTACK_BRANCH: "model",
@@ -18,18 +25,27 @@ const env = {
     .export({ format: "pem", type: "spki" })
     .toString(),
 };
-function incoming(branch: string, environment: string, stack = "stack") {
+const story = {
+  content_type: { uid: "article" },
+  entry: { locale: "en-us", uid: "child", url: "/story" },
+};
+function incoming(
+  branch: string,
+  environment: string,
+  stack = "stack",
+  payload: typeof story | { asset: { uid: string } } = story,
+  event = "publish"
+) {
   const body = JSON.stringify({
     api_key: stack,
     data: {
       branch: { uid: branch },
-      content_type: { uid: "article" },
-      entry: { locale: "en-us", uid: "child", url: "/story" },
+      ...payload,
       environment: { name: environment },
       status: "success",
     },
-    event: "publish",
-    module: "entry",
+    event,
+    module: "asset" in payload ? "asset" : "entry",
   });
   const signature = sign("sha256", Buffer.from(body), {
     key: privateKey,
@@ -58,24 +74,25 @@ describe("direct Contentstack invalidation", () => {
   });
 
   it("rejects unsigned deliveries and malformed signing keys before expiring tags", async () => {
-    const expire = vi.fn<(tag: string) => void>();
+    const operations = cacheOperations();
     const unsigned = incoming("model", "stage");
     unsigned.headers.delete("x-contentstack-request-signature");
-    const post = contentstackInvalidation(env, expire);
+    const post = contentstackInvalidation(env, operations);
     const misconfigured = contentstackInvalidation(
       { ...env, CONTENTSTACK_SIGNING_PUBLIC_KEY: "invalid" },
-      expire
+      operations
     );
     await expect(post(unsigned)).resolves.toMatchObject({ status: 401 });
     await expect(
       misconfigured(incoming("model", "stage"))
     ).resolves.toMatchObject({ status: 401 });
-    expect(expire).not.toHaveBeenCalled();
+    expect(operations.revalidateTag).not.toHaveBeenCalled();
+    expect(operations.revalidatePath).not.toHaveBeenCalled();
   });
 
   it("rejects changes to the signed request body before parent lookup", async () => {
-    const expire = vi.fn<(tag: string) => void>();
-    const post = contentstackInvalidation(env, expire);
+    const operations = cacheOperations();
+    const post = contentstackInvalidation(env, operations);
     const original = incoming("model", "stage");
     const body = await original.text();
     const altered = new Request(original.url, {
@@ -87,12 +104,13 @@ describe("direct Contentstack invalidation", () => {
     vi.stubGlobal("fetch", lookup);
     await expect(post(altered)).resolves.toMatchObject({ status: 401 });
     expect(lookup).not.toHaveBeenCalled();
-    expect(expire).not.toHaveBeenCalled();
+    expect(operations.revalidateTag).not.toHaveBeenCalled();
+    expect(operations.revalidatePath).not.toHaveBeenCalled();
   });
 
   it("acknowledges unrelated branch or environment events without clearing the cache", async () => {
-    const expire = vi.fn<(tag: string) => void>();
-    const post = contentstackInvalidation(env, expire);
+    const operations = cacheOperations();
+    const post = contentstackInvalidation(env, operations);
     await expect(post(incoming("main", "stage"))).resolves.toMatchObject({
       status: 204,
     });
@@ -102,14 +120,52 @@ describe("direct Contentstack invalidation", () => {
     await expect(
       post(incoming("model", "stage", "other"))
     ).resolves.toMatchObject({ status: 401 });
-    expect(expire).not.toHaveBeenCalled();
+    expect(operations.revalidateTag).not.toHaveBeenCalled();
+    expect(operations.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("revalidates localized roots on unpublish", async () => {
+    const operations = cacheOperations();
+    const post = contentstackInvalidation(env, operations);
+    const root = incoming(
+      "model",
+      "stage",
+      "stack",
+      {
+        content_type: { uid: "landing_page" },
+        entry: { locale: "fr-fr", uid: "home", url: "/" },
+      },
+      "unpublish"
+    );
+    await expect(post(root)).resolves.toMatchObject({ status: 200 });
+    expect(operations.revalidatePath.mock.calls).toEqual(
+      localization.locales.map((locale) => [`/${locale}`])
+    );
+    expect(operations.revalidateTag).toHaveBeenCalledWith("entry:home", {
+      expire: 0,
+    });
+  });
+
+  it("expires shared assets without a path", async () => {
+    const operations = cacheOperations();
+    const post = contentstackInvalidation(env, operations);
+    const asset = incoming(
+      "model",
+      "stage",
+      "stack",
+      { asset: { uid: "image" } },
+      "unpublish"
+    );
+    await expect(post(asset)).resolves.toMatchObject({ status: 200 });
+    expect(operations.revalidateTag).toHaveBeenCalledWith("asset:image", {
+      expire: 0,
+    });
+    expect(operations.revalidatePath).not.toHaveBeenCalled();
   });
 
   it("groups the published paths for a polymorphic nested reference by owner type", async () => {
-    const expired: string[] = [];
-    const post = contentstackInvalidation(env, (tag) => {
-      expired.push(tag);
-    });
+    const operations = cacheOperations();
+    const post = contentstackInvalidation(env, operations);
     const link = {
       data_type: "reference",
       reference_to: ["article", "page"],
@@ -137,23 +193,22 @@ describe("direct Contentstack invalidation", () => {
     });
     vi.stubEnv("CMS_CACHE_MODE", "webhook");
     const response = await post(incoming("model", "stage"));
+    const tags = operations.revalidateTag.mock.calls.map(([tag]) => tag);
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       cacheMode: "webhook",
-      invalidated: new Set(expired).size,
+      invalidated: new Set(tags).size + localization.locales.length,
     });
     expect(queries).toEqual([
       JSON.stringify({
         $or: [{ "target.uid": "child" }, { "blocks.hero.target.uid": "child" }],
       }),
     ]);
-    expect(expired).toEqual(
-      expect.arrayContaining([
-        "contentstack:entry:parent",
-        "contentstack:entry:child",
-        "contentstack:sitemap",
-        lookupTag("contentstack", "/story"),
-      ])
+    expect(operations.revalidatePath.mock.calls).toEqual(
+      localization.locales.map((locale) => [`/${locale}/story`])
+    );
+    expect(tags).toEqual(
+      expect.arrayContaining(["entry:parent", "entry:child", "sitemap"])
     );
   });
 });

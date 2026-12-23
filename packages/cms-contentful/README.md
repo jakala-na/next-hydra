@@ -282,11 +282,11 @@ Both receivers use [Contentful request verification](https://www.contentful.com/
 
 Each running instance remembers in-flight and successful signatures until expiry. A failed lookup permits a retry. Separate instances and cold starts share only the timestamp check, so a duplicate within the window can invalidate the same tags again. No shared database is required.
 
-On publication the invalidation receiver queries the Delivery API for direct parents with `links_to_entry` or `links_to_asset` and invalidates those tags along with the changed ID. Removal events invalidate previously tagged IDs. Missed deliveries rely on the configured cache expiration or manual invalidation.
+For articles and landing pages, the receiver revalidates each distinct `fields.path` value in every site locale, including fallback locales. On publication the invalidation receiver queries the Delivery API for direct parents with `links_to_entry` or `links_to_asset` and invalidates those tags along with the changed ID. Removal events invalidate previously tagged IDs. Missed deliveries rely on the configured cache expiration or manual invalidation.
 
 Select `sys { id }` on each expanded entry and `__typename` with `sys { id }` on assets. If GraphQL returns a partial page with `UNRESOLVABLE_LINK`, the published parent’s ID lets the receiver invalidate the page when the missing target is published. See [how tags reach a page](../cms-core/README.md#how-tags-reach-a-page).
 
-For manual recovery, send `{"tags":["contentful"]}` to `POST /api/revalidate` with `Authorization: Bearer <REVALIDATION_SECRET>`. Check [delivery freshness](https://www.contentful.com/help/faq/webhooks/) if a cached GraphQL result still shows the previous revision.
+For manual recovery, send `{"tags":["cms"]}` to `POST /api/revalidate` with `Authorization: Bearer <REVALIDATION_SECRET>`. Check [delivery freshness](https://www.contentful.com/help/faq/webhooks/) if a cached GraphQL result still shows the previous revision.
 
 ## Algolia search
 

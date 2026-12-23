@@ -6,13 +6,15 @@ import {
   readAll,
   readDeliveryPage,
 } from "@repo/cms-core/invalidation";
-import type { VerifyEvent } from "@repo/cms-core/invalidation";
-import { revalidateTag } from "next/cache";
+import type {
+  RevalidationOperations,
+  VerifyEvent,
+} from "@repo/cms-core/invalidation";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 
 import { webhookKeys } from "../keys";
 import type { WebhookKeys } from "../keys";
-import { queryTags } from "../lib/cache-tags";
 
 const id = z.string().regex(/^[\w-]+$/u);
 const item = z.object({ uid: id });
@@ -168,13 +170,22 @@ export async function deliveryParents(
   return owners.flat();
 }
 
+function queryChanges(type: string | undefined, url: unknown) {
+  if (type === "landing_page" || type === "article") {
+    return { paths: [url], selectors: ["sitemap"] };
+  }
+  if (type === "navigation") {
+    return { selectors: ["menu"] };
+  }
+  return { selectors: type === "announcement" ? ["announcement"] : [] };
+}
+
 export function contentstackInvalidation(
   env: WebhookKeys,
-  expire: (tag: string) => void
+  operations: RevalidationOperations
 ) {
   return invalidationRoute({
-    expire,
-    provider: "contentstack",
+    operations,
     publication: (payload) => {
       const { event, module, data } = publication.parse(payload);
       const { branch } = data;
@@ -202,7 +213,7 @@ export function contentstackInvalidation(
                 type
               )
             : [],
-        selectors: queryTags(type, data.entry?.url),
+        ...queryChanges(type, data.entry?.url),
       };
     },
     verify: () => {
@@ -215,8 +226,9 @@ export function contentstackInvalidation(
   });
 }
 export async function POST(request: Request) {
-  const handle = contentstackInvalidation(webhookKeys(), (tag) => {
-    revalidateTag(tag, { expire: 0 });
+  const handle = contentstackInvalidation(webhookKeys(), {
+    revalidatePath,
+    revalidateTag,
   });
   return await handle(request);
 }

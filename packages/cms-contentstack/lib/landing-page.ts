@@ -28,7 +28,7 @@ async function readPage(url: string, locale: Locale, livePreviewHash?: string) {
 async function publishedPage(url: string, locale: Locale) {
   "use cache";
   const pageData = await readPage(url, locale);
-  const tags = cacheContent("landing_page", pageData, url);
+  const tags = cacheContent("landing_page", pageData);
   return { pageData, tags };
 }
 

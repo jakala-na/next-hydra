@@ -47,11 +47,11 @@ Every Contentstack project includes the source for **Contentstack Admin** in `ap
 
 The frontend also accepts cache invalidation events without the app. Configure ordinary stack webhooks for successful entry and asset publish and unpublish events on the desired branch and environment. Send full payloads with default signing to `POST /api/cms/invalidate` on each trusted HTTPS frontend. Set `CONTENTSTACK_API_KEY`, `CONTENTSTACK_BRANCH` (UID), `CONTENTSTACK_ENVIRONMENT` (name) and `CONTENTSTACK_SIGNING_PUBLIC_KEY` ([regional PEM](https://www.contentstack.com/docs/headless-cms/secure-your-webhooks) with literal newlines or escaped `\n`). Verify delivery with a test publication.
 
-Publication expires the resource and selector tags. The receiver looks up direct owners through the Delivery API using the site's delivery token. It groups possible file and reference paths per owner type, including nested blocks. Rich text JSON supplies its own IDs. Unpublish expires the existing target tag. Missed deliveries rely on cache expiration or manual recovery.
+Publication expires the resource and selector tags. Article and landing page events revalidate the supplied `entry.url` in every site locale, including fallback locales. The receiver looks up direct owners through the Delivery API using the site's delivery token. It groups possible file and reference paths per owner type, including nested blocks. Rich text JSON supplies its own IDs. Unpublish expires the existing target tag. Missed deliveries rely on cache expiration or manual recovery.
 
 Select `system { uid }` on expanded entries and include `__typename` on assets. [How tags reach a page](../cms-core/README.md#how-tags-reach-a-page) explains how a published parent’s tag covers missing references.
 
-For manual recovery, send `{"tags":["contentstack"]}` to `POST /api/revalidate` with `Authorization: Bearer <REVALIDATION_SECRET>`.
+For manual recovery, send `{"tags":["cms"]}` to `POST /api/revalidate` with `Authorization: Bearer <REVALIDATION_SECRET>`.
 
 ## Site announcement
 

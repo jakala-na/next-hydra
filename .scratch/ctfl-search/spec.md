@@ -81,7 +81,7 @@ See [the setup guide](../../packages/cms-contentful/README.md#algolia-search) an
 
 ## Acceptance
 
-- Verify that cache lookups hash exact paths, the CLI and webhook reject invalid paths, and autocomplete and result cards agree on default and translated roots.
+- Verify that cache invalidation revalidates localized routes and shared references, the CLI and webhook reject invalid paths, and autocomplete and result cards agree on default and translated roots.
 - Plan and apply the model on a new space and an existing baseline. Preserve compatible field validations, surface conflicting patterns before writes and recover a lost migration receipt without editing the types again.
 - A signed publish and single-entry CLI repair produce identical records. A forged signature, wrong environment or child publish causes no write.
 - Confirm fieldless removal, delayed publication, stale removal, read failure and writer failure. Check scoped batch requests and CLI task completion.

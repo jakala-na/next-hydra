@@ -58,7 +58,7 @@ async function load(url: string, locale: Locale, preview?: string) {
 async function cached(url: string, locale: Locale) {
   "use cache";
   const article = await load(url, locale);
-  cacheContent("article", article, url);
+  cacheContent("article", article);
   return article;
 }
 export const getArticle = cache(async (url: string, locale: Locale) => {
