@@ -21,7 +21,7 @@ Each CMS package exports the same two functions:
 - `getPageMetadata` from `@repo/cms/lib/page-metadata` returns a page's tags. `apps/web` calls it from the catch-all route.
 - `getSitemapPages` from `@repo/cms/lib/sitemap` lists every published page in each language it is written in. Translations of a page share an `id`, so their paths can differ.
 
-Both use the CMS's own paths. This package adds the language prefix and the public address, and shows the homepage at `/`.
+Both use the CMS's own paths. This package preserves those paths and adds the language prefix and the public address.
 
 A page that has no translation is shown in the fallback language. Its canonical link then points to the language it is written in, and no language link claims the missing translation exists.
 

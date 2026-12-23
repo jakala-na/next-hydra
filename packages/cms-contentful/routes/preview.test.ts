@@ -8,7 +8,7 @@ const url = new URL(
   `https://example.test/api/draft?secret=${secret}&id=home&locale=en-US`
 );
 async function preview(request = url) {
-  return await resolvePreview(request, target, secret, "en-US", "/home");
+  return await resolvePreview(request, target, secret, "en-US");
 }
 function respond(path: string) {
   vi.stubGlobal("fetch", (_url: string, init: RequestInit) => {
@@ -49,9 +49,12 @@ describe("Contentful draft entry", () => {
     await expect(preview()).resolves.toBeUndefined();
   });
 
-  it("uses the verified homepage without leaking query parameters", async () => {
-    respond("/home");
-    const destination = await preview();
-    expect(destination?.href).toBe("https://example.test/");
-  });
+  it.each(["/", "/home", "/guides/été"])(
+    "uses the verified path %s without leaking query parameters",
+    async (path) => {
+      respond(path);
+      const destination = await preview();
+      expect(destination?.href).toBe(new URL(path, url.origin).href);
+    }
+  );
 });

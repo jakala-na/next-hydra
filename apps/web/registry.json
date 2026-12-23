@@ -164,6 +164,16 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/cms-routing.ts",
+          "target": "~/apps/web/lib/cms-routing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cms-routing.test.ts",
+          "target": "~/apps/web/lib/cms-routing.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "postcss.config.mjs",
           "target": "~/apps/web/postcss.config.mjs",
           "type": "registry:file"
@@ -230,7 +240,6 @@
         }
       ],
       "registryDependencies": [
-        "cms-core",
         "workspace-cli",
         "workspace-e2e",
         "i18n-messages",

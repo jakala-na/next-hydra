@@ -769,7 +769,6 @@ describe("Contentful provisioning", () => {
         ...env,
         CONTENTFUL_PREVIEW_SECRET: env.CONTENTFUL_PREVIEW_SECRET?.length,
       }).toEqual({
-        CMS_HOMEPAGE_SLUG: "/",
         CONTENTFUL_DELIVERY_TOKEN: "delivery",
         CONTENTFUL_ENVIRONMENT: "master",
         CONTENTFUL_PREVIEW_SECRET: 43,

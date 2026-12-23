@@ -23,6 +23,7 @@ import {
   vi,
 } from "vitest";
 
+import { contentfulModel, starterContent } from "./content-model";
 import {
   mockAppToken,
   mockEnvironment,
@@ -119,9 +120,20 @@ describe("Contentful standalone app", () => {
       CONTENTFUL_PREVIEW_TOKEN: "preview",
     };
     const run = runWith(credentials);
-    await expect(
-      runWith({ ...credentials, CMS_HOMEPAGE_SLUG: "/missing" })(...args)
-    ).rejects.toThrow("Expected a published homepage");
+    const profile = path.join(directory, "profile");
+    await run("data", "init", "--directory", profile);
+    const { entries } = starterContent(contentfulModel());
+    writeFileSync(
+      path.join(profile, "entries.json"),
+      JSON.stringify(
+        entries.map((entry) =>
+          entry.path === "/" ? { ...entry, path: "/welcome" } : entry
+        )
+      )
+    );
+    await expect(run(...args, "--directory", profile)).rejects.toThrow(
+      "Expected a published homepage"
+    );
     await expect(runWith(app)(...args)).rejects.toThrow("delivery and preview");
     await expect(
       run(...args, "--production-url", "http://example.org")
@@ -160,7 +172,6 @@ describe("Contentful standalone app", () => {
     const env = parseEnv(readFileSync(output, "utf-8"));
     expect(env).toEqual({
       ...target,
-      CMS_HOMEPAGE_SLUG: "/",
       CONTENTFUL_DELIVERY_TOKEN: "delivery",
       CONTENTFUL_PREVIEW_SECRET: previewSecret,
       CONTENTFUL_PREVIEW_TOKEN: "preview",

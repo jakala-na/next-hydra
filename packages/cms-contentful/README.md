@@ -60,7 +60,7 @@ pnpm --filter cli cli --env-file "$PRIVATE_DIR/app.env" cms provision \
 
 Provisioning checks your settings, content profile and output destination first. After confirmation it generates a [ten-minute app token](https://www.contentful.com/developers/docs/extensibility/app-framework/app-identity/) in memory, applies the schema, imports the starter content and checks the homepage through the delivery and preview APIs. It then syncs the GraphQL schema and generates types for the installed components. If it expires during a run, repeat the command with the same state directory.
 
-The local publisher creates a new file. If `apps/web/.env.local` already exists, use a fresh output path such as `"$PRIVATE_DIR/web.env"` and merge the six runtime settings into the existing file. Set `NEXT_PUBLIC_WEB_URL` separately to your site origin. To reuse preview URLs across runs, set `CONTENTFUL_PREVIEW_SECRET` in `app.env` to a separate random value of at least 32 characters. Otherwise provisioning generates a fresh secret. Finish with [Live Preview](#live-preview).
+The local publisher creates a new file. If `apps/web/.env.local` already exists, use a fresh output path such as `"$PRIVATE_DIR/web.env"` and merge the runtime settings into the existing file. Set `NEXT_PUBLIC_WEB_URL` separately to your site origin. To reuse preview URLs across runs, set `CONTENTFUL_PREVIEW_SECRET` in `app.env` to a separate random value of at least 32 characters. Otherwise provisioning generates a fresh secret. Finish with [Live Preview](#live-preview).
 
 ### Use an existing app access token
 
@@ -298,7 +298,7 @@ The mapper reserves room for required fields, then fits the summary, image descr
 
 Set `locales` in `packages/site-config/localization.ts` to the Contentful locale codes the site serves, such as `["en-US", "fr-FR"]`. Keep page paths relative to the application. The site adds the locale prefix when it builds links. Use one Content index per environment. Each published translation has its own record and search filters results by the visitor's locale.
 
-Store the exact CMS path the web route looks up, for example `/guides/été`. Use decoded text and omit trailing slashes on non-root paths. If `CMS_HOMEPAGE_SLUG` is `home`, store the homepage as `/home` and leave `/` unused. Search links the homepage to `/`. If a link would resolve to a different path, indexing rejects the batch. Run `search reindex --entry <entry-id> --dry-run` to identify the affected locale.
+Store the exact CMS path the web route looks up, for example `/guides/été`. Use decoded text and omit trailing slashes on non-root paths. Store the homepage at `/`. Other paths such as `/home` remain ordinary pages. If a link would resolve to a different path, indexing rejects the batch. Run `search reindex --entry <entry-id> --dry-run` to identify the affected locale.
 
 A single webhook covers all languages. Publishing an entry refreshes its published translations together. A French page can inherit a changed English summary while keeping its published French title and path. Unpublishing French removes its record and keeps the English result. If one read fails, the receiver requests a retry before submitting any changes for that entry.
 
@@ -314,7 +314,7 @@ Add `search-index` to the selected [gateways](#direct-webhooks) and run the shar
 
 ### Backfill or repair search
 
-Load `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT`, `CONTENTFUL_DELIVERY_TOKEN`, `CMS_HOMEPAGE_SLUG`, `ALGOLIA_APPLICATION_ID`, `ALGOLIA_CONTENT_INDEX_NAME` and `ALGOLIA_CONTENT_WRITE_API_KEY` in the CLI environment or a private file passed with `--env-file` before `search`. Use the same values as web.
+Load `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT`, `CONTENTFUL_DELIVERY_TOKEN`, `ALGOLIA_APPLICATION_ID`, `ALGOLIA_CONTENT_INDEX_NAME` and `ALGOLIA_CONTENT_WRITE_API_KEY` in the CLI environment or a private file passed with `--env-file` before `search`. Use the same values as web.
 
 ```sh
 pnpm --filter cli cli search reindex --dry-run

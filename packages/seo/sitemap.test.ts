@@ -33,20 +33,19 @@ describe("Sitemap", () => {
         ["x-default", "https://www.example.com/about"],
       ]);
       expect(
-        buildSitemap(
-          [
-            { id: "about", locale: defaultLocale, path: "/about" },
-            { id: "home", locale: defaultLocale, path: "/homepage" },
-            { id: "about", locale: otherLocale, path: "/chi-siamo" },
-          ],
-          "/homepage"
-        )
+        buildSitemap([
+          { id: "about", locale: defaultLocale, path: "/about" },
+          { id: "home", locale: defaultLocale, path: "/" },
+          { id: "alias", locale: defaultLocale, path: "/homepage" },
+          { id: "about", locale: otherLocale, path: "/chi-siamo" },
+        ])
       ).toMatchObject([
         { url: "https://www.example.com/" },
         {
           alternates: { languages },
           url: "https://www.example.com/about",
         },
+        { url: "https://www.example.com/homepage" },
         {
           alternates: { languages },
           url: `https://www.example.com/${otherLocale}/chi-siamo`,
@@ -59,7 +58,6 @@ describe("Sitemap", () => {
     it("makes a page shown in a fallback language canonical in that language", () => {
       const alternates = pageAlternates({
         contentLocale: defaultLocale,
-        homepagePath: "/homepage",
         requested: { locale: otherLocale, path: "/about" },
         translations: [{ locale: defaultLocale, path: "/about" }],
       });

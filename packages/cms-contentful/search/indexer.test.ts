@@ -26,7 +26,6 @@ const settings = {
   ALGOLIA_APPLICATION_ID: "app",
   ALGOLIA_CONTENT_INDEX_NAME: "site--content",
   ALGOLIA_CONTENT_WRITE_API_KEY: "write",
-  CMS_HOMEPAGE_SLUG: "home",
   CONTENTFUL_DELIVERY_TOKEN: "delivery",
   CONTENTFUL_ENVIRONMENT: "test",
   CONTENTFUL_SPACE_ID: "space",
@@ -37,7 +36,6 @@ const path = "/api/cms/search-index";
 const { locales, defaultLocale } = localization;
 const bilingual = {
   environment: "test",
-  homepage: "/home",
   locales: ["en-US", "fr-FR"],
   maxRecordBytes: 10_000,
   space: "space",
@@ -629,7 +627,7 @@ describe("published Content indexing", () => {
     expect(requests).toHaveLength(0);
   });
 
-  it.each(["/guide/", "/", "/guides//intro", "/guides/../intro", "/api/draft"])(
+  it.each(["/guide/", "/guides//intro", "/guides/../intro", "/api/draft"])(
     "rejects an unreachable CMS path %s before webhook or CLI writes",
     async (entryPath) => {
       delivery.mockImplementation(
@@ -650,49 +648,56 @@ describe("published Content indexing", () => {
     }
   );
 
-  it("backfills both configured types and normalizes the homepage", async () => {
-    delivery
-      .mockResolvedValueOnce(
-        graph({ articles: { items: [article], total: 1 } })
-      )
-      .mockResolvedValueOnce(
-        graph({
-          pages: {
-            items: [
-              {
-                __typename: "LandingPage",
-                path: "/home",
-                sys: { id: "home" },
-                title: "Home",
-              },
-            ],
-            total: 1,
-          },
-        })
+  it.each(["/", "/home"])(
+    "preserves the landing page path %s when backfilling both types",
+    async (pagePath) => {
+      delivery
+        .mockResolvedValueOnce(
+          graph({ articles: { items: [article], total: 1 } })
+        )
+        .mockResolvedValueOnce(
+          graph({
+            pages: {
+              items: [
+                {
+                  __typename: "LandingPage",
+                  path: pagePath,
+                  sys: { id: "home" },
+                  title: "Home",
+                },
+              ],
+              total: 1,
+            },
+          })
+        );
+      await Effect.runPromise(
+        reindexContent({ dryRun: false, locales: [defaultLocale] }, provider)
       );
-    await Effect.runPromise(
-      reindexContent({ dryRun: false, locales: [defaultLocale] }, provider)
-    );
-    expect(batches).toHaveLength(2);
-    await expect(batches[1]).resolves.toMatchObject({
-      requests: [
-        {
-          action: "updateObject",
-          body: {
-            contentCard: { contentType: "landingPage", path: "/", summary: "" },
+      expect(batches).toHaveLength(2);
+      await expect(batches[1]).resolves.toMatchObject({
+        requests: [
+          {
+            action: "updateObject",
+            body: {
+              contentCard: {
+                contentType: "landingPage",
+                path: pagePath,
+                summary: "",
+              },
+            },
           },
-        },
-      ],
-    });
-    const projection = createContentSearchProjection("site--content");
-    expect(projection.searchableAttributes(["en-US"])).toContainEqual({
-      attribute: "searchText",
-      ordered: false,
-    });
-    expect(projection.filters({ locale: "en-US" })).toEqual([
-      { attribute: "locales", values: ["en-US"] },
-    ]);
-  });
+        ],
+      });
+      const projection = createContentSearchProjection("site--content");
+      expect(projection.searchableAttributes(["en-US"])).toContainEqual({
+        attribute: "searchText",
+        ordered: false,
+      });
+      expect(projection.filters({ locale: "en-US" })).toEqual([
+        { attribute: "locales", values: ["en-US"] },
+      ]);
+    }
+  );
 
   it("rejects ambiguous or invalid selectors before reading", async () => {
     await expect(

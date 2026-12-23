@@ -183,7 +183,7 @@
               "title": "Choose a different homepage",
               "order": 50,
               "optional": true,
-              "detail": "The site shows Drupal's front page. To show another published page, set CMS_HOMEPAGE_SLUG in the web application's environment, for example /canvas-homepage for the sample Canvas page."
+              "detail": "Set the default front page in Drupal under Configuration → System → Basic site settings. Use /canvas-homepage for the sample Canvas page. Revalidate each locale’s root path to show the change immediately. See packages/cms-drupal/README.md."
             }
           ]
         }

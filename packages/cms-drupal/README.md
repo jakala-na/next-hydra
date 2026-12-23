@@ -89,4 +89,8 @@ The renderer uses Canvas JSON render documents. Entity references expose `__type
 
 The proxy forwards the actual preview URL to the SDK. Draft routes redeem assertions before mapping the language to a frontend locale. Template and pattern editors can render a detached tree. Library thumbnails use the first Workbench mock when available, then the Drupal default preview. Saved patterns come from Drupal. These previews require an active Canvas draft.
 
-The CMS page metadata adapter reads the same Canvas response as rendering. Public canonicals and translation links use the web origin. The sitemap queries published GraphQL connections by language, omits the internal site shell and uses the configured homepage slug for the root URL.
+The CMS page metadata adapter reads the same Canvas response as rendering. Public canonicals and translation links use the web origin. The sitemap queries published GraphQL connections by language and omits the internal site shell.
+
+Choose the default front page in Drupal under Configuration → System → Basic site settings. The web app requests `/` in the selected language. A link to `/` follows the current front page. An entity link keeps its Drupal alias even when you change the front page.
+
+Changing this setting does not publish an entity. To apply the change immediately, send an authenticated `POST /api/revalidate` with each installed locale's internal root path, for example `{"paths":["/en-US","/fr-FR"]}`. Include the default locale even when its public URL is `/`. See [cache revalidation](../next-config/README.md#cache-revalidation).

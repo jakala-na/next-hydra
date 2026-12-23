@@ -113,7 +113,6 @@
         "SENTRY_ORG",
         "SENTRY_PROJECT",
         "SENTRY_AUTH_TOKEN",
-        "CMS_HOMEPAGE_SLUG",
         "CMS_CACHE_MODE",
         "REVALIDATION_SECRET",
         "FRAME_ANCESTORS",

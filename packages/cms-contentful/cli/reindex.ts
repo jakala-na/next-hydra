@@ -54,9 +54,6 @@ export function reindexContent(
       "CONTENTFUL_ENVIRONMENT"
     ).pipe(Config.withDefault("master"));
     const token = yield* Config.Redacted("CONTENTFUL_DELIVERY_TOKEN");
-    const homepage = yield* Config.NonEmptyString("CMS_HOMEPAGE_SLUG").pipe(
-      Config.withDefault("/")
-    );
     const indexName = yield* Config.NonEmptyString(
       "ALGOLIA_CONTENT_INDEX_NAME"
     );
@@ -77,7 +74,6 @@ export function reindexContent(
         await indexContent(
           {
             environment,
-            homepage,
             locales,
             maxRecordBytes: budget.data,
             space,

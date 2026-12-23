@@ -17,12 +17,6 @@ export const deliveryKeys = () =>
     server: delivery,
   });
 
-export const previewPathKeys = () =>
-  createEnv({
-    runtimeEnv: { CMS_HOMEPAGE_SLUG: process.env.CMS_HOMEPAGE_SLUG },
-    server: { CMS_HOMEPAGE_SLUG: z.string().trim().min(1).default("/") },
-  });
-
 export const keys = () =>
   createEnv({
     runtimeEnv: {

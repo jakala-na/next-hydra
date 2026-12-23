@@ -15,13 +15,11 @@ export const searchKeys = () =>
       ALGOLIA_CONTENT_INDEX_NAME: process.env.ALGOLIA_CONTENT_INDEX_NAME,
       ALGOLIA_CONTENT_WRITE_API_KEY: process.env.ALGOLIA_CONTENT_WRITE_API_KEY,
       ALGOLIA_MAX_RECORD_BYTES: process.env.ALGOLIA_MAX_RECORD_BYTES,
-      CMS_HOMEPAGE_SLUG: process.env.CMS_HOMEPAGE_SLUG,
     },
     server: {
       ALGOLIA_APPLICATION_ID: z.string().min(1),
       ALGOLIA_CONTENT_INDEX_NAME: z.string().min(1),
       ALGOLIA_CONTENT_WRITE_API_KEY: z.string().min(1),
       ALGOLIA_MAX_RECORD_BYTES: maxRecordBytes,
-      CMS_HOMEPAGE_SLUG: z.string().min(1).default("/"),
     },
   });

@@ -2,8 +2,6 @@ import { routing } from "@repo/i18n/routing";
 
 import { drupalLangcode } from "./locale-map";
 
-const LEADING_SLASHES = /^\/+/u;
-
 export const drupalLangcodeByLocale = Object.fromEntries(
   routing.locales.map((locale) => [locale, drupalLangcode(locale)])
 );
@@ -31,13 +29,11 @@ export function fromDrupalLangcode(langcode: string | undefined) {
 }
 
 export function toDrupalPath(path: string, locale: string): string {
-  const normalizedPath =
-    path === "/" ? path : `/${path.replace(LEADING_SLASHES, "")}`;
   if (locale === routing.defaultLocale) {
-    return normalizedPath;
+    return path;
   }
 
-  return normalizedPath === "/" ? `/${locale}` : `/${locale}${normalizedPath}`;
+  return path === "/" ? `/${locale}` : `/${locale}${path}`;
 }
 
 /** Map verified Canvas preview language to the application's locale URL. */

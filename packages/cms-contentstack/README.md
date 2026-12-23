@@ -104,7 +104,7 @@ pnpm --filter cli cli cms provision \
   --output .env.contentstack.local
 ```
 
-Provide the Delivery and Preview Tokens through `--env-file` or enter them at the masked prompts after import. The command verifies that the application's GraphQL query returns a published homepage and writes that same path with the runtime credentials. The default is `/`. Set `CMS_HOMEPAGE_SLUG` in the input if the site uses a custom homepage path.
+Provide the Delivery and Preview Tokens through `--env-file` or enter them at the masked prompts after import. The command checks that the application’s GraphQL query returns a published landing page at `/` before writing the runtime credentials.
 
 Provisioning generates the GraphQL schema and types from the target stack after applying its model and migrations. Use `--skip-baseline` to preserve existing model and content while applying pending migrations. To refresh the files after a later model change, run `pnpm --filter cli cli cms generate --env-file /path/to/cms-runtime.env` or run `pnpm --filter @repo/cms-contentstack generate` with package environment settings. Generate before building and include the resulting schema and types in the workspace source used by CI.
 

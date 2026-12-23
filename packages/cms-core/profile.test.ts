@@ -22,6 +22,16 @@ describe("Portable CMS content", () => {
     expect(jsonSchema(ContentProfile).$schema).toContain("2020-12");
   });
 
+  it("rejects stored paths that web routing would change", () => {
+    const profile = defaultContent(model);
+    const entries = profile.entries.map((entry, i) =>
+      i === 0 ? { ...entry, path: "/guides/" } : entry
+    );
+    expect(() =>
+      validateContentProfile({ ...profile, entries }, model)
+    ).toThrow("Invalid page path");
+  });
+
   it("validates curated article links against the page locale and publication state", () => {
     const installed = {
       ...model,

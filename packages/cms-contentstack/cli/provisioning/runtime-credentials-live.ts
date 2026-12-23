@@ -134,11 +134,6 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
       const configuredPreviewToken = previewTokenConfig.pipe(
         Option.filter((value) => Redacted.value(value).trim().length > 0)
       );
-      const homepageSlug = yield* Config.String("CMS_HOMEPAGE_SLUG").pipe(
-        Config.withDefault("/")
-      );
-      const homepagePath = `/${homepageSlug.trim().replaceAll(/^\/+|\/+$/gu, "")}`;
-
       return ContentstackRuntimeCredentialInput.of({
         acquire: Effect.fn("ContentstackRuntimeCredentialInput.acquire")(
           function* (apiKey, environment, endpoints) {
@@ -152,7 +147,6 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                 environment,
                 graphqlHost: endpoints.graphqlHost,
                 graphqlPreviewHost: endpoints.graphqlPreviewHost,
-                homepagePath,
                 previewToken,
                 region: endpoints.region,
               });
@@ -250,13 +244,8 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
         ),
         verify: Effect.fn("ContentstackRuntimeCredentialInput.verify")(
           function* (credentials) {
-            const {
-              apiKey,
-              deliveryToken,
-              environment,
-              graphqlHost,
-              homepagePath: configuredHomepagePath,
-            } = credentials;
+            const { apiKey, deliveryToken, environment, graphqlHost } =
+              credentials;
             const token = Redacted.value(deliveryToken);
             yield* runContentstackGraphqlGeneration({
               apiKey,
@@ -279,7 +268,7 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                     query: stringifyDocument(landingPageQuery),
                     variables: {
                       locale: routing.defaultLocale.toLowerCase(),
-                      url: configuredHomepagePath,
+                      url: "/",
                     },
                   }),
                   headers: {
@@ -305,9 +294,7 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                     return "Contentstack rejected the composed PageQuery. Generate the live schema and check the query fields and fragments";
                   }
                   const pages = data?.all_landing_page?.items ?? [];
-                  return pages.some(
-                    (page) => page?.url === configuredHomepagePath
-                  )
+                  return pages.some((page) => page?.url === "/")
                     ? null
                     : undefined;
                 };

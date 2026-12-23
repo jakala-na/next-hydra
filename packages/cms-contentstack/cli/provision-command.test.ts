@@ -72,7 +72,6 @@ async function run(version = CONTENTSTACK_CLI_VERSION) {
             environment,
             graphqlHost: endpoints.graphqlHost,
             graphqlPreviewHost: endpoints.graphqlPreviewHost,
-            homepagePath: "/",
             previewToken: Redacted.make("private-preview"),
             region: endpoints.region,
           })

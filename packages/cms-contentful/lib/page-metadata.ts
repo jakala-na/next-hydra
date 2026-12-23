@@ -6,11 +6,9 @@ import type { Metadata } from "next";
 import { getPage } from "./page";
 
 export async function getPageMetadata({
-  homepagePath,
   locale,
   url,
 }: {
-  homepagePath: string;
   locale: Locale;
   url: string;
 }): Promise<Metadata> {
@@ -24,7 +22,6 @@ export async function getPageMetadata({
   return {
     alternates: pageAlternates({
       contentLocale: locale,
-      homepagePath,
       requested,
       translations: [requested],
     }),

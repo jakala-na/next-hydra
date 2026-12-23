@@ -46,7 +46,6 @@ import { ensureModel } from "./model";
 
 const manifest = runtimeEnvironmentManifestFromSchema(
   {
-    CMS_HOMEPAGE_SLUG: Schema.String,
     CONTENTFUL_DELIVERY_TOKEN: Schema.Redacted(Schema.String),
     CONTENTFUL_ENVIRONMENT: Schema.String,
     CONTENTFUL_PREVIEW_SECRET: Schema.Redacted(Schema.String),
@@ -97,20 +96,19 @@ async function verify(
   space: string,
   environment: string,
   locale: string,
-  path: string,
   token: Redacted.Redacted,
   preview: boolean
 ) {
   const response = await fetchGraphql(
     { environment, space, token: Redacted.value(token) },
     pageQuery,
-    { locale, path, preview },
+    { locale, path: "/", preview },
     preview
   );
   const page = resolveEntry(response);
-  if (!page || page.path !== path) {
+  if (page?.path !== "/") {
     throw new Error(
-      `No homepage at ${path} in Contentful ${preview ? "preview" : "delivery"}.`
+      `No homepage at / in Contentful ${preview ? "preview" : "delivery"}.`
     );
   }
 }
@@ -138,9 +136,6 @@ export function provisionCommand<E, R>(
           );
           const settings = yield* Config.all({
             delivery: tokenConfig("CONTENTFUL_DELIVERY_TOKEN"),
-            homepage: Config.NonEmptyString("CMS_HOMEPAGE_SLUG").pipe(
-              Config.withDefault("/")
-            ),
             preview: tokenConfig("CONTENTFUL_PREVIEW_TOKEN"),
             secret: Config.option(Config.Redacted("CONTENTFUL_PREVIEW_SECRET")),
           }).pipe(
@@ -178,12 +173,12 @@ export function provisionCommand<E, R>(
                 !content.entries.some(
                   (entry) =>
                     entry.published &&
-                    entry.path === settings.homepage &&
+                    entry.path === "/" &&
                     entry.locale === locale
                 )
               ) {
                 throw new Error(
-                  `Expected a published homepage at ${settings.homepage} in ${locale}.`
+                  `Expected a published homepage at / in ${locale}.`
                 );
               }
               return {
@@ -245,22 +240,8 @@ export function provisionCommand<E, R>(
                 // Delivery can lag behind a successful Management API publish.
                 const check = async () =>
                   await Promise.all([
-                    verify(
-                      space,
-                      environment,
-                      locale,
-                      settings.homepage,
-                      delivery,
-                      false
-                    ),
-                    verify(
-                      space,
-                      environment,
-                      locale,
-                      settings.homepage,
-                      preview,
-                      true
-                    ),
+                    verify(space, environment, locale, delivery, false),
+                    verify(space, environment, locale, preview, true),
                   ]);
                 try {
                   await check();
@@ -276,7 +257,6 @@ export function provisionCommand<E, R>(
             syncGraphql(generate, space, environment, delivery)
           );
           const receipt = yield* publisher.publish(destination, {
-            CMS_HOMEPAGE_SLUG: settings.homepage,
             CONTENTFUL_DELIVERY_TOKEN: delivery,
             CONTENTFUL_ENVIRONMENT: environment,
             CONTENTFUL_PREVIEW_SECRET: secret,

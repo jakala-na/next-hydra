@@ -43,11 +43,9 @@ async function getEntry(url: string, locale: Locale) {
 }
 
 export async function getPageMetadata({
-  homepagePath,
   locale,
   url,
 }: {
-  homepagePath: string;
   locale: Locale;
   url: string;
 }): Promise<Metadata> {
@@ -64,7 +62,6 @@ export async function getPageMetadata({
       contentLocale: routing.locales.find(
         (candidate) => transformLocale(candidate) === system?.locale
       ),
-      homepagePath,
       requested: { locale, path: url },
       translations: pages.filter(({ id }) => id === system?.uid),
     }),
