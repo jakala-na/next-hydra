@@ -1,12 +1,63 @@
 import { HeroSection as HeroSectionComponent } from "@repo/design-system/components/cms/blocks/hero-section";
 import type { Locale } from "@repo/i18n";
 
+import { graphql } from "../../graphql";
 import type { ResultOf } from "../../graphql";
 import { getNodesFromConnection } from "../../lib/utils/connection";
 import { renderRichText } from "../../lib/utils/rich-text-utils";
 import type { ComponentBaseProps } from "../../types";
 import getLinkProps from "../link";
-import { HeroSectionBlock } from "./hero-section-fragment";
+
+export const HeroSectionBlock = graphql(`
+  fragment HeroSectionBlock on LandingPageComponents @_unmask {
+    ... on LandingPageComponentsHeroSection {
+      HeroSection: hero_section {
+        tagline
+        title
+        description {
+          json
+        }
+        imageConnection {
+          edges {
+            node {
+              ... on SysAsset {
+                __typename
+                system {
+                  uid
+                }
+                url
+                dimension {
+                  width
+                  height
+                }
+              }
+            }
+          }
+        }
+        image_alt
+        cta {
+          label
+          internal_contentConnection {
+            edges {
+              node {
+                ... on LandingPage {
+                  system {
+                    uid
+                    content_type_uid
+                    locale
+                  }
+                  url
+                  title
+                }
+              }
+            }
+          }
+          external_url
+        }
+      }
+    }
+  }
+`);
 
 type HeroSectionData = NonNullable<
   Extract<

@@ -1,4 +1,3 @@
-import { ProductCollectionGrid } from "@repo/commerce-core/product/product-collection";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import {
   ProductCatalogSkeleton,
@@ -8,11 +7,26 @@ import type { Locale } from "@repo/i18n";
 import { Option } from "effect";
 import { Suspense } from "react";
 
+import { graphql } from "../../graphql";
 import type { ResultOf } from "../../graphql";
 import { decodeCommerceCategoryId } from "../../lib/commerce-category";
 import type { ComponentBaseProps } from "../types";
 import { PreviewProductCollection } from "./preview-product-collection";
-import { ProductCollectionBlock } from "./product-collection-fragment";
+
+export const ProductCollectionBlock = graphql(`
+  fragment ProductCollectionBlock on DynamicProductCollection @_unmask {
+    __typename
+    sys {
+      id
+    }
+    title
+    body {
+      json
+    }
+    limit
+    productCategory
+  }
+`);
 
 export function productGridProps(
   data: ResultOf<typeof ProductCollectionBlock>,
@@ -24,7 +38,7 @@ export function productGridProps(
     : undefined;
 }
 
-export function DynamicProductCollection({
+export async function DynamicProductCollection({
   data,
   locale,
   livePreviewHelper,
@@ -34,6 +48,9 @@ export function DynamicProductCollection({
   if (!settings) {
     return null;
   }
+  // Provisioning loads the fragment outside Next.js. Load the server-only grid at render time.
+  const { ProductCollectionGrid } =
+    await import("@repo/commerce-core/product/product-collection");
   const description = renderRichText(data.body);
   const grid = (
     <ArchitectureBoundary name="Product collection" streaming>

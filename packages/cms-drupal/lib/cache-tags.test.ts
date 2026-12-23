@@ -1,9 +1,14 @@
 import { maskFragments } from "gql.tada";
 import { describe, expect, it } from "vitest";
 
-import { ParagraphHero } from "../components/blocks/hero-section";
-import { getArticleTeaserCacheTags } from "../components/pages/article";
-import { articleTeaserFragment } from "../components/pages/article-teaser-fragment";
+import {
+  DrupalHeroSection,
+  ParagraphHero,
+} from "../components/blocks/hero-section";
+import {
+  articleTeaserFragment,
+  getArticleTeaserCacheTags,
+} from "../components/pages/article-teaser";
 import { getNodeCacheTag } from "./cache-tags";
 
 describe("Drupal media dependencies", () => {
@@ -19,7 +24,7 @@ describe("Drupal media dependencies", () => {
   } as const;
 
   it("tags a hero with the referenced image", () => {
-    const hero = maskFragments([ParagraphHero.fragment], {
+    const hero = maskFragments([DrupalHeroSection], {
       actions: [],
       heroDescription: "Description",
       heroHeading: "Heading",

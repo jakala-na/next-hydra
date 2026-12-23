@@ -5,7 +5,7 @@ import type { ResultOf } from "../../graphql";
 import type { Inspector } from "../../lib/utils/live-preview-helper";
 import { callToAction } from "../call-to-action";
 import { imageProps } from "../image-props";
-import type { HeroBlock } from "./hero-fragment";
+import type { HeroBlock } from "./hero";
 
 export type HeroData = ResultOf<typeof HeroBlock>;
 export interface HeroViewProps {

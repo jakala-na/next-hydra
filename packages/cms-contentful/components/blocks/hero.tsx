@@ -1,8 +1,41 @@
+import { graphql } from "../../graphql";
+import { CallToActionFields } from "../call-to-action-fragment";
 import { PreviewHero } from "../live-preview";
 import type { ComponentBaseProps } from "../types";
-import { HeroBlock } from "./hero-fragment";
 import { HeroView } from "./hero-view";
 import type { HeroData } from "./hero-view";
+
+export const HeroBlock = graphql(
+  `
+    fragment HeroBlock on Hero @_unmask {
+      __typename
+      sys {
+        id
+      }
+      title
+      tagline
+      actionsCollection(limit: 2) {
+        items {
+          ...CallToActionFields
+        }
+      }
+      body {
+        json
+      }
+      image {
+        __typename
+        sys {
+          id
+        }
+        url
+        width
+        height
+        description
+      }
+    }
+  `,
+  [CallToActionFields]
+);
 
 export function Hero({
   data,

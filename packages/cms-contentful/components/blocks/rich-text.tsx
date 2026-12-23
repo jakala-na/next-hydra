@@ -1,6 +1,18 @@
+import { graphql } from "../../graphql";
 import type { ResultOf } from "../../graphql";
 import type { ComponentBaseProps } from "../types";
-import { RichText } from "./rich-text-fragment";
+
+export const RichText = graphql(`
+  fragment RichText on RichTextBlock @_unmask {
+    __typename
+    sys {
+      id
+    }
+    body {
+      json
+    }
+  }
+`);
 
 export function RichTextBlock({
   data,

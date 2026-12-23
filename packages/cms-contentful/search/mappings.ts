@@ -4,7 +4,7 @@ import type { ContentWrite } from "@repo/search-algolia/content-indexer";
 import { decodeContentSearchHit } from "@repo/search/contract";
 
 import { imageProps } from "../components/image-props";
-import { ArticleFields } from "../components/pages/article-fragment";
+import { ArticleFields } from "../components/pages/article";
 import { graphql } from "../graphql";
 import type { ResultOf } from "../graphql";
 import { readDocument } from "../lib/fields";

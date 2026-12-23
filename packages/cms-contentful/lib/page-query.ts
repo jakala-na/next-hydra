@@ -1,5 +1,5 @@
 import { PageBlocks } from "../components/block-fragments";
-import { ArticleFields } from "../components/pages/article-fragment";
+import { ArticleFields } from "../components/pages/article";
 import { graphql } from "../graphql";
 
 export const pageQuery = graphql(

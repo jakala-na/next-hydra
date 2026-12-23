@@ -4,8 +4,10 @@ import { cacheLife, cacheTag } from "next/cache";
 import { draftMode } from "next/headers";
 
 import { graphqlClient } from "../client";
-import { toArticleTeaser } from "../components/pages/article";
-import { articleTeaserFragment } from "../components/pages/article-teaser-fragment";
+import {
+  articleTeaserFragment,
+  toArticleTeaser,
+} from "../components/pages/article-teaser";
 import { graphql } from "../graphql";
 import { toDrupalLangcode } from "./locale";
 

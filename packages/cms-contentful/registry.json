@@ -36,7 +36,7 @@
             {
               "source": "packages/cms-contentful/registry/templates/component-registry.template.ts",
               "target": "packages/cms-contentful/components/component-registry.ts",
-              "slots": { "blocks": "members" }
+              "slots": { "blocks": "members", "fragments": "members" }
             },
             {
               "source": "packages/cms-contentful/registry/templates/block-fragments.template.ts",
@@ -59,22 +59,36 @@
             },
             {
               "target": "packages/cms-contentful/components/component-registry.ts",
+              "slot": "fragments",
+              "module": "./blocks/hero",
+              "export": "HeroBlock",
+              "order": 10
+            },
+            {
+              "target": "packages/cms-contentful/components/component-registry.ts",
               "slot": "blocks",
               "module": "./blocks/rich-text",
               "export": "RichTextBlock",
               "order": 15
             },
             {
+              "target": "packages/cms-contentful/components/component-registry.ts",
+              "slot": "fragments",
+              "module": "./blocks/rich-text",
+              "export": "RichText",
+              "order": 15
+            },
+            {
               "target": "packages/cms-contentful/components/block-fragments.ts",
               "slot": "pageBlocks",
-              "module": "./blocks/hero-fragment",
+              "module": "./blocks/hero",
               "export": "HeroBlock",
               "order": 0
             },
             {
               "target": "packages/cms-contentful/components/block-fragments.ts",
               "slot": "pageBlocks",
-              "module": "./blocks/rich-text-fragment",
+              "module": "./blocks/rich-text",
               "export": "RichText",
               "order": 5
             },
@@ -86,9 +100,16 @@
               "order": 5
             },
             {
+              "target": "packages/cms-contentful/components/component-registry.ts",
+              "slot": "fragments",
+              "module": "./blocks/featured-articles",
+              "export": "FeaturedArticlesBlock",
+              "order": 5
+            },
+            {
               "target": "packages/cms-contentful/components/block-fragments.ts",
               "slot": "pageBlocks",
-              "module": "./blocks/featured-articles-fragment",
+              "module": "./blocks/featured-articles",
               "export": "FeaturedArticlesBlock",
               "order": 10
             },
@@ -279,11 +300,6 @@
           "type": "registry:file"
         },
         {
-          "path": "components/blocks/featured-articles-fragment.ts",
-          "target": "~/packages/cms-contentful/components/blocks/featured-articles-fragment.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "components/blocks/featured-articles-view.tsx",
           "target": "~/packages/cms-contentful/components/blocks/featured-articles-view.tsx",
           "type": "registry:file"
@@ -299,11 +315,6 @@
           "type": "registry:file"
         },
         {
-          "path": "components/blocks/hero-fragment.ts",
-          "target": "~/packages/cms-contentful/components/blocks/hero-fragment.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "components/blocks/hero-view.tsx",
           "target": "~/packages/cms-contentful/components/blocks/hero-view.tsx",
           "type": "registry:file"
@@ -311,11 +322,6 @@
         {
           "path": "components/blocks/hero.tsx",
           "target": "~/packages/cms-contentful/components/blocks/hero.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/blocks/rich-text-fragment.ts",
-          "target": "~/packages/cms-contentful/components/blocks/rich-text-fragment.ts",
           "type": "registry:file"
         },
         {
@@ -366,11 +372,6 @@
         {
           "path": "components/page.tsx",
           "target": "~/packages/cms-contentful/components/page.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/pages/article-fragment.ts",
-          "target": "~/packages/cms-contentful/components/pages/article-fragment.ts",
           "type": "registry:file"
         },
         {
@@ -656,9 +657,16 @@
               "order": 0
             },
             {
+              "target": "packages/cms-contentful/components/component-registry.ts",
+              "slot": "fragments",
+              "module": "./blocks/dynamic-product-collection",
+              "export": "ProductCollectionBlock",
+              "order": 0
+            },
+            {
               "target": "packages/cms-contentful/components/block-fragments.ts",
               "slot": "pageBlocks",
-              "module": "./blocks/product-collection-fragment",
+              "module": "./blocks/dynamic-product-collection",
               "export": "ProductCollectionBlock",
               "order": 15
             }
@@ -684,11 +692,6 @@
         {
           "path": "components/blocks/dynamic-product-collection.tsx",
           "target": "~/packages/cms-contentful/components/blocks/dynamic-product-collection.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/blocks/product-collection-fragment.ts",
-          "target": "~/packages/cms-contentful/components/blocks/product-collection-fragment.ts",
           "type": "registry:file"
         },
         {
