@@ -20,8 +20,7 @@ export async function GET(request: Request) {
       token,
     },
     secret,
-    localization.defaultLocale,
-    process.env.CMS_HOMEPAGE_SLUG ?? "/"
+    localization.defaultLocale
   );
   if (!destination) {
     return new Response("Invalid preview request", { status: 401 });

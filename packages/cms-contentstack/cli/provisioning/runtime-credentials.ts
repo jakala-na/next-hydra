@@ -40,7 +40,6 @@ export class ContentstackRuntimeCredentialInput extends Context.Service<
 }
 
 const contentstackRuntimeEnvironmentSchema = {
-  CMS_HOMEPAGE_SLUG: Schema.String,
   CONTENTSTACK_API_KEY: Schema.String,
   CONTENTSTACK_DELIVERY_TOKEN: Schema.Redacted(Schema.String),
   CONTENTSTACK_ENVIRONMENT: Schema.String,
@@ -48,7 +47,6 @@ const contentstackRuntimeEnvironmentSchema = {
   CONTENTSTACK_LIVE_PREVIEW_HOST_NAME: Schema.String,
   CONTENTSTACK_PREVIEW_TOKEN: Schema.Redacted(Schema.String),
   CONTENTSTACK_REGION: Schema.String,
-  CONTENTSTACK_WEBHOOK_SECRET: Schema.Redacted(Schema.String),
   NEXT_PUBLIC_CONTENTSTACK_API_KEY: Schema.String,
   NEXT_PUBLIC_CONTENTSTACK_ENVIRONMENT: Schema.String,
 } as const;
@@ -61,7 +59,6 @@ export const contentstackRuntimeEnvironmentManifest =
 export const contentstackRuntimeEnvironment = (
   credentials: ContentstackRuntimeCredentials
 ) => ({
-  CMS_HOMEPAGE_SLUG: credentials.homepagePath,
   CONTENTSTACK_API_KEY: credentials.apiKey,
   CONTENTSTACK_DELIVERY_TOKEN: credentials.deliveryToken,
   CONTENTSTACK_ENVIRONMENT: credentials.environment,
@@ -69,7 +66,6 @@ export const contentstackRuntimeEnvironment = (
   CONTENTSTACK_LIVE_PREVIEW_HOST_NAME: credentials.graphqlPreviewHost,
   CONTENTSTACK_PREVIEW_TOKEN: credentials.previewToken,
   CONTENTSTACK_REGION: credentials.region,
-  CONTENTSTACK_WEBHOOK_SECRET: credentials.webhookSecret,
   NEXT_PUBLIC_CONTENTSTACK_API_KEY: credentials.apiKey,
   NEXT_PUBLIC_CONTENTSTACK_ENVIRONMENT: credentials.environment,
 });

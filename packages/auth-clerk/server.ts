@@ -8,6 +8,7 @@ import {
 } from "@repo/auth-contract/session";
 import { Effect, Layer, Schema } from "effect";
 
+import { signInKeys } from "./keys";
 import {
   clerkSessionToAuthSession,
   domainPermissionToClerkPermission,
@@ -27,7 +28,7 @@ export * from "@clerk/nextjs/server";
 
 // oxlint-disable-next-line require-await -- Auth providers expose an async URL contract.
 export const getSignInUrl = async () =>
-  process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL ?? "/sign-in";
+  signInKeys().NEXT_PUBLIC_CLERK_SIGN_IN_URL;
 
 export const getAuthRoutes = async (): Promise<AuthRoutes> =>
   Schema.decodeSync(AuthRoutes)({

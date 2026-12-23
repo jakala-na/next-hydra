@@ -43,6 +43,7 @@
     "@algolia/autocomplete-js": "^1.19.9",
     "@algolia/autocomplete-plugin-query-suggestions": "^1.19.9",
     "@algolia/autocomplete-theme-classic": "^1.19.9",
+    "@repo/cms-core": "workspace:*",
     "@repo/demo-architecture": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/i18n": "workspace:*",

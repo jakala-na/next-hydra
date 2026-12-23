@@ -1,5 +1,5 @@
 import "server-only";
-import { createContentSearchProjection } from "@repo/cms/search";
+import { createContentSearchProjection } from "@repo/cms/search/runtime";
 import type { Locale } from "@repo/i18n";
 import { getPathname } from "@repo/i18n/navigation";
 import { createSearchProvider } from "@repo/search-provider/composition";
@@ -46,7 +46,7 @@ const cachedSearchProvider: SearchProvider = {
 
 const getClientConfiguration = (locale: Locale): SearchClientConfiguration => ({
   autocompleteRoutes: {
-    contentPathPrefix: getPathname({ href: "/", locale }),
+    locale,
     productPathPrefix: getPathname({ href: "/products", locale }),
     searchPath: getPathname({ href: "/search", locale }),
   },

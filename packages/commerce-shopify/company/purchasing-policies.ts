@@ -6,6 +6,7 @@ import { CompanyPurchasingPolicies } from "@repo/commerce-core/services/company-
 import { resolveStore } from "@repo/commerce-core/store";
 import { Effect, Layer, Schema } from "effect";
 
+import { purchasingPolicyKeys } from "../admin/keys";
 import {
   ShopifyCompanyAdmin,
   decodeCompanyResource,
@@ -329,7 +330,7 @@ export const companyPurchasingPoliciesLayerWith = (
 export const companyPurchasingPoliciesLayer = Layer.suspend(() =>
   companyPurchasingPoliciesLayerWith(
     Schema.decodeSync(Schema.fromJsonString(ShopifyPurchasingPolicyBindings))(
-      process.env.SHOPIFY_COMPANY_PURCHASING_POLICIES ?? "[]"
+      purchasingPolicyKeys().SHOPIFY_COMPANY_PURCHASING_POLICIES
     )
   ).pipe(Layer.provide(ShopifyCompanyAdmin.layer))
 );

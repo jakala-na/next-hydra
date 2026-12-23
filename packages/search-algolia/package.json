@@ -8,6 +8,7 @@
     "./cli": "./cli/index.ts",
     "./cli/commerce": "./cli/commerce.ts",
     "./composition": "./composition.ts",
+    "./content-indexer": "./content-indexer.ts",
     "./content-mapping": "./content-mapping.ts",
     "./keys": "./keys.ts",
     "./product-keys": "./product-keys.ts",

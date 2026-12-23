@@ -19,13 +19,16 @@ function cms_navigation_graphql_data_producer_alter(array &$definitions): void {
   }
 }
 
-
 /**
- * Implements hook_ENTITY_TYPE_access() for the storefront's public menus.
+ * Implements hook_ENTITY_TYPE_access() for the menus GraphQL exposes.
  */
 function cms_navigation_menu_access(MenuInterface $menu, string $operation, AccountInterface $account): AccessResultInterface {
-  if ($operation !== 'view' || !in_array($menu->id(), ['main', 'footer'], TRUE)) {
-    return AccessResult::neutral();
+  $settings = \Drupal::config('graphql_compose.settings');
+  if ($operation !== 'view' || !$settings->get("entity_config.menu.{$menu->id()}.enabled")) {
+    return AccessResult::neutral()->addCacheableDependency($settings);
   }
-  return AccessResult::allowedIfHasPermission($account, 'execute graphql_compose_server arbitrary graphql requests');
+  return AccessResult::allowedIfHasPermissions($account, [
+    'execute graphql_compose_server persisted graphql requests',
+    'execute graphql_compose_server arbitrary graphql requests',
+  ], 'OR')->addCacheableDependency($settings);
 }

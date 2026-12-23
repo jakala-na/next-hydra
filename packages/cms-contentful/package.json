@@ -6,6 +6,10 @@
   "exports": {
     "./cli": "./cli/index.ts",
     "./components/page": "./components/page.tsx",
+    "./search": "./search.ts",
+    "./search/runtime": "./search/runtime.ts",
+    "./cli/reindex": "./cli/reindex.ts",
+    "./routes/search-index": "./routes/search-index.ts",
     "./keys": "./keys.ts",
     "./layout": "./layout.tsx",
     "./lib/page-metadata": "./lib/page-metadata.ts",
@@ -15,7 +19,8 @@
     "./security": "./security.ts",
     "./typescript-config.json": "./typescript-config.json",
     "./routes/draft": "./routes/draft.ts",
-    "./routes/disable-draft": "./routes/disable-draft.ts"
+    "./routes/disable-draft": "./routes/disable-draft.ts",
+    "./routes/invalidate": "./routes/invalidate.ts"
   },
   "scripts": {
     "test": "NODE_ENV=test vitest run",
@@ -34,10 +39,14 @@
     "@repo/demo-architecture": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/i18n": "workspace:*",
+    "@repo/next-config": "workspace:*",
+    "@repo/search": "workspace:*",
+    "@repo/search-algolia": "workspace:*",
     "@repo/seo": "workspace:*",
     "@repo/site-config": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
     "@urql/core": "^6.0.4",
+    "@urql/exchange-persisted": "^5.0.1",
     "contentful-migration": "5.1.1",
     "dotenv": "^17.0.0",
     "effect": "catalog:",

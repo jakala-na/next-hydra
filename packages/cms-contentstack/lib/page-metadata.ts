@@ -5,13 +5,13 @@ import { draftRobots } from "@repo/seo/robots";
 import type { Metadata } from "next";
 
 import { getArticle } from "../components/pages/article";
-import { getLandingPage } from "../components/pages/landing-page";
+import { getLandingPage } from "./landing-page";
 import { getSitemapPages } from "./sitemap";
 import { transformLocale } from "./utils/transform-locale";
 
 /** The tags for the entry at a URL: what editors set for search engines, or the entry's own content. */
 async function getEntry(url: string, locale: Locale) {
-  const { entry: landingPage } = await getLandingPage(url, locale);
+  const { pageData: landingPage } = await getLandingPage(url, locale);
   if (landingPage) {
     return {
       metadata: {
@@ -43,11 +43,9 @@ async function getEntry(url: string, locale: Locale) {
 }
 
 export async function getPageMetadata({
-  homepagePath,
   locale,
   url,
 }: {
-  homepagePath: string;
   locale: Locale;
   url: string;
 }): Promise<Metadata> {
@@ -64,7 +62,6 @@ export async function getPageMetadata({
       contentLocale: routing.locales.find(
         (candidate) => transformLocale(candidate) === system?.locale
       ),
-      homepagePath,
       requested: { locale, path: url },
       translations: pages.filter(({ id }) => id === system?.uid),
     }),

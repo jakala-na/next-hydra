@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 
 import { z } from "zod";
 
+import { cmsCacheKeys } from "./keys";
+
 const tag = z.string().min(1).max(256);
 const pathname = z
   .string()
@@ -128,5 +130,10 @@ export const createRevalidationHandler =
         options.operations.revalidatePath(value.path, value.type);
       }
     }
-    return Response.json({ paths, revalidated: true, tags });
+    return Response.json({
+      cacheMode: cmsCacheKeys().CMS_CACHE_MODE,
+      paths,
+      revalidated: true,
+      tags,
+    });
   };

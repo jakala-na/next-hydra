@@ -1,3 +1,4 @@
+import { CmsPagePath } from "@repo/cms-core/routing";
 import { Schema } from "effect";
 import type { SearchClient } from "instantsearch.js";
 
@@ -66,14 +67,7 @@ export const ContentSearchCard = Schema.Struct({
   contentType: Schema.optional(Schema.NonEmptyString),
   id: Schema.NonEmptyString,
   image: Schema.optional(ContentSearchImage),
-  path: Schema.String.pipe(
-    Schema.check(
-      Schema.isMinLength(1),
-      Schema.isPattern(/^\/(?!\/)/u, {
-        message: "Content paths must be application-relative",
-      })
-    )
-  ),
+  path: CmsPagePath,
   publishedAt: Schema.optional(Schema.String),
   summary: Schema.String,
   title: Schema.NonEmptyString,

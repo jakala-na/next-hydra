@@ -225,8 +225,8 @@ it.effect(
 for (const [selector, expected] of [
   ["example-client@^1.0.0", "requires an exact package version"],
   [
-    "next@16.3.1",
-    "apps/web/package.json must pin patched dependency next to 16.3.1",
+    "next@16.3.2",
+    "apps/web/package.json must pin patched dependency next to 16.3.2",
   ],
 ] as const) {
   it.effect(`requires matching exact versions for ${selector}`, () =>

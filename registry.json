@@ -110,6 +110,7 @@
     "packages/email/registry.json",
     "packages/db/registry.json",
     "apps/ct-admin/registry.json",
+    "apps/cs-admin/registry.json",
     "packages/cms-core/registry.json",
     "packages/commerce-data/registry.json",
     "tools/oxlint/registry.json",

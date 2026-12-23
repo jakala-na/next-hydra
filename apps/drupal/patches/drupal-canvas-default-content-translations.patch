@@ -10,9 +10,7 @@ index 322372e7..0ab93884 100644
  use Drupal\canvas\Plugin\Canvas\ComponentSource\JsonSchemaPropsComponentSourceBase;
  use Drupal\canvas\Plugin\Field\FieldType\ComponentTreeItem;
  use Drupal\canvas\PropSource\PropSource;
-@@ -199,6 +200,22 @@ final class DefaultContentSubscriber implements EventSubscriberInterface {
-       }
- 
+@@ -201,4 +202,20 @@ final class DefaultContentSubscriber implements EventSubscriberInterface {
        foreach ($translation_data[$field_name] as &$item_data) {
 +        // A translation with its own component tree starts from a copy of the
 +        // default translation's items, so any key an item omits keeps the

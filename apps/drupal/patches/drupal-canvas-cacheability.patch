@@ -88,3 +88,18 @@ index 1b4409f0..6fda2836 100644
    }
  
    /**
+diff --git a/modules/canvas_headless/tests/src/Kernel/CanvasContentControllerTest.php b/modules/canvas_headless/tests/src/Kernel/CanvasContentControllerTest.php
+--- a/modules/canvas_headless/tests/src/Kernel/CanvasContentControllerTest.php
++++ b/modules/canvas_headless/tests/src/Kernel/CanvasContentControllerTest.php
+@@ -1890,6 +1890,11 @@ final class CanvasContentControllerTest extends KernelTestBase {
+     self::assertSame(200, $without_entity->getStatusCode());
+     self::assertSame([
+       'content' => NULL,
++      'cacheability' => [
++        'tags' => array_values($without_entity->getCacheableMetadata()->getCacheTags()),
++        'contexts' => array_values($without_entity->getCacheableMetadata()->getCacheContexts()),
++        'maxAge' => $without_entity->getCacheableMetadata()->getCacheMaxAge(),
++      ],
+       'head' => ['title' => 'Log in'],
+       'route' => [
+         'name' => 'user.login',

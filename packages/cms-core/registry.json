@@ -9,6 +9,16 @@
       },
       "files": [
         {
+          "path": "cache-dependencies.test.ts",
+          "target": "~/packages/cms-core/cache-dependencies.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cache-dependencies.ts",
+          "target": "~/packages/cms-core/cache-dependencies.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli.ts",
           "target": "~/packages/cms-core/cli.ts",
           "type": "registry:file"
@@ -21,6 +31,16 @@
         {
           "path": "default-content.ts",
           "target": "~/packages/cms-core/default-content.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "fetch-read.ts",
+          "target": "~/packages/cms-core/fetch-read.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "invalidation.ts",
+          "target": "~/packages/cms-core/invalidation.ts",
           "type": "registry:file"
         },
         {
@@ -56,6 +76,16 @@
         {
           "path": "README.md",
           "target": "~/packages/cms-core/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "routing.test.ts",
+          "target": "~/packages/cms-core/routing.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routing.ts",
+          "target": "~/packages/cms-core/routing.ts",
           "type": "registry:file"
         },
         {

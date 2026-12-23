@@ -1,4 +1,3 @@
-import { getPathname } from "@repo/i18n/navigation";
 import { routing } from "@repo/i18n/routing";
 import { describe, expect, it } from "vitest";
 
@@ -60,7 +59,7 @@ describe(createDrupalSearchProjection, () => {
       contentCard: {
         contentType: "article",
         id: "217995f4-bf92-49e5-9785-49d92a5e4256",
-        path: "/articles/compact-excavator?preview=0",
+        path: "/articles/compact-excavator",
         summary: "A guide to compact equipment",
         title: "Choosing a compact excavator",
       },
@@ -83,39 +82,31 @@ describe(createDrupalSearchProjection, () => {
     ).toMatchObject({ contentCard: { summary: "" } });
   });
 
-  it("localizes indexed Content paths exactly once", ({ skip }) => {
-    const locale = routing.locales.find(
-      (candidate) => candidate !== routing.defaultLocale
-    );
-    if (locale === undefined) {
-      skip("This workspace has one locale");
-      return;
-    }
+  it("extracts the decoded page path from a Drupal URL", () => {
+    const locale = routing.defaultLocale;
     const prefix = `/${locale}`;
     const projection = createDrupalSearchProjection("acceptance--content");
-    const paths = [
-      [`${prefix}/homepage`, `${prefix}/homepage`],
+    const record = {
+      content_type: "landing_page",
+      id: "2f08ddbd-32d8-4097-8941-5691240bd36a",
+      objectID: "entity:node/8",
+      title: "Accueil",
+    };
+    for (const [path, expected] of [
+      [`${prefix.toLowerCase()}/guides`, "/guides"],
       [
         `https://cms.example.com${prefix}/homepage?preview=0#intro`,
-        `${prefix}/homepage?preview=0#intro`,
+        "/homepage",
       ],
-      ["/homepage", `${prefix}/homepage`],
-      [prefix, prefix],
-      [`${prefix}?preview=0#intro`, `${prefix}?preview=0#intro`],
-      [`${prefix}-guide`, `${prefix}${prefix}-guide`],
-    ];
-    const resolved = paths.map(([path]) => {
-      const record = {
-        content_type: "landing_page",
-        id: "2f08ddbd-32d8-4097-8941-5691240bd36a",
-        objectID: "entity:node/8:fr",
-        path,
-        title: "Accueil",
-      };
-      const hit = projection.toContentSearchHit(record, { locale });
-      return [path, getPathname({ href: hit.contentCard.path, locale })];
-    });
-
-    expect(resolved).toEqual(paths);
+      ["/homepage", "/homepage"],
+      [prefix, "/"],
+      [`${prefix}?preview=0#intro`, "/"],
+      [`${prefix}/guides/%C3%A9t%C3%A9`, "/guides/été"],
+      [`${prefix}-guide`, `${prefix}-guide`],
+    ]) {
+      const input = { ...record, path };
+      const hit = projection.toContentSearchHit(input, { locale });
+      expect(hit.contentCard.path).toBe(expected);
+    }
   });
 });

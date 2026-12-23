@@ -23,6 +23,7 @@ import {
   vi,
 } from "vitest";
 
+import { contentfulModel, starterContent } from "./content-model";
 import {
   mockAppToken,
   mockEnvironment,
@@ -33,7 +34,7 @@ import {
 const { privateKey, publicKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,
 });
-const key = privateKey.export({ type: "pkcs8", format: "pem" });
+const key = privateKey.export({ format: "pem", type: "pkcs8" });
 const endpoint =
   "https://api.contentful.com/spaces/space/environments/editorial/app_installations/app/access_tokens";
 const token = mockAppToken();
@@ -102,8 +103,8 @@ describe("Contentful standalone app", () => {
       ?.replace(/^Bearer /u, "");
     await expect(
       jwtVerify(signed ?? "", publicKey, {
-        issuer: "app",
         algorithms: ["RS256"],
+        issuer: "app",
       })
     ).resolves.toMatchObject({ payload: { iss: "app" } });
     expect(writes).toEqual([]);
@@ -119,9 +120,20 @@ describe("Contentful standalone app", () => {
       CONTENTFUL_PREVIEW_TOKEN: "preview",
     };
     const run = runWith(credentials);
-    await expect(
-      runWith({ ...credentials, CMS_HOMEPAGE_SLUG: "/missing" })(...args)
-    ).rejects.toThrow("Expected a published homepage");
+    const profile = path.join(directory, "profile");
+    await run("data", "init", "--directory", profile);
+    const { entries } = starterContent(contentfulModel());
+    writeFileSync(
+      path.join(profile, "entries.json"),
+      JSON.stringify(
+        entries.map((entry) =>
+          entry.path === "/" ? { ...entry, path: "/welcome" } : entry
+        )
+      )
+    );
+    await expect(run(...args, "--directory", profile)).rejects.toThrow(
+      "Expected a published homepage"
+    );
     await expect(runWith(app)(...args)).rejects.toThrow("delivery and preview");
     await expect(
       run(...args, "--production-url", "http://example.org")
@@ -153,14 +165,16 @@ describe("Contentful standalone app", () => {
     );
     expect(exchanges).toHaveLength(1);
     expect(writes).toContain("/content_types/landingPage/published");
-    expect(queries).toEqual(["false Bearer delivery", "true Bearer preview"]);
+    expect(queries).toEqual({
+      delivery: ["Bearer delivery"],
+      preview: ["Bearer preview"],
+    });
     const env = parseEnv(readFileSync(output, "utf-8"));
     expect(env).toEqual({
       ...target,
-      CMS_HOMEPAGE_SLUG: "/",
       CONTENTFUL_DELIVERY_TOKEN: "delivery",
-      CONTENTFUL_PREVIEW_TOKEN: "preview",
       CONTENTFUL_PREVIEW_SECRET: previewSecret,
+      CONTENTFUL_PREVIEW_TOKEN: "preview",
     });
   });
 

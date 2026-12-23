@@ -11,11 +11,41 @@ const editorOrigin = z
   .url()
   .regex(/^https?:\/\/[a-z0-9.-]+(?::[0-9]+)?\/?$/iu);
 
+const server = {
+  CANVAS_EDITOR_ORIGINS: z
+    .string()
+    .refine(
+      (value) =>
+        value
+          .split(/[\s,]+/u)
+          .filter(Boolean)
+          .every((origin) => editorOrigin.safeParse(origin).success),
+      "CANVAS_EDITOR_ORIGINS must contain exact HTTP(S) origins without paths or wildcards"
+    )
+    .optional(),
+  CANVAS_SITE_URL: optionalUrl,
+  DRUPAL_AUTH_URI: optionalUrl,
+  DRUPAL_BASE_URL: z.string().url(),
+  DRUPAL_GRAPHQL_URI: optionalUrl,
+  DRUPAL_PREVIEWER_CLIENT_ID: z.string().min(1),
+  DRUPAL_PREVIEWER_CLIENT_SECRET: z.string().min(1),
+  DRUPAL_PUBLIC_FILES_URL: optionalUrl.refine(
+    (value) => !value || /^https?:\/\/[^/?#*]+(?:\/[^?#*]*)?$/iu.test(value),
+    "Expected an HTTP(S) file base URL without a query, fragment or wildcard"
+  ),
+  DRUPAL_VIEWER_CLIENT_ID: z.string().min(1),
+  DRUPAL_VIEWER_CLIENT_SECRET: z.string().min(1),
+};
+
 export function keys() {
+  // Canvas distinguishes an empty editor allowlist from an unset override.
+  // Optional endpoint schemas handle their own empty values instead.
   return createEnv({
-    client: {},
-    // Canvas distinguishes an empty editor allowlist from an unset override.
-    // Optional endpoint schemas handle their own empty values instead.
+    onValidationError: (issues) => {
+      throw new Error("Invalid Drupal environment variables", {
+        cause: issues,
+      });
+    },
     runtimeEnv: {
       CANVAS_EDITOR_ORIGINS: process.env.CANVAS_EDITOR_ORIGINS,
       CANVAS_SITE_URL: process.env.CANVAS_SITE_URL,
@@ -25,30 +55,11 @@ export function keys() {
       DRUPAL_PREVIEWER_CLIENT_ID: process.env.DRUPAL_PREVIEWER_CLIENT_ID,
       DRUPAL_PREVIEWER_CLIENT_SECRET:
         process.env.DRUPAL_PREVIEWER_CLIENT_SECRET,
+      DRUPAL_PUBLIC_FILES_URL: process.env.DRUPAL_PUBLIC_FILES_URL,
       DRUPAL_VIEWER_CLIENT_ID: process.env.DRUPAL_VIEWER_CLIENT_ID,
       DRUPAL_VIEWER_CLIENT_SECRET: process.env.DRUPAL_VIEWER_CLIENT_SECRET,
     },
-    server: {
-      CANVAS_EDITOR_ORIGINS: z
-        .string()
-        .refine(
-          (value) =>
-            value
-              .split(/[\s,]+/u)
-              .filter(Boolean)
-              .every((origin) => editorOrigin.safeParse(origin).success),
-          "CANVAS_EDITOR_ORIGINS must contain exact HTTP(S) origins without paths or wildcards"
-        )
-        .optional(),
-      CANVAS_SITE_URL: optionalUrl,
-      DRUPAL_AUTH_URI: optionalUrl,
-      DRUPAL_BASE_URL: z.string().url(),
-      DRUPAL_GRAPHQL_URI: optionalUrl,
-      DRUPAL_PREVIEWER_CLIENT_ID: z.string().min(1),
-      DRUPAL_PREVIEWER_CLIENT_SECRET: z.string().min(1),
-      DRUPAL_VIEWER_CLIENT_ID: z.string().min(1),
-      DRUPAL_VIEWER_CLIENT_SECRET: z.string().min(1),
-    },
+    server,
   });
 }
 
@@ -71,3 +82,22 @@ export function getDrupalGraphqlUri(
     new URL("/graphql", config.DRUPAL_BASE_URL).toString()
   );
 }
+
+/** Schema generation only needs the viewer, never preview credentials. */
+export const viewerKeys = () =>
+  createEnv({
+    runtimeEnv: {
+      DRUPAL_AUTH_URI: process.env.DRUPAL_AUTH_URI,
+      DRUPAL_BASE_URL: process.env.DRUPAL_BASE_URL,
+      DRUPAL_GRAPHQL_URI: process.env.DRUPAL_GRAPHQL_URI,
+      DRUPAL_VIEWER_CLIENT_ID: process.env.DRUPAL_VIEWER_CLIENT_ID,
+      DRUPAL_VIEWER_CLIENT_SECRET: process.env.DRUPAL_VIEWER_CLIENT_SECRET,
+    },
+    server: {
+      DRUPAL_AUTH_URI: server.DRUPAL_AUTH_URI,
+      DRUPAL_BASE_URL: server.DRUPAL_BASE_URL,
+      DRUPAL_GRAPHQL_URI: server.DRUPAL_GRAPHQL_URI,
+      DRUPAL_VIEWER_CLIENT_ID: server.DRUPAL_VIEWER_CLIENT_ID,
+      DRUPAL_VIEWER_CLIENT_SECRET: server.DRUPAL_VIEWER_CLIENT_SECRET,
+    },
+  });

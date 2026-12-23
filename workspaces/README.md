@@ -16,6 +16,7 @@ The same command updates an existing workspace. All application files are physic
 | Name | Selection | Web hostname |
 | --- | --- | --- |
 | cms-contentful | [Contentful editorial site](../packages/cms-contentful/README.md) with one locale, provisioning and Live Preview | web.cms-contentful.localhost |
+| cms-contentful-algolia | [Contentful with Algolia](../packages/cms-contentful/README.md#algolia-search), signed search webhook and CLI backfill | web.cms-contentful-algolia.localhost |
 | commercetools-b2c-contentful | Contentful, Clerk, commercetools B2C custom checkout and catalog data | web.commercetools-b2c-contentful.localhost |
 | shopify-b2c-contentful | Contentful, Clerk, Shopify B2C hosted checkout and catalog data | web.shopify-b2c-contentful.localhost |
 | cms-contentstack | Contentstack and Algolia content search | web.cms-contentstack.localhost |
@@ -170,9 +171,18 @@ When a recipe changes the shipped model, provision a site from it, generate, and
 
 Named workspaces contain copies of the source, so `pnpm lint` lints the source once and never composes an application. Templates are linted too: their Liquid directives are comments, and `oxlint.templates.config.ts` leaves out rules that only make sense after rendering, including every rule that needs types.
 
-`pnpm lint` reports errors only; run `pnpm exec oxlint <file>` to see warnings too. shadcn components in `packages/design-system/components/ui/` are not linted, here or in new applications. Customers who want to lint them remove that pattern from `tools/oxlint/application.ts`.
+`pnpm lint` prepares the types used by Oxlint, reports warnings and fails on errors, locally and in CI. The shared rules exclude shadcn components in `packages/design-system/components/ui/`.
 
-Types depend on the selected providers and rendered templates, so CI composes each affected workspace, runs its `typecheck` and `test` tasks, and lints the result with the customer's own rules. It does the same for a new application. The CMS package's typecheck also validates every GraphQL document against its schema.
+For a named workspace, run the same checks as CI from the repository root. Replace `cms-contentful-algolia` with the workspace you changed.
+
+```sh
+pnpm --filter create-next-hydra compose cms-contentful-algolia
+pnpm --filter create-next-hydra compose cms-contentful-algolia --check
+pnpm --dir workspaces/cms-contentful-algolia exec turbo run typecheck test --concurrency=50% --continue=dependencies-successful
+pnpm lint:workspace cms-contentful-algolia
+```
+
+`lint:workspace` checks freshness, prepares typed linting, generates types, and runs Ultracite's formatting and lint checks with zero warnings allowed. It checks composed files and tracked settings in a temporary directory because the workspace's `.gitignore` hides generated files from Oxlint. Fresh applications run the same checks with `pnpm lint --max-warnings=0` at their root.
 
 Composed applications receive the same lint rules and their own `lint` script; see the [lint tooling](../packages/create-next-hydra/src/README.md). The commit hook validates test-environment scripts and formats staged files.
 

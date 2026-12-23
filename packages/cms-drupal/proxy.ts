@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { CANVAS_PREVIEW_REQUEST_URL_HEADER } from "./lib/canvas-preview-request";
+/** Set by the CMS proxy from the request URL; never accepted from clients. */
+export const CANVAS_PREVIEW_REQUEST_URL_HEADER = "x-canvas-preview-request-url";
 
 // The web application's Nosecone proxy owns CSP, including editor origins.
 // Drupal draft authentication and renewal are handled by its API routes.

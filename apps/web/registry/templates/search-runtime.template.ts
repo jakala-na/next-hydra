@@ -1,5 +1,5 @@
 import "server-only";
-import { createContentSearchProjection } from "@repo/cms/search";
+import { createContentSearchProjection } from "@repo/cms/search/runtime";
 import type { Locale } from "@repo/i18n";
 import { getPathname } from "@repo/i18n/navigation";
 import { createSearchProvider } from "@repo/search-provider/composition";
@@ -50,7 +50,7 @@ function getClientConfiguration(locale: Locale): SearchClientConfiguration {
   /*{% endif %}*/
   return {
     autocompleteRoutes: {
-      contentPathPrefix: getPathname({ href: "/", locale }),
+      locale,
       /*{% if enabled.productRoutes %}*/
       productPathPrefix: commerceRoutes.productPathPrefix,
       /*{% endif %}*/

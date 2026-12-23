@@ -121,8 +121,13 @@ async function publishedPages(
 /** Every published page search engines may index, in each language it's written in. */
 export async function getSitemapPages(): Promise<SitemapPage[]> {
   "use cache";
-  cacheLife("hours");
-  cacheTag("node_list:article", "node_list:landing_page", "canvas_page_list");
+  cacheLife("cms");
+  cacheTag(
+    "node_list",
+    "node_list:article",
+    "node_list:landing_page",
+    "canvas_page_list"
+  );
 
   const pages = await Promise.all(
     routing.locales.flatMap((locale) =>

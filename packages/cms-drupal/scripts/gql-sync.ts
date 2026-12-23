@@ -9,7 +9,7 @@ import {
 import { config } from "dotenv";
 
 import { createDrupalTokenProvider } from "../auth.ts";
-import { getDrupalAuthUri, getDrupalGraphqlUri } from "../keys.ts";
+import { getDrupalAuthUri, getDrupalGraphqlUri, viewerKeys } from "../keys.ts";
 
 const tsconfig = fileURLToPath(new URL("../tsconfig.json", import.meta.url));
 const schemaUrl = new URL("../gql/schema.graphql", import.meta.url);
@@ -64,31 +64,12 @@ export async function generateDrupalGraphql({
 if (import.meta.main) {
   try {
     config({ quiet: true });
-    const {
-      DRUPAL_AUTH_URI,
-      DRUPAL_BASE_URL,
-      DRUPAL_GRAPHQL_URI,
-      DRUPAL_VIEWER_CLIENT_ID,
-      DRUPAL_VIEWER_CLIENT_SECRET,
-    } = process.env;
-    if (
-      !DRUPAL_BASE_URL ||
-      !DRUPAL_VIEWER_CLIENT_ID ||
-      !DRUPAL_VIEWER_CLIENT_SECRET
-    ) {
-      throw new Error("The Drupal GraphQL viewer configuration is incomplete");
-    }
+    const viewer = viewerKeys();
     await generateDrupalGraphql({
-      authUri: getDrupalAuthUri({
-        DRUPAL_AUTH_URI: DRUPAL_AUTH_URI || undefined,
-        DRUPAL_BASE_URL,
-      }),
-      clientId: DRUPAL_VIEWER_CLIENT_ID,
-      clientSecret: DRUPAL_VIEWER_CLIENT_SECRET,
-      graphqlUri: getDrupalGraphqlUri({
-        DRUPAL_BASE_URL,
-        DRUPAL_GRAPHQL_URI: DRUPAL_GRAPHQL_URI || undefined,
-      }),
+      authUri: getDrupalAuthUri(viewer),
+      clientId: viewer.DRUPAL_VIEWER_CLIENT_ID,
+      clientSecret: viewer.DRUPAL_VIEWER_CLIENT_SECRET,
+      graphqlUri: getDrupalGraphqlUri(viewer),
     });
   } catch {
     process.stderr.write(

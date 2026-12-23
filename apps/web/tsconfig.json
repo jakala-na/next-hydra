@@ -9,6 +9,7 @@
       "@repo/auth": ["../../packages/auth-workos"],
       "@repo/auth/*": ["../../packages/auth-workos/*"],
       "@repo/cms": ["../../packages/cms-drupal"],
+      "@repo/cms/search/runtime": ["../../packages/cms-drupal/search.ts"],
       "@repo/cms/*": ["../../packages/cms-drupal/*"],
       "@repo/commerce-core/bindings": ["./lib/commerce-runtime.ts"],
       "@repo/commerce-provider": ["../../packages/commerce-commercetools"],

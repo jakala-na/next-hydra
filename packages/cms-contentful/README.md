@@ -1,6 +1,6 @@
 # Contentful provider
 
-This provider serves one locale on the US Contentful endpoints. Both site variants include a homepage at `/`, a maintenance article, and header and footer menus. Search is unavailable. Use the same default locale in Contentful and `packages/site-config/localization.ts`. Keep the demo storefront configured for that locale.
+This provider uses the US Contentful endpoints. The starter importer and Live Preview setup use the default locale. Published pages and search use the workspace locales. Both site variants include a homepage at `/`, a maintenance article, and header and footer menus. Selecting Algolia adds [content search](#algolia-search). Use the same default locale in Contentful and `packages/site-config/localization.ts`. Configure every workspace locale in Contentful before enabling it on the site.
 
 ## Starter content
 
@@ -60,7 +60,7 @@ pnpm --filter cli cli --env-file "$PRIVATE_DIR/app.env" cms provision \
 
 Provisioning checks your settings, content profile and output destination first. After confirmation it generates a [ten-minute app token](https://www.contentful.com/developers/docs/extensibility/app-framework/app-identity/) in memory, applies the schema, imports the starter content and checks the homepage through the delivery and preview APIs. It then syncs the GraphQL schema and generates types for the installed components. If it expires during a run, repeat the command with the same state directory.
 
-The local publisher creates a new file. If `apps/web/.env.local` already exists, use a fresh output path such as `"$PRIVATE_DIR/web.env"` and merge the six runtime settings into the existing file. Set `NEXT_PUBLIC_WEB_URL` separately to your site origin. To reuse preview URLs across runs, set `CONTENTFUL_PREVIEW_SECRET` in `app.env` to a separate random value of at least 32 characters. Otherwise provisioning generates a fresh secret. Finish with [Live Preview](#live-preview).
+The local publisher creates a new file. If `apps/web/.env.local` already exists, use a fresh output path such as `"$PRIVATE_DIR/web.env"` and merge the runtime settings into the existing file. Set `NEXT_PUBLIC_WEB_URL` separately to your site origin. To reuse preview URLs across runs, set `CONTENTFUL_PREVIEW_SECRET` in `app.env` to a separate random value of at least 32 characters. Otherwise provisioning generates a fresh secret. Finish with [Live Preview](#live-preview).
 
 ### Use an existing app access token
 
@@ -124,7 +124,9 @@ Include the selected commerce provider settings in the CLI environment for categ
 
 ## Schema setup and optional upgrades
 
-Provisioning creates the complete [demo content model](migrations/scripts/2026-12-18-120000-create-editorial-types.ts) in one step, including navigation and rich text embeds. New projects need no separate migration command.
+Provisioning applies the [editorial model](migrations/scripts/2026-12-18-120000-create-editorial-types.ts) and [path validations](migrations/scripts/2026-12-23-120000-validate-page-paths.ts) before importing content. New projects need no separate migration command.
+
+For an existing space, run the plan below and review both `article.path` and `landingPage.path` before applying it. The migration keeps existing size limits and stops if it encounters a conflicting pattern. It adds [publish-time uniqueness](https://www.contentful.com/developers/changelog/unique-field-validation-upon-publishing-is-now-available/) to each type. Review already published entries for malformed paths and for an article and a landing page sharing the same path in a locale. Resolve conflicts before reindexing. The migration leaves existing entry values unchanged.
 
 To review the model or apply your own later changes, use the same private app settings as provisioning. Migration commands need no runtime keys. Check the target shown by the plan before applying it.
 
@@ -189,4 +191,141 @@ pnpm --filter cli cli cms preview --frontend-origin https://www.example.com
 
 In Contentful Settings → Preview, configure **Landing page** and **Article** with the printed template. Replace SECRET with the URL-encoded web preview secret and keep the entry and locale placeholders. Passing `--production-url` to provision also prints the template. Neither command changes the space's preview settings.
 
-Open the homepage in Live Preview, select the hero heading and edit its title. A separate public session should still show the published heading. Visit `/api/disable-draft` to exit Draft Mode. Draft requests bypass the published cache. Published reads use the hours cache profile and the `contentful` tag.
+Open the homepage in Live Preview, select the hero heading and edit its title. A separate public session should still show the published heading. Visit `/api/disable-draft` to exit Draft Mode. Draft requests bypass the published cache.
+
+## Delivery and invalidation
+
+Published GraphQL reads send a persisted query hash by GET. A new hash can return HTTP 404 with `PersistedQueryNotFound`. The client then registers the query by POST. Large requests and unsupported GETs use POST. Delivery credentials stay in the authorization header. If you configure a shared CDN, keep cache keys isolated by space, environment, variables and authorization. Preview uses the preview token with an uncached POST and never registers a query.
+
+Metadata and rendering share the same page read within one request. Published pages include linked blocks, rich text references and assets. Pages, announcements and sitemap data use the `hours` profile. Navigation uses `days`. Missing pages and responses with more than 128 tags or invalid tags bypass persistent caching.
+
+### Published cache lifetime
+
+Leave `CMS_CACHE_MODE` unset or set it to `timed` on the web deployment until you verify webhook delivery. The receiver expires matching tags immediately in both modes. The setting only controls the fallback for published pages, navigation, announcements and sitemaps.
+
+| Web setting       | Background refresh after | Hard expiration |
+| ----------------- | ------------------------ | --------------- |
+| `timed` (default) | 15 minutes               | 24 hours        |
+| `webhook`         | 24 hours                 | 7 days          |
+
+The first request after the refresh interval can receive cached content while Next.js refreshes it. After hard expiration, the request waits for fresh content. The client can reuse a page for five minutes. These intervals do not schedule polling.
+
+**Verify each frontend before extending its cache lifetime**
+
+1. Configure webhooks as described below. Load a published page, edit its title and publish.
+2. Check the delivery log for `POST /api/cms/invalidate`. Expect HTTP 200 and a positive `invalidated` count. Confirm the new title in a fresh page load.
+3. To reduce background CMS reads, set `CMS_CACHE_MODE=webhook` on that frontend and redeploy. Publish again and confirm `"cacheMode": "webhook"` in the response.
+
+If deliveries stop, restore `CMS_CACHE_MODE=timed` and redeploy. This setting does not monitor delivery health.
+
+### Direct webhooks
+
+Run `cms webhooks` in the composed CLI to configure every frontend in a space. By default, each gateway sends native Contentful events directly to `POST /api/cms/invalidate`. The command covers entry and asset publish, unpublish and delete across content types.
+
+Create `gateways.json` in the private folder from the app setup (`$HOME/.config/contentful/my-site`). The project name and gateway IDs are stable identifiers. Use up to 24 lowercase letters, digits or underscores, starting with a letter. Use HTTPS origins without a path or trailing slash. Each row has one environment ID and one origin. Multiple frontends can share an environment.
+
+```json
+{
+  "project": "store",
+  "gateways": [
+    {
+      "id": "web",
+      "environment": "master",
+      "origin": "https://www.example.com"
+    },
+    {
+      "id": "shop",
+      "environment": "master",
+      "origin": "https://shop.example.com"
+    },
+    {
+      "id": "stage",
+      "environment": "staging",
+      "origin": "https://staging.example.com"
+    },
+    {
+      "id": "dev",
+      "environment": "development",
+      "origin": "https://dev.example.com",
+      "enabled": false
+    }
+  ]
+}
+```
+
+Use the actual environment ID. [Alias subscriptions](https://www.contentful.com/developers/docs/extensibility/webhooks/overview/) have different delivery rules. Check mappings after a promotion. A gateway is active by default. Set `enabled` to false to disable all selected hooks on that gateway.
+
+Each gateway defaults to `"webhooks": ["invalidate"]`. With [Algolia search](#algolia-search), add `"webhooks": ["invalidate", "search-index"]` to any gateway that should also index content. Use `["search-index"]` alone for an indexing-only destination. The CLI rejects empty, duplicate or unavailable selections before contacting Contentful.
+
+Save `CONTENTFUL_SPACE_ID` and `CONTENTFUL_MANAGEMENT_TOKEN` in a private `hooks.env` file alongside `gateways.json`. Use a [user management token](https://www.contentful.com/developers/docs/references/authentication/) with access to webhook definitions, webhook signing settings and environment reads. The provisioning app token has insufficient scope. Keep the management token off the frontend and out of the JSON file.
+
+Contentful uses [one webhook signing secret per space](https://www.contentful.com/developers/docs/extensibility/webhooks/secrets/). All environments and frontends in that space share it. Anyone with this key can sign requests for the whole space. Give it only to trusted server deployments.
+
+1. Check **Settings → Webhooks → Settings**. If request verification is enabled, retrieve the original signing secret from your secret store. Contentful only shows the last four characters through the API. If you have lost the key, coordinate rotation with every webhook consumer before continuing.
+2. For a space without signing, generate a key once with `openssl rand -hex 32`. Set `CONTENTFUL_WEBHOOK_SIGNING_SECRET` in the private `hooks.env` and on each receiving frontend to the same 64-character value. Keep the management token in the CLI file only.
+3. Deploy the receivers, then preview and apply the plan below. Applying enables signing for **all** webhooks in the space before enabling new destinations. Run one provisioning job at a time per space. For upgrades, applying also removes the old secret header from managed hooks. Retire the old per-gateway secrets after verifying delivery.
+
+From the workspace root, use absolute paths because the CLI starts in `apps/cli`.
+
+```sh
+pnpm --filter cli cli \
+  --env-file "$HOME/.config/contentful/my-site/hooks.env" cms webhooks \
+  --config "$HOME/.config/contentful/my-site/gateways.json"
+pnpm --filter cli cli \
+  --env-file "$HOME/.config/contentful/my-site/hooks.env" cms webhooks \
+  --config "$HOME/.config/contentful/my-site/gateways.json" --apply
+```
+
+The first command previews changes. The second creates or updates managed webhooks. The CLI rechecks signing before creation. It retains an existing key and stops if the visible suffix differs. A matching suffix alone cannot validate the full key. Verify a real publish on each frontend. The name and `x-cms-gateway` marker must both match `cms.<project>.<id>` for invalidation or `cms.<project>.<id>.search-index` for indexing. A conflicting name stops the plan. Omitted hooks keep their current state by default. To remove omitted hooks or gateways, preview with `--prune` and use `--prune --apply` after reviewing the plan. An empty gateway list with both flags removes all managed hooks for this project. Other hooks remain untouched. Use `--refresh --apply` to rewrite managed definitions. Neither refresh nor pruning rotates or deletes the space key. Writes run sequentially. After a partial failure, run the preview again.
+
+Both receivers use [Contentful request verification](https://www.contentful.com/developers/docs/extensibility/webhooks/request-verification/) on the POST path, original body and signed headers, including the event topic and timestamp. Keep the path, body and headers intact through proxies. Both check the space and environment before processing an event. HTTP 401 indicates a missing or invalid signature, a clock difference beyond the accepted window, or an identical delivery already processed on this instance. Keep clocks synchronized. Requests must be less than 60 seconds old and at most five seconds ahead.
+
+Each running instance remembers in-flight and successful signatures until expiry. A failed lookup permits a retry. Separate instances and cold starts share only the timestamp check, so a duplicate within the window can invalidate the same tags again. No shared database is required.
+
+For articles and landing pages, the receiver revalidates each distinct `fields.path` value in every site locale, including fallback locales. On publication the invalidation receiver queries the Delivery API for direct parents with `links_to_entry` or `links_to_asset` and invalidates those tags along with the changed ID. Removal events invalidate previously tagged IDs. Missed deliveries rely on the configured cache expiration or manual invalidation.
+
+Select `sys { id }` on each expanded entry and `__typename` with `sys { id }` on assets. If GraphQL returns a partial page with `UNRESOLVABLE_LINK`, the published parent’s ID lets the receiver invalidate the page when the missing target is published. See [how tags reach a page](../cms-core/README.md#how-tags-reach-a-page).
+
+For manual recovery, send `{"tags":["cms"]}` to `POST /api/revalidate` with `Authorization: Bearer <REVALIDATION_SECRET>`. Check [delivery freshness](https://www.contentful.com/help/faq/webhooks/) if a cached GraphQL result still shows the previous revision.
+
+## Algolia search
+
+Selecting Algolia installs `POST /api/cms/search-index` in web. Publish an article or landing page to index its current published fields. Linked fields refresh when the parent is indexed. Unpublishing an entry removes its own result. An optional article image is resolved through GraphQL. To customize selection and mapping, edit `packages/cms-contentful/search/mappings.ts` and reindex the affected type.
+
+The mapper defaults to 10,000 bytes per localized JSON record. To override it, set `ALGOLIA_MAX_RECORD_BYTES` to the same whole number of bytes on web and in the CLI. Values from 1 through 100,000 are accepted. Check [Algolia's record limits](https://support.algolia.com/hc/en-us/articles/4406981897617-Is-there-a-size-limit-for-my-index-records) before raising the budget. Paid plans can allow larger records while still limiting the average to 10 KB. The mapper checks each record individually.
+
+The mapper reserves room for required fields, then fits the summary, image description and body text in that order. A dry run reports an error if the required fields alone exceed the limit. Run `search reindex` after changing the budget to update existing records.
+
+### Multilingual search
+
+Set `locales` in `packages/site-config/localization.ts` to the Contentful locale codes the site serves, such as `["en-US", "fr-FR"]`. Keep page paths relative to the application. The site adds the locale prefix when it builds links. Use one Content index per environment. Each published translation has its own record and search filters results by the visitor's locale.
+
+Store the exact CMS path the web route looks up, for example `/guides/été`. Use decoded text and omit trailing slashes on non-root paths. The first segment cannot be `api` or a locale configured for the site. For a French record, store `/guides/été` and let the frontend build `/fr-FR/guides/été`. Store the homepage at `/`. Other paths such as `/home` remain ordinary pages. If a link would resolve to a different path, indexing rejects the batch. Run `search reindex --entry <entry-id> --dry-run` to identify the affected locale.
+
+A single webhook covers all languages. Publishing an entry refreshes its published translations together. A French page can inherit a changed English summary while keeping its published French title and path. Unpublishing French removes its record and keeps the English result. If one read fails, the receiver requests a retry before submitting any changes for that entry.
+
+An unpublish event can lack locale status. If some locales still show an older publication and others are missing, the receiver returns HTTP 503 during the first ten seconds to allow Delivery to catch up. On a later retry it removes only the missing translations. Use `search reindex --entry <entry-id>` if a withdrawal is still missing after retries.
+
+For independent translation releases, enable [locale-based publishing](https://www.contentful.com/help/localization/locale-based-publishing/) in Contentful. Web and search send `X-Contentful-Locale-Based-Publishing: true` on published GraphQL reads. This keeps unpublished locales hidden while allowing configured field fallback within a published translation. With entry-level publishing, Contentful can serve fallback values for every configured locale. See [GraphQL locale handling](https://www.contentful.com/developers/docs/references/graphql/locale-handling/).
+
+### Deploy and register the webhook
+
+Run `pnpm --filter cli cli search provision --output search.env` with your Algolia management credentials. Use a distinct `--index-prefix` for each deployment sharing an Algolia application. From the private output, set the search runtime credentials and `ALGOLIA_CONTENT_INDEX_NAME` and `ALGOLIA_CONTENT_WRITE_API_KEY` on web. The writer needs only upsert and delete access to the Content index. Keep the output private.
+
+Add `search-index` to the selected [gateways](#direct-webhooks) and run the shared plan once for the space. Search subscribes to `Entry.publish` and `Entry.unpublish`. The receiver selects searchable types and handles unpublishing even when the payload omits fields. Verify a signed article publish returns HTTP 200 and produces the expected Content record. Unmapped publications return HTTP 204. Each indexing frontend writes to its configured Content index. Choose one writer per environment and index.
+
+### Backfill or repair search
+
+Load `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT`, `CONTENTFUL_DELIVERY_TOKEN`, `ALGOLIA_APPLICATION_ID`, `ALGOLIA_CONTENT_INDEX_NAME` and `ALGOLIA_CONTENT_WRITE_API_KEY` in the CLI environment or a private file passed with `--env-file` before `search`. Use the same values as web.
+
+```sh
+pnpm --filter cli cli search reindex --dry-run
+pnpm --filter cli cli search reindex
+pnpm --filter cli cli search reindex --type article
+pnpm --filter cli cli search reindex --type landingPage
+pnpm --filter cli cli search reindex --entry <entry-id>
+pnpm --filter cli cli search reindex --type article --locale fr-FR
+pnpm --filter cli cli search reindex --entry <entry-id> --locale en-US --locale fr-FR
+```
+
+By default, reindex scans all workspace locales. Repeat `--locale` to select a subset using locale codes configured on your site. Dry runs fetch and map published content without Algolia writes. Bulk scans update published records in batches and leave missing IDs alone. To repair a missed removal, use `--entry` to delete missing records only for the selected locales. These commands never publish or change Contentful entries.

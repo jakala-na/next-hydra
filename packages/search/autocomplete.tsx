@@ -9,7 +9,10 @@ import { Array as EffectArray, Order } from "effect";
 import type { Route } from "next";
 import { useEffect, useMemo, useRef } from "react";
 
-import { autocompleteSearchHref } from "./autocomplete-routing";
+import {
+  autocompleteLinks,
+  autocompleteSearchHref,
+} from "./autocomplete-routing";
 import type { SearchAutocompleteRoutes } from "./autocomplete-routing";
 import { createAutocompleteProxySearchClient } from "./client";
 import { searchCollections } from "./collections";
@@ -90,6 +93,7 @@ export function SearchAutocomplete({
       return;
     }
 
+    const links = autocompleteLinks(routes);
     const querySuggestionsPlugin = createQuerySuggestionsPlugin({
       getSearchParams: () => ({
         analytics: false,
@@ -157,7 +161,7 @@ export function SearchAutocomplete({
 
         return autocompleteCollections.map((collection) => ({
           getItemUrl: ({ item }: { item: SearchAutocompleteItem }) =>
-            collection.autocomplete(item, routes).href,
+            collection.autocomplete(item, links).href,
           getItems: () =>
             getAlgoliaResults<SearchAutocompleteItem>({
               queries: [
@@ -185,7 +189,7 @@ export function SearchAutocomplete({
               html: HTMLTemplate;
               item: SearchAutocompleteItem;
             }) => {
-              const result = collection.autocomplete(item, routes);
+              const result = collection.autocomplete(item, links);
               return html`<a
                 class="${styles.resultLink}"
                 data-autocomplete-result-section="${collection.autocompleteLabel}"

@@ -23,7 +23,12 @@
               "excludeProviders": ["commerce"],
               "items": ["cms-contentful-editorial"]
             },
-            { "providers": ["commerce"], "items": ["cms-contentful-commerce"] }
+            { "providers": ["commerce"], "items": ["cms-contentful-commerce"] },
+            {
+              "providers": ["search"],
+              "providerIds": ["next-hydra/search/algolia"],
+              "items": ["cms-contentful-search"]
+            }
           ]
         },
         "composition": {
@@ -37,6 +42,11 @@
               "source": "packages/cms-contentful/registry/templates/block-fragments.template.ts",
               "target": "packages/cms-contentful/components/block-fragments.ts",
               "slots": { "pageBlocks": "graphql" }
+            },
+            {
+              "source": "packages/cms-contentful/registry/templates/webhook-definitions.template.ts",
+              "target": "packages/cms-contentful/cli/webhook-definitions.ts",
+              "slots": { "webhooks": "members" }
             }
           ],
           "slotBindings": [
@@ -81,6 +91,13 @@
               "module": "./blocks/featured-articles-fragment",
               "export": "FeaturedArticlesBlock",
               "order": 10
+            },
+            {
+              "target": "packages/cms-contentful/cli/webhook-definitions.ts",
+              "slot": "webhooks",
+              "module": "./invalidate-webhook",
+              "export": "invalidateWebhook",
+              "order": 0
             }
           ],
           "messageDirectory": "packages/cms-core/registry/messages/articles"
@@ -123,6 +140,24 @@
               "commands": [
                 "pnpm --filter cli cli cms preview --frontend-origin <https-origin>"
               ]
+            },
+            {
+              "id": "cms.webhooks",
+              "title": "Provision Contentful webhooks",
+              "order": 40,
+              "optional": true,
+              "detail": "In $HOME/.config/contentful/my-site, create gateways.json. Replace the example environment ID and HTTPS frontend origin with yours.\n{\"project\": \"store\", \"gateways\": [{\"id\": \"web\", \"environment\": \"master\", \"origin\": \"https://www.example.com\"}]}\n\nIn a private hooks.env alongside it, set CONTENTFUL_SPACE_ID and CONTENTFUL_MANAGEMENT_TOKEN (a user token with webhook and signing settings access plus environment reads). Keep this token off the frontend.\nContentful signs all webhooks in a space with one key. Check Settings → Webhooks → Settings. If signing is enabled, retrieve the existing key from your secret store. Otherwise generate one with openssl rand -hex 32. Set CONTENTFUL_WEBHOOK_SIGNING_SECRET in hooks.env and on each trusted receiving frontend. Deploy those frontends first. Applying the plan enables signing across the space if needed and preserves existing keys.\nFrom the workspace root, preview the plan with the first command. Review the destinations before running the second command to apply. Each gateway defaults to cache invalidation. Select any other installed webhooks in this same file before applying. See packages/cms-contentful/README.md.",
+              "commands": [
+                "pnpm --filter cli cli \\\n  --env-file \"$HOME/.config/contentful/my-site/hooks.env\" cms webhooks \\\n  --config \"$HOME/.config/contentful/my-site/gateways.json\"",
+                "pnpm --filter cli cli \\\n  --env-file \"$HOME/.config/contentful/my-site/hooks.env\" cms webhooks \\\n  --config \"$HOME/.config/contentful/my-site/gateways.json\" --apply"
+              ]
+            },
+            {
+              "id": "cms.cache",
+              "title": "Verify webhook delivery before extending the cache lifetime",
+              "order": 50,
+              "optional": true,
+              "detail": "Publish a test change for each frontend. Check the Contentful webhook response for HTTP 200 and an invalidated count above zero. Confirm the site updated. Webhooks invalidate immediately in both modes. To extend the fallback from 15 minutes to 24 hours, set CMS_CACHE_MODE=webhook on the verified frontend and redeploy. Publish again and confirm cacheMode is webhook in the response."
             }
           ]
         }
@@ -146,6 +181,16 @@
         {
           "path": "cli/destination.ts",
           "target": "~/packages/cms-contentful/cli/destination.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/gateways.test.ts",
+          "target": "~/packages/cms-contentful/cli/gateways.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/gateways.ts",
+          "target": "~/packages/cms-contentful/cli/gateways.ts",
           "type": "registry:file"
         },
         {
@@ -174,6 +219,11 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/invalidate-webhook.ts",
+          "target": "~/packages/cms-contentful/cli/invalidate-webhook.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli/ledger.ts",
           "target": "~/packages/cms-contentful/cli/ledger.ts",
           "type": "registry:file"
@@ -191,11 +241,6 @@
         {
           "path": "cli/migration-parser.js",
           "target": "~/packages/cms-contentful/cli/migration-parser.js",
-          "type": "registry:file"
-        },
-        {
-          "path": "cli/model.test.ts",
-          "target": "~/packages/cms-contentful/cli/model.test.ts",
           "type": "registry:file"
         },
         {
@@ -221,6 +266,16 @@
         {
           "path": "cli/test-environment.ts",
           "target": "~/packages/cms-contentful/cli/test-environment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/webhooks.test.ts",
+          "target": "~/packages/cms-contentful/cli/webhooks.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/webhooks.ts",
+          "target": "~/packages/cms-contentful/cli/webhooks.ts",
           "type": "registry:file"
         },
         {
@@ -359,6 +414,16 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/cache-tags.test.ts",
+          "target": "~/packages/cms-contentful/lib/cache-tags.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cache-tags.ts",
+          "target": "~/packages/cms-contentful/lib/cache-tags.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/client.ts",
           "target": "~/packages/cms-contentful/lib/client.ts",
           "type": "registry:file"
@@ -371,6 +436,11 @@
         {
           "path": "lib/fields.ts",
           "target": "~/packages/cms-contentful/lib/fields.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/graphql.test.ts",
+          "target": "~/packages/cms-contentful/lib/graphql.test.ts",
           "type": "registry:file"
         },
         {
@@ -404,6 +474,11 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/signed-webhook.ts",
+          "target": "~/packages/cms-contentful/lib/signed-webhook.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/sitemap.ts",
           "target": "~/packages/cms-contentful/lib/sitemap.ts",
           "type": "registry:file"
@@ -416,6 +491,11 @@
         {
           "path": "migrations/scripts/2026-12-18-120000-create-editorial-types.ts",
           "target": "~/packages/cms-contentful/migrations/scripts/2026-12-18-120000-create-editorial-types.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/scripts/2026-12-23-120000-validate-page-paths.ts",
+          "target": "~/packages/cms-contentful/migrations/scripts/2026-12-23-120000-validate-page-paths.ts",
           "type": "registry:file"
         },
         {
@@ -444,6 +524,11 @@
           "type": "registry:file"
         },
         {
+          "path": "registry/apps/web/app/api/cms/invalidate/route.ts",
+          "target": "~/apps/web/app/api/cms/invalidate/route.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "registry/apps/web/app/api/disable-draft/route.ts",
           "target": "~/apps/web/app/api/disable-draft/route.ts",
           "type": "registry:file"
@@ -461,6 +546,16 @@
         {
           "path": "routes/draft.ts",
           "target": "~/packages/cms-contentful/routes/draft.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/invalidate.test.ts",
+          "target": "~/packages/cms-contentful/routes/invalidate.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/invalidate.ts",
+          "target": "~/packages/cms-contentful/routes/invalidate.ts",
           "type": "registry:file"
         },
         {
@@ -510,7 +605,7 @@
         "nextHydra": {
           "id": "next-hydra/recipe/cms-contentful-editorial",
           "kind": "recipe",
-          "providerSlots": { "commerce": "forbidden", "search": "forbidden" }
+          "providerSlots": { "commerce": "forbidden" }
         }
       },
       "files": [
@@ -549,8 +644,7 @@
               "name": "@repo/commerce-core",
               "specifier": "workspace:*"
             }
-          ],
-          "providerSlots": { "search": "forbidden" }
+          ]
         },
         "composition": {
           "slotBindings": [
@@ -620,6 +714,129 @@
         {
           "path": "cli/product-collection.test.ts",
           "target": "~/packages/cms-contentful/cli/product-collection.test.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "cms-contentful-search",
+      "type": "registry:item",
+      "title": "Contentful search indexing",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms/contentful-search",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/cms/contentful",
+              "next-hydra/search/algolia"
+            ]
+          },
+          "packages": [
+            {
+              "cwd": "packages/cms-contentful",
+              "section": "dependencies",
+              "name": "@repo/search",
+              "specifier": "workspace:*"
+            },
+            {
+              "cwd": "packages/cms-contentful",
+              "section": "dependencies",
+              "name": "@repo/search-algolia",
+              "specifier": "workspace:*"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/cli/src/search-command.ts",
+              "slot": "reindex",
+              "module": "@repo/cms/cli/reindex",
+              "export": "reindexContent",
+              "order": 0
+            },
+            {
+              "target": "packages/cms-contentful/cli/webhook-definitions.ts",
+              "slot": "webhooks",
+              "module": "../search/webhook",
+              "export": "searchIndexWebhook",
+              "order": 10
+            }
+          ]
+        },
+        "setup": {
+          "group": "search",
+          "title": "Search · Contentful",
+          "order": 45,
+          "steps": [
+            {
+              "id": "search.contentful",
+              "order": 30,
+              "title": "Connect the signed search webhook and backfill Content",
+              "detail": "Deploy web with the Content write key. Add \"webhooks\": [\"invalidate\", \"search-index\"] to each indexing gateway in the CMS gateways.json before running the shared cms webhooks plan. Verify a publish, then backfill each index with its deployment credentials.",
+              "commands": [
+                "pnpm --filter cli cli search reindex --dry-run",
+                "pnpm --filter cli cli search reindex"
+              ]
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "cli/reindex.ts",
+          "target": "~/packages/cms-contentful/cli/reindex.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/cms/search-index/route.ts",
+          "target": "~/apps/web/app/api/cms/search-index/route.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/search-index.ts",
+          "target": "~/packages/cms-contentful/routes/search-index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search.ts",
+          "target": "~/packages/cms-contentful/search.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/indexer.test.ts",
+          "target": "~/packages/cms-contentful/search/indexer.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/indexer.ts",
+          "target": "~/packages/cms-contentful/search/indexer.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/keys.ts",
+          "target": "~/packages/cms-contentful/search/keys.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/mappings.ts",
+          "target": "~/packages/cms-contentful/search/mappings.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/runtime.ts",
+          "target": "~/packages/cms-contentful/search/runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/webhook.test.ts",
+          "target": "~/packages/cms-contentful/search/webhook.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/webhook.ts",
+          "target": "~/packages/cms-contentful/search/webhook.ts",
           "type": "registry:file"
         }
       ]

@@ -24,7 +24,6 @@ export const keys = () =>
 
 export const webhookKeys = () =>
   createEnv({
-    client: {},
     runtimeEnv: {
       WORKOS_WEBHOOK_SECRET: process.env.WORKOS_WEBHOOK_SECRET,
     },
@@ -35,7 +34,6 @@ export const webhookKeys = () =>
 
 export const adminKeys = () =>
   createEnv({
-    client: {},
     runtimeEnv: {
       ADMIN_WORKOS_API_KEY: process.env.ADMIN_WORKOS_API_KEY,
       ADMIN_WORKOS_CLIENT_ID: process.env.ADMIN_WORKOS_CLIENT_ID,

@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { setImmediate } from "node:timers/promises";
 
+import { getPathname } from "@repo/i18n/navigation";
 import { i18nProxy } from "@repo/i18n/proxy";
+import { internalPaths, routing } from "@repo/i18n/routing";
 import { createNEMO } from "@zanreal/nemo";
 import type { NextMiddleware } from "@zanreal/nemo";
 import { NextFetchEvent } from "next/dist/server/web/spec-extension/fetch-event";
@@ -34,17 +36,39 @@ function frameResponse() {
   return response;
 }
 
+describe("localized cache destinations", () => {
+  it.each(["/", "/article"])(
+    "covers the rewrite destination for %s",
+    async (pagePath) => {
+      const destinations = internalPaths(pagePath);
+      await Promise.all(
+        routing.locales.map(async (locale) => {
+          const publicPath = getPathname({ href: pagePath, locale });
+          const response = await run([i18nProxy], publicPath);
+          const destination =
+            response?.headers.get("x-middleware-rewrite") ?? publicPath;
+          expect(destinations).toContain(new URL(destination, origin).pathname);
+        })
+      );
+    }
+  );
+});
+
 describe("NEMO response headers across the proxy chain", () => {
   it.each([
-    ["/article", "x-middleware-rewrite", `${origin}/en-US/article`],
-    ["/fr-FR/article", "x-middleware-next", "1"],
-    ["/en-US/article", "location", `${origin}/article`],
-  ])(
-    "retains framing policy through next-intl for %s",
-    async (path, header, value) => {
-      const response = await run([frameResponse, i18nProxy], path);
+    [
+      "x-middleware-rewrite",
+      () => NextResponse.rewrite(new URL("/internal", origin)),
+    ],
+    ["x-middleware-next", () => NextResponse.next()],
+    ["location", () => NextResponse.redirect(new URL("/destination", origin))],
+  ] as const)(
+    "retains framing policy and %s from the next middleware",
+    async (header, respond) => {
+      const expected = respond().headers.get(header);
+      const response = await run([frameResponse, respond]);
       expect(response?.headers.get("content-security-policy")).toBe(csp);
-      expect(response?.headers.get(header)).toBe(value);
+      expect(response?.headers.get(header)).toBe(expected);
     }
   );
 
@@ -72,12 +96,9 @@ describe("NEMO response headers across the proxy chain", () => {
                 request.headers.get("x-request-only"),
                 request.headers.get("content-security-policy")
               );
-              return NextResponse.rewrite(
-                new URL("/en-US/article", request.url),
-                {
-                  request: { headers: request.headers },
-                }
-              );
+              return NextResponse.rewrite(new URL("/internal", request.url), {
+                request: { headers: request.headers },
+              });
             },
           ],
         }

@@ -118,7 +118,6 @@ function SidebarProvider({
   // This makes it easier to style the sidebar with Tailwind classes.
   const state = open ? "expanded" : "collapsed";
 
-  // oxlint-disable sort-keys -- IN PROGRESS
   const contextValue = React.useMemo<SidebarContextProps>(
     () => ({
       state,
@@ -131,7 +130,6 @@ function SidebarProvider({
     }),
     [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
   );
-  // oxlint-enable sort-keys
 
   return (
     <SidebarContext.Provider value={contextValue}>

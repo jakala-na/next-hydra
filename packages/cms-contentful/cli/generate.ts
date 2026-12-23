@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 import { toUserError } from "@repo/cli-core/user-error";
-import { Effect, Redacted } from "effect";
+import { Config, ConfigProvider, Effect, Option, Redacted } from "effect";
 
 // oxlint-disable-next-line typescript/strict-void-return -- Node provides a custom promisified form of execFile.
 const execute = promisify(execFile);
@@ -21,15 +21,27 @@ export const generateGraphql: GenerateGraphql = async (
   environment,
   delivery
 ) => {
+  const childEnv = await Effect.runPromise(
+    Config.all({
+      HOME: Config.option(Config.String("HOME")).pipe(
+        Config.map(Option.getOrUndefined)
+      ),
+      NODE_ENV: Config.Literals(
+        ["development", "production", "test"],
+        "NODE_ENV"
+      ).pipe(Config.withDefault("development" as const)),
+      PATH: Config.option(Config.String("PATH")).pipe(
+        Config.map(Option.getOrUndefined)
+      ),
+    }).parse(ConfigProvider.fromEnv())
+  );
   await execute(process.execPath, ["scripts/gql-sync.ts"], {
     cwd: fileURLToPath(new URL("../", import.meta.url)),
     env: {
       CONTENTFUL_DELIVERY_TOKEN: Redacted.value(delivery),
       CONTENTFUL_ENVIRONMENT: environment,
       CONTENTFUL_SPACE_ID: space,
-      HOME: process.env.HOME,
-      NODE_ENV: process.env.NODE_ENV,
-      PATH: process.env.PATH,
+      ...childEnv,
     },
   });
 };

@@ -1,0 +1,7 @@
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -8 +8,2 @@
+-	const runtimeEnv = opts.runtimeEnvStrict ?? opts.runtimeEnv ?? process.env;
++	const runtimeEnv = opts.runtimeEnvStrict ?? opts.runtimeEnv;
++	if (runtimeEnv == null) throw new Error("@t3-oss/env-core requires runtimeEnvStrict or runtimeEnv");

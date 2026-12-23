@@ -114,8 +114,7 @@ const handoffError = () =>
   });
 
 export const createContentstackRuntimeCredentialInputLayer = <E, R>(
-  configProvider: EffectType.Effect<ConfigProvider.ConfigProvider, E, R>,
-  usePublisherBridge = process.env.WORKSPACE_CONTENTSTACK_BRIDGE === "stdio-v1"
+  configProvider: EffectType.Effect<ConfigProvider.ConfigProvider, E, R>
 ) =>
   Layer.effect(
     ContentstackRuntimeCredentialInput,
@@ -129,24 +128,12 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
       const previewTokenConfig = yield* Config.option(
         Config.Redacted("CONTENTSTACK_PREVIEW_TOKEN")
       );
-      const webhookSecret = yield* Config.option(
-        Config.Redacted("CONTENTSTACK_WEBHOOK_SECRET")
-      ).pipe(
-        Effect.map((configured) =>
-          Option.getOrElse(configured, () => Redacted.make(""))
-        )
-      );
       const configuredDeliveryToken = deliveryTokenConfig.pipe(
         Option.filter((value) => Redacted.value(value).trim().length > 0)
       );
       const configuredPreviewToken = previewTokenConfig.pipe(
         Option.filter((value) => Redacted.value(value).trim().length > 0)
       );
-      const homepageSlug = yield* Config.String("CMS_HOMEPAGE_SLUG").pipe(
-        Config.withDefault("/")
-      );
-      const homepagePath = `/${homepageSlug.trim().replaceAll(/^\/+|\/+$/gu, "")}`;
-
       return ContentstackRuntimeCredentialInput.of({
         acquire: Effect.fn("ContentstackRuntimeCredentialInput.acquire")(
           function* (apiKey, environment, endpoints) {
@@ -160,10 +147,8 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                 environment,
                 graphqlHost: endpoints.graphqlHost,
                 graphqlPreviewHost: endpoints.graphqlPreviewHost,
-                homepagePath,
                 previewToken,
                 region: endpoints.region,
-                webhookSecret,
               });
             if (
               Option.isSome(configuredDeliveryToken) &&
@@ -188,7 +173,12 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
               });
             }
 
-            if (usePublisherBridge) {
+            // Only the parent process may opt in to the credential handoff.
+            const bridge = yield* Config.String("WORKSPACE_CONTENTSTACK_BRIDGE")
+              .pipe(Config.withDefault(""))
+              .parse(ConfigProvider.fromEnv())
+              .pipe(Effect.mapError(handoffError));
+            if (bridge === "stdio-v1") {
               const runtimeFile = yield* Effect.tryPromise({
                 catch: handoffError,
                 try: async () => await requestRuntimeFile(apiKey, environment),
@@ -254,13 +244,8 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
         ),
         verify: Effect.fn("ContentstackRuntimeCredentialInput.verify")(
           function* (credentials) {
-            const {
-              apiKey,
-              deliveryToken,
-              environment,
-              graphqlHost,
-              homepagePath: configuredHomepagePath,
-            } = credentials;
+            const { apiKey, deliveryToken, environment, graphqlHost } =
+              credentials;
             const token = Redacted.value(deliveryToken);
             yield* runContentstackGraphqlGeneration({
               apiKey,
@@ -283,7 +268,7 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                     query: stringifyDocument(landingPageQuery),
                     variables: {
                       locale: routing.defaultLocale.toLowerCase(),
-                      url: configuredHomepagePath,
+                      url: "/",
                     },
                   }),
                   headers: {
@@ -309,9 +294,7 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                     return "Contentstack rejected the composed PageQuery. Generate the live schema and check the query fields and fragments";
                   }
                   const pages = data?.all_landing_page?.items ?? [];
-                  return pages.some(
-                    (page) => page?.url === configuredHomepagePath
-                  )
+                  return pages.some((page) => page?.url === "/")
                     ? null
                     : undefined;
                 };

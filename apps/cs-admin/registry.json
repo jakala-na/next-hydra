@@ -1,0 +1,163 @@
+{
+  "$schema": "../../packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "name": "cs-admin",
+      "type": "registry:item",
+      "title": "Contentstack Admin",
+      "description": "Private Stack App with one App Config location shared by the selected admin screens.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cs-admin",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/cms/contentstack"] }
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "apps/cs-admin/registry/templates/features.template.ts",
+              "target": "apps/cs-admin/src/features.ts",
+              "slots": { "features": "members" }
+            }
+          ]
+        },
+        "setup": {
+          "group": "cs-admin",
+          "optional": true,
+          "title": "Contentstack Admin",
+          "order": 35,
+          "steps": [
+            {
+              "id": "cs-admin.install",
+              "title": "Deploy and register Contentstack Admin",
+              "order": 10,
+              "detail": "Follow apps/cs-admin/README.md to deploy the static app, register the private Stack App and install it in your stack."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": ".gitignore",
+          "target": "~/apps/cs-admin/.gitignore",
+          "type": "registry:file"
+        },
+        {
+          "path": "build.ts",
+          "target": "~/apps/cs-admin/build.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "index.html",
+          "target": "~/apps/cs-admin/index.html",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/apps/cs-admin/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/apps/cs-admin/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "src/config.tsx",
+          "target": "~/apps/cs-admin/src/config.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "src/feature.ts",
+          "target": "~/apps/cs-admin/src/feature.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "src/main.tsx",
+          "target": "~/apps/cs-admin/src/main.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "src/styles.css",
+          "target": "~/apps/cs-admin/src/styles.css",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/apps/cs-admin/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "turbo.json",
+          "target": "~/apps/cs-admin/turbo.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vercel.json",
+          "target": "~/apps/cs-admin/vercel.json",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "cs-admin-cache",
+      "type": "registry:item",
+      "title": "Contentstack cache invalidation",
+      "registryDependencies": ["cs-admin"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cs-admin-cache",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/cms/contentstack"] }
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/cs-admin/src/features.ts",
+              "slot": "features",
+              "module": "./cache/feature",
+              "export": "cacheFeature",
+              "order": 10
+            }
+          ]
+        },
+        "setup": {
+          "group": "cs-admin",
+          "optional": true,
+          "title": "Contentstack Admin",
+          "order": 35,
+          "steps": [
+            {
+              "id": "cs-admin.cache",
+              "order": 20,
+              "title": "Connect cache invalidation destinations",
+              "detail": "Grant read access to branches and environments and read/write access to webhooks. Set CONTENTSTACK_SIGNING_PUBLIC_KEY to the regional PEM public key on each receiving frontend and deploy it. Keep default request signing enabled. Add a trusted frontend for each branch and environment in App Config. Enable and apply, then publish and verify HTTP 200, a positive invalidated count and the site update. For a 24-hour fallback, set CMS_CACHE_MODE=webhook on that frontend and redeploy. Check cacheMode in the next response under Stack Settings → Webhooks."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "src/cache/feature.tsx",
+          "target": "~/apps/cs-admin/src/cache/feature.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "src/cache/gateways.test.ts",
+          "target": "~/apps/cs-admin/src/cache/gateways.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "src/cache/gateways.ts",
+          "target": "~/apps/cs-admin/src/cache/gateways.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "src/cache/screen.tsx",
+          "target": "~/apps/cs-admin/src/cache/screen.tsx",
+          "type": "registry:file"
+        }
+      ]
+    }
+  ]
+}

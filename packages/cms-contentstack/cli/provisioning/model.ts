@@ -24,10 +24,8 @@ export class ContentstackRuntimeCredentials extends Schema.Class<ContentstackRun
   environment: ContentstackEnvironment,
   graphqlHost: Schema.NonEmptyString,
   graphqlPreviewHost: Schema.NonEmptyString,
-  homepagePath: Schema.NonEmptyString,
   previewToken: Schema.Redacted(Schema.NonEmptyString),
   region: Schema.NonEmptyString,
-  webhookSecret: Schema.Redacted(Schema.String),
 }) {}
 
 export class ContentstackRuntimeEndpoints extends Schema.Class<ContentstackRuntimeEndpoints>(

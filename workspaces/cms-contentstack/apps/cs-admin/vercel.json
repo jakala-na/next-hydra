@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "ignoreCommand": "exit 1",
+  "installCommand": "cd ../../../.. && node scripts/install-composition-tooling.ts && pnpm --filter create-next-hydra compose cms-contentstack",
+  "buildCommand": "cd ../.. && pnpm exec turbo run build --filter=cs-admin",
+  "outputDirectory": "dist"
+}

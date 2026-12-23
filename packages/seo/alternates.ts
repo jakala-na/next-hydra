@@ -11,22 +11,17 @@ export type PageLocation = {
   locale: Locale;
 };
 
-/** A page's public URL. The homepage has a path of its own in the CMS, but visitors see `/`. */
-export function pageUrl(
-  { path, locale }: PageLocation,
-  homepagePath = "/"
-): string {
-  const href = path === homepagePath ? "/" : path;
-  return siteUrl(getPathname({ href, locale }));
+/** The CMS supplies the path and the site supplies the locale and origin. */
+export function pageUrl({ path, locale }: PageLocation): string {
+  return siteUrl(getPathname({ href: path, locale }));
 }
 
 /** A page's URL in each language it exists in, with the default one for other visitors. */
 export function languageUrls(
-  translations: readonly PageLocation[],
-  homepagePath?: string
+  translations: readonly PageLocation[]
 ): Record<string, string> {
   const urls = Object.fromEntries(
-    translations.map((page) => [page.locale, pageUrl(page, homepagePath)])
+    translations.map((page) => [page.locale, pageUrl(page)])
   );
   const defaultUrl = urls[routing.defaultLocale];
   return defaultUrl ? { ...urls, "x-default": defaultUrl } : urls;
@@ -38,18 +33,16 @@ export function languageUrls(
  */
 export function pageAlternates({
   contentLocale,
-  homepagePath,
   requested,
   translations,
 }: {
   contentLocale: string | undefined;
-  homepagePath: string;
   requested: PageLocation;
   translations: readonly PageLocation[];
 }): Metadata["alternates"] {
   const original = translations.find(({ locale }) => locale === contentLocale);
   return {
-    canonical: pageUrl(original ?? requested, homepagePath),
-    languages: languageUrls(translations, homepagePath),
+    canonical: pageUrl(original ?? requested),
+    languages: languageUrls(translations),
   };
 }

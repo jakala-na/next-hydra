@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 
 export const cmsProxy = (request: NextRequest): NextResponse | undefined => {
   // Identify if live_preview query param is present and redirect to /api/draft?originalUrl=<currentUrl>&[queryParams]
-  // Contentstack offers no way to check the live preview token here.
   const url = request.nextUrl;
   const { searchParams } = url;
   const originalPathname = url.pathname;
@@ -16,11 +15,11 @@ export const cmsProxy = (request: NextRequest): NextResponse | undefined => {
     return NextResponse.redirect(new URL(previewUrl, request.url));
   }
 
-  // If we have a live_preview search param, pass it as a header to the request
-  // This is used in server components in layout.tsx where searchParams is not available.
-  if (livePreview) {
-    const headers = new Headers(request.headers);
-    headers.set("x-live-preview", livePreview);
-    return NextResponse.next({ request: { headers } });
+  // NEMO merges request overrides into the original request. Omitting a
+  // header leaves the original value in place for the locale rewrite.
+  const headers = new Headers(request.headers);
+  if (livePreview || headers.has("x-live-preview")) {
+    headers.set("x-live-preview", livePreview ?? "");
   }
+  return NextResponse.next({ request: { headers } });
 };

@@ -1,15 +1,14 @@
-import { autocompleteContentHref } from "./autocomplete-routing";
 import { CONTENT_HIT_ATTRIBUTES, decodeContentSearchHit } from "./contract";
 import type { SearchCollection } from "./search-collection";
 
 export const contentCollection: SearchCollection = {
   aliases: ["content"],
   attributes: CONTENT_HIT_ATTRIBUTES,
-  autocomplete: (hit, routes) => {
+  autocomplete: (hit, links) => {
     const content = decodeContentSearchHit(hit);
     return {
       description: content.contentCard.summary,
-      href: autocompleteContentHref(content, routes),
+      href: links.content(content),
       image: content.contentCard.image,
       title: content.contentCard.title,
     };

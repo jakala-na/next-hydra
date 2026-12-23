@@ -2,8 +2,8 @@ import { parsePreviewRequest } from "@drupal-canvas/headless";
 import type { PreviewContext } from "@drupal-canvas/headless";
 import { headers } from "next/headers";
 
-/** Set by the CMS proxy from the request URL; never accepted from clients. */
-export const CANVAS_PREVIEW_REQUEST_URL_HEADER = "x-canvas-preview-request-url";
+import { CANVAS_PREVIEW_REQUEST_URL_HEADER } from "../proxy";
+import { canvasServer } from "./canvas-server";
 
 /**
  * Preview settings Canvas signed into the current request URL, such as the
@@ -21,6 +21,9 @@ export async function getRequestPreviewContext(): Promise<PreviewContext> {
 
 /** Whether Canvas previews a page template or a pattern without a routed page. */
 export async function isDetachedPreview(): Promise<boolean> {
+  if (!(await canvasServer.getDraftData())) {
+    return false;
+  }
   const { pageVariant, pattern } = await getRequestPreviewContext();
-  return Boolean(pageVariant || pattern);
+  return Boolean(pageVariant ?? pattern);
 }

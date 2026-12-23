@@ -7,7 +7,7 @@ In [Getting started](/docs/getting-started), you changed a headline in Drupal an
 
 ## Pages and addresses
 
-One route in `apps/web` shows every page from the CMS. A page's address in the CMS is also its address on the site. When an editor publishes `/about-us`, the site shows it at `/about-us`. You do not add a route for it.
+One route in `apps/web` shows every page from the CMS. Store paths without a locale prefix. For example, a French article at `/guides/été` can appear at `/fr-FR/guides/été`. For the homepage, use `/` in Contentful or Contentstack, or select the front page in Drupal’s basic site settings.
 
 The sample content has two kinds of page:
 
@@ -36,9 +36,13 @@ To extend the content model yourself, [add a testimonial to a landing page](/doc
 
 ## Publishing
 
-Fetching a page from the CMS on every visit would make readers wait for the same content over and over. Next.js caches the page instead. When an editor publishes a change, the CMS calls `/api/revalidate` to tell the site which cached content has gone stale. The next request can then pick up the new headline.
+Next.js caches published content. When an editor publishes a change, a webhook tells the frontend which cached content to refresh on the next request.
 
-The CMS and the site share a secret for this call, `REVALIDATION_SECRET`. If edits do not appear, check first that both sides have the same value.
+- Drupal sends cache tags to `/api/revalidate`. Configure the same `REVALIDATION_SECRET` on both sides.
+- Contentstack Admin manages signed webhooks for each branch, publishing environment and frontend. Set `CONTENTSTACK_SIGNING_PUBLIC_KEY` to the [regional public key](https://www.contentstack.com/docs/headless-cms/secure-your-webhooks) on each frontend. Keep default signing enabled.
+- Contentful uses [one signing key per space](https://www.contentful.com/developers/docs/extensibility/webhooks/secrets/). Set `CONTENTFUL_WEBHOOK_SIGNING_SECRET` in the private CLI file and on each trusted frontend. Reuse the existing key or generate one with `openssl rand -hex 32` for a new setup. Deploy the receivers, preview with `cms webhooks`, then use `--apply` to enable signing and provision the webhooks.
+
+Contentstack and Contentful send events to `/api/cms/invalidate`. Follow your project’s setup guide to connect the receiver and verify a publish. The default refresh interval is 15 minutes. Webhooks work immediately in either mode. After verification, set `CMS_CACHE_MODE=webhook` on that frontend and redeploy to extend the fallback to 24 hours. Drupal can set shorter limits.
 
 ## Previews
 

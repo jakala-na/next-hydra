@@ -17,8 +17,9 @@ Run these commands from the project root. Use `create-next-hydra` to start a new
 | --- | --- | --- |
 | `cms provision` | Sets up the CMS for the project | Any CMS |
 | `cms generate` | Updates the code after you change content types | Any CMS |
-| `cms migrate` | Applies changes to the content types | Contentstack |
-| `cms preview` | Sets the address that the editor opens for a preview | Contentstack |
+| `cms migrate` | Applies changes to the content types | Contentful or Contentstack |
+| `cms preview` | Helps configure the preview address for editors | Contentful or Contentstack |
+| `cms webhooks` | Previews webhook changes and applies them with `--apply` | Contentful |
 | `cms data` | Checks and imports pages from JSON files | Any CMS |
 | `commerce project provision` | Sets up the commerce platform | Any commerce provider |
 | `commerce data setup` | Imports products and customers | The demo catalog add-on |
@@ -26,6 +27,7 @@ Run these commands from the project root. Use `create-next-hydra` to start a new
 | `auth claims provision` | Adds the details that the site needs to the session of a customer | Any sign-in service |
 | `payments provision` | Sets up card payments in a Stripe test account | Custom checkout |
 | `search provision` | Creates the search indexes and keys | A search provider |
+| `search reindex` | [Indexes published articles and landing pages](/docs/learn/search#index-contentful-articles-and-landing-pages) without republishing them | Contentful with Algolia |
 
 These are the ones you need most. Add `--help` to any command to see its options and the commands under it.
 

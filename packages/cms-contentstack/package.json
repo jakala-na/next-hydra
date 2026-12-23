@@ -18,10 +18,12 @@
     "./next-config": "./next-config.ts",
     "./proxy": "./proxy.ts",
     "./search": "./search.ts",
+    "./search/runtime": "./search-runtime.ts",
     "./security": "./security.ts",
     "./routes/disable-draft": "./routes/disable-draft.ts",
     "./routes/draft": "./routes/draft.ts",
-    "./typescript-config.json": "./typescript-config.json"
+    "./typescript-config.json": "./typescript-config.json",
+    "./routes/invalidate": "./routes/invalidate.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
@@ -30,7 +32,6 @@
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cms-contentstack/tsconfig.json && gql.tada check --fail-on-warn"
   },
   "dependencies": {
-    "@repo/site-config": "workspace:*",
     "@contentstack/cli": "2.0.0",
     "@contentstack/delivery-sdk": "^4.7.1",
     "@contentstack/json-rte-serializer": "^3.0.4",
@@ -40,11 +41,14 @@
     "@contentstack/utils": "~1.9.1",
     "@gql.tada/cli-utils": "catalog:",
     "@repo/cli-core": "workspace:*",
+    "@repo/cms-core": "workspace:*",
+    "@repo/commerce-core": "workspace:*",
     "@repo/demo-architecture": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/i18n": "workspace:*",
-    "@repo/seo": "workspace:*",
     "@repo/search": "workspace:*",
+    "@repo/seo": "workspace:*",
+    "@repo/site-config": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
     "@urql/core": "^6.0.4",
     "dotenv": "^17.0.0",
@@ -52,13 +56,11 @@
     "gql.tada": "catalog:",
     "html-react-parser": "^5.2.7",
     "lodash.memoize": "^4.1.2",
+    "migrate-sdk": "0.17.1",
     "react": "catalog:",
     "react-dom": "catalog:",
     "urql": "^5.0.5",
-    "zod": "^3.25.28",
-    "@repo/commerce-core": "workspace:*",
-    "@repo/cms-core": "workspace:*",
-    "migrate-sdk": "0.17.1"
+    "zod": "^3.25.28"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",

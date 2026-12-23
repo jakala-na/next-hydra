@@ -116,7 +116,7 @@
               "id": "cms.provision",
               "title": "Provision the content model",
               "order": 20,
-              "detail": "This imports the model, applies migrations, and generates GraphQL files from your stack. The bundled homepage uses /. If you use a different published path, such as /welcome, set CMS_HOMEPAGE_SLUG in the provision command’s input ENV. The command verifies that path and includes it in the web runtime settings. Pass the storefront origin with --production-url to set the runtime environment’s locale URLs. Use cms preview if the URL becomes available later or changes. Enable Live Preview and verify Visual Editor after deployment.",
+              "detail": "This imports the model, applies migrations, and generates GraphQL files from your stack. The command verifies that a published landing page is available at /. Pass the storefront origin with --production-url to set the runtime environment’s locale URLs. Use cms preview if the URL becomes available later or changes. Enable Live Preview and verify Visual Editor after deployment.",
               "commands": [
                 "pnpm --filter cli cli cms provision \\\n  --management-token-alias <alias> --output <absolute-path-to-cms.env>"
               ]
@@ -137,6 +137,13 @@
               "order": 40,
               "detail": "For custom content, export cms data model/schema, write an editable content folder, validate it, then run cms data setup --plan and import. Read packages/cms-core/README.md; retain the same Migrate state on retries.",
               "commands": ["pnpm --filter cli cli cms data --help"]
+            },
+            {
+              "id": "cms.cache",
+              "title": "Verify webhook delivery before extending the cache lifetime",
+              "order": 50,
+              "optional": true,
+              "detail": "The default refresh interval is 15 minutes. Set CONTENTSTACK_SIGNING_PUBLIC_KEY to the regional PEM public key on each frontend and deploy it. Use Contentstack Admin or configure stack webhooks with default request signing. Publish a test change and confirm HTTP 200 with a positive invalidated count and updated content. Only then set CMS_CACHE_MODE=webhook on that deployment and redeploy for a 24-hour fallback. Publish again and confirm cacheMode is webhook in the response. See packages/cms-contentstack/README.md."
             }
           ]
         }
@@ -393,6 +400,31 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/cache-tags.test.ts",
+          "target": "~/packages/cms-contentstack/lib/cache-tags.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cache-tags.ts",
+          "target": "~/packages/cms-contentstack/lib/cache-tags.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/landing-page.ts",
+          "target": "~/packages/cms-contentstack/lib/landing-page.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/live-preview.test.ts",
+          "target": "~/packages/cms-contentstack/lib/live-preview.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/live-preview.ts",
+          "target": "~/packages/cms-contentstack/lib/live-preview.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/navigation/index.tsx",
           "target": "~/packages/cms-contentstack/lib/navigation/index.tsx",
           "type": "registry:file"
@@ -608,6 +640,11 @@
           "type": "registry:file"
         },
         {
+          "path": "registry/apps/web/app/api/cms/invalidate/route.ts",
+          "target": "~/apps/web/app/api/cms/invalidate/route.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "registry/apps/web/app/api/disable-draft/route.ts",
           "target": "~/apps/web/app/api/disable-draft/route.ts",
           "type": "registry:file"
@@ -625,6 +662,16 @@
         {
           "path": "routes/draft.ts",
           "target": "~/packages/cms-contentstack/routes/draft.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/invalidate.test.ts",
+          "target": "~/packages/cms-contentstack/routes/invalidate.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/invalidate.ts",
+          "target": "~/packages/cms-contentstack/routes/invalidate.ts",
           "type": "registry:file"
         },
         {
@@ -668,7 +715,7 @@
           "type": "registry:file"
         }
       ],
-      "registryDependencies": ["cms-core"]
+      "registryDependencies": ["cms-core", "cs-admin-cache"]
     },
     {
       "name": "cms-contentstack-editorial",
@@ -889,6 +936,11 @@
               "slots": {}
             },
             {
+              "source": "packages/cms-contentstack/registry/templates/search-runtime.template.ts",
+              "target": "packages/cms-contentstack/search-runtime.ts",
+              "slots": {}
+            },
+            {
               "source": "packages/cms-contentstack/registry/templates/content-search-app.template.ts",
               "target": "packages/cms-contentstack/cli/content-search-app/index.ts",
               "slots": {}
@@ -933,6 +985,11 @@
         {
           "path": "search-provider.ts",
           "target": "~/packages/cms-contentstack/search-provider.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search-projection.ts",
+          "target": "~/packages/cms-contentstack/search-projection.ts",
           "type": "registry:file"
         },
         {

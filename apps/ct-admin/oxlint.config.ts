@@ -29,7 +29,7 @@ export default defineConfig({
     "react/function-component-definition": "off",
     // React Compiler cannot optimize a throw inside the OAuth callback's try block.
     "react/todo": "off",
-    "sort-keys": "warn",
+    "sort-keys": "off",
     "typescript/consistent-type-definitions": "off",
     "typescript/prefer-nullish-coalescing": [
       "error",

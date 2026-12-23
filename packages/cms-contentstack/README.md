@@ -18,6 +18,41 @@ Contentstack-specific GraphQL, generated types, environment keys, preview behavi
 
 `@repo/cms/security` exports `cmsFrameAncestors`, a list of editor origins for the web application's Nosecone framing policy. Contentstack resolves its editor origin from `CONTENTSTACK_REGION` using the SDK's endpoint catalogue. The web application adds same-origin framing. The existing CMS proxy continues to handle preview redirects and request context.
 
+## Published cache dependencies
+
+Delivery and live preview use the configured `CONTENTSTACK_BRANCH` (default `main`). Published page, article, navigation and announcement reads retain the selected entry and asset IDs before rendering. Inline modular blocks belong to their containing entry. Nested references, including JSON rich-text entry and asset targets, contribute their own tags. Keep selecting `system { uid }` for referenced entries and `__typename` plus `system { uid }` for assets when adding fragments.
+
+### Published cache lifetime
+
+Leave `CMS_CACHE_MODE` unset or set it to `timed` on the web deployment until you verify webhook delivery. The receiver expires matching tags immediately in both modes. The setting only controls the fallback for published pages, navigation, announcements and sitemaps.
+
+| Web setting       | Background refresh after | Hard expiration |
+| ----------------- | ------------------------ | --------------- |
+| `timed` (default) | 15 minutes               | 24 hours        |
+| `webhook`         | 24 hours                 | 7 days          |
+
+The first request after the refresh interval can receive cached content while Next.js refreshes it. After hard expiration, the request waits for fresh content. The client can reuse a page for five minutes. These intervals do not schedule polling.
+
+**Verify each frontend before extending its cache lifetime**
+
+1. Configure webhooks as described below. Load a published page, edit its title and publish.
+2. Check the delivery log for `POST /api/cms/invalidate`. Expect HTTP 200 and a positive `invalidated` count. HTTP 204 means the branch or publishing environment did not match. Confirm the new title in a fresh page load.
+3. To reduce background CMS reads, set `CMS_CACHE_MODE=webhook` on that frontend and redeploy. Publish again and confirm `"cacheMode": "webhook"` in the response.
+
+If deliveries stop, restore `CMS_CACHE_MODE=timed` and redeploy. This setting does not monitor delivery health.
+
+### Manage frontend destinations in App Config
+
+Every Contentstack project includes the source for **Contentstack Admin** in `apps/cs-admin`. Deployment and installation are optional. Follow the setup guide in `apps/cs-admin/README.md` to deploy it independently and connect each branch and publishing environment to its frontends. Delivery logs live in **Stack Settings → Webhooks**.
+
+The frontend also accepts cache invalidation events without the app. Configure ordinary stack webhooks for successful entry and asset publish and unpublish events on the desired branch and environment. Send full payloads with default signing to `POST /api/cms/invalidate` on each trusted HTTPS frontend. Set `CONTENTSTACK_API_KEY`, `CONTENTSTACK_BRANCH` (UID), `CONTENTSTACK_ENVIRONMENT` (name) and `CONTENTSTACK_SIGNING_PUBLIC_KEY` ([regional PEM](https://www.contentstack.com/docs/headless-cms/secure-your-webhooks) with literal newlines or escaped `\n`). Verify delivery with a test publication.
+
+Publication expires the resource and selector tags. Article and landing page events revalidate the supplied `entry.url` in every site locale, including fallback locales. The receiver looks up direct owners through the Delivery API using the site's delivery token. It groups possible file and reference paths per owner type, including nested blocks. Rich text JSON supplies its own IDs. Unpublish expires the existing target tag. Missed deliveries rely on cache expiration or manual recovery.
+
+Select `system { uid }` on expanded entries and include `__typename` on assets. [How tags reach a page](../cms-core/README.md#how-tags-reach-a-page) explains how a published parent’s tag covers missing references.
+
+For manual recovery, send `{"tags":["cms"]}` to `POST /api/revalidate` with `Authorization: Bearer <REVALIDATION_SECRET>`.
+
 ## Site announcement
 
 **Announcement** is a multiple-entry content type. Editors can create separate announcements with their own message, link label, URL, and enabled flag. Maintainer workspaces retain the demo announcement. Create Next Hydra removes its seed entry when it assembles a customer workspace. Published content uses locale fallback and the `announcement` cache tag; Live Preview reads draft content without the published cache.
@@ -69,11 +104,11 @@ pnpm --filter cli cli cms provision \
   --output .env.contentstack.local
 ```
 
-Provide the Delivery and Preview Tokens through `--env-file` or enter them at the masked prompts after import. The command verifies that the application's GraphQL query returns a published homepage and writes that same path with the runtime credentials. The default is `/`. Set `CMS_HOMEPAGE_SLUG` in the input if the site uses a custom homepage path.
+Provide the Delivery and Preview Tokens through `--env-file` or enter them at the masked prompts after import. The command checks that the application’s GraphQL query returns a published landing page at `/` before writing the runtime credentials.
 
 Provisioning generates the GraphQL schema and types from the target stack after applying its model and migrations. Use `--skip-baseline` to preserve existing model and content while applying pending migrations. To refresh the files after a later model change, run `pnpm --filter cli cli cms generate --env-file /path/to/cms-runtime.env` or run `pnpm --filter @repo/cms-contentstack generate` with package environment settings. Generate before building and include the resulting schema and types in the workspace source used by CI.
 
-The local store writes a new `0600` dotenv file with the regional delivery and preview hosts. `--store vercel` publishes the same keys to the linked app projects. Use repeatable `--environment` flags to target Production, Preview, a Preview branch or an existing custom environment. Use `--overwrite` to update existing assignments for the selected targets. The handoff preserves `CONTENTSTACK_WEBHOOK_SECRET` when supplied and otherwise leaves it empty for later configuration. Import and migration failures report the failed step and exit status. Raw CSDX output is kept out of the command diagnostics.
+The local store writes a new `0600` dotenv file with the regional delivery and preview hosts. `--store vercel` publishes the same keys to the linked app projects. Use repeatable `--environment` flags to target Production, Preview, a Preview branch or an existing custom environment. Use `--overwrite` to update existing assignments for the selected targets. For cache invalidation, set `CONTENTSTACK_SIGNING_PUBLIC_KEY` separately on each frontend. Use the regional public key with Contentstack’s default request signing method. No shared webhook secret is required. Import and migration failures report the failed step and exit status. Raw CSDX output is kept out of the command diagnostics.
 
 The automatic host handoff supports Contentstack's named AWS, Azure, and GCP regions. A custom or dedicated-infrastructure `csdx` region needs an explicit host contract before provisioning; the command fails without writing credentials when Contentstack's endpoint utility cannot resolve it.
 

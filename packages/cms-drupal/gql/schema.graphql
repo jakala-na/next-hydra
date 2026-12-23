@@ -265,6 +265,9 @@ type NodeArticle implements NodeInterface & MetaTagInterface & EdgeNode {
   """Body"""
   body: TextSummary!
 
+  """Additional content"""
+  canvasSlotAdditionalContent: UntypedStructuredData
+
   """The time that the node was last edited."""
   changed: DateTime!
 

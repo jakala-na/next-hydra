@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createRevalidationHandler } from "./revalidation";
 import type { RevalidationOperations } from "./revalidation";
@@ -25,8 +25,13 @@ const post = (body: string, credential = secret) =>
   });
 
 describe("shared cache revalidation", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("invalidates tags and paths through one authenticated request", async () => {
     const { handle, operations } = fixture();
+    vi.stubEnv("CMS_CACHE_MODE", "webhook");
     const response = await handle(
       post(
         JSON.stringify({
@@ -36,14 +41,13 @@ describe("shared cache revalidation", () => {
       )
     );
     expect(response.status).toBe(200);
-    expect(operations.revalidateTag).toHaveBeenCalledTimes(2);
-    expect(operations.revalidateTag).toHaveBeenCalledWith(
-      "commerce:product-lists",
-      { expire: 0 }
-    );
-    expect(operations.revalidateTag).toHaveBeenCalledWith("node:1", {
-      expire: 0,
+    await expect(response.json()).resolves.toMatchObject({
+      cacheMode: "webhook",
     });
+    expect(operations.revalidateTag.mock.calls).toEqual([
+      ["commerce:product-lists", { expire: 0 }],
+      ["node:1", { expire: 0 }],
+    ]);
     expect(operations.revalidatePath).toHaveBeenCalledExactlyOnceWith(
       "/en/products"
     );

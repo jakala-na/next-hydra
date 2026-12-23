@@ -4,8 +4,7 @@ import type { Locale } from "@repo/i18n";
 
 import { readFragment } from "../../graphql";
 import type { FragmentOf } from "../../graphql";
-import { getNodeCacheTag } from "../../lib/cache-tags";
-import { toArticleTeaser } from "../pages/article";
+import { getArticleTeaserCacheTags, toArticleTeaser } from "../pages/article";
 import { DrupalFeaturedArticles } from "./featured-articles-fragment";
 
 type FeaturedArticlesProps = {
@@ -42,7 +41,9 @@ FeaturedArticles.fragment = DrupalFeaturedArticles;
 FeaturedArticles.getCacheTags = (data: FeaturedArticlesProps["data"]) => {
   const block = readFragment(DrupalFeaturedArticles, data);
   return block.articles.flatMap((article) =>
-    article.__typename === "NodeArticle" ? [getNodeCacheTag(article)] : []
+    article.__typename === "NodeArticle"
+      ? getArticleTeaserCacheTags(article)
+      : []
   );
 };
 

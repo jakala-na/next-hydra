@@ -4,14 +4,15 @@ This recipe provisions the Drupal content contract used by `@repo/cms-drupal`:
 
 - routeable `landing_page` and `article` node types;
 - `hero` and `featured_articles` Paragraph bundles;
-- Image Media for hero assets;
+- Image, local Video and Document media types;
 - CKEditor 5 with Drupal's Basic HTML toolbar for Article bodies;
-- GraphQL Compose routes, native menus, and revision preview;
+- GraphQL Compose routes, native menus, revision preview, and [automatic persisted queries](../../README.md#automatic-persisted-queries) for published content;
 - regional languages and content translation for Drupal and Canvas;
 - Metatag fields and defaults for search engines and sharing;
 - GraphQL lists of Canvas pages, articles and landing pages for the sitemap;
 - Canvas Translate for Canvas pages and content templates;
-- preinstalled Hero, Featured Articles, Article Card, Article, Rich Text, Site Shell, Announcement, and Text external Canvas component definitions;
+- an optional Additional content slot below the shared Article template body;
+- preinstalled Hero, Featured Articles, Latest Articles, Article Card, Article, Rich Text, Site Shell, Announcement, and Text external Canvas component definitions;
 - a Next.js for Drupal site that renders landing pages in the View-tab iframe;
 - cache-tag revalidation for pages and their referenced article dependencies;
 - viewer and previewer roles for OAuth clients;
@@ -28,7 +29,9 @@ The recipe uses Drupal's standard catalogue IDs (`en`, `en-gb`, `es`, `fr`, `de`
 
 Canvas Translate adds a translation workspace at `/canvas/app/canvas_translate`. It translates Canvas page component values as content translations and stores translated content-template values as language-specific configuration overrides. The module is currently a beta dependency, so review its release status before a production upgrade. Administrators can access the workspace; grant its restricted `translate canvas content` permission deliberately when creating a dedicated translator role.
 
-Canvas page translations share component-tree structure while retaining independently translatable component inputs. Structural edits such as adding, removing, or reordering a component therefore remain symmetrical across languages without overwriting translated component copy. An editor can instead give one translation its own layout with **Customize layout…** in the Canvas language menu: that forked translation is edited in Canvas like the original, no longer follows its layout, and returns to it with **Reset layout…**. Translation tools such as Canvas Translate do not translate a forked translation.
+Page translations share structure by default while retaining their translated component values. Editors can fork a translation to change its layout independently. The full Article template also exposes Additional content, a translatable component tree below the body. A forked Article translation can add or remove components in this slot independently.
+
+The CMS Pages module makes Canvas page listings available in GraphQL. Its `setTranslations` recipe action writes language overrides for shared template configuration. The CMS Navigation module supports optional language-to-menu mappings in the `cms_navigation.locales` third-party setting on the main and footer menus. Enable mapped menus in GraphQL Compose. The original menu is used when no accessible mapping exists.
 
 The recipe preinstalls the external Canvas component definitions used by the Editorial and Commerce Canvas homepages and their corresponding derived `canvas.component.js.*` records. Recipe config synchronization suppresses Canvas component discovery, so both layers are included explicitly and a clean install does not require an initial component push. Run the package's `canvas:push` command after changing local component metadata to update Drupal. The Canvas parametrized-width image style is included explicitly so components with image entity-reference props can calculate their dependencies during the same clean recipe installation.
 

@@ -1,5 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 
+import { isCmsPagePath } from "@repo/cms-core/routing";
+
 import { graphql } from "../graphql";
 import { fetchGraphql } from "../lib/graphql";
 import type { GraphqlTarget } from "../lib/graphql";
@@ -38,8 +40,7 @@ export async function resolvePreview(
   url: URL,
   target: GraphqlTarget,
   secret: string,
-  locale: string,
-  homepagePath: string
+  locale: string
 ) {
   const id = url.searchParams.get("id");
   if (
@@ -54,8 +55,8 @@ export async function resolvePreview(
   if (!entry || !("path" in entry) || !entry.path) {
     return;
   }
-  const path = entry.path === homepagePath ? "/" : entry.path;
-  if (!/^\/(?!\/)/u.test(path) || /[?#\\]/u.test(path)) {
+  const { path } = entry;
+  if (!isCmsPagePath(path)) {
     return;
   }
   const destination = new URL(path, url.origin);

@@ -36,11 +36,27 @@
           ],
           "assets": [
             {
+              "source": "patches/@t3-oss__env-core@0.13.10.patch",
+              "target": "patches/@t3-oss__env-core@0.13.10.patch"
+            },
+            {
+              "source": "patches/@t3-oss__env-nextjs@0.13.10.patch",
+              "target": "patches/@t3-oss__env-nextjs@0.13.10.patch"
+            },
+            {
               "source": "patches/@zanreal__nemo@3.0.1.patch",
               "target": "patches/@zanreal__nemo@3.0.1.patch"
             }
           ],
           "pnpmPatches": [
+            {
+              "dependency": "@t3-oss/env-core@0.13.10",
+              "path": "patches/@t3-oss__env-core@0.13.10.patch"
+            },
+            {
+              "dependency": "@t3-oss/env-nextjs@0.13.10",
+              "path": "patches/@t3-oss__env-nextjs@0.13.10.patch"
+            },
             {
               "dependency": "@zanreal/nemo@3.0.1",
               "path": "patches/@zanreal__nemo@3.0.1.patch"
@@ -150,6 +166,11 @@
         {
           "path": "lib/cms-routing.ts",
           "target": "~/apps/web/lib/cms-routing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cms-routing.test.ts",
+          "target": "~/apps/web/lib/cms-routing.test.ts",
           "type": "registry:file"
         },
         {

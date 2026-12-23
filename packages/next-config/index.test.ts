@@ -1,10 +1,25 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-describe("web development origins", () => {
+describe("shared Next.js configuration", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.resetModules();
   });
+
+  it.each([
+    [undefined, "timed", 900],
+    ["webhook", "webhook", 86_400],
+  ] as const)(
+    "builds the CMS profile and reported mode together for %s",
+    async (value, mode, revalidate) => {
+      vi.stubEnv("CMS_CACHE_MODE", value);
+      const { baseConfig, config } = await import("./index");
+      for (const options of [baseConfig, config]) {
+        expect(options.cacheLife?.cms?.revalidate).toBe(revalidate);
+        expect(options.env?.CMS_CACHE_MODE).toBe(mode);
+      }
+    }
+  );
 
   it("allows the configured storefront hostname without its scheme or port", async () => {
     vi.stubEnv(

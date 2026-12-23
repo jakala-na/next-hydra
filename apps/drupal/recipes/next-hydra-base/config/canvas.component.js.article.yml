@@ -66,9 +66,10 @@ versioned_properties:
       slot_definitions:
         body:
           title: Body
+          description: Rich text.
         additionalContent:
-          title: 'Additional content'
-          description: 'Optional components shown after the article body.'
+          title: Additional content
+          description: Optional components shown after the article body.
 label: Article
 id: js.article
 provider: null

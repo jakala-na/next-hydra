@@ -1,5 +1,6 @@
-import { Option, Schema } from "effect";
+import { z } from "zod";
 
+import { fetchDrupalRead } from "./fetch-drupal.ts";
 import { getDrupalAuthUri, keys } from "./keys.ts";
 import type { DrupalKeys } from "./keys.ts";
 
@@ -21,21 +22,6 @@ type DrupalTokenProviderOptions<Mode extends DrupalAccessMode> = {
   readonly fetchImplementation?: typeof fetch;
   readonly now?: () => number;
 };
-
-const decodeToken = Schema.decodeUnknownOption(
-  Schema.Struct({
-    access_token: Schema.NonEmptyString,
-    expires_in: Schema.optional(Schema.Finite),
-    token_type: Schema.optional(Schema.String),
-  })
-);
-
-const decodeTokenError = Schema.decodeUnknownOption(
-  Schema.Struct({
-    error: Schema.optional(Schema.String),
-    error_description: Schema.optional(Schema.String),
-  })
-);
 
 const TOKEN_EXPIRY_SKEW_MS = 30_000;
 const DEFAULT_TOKEN_LIFETIME_SECONDS = 300;
@@ -61,22 +47,28 @@ function credentialsFromKeys(config: DrupalKeys) {
       clientId: config.DRUPAL_VIEWER_CLIENT_ID,
       clientSecret: config.DRUPAL_VIEWER_CLIENT_SECRET,
     },
-  } satisfies Record<DrupalAccessMode, DrupalCredentials>;
+  };
 }
 
-function errorMessage(payload: unknown): string {
-  const reply = Option.getOrUndefined(decodeTokenError(payload));
-  return (
-    reply?.error_description ??
-    reply?.error ??
-    "Drupal OAuth did not return an access token"
-  );
-}
+const tokenSchema = z.object({
+  access_token: z.string().min(1),
+  expires_in: z
+    .number()
+    .finite()
+    .nonnegative()
+    .default(DEFAULT_TOKEN_LIFETIME_SECONDS),
+  token_type: z.string().min(1).default("Bearer"),
+});
+
+const errorSchema = z.object({
+  error: z.string().optional(),
+  error_description: z.string().optional(),
+});
 
 export function createDrupalTokenProvider<Mode extends DrupalAccessMode>({
   authUri,
   credentials,
-  fetchImplementation = globalThis.fetch,
+  fetchImplementation = fetchDrupalRead,
   now = Date.now,
 }: DrupalTokenProviderOptions<Mode>): (mode: Mode) => Promise<string> {
   const cache = new Map<DrupalAccessMode, TokenCacheEntry>();
@@ -84,6 +76,7 @@ export function createDrupalTokenProvider<Mode extends DrupalAccessMode>({
 
   const requestToken = async (mode: Mode) => {
     const credential = credentials[mode];
+    const requestedAt = now();
     const response = await fetchImplementation(authUri, {
       body: new URLSearchParams({
         client_id: credential.clientId,
@@ -93,31 +86,32 @@ export function createDrupalTokenProvider<Mode extends DrupalAccessMode>({
       cache: "no-store",
       headers: {
         "content-type": "application/x-www-form-urlencoded",
-        // During a hot reload, Next.js replays the response to an identical
-        // request, even with "no-store". A replayed token may have expired.
-        "x-token-requested-at": String(now()),
+        // Next can replay identical no-store requests across hot reloads.
+        "x-token-requested-at": String(requestedAt),
       },
       method: "POST",
     });
-    const payload: unknown = await response.json().catch(() => ({}));
-    const token = decodeToken(payload);
-
-    if (!response.ok || Option.isNone(token)) {
+    const payload: unknown = await response.json().catch(() => undefined);
+    const token = tokenSchema.safeParse(payload);
+    if (!response.ok || !token.success) {
+      const error = errorSchema.safeParse(payload).data;
       throw new DrupalAuthenticationError(
-        errorMessage(payload),
+        error?.error_description ??
+          error?.error ??
+          "Drupal OAuth did not return an access token",
         response.status
       );
     }
 
     const {
       access_token: accessToken,
-      expires_in: expiresIn = DEFAULT_TOKEN_LIFETIME_SECONDS,
-      token_type: tokenType = "Bearer",
-    } = token.value;
+      expires_in: expiresIn,
+      token_type: tokenType,
+    } = token.data;
     const authorization = `${tokenType} ${accessToken}`;
     cache.set(mode, {
       authorization,
-      expiresAt: now() + expiresIn * MILLISECONDS_PER_SECOND,
+      expiresAt: requestedAt + expiresIn * MILLISECONDS_PER_SECOND,
     });
     return authorization;
   };

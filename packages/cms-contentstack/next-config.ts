@@ -1,8 +1,10 @@
 import { getContentstackEndpoint } from "@contentstack/utils";
 import type { NextConfig } from "next";
 
+import { regionKeys } from "./keys";
+
 export const withCMS = (config: NextConfig): NextConfig => {
-  const region = process.env.CONTENTSTACK_REGION ?? "NA";
+  const region = regionKeys().CONTENTSTACK_REGION;
   const regionalImageEndpoint = getContentstackEndpoint(region, "images");
   const imageHosts = new Set(["images.contentstack.io"]);
   // oxlint-disable-next-line anti-slop/no-runtime-typeof -- The SDK returns one endpoint as text, or a map of them.

@@ -7,6 +7,8 @@ import { applicationPackagePatterns } from "./package-catalog.ts";
 
 export const applicationIgnoreRules = `node_modules/
 .next/
+next-env.d.ts
+.canvas/
 .turbo/
 .env
 .env.*
@@ -45,6 +47,7 @@ const encodeJson = Schema.encodeEffect(
   Schema.fromJsonString(Schema.Unknown, { space: 2 })
 );
 const WorkspaceSettings = Schema.Struct({
+  catalog: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   overrides: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   packages: Schema.Array(Schema.String),
   patchedDependencies: Schema.optionalKey(

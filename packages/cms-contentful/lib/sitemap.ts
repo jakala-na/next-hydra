@@ -1,12 +1,18 @@
 import { routing } from "@repo/i18n/routing";
 import type { SitemapPage } from "@repo/seo/sitemap";
+import { cacheLife, cacheTag } from "next/cache";
 
 import { graphql } from "../graphql";
 import { query } from "./client";
 
 const sitemapQuery = graphql(`
   query Sitemap($locale: String!, $skip: Int!) {
-    pages: landingPageCollection(locale: $locale, skip: $skip, limit: 100) {
+    pages: landingPageCollection(
+      locale: $locale
+      skip: $skip
+      limit: 100
+      order: sys_id_ASC
+    ) {
       total
       items {
         sys {
@@ -16,7 +22,12 @@ const sitemapQuery = graphql(`
         path
       }
     }
-    articles: articleCollection(locale: $locale, skip: $skip, limit: 100) {
+    articles: articleCollection(
+      locale: $locale
+      skip: $skip
+      limit: 100
+      order: sys_id_ASC
+    ) {
       total
       items {
         sys {
@@ -30,6 +41,9 @@ const sitemapQuery = graphql(`
 `);
 
 export async function getSitemapPages(): Promise<SitemapPage[]> {
+  "use cache";
+  cacheLife("cms");
+  cacheTag("cms", "sitemap", "pages");
   const pages: SitemapPage[] = [];
   for (const locale of routing.locales) {
     let skip = 0;

@@ -172,11 +172,18 @@
               "commands": ["pnpm --filter cli cli cms data --help"]
             },
             {
+              "id": "cms.cache",
+              "title": "Verify Drupal cache invalidation",
+              "order": 45,
+              "optional": true,
+              "detail": "Publish a test change. Confirm POST /api/revalidate returns HTTP 200 and the site updates. To extend the 15-minute fallback to 24 hours, set CMS_CACHE_MODE=webhook on that frontend and redeploy. Publish again and confirm cacheMode is webhook in the response. Drupal can specify shorter lifetimes."
+            },
+            {
               "id": "cms.homepage",
               "title": "Choose a different homepage",
               "order": 50,
               "optional": true,
-              "detail": "The site shows Drupal's front page. To show another published page, set CMS_HOMEPAGE_SLUG in the web application's environment, for example /canvas-homepage for the sample Canvas page."
+              "detail": "Set the default front page in Drupal under Configuration → System → Basic site settings. Use /canvas-homepage for the sample Canvas page. Revalidate each locale’s root path to show the change immediately. See packages/cms-drupal/README.md."
             }
           ]
         }
@@ -315,6 +322,11 @@
         {
           "path": "canvas-components/text/index.tsx",
           "target": "~/packages/cms-drupal/canvas-components/text/index.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "canvas-keys.ts",
+          "target": "~/packages/cms-drupal/canvas-keys.ts",
           "type": "registry:file"
         },
         {
@@ -478,6 +490,21 @@
           "type": "registry:file"
         },
         {
+          "path": "fetch-drupal.test.ts",
+          "target": "~/packages/cms-drupal/fetch-drupal.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "fetch-drupal.ts",
+          "target": "~/packages/cms-drupal/fetch-drupal.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "generated/canvas-component-props.ts",
+          "target": "~/packages/cms-drupal/generated/canvas-component-props.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "graphql.ts",
           "target": "~/packages/cms-drupal/graphql.ts",
           "type": "registry:file"
@@ -490,6 +517,11 @@
         {
           "path": "layout.tsx",
           "target": "~/packages/cms-drupal/layout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cache-boundaries.test.ts",
+          "target": "~/packages/cms-drupal/lib/cache-boundaries.test.ts",
           "type": "registry:file"
         },
         {
@@ -528,8 +560,33 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/canvas-preview-request.test.ts",
+          "target": "~/packages/cms-drupal/lib/canvas-preview-request.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/canvas-preview-request.ts",
           "target": "~/packages/cms-drupal/lib/canvas-preview-request.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/canvas-server.ts",
+          "target": "~/packages/cms-drupal/lib/canvas-server.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/component-manifest.ts",
+          "target": "~/packages/cms-drupal/lib/component-manifest.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/component-preview.test.ts",
+          "target": "~/packages/cms-drupal/lib/component-preview.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/component-preview.ts",
+          "target": "~/packages/cms-drupal/lib/component-preview.ts",
           "type": "registry:file"
         },
         {
@@ -628,6 +685,11 @@
           "type": "registry:file"
         },
         {
+          "path": "persisted-queries.test.ts",
+          "target": "~/packages/cms-drupal/persisted-queries.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "proxy.ts",
           "target": "~/packages/cms-drupal/proxy.ts",
           "type": "registry:file"
@@ -635,6 +697,16 @@
         {
           "path": "README.md",
           "target": "~/packages/cms-drupal/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/canvas/component-preview/layout.tsx",
+          "target": "~/apps/web/app/api/canvas/component-preview/layout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/canvas/component-preview/page.tsx",
+          "target": "~/apps/web/app/api/canvas/component-preview/page.tsx",
           "type": "registry:file"
         },
         {
@@ -670,6 +742,11 @@
         {
           "path": "routes/canvas.ts",
           "target": "~/packages/cms-drupal/routes/canvas.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/component-preview.tsx",
+          "target": "~/packages/cms-drupal/routes/component-preview.tsx",
           "type": "registry:file"
         },
         {
@@ -773,11 +850,6 @@
       },
       "files": [
         {
-          "path": "registry/editorial/generated/canvas-component-props.ts",
-          "target": "~/packages/cms-drupal/generated/canvas-component-props.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "registry/editorial/gql/graphql-env.d.ts",
           "target": "~/packages/cms-drupal/gql/graphql-env.d.ts",
           "type": "registry:file"
@@ -830,11 +902,6 @@
         }
       },
       "files": [
-        {
-          "path": "generated/canvas-component-props.ts",
-          "target": "~/packages/cms-drupal/generated/canvas-component-props.ts",
-          "type": "registry:file"
-        },
         {
           "path": "canvas-components/product-collection/component.yml",
           "target": "~/packages/cms-drupal/canvas-components/product-collection/component.yml",

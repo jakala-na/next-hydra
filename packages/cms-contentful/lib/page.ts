@@ -1,7 +1,8 @@
 import type { Locale } from "@repo/i18n";
-import { cacheLife, cacheTag } from "next/cache";
 import { draftMode } from "next/headers";
+import { cache } from "react";
 
+import { cacheContent } from "./cache-tags";
 import { query } from "./client";
 import { resolveEntry } from "./content";
 import { pageQuery, referencesQuery } from "./page-query";
@@ -34,13 +35,15 @@ async function load(path: string, locale: Locale, preview: boolean) {
 }
 async function published(path: string, locale: Locale) {
   "use cache";
-  cacheLife("hours");
-  cacheTag("contentful");
-  return await load(path, locale, false);
+  const data = await load(path, locale, false);
+  const tags = cacheContent("pages", data);
+  return data && { ...data, tags };
 }
-export async function getPage(path: string, locale: Locale) {
+export const getPage = cache(async (path: string, locale: Locale) => {
   const { isEnabled } = await draftMode();
-  return isEnabled
-    ? await load(path, locale, true)
-    : await published(path, locale);
-}
+  if (!isEnabled) {
+    return await published(path, locale);
+  }
+  const data = await load(path, locale, true);
+  return data && { ...data, tags: undefined };
+});

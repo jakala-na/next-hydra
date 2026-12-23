@@ -12,6 +12,7 @@ export const DrupalHeroSection = graphql(`
     image {
       __typename
       ... on MediaImage {
+        id
         mediaImage {
           url
           width

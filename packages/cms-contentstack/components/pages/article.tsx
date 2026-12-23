@@ -1,10 +1,12 @@
 import { ArticlePage as ArticlePageView } from "@repo/design-system/components/cms/pages/article";
 import type { Locale } from "@repo/i18n";
-import { draftMode, headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { graphqlClient } from "../../client";
 import { graphql } from "../../graphql";
+import { cacheContent } from "../../lib/cache-tags";
+import { getLivePreviewHash } from "../../lib/live-preview";
 import { renderRichText } from "../../lib/utils/rich-text-utils";
 import { transformLocale } from "../../lib/utils/transform-locale";
 
@@ -26,6 +28,10 @@ const query = graphql(`
         imageConnection {
           edges {
             node {
+              __typename
+              system {
+                uid
+              }
               url
             }
           }
@@ -51,16 +57,14 @@ async function load(url: string, locale: Locale, preview?: string) {
 }
 async function cached(url: string, locale: Locale) {
   "use cache";
-  return await load(url, locale);
+  const article = await load(url, locale);
+  cacheContent("article", article);
+  return article;
 }
-export async function getArticle(url: string, locale: Locale) {
-  const { isEnabled } = await draftMode();
-  if (!isEnabled) {
-    return await cached(url, locale);
-  }
-  const requestHeaders = await headers();
-  return await load(url, locale, requestHeaders.get("x-live-preview") ?? "");
-}
+export const getArticle = cache(async (url: string, locale: Locale) => {
+  const hash = await getLivePreviewHash();
+  return hash ? await load(url, locale, hash) : await cached(url, locale);
+});
 export async function ArticlePage({
   url,
   locale,

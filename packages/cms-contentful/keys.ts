@@ -1,6 +1,22 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
+const delivery = {
+  CONTENTFUL_DELIVERY_TOKEN: z.string().min(1),
+  CONTENTFUL_ENVIRONMENT: z.string().min(1).default("master"),
+  CONTENTFUL_SPACE_ID: z.string().min(1),
+};
+
+export const deliveryKeys = () =>
+  createEnv({
+    runtimeEnv: {
+      CONTENTFUL_DELIVERY_TOKEN: process.env.CONTENTFUL_DELIVERY_TOKEN,
+      CONTENTFUL_ENVIRONMENT: process.env.CONTENTFUL_ENVIRONMENT,
+      CONTENTFUL_SPACE_ID: process.env.CONTENTFUL_SPACE_ID,
+    },
+    server: delivery,
+  });
+
 export const keys = () =>
   createEnv({
     runtimeEnv: {
@@ -11,10 +27,29 @@ export const keys = () =>
       CONTENTFUL_SPACE_ID: process.env.CONTENTFUL_SPACE_ID,
     },
     server: {
-      CONTENTFUL_DELIVERY_TOKEN: z.string().min(1),
-      CONTENTFUL_ENVIRONMENT: z.string().min(1).default("master"),
+      ...delivery,
       CONTENTFUL_PREVIEW_SECRET: z.string().min(32).optional(),
       CONTENTFUL_PREVIEW_TOKEN: z.string().min(1).optional(),
-      CONTENTFUL_SPACE_ID: z.string().min(1),
     },
   });
+
+// Webhook authentication must work independently of preview and editor setup.
+// Missing webhook credentials disable this receiver.
+export const webhookKeys = () =>
+  createEnv({
+    runtimeEnv: {
+      CONTENTFUL_DELIVERY_TOKEN: process.env.CONTENTFUL_DELIVERY_TOKEN,
+      CONTENTFUL_ENVIRONMENT: process.env.CONTENTFUL_ENVIRONMENT,
+      CONTENTFUL_SPACE_ID: process.env.CONTENTFUL_SPACE_ID,
+      CONTENTFUL_WEBHOOK_SIGNING_SECRET:
+        process.env.CONTENTFUL_WEBHOOK_SIGNING_SECRET,
+    },
+    server: {
+      CONTENTFUL_DELIVERY_TOKEN: z.string().optional(),
+      CONTENTFUL_ENVIRONMENT: z.string().optional(),
+      CONTENTFUL_SPACE_ID: z.string().optional(),
+      CONTENTFUL_WEBHOOK_SIGNING_SECRET: z.string().optional(),
+    },
+  });
+
+export type WebhookKeys = Partial<ReturnType<typeof webhookKeys>>;
