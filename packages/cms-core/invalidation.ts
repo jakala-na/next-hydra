@@ -22,7 +22,10 @@ export async function readDeliveryPage<T>(
   return schema.parse(await response.json());
 }
 
-async function verifiedBody(request: Request, verifier: Target["verify"]) {
+export async function verifiedBody(
+  request: Request,
+  verifier: Target["verify"]
+) {
   const verify = verifier();
   if (!verify || !request.body) {
     return false;

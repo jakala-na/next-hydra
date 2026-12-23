@@ -214,7 +214,7 @@ describe("Composition catalog", () => {
   );
 
   it.effect(
-    "selects the editorial Contentful provider and rejects unavailable search",
+    "installs the Contentful webhook and writer only with Algolia",
     () =>
       Effect.gen(function* () {
         const source = yield* registry();
@@ -230,14 +230,21 @@ describe("Composition catalog", () => {
         expect(contentfulHomepages(editorial.selectedItems)).toEqual([
           "packages/cms-contentful/registry/editorial/recipe/homepage.ts",
         ]);
-        const incompatible = yield* selectRegistryItems(source, {
+        const indexed = yield* selectRegistryItems(source, {
           ...selection,
           providers: { ...selection.providers, search: "algolia" },
-        }).pipe(Effect.flip);
-        expect(cliDiagnostic(incompatible)).toMatchObject({
-          code: "PROVIDER_FORBIDDEN",
-          details: { slot: "search" },
         });
+        for (const name of [
+          "cms-contentful-search",
+          "search-algolia-content-writer",
+        ]) {
+          expect(indexed.selectedItems.map((item) => item.name)).toContain(
+            name
+          );
+          expect(
+            editorial.selectedItems.map((item) => item.name)
+          ).not.toContain(name);
+        }
       }).pipe(Effect.provide(NodeServices.layer))
   );
 
@@ -247,22 +254,32 @@ describe("Composition catalog", () => {
       Effect.gen(function* () {
         const source = yield* registry();
         for (const commerce of ["commercetools", "shopify"]) {
-          const result = yield* selectRegistryItems(source, {
-            addOns: ["commerce-data"],
-            providers: { auth: "clerk", cms: "contentful", commerce },
-            recipes: {
-              "commerce.checkout": [
-                commerce === "shopify" ? "hosted" : "custom",
-              ],
-              "commerce.purchasing": ["b2c"],
-            },
-          });
-          const selected = result.selectedItems.map((item) => item.name);
-          expect(selected).toContain("cms-contentful-commerce");
-          expect(selected).not.toContain("cms-contentful-editorial");
-          expect(contentfulHomepages(result.selectedItems)).toEqual([
-            "packages/cms-contentful/recipe/homepage.ts",
-          ]);
+          for (const search of [{}, { search: "algolia" }]) {
+            const result = yield* selectRegistryItems(source, {
+              addOns: ["commerce-data"],
+              providers: {
+                auth: "clerk",
+                cms: "contentful",
+                commerce,
+                ...search,
+              },
+              recipes: {
+                "commerce.checkout": [
+                  commerce === "shopify" ? "hosted" : "custom",
+                ],
+                "commerce.purchasing": ["b2c"],
+              },
+            });
+            const selected = result.selectedItems.map((item) => item.name);
+            expect(selected.includes("cms-contentful-search")).toBe(
+              "search" in search
+            );
+            expect(selected).toContain("cms-contentful-commerce");
+            expect(selected).not.toContain("cms-contentful-editorial");
+            expect(contentfulHomepages(result.selectedItems)).toEqual([
+              "packages/cms-contentful/recipe/homepage.ts",
+            ]);
+          }
         }
       }).pipe(Effect.provide(NodeServices.layer))
   );

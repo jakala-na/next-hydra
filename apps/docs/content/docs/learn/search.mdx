@@ -15,6 +15,19 @@ That distinction helps when something goes wrong. If the article opens at its UR
 
 [Make Drupal articles searchable](/docs/cookbook/search-drupal) walks through the first import. With Contentstack, follow the app installation or manual indexing steps in the **Search · Algolia** section of your [setup guide](/docs/operate/setup-guide).
 
+### Index Contentful articles and landing pages
+
+Follow **Search · Contentful** in your setup guide to deploy the signed receiver in the web app. Add `search-index` alongside `invalidate` in the gateway configuration and run `cms webhooks` to preview the changes. Apply the plan with `--apply`. Publishing an entry refreshes its published translations in Algolia. Unpublishing a translation removes its result.
+
+For existing articles, run these commands from the project root with the Contentful and Algolia credentials described in `packages/cms-contentful/README.md`.
+
+```sh
+pnpm --filter cli cli search reindex --type article --dry-run
+pnpm --filter cli cli search reindex --type article
+```
+
+Omit `--type article` to include landing pages. Use `--locale fr-FR` to limit the scan to French if your site serves that locale. To repair a missed unpublish, use `--entry <entry-id>` instead of `--type`.
+
 ## What changes with a store?
 
 Picture a shopping guide that recommends a trail jacket. An editor can feature the jacket in the guide even if you skip search. The link opens a product page where the shopper can pick a size and add it to the cart.

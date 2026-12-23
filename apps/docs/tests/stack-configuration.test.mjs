@@ -12,9 +12,10 @@ import {
 /** @param {string} query Configurator options from a shared URL. */
 const read = (query) => readConfiguration(new URLSearchParams(query));
 
-await test("Contentful selects the matching homepage and omits unsupported search", () => {
+await test("Contentful selects the matching homepage and supports optional Algolia indexing", () => {
   for (const project of ["site", "b2c", "b2b"]) {
-    const config = read(`cms=contentful&project=${project}`);
+    const query = `cms=contentful&project=${project}`;
+    const config = read(query);
     const { items } = resolveStack(config);
     assert.ok(
       items.includes(
@@ -24,7 +25,11 @@ await test("Contentful selects the matching homepage and omits unsupported searc
       )
     );
     assert.match(createCommand(config), /--cms contentful/u);
-    assert.match(createCommand(config), /--without search/u);
+    assert.match(createCommand(config), /--search algolia/u);
+    assert.ok(items.includes("cms-contentful-search"));
+    const basic = read(`${query}&search=none`);
+    assert.match(createCommand(basic), /--without search/u);
+    assert.ok(!resolveStack(basic).items.includes("cms-contentful-search"));
   }
 });
 
@@ -217,12 +222,10 @@ await test("a CMS can own every page, with search adding a dedicated route", () 
       resolveStack(read(`${site}&search=none`)).routes.web,
       routes
     );
-    if (cms !== "contentful") {
-      assert.deepEqual(resolveStack(read(site)).routes.web, [
-        ...routes,
-        "/search",
-      ]);
-    }
+    assert.deepEqual(resolveStack(read(site)).routes.web, [
+      ...routes,
+      "/search",
+    ]);
   }
 });
 

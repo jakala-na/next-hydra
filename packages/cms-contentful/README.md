@@ -1,6 +1,6 @@
 # Contentful provider
 
-This provider serves one locale on the US Contentful endpoints. Both site variants include a homepage at `/`, a maintenance article, and header and footer menus. Search is unavailable. Use the same default locale in Contentful and `packages/site-config/localization.ts`. Keep the demo storefront configured for that locale.
+This provider uses the US Contentful endpoints. The starter importer and Live Preview setup use the default locale. Published pages and search use the workspace locales. Both site variants include a homepage at `/`, a maintenance article, and header and footer menus. Selecting Algolia adds [content search](#algolia-search). Use the same default locale in Contentful and `packages/site-config/localization.ts`. Configure every workspace locale in Contentful before enabling it on the site.
 
 ## Starter content
 
@@ -218,7 +218,7 @@ If deliveries stop, restore `CMS_CACHE_MODE=timed` and redeploy. This setting do
 
 ### Direct webhooks
 
-Run `cms webhooks` in the composed CLI to configure every frontend in a space. Each gateway sends native Contentful events directly to `POST /api/cms/invalidate`. The command covers entry and asset publish, unpublish and delete across content types.
+Run `cms webhooks` in the composed CLI to configure every frontend in a space. By default, each gateway sends native Contentful events directly to `POST /api/cms/invalidate`. The command covers entry and asset publish, unpublish and delete across content types.
 
 Create `gateways.json` in the private folder from the app setup (`$HOME/.config/contentful/my-site`). The project name and gateway IDs are stable identifiers. Use up to 24 lowercase letters, digits or underscores, starting with a letter. Use HTTPS origins without a path or trailing slash. Each row has one environment ID and one origin. Multiple frontends can share an environment.
 
@@ -251,7 +251,9 @@ Create `gateways.json` in the private folder from the app setup (`$HOME/.config/
 }
 ```
 
-Use the actual environment ID. [Alias subscriptions](https://www.contentful.com/developers/docs/extensibility/webhooks/overview/) have different delivery rules. Check mappings after a promotion. A gateway is active by default. Set `enabled` to false to create a disabled webhook.
+Use the actual environment ID. [Alias subscriptions](https://www.contentful.com/developers/docs/extensibility/webhooks/overview/) have different delivery rules. Check mappings after a promotion. A gateway is active by default. Set `enabled` to false to disable all selected hooks on that gateway.
+
+Each gateway defaults to `"webhooks": ["invalidate"]`. With [Algolia search](#algolia-search), add `"webhooks": ["invalidate", "search-index"]` to any gateway that should also index content. Use `["search-index"]` alone for an indexing-only destination. The CLI rejects empty, duplicate or unavailable selections before contacting Contentful.
 
 Save `CONTENTFUL_SPACE_ID` and `CONTENTFUL_MANAGEMENT_TOKEN` in a private `hooks.env` file alongside `gateways.json`. Use a [user management token](https://www.contentful.com/developers/docs/references/authentication/) with access to webhook definitions, webhook signing settings and environment reads. The provisioning app token has insufficient scope. Keep the management token off the frontend and out of the JSON file.
 
@@ -272,14 +274,52 @@ pnpm --filter cli cli \
   --config "$HOME/.config/contentful/my-site/gateways.json" --apply
 ```
 
-The first command previews changes. The second creates or updates managed webhooks. The CLI rechecks signing before creation. It retains an existing key and stops if the visible suffix differs. A matching suffix alone cannot validate the full key. Verify a real publish on each frontend. The name and `x-cms-gateway` marker must both match `cms.<project>.<id>`. A conflicting name stops the plan. To remove omitted gateways, preview with `--prune` and use `--prune --apply` after reviewing the plan. An empty gateway list with both flags removes all managed hooks for this project. Other hooks remain untouched. Use `--refresh --apply` to rewrite managed definitions. Neither refresh nor pruning rotates or deletes the space key. Writes run sequentially. After a partial failure, run the preview again.
+The first command previews changes. The second creates or updates managed webhooks. The CLI rechecks signing before creation. It retains an existing key and stops if the visible suffix differs. A matching suffix alone cannot validate the full key. Verify a real publish on each frontend. The name and `x-cms-gateway` marker must both match `cms.<project>.<id>` for invalidation or `cms.<project>.<id>.search-index` for indexing. A conflicting name stops the plan. Omitted hooks keep their current state by default. To remove omitted hooks or gateways, preview with `--prune` and use `--prune --apply` after reviewing the plan. An empty gateway list with both flags removes all managed hooks for this project. Other hooks remain untouched. Use `--refresh --apply` to rewrite managed definitions. Neither refresh nor pruning rotates or deletes the space key. Writes run sequentially. After a partial failure, run the preview again.
 
-The receiver uses [Contentful request verification](https://www.contentful.com/developers/docs/extensibility/webhooks/request-verification/) on the POST path, original body and signed headers, including the event topic and timestamp. Keep the path, body and headers intact through proxies. It checks the space and environment before expiring tags. HTTP 401 indicates a missing or invalid signature, a clock difference beyond the accepted window, or an identical delivery already processed on this instance. Keep clocks synchronized. Requests must be less than 60 seconds old and at most five seconds ahead.
+Both receivers use [Contentful request verification](https://www.contentful.com/developers/docs/extensibility/webhooks/request-verification/) on the POST path, original body and signed headers, including the event topic and timestamp. Keep the path, body and headers intact through proxies. Both check the space and environment before processing an event. HTTP 401 indicates a missing or invalid signature, a clock difference beyond the accepted window, or an identical delivery already processed on this instance. Keep clocks synchronized. Requests must be less than 60 seconds old and at most five seconds ahead.
 
 Each running instance remembers in-flight and successful signatures until expiry. A failed lookup permits a retry. Separate instances and cold starts share only the timestamp check, so a duplicate within the window can invalidate the same tags again. No shared database is required.
 
-On publication the receiver queries the Delivery API for direct parents with `links_to_entry` or `links_to_asset` and invalidates those tags along with the changed ID. Removal events invalidate previously tagged IDs. Missed deliveries rely on the configured cache expiration or manual invalidation.
+On publication the invalidation receiver queries the Delivery API for direct parents with `links_to_entry` or `links_to_asset` and invalidates those tags along with the changed ID. Removal events invalidate previously tagged IDs. Missed deliveries rely on the configured cache expiration or manual invalidation.
 
 Select `sys { id }` on each expanded entry and `__typename` with `sys { id }` on assets. If GraphQL returns a partial page with `UNRESOLVABLE_LINK`, the published parent’s ID lets the receiver invalidate the page when the missing target is published. See [how tags reach a page](../cms-core/README.md#how-tags-reach-a-page).
 
 For manual recovery, send `{"tags":["contentful"]}` to `POST /api/revalidate` with `Authorization: Bearer <REVALIDATION_SECRET>`. Check [delivery freshness](https://www.contentful.com/help/faq/webhooks/) if a cached GraphQL result still shows the previous revision.
+
+## Algolia search
+
+Selecting Algolia installs `POST /api/cms/search-index` in web. Publish an article or landing page to index its current published fields. Linked fields refresh when the parent is indexed. Unpublishing an entry removes its own result. An optional article image is resolved through GraphQL. To customize selection and mapping, edit `packages/cms-contentful/search/mappings.ts` and reindex the affected type.
+
+The default mapper reserves room for required fields in a 9,500-byte JSON record, then fits the summary, image description and body text in that order. A dry run reports an error if the required fields alone exceed the limit.
+
+### Multilingual search
+
+Set `locales` in `packages/site-config/localization.ts` to the Contentful locale codes the site serves, such as `["en-US", "fr-FR"]`. Keep page paths relative to the application. The site adds the locale prefix when it builds links. Use one Content index per environment. Each published translation has its own record and search filters results by the visitor's locale.
+
+A single webhook covers all languages. Publishing an entry refreshes its published translations together. A French page can inherit a changed English summary while keeping its published French title and path. Unpublishing French removes its record and keeps the English result. If one read fails, the receiver requests a retry before submitting any changes for that entry.
+
+An unpublish event can lack locale status. If some locales still show an older publication and others are missing, the receiver returns HTTP 503 during the first ten seconds to allow Delivery to catch up. On a later retry it removes only the missing translations. Use `search reindex --entry <entry-id>` if a withdrawal is still missing after retries.
+
+For independent translation releases, enable [locale-based publishing](https://www.contentful.com/help/localization/locale-based-publishing/) in Contentful. Web and search send `X-Contentful-Locale-Based-Publishing: true` on published GraphQL reads. This keeps unpublished locales hidden while allowing configured field fallback within a published translation. With entry-level publishing, Contentful can serve fallback values for every configured locale. See [GraphQL locale handling](https://www.contentful.com/developers/docs/references/graphql/locale-handling/).
+
+### Deploy and register the webhook
+
+Run `pnpm --filter cli cli search provision --output search.env` with your Algolia management credentials. Use a distinct `--index-prefix` for each deployment sharing an Algolia application. From the private output, set the search runtime credentials and `ALGOLIA_CONTENT_INDEX_NAME` and `ALGOLIA_CONTENT_WRITE_API_KEY` on web. The writer needs only upsert and delete access to the Content index. Keep the output private.
+
+Add `search-index` to the selected [gateways](#direct-webhooks) and run the shared plan once for the space. Search subscribes to `Entry.publish` and `Entry.unpublish`. The receiver selects searchable types and handles unpublishing even when the payload omits fields. Verify a signed article publish returns HTTP 200 and produces the expected Content record. Unmapped publications return HTTP 204. Each indexing frontend writes to its configured Content index. Choose one writer per environment and index.
+
+### Backfill or repair search
+
+Load `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT`, `CONTENTFUL_DELIVERY_TOKEN`, `CMS_HOMEPAGE_SLUG`, `ALGOLIA_APPLICATION_ID`, `ALGOLIA_CONTENT_INDEX_NAME` and `ALGOLIA_CONTENT_WRITE_API_KEY` in the CLI environment or a private file passed with `--env-file` before `search`. Use the same values as web.
+
+```sh
+pnpm --filter cli cli search reindex --dry-run
+pnpm --filter cli cli search reindex
+pnpm --filter cli cli search reindex --type article
+pnpm --filter cli cli search reindex --type landingPage
+pnpm --filter cli cli search reindex --entry <entry-id>
+pnpm --filter cli cli search reindex --type article --locale fr-FR
+pnpm --filter cli cli search reindex --entry <entry-id> --locale en-US --locale fr-FR
+```
+
+By default, reindex scans all workspace locales. Repeat `--locale` to select a subset using locale codes configured on your site. Dry runs fetch and map published content without Algolia writes. Bulk scans update published records in batches and leave missing IDs alone. To repair a missed removal, use `--entry` to delete missing records only for the selected locales. These commands never publish or change Contentful entries.

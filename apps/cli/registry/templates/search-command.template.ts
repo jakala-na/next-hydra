@@ -15,6 +15,9 @@ export const createWorkspaceSearchCommand = <E, R>(
       createIndexingHandoff: createContentIndexingHandoff,
       createProjection: loadContentSearchProjection,
       indexingOperations: contentIndexingOperations,
+      /*{% if enabled.reindex %}*/
+      /*{% echo slots.reindex | prepend: 'reindex: ' | append: ',' %}*/
+      /*{% endif %}*/
       /*{% if enabled.contentSearchApp %}*/
       /*{% echo slots.contentSearchApp | prepend: 'installContentSearchApp: ' | append: ',' %}*/
       /*{% endif %}*/

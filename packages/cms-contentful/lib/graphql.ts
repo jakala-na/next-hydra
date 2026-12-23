@@ -34,7 +34,8 @@ export async function fetchGraphql<Data, Variables extends AnyVariables>(
   { space, environment, token }: GraphqlTarget,
   document: TypedDocumentNode<Data, Variables>,
   variables: NoInfer<Variables>,
-  preview: boolean
+  preview: boolean,
+  request?: Pick<RequestInit, "signal" | "cache">
 ): Promise<Data> {
   const client = createClient({
     exchanges: [
@@ -66,8 +67,13 @@ export async function fetchGraphql<Data, Variables extends AnyVariables>(
       return response;
     },
     fetchOptions: {
+      ...request,
       ...(preview ? { cache: "no-store" as const } : {}),
-      headers: { Authorization: `Bearer ${token}` },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        // Pages and indexing must agree on locale visibility before field fallback.
+        ...(preview ? {} : { "X-Contentful-Locale-Based-Publishing": "true" }),
+      },
     },
     preferGetMethod: false,
     requestPolicy: "network-only",

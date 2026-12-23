@@ -16,6 +16,7 @@ The same command updates an existing workspace. All application files are physic
 | Name | Selection | Web hostname |
 | --- | --- | --- |
 | cms-contentful | [Contentful editorial site](../packages/cms-contentful/README.md) with one locale, provisioning and Live Preview | web.cms-contentful.localhost |
+| cms-contentful-algolia | [Contentful with Algolia](../packages/cms-contentful/README.md#algolia-search), signed search webhook and CLI backfill | web.cms-contentful-algolia.localhost |
 | commercetools-b2c-contentful | Contentful, Clerk, commercetools B2C custom checkout and catalog data | web.commercetools-b2c-contentful.localhost |
 | shopify-b2c-contentful | Contentful, Clerk, Shopify B2C hosted checkout and catalog data | web.shopify-b2c-contentful.localhost |
 | cms-contentstack | Contentstack and Algolia content search | web.cms-contentstack.localhost |

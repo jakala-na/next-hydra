@@ -4,6 +4,8 @@ import { z } from "zod";
 
 import type { Body } from "./content";
 
+export const resourceId = z.string().regex(/^[\w.-]{1,64}$/u);
+
 // Contentful exposes these editor-defined values as opaque JSON scalars.
 export const linkHref = z
   .string()

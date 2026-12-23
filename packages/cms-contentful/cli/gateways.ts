@@ -4,6 +4,9 @@ import { toUserError } from "@repo/cli-core/user-error";
 import { ConfigProvider, Console, Effect, Schema } from "effect";
 import { Command, Flag } from "effect/cli";
 
+import { invalidateWebhook } from "./invalidate-webhook";
+import { webhookDefinitions } from "./webhook-definitions";
+
 const identifier = Schema.String.check(
   Schema.isPattern(/^[a-z][a-z0-9_]{0,23}$/u)
 );
@@ -14,6 +17,7 @@ const definition = Schema.Struct({
       environment: Schema.NonEmptyString,
       id: identifier,
       origin: Schema.NonEmptyString,
+      webhooks: Schema.optional(Schema.NonEmptyArray(Schema.NonEmptyString)),
     })
   ),
   project: identifier,
@@ -21,6 +25,23 @@ const definition = Schema.Struct({
 
 export type Gateway = (typeof definition.Type)["gateways"][number];
 export const marker = "x-cms-gateway";
+
+function selectedWebhooks(row: Gateway) {
+  const ids = row.webhooks ?? [invalidateWebhook.id];
+  if (new Set(ids).size !== ids.length) {
+    throw new Error(`Duplicate webhook for ${row.id}.`);
+  }
+  return ids.map((id) => {
+    const hook = webhookDefinitions.find((item) => item.id === id);
+    if (!hook) {
+      const available = webhookDefinitions.map((item) => item.id).join(", ");
+      throw new Error(
+        `Unknown webhook "${id}" for ${row.id}. Installed webhooks are ${available}.`
+      );
+    }
+    return hook;
+  });
+}
 
 export function parseGateways(input: string) {
   let config: typeof definition.Type;
@@ -49,6 +70,7 @@ export function parseGateways(input: string) {
     if (ids.has(row.id) || targets.has(key)) {
       throw new Error(`Duplicate gateway ID or destination for ${row.id}.`);
     }
+    selectedWebhooks(row);
     ids.add(row.id);
     targets.add(key);
   }
@@ -76,7 +98,12 @@ export interface DesiredHook {
 export interface HookAdapter {
   list: () => Promise<RemoteHook[]>;
   signing: () => Promise<Change>;
-  prepare: (row: Gateway, name: string, url: string) => Promise<DesiredHook>;
+  prepare: (
+    row: Gateway,
+    name: string,
+    url: string,
+    topics: string[]
+  ) => Promise<DesiredHook>;
   save: (body: unknown, current?: RemoteHook) => Promise<void>;
   remove: (current: RemoteHook) => Promise<void>;
 }
@@ -99,12 +126,17 @@ export async function planWebhooks(
   options: Options
 ) {
   const prefix = `cms.${config.project}.`;
+  const destinations = config.gateways.flatMap((row) =>
+    selectedWebhooks(row).map((hook) => ({ hook, row }))
+  );
   const current = await adapter.list();
   const changes: Change[] = [];
   const wanted = new Set<string>();
-  for (const row of config.gateways) {
-    const name = prefix + row.id;
-    const url = `${row.origin}/api/cms/invalidate`;
+  for (const { row, hook } of destinations) {
+    // Keep the existing name and marker for already provisioned invalidation hooks.
+    const suffix = hook.id === invalidateWebhook.id ? "" : `.${hook.id}`;
+    const name = prefix + row.id + suffix;
+    const url = row.origin + hook.path;
     const matches = current.filter((h) => h.name === name || h.owner === name);
     const [old] = matches;
     if (
@@ -117,7 +149,7 @@ export async function planWebhooks(
     }
     wanted.add(name);
     // oxlint-disable-next-line no-await-in-loop -- Preflight provider scopes serially to respect management API limits.
-    const desired = await adapter.prepare(row, name, url);
+    const desired = await adapter.prepare(row, name, url, hook.topics);
     const unchanged =
       old?.valid &&
       old.scope === desired.scope &&
@@ -191,7 +223,7 @@ export function webhookCommand<E, R, F>(
       ),
       prune: Flag.Boolean("prune").pipe(
         Flag.withDefault(false),
-        Flag.withDescription("Remove absent managed gateways in this project.")
+        Flag.withDescription("Remove omitted managed webhooks in this project.")
       ),
       refresh: Flag.Boolean("refresh").pipe(
         Flag.withDefault(false),
@@ -234,10 +266,11 @@ export function webhookCommand<E, R, F>(
               yield* Console.log(`Applied ${name}`);
             }
           }
-          if (config.gateways.some((gateway) => gateway.enabled !== false)) {
-            yield* Console.log(
-              "Publish a change for each enabled frontend. Check HTTP 200, a positive invalidated count and the updated page. Webhooks invalidate immediately in both modes. To extend the fallback from 15 minutes to 24 hours, set CMS_CACHE_MODE=webhook on the verified frontend and redeploy. Publish again and confirm cacheMode is webhook in the response."
-            );
+          const enabled = config.gateways.filter(
+            (row) => row.enabled !== false
+          );
+          for (const hook of new Set(enabled.flatMap(selectedWebhooks))) {
+            yield* Console.log(`${hook.path} — ${hook.verification}`);
           }
         }
       }).pipe(

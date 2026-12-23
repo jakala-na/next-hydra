@@ -1408,6 +1408,12 @@ importers:
       '@repo/next-config':
         specifier: workspace:*
         version: link:../next-config
+      '@repo/search':
+        specifier: workspace:*
+        version: link:../search
+      '@repo/search-algolia':
+        specifier: workspace:*
+        version: link:../search-algolia
       '@repo/seo':
         specifier: workspace:*
         version: link:../seo

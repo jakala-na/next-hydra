@@ -32,6 +32,11 @@
               "providers": ["commerce"],
               "providerIds": ["next-hydra/commerce/shopify"],
               "items": ["search-algolia-shopify"]
+            },
+            {
+              "providers": ["cms"],
+              "providerIds": ["next-hydra/cms/contentful"],
+              "items": ["search-algolia-content-writer"]
             }
           ]
         },
@@ -646,6 +651,30 @@
         }
       },
       "files": []
+    },
+    {
+      "name": "search-algolia-content-writer",
+      "type": "registry:item",
+      "title": "Algolia Content writer",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/search/algolia-content-writer",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/search/algolia",
+              "next-hydra/cms/contentful"
+            ]
+          }
+        }
+      },
+      "files": [
+        {
+          "path": "content-indexer.ts",
+          "target": "~/packages/search-algolia/content-indexer.ts",
+          "type": "registry:file"
+        }
+      ]
     }
   ]
 }

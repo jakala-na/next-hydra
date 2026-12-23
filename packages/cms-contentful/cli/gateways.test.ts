@@ -77,6 +77,16 @@ describe("webhook planning", () => {
     expect(cms.save).not.toHaveBeenCalled();
   });
 
+  it("requires a nonempty set of installed webhook IDs when specified", () => {
+    for (const webhooks of [[], ["missing"], ["invalidate", "invalidate"]]) {
+      expect(() =>
+        parseGateways(
+          JSON.stringify({ ...config, gateways: [{ ...row, webhooks }] })
+        )
+      ).toThrow(/JSON|Unknown webhook|Duplicate webhook/u);
+    }
+  });
+
   it("diffs by project and owner, defers writes, and limits pruning to owned IDs", async () => {
     const orphan = {
       ...existing,
