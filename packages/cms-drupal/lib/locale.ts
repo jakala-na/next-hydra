@@ -1,3 +1,4 @@
+import { isLocalePrefix } from "@repo/cms-core/routing";
 import { routing } from "@repo/i18n/routing";
 
 import { drupalLangcode } from "./locale-map";
@@ -44,10 +45,7 @@ export function toCanvasPreviewPath(path: string, language?: string): string {
   }
   const url = new URL(path, "https://preview.invalid");
   const segments = url.pathname.split("/");
-  if (
-    segments[1] &&
-    routing.locales.some((candidate) => candidate === segments[1])
-  ) {
+  if (segments[1] && isLocalePrefix(segments[1])) {
     segments.splice(1, 1);
   }
   return `${toDrupalPath(segments.join("/") || "/", locale)}${url.search}${url.hash}`;

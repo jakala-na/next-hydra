@@ -1,9 +1,7 @@
 import { createHash } from "node:crypto";
 
 export function lookupTag(provider: string, path: string) {
-  const key = createHash("sha256")
-    .update(`/${path.replace(/^\/+/u, "")}`)
-    .digest("hex");
+  const key = createHash("sha256").update(path).digest("hex");
   return `${provider}:lookup:${key}`;
 }
 

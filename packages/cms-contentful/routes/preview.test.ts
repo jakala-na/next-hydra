@@ -42,6 +42,7 @@ describe("Contentful draft entry", () => {
     "//external.test",
     "/\\external.test",
     "/api/draft",
+    "/en-US/guide",
     "/../..//external.test",
     "https://external.test/",
   ])("rejects an unsafe path %s", async (path) => {

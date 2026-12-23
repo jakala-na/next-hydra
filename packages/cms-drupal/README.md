@@ -91,6 +91,8 @@ The proxy forwards the actual preview URL to the SDK. Draft routes redeem assert
 
 The CMS page metadata adapter reads the same Canvas response as rendering. Public canonicals and translation links use the web origin. The sitemap queries published GraphQL connections by language and omits the internal site shell.
 
+Search API can return an absolute URL. The search adapter extracts its decoded path, dropping the query, fragment and any site language prefix before building a search card. Autocomplete and result cards add the selected language once.
+
 Choose the default front page in Drupal under Configuration → System → Basic site settings. The web app requests `/` in the selected language. A link to `/` follows the current front page. An entity link keeps its Drupal alias even when you change the front page.
 
 Changing this setting does not publish an entity. To apply the change immediately, send an authenticated `POST /api/revalidate` with each installed locale's internal root path, for example `{"paths":["/en-US","/fr-FR"]}`. Include the default locale even when its public URL is `/`. See [cache revalidation](../next-config/README.md#cache-revalidation).

@@ -60,7 +60,7 @@ describe(createDrupalSearchProjection, () => {
       contentCard: {
         contentType: "article",
         id: "217995f4-bf92-49e5-9785-49d92a5e4256",
-        path: "/articles/compact-excavator?preview=0",
+        path: "/articles/compact-excavator",
         summary: "A guide to compact equipment",
         title: "Choosing a compact excavator",
       },
@@ -95,13 +95,15 @@ describe(createDrupalSearchProjection, () => {
     const projection = createDrupalSearchProjection("acceptance--content");
     const paths = [
       [`${prefix}/homepage`, `${prefix}/homepage`],
+      [`${prefix.toLowerCase()}/guides`, `${prefix}/guides`],
       [
         `https://cms.example.com${prefix}/homepage?preview=0#intro`,
-        `${prefix}/homepage?preview=0#intro`,
+        `${prefix}/homepage`,
       ],
       ["/homepage", `${prefix}/homepage`],
       [prefix, prefix],
-      [`${prefix}?preview=0#intro`, `${prefix}?preview=0#intro`],
+      [`${prefix}?preview=0#intro`, prefix],
+      [`${prefix}/guides/%C3%A9t%C3%A9`, `${prefix}/guides/été`],
       [`${prefix}-guide`, `${prefix}${prefix}-guide`],
     ];
     const resolved = paths.map(([path]) => {

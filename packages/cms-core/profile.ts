@@ -5,7 +5,6 @@ import { Schema } from "effect";
 
 import { ContentProfile } from "./model";
 import type { ContentModel, ContentLink } from "./model";
-import { isCmsPagePath } from "./routing";
 
 /** Finds an item that content validation or the migration source guarantees. */
 export function requiredItem<Item>(
@@ -110,11 +109,6 @@ export function validateContentProfile(
     }
   };
   for (const entry of entries) {
-    if (!isCmsPagePath(entry.path)) {
-      throw new Error(
-        `Invalid page path for ${entry.key} (${entry.locale}): ${entry.path}`
-      );
-    }
     const base = byIdentity.get(entryIdentity(entry.key, model.defaultLocale));
     if (!base || base.type !== entry.type) {
       throw new Error(

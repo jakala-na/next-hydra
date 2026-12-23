@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { collectContentTags, referenceChangeTags } from "./cache-dependencies";
+import {
+  collectContentTags,
+  lookupTag,
+  referenceChangeTags,
+} from "./cache-dependencies";
 
 function tags(data: unknown) {
   return collectContentTags("site", ["pages"], data, (node, add) => {
@@ -11,6 +15,13 @@ function tags(data: unknown) {
 }
 
 describe("published reference dependencies", () => {
+  it("keeps distinct lookup paths in separate cache entries", () => {
+    const paths = ["/", "/guide", "guide", "//guide", "/guide/"];
+    expect(new Set(paths.map((path) => lookupTag("site", path))).size).toBe(
+      paths.length
+    );
+  });
+
   it("visits separate projections of the same entity and stops at cycles", () => {
     const graph: unknown[] = [{ id: "a" }, { id: "a", link: { id: "b" } }];
     graph.push(graph);

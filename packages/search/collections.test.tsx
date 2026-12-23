@@ -1,11 +1,14 @@
 // @vitest-environment node
 
+import { routing } from "@repo/i18n/routing";
 import { Effect, Exit } from "effect";
 import { describe, expect, it } from "vitest";
 
+import { autocompleteLinks } from "./autocomplete-routing";
 import { searchCollections } from "./collections";
 import { createCombinedSearchStateMapping } from "./combined-search-routing";
 import { getCombinedSearchServerState } from "./combined-search-server";
+import { contentCollection } from "./content-collection";
 import type { SearchBatch, SearchProvider } from "./contract";
 import { validateSearchBatch } from "./validation";
 
@@ -15,6 +18,24 @@ const hasProducts = searchCollections.some(
 );
 
 describe("composed Search collections", () => {
+  it.each(routing.locales)(
+    "localizes the root and nested autocomplete links once in %s",
+    (locale) => {
+      const links = autocompleteLinks({ locale, searchPath: "/search" });
+      const href = (path: string) =>
+        contentCollection.autocomplete(
+          {
+            contentCard: { id: "page", path, summary: "", title: "Guide" },
+            objectID: "page",
+          },
+          links
+        ).href;
+      const prefix = locale === routing.defaultLocale ? "" : `/${locale}`;
+      expect(href("/")).toBe(prefix || "/");
+      expect(href("/guides/été")).toBe(`${prefix}/guides/été`);
+    }
+  );
+
   it("prerenders All as previews with Commerce or a paged Content collection without it", async () => {
     const received: SearchBatch[] = [];
     const provider: SearchProvider = {

@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { Redacted } from "effect";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 import { definition } from "../migrations/types";
 import { contentfulModel } from "./content-model";
@@ -28,33 +29,29 @@ const blockTypes = [
 ];
 const baseline = "2026-12-18-120000-create-editorial-types";
 const receipt = "/entries/schema-2026-12-18-120000";
+const pathReceipt = "/entries/schema-2026-12-23-120000";
 const navigation = "/content_types/navigation";
 
 describe("Contentful schema migrations", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("plans the complete demo model in one step without writes", async () => {
+  it("plans the full installation without writes", async () => {
     const { writes } = mockEnvironment();
     const plan = await planModel(client, locale);
     expect(plan).toMatchObject({
       current: null,
       ledger: "install",
-      pending: [baseline],
     });
     expect(JSON.stringify(plan.migrations[0]?.preview)).toContain(
       "Create Content Type navigation"
     );
-    expect(plan.migrations).toHaveLength(1);
+    expect(plan.migrations.map(({ key }) => key)).toEqual(plan.pending);
     expect(writes).toEqual([]);
   });
 
   it("creates navigation and rich text fields on first activation", async () => {
-    const { resources, writes } = mockEnvironment();
+    const { resources } = mockEnvironment();
     await ensureModel(client, locale);
-    const typeWrites = writes.filter((endpoint) =>
-      endpoint.startsWith("/content_types/")
-    );
-    expect(typeWrites).toHaveLength(new Set(typeWrites).size);
     for (const type of ["article", ...blockTypes]) {
       const key = `/content_types/${type}`;
       const body = definition
@@ -96,14 +93,100 @@ describe("Contentful schema migrations", () => {
     );
   });
 
-  it("records the baseline after activation and skips a completed install", async () => {
-    const { resources, writes } = mockEnvironment();
+  it("requires unique public paths and accepts the root and decoded nested paths", async () => {
+    const { resources } = mockEnvironment();
     await ensureModel(client, locale);
+    for (const id of ["article", "landingPage"]) {
+      const { fields } = definition.parse(
+        resources.get(`/content_types/${id}`)
+      );
+      const field = fields.find((item) => item.id === "path");
+      const validations = field?.validations ?? [];
+      expect(validations).toContainEqual(
+        expect.objectContaining({ unique: true })
+      );
+      const pattern = (key: string) => {
+        const rule = validations.find((item) => item[key] !== undefined);
+        const { pattern: source } = z
+          .object({ pattern: z.string() })
+          .parse(rule?.[key]);
+        return new RegExp(source, "u");
+      };
+      const allowed = pattern("regexp");
+      const forbidden = pattern("prohibitRegexp");
+      const valid = (value: string) =>
+        allowed.test(value) && !forbidden.test(value);
+      for (const path of ["/", "/guides/été", "/v1.0/product"]) {
+        expect(valid(path)).toBeTruthy();
+      }
+      for (const path of [
+        "",
+        "home",
+        "//host",
+        "/a/",
+        "/a//b",
+        "/a/../b",
+        "/a?b",
+        "/a#b",
+        "/a%2Fb",
+        "/a\\b",
+        "/api/draft",
+        "/a\tb",
+      ]) {
+        expect(valid(path)).toBeFalsy();
+      }
+    }
+  });
+
+  it("upgrades a space with existing path rules without replacing editor constraints", async () => {
+    const { resources, writes } = mockEnvironment();
+    const directory = mkdtempSync(path.join(tmpdir(), "cf-baseline-"));
+    try {
+      cpSync(
+        new URL(`../migrations/scripts/${baseline}.ts`, import.meta.url),
+        path.join(directory, `${baseline}.ts`)
+      );
+      await ensureModel(client, locale, directory);
+    } finally {
+      rmSync(directory, { force: true, recursive: true });
+    }
+    const key = "/content_types/article";
+    const article = resources.get(key);
+    if (!article) {
+      throw new Error("Missing article type");
+    }
+    const { fields } = definition.parse(article);
+    const size = { size: { max: 120 } };
+    const edit = (validations: object[]) =>
+      resources.set(key, {
+        ...article,
+        fields: fields.map((field) =>
+          field.id === "path" ? { ...field, validations } : field
+        ),
+      });
+    writes.length = 0;
+    edit([size, { regexp: { pattern: "^/news/" } }]);
+    await expect(ensureModel(client, locale)).rejects.toThrow("article.path");
+    expect(writes).toEqual([]);
+    edit([size]);
+    await ensureModel(client, locale);
+    const updated = definition
+      .parse(resources.get(key))
+      .fields.find((field) => field.id === "path");
+    expect(updated?.validations).toEqual(
+      expect.arrayContaining([size, { unique: true }])
+    );
+    expect(writes).not.toContain(navigation);
+  });
+
+  it("records each migration after activation and skips a completed install", async () => {
+    const { resources, writes } = mockEnvironment();
+    const applied = await ensureModel(client, locale);
     const count = writes.length;
-    expect(writes.at(-1)).toBe(receipt);
+    expect(writes.at(-1)).toBe(pathReceipt);
     expect(resources.get(receipt)?.sys.publishedVersion).toBeUndefined();
     await expect(migrationStatus(client, locale)).resolves.toMatchObject({
-      current: baseline,
+      current: applied.at(-1),
       ledger: "ready",
       pending: [],
     });
@@ -128,6 +211,7 @@ describe("Contentful schema migrations", () => {
       "/content_types/schemaMigration",
       "/content_types/schemaMigration/published",
       receipt,
+      pathReceipt,
     ]);
   });
 
@@ -141,20 +225,19 @@ describe("Contentful schema migrations", () => {
     });
     await expect(ensureModel(client, locale)).rejects.toThrow("HTTP 409");
     vi.stubGlobal("fetch", api);
-    await expect(migrationStatus(client, locale)).resolves.toMatchObject({
-      current: null,
-      pending: [baseline],
-    });
-    await expect(ensureModel(client, locale)).resolves.toEqual([baseline]);
-    expect(
-      writes.filter((endpoint) => endpoint === "/content_types/landingPage")
-    ).toHaveLength(1);
+    const status = await migrationStatus(client, locale);
+    expect(status.current).toBeNull();
+    const completed = "/content_types/hero";
+    expect(writes).toContain(completed);
+    writes.length = 0;
+    await expect(ensureModel(client, locale)).resolves.toEqual(status.pending);
+    expect(writes).not.toContain(completed);
   });
 
   it("recovers when the fields were activated but their receipt was lost", async () => {
     const { api, writes } = mockEnvironment();
     vi.stubGlobal("fetch", (url: string, init: RequestInit) =>
-      url.endsWith(receipt)
+      url.endsWith(pathReceipt)
         ? new Response(null, { status: 503 })
         : api(url, init)
     );
@@ -162,7 +245,7 @@ describe("Contentful schema migrations", () => {
     vi.stubGlobal("fetch", api);
     writes.length = 0;
     await ensureModel(client, locale);
-    expect(writes).toEqual([receipt]);
+    expect(writes).toEqual([pathReceipt]);
   });
 
   it.each([

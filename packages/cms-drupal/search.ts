@@ -109,7 +109,7 @@ export function createDrupalSearchProjection(
         contentCard: {
           contentType: hit.content_type,
           id: hit.id,
-          path: toContentPath(hit.path),
+          path: decodeURI(toContentPath(hit.path).replace(/[?#].*$/u, "")),
           summary: hit.summary,
           title: hit.title,
         },

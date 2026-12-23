@@ -124,7 +124,9 @@ Include the selected commerce provider settings in the CLI environment for categ
 
 ## Schema setup and optional upgrades
 
-Provisioning creates the complete [demo content model](migrations/scripts/2026-12-18-120000-create-editorial-types.ts) in one step, including navigation and rich text embeds. New projects need no separate migration command.
+Provisioning applies the [editorial model](migrations/scripts/2026-12-18-120000-create-editorial-types.ts) and [path validations](migrations/scripts/2026-12-23-120000-validate-page-paths.ts) before importing content. New projects need no separate migration command.
+
+For an existing space, run the plan below and review both `article.path` and `landingPage.path` before applying it. The migration keeps existing size limits and stops if it encounters a conflicting pattern. It adds [publish-time uniqueness](https://www.contentful.com/developers/changelog/unique-field-validation-upon-publishing-is-now-available/) to each type. Review already published entries for malformed paths and for an article and a landing page sharing the same path in a locale. Resolve conflicts before reindexing. The migration leaves existing entry values unchanged.
 
 To review the model or apply your own later changes, use the same private app settings as provisioning. Migration commands need no runtime keys. Check the target shown by the plan before applying it.
 
@@ -298,7 +300,7 @@ The mapper reserves room for required fields, then fits the summary, image descr
 
 Set `locales` in `packages/site-config/localization.ts` to the Contentful locale codes the site serves, such as `["en-US", "fr-FR"]`. Keep page paths relative to the application. The site adds the locale prefix when it builds links. Use one Content index per environment. Each published translation has its own record and search filters results by the visitor's locale.
 
-Store the exact CMS path the web route looks up, for example `/guides/été`. Use decoded text and omit trailing slashes on non-root paths. Store the homepage at `/`. Other paths such as `/home` remain ordinary pages. If a link would resolve to a different path, indexing rejects the batch. Run `search reindex --entry <entry-id> --dry-run` to identify the affected locale.
+Store the exact CMS path the web route looks up, for example `/guides/été`. Use decoded text and omit trailing slashes on non-root paths. The first segment cannot be `api` or a locale configured for the site. For a French record, store `/guides/été` and let the frontend build `/fr-FR/guides/été`. Store the homepage at `/`. Other paths such as `/home` remain ordinary pages. If a link would resolve to a different path, indexing rejects the batch. Run `search reindex --entry <entry-id> --dry-run` to identify the affected locale.
 
 A single webhook covers all languages. Publishing an entry refreshes its published translations together. A French page can inherit a changed English summary while keeping its published French title and path. Unpublishing French removes its record and keeps the English result. If one read fails, the receiver requests a retry before submitting any changes for that entry.
 

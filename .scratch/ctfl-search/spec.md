@@ -28,6 +28,14 @@ A project can select one or two explicit hops such as `page → seo → descript
 
 Both entry points use `ALGOLIA_MAX_RECORD_BYTES` for the UTF-8 size of each serialized record. Default to 10,000 bytes and accept integers from 1 to 100,000. Keep required fields intact and fit the summary, image description and body into the remaining space in that order. Dry runs apply the same budget.
 
+## Page paths
+
+Apply the [CMS routing contract](../cms-routing/spec.md) to imports, Contentful preview destinations, indexing and decoded Content cards. A record carries the exact decoded path and a separate locale. The web route, CLI and cache invalidation use that same path. An invalid path fails the affected batch before an Algolia write. Neither the indexer nor the UI rewrites aliases to `/`.
+
+Autocomplete and result cards share [content link generation](../../packages/search/autocomplete-routing.ts). With French enabled, the path `/` links to `/fr-FR` and `/guides/été` links to `/fr-FR/guides/été`. Adding a language prefix to the stored path would localize it twice. Product results still use the storefront's product prefix and slug.
+
+Provisioning applies a separate [path validation migration](../../packages/cms-contentful/migrations/scripts/2026-12-23-120000-validate-page-paths.ts). For existing spaces, review `cms migrate plan`, run `cms migrate`, check previously published paths and run a dry reindex before writing. Contentful validates uniqueness on each type. An article and a landing page can still conflict. The portable importer and web resolver reject such collisions. The indexer reads the published entry by ID and does not query the other type to prove uniqueness.
+
 ## Localized search
 
 Drupal filters by `search_api_language`. Contentstack filters by environment and `publish_details.locale` and restricts search to localized attributes. Contentful uses one record per locale, so the existing `locales` filter isolates both matching text and the displayed card. Use a separate Content index for each environment. Keep localized paths free of the site's locale prefix.
@@ -73,6 +81,8 @@ See [the setup guide](../../packages/cms-contentful/README.md#algolia-search) an
 
 ## Acceptance
 
+- Verify that cache lookups hash exact paths, the CLI and webhook reject invalid paths, and autocomplete and result cards agree on default and translated roots.
+- Plan and apply the model on a new space and an existing baseline. Preserve compatible field validations, surface conflicting patterns before writes and recover a lost migration receipt without editing the types again.
 - A signed publish and single-entry CLI repair produce identical records. A forged signature, wrong environment or child publish causes no write.
 - Confirm fieldless removal, delayed publication, stale removal, read failure and writer failure. Check scoped batch requests and CLI task completion.
 - Verify English and French results, field fallback, absent translations, partial unpublishing, failed locale reads, locale-filtered repair, and single-locale installations.

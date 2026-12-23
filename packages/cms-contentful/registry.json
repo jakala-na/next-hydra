@@ -494,6 +494,11 @@
           "type": "registry:file"
         },
         {
+          "path": "migrations/scripts/2026-12-23-120000-validate-page-paths.ts",
+          "target": "~/packages/cms-contentful/migrations/scripts/2026-12-23-120000-validate-page-paths.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "migrations/types.ts",
           "target": "~/packages/cms-contentful/migrations/types.ts",
           "type": "registry:file"

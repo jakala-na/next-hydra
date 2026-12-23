@@ -1,8 +1,8 @@
+import { routing } from "@repo/i18n/routing";
 import { describe, expect, it } from "vitest";
 
 import {
-  appendSearchPath,
-  autocompleteContentHref,
+  autocompleteLinks,
   autocompleteSearchHref,
 } from "./autocomplete-routing";
 import type { SearchAutocompleteRoutes } from "./autocomplete-routing";
@@ -10,7 +10,7 @@ import { decodeContentSearchHit } from "./contract";
 import { decodeProductSearchHit } from "./product-contract";
 
 const routes = {
-  contentPathPrefix: "/fr-FR",
+  locale: routing.defaultLocale,
   productPathPrefix: "/fr-FR/catalogue",
   searchPath: "/fr-FR/recherche",
 } satisfies SearchAutocompleteRoutes;
@@ -37,11 +37,11 @@ describe("autocomplete routing", () => {
       objectID: "resource-1",
     });
 
-    expect(
-      appendSearchPath(routes.productPathPrefix, product.productCard.slug)
-    ).toBe("/fr-FR/catalogue/compact-excavator");
-    expect(autocompleteContentHref(content, routes)).toBe(
-      "/fr-FR/guides/compact-excavator"
+    expect(autocompleteLinks(routes).product(product.productCard.slug)).toBe(
+      "/fr-FR/catalogue/compact-excavator"
+    );
+    expect(autocompleteLinks(routes).content(content)).toBe(
+      "/guides/compact-excavator"
     );
   });
 

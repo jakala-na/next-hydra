@@ -627,7 +627,13 @@ describe("published Content indexing", () => {
     expect(requests).toHaveLength(0);
   });
 
-  it.each(["/guide/", "/guides//intro", "/guides/../intro", "/api/draft"])(
+  it.each([
+    "/guide/",
+    "/guides//intro",
+    "/guides/../intro",
+    "/api/draft",
+    `/${defaultLocale}/guide`,
+  ])(
     "rejects an unreachable CMS path %s before webhook or CLI writes",
     async (entryPath) => {
       delivery.mockImplementation(

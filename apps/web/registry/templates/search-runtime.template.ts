@@ -50,7 +50,7 @@ function getClientConfiguration(locale: Locale): SearchClientConfiguration {
   /*{% endif %}*/
   return {
     autocompleteRoutes: {
-      contentPathPrefix: getPathname({ href: "/", locale }),
+      locale,
       /*{% if enabled.productRoutes %}*/
       productPathPrefix: commerceRoutes.productPathPrefix,
       /*{% endif %}*/

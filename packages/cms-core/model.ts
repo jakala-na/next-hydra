@@ -1,11 +1,12 @@
 import { localization } from "@repo/site-config";
 import { Schema } from "effect";
 
+import { CmsPagePath } from "./routing";
+
 export const ContentKey = Schema.String.check(
   Schema.isPattern(/^[a-z][a-z0-9-]*$/u)
 );
 const text = Schema.NonEmptyString;
-const path = Schema.String.check(Schema.isPattern(/^\/(?!\/)[^?#]*$/u));
 export const ContentLink = Schema.Union([
   Schema.Struct({ entryKey: ContentKey, label: text }),
   Schema.Struct({
@@ -74,7 +75,7 @@ export type ContentBlock = typeof ContentBlock.Type;
 const entryFields = {
   key: ContentKey,
   locale: text,
-  path,
+  path: CmsPagePath,
   published: Schema.Boolean,
   title: text,
 };
