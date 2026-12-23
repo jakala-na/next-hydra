@@ -1,6 +1,5 @@
 import { cmsCacheKeys } from "@repo/next-config/keys";
 import type { RevalidationOperations } from "@repo/next-config/revalidation";
-import { localization } from "@repo/site-config";
 
 import { referenceChangeTags } from "./cache-dependencies";
 import type { ContentKind } from "./cache-dependencies";
@@ -63,6 +62,7 @@ export interface Publication {
 }
 
 interface Target {
+  internalPaths: (path: string) => readonly string[];
   operations: RevalidationOperations;
   verify: () => VerifyEvent | undefined;
   publication: (
@@ -89,6 +89,7 @@ export async function readAll<T>(
 }
 
 export function invalidationRoute({
+  internalPaths,
   operations: { revalidatePath, revalidateTag },
   verify,
   publication,
@@ -118,13 +119,12 @@ export function invalidationRoute({
       for (const tag of tags) {
         revalidateTag(tag, { expire: 0 });
       }
-      // next-intl rewrites even the default locale. A new path can also
-      // replace a cached miss in any locale that inherits the published value.
-      const paths = new Set(change.paths?.filter(isCmsPagePath));
+      // A publish can replace a cached miss in any locale using a fallback.
+      const paths = new Set(
+        change.paths?.filter(isCmsPagePath).flatMap(internalPaths)
+      );
       for (const path of paths) {
-        for (const locale of localization.locales) {
-          revalidatePath(path === "/" ? `/${locale}` : `/${locale}${path}`);
-        }
+        revalidatePath(path);
       }
       for (const id of await change.parents()) {
         const tag = `entry:${id}`;
@@ -135,7 +135,7 @@ export function invalidationRoute({
       }
       return Response.json({
         cacheMode: cmsCacheKeys().CMS_CACHE_MODE,
-        invalidated: tags.size + paths.size * localization.locales.length,
+        invalidated: tags.size + paths.size,
       });
     } catch {
       return new Response(null, { status: 503 });

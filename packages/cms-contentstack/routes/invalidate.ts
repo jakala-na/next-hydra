@@ -10,6 +10,7 @@ import type {
   RevalidationOperations,
   VerifyEvent,
 } from "@repo/cms-core/invalidation";
+import { internalPaths } from "@repo/i18n/routing";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 
@@ -185,6 +186,7 @@ export function contentstackInvalidation(
   operations: RevalidationOperations
 ) {
   return invalidationRoute({
+    internalPaths,
     operations,
     publication: (payload) => {
       const { event, module, data } = publication.parse(payload);

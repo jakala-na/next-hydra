@@ -169,8 +169,8 @@ describe("direct Contentful invalidation", () => {
       JSON.stringify({
         fields: {
           path: {
-            "en-US": "/story",
-            "fr-FR": "/été",
+            en: "/story",
+            fr: "/été",
             "en-GB": "/story",
             "de-DE": "/api/private",
             "es-ES": null,

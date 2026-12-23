@@ -7,6 +7,7 @@ import type {
   RevalidationOperations,
   VerifyEvent,
 } from "@repo/cms-core/invalidation";
+import { internalPaths } from "@repo/i18n/routing";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 
@@ -53,6 +54,7 @@ function receiver(
   const space = env.CONTENTFUL_SPACE_ID;
   const environment = env.CONTENTFUL_ENVIRONMENT ?? "master";
   return invalidationRoute({
+    internalPaths,
     operations,
     publication: (payload, headers) => {
       const topic =

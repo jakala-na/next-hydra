@@ -2,6 +2,7 @@
 import { setImmediate } from "node:timers/promises";
 
 import { i18nProxy } from "@repo/i18n/proxy";
+import { internalPaths } from "@repo/i18n/routing";
 import { createNEMO } from "@zanreal/nemo";
 import type { NextMiddleware } from "@zanreal/nemo";
 import { NextFetchEvent } from "next/dist/server/web/spec-extension/fetch-event";
@@ -33,6 +34,22 @@ function frameResponse() {
   response.headers.set("content-security-policy", csp);
   return response;
 }
+
+describe("localized cache destinations", () => {
+  it.each([
+    ["/", "/"],
+    ["/article", "/article"],
+    ["/fr-FR", "/"],
+    ["/fr-FR/article", "/article"],
+  ])("covers the internal destination of %s", async (publicPath, pagePath) => {
+    const response = await run([i18nProxy], publicPath);
+    const destination =
+      response?.headers.get("x-middleware-rewrite") ?? publicPath;
+    expect(internalPaths(pagePath)).toContain(
+      new URL(destination, origin).pathname
+    );
+  });
+});
 
 describe("NEMO response headers across the proxy chain", () => {
   it.each([

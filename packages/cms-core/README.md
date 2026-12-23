@@ -65,7 +65,7 @@ Drupal sends authenticated tags to `/api/revalidate` and can specify shorter lif
 
 ### How tags reach a page
 
-For Contentful and Contentstack, the receiver calls `revalidatePath` for each valid page path in every configured locale. It uses the destination after the locale rewrite, including the default locale. For example, a page at `/guide` can invalidate `/en-US/guide` and `/fr-FR/guide`. The root maps to `/en-US` and `/fr-FR`. This refreshes a previously missing route when a translation or fallback becomes available.
+For Contentful and Contentstack, the receiver calls `revalidatePath` for each valid page path in every configured locale. [Internal paths](../i18n/routing.ts) use next-intl’s `routing.locales` for the `[locale]` segment. For example, if a domain or a custom `/en` prefix selects `en-US`, the destination for `/guide` is `/en-US/guide` and the root is `/en-US`. A webhook with an English CMS locale code also refreshes `/fr-FR/guide` when French is configured, covering a previously missing translation that can now use fallback content.
 
 The page itself carries `entry:<id>`, so renames and removals also expire the old cached result even if the payload omits the previous path. Shared `entry:<id>` and `asset:<id>` tags cover references across locales. Use `cms` for manual recovery of all published reads.
 
