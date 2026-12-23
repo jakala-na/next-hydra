@@ -26,6 +26,8 @@ Use the [shared indexer](../../packages/cms-contentful/search/indexer.ts) and [p
 
 A project can select one or two explicit hops such as `page → seo → description` or `page → taxonomy group → topics → name` after adding those fields to its schema. The starter does not have SEO or taxonomy entries. Keep facet controls and taxonomy model changes outside this delivery. The per-type field selection in `ych-commerce/tools/algolia` is the reference for future extensions.
 
+Both entry points use `ALGOLIA_MAX_RECORD_BYTES` for the UTF-8 size of each serialized record. Default to 10,000 bytes and accept integers from 1 to 100,000. Keep required fields intact and fit the summary, image description and body into the remaining space in that order. Dry runs apply the same budget.
+
 ## Localized search
 
 Drupal filters by `search_api_language`. Contentstack filters by environment and `publish_details.locale` and restricts search to localized attributes. Contentful uses one record per locale, so the existing `locales` filter isolates both matching text and the displayed card. Use a separate Content index for each environment. Keep localized paths free of the site's locale prefix.

@@ -39,6 +39,7 @@ const bilingual = {
   environment: "test",
   homepage: "/home",
   locales: ["en-US", "fr-FR"],
+  maxRecordBytes: 10_000,
   space: "space",
   token: "delivery",
 };
@@ -126,6 +127,7 @@ function webhook(
 }
 describe("published Content indexing", () => {
   beforeEach(() => {
+    vi.stubEnv("ALGOLIA_MAX_RECORD_BYTES", undefined);
     for (const [key, value] of Object.entries(settings)) {
       vi.stubEnv(key, value);
     }
@@ -202,6 +204,62 @@ describe("published Content indexing", () => {
     });
   });
 
+  it.each([undefined, "800", "20000"])(
+    "applies the same record budget to signed publications and CLI repairs with ALGOLIA_MAX_RECORD_BYTES=%s",
+    async (value) => {
+      const limit = value === undefined ? 10_000 : Number(value);
+      const id = `budget-${limit}`;
+      vi.stubEnv("ALGOLIA_MAX_RECORD_BYTES", value);
+      const config =
+        value === undefined
+          ? provider
+          : ConfigProvider.fromUnknown({
+              ...settings,
+              ALGOLIA_MAX_RECORD_BYTES: value,
+            });
+      const item = {
+        ...article,
+        sys: { ...article.sys, id },
+        summary: "x".repeat(25_000),
+      };
+      delivery.mockImplementation(
+        async () =>
+          await Promise.resolve(graph({ entryCollection: { items: [item] } }))
+      );
+      await expect(
+        status(webhook("publish", "article", "test", undefined, id))
+      ).resolves.toBe(200);
+      await Effect.runPromise(
+        reindexContent({ dryRun: false, entry: id }, config)
+      );
+      const [first, second] = await Promise.all(batches);
+      expect(first).toEqual(second);
+      const { requests: records } = z
+        .object({
+          requests: z.array(z.object({ body: z.record(z.unknown()) })),
+        })
+        .parse(first);
+      expect(records).toHaveLength(locales.length);
+      for (const { body } of records) {
+        expect(Buffer.byteLength(JSON.stringify(body))).toBe(limit);
+      }
+    }
+  );
+
+  it.each(["0", "-1", "1.5", "10kb", "100001"])(
+    "rejects invalid record budget %s before fetching content",
+    async (value) => {
+      const config = ConfigProvider.fromUnknown({
+        ...settings,
+        ALGOLIA_MAX_RECORD_BYTES: value,
+      });
+      await expect(
+        Effect.runPromise(reindexContent({ dryRun: true }, config))
+      ).rejects.toThrow("ALGOLIA_MAX_RECORD_BYTES");
+      expect(delivery).not.toHaveBeenCalled();
+    }
+  );
+
   it("keeps escaped and multibyte card text within the serialized record budget", async () => {
     const summary = 'é"🚲\n'.repeat(2000);
     const item = {
@@ -222,7 +280,7 @@ describe("published Content indexing", () => {
       throw new Error("Expected a published card.");
     }
     expect(Buffer.byteLength(JSON.stringify(change.body))).toBeLessThanOrEqual(
-      9500
+      bilingual.maxRecordBytes
     );
     expect(change.body.contentCard.summary.length).toBeGreaterThan(0);
     expect(summary.startsWith(change.body.contentCard.summary)).toBeTruthy();

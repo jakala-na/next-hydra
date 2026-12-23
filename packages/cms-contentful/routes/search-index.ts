@@ -79,6 +79,7 @@ export async function POST(request: Request) {
             environment,
             homepage: config.CMS_HOMEPAGE_SLUG,
             locales: localization.locales,
+            maxRecordBytes: config.ALGOLIA_MAX_RECORD_BYTES,
             space: cms.CONTENTFUL_SPACE_ID,
             token: cms.CONTENTFUL_DELIVERY_TOKEN,
           },

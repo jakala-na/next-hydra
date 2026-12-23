@@ -1,11 +1,12 @@
 import { createContentWriter } from "@repo/search-algolia/content-indexer";
 import type { ContentReindexOptions } from "@repo/search/content-indexing";
 import { localization } from "@repo/site-config";
-import { Config, ConfigProvider, Effect, Redacted } from "effect";
+import { Config, ConfigProvider, Effect, Option, Redacted } from "effect";
 import { z } from "zod";
 
 import { resourceId } from "../lib/fields";
 import { indexContent } from "../search/indexer";
+import { maxRecordBytes } from "../search/keys";
 import { contentTypes } from "../search/mappings";
 
 export function reindexContent(
@@ -34,6 +35,18 @@ export function reindexContent(
     if (locales.some((locale) => !configured.has(locale))) {
       return yield* Effect.fail(
         new Error(`Choose --locale from ${localization.locales.join(", ")}.`)
+      );
+    }
+    const budget = maxRecordBytes.safeParse(
+      Option.getOrUndefined(
+        yield* Config.option(Config.String("ALGOLIA_MAX_RECORD_BYTES"))
+      )
+    );
+    if (!budget.success) {
+      return yield* Effect.fail(
+        new Error(
+          "ALGOLIA_MAX_RECORD_BYTES must be an integer from 1 to 100000."
+        )
       );
     }
     const space = yield* Config.NonEmptyString("CONTENTFUL_SPACE_ID");
@@ -66,6 +79,7 @@ export function reindexContent(
             environment,
             homepage,
             locales,
+            maxRecordBytes: budget.data,
             space,
             token: Redacted.value(token),
           },

@@ -65,6 +65,7 @@ interface IndexReport {
 type IndexTarget = GraphqlTarget & {
   homepage: string;
   locales: readonly string[];
+  maxRecordBytes: number;
 };
 
 interface EntrySelection {

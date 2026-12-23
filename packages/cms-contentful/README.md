@@ -290,7 +290,9 @@ For manual recovery, send `{"tags":["contentful"]}` to `POST /api/revalidate` wi
 
 Selecting Algolia installs `POST /api/cms/search-index` in web. Publish an article or landing page to index its current published fields. Linked fields refresh when the parent is indexed. Unpublishing an entry removes its own result. An optional article image is resolved through GraphQL. To customize selection and mapping, edit `packages/cms-contentful/search/mappings.ts` and reindex the affected type.
 
-The default mapper reserves room for required fields in a 9,500-byte JSON record, then fits the summary, image description and body text in that order. A dry run reports an error if the required fields alone exceed the limit.
+The mapper defaults to 10,000 bytes per localized JSON record. To override it, set `ALGOLIA_MAX_RECORD_BYTES` to the same whole number of bytes on web and in the CLI. Values from 1 through 100,000 are accepted. Check [Algolia's record limits](https://support.algolia.com/hc/en-us/articles/4406981897617-Is-there-a-size-limit-for-my-index-records) before raising the budget. Paid plans can allow larger records while still limiting the average to 10 KB. The mapper checks each record individually.
+
+The mapper reserves room for required fields, then fits the summary, image description and body text in that order. A dry run reports an error if the required fields alone exceed the limit. Run `search reindex` after changing the budget to update existing records.
 
 ### Multilingual search
 

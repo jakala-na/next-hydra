@@ -39,6 +39,7 @@ export interface SearchScope {
   environment: string;
   locale: string;
   homepage: string;
+  maxRecordBytes: number;
 }
 
 export const objectID = (scope: SearchScope, id: string) =>
@@ -63,8 +64,6 @@ function fitText(text: string, budget: number) {
   }
   return text.slice(0, end);
 }
-
-const recordBytes = 9500;
 
 export function mapEntry(
   scope: SearchScope,
@@ -101,10 +100,13 @@ export function mapEntry(
     searchText: "",
   };
   // Reserve the required card fields first, then prioritize the summary over body text.
-  const remaining = () => recordBytes - Buffer.byteLength(JSON.stringify(body));
+  const remaining = () =>
+    scope.maxRecordBytes - Buffer.byteLength(JSON.stringify(body));
   const available = remaining();
   if (available < 0) {
-    throw new Error(`Contentful entry ${id} exceeds the search record budget.`);
+    throw new Error(
+      `Contentful entry ${id} exceeds the ${scope.maxRecordBytes}-byte search record budget.`
+    );
   }
   body.contentCard.summary = fitText(article?.summary ?? "", available);
   if (body.contentCard.image && image) {
