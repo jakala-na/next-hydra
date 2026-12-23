@@ -3,6 +3,7 @@ import type { Locale } from "@repo/i18n";
 
 import { graphql, readFragment } from "../../graphql";
 import type { FragmentOf } from "../../graphql";
+import { getImageCacheTags } from "../../lib/cache-tags";
 
 export const DrupalHeroSection = graphql(`
   fragment DrupalHeroSection on ParagraphHero {
@@ -16,6 +17,7 @@ export const DrupalHeroSection = graphql(`
     image {
       __typename
       ... on MediaImage {
+        id
         mediaImage {
           url
           width
@@ -64,5 +66,6 @@ HeroSection.fragment = DrupalHeroSection;
 export const ParagraphHero = {
   Component: HeroSection,
   fragment: DrupalHeroSection,
-  getCacheTags: (): string[] => [],
+  getCacheTags: (data: HeroSectionProps["data"]) =>
+    getImageCacheTags(readFragment(DrupalHeroSection, data).image),
 };

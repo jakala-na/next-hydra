@@ -1,3 +1,4 @@
+import { isCanvasComponentTreeSlotEmpty } from "@drupal-canvas/headless";
 import type {
   CanvasComponentTree,
   CanvasComponentTreeElement,
@@ -46,6 +47,36 @@ export function withApplicationContent(tree: JsonRenderSpec): JsonRenderSpec {
     type: `js.${APPLICATION_CONTENT_KEY}`,
   };
   return { ...tree, elements };
+}
+
+/**
+ * Empty every slot that holds only default markup.
+ *
+ * Drupal's draft responses fill empty slots with Canvas's drop-zone
+ * placeholder markup. The editor-mode renderer replaces it with its own, but
+ * shared template chrome renders outside editor mode while a page is edited,
+ * where the placeholders would take up space around the header and footer.
+ */
+export function withoutEmptySlotMarkup(tree: JsonRenderSpec): JsonRenderSpec {
+  return {
+    ...tree,
+    elements: Object.fromEntries(
+      Object.entries(tree.elements).map(([key, element]) => [
+        key,
+        element.slots
+          ? {
+              ...element,
+              slots: Object.fromEntries(
+                Object.entries(element.slots).map(([name, slot]) => [
+                  name,
+                  isCanvasComponentTreeSlotEmpty(tree, slot) ? [] : slot,
+                ])
+              ),
+            }
+          : element,
+      ])
+    ),
+  };
 }
 
 /** Extract routed content, retaining component IDs and draft boundaries. */

@@ -5,7 +5,6 @@
 
 import "server-only";
 import { createClient, fetchExchange } from "@urql/core";
-import memoize from "lodash.memoize";
 import { mapExchange } from "urql";
 
 import { keys } from "./keys";
@@ -19,9 +18,10 @@ const makeClient = (livePreviewHash?: string) => {
 
   const headers: ContentstackHeaders = {
     access_token: keys().CONTENTSTACK_DELIVERY_TOKEN,
+    branch: keys().CONTENTSTACK_BRANCH,
   };
 
-  if (livePreviewHash !== undefined) {
+  if (livePreviewHash) {
     headers.live_preview = livePreviewHash;
     headers.preview_token = keys().CONTENTSTACK_PREVIEW_TOKEN;
   }
@@ -58,17 +58,12 @@ const makeClient = (livePreviewHash?: string) => {
   });
 };
 
-/**
- * Use memoize to share a client between all requests.
- * While urql docs mention using registerUrql to memoize the client,
- * at the moment of writing, registerUrql uses React.cache which works only in RSCs.
- *
- * We use lodash.memoize to allow usage in server-actions and other non-RSC cases.
- *
- * @see https://react.dev/reference/react/cache#pitfall-memoized-call-outside-component
- * @see https://commerce.nearform.com/open-source/urql/docs/advanced/server-side-rendering/#nextjs
- */
-
-export const graphqlClient: (
-  livePreviewHash?: string
-) => ReturnType<typeof makeClient> = memoize(makeClient);
+// Never retain editor credentials in a process-wide client map.
+let deliveryClient: ReturnType<typeof makeClient> | undefined;
+export function graphqlClient(livePreviewHash?: string) {
+  if (livePreviewHash) {
+    return makeClient(livePreviewHash);
+  }
+  deliveryClient ??= makeClient();
+  return deliveryClient;
+}

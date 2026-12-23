@@ -123,6 +123,24 @@
               "commands": [
                 "pnpm --filter cli cli cms preview --frontend-origin <https-origin>"
               ]
+            },
+            {
+              "id": "cms.webhooks",
+              "title": "Provision Contentful webhooks",
+              "order": 40,
+              "optional": true,
+              "detail": "In $HOME/.config/contentful/my-site, create gateways.json. Replace the example environment ID and HTTPS frontend origin with yours.\n{\"project\": \"store\", \"gateways\": [{\"id\": \"web\", \"environment\": \"master\", \"origin\": \"https://www.example.com\"}]}\n\nIn a private hooks.env alongside it, set CONTENTFUL_SPACE_ID and CONTENTFUL_MANAGEMENT_TOKEN (a user token with webhook and signing settings access plus environment reads). Keep this token off the frontend.\nContentful signs all webhooks in a space with one key. Check Settings → Webhooks → Settings. If signing is enabled, retrieve the existing key from your secret store. Otherwise generate one with openssl rand -hex 32. Set CONTENTFUL_WEBHOOK_SIGNING_SECRET in hooks.env and on each trusted receiving frontend. Deploy those frontends first. Applying the plan enables signing across the space if needed and preserves existing keys.\nFrom the workspace root, preview the plan with the first command. Review the destinations before running the second command to apply. See packages/cms-contentful/README.md for multiple frontends.",
+              "commands": [
+                "pnpm --filter cli cli \\\n  --env-file \"$HOME/.config/contentful/my-site/hooks.env\" cms webhooks \\\n  --config \"$HOME/.config/contentful/my-site/gateways.json\"",
+                "pnpm --filter cli cli \\\n  --env-file \"$HOME/.config/contentful/my-site/hooks.env\" cms webhooks \\\n  --config \"$HOME/.config/contentful/my-site/gateways.json\" --apply"
+              ]
+            },
+            {
+              "id": "cms.cache",
+              "title": "Verify webhook delivery before extending the cache lifetime",
+              "order": 50,
+              "optional": true,
+              "detail": "Publish a test change for each frontend. Check the Contentful webhook response for HTTP 200 and an invalidated count above zero. Confirm the site updated. Webhooks invalidate immediately in both modes. To extend the fallback from 15 minutes to 24 hours, set CMS_CACHE_MODE=webhook on the verified frontend and redeploy. Publish again and confirm cacheMode is webhook in the response."
             }
           ]
         }
@@ -146,6 +164,16 @@
         {
           "path": "cli/destination.ts",
           "target": "~/packages/cms-contentful/cli/destination.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/gateways.test.ts",
+          "target": "~/packages/cms-contentful/cli/gateways.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/gateways.ts",
+          "target": "~/packages/cms-contentful/cli/gateways.ts",
           "type": "registry:file"
         },
         {
@@ -221,6 +249,16 @@
         {
           "path": "cli/test-environment.ts",
           "target": "~/packages/cms-contentful/cli/test-environment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/webhooks.test.ts",
+          "target": "~/packages/cms-contentful/cli/webhooks.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/webhooks.ts",
+          "target": "~/packages/cms-contentful/cli/webhooks.ts",
           "type": "registry:file"
         },
         {
@@ -354,6 +392,16 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/cache-tags.test.ts",
+          "target": "~/packages/cms-contentful/lib/cache-tags.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cache-tags.ts",
+          "target": "~/packages/cms-contentful/lib/cache-tags.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/client.ts",
           "target": "~/packages/cms-contentful/lib/client.ts",
           "type": "registry:file"
@@ -366,6 +414,11 @@
         {
           "path": "lib/fields.ts",
           "target": "~/packages/cms-contentful/lib/fields.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/graphql.test.ts",
+          "target": "~/packages/cms-contentful/lib/graphql.test.ts",
           "type": "registry:file"
         },
         {
@@ -439,6 +492,11 @@
           "type": "registry:file"
         },
         {
+          "path": "registry/apps/web/app/api/cms/invalidate/route.ts",
+          "target": "~/apps/web/app/api/cms/invalidate/route.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "registry/apps/web/app/api/disable-draft/route.ts",
           "target": "~/apps/web/app/api/disable-draft/route.ts",
           "type": "registry:file"
@@ -456,6 +514,16 @@
         {
           "path": "routes/draft.ts",
           "target": "~/packages/cms-contentful/routes/draft.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/invalidate.test.ts",
+          "target": "~/packages/cms-contentful/routes/invalidate.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/invalidate.ts",
+          "target": "~/packages/cms-contentful/routes/invalidate.ts",
           "type": "registry:file"
         },
         {

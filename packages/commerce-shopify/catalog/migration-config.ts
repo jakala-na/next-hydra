@@ -20,6 +20,7 @@ import { FileMigrationStore } from "migrate-sdk/stores/file";
 
 // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- CLI registry assembly.
 import { makeCatalogAdmin } from "../admin/client";
+import { catalogKeys } from "../admin/keys";
 import { prepareAdminSettings } from "../admin/provisioning";
 import {
   CompanyCatalogBindings,
@@ -52,7 +53,7 @@ export const defineCatalogMigrationConfig = async (
   if (!options.environment && existsSync(environmentFile)) {
     loadEnvFile(fileURLToPath(environmentFile));
   }
-  const environment = options.environment ?? process.env;
+  const environment = options.environment ?? catalogKeys();
   const catalogSettings = await Effect.runPromise(
     settingsFromEnvironment(environment)
   );

@@ -15,11 +15,13 @@ import { SiteHeader } from "@repo/design-system/components/layout/site-header";
 /*{% if enabled.account or enabled.businessUnit %}*/
 import { Skeleton } from "@repo/design-system/components/ui/skeleton";
 /*{% endif %}*/
-import { getLocale, hasLocale, NextIntlClientProvider } from "@repo/i18n";
+import { hasLocale, NextIntlClientProvider } from "@repo/i18n";
+import type { Locale } from "@repo/i18n";
 import { getPathname } from "@repo/i18n/navigation";
 import { routing } from "@repo/i18n/routing";
 import type { Route } from "next";
 import { notFound } from "next/navigation";
+import { locale as rootLocale } from "next/root-params";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 
@@ -27,14 +29,15 @@ import { DocumentShell } from "@/components/layout/document-shell";
 /*{% echo imports %}*/
 
 export const instant = false;
-export const generateStaticParams = () =>
-  routing.locales.map((locale) => ({ locale }));
+export const generateStaticParams = () => [{ locale: routing.defaultLocale }];
 
-async function PageShell({ children }: { children: ReactNode }) {
-  const locale = await getLocale();
-  if (!hasLocale(routing.locales, locale)) {
-    notFound();
-  }
+async function PageShell({
+  children,
+  locale,
+}: {
+  children: ReactNode;
+  locale: Locale;
+}) {
   const navigation = await getNavigation(locale);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: getPathname returns a string; the localized home path is this layout's own route.
   const homeHref = getPathname({ href: "/", locale }) as Route;
@@ -153,21 +156,27 @@ async function PageShell({ children }: { children: ReactNode }) {
 
 export default async function RootLayout({
   children,
-  params,
 }: {
   children: ReactNode;
-  params: Promise<{ locale: string }>;
 }) {
-  const { locale } = await params;
+  const locale = await rootLocale();
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
   return (
     <DocumentShell lang={locale}>
-      <NextIntlClientProvider>
+      <NextIntlClientProvider locale={locale}>
         {/*{{ slots.commerce.open }}*/}
-        <PageShell>{children}</PageShell>
-        <CmsLayoutIntegration />
+        <Suspense fallback={<div aria-busy="true" className="min-h-screen" />}>
+          <PageShell locale={locale}>
+            <Suspense fallback={<div aria-busy="true" className="min-h-64" />}>
+              {children}
+            </Suspense>
+          </PageShell>
+        </Suspense>
+        <Suspense fallback={null}>
+          <CmsLayoutIntegration />
+        </Suspense>
         {/*{{ slots.commerce.close }}*/}
       </NextIntlClientProvider>
     </DocumentShell>

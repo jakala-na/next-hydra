@@ -44,6 +44,8 @@ field_config:
         enabled: true
       field_image:
         enabled: true
+      canvas_slot_additional_content:
+        enabled: true
       field_summary:
         enabled: true
     landing_page:

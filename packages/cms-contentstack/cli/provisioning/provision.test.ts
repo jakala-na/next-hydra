@@ -38,7 +38,6 @@ const credentials = new ContentstackRuntimeCredentials({
   homepagePath: "/shop",
   previewToken: Redacted.make("cs-preview"),
   region: endpoints.region,
-  webhookSecret: Redacted.make("webhook-secret"),
 });
 const credentialReceipt = new LocalRuntimeEnvironmentPublicationReceipt({
   destination: "local",

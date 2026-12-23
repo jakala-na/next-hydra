@@ -1,0 +1,486 @@
+diff --git a/ui/src/components/list/ListItem.tsx b/ui/src/components/list/ListItem.tsx
+index 0f1d0233..3e6b9de9 100644
+--- a/ui/src/components/list/ListItem.tsx
++++ b/ui/src/components/list/ListItem.tsx
+@@ -24,8 +24,15 @@ import {
+   selectSlotDefaults,
+   selectSlotOverrides,
+ } from '@/features/layout/layoutModelSlice';
+-import { findNodePathByUuid } from '@/features/layout/layoutUtils';
+-import { selectActivePanel } from '@/features/ui/primaryPanelSlice';
++import {
++  findNodePathByUuid,
++  findSlotById,
++} from '@/features/layout/layoutUtils';
++import {
++  selectActivePanel,
++  selectSlotInsertTarget,
++  setSlotInsertTarget,
++} from '@/features/ui/primaryPanelSlice';
+ import { selectSelection } from '@/features/ui/uiSlice';
+ import { useCanvasHeadlessSettings } from '@/hooks/useCanvasHeadlessSettings';
+ import useComponentSelection from '@/hooks/useComponentSelection';
+@@ -83,6 +90,7 @@ const ListItem: React.FC<{
+   const { componentId: selectedComponent } = useParams();
+   const { setSelectedComponent } = useComponentSelection();
+   const activePanel = useAppSelector(selectActivePanel);
++  const slotInsertTarget = useAppSelector(selectSlotInsertTarget);
+   const selection = useAppSelector(selectSelection);
+   const exposedSlots = useAppSelector(selectExposedSlots);
+   const slotOverrides = useAppSelector(selectSlotOverrides);
+@@ -111,6 +119,17 @@ const ListItem: React.FC<{
+   // inherited exposed slot, which rejects content changes until overridden,
+   // and null when there is no target.
+   const resolveInsertPath = (): number[] | 'inherited' | null => {
++    // An empty slot's "+" button asks for the next insert to go into it.
++    const targetSlot = slotInsertTarget
++      ? findSlotById(layout, slotInsertTarget.slotId)
++      : null;
++    const targetSlotPath = targetSlot
++      ? findNodePathByUuid(layout, targetSlot.id)
++      : null;
++    if (targetSlot && targetSlotPath) {
++      // The +1 below lands after the slot's last component.
++      return [...targetSlotPath, targetSlot.components.length - 1];
++    }
+     if (selectedComponent) {
+       return findNodePathByUuid(layout, selectedComponent);
+     }
+@@ -169,6 +188,9 @@ const ListItem: React.FC<{
+   const handleInsertClick = (e: React.MouseEvent<HTMLDivElement>) => {
+     e.stopPropagation();
+     const path = resolveInsertPath();
++    if (slotInsertTarget) {
++      dispatch(setSlotInsertTarget(null));
++    }
+     if (Array.isArray(path)) {
+       const newPath = [...path];
+       newPath[newPath.length - 1] += 1;
+@@ -308,6 +330,10 @@ const ListItem: React.FC<{
+   wrapperProps = {
+     ...wrapperProps,
+     onMouseEnter: () => handleMouseEnter(item),
++    // While an empty slot waits for a component, a click inserts this one.
++    ...(slotInsertTarget &&
++      layout.length > 0 &&
++      isDraggable() && { onClick: handleInsertClick }),
+   };
+   if (isDraggable()) {
+     wrapperProps = {
+diff --git a/ui/src/components/sideMenu/SideMenu.stories.tsx b/ui/src/components/sideMenu/SideMenu.stories.tsx
+index 481ed775..4a45d605 100644
+--- a/ui/src/components/sideMenu/SideMenu.stories.tsx
++++ b/ui/src/components/sideMenu/SideMenu.stories.tsx
+@@ -38,6 +38,7 @@ const createMockStore = (
+         isHidden: false,
+         aiPanelOpen: false,
+         manageLibraryTab: null,
++        slotInsertTarget: null,
+       },
+     },
+   });
+diff --git a/ui/src/components/sidePanel/Library.test.tsx b/ui/src/components/sidePanel/Library.test.tsx
+index c641fd36..deaa75e4 100644
+--- a/ui/src/components/sidePanel/Library.test.tsx
++++ b/ui/src/components/sidePanel/Library.test.tsx
+@@ -1,8 +1,11 @@
++import { Provider } from 'react-redux';
+ import { afterEach, describe, expect, it, vi } from 'vitest';
+ import { Theme } from '@radix-ui/themes';
+ import { fireEvent, render, screen } from '@testing-library/react';
+ 
++import { makeStore } from '@/app/store';
+ import Library from '@/components/sidePanel/Library';
++import { selectSlotInsertTarget } from '@/features/ui/primaryPanelSlice';
+ import { getCanvasSettings } from '@/utils/drupal-globals';
+ 
+ vi.mock('@/components/list/ComponentList', () => ({
+@@ -33,11 +36,13 @@ vi.mock('@/hooks/useDebounce', () => ({
+   default: (value: string) => value,
+ }));
+ 
+-const renderLibrary = () =>
++const renderLibrary = (store = makeStore()) =>
+   render(
+-    <Theme>
+-      <Library />
+-    </Theme>,
++    <Provider store={store}>
++      <Theme>
++        <Library />
++      </Theme>
++    </Provider>,
+   );
+ 
+ describe('Library', () => {
+@@ -117,4 +122,32 @@ describe('Library', () => {
+       'frontend-components-only',
+     );
+   });
++
++  it('names the empty slot that waits for a component and can cancel it', () => {
++    const store = makeStore({
++      primaryPanel: {
++        activePanel: 'library',
++        isHidden: false,
++        aiPanelOpen: false,
++        manageLibraryTab: null,
++        slotInsertTarget: {
++          slotId: 'parent-uuid/cards',
++          label: 'Cards (Card Collection)',
++        },
++      },
++    });
++
++    renderLibrary(store);
++
++    expect(
++      screen.getByTestId('canvas-library-slot-insert-target'),
++    ).toHaveTextContent(
++      'Click a component to add it to Cards (Card Collection).',
++    );
++    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
++    expect(selectSlotInsertTarget(store.getState())).toBeNull();
++    expect(
++      screen.queryByTestId('canvas-library-slot-insert-target'),
++    ).not.toBeInTheDocument();
++  });
+ });
+diff --git a/ui/src/components/sidePanel/Library.tsx b/ui/src/components/sidePanel/Library.tsx
+index 0545473a..c2e076fa 100644
+--- a/ui/src/components/sidePanel/Library.tsx
++++ b/ui/src/components/sidePanel/Library.tsx
+@@ -1,10 +1,15 @@
+-import { useState } from 'react';
+-import { Flex, Tabs } from '@radix-ui/themes';
++import { useEffect, useState } from 'react';
++import { Button, Callout, Flex, Tabs, Text } from '@radix-ui/themes';
+ 
++import { useAppDispatch, useAppSelector } from '@/app/hooks';
+ import ErrorBoundary from '@/components/error/ErrorBoundary';
+ import ComponentList from '@/components/list/ComponentList';
+ import PatternList from '@/components/list/PatternList';
+ import LibraryToolbar from '@/components/sidePanel/LibraryToolbar';
++import {
++  selectSlotInsertTarget,
++  setSlotInsertTarget,
++} from '@/features/ui/primaryPanelSlice';
+ import { useCanvasHeadlessSettings } from '@/hooks/useCanvasHeadlessSettings';
+ import useDebounce from '@/hooks/useDebounce';
+ import { getCanvasSettings } from '@/utils/drupal-globals';
+@@ -16,6 +21,15 @@ import styles from './Library.module.css';
+ const Library = () => {
+   const [searchTerm, setSearchTerm] = useState('');
+   const debouncedSearchTerm = useDebounce(searchTerm, 300);
++  const dispatch = useAppDispatch();
++  const slotInsertTarget = useAppSelector(selectSlotInsertTarget);
++  // A slot waits for a component only while the Library is open.
++  useEffect(
++    () => () => {
++      dispatch(setSlotInsertTarget(null));
++    },
++    [dispatch],
++  );
+   const headlessSettings = useCanvasHeadlessSettings();
+   const canAccessHeadlessPreview =
+     getCanvasSettings().canAccessHeadlessPreview === true;
+@@ -29,6 +43,27 @@ const Library = () => {
+ 
+   return (
+     <>
++      {slotInsertTarget && (
++        <Callout.Root
++          size="1"
++          color="purple"
++          mb="3"
++          data-testid="canvas-library-slot-insert-target"
++        >
++          <Flex align="center" justify="between" gap="2">
++            <Text size="1">
++              Click a component to add it to {slotInsertTarget.label}.
++            </Text>
++            <Button
++              size="1"
++              variant="ghost"
++              onClick={() => dispatch(setSlotInsertTarget(null))}
++            >
++              Cancel
++            </Button>
++          </Flex>
++        </Callout.Root>
++      )}
+       <Tabs.Root defaultValue="components">
+         <Tabs.List justify="start" mt="-2" size="1">
+           <Tabs.Trigger
+diff --git a/ui/src/components/sidePanel/PrimaryPanel.test.tsx b/ui/src/components/sidePanel/PrimaryPanel.test.tsx
+index 95d6e530..810b9f79 100644
+--- a/ui/src/components/sidePanel/PrimaryPanel.test.tsx
++++ b/ui/src/components/sidePanel/PrimaryPanel.test.tsx
+@@ -59,6 +59,7 @@ describe('PrimaryPanel', () => {
+         isHidden: false,
+         aiPanelOpen: false,
+         manageLibraryTab: null,
++        slotInsertTarget: null,
+       },
+     });
+ 
+@@ -84,6 +85,7 @@ describe('PrimaryPanel', () => {
+         isHidden: false,
+         aiPanelOpen: false,
+         manageLibraryTab: null,
++        slotInsertTarget: null,
+       },
+     });
+ 
+diff --git a/ui/src/features/layout/previewOverlay/EmptySlotDropZone.tsx b/ui/src/features/layout/previewOverlay/EmptySlotDropZone.tsx
+index 2df09f5c..04e32058 100644
+--- a/ui/src/features/layout/previewOverlay/EmptySlotDropZone.tsx
++++ b/ui/src/features/layout/previewOverlay/EmptySlotDropZone.tsx
+@@ -2,12 +2,19 @@ import { useEffect, useState } from 'react';
+ import clsx from 'clsx';
+ import { kebabCase } from 'lodash';
+ import { useDroppable } from '@dnd-kit/core';
+-import { BoxModelIcon } from '@radix-ui/react-icons';
++import { BoxModelIcon, PlusIcon } from '@radix-ui/react-icons';
+ 
+-import { useAppSelector } from '@/app/hooks';
++import { useAppDispatch, useAppSelector } from '@/app/hooks';
+ import { selectLayout } from '@/features/layout/layoutModelSlice';
+ import { findNodePathByUuid } from '@/features/layout/layoutUtils';
++import {
++  selectSlotInsertTarget,
++  setActivePanel,
++  setSlotInsertTarget,
++} from '@/features/ui/primaryPanelSlice';
+ import useGetComponentName from '@/hooks/useGetComponentName';
++import { useGetComponentsQuery } from '@/services/componentAndLayout';
++import { hasSlotDefinitions } from '@/types/Component';
+ 
+ import type React from 'react';
+ import type {
+@@ -28,10 +35,22 @@ export interface EmptySlotDropZoneProps {
+ }
+ const EmptySlotDropZone: React.FC<EmptySlotDropZoneProps> = (props) => {
+   const { slot, slotName, parentComponent, isFilledByPreview = false } = props;
++  const dispatch = useAppDispatch();
+   const layout = useAppSelector(selectLayout);
++  const slotInsertTarget = useAppSelector(selectSlotInsertTarget);
++  const { data: components } = useGetComponentsQuery();
+   const [activeName, setActiveName] = useState('');
+   const [activeOrigin, setActiveOrigin] = useState('');
+   const parentComponentName = useGetComponentName(parentComponent);
++  // The slot definition's description, e.g. which components belong here.
++  const [parentType] = parentComponent.type.split('@');
++  const parentDefinition = components?.[parentType];
++  const slotDefinition: { title: string; description?: string } | undefined =
++    hasSlotDefinitions(parentDefinition)
++      ? parentDefinition.metadata.slots[slot.name]
++      : undefined;
++  const slotDescription = slotDefinition?.description;
++  const isInsertTarget = slotInsertTarget?.slotId === slot.id;
+ 
+   const slotPath = findNodePathByUuid(layout, slot.id);
+   if (!slotPath) {
+@@ -73,11 +92,30 @@ const EmptySlotDropZone: React.FC<EmptySlotDropZoneProps> = (props) => {
+     }
+   }, [active]);
+ 
++  // Opens the Library so that its next Insert goes into this slot.
++  const handleAddClick = (e: React.MouseEvent<HTMLButtonElement>) => {
++    e.preventDefault();
++    e.stopPropagation();
++    dispatch(
++      setSlotInsertTarget({
++        slotId: slot.id,
++        label: `${slotName} (${parentComponentName})`,
++      }),
++    );
++    dispatch(setActivePanel('library'));
++  };
++
++  // Keep the parent component overlay from selecting or dragging on press.
++  const stopPointer = (e: React.SyntheticEvent) => {
++    e.stopPropagation();
++  };
++
+   return (
+     <div className={styles.emptySlotContainer} data-testid="canvas-empty-slot">
+       <div
+         className={clsx(styles.emptySlotDropZone, {
+           [styles.isOver]: isOver,
++          [styles.isInsertTarget]: isInsertTarget,
+           [styles.filledByPreview]: isFilledByPreview,
+         })}
+         data-testid={`canvas-empty-slot-drop-zone-${kebabCase(parentComponentName)}:${kebabCase(slotName)}`}
+@@ -87,8 +125,26 @@ const EmptySlotDropZone: React.FC<EmptySlotDropZoneProps> = (props) => {
+           activeName
+         ) : isFilledByPreview ? null : (
+           <>
+-            <BoxModelIcon />
+-            <div>{slotName}</div>
++            <div className={styles.emptySlotHeading}>
++              <BoxModelIcon />
++              <div>{slotName}</div>
++              <button
++                type="button"
++                className={styles.emptySlotAddButton}
++                aria-label={`Add a component to ${slotName}`}
++                title={`Add a component to ${slotName}`}
++                onClick={handleAddClick}
++                onPointerDown={stopPointer}
++                onMouseDown={stopPointer}
++              >
++                <PlusIcon />
++              </button>
++            </div>
++            {slotDescription && (
++              <div className={styles.emptySlotDescription}>
++                {slotDescription}
++              </div>
++            )}
+           </>
+         )}
+       </div>
+diff --git a/ui/src/features/layout/previewOverlay/PreviewOverlay.module.css b/ui/src/features/layout/previewOverlay/PreviewOverlay.module.css
+index 19aeed78..0336ea4d 100644
+--- a/ui/src/features/layout/previewOverlay/PreviewOverlay.module.css
++++ b/ui/src/features/layout/previewOverlay/PreviewOverlay.module.css
+@@ -343,13 +343,67 @@ would be outside the parent, or cover a name tag. @see SlotOverlay */
+   }
+ }
+ 
++/* Near-opaque so the slot reads the same over light and dark sections. */
+ .emptySlotDropZone {
++  flex-direction: column;
++  gap: 2px;
++  padding: var(--space-1) var(--space-2);
++  color: var(--purple-12);
+   border: 1px dashed var(--purple-9);
++  background: rgb(255, 255, 255, 0.94);
++  box-shadow: 0 1px 4px rgb(0, 0, 0, 0.25);
+ 
+   &.isOver {
+     color: #fff;
+     background: var(--purple-8);
+   }
++
++  &.isInsertTarget {
++    border-style: solid;
++    background: var(--purple-3);
++  }
++}
++
++.emptySlotHeading {
++  display: flex;
++  align-items: center;
++  gap: var(--space-1);
++  white-space: nowrap;
++}
++
++/* Says which components belong in the slot, from its slot definition. The
++ * drop zone keeps its other children on one line. */
++.emptySlotDropZone > .emptySlotDescription {
++  display: -webkit-box;
++  overflow: hidden;
++  max-width: 100%;
++  text-align: center;
++  white-space: normal;
++  color: var(--gray-12);
++  font-size: 11px;
++  line-height: 1.3;
++  -webkit-box-orient: vertical;
++  -webkit-line-clamp: 2;
++}
++
++.emptySlotAddButton {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  width: 20px;
++  height: 20px;
++  padding: 0;
++  cursor: pointer;
++  pointer-events: all;
++  color: #fff;
++  border: 0;
++  border-radius: 50%;
++  background: var(--purple-9);
++
++  &:hover,
++  &:focus-visible {
++    background: var(--purple-10);
++  }
+ }
+ 
+ .componentDropZone {
+diff --git a/ui/src/features/ui/primaryPanelSlice.ts b/ui/src/features/ui/primaryPanelSlice.ts
+index bcdc5aa2..1a75788b 100644
+--- a/ui/src/features/ui/primaryPanelSlice.ts
++++ b/ui/src/features/ui/primaryPanelSlice.ts
+@@ -17,11 +17,20 @@ const loadSavedState = (): Partial<PrimaryPanelState> => {
+   return {};
+ };
+ 
++/**
++ * An empty slot that the next Library insert goes into.
++ */
++export interface SlotInsertTarget {
++  slotId: string;
++  label: string;
++}
++
+ export interface PrimaryPanelState {
+   activePanel: string;
+   isHidden: boolean;
+   aiPanelOpen: boolean;
+   manageLibraryTab: string | null;
++  slotInsertTarget: SlotInsertTarget | null;
+ }
+ 
+ export enum LayoutItemType {
+@@ -40,6 +49,7 @@ const initialState: PrimaryPanelState = {
+   isHidden: false,
+   aiPanelOpen: false,
+   manageLibraryTab: null,
++  slotInsertTarget: null,
+ };
+ 
+ // Temporary workaround to persist primary panel state when switching between entities until
+@@ -81,6 +91,11 @@ export const primaryPanelSlice = createAppSlice({
+     setLibraryTab: create.reducer((state, action: PayloadAction<string>) => {
+       state.manageLibraryTab = action.payload;
+     }),
++    setSlotInsertTarget: create.reducer(
++      (state, action: PayloadAction<SlotInsertTarget | null>) => {
++        state.slotInsertTarget = action.payload;
++      },
++    ),
+   }),
+   selectors: {
+     selectActivePanel: (primaryPanel): string => {
+@@ -92,6 +107,9 @@ export const primaryPanelSlice = createAppSlice({
+     selectLibraryTab: (primaryPanel): string | null => {
+       return primaryPanel.manageLibraryTab;
+     },
++    selectSlotInsertTarget: (primaryPanel): SlotInsertTarget | null => {
++      return primaryPanel.slotInsertTarget;
++    },
+   },
+ });
+ 
+@@ -102,8 +120,13 @@ export const {
+   setAiPanelOpen,
+   setAiPanelClosed,
+   setLibraryTab,
++  setSlotInsertTarget,
+ } = primaryPanelSlice.actions;
+ 
+ // Selectors returned by `slice.selectors` take the root state as their first argument.
+-export const { selectActivePanel, selectAiPanelOpen, selectLibraryTab } =
+-  primaryPanelSlice.selectors;
++export const {
++  selectActivePanel,
++  selectAiPanelOpen,
++  selectLibraryTab,
++  selectSlotInsertTarget,
++} = primaryPanelSlice.selectors;

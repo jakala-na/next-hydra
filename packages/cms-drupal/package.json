@@ -20,7 +20,9 @@
     "./next-config": "./next-config.ts",
     "./proxy": "./proxy.ts",
     "./search": "./search.ts",
+    "./search/runtime": "./search.ts",
     "./security": "./security.ts",
+    "./routes/component-preview": "./routes/component-preview.tsx",
     "./routes/canvas": "./routes/canvas.ts",
     "./routes/disable-draft": "./routes/disable-draft.ts",
     "./routes/draft": "./routes/draft.ts",
@@ -38,7 +40,7 @@
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "generate": "node --use-system-ca scripts/gql-sync.ts",
     "test": "NODE_ENV=test vitest run",
-    "typegen": "pnpm run canvas:registry",
+    "typegen": "pnpm run canvas:registry && pnpm run canvas:typegen",
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/cms-drupal/tsconfig.json && gql.tada check --fail-on-warn"
   },
   "dependencies": {
@@ -48,9 +50,11 @@
     "@repo/demo-architecture": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/i18n": "workspace:*",
+    "@repo/next-config": "workspace:*",
     "@repo/seo": "workspace:*",
     "@repo/search": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
+    "@urql/exchange-persisted": "^4.3.1",
     "@urql/core": "^5.1.2",
     "@gql.tada/cli-utils": "catalog:",
     "dotenv": "^17.0.0",
@@ -78,6 +82,7 @@
     "@types/react-dom": "catalog:",
     "playwright-bdd": "catalog:",
     "typescript": "catalog:",
+    "yaml": "^2.9.0",
     "vitest": "catalog:"
   }
 }

@@ -1,3 +1,16 @@
+diff --git a/dist/components-endpoint/handler.js b/dist/components-endpoint/handler.js
+index 0f84d4046022d2b64013758a1c099ad8ee92c421..97c944a8e68d1d2bba8d1b415e5ebf4f873f550d 100644
+--- a/dist/components-endpoint/handler.js
++++ b/dist/components-endpoint/handler.js
+@@ -70,7 +70,7 @@ function createComponentMetadataHandler(options = {}) {
+ 				error: "origin_not_allowed",
+ 				message: "The request origin does not match the editor origin in the preview assertion."
+ 			}, cors);
+-			const verification = await verifyAssertionByRedemption(assertion, config);
++			const verification = await verifyAssertionByRedemption(assertion, config, options.fetchImpl);
+ 			if (!verification.ok) return json(verification.status, {
+ 				error: verification.status === 502 ? "drupal_unreachable" : "invalid_assertion",
+ 				message: verification.message
 diff --git a/dist/draft-data-BMr0aHDj.js b/dist/draft-data-BMr0aHDj.js
 index 24de01d9fbbb6525e5f12f63948b691f2b982953..4267e32bdfb19ac065781f63abaedab3fbb80c4f 100644
 --- a/dist/draft-data-BMr0aHDj.js
@@ -27,6 +40,19 @@ index 24de01d9fbbb6525e5f12f63948b691f2b982953..4267e32bdfb19ac065781f63abaedab3
  }
 -export { HEADLESS_REFRESH_MESSAGE as C, HEADLESS_VIEWPORT_HEIGHT_MESSAGE as D, HEADLESS_STATUS_REQUEST_MESSAGE as E, JWT_BEARER_GRANT_TYPE as O, HEADLESS_REFRESH_ACK_MESSAGE as S, HEADLESS_STATUS_MESSAGE as T, HEADLESS_HEIGHT_MESSAGE as _, serializeDraftData as a, HEADLESS_NAVIGATION_MESSAGE as b, CANVAS_CLIENT_CAPABILITIES_HEADER as c, CANVAS_HEADLESS_CAPABILITIES as d, CANVAS_HEADLESS_CLIENT_ID as f, HEADLESS_GEOMETRY_REQUEST_MESSAGE as g, HEADLESS_GEOMETRY_MESSAGE as h, parseDraftData as i, CANVAS_COMPONENT_PREVIEW_PATH as l, HEADLESS_ASSERTION_MESSAGE as m, getDraftEditorOrigin as n, parsePreviewRequest as o, DRAFT_DATA_COOKIE_NAME as p, isDraftSessionExpired as r, withPreviewContext as s, EXPIRY_SLACK_MS as t, CANVAS_COMPONENT_PREVIEW_QUERY as u, HEADLESS_HEIGHT_PROBE_MESSAGE as v, HEADLESS_RENEW_REQUEST_MESSAGE as w, HEADLESS_NAVIGATION_READY_MESSAGE as x, HEADLESS_HEIGHT_PROBE_READY_MESSAGE as y };
 +export { HEADLESS_REFRESH_MESSAGE as C, HEADLESS_VIEWPORT_HEIGHT_MESSAGE as D, HEADLESS_STATUS_REQUEST_MESSAGE as E, JWT_BEARER_GRANT_TYPE as O, HEADLESS_REFRESH_ACK_MESSAGE as S, HEADLESS_STATUS_MESSAGE as T, HEADLESS_HEIGHT_MESSAGE as _, serializeDraftData as a, HEADLESS_NAVIGATION_MESSAGE as b, CANVAS_CLIENT_CAPABILITIES_HEADER as c, CANVAS_HEADLESS_CAPABILITIES as d, CANVAS_HEADLESS_CLIENT_ID as f, HEADLESS_GEOMETRY_REQUEST_MESSAGE as g, HEADLESS_GEOMETRY_MESSAGE as h, parseDraftData as i, CANVAS_COMPONENT_PREVIEW_PATH as l, HEADLESS_ASSERTION_MESSAGE as m, getDraftEditorOrigin as n, parsePreviewRequest as o, DRAFT_DATA_COOKIE_NAME as p, isDraftSessionExpired as r, withPreviewContext as s, EXPIRY_SLACK_MS as t, CANVAS_COMPONENT_PREVIEW_QUERY as u, CANVAS_PATTERN_PREVIEW_QUERY, HEADLESS_HEIGHT_PROBE_MESSAGE as v, HEADLESS_RENEW_REQUEST_MESSAGE as w, HEADLESS_NAVIGATION_READY_MESSAGE as x, HEADLESS_HEIGHT_PROBE_READY_MESSAGE as y };
+diff --git a/dist/handler-Dde48ZHD.d.ts b/dist/handler-Dde48ZHD.d.ts
+index 39082063a15737379f57aa4e6f1ce3bab6f27588..268dd3c3817b8b920538ff50057b29e41df8b785 100644
+--- a/dist/handler-Dde48ZHD.d.ts
++++ b/dist/handler-Dde48ZHD.d.ts
+@@ -95,6 +95,8 @@ interface BuildComponentMetadataOptions {
+  */
+ declare function buildComponentMetadataPayload(options?: BuildComponentMetadataOptions): Promise<ComponentMetadataPayload>;
+ interface ComponentMetadataHandlerOptions {
++  /** Used to redeem the caller's assertion at Drupal. Defaults to the global fetch. */
++  fetchImpl?: typeof fetch;
+   /**
+    * Configuration provider; default resolves the environment per request
+    * (CANVAS_SITE_URL).
 diff --git a/dist/index-D9QS_0dg.d.ts b/dist/index-D9QS_0dg.d.ts
 index 3b98bf568bccbe8e25da14d4ec10660b1f692f6e..7b56ba91058436b47284688ed8d44eca55e11124 100644
 --- a/dist/index-D9QS_0dg.d.ts

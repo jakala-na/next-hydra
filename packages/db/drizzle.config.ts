@@ -3,17 +3,22 @@ import path from "node:path";
 
 import { DatabaseSchema, DatabaseSchemaId } from "@repo/db/schemas";
 import { defineConfig } from "drizzle-kit";
-import { Schema } from "effect";
+import { Config, ConfigProvider, Effect, Redacted, Schema } from "effect";
 
 // Drizzle Kit loads configuration synchronously; runtime IO uses Effect services.
 const root = import.meta.dirname;
-const id = Schema.decodeUnknownSync(DatabaseSchemaId)(
-  process.env.DATABASE_SCHEMA
+const { id, schemasDirectory, url } = Effect.runSync(
+  Config.all({
+    id: Config.schema(DatabaseSchemaId, "DATABASE_SCHEMA"),
+    schemasDirectory: Config.String("DATABASE_SCHEMAS_DIRECTORY").pipe(
+      Config.withDefault("schemas")
+    ),
+    url: Config.schema(Schema.Redacted(Schema.String), "DATABASE_URL").pipe(
+      Config.withDefault(Redacted.make(""))
+    ),
+  }).parse(ConfigProvider.fromEnv({ preserveEmptyStrings: true }))
 );
-const directory = path.resolve(
-  root,
-  process.env.DATABASE_SCHEMAS_DIRECTORY ?? "schemas"
-);
+const directory = path.resolve(root, schemasDirectory);
 const schemas = readdirSync(directory)
   .filter((name) => name.endsWith(".json"))
   .map((name) =>
@@ -27,7 +32,7 @@ if (!entry) {
 }
 
 export default defineConfig({
-  dbCredentials: { url: process.env.DATABASE_URL ?? "" },
+  dbCredentials: { url: Redacted.value(url) },
   dialect: "postgresql",
   out: path.resolve(root, entry.migrations),
   schema: entry.schema.map((file) => path.resolve(root, file)),

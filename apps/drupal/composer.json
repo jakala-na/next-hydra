@@ -83,6 +83,18 @@
           "url": "patches/drupal-canvas-default-content-translations.patch"
         },
         {
+          "description": "Build the component instance form when a required prop such as a link was emptied",
+          "url": "patches/drupal-canvas-emptied-required-prop-form.patch"
+        },
+        {
+          "description": "Show an empty slot's description and an add button that inserts the next Library component into it",
+          "url": "patches/drupal-canvas-empty-slot-description-and-add.patch"
+        },
+        {
+          "description": "Accept an emptied optional number prop instead of failing validation with NaN",
+          "url": "patches/drupal-canvas-empty-optional-number-prop.patch"
+        },
+        {
           "description": "Let a translation fork its layout from the default translation (upstream MR !1924 at 93e63aa4)",
           "url": "patches/drupal-canvas-translation-forks-mr-1924.patch",
           "extra": {
@@ -101,9 +113,22 @@
           "extra": {
             "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3498525"
           }
+        },
+        {
+          "description": "Render templated content in preview mode for Canvas Headless drafts, so editors can drop components into empty exposed slots",
+          "url": "patches/drupal-canvas-headless-empty-exposed-slot-preview.patch"
         }
       ],
       "drupal/graphql": [
+        {
+          "description": "Return nothing instead of failing when content has no translation in the requested language (upstream MR !129 at af1868a0, its two entity loaders only)",
+          "url": "patches/drupal-graphql-4.14-missing-translation.patch",
+          "extra": {
+            "issue": "https://git.drupalcode.org/project/graphql/-/work_items/3623246",
+            "merge-request": "https://git.drupalcode.org/project/graphql/-/merge_requests/129",
+            "patched-commit": "af1868a0d9dcb2078bd58b18192d3e13531cfaba"
+          }
+        },
         {
           "description": "Never cache a schema with fields missing when several requests build it at once (upstream MR !116 at f5f7c581, without tests)",
           "url": "patches/drupal-graphql-4.14-incomplete-schema-cache.patch",

@@ -7,6 +7,8 @@ recipes:
   - core/recipes/content_editor_role
   - core/recipes/core_recommended_maintenance
   - core/recipes/image_media_type
+  - core/recipes/local_video_media_type
+  - core/recipes/document_media_type
 
 install:
   - canvas
@@ -35,6 +37,7 @@ install:
   - next
   - next_hydra
   - node
+  - options
   - path
   - toolbar
   - text
@@ -85,6 +88,7 @@ config:
       - block.block.gin_page_title
       - block.block.gin_primary_local_tasks
     metatag:
+      - metatag.metatag_defaults.node
       - metatag.metatag_defaults.front
       - metatag.metatag_defaults.global
   actions:
@@ -396,6 +400,9 @@ config:
         - "use text format basic_html"
         - "view article revisions"
         - "view landing_page revisions"
+    user.role.anonymous:
+      grantPermissions:
+        - "execute graphql_compose_server persisted graphql requests"
     user.role.viewer:
       grantPermissions:
         - "execute graphql_compose_server arbitrary graphql requests"

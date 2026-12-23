@@ -1,13 +1,30 @@
-import { vercel } from "@t3-oss/env-core/presets-zod";
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
+
+// Config loading and authenticated callbacks share the same cache policy.
+export const cmsCacheKeys = () =>
+  createEnv({
+    emptyStringAsUndefined: true,
+    runtimeEnv: { CMS_CACHE_MODE: process.env.CMS_CACHE_MODE },
+    server: { CMS_CACHE_MODE: z.enum(["timed", "webhook"]).default("timed") },
+  });
+
+// Type generation loads Next config without a provisioned web environment.
+export const buildKeys = () =>
+  createEnv({
+    runtimeEnv: {
+      ANALYZE: process.env.ANALYZE,
+    },
+    server: {
+      ANALYZE: z.string().optional(),
+    },
+  });
 
 export const keys = () =>
   createEnv({
     client: {
       NEXT_PUBLIC_WEB_URL: z.string().url(),
     },
-    extends: [vercel()],
     runtimeEnv: {
       NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL,
       NEXT_RUNTIME: process.env.NEXT_RUNTIME,
@@ -44,16 +61,22 @@ const relatedProjectsSchema = z.array(
 /** Resolve only configured Git preview links. Production keeps its explicit origin. */
 export function relatedPreviewOrigin(
   projectIdKey: "RELATED_API_PROJECT_ID" | "RELATED_WEB_PROJECT_ID",
-  environment: Readonly<Record<string, string | undefined>> = process.env
+  environment?: Readonly<Record<string, string | undefined>>
 ): string | undefined {
-  const id = environment[projectIdKey];
-  if (environment.VERCEL_ENV !== "preview" || !id) {
+  const source = environment ?? {
+    RELATED_API_PROJECT_ID: process.env.RELATED_API_PROJECT_ID,
+    RELATED_WEB_PROJECT_ID: process.env.RELATED_WEB_PROJECT_ID,
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    VERCEL_RELATED_PROJECTS: process.env.VERCEL_RELATED_PROJECTS,
+  };
+  const id = source[projectIdKey];
+  if (source.VERCEL_ENV !== "preview" || !id) {
     return undefined;
   }
 
   let projects: unknown;
   try {
-    projects = JSON.parse(environment.VERCEL_RELATED_PROJECTS ?? "null");
+    projects = JSON.parse(source.VERCEL_RELATED_PROJECTS ?? "null");
   } catch {
     throw new Error("Invalid Vercel Related Projects configuration.");
   }
@@ -72,3 +95,41 @@ export function relatedPreviewOrigin(
   }
   return `https://${host}`;
 }
+
+// Unset or malformed optional development origins do not enable a host.
+const developmentUrl = z
+  .string()
+  .url()
+  .regex(/^https?:\/\//u)
+  .optional()
+  .catch(undefined);
+
+export const developmentKeys = () =>
+  createEnv({
+    client: { NEXT_PUBLIC_WEB_URL: developmentUrl },
+    runtimeEnv: {
+      NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL,
+      PORTLESS_NGROK_URL: process.env.PORTLESS_NGROK_URL,
+      PORTLESS_TAILSCALE_URL: process.env.PORTLESS_TAILSCALE_URL,
+      PORTLESS_URL: process.env.PORTLESS_URL,
+    },
+    server: {
+      PORTLESS_NGROK_URL: developmentUrl,
+      PORTLESS_TAILSCALE_URL: developmentUrl,
+      PORTLESS_URL: developmentUrl,
+    },
+  });
+
+export const portlessKeys = () =>
+  createEnv({
+    client: { NEXT_PUBLIC_API_URL: z.string().optional() },
+    runtimeEnv: {
+      NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+      PORTLESS_AUTO_ENV: process.env.PORTLESS_AUTO_ENV,
+      PORTLESS_URL: process.env.PORTLESS_URL,
+    },
+    server: {
+      PORTLESS_AUTO_ENV: z.string().optional(),
+      PORTLESS_URL: developmentUrl,
+    },
+  });

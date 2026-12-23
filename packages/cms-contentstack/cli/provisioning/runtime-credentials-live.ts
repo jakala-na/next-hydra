@@ -114,8 +114,7 @@ const handoffError = () =>
   });
 
 export const createContentstackRuntimeCredentialInputLayer = <E, R>(
-  configProvider: EffectType.Effect<ConfigProvider.ConfigProvider, E, R>,
-  usePublisherBridge = process.env.WORKSPACE_CONTENTSTACK_BRIDGE === "stdio-v1"
+  configProvider: EffectType.Effect<ConfigProvider.ConfigProvider, E, R>
 ) =>
   Layer.effect(
     ContentstackRuntimeCredentialInput,
@@ -128,13 +127,6 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
       );
       const previewTokenConfig = yield* Config.option(
         Config.Redacted("CONTENTSTACK_PREVIEW_TOKEN")
-      );
-      const webhookSecret = yield* Config.option(
-        Config.Redacted("CONTENTSTACK_WEBHOOK_SECRET")
-      ).pipe(
-        Effect.map((configured) =>
-          Option.getOrElse(configured, () => Redacted.make(""))
-        )
       );
       const configuredDeliveryToken = deliveryTokenConfig.pipe(
         Option.filter((value) => Redacted.value(value).trim().length > 0)
@@ -163,7 +155,6 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
                 homepagePath,
                 previewToken,
                 region: endpoints.region,
-                webhookSecret,
               });
             if (
               Option.isSome(configuredDeliveryToken) &&
@@ -188,7 +179,12 @@ export const createContentstackRuntimeCredentialInputLayer = <E, R>(
               });
             }
 
-            if (usePublisherBridge) {
+            // Only the parent process may opt in to the credential handoff.
+            const bridge = yield* Config.String("WORKSPACE_CONTENTSTACK_BRIDGE")
+              .pipe(Config.withDefault(""))
+              .parse(ConfigProvider.fromEnv())
+              .pipe(Effect.mapError(handoffError));
+            if (bridge === "stdio-v1") {
               const runtimeFile = yield* Effect.tryPromise({
                 catch: handoffError,
                 try: async () => await requestRuntimeFile(apiKey, environment),

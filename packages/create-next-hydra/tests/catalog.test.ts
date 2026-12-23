@@ -187,6 +187,33 @@ describe("Composition catalog", () => {
   );
 
   it.effect(
+    "includes Contentstack Admin and its cache screen with the Contentstack provider",
+    () =>
+      Effect.gen(function* () {
+        const source = yield* registry();
+        const select = (cms: string) =>
+          selectRegistryItems(source, {
+            addOns: [],
+            providers: { cms },
+            recipes: {},
+          });
+        const managed = yield* select("contentstack");
+        const contentful = yield* select("contentful");
+        expect(managed.selectedItems.map((item) => item.name)).toEqual(
+          expect.arrayContaining(["cs-admin", "cs-admin-cache"])
+        );
+        expect(
+          managed.selectedItems.flatMap(
+            (item) => item.files?.map((file) => file.target) ?? []
+          )
+        ).toContain("~/apps/web/app/api/cms/invalidate/route.ts");
+        expect(contentful.selectedItems.map((item) => item.name)).not.toContain(
+          "cs-admin"
+        );
+      }).pipe(Effect.provide(NodeServices.layer))
+  );
+
+  it.effect(
     "selects the editorial Contentful provider and rejects unavailable search",
     () =>
       Effect.gen(function* () {

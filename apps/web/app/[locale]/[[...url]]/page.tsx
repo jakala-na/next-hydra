@@ -9,6 +9,7 @@ import { env } from "@/env";
 import { resolveCmsPagePath } from "@/lib/cms-routing";
 
 export const instant = false;
+export const generateStaticParams = () => [{ url: [] }];
 
 export async function generateMetadata({
   params,

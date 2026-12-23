@@ -1,5 +1,5 @@
 {
-  "_hash": "e4c899dc6e23f4d1ae7d9f577436ea4e068ffdfe91b7f78a3f2c346ed925e832",
+  "_hash": "5a55c6495e15fd94d7d36c77a67b77e6545ff46c4d40e234193756206b45bb86",
   "patches": {
     "drupal/canvas": [
       {
@@ -19,7 +19,7 @@
         "package": "drupal/canvas",
         "description": "Expose complete Headless cacheability metadata",
         "url": "patches/drupal-canvas-cacheability.patch",
-        "sha256": "ed166c98081aaf00287014305dedffa0a24fb735b8375e9ce27e81be440b5be5",
+        "sha256": "969ed0f8cf5eddea6dfe4a2ffa63e28aeb4cb8ec71695e4fb93a311301848780",
         "depth": 1,
         "extra": {
           "provenance": "root"
@@ -29,7 +29,37 @@
         "package": "drupal/canvas",
         "description": "Resolve Canvas entity references in translated default content",
         "url": "patches/drupal-canvas-default-content-translations.patch",
-        "sha256": "625f52be9c6e6f3eb9bec95e4895bd251bf135af4af33cfbf3a7dcf4ba3677cd",
+        "sha256": "63e435223315a95a9b1b454186dd2aeacb96e0d2b83cd7f0df22091734330706",
+        "depth": 1,
+        "extra": {
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Build the component instance form when a required prop such as a link was emptied",
+        "url": "patches/drupal-canvas-emptied-required-prop-form.patch",
+        "sha256": "897e17db0d5e8583c903e3d5d927caacf74e92712009745e6de3d6fb9e4211d5",
+        "depth": 1,
+        "extra": {
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Show an empty slot's description and an add button that inserts the next Library component into it",
+        "url": "patches/drupal-canvas-empty-slot-description-and-add.patch",
+        "sha256": "7678eb9149e7acb066d1f9bb13585c5efd44c4fa9c65d5e9465b2f0d546fba37",
+        "depth": 1,
+        "extra": {
+          "provenance": "root"
+        }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Accept an emptied optional number prop instead of failing validation with NaN",
+        "url": "patches/drupal-canvas-empty-optional-number-prop.patch",
+        "sha256": "468c391984eb3dabc266d720bcb67326749ad2c567b72ff860347cdf505183b0",
         "depth": 1,
         "extra": {
           "provenance": "root"
@@ -68,9 +98,32 @@
           "issue": "https://git.drupalcode.org/project/canvas/-/work_items/3498525",
           "provenance": "root"
         }
+      },
+      {
+        "package": "drupal/canvas",
+        "description": "Render templated content in preview mode for Canvas Headless drafts, so editors can drop components into empty exposed slots",
+        "url": "patches/drupal-canvas-headless-empty-exposed-slot-preview.patch",
+        "sha256": "abc132dd3eb5310326ecb3cd5d31c30487b5591719aef09241200f9d384dbd3c",
+        "depth": 1,
+        "extra": {
+          "provenance": "root"
+        }
       }
     ],
     "drupal/graphql": [
+      {
+        "package": "drupal/graphql",
+        "description": "Return nothing instead of failing when content has no translation in the requested language (upstream MR !129 at af1868a0, its two entity loaders only)",
+        "url": "patches/drupal-graphql-4.14-missing-translation.patch",
+        "sha256": "f0a8d8427e2414ed6a68920097d6b3c8abe310c6ff7a0b6b2bdc0d4c43104c10",
+        "depth": 1,
+        "extra": {
+          "issue": "https://git.drupalcode.org/project/graphql/-/work_items/3623246",
+          "merge-request": "https://git.drupalcode.org/project/graphql/-/merge_requests/129",
+          "patched-commit": "af1868a0d9dcb2078bd58b18192d3e13531cfaba",
+          "provenance": "root"
+        }
+      },
       {
         "package": "drupal/graphql",
         "description": "Never cache a schema with fields missing when several requests build it at once (upstream MR !116 at f5f7c581, without tests)",

@@ -79,6 +79,8 @@ fi
 remote_drush cache:rebuild
 
 echo "Creating OAuth scopes and consumers..."
+remote_drush php:script ../scripts/canvas-components
+remote_drush php:script ../scripts/cache-tags
 remote_drush php:script ../scripts/scopes
 remote_drush php:script ../scripts/consumers
 

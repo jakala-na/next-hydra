@@ -40,7 +40,8 @@ final class LocalizedMenuLinks extends MenuLinks {
       $locales = $menu->getThirdPartySetting('cms_navigation', 'locales', []);
       if (isset($locales[$language])) {
         $localized = $this->entityTypeManager->getStorage('menu')->load($locales[$language]);
-        if ($localized) {
+        if ($localized && $localized->access('view')) {
+          $context->addCacheableDependency($localized);
           return parent::resolve($localized, $context);
         }
       }

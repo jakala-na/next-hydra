@@ -207,15 +207,22 @@ await test("company registration installs both API routes without opting into sh
 });
 
 await test("a CMS can own every page, with search adding a dedicated route", () => {
-  for (const cms of ["contentstack", "drupal"]) {
+  for (const cms of ["contentful", "contentstack", "drupal"]) {
     const site = `project=site&cms=${cms}&auth=none`;
-    assert.deepEqual(resolveStack(read(`${site}&search=none`)).routes.web, [
-      "/[[...url]]",
-    ]);
-    assert.deepEqual(resolveStack(read(site)).routes.web, [
-      "/[[...url]]",
-      "/search",
-    ]);
+    const routes = ["/[[...url]]"];
+    if (cms === "drupal") {
+      routes.push("/api/canvas/component-preview");
+    }
+    assert.deepEqual(
+      resolveStack(read(`${site}&search=none`)).routes.web,
+      routes
+    );
+    if (cms !== "contentful") {
+      assert.deepEqual(resolveStack(read(site)).routes.web, [
+        ...routes,
+        "/search",
+      ]);
+    }
   }
 });
 

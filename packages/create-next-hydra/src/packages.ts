@@ -184,6 +184,7 @@ function filterExports(
 }
 
 interface PackageInputs {
+  readonly defaultCatalog: Readonly<Record<string, string>> | undefined;
   readonly patchVersions: ReadonlyMap<string, string>;
   readonly omittedDependencies?: ReadonlySet<string>;
   readonly files: readonly string[];
@@ -199,6 +200,7 @@ interface PackageInputs {
 
 export const completePackages = Effect.fn("Composition.completePackages")(
   function* ({
+    defaultCatalog,
     files,
     packageManifests,
     selectedManifests,
@@ -299,7 +301,9 @@ export const completePackages = Effect.fn("Composition.completePackages")(
           "optionalDependencies",
         ] as const) {
           const declared = manifest[section]?.[name];
-          if (declared !== undefined && declared !== version) {
+          const pin =
+            declared === "catalog:" ? defaultCatalog?.[name] : declared;
+          if (declared !== undefined && pin !== version) {
             return yield* new InvalidComposition({
               message: `${target} must pin patched dependency ${name} to ${version} (found ${declared})`,
             });

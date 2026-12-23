@@ -5,11 +5,12 @@ import {
   findPageShell,
   getPageContent,
   withApplicationContent,
+  withoutEmptySlotMarkup,
 } from "./canvas-page-template";
 
 const shellElement = {
   children: [],
-  props: { headerAndFooter: "full" },
+  props: { canvasUuid: "shell-uuid" },
   slots: {
     content: ["hero"],
     postFooter: ["footer-text"],
@@ -71,5 +72,31 @@ describe("native Canvas page templates", () => {
       props: {},
       type: "renderless-container",
     });
+  });
+
+  it("empties draft placeholder markup in shared chrome but keeps placed components", () => {
+    const placeholder = '<div class="canvas--slot-empty-placeholder"></div>';
+    const result = withoutEmptySlotMarkup({
+      ...page,
+      elements: {
+        ...page.elements,
+        placeholder: {
+          children: [],
+          props: { markup: placeholder },
+          type: "drupal-markup",
+        },
+        shell: {
+          ...shellElement,
+          slots: {
+            ...shellElement.slots,
+            postHeader: ["placeholder"],
+          },
+        },
+      },
+    });
+    const shell = findPageShell(result);
+    expect(shell?.slots?.postHeader).toEqual([]);
+    expect(shell?.slots?.preHeader).toEqual(["announcement"]);
+    expect(shell?.props).toEqual(shellElement.props);
   });
 });

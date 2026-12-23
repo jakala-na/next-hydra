@@ -1,28 +1,27 @@
-import {
-  fetchPage as fetchDraftAwareCanvasPage,
-  isPageRedirect,
-} from "@drupal-canvas/headless-next";
+import { isPageRedirect } from "@drupal-canvas/headless-next";
 import { fetchPage as fetchPublishedCanvasPage } from "@drupal-canvas/headless/server";
 import { cacheLife, cacheTag } from "next/cache";
 import { draftMode } from "next/headers";
 import { cache } from "react";
 
+import { fetchDrupalRead } from "../fetch-drupal";
 import { keys } from "../keys";
 import {
   getCanvasCachePolicy,
   getCanvasPageCacheability,
   UNCACHED_CANVAS_LIFE,
 } from "./canvas-cacheability";
+import { canvasServer } from "./canvas-server";
 
-/** The published empty page that carries the site's shared page template. */
 export const SITE_SHELL_PATH = "/site-shell";
 
-async function getCachedCanvasPage(path: string) {
-  "use cache";
-
+// The caller owns the cache entry. Apply even a short Drupal lifetime directly
+// to that entry, without an intervening cache with a longer default lifetime.
+export async function readPublishedCanvasPage(path: string) {
   const config = keys();
   const page = await fetchPublishedCanvasPage(path, {
     baseUrl: config.CANVAS_SITE_URL ?? config.DRUPAL_BASE_URL,
+    fetchImpl: fetchDrupalRead,
   });
 
   if (!(page && !isPageRedirect(page))) {
@@ -36,16 +35,21 @@ async function getCachedCanvasPage(path: string) {
     return page;
   }
 
+  // Next.js takes the shorter lifetime for each field, preserving Drupal's limits.
+  cacheLife("cms");
   cacheLife(policy.life);
-  if (policy.tags.length > 0) {
-    cacheTag(...policy.tags);
-  }
+  cacheTag(...policy.tags);
   return page;
+}
+
+async function getCachedCanvasPage(path: string) {
+  "use cache";
+  return await readPublishedCanvasPage(path);
 }
 
 export const getCanvasPage = cache(async (path: string) => {
   const { isEnabled } = await draftMode();
   return isEnabled
-    ? await fetchDraftAwareCanvasPage(path)
+    ? await canvasServer.fetchPage(path)
     : await getCachedCanvasPage(path);
 });

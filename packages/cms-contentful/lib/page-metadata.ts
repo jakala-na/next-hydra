@@ -19,6 +19,7 @@ export async function getPageMetadata({
   if (!page) {
     return {};
   }
+  const image = page.__typename === "Article" ? page.image : undefined;
   const requested = { locale, path: url };
   return {
     alternates: pageAlternates({
@@ -28,6 +29,9 @@ export async function getPageMetadata({
       translations: [requested],
     }),
     description: page.__typename === "Article" ? page.summary : undefined,
+    openGraph: image?.url
+      ? { images: [{ alt: image.description ?? "", url: image.url }] }
+      : undefined,
     robots: await draftRobots(),
     title: page.title,
   };

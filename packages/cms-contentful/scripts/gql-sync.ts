@@ -8,6 +8,8 @@ import {
 } from "@gql.tada/cli-utils";
 import { config } from "dotenv";
 
+import { deliveryKeys } from "../keys.ts";
+
 const tsconfig = fileURLToPath(new URL("../tsconfig.json", import.meta.url));
 const schemaUrl = new URL("../gql/schema.graphql", import.meta.url);
 
@@ -66,11 +68,8 @@ if (import.meta.main) {
     const {
       CONTENTFUL_SPACE_ID: space,
       CONTENTFUL_DELIVERY_TOKEN: deliveryToken,
-      CONTENTFUL_ENVIRONMENT: environment = "master",
-    } = process.env;
-    if (!space || !deliveryToken || !environment) {
-      throw new Error("The GraphQL delivery configuration is incomplete");
-    }
+      CONTENTFUL_ENVIRONMENT: environment,
+    } = deliveryKeys();
     await generateContentfulGraphql(
       deliveryGraphqlUrl(space, environment),
       deliveryToken

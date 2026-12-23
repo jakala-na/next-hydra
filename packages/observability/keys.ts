@@ -12,11 +12,13 @@ export const keys = () =>
       SENTRY_AUTH_TOKEN: process.env.SENTRY_AUTH_TOKEN,
       SENTRY_ORG: process.env.SENTRY_ORG,
       SENTRY_PROJECT: process.env.SENTRY_PROJECT,
+      VERCEL: process.env.VERCEL,
     },
     server: {
       SENTRY_AUTH_TOKEN: z.string().optional(),
       // Added by Sentry Integration, Vercel Marketplace
       SENTRY_ORG: z.string().optional(),
       SENTRY_PROJECT: z.string().optional(),
+      VERCEL: z.string().optional(),
     },
   });

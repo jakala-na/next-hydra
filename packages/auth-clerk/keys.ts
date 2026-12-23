@@ -46,7 +46,6 @@ export const keys = () =>
 
 export const webhookKeys = () =>
   createEnv({
-    client: {},
     runtimeEnv: {
       CLERK_WEBHOOK_SECRET: process.env.CLERK_WEBHOOK_SECRET,
     },
@@ -57,7 +56,6 @@ export const webhookKeys = () =>
 
 export const adminKeys = () =>
   createEnv({
-    client: {},
     runtimeEnv: {
       ADMIN_CLERK_AUTHORIZED_PARTIES:
         process.env.ADMIN_CLERK_AUTHORIZED_PARTIES,
@@ -78,5 +76,18 @@ export const adminKeys = () =>
       ADMIN_CLERK_JWT_KEY: z.string().optional(),
       ADMIN_CLERK_PUBLISHABLE_KEY: z.string().startsWith("pk_"),
       ADMIN_CLERK_SECRET_KEY: z.string().startsWith("sk_"),
+    },
+  });
+
+export const signInKeys = () =>
+  createEnv({
+    client: {
+      NEXT_PUBLIC_CLERK_SIGN_IN_URL: z
+        .string()
+        .startsWith("/")
+        .default("/sign-in"),
+    },
+    runtimeEnv: {
+      NEXT_PUBLIC_CLERK_SIGN_IN_URL: process.env.NEXT_PUBLIC_CLERK_SIGN_IN_URL,
     },
   });

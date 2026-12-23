@@ -38,6 +38,7 @@ const maintainerLintConfig = defineConfig({
         "packages/cms-contentstack/cli/provisioning/runtime-credentials-live.ts",
         "packages/cms-contentstack/components/component-renderer.tsx",
         "packages/cms-contentstack/components/pages/landing-page.tsx",
+        "packages/cms-contentstack/lib/landing-page.ts",
         "packages/cms-contentstack/lib/page-metadata.ts",
         "packages/cms-contentstack/registry/shopify/**",
         "packages/cms-drupal/components/canvas-component-tree.tsx",
@@ -45,6 +46,7 @@ const maintainerLintConfig = defineConfig({
         "packages/cms-drupal/components/page-renderer.tsx",
         "packages/cms-drupal/components/page.tsx",
         "packages/cms-drupal/components/pages/landing-page.tsx",
+        "packages/cms-drupal/registry/apps/web/app/api/canvas/component-preview/layout.tsx",
       ],
       rules: {
         "typescript/no-redundant-type-constituents": "off",

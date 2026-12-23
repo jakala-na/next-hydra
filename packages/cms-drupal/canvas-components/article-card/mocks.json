@@ -6,10 +6,6 @@
         "article": {
           "__type": "article",
           "__url": "/articles/how-to-choose-the-right-equipment",
-          "id": 1,
-          "label": "How to choose the right equipment",
-          "field_summary": "Practical guidance for selecting the right equipment for the work.",
-          "path": "/articles/how-to-choose-the-right-equipment",
           "created": 1767225600,
           "field_image": {
             "__type": "image",
@@ -20,7 +16,11 @@
               "src": "/article-excavator-selection.jpg",
               "width": 1600
             }
-          }
+          },
+          "field_summary": "Practical guidance for selecting the right equipment for the work.",
+          "id": 1,
+          "label": "How to choose the right equipment",
+          "path": "/articles/how-to-choose-the-right-equipment"
         }
       }
     }

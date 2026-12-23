@@ -2,7 +2,7 @@ import { localization } from "@repo/site-config";
 import { cookies, draftMode } from "next/headers";
 import { NextResponse } from "next/server";
 
-import { keys } from "../keys";
+import { keys, previewPathKeys } from "../keys";
 import { resolvePreview } from "./preview";
 
 export async function GET(request: Request) {
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     },
     secret,
     localization.defaultLocale,
-    process.env.CMS_HOMEPAGE_SLUG ?? "/"
+    previewPathKeys().CMS_HOMEPAGE_SLUG
   );
   if (!destination) {
     return new Response("Invalid preview request", { status: 401 });

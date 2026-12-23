@@ -1,16 +1,17 @@
 import { Announcement as AnnouncementView } from "@repo/design-system/components/cms/announcement";
 import type { Locale } from "@repo/i18n";
 import { gql } from "@urql/core";
-import { cacheLife, cacheTag } from "next/cache";
-import { draftMode, headers } from "next/headers";
 
 import { graphqlClient } from "../client";
+import { cacheContent } from "../lib/cache-tags";
+import { getLivePreviewHash } from "../lib/live-preview";
 import { transformLocale } from "../lib/utils/transform-locale";
 
 type AnnouncementQuery = {
   all_announcement?: {
     items?:
       | {
+          system?: { uid?: string | null } | null;
           enabled?: boolean | null;
           message?: string | null;
           link_label?: string | null;
@@ -24,6 +25,9 @@ const announcementQuery = gql`
   query SiteAnnouncement($locale: String!) {
     all_announcement(locale: $locale, fallback_locale: true, limit: 1) {
       items {
+        system {
+          uid
+        }
         enabled
         message
         link_label
@@ -46,19 +50,15 @@ async function loadAnnouncement(locale: Locale, livePreviewHash?: string) {
 
 async function getCachedAnnouncement(locale: Locale) {
   "use cache";
-  cacheTag("announcement");
-  cacheLife("hours");
-  return await loadAnnouncement(locale);
+  const announcement = await loadAnnouncement(locale);
+  cacheContent("announcement", announcement);
+  return announcement;
 }
 
 export async function SiteAnnouncement({ locale }: { locale: Locale }) {
-  const { isEnabled: preview } = await draftMode();
-  const requestHeaders = preview ? await headers() : undefined;
-  const announcement = preview
-    ? await loadAnnouncement(
-        locale,
-        requestHeaders?.get("x-live-preview") ?? ""
-      )
+  const hash = await getLivePreviewHash();
+  const announcement = hash
+    ? await loadAnnouncement(locale, hash)
     : await getCachedAnnouncement(locale);
 
   if (

@@ -1,66 +1,75 @@
 import type { Locale } from "@repo/i18n";
-import { createElement } from "react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { ArticlePage } from "./pages/article";
 import { LandingPage } from "./pages/landing-page";
 
-type DataMap = {
-  NodeArticle: ComponentProps<typeof ArticlePage>["data"];
-  NodeLandingPage: ComponentProps<typeof LandingPage>["data"];
-};
-type PageKey = keyof DataMap;
-type Page<K extends PageKey = PageKey> = {
-  [P in K]: DataMap[P] & { __typename: P };
-}[K];
-type BaseData = {
-  __typename: string;
-};
-
-export type DataWithTypename = Page | BaseData | null | undefined;
-
-type PageMap = {
-  [K in PageKey]: {
-    Component: (props: { data: DataMap[K]; locale: Locale }) => ReactNode;
-    getCacheTags: (data: DataMap[K]) => string[];
-  };
-};
-
-const pageMap: PageMap = {
+export const pageMap = {
   NodeArticle: {
     Component: ArticlePage,
+    fragment: ArticlePage.fragment,
     getCacheTags: ArticlePage.getCacheTags,
   },
   NodeLandingPage: {
     Component: LandingPage,
+    fragment: LandingPage.fragment,
     getCacheTags: LandingPage.getCacheTags,
   },
-};
+} as const;
 
-/** The page query selects each supported type's own fragment, so its typename determines its data. */
-export function isSupportedPage(data: BaseData): data is Page {
-  return Object.hasOwn(pageMap, data.__typename);
-}
+type PageMap = typeof pageMap;
+type PageKey = keyof PageMap;
 
-function renderPage<K extends PageKey>(data: Page<K>, locale: Locale) {
-  return createElement(pageMap[data.__typename].Component, {
-    data,
-    locale,
-  });
-}
+// Keep the entity type paired with its own fragment, so the preview slot
+// can only be passed to the article renderer.
+export type DataWithTypename =
+  | {
+      [K in PageKey]: ComponentProps<PageMap[K]["Component"]>["data"] & {
+        __typename: K;
+      };
+    }[PageKey]
+  | null
+  | undefined;
 
-function pageCacheTags<K extends PageKey>(data: Page<K>) {
-  return pageMap[data.__typename].getCacheTags(data);
+export function isPageKey(key: string): key is PageKey {
+  return key in pageMap;
 }
 
 type PageRendererProps = {
+  additionalContent?: ReactNode;
   data: DataWithTypename;
   locale: Locale;
 };
 
-export default function PageRenderer({ data, locale }: PageRendererProps) {
-  return data && isSupportedPage(data) ? renderPage(data, locale) : null;
+export default function PageRenderer({
+  additionalContent,
+  data,
+  locale,
+}: PageRendererProps) {
+  if (!(data && isPageKey(data.__typename))) {
+    return null;
+  }
+
+  if (data.__typename === "NodeArticle") {
+    return (
+      <ArticlePage
+        additionalContent={additionalContent}
+        data={data}
+        locale={locale}
+      />
+    );
+  }
+  return <LandingPage data={data} locale={locale} />;
 }
 
-PageRenderer.getCacheTags = (data: DataWithTypename): string[] =>
-  data && isSupportedPage(data) ? pageCacheTags(data) : [];
+PageRenderer.fragments = Object.values(pageMap).map(({ fragment }) => fragment);
+
+PageRenderer.getCacheTags = (data: DataWithTypename): string[] => {
+  if (!(data && isPageKey(data.__typename))) {
+    return [];
+  }
+
+  return data.__typename === "NodeArticle"
+    ? ArticlePage.getCacheTags(data)
+    : LandingPage.getCacheTags(data);
+};

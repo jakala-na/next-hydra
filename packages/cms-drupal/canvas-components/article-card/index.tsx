@@ -9,6 +9,7 @@ import { cn } from "@repo/design-system/lib/utils";
 import type { Locale } from "@repo/i18n";
 import type { ReactElement } from "react";
 
+import { canvasMediaKeys } from "../../canvas-keys";
 import type { CanvasComponentProps } from "../../generated/canvas-component-props";
 import { toContentRoute } from "../../lib/content-route";
 
@@ -56,7 +57,7 @@ function resolveDrupalMediaUrl(source: string): string {
   try {
     return new URL(source).toString();
   } catch {
-    const siteUrl = process.env.CANVAS_SITE_URL ?? process.env.DRUPAL_BASE_URL;
+    const siteUrl = canvasMediaKeys().CANVAS_SITE_URL;
     return siteUrl ? new URL(source, siteUrl).toString() : source;
   }
 }
@@ -91,6 +92,7 @@ export function toCanvasArticleTeaser(
   }
 
   const path =
+    article.__url?.trim() ||
     article.path?.trim() ||
     (article.id === null || article.id === undefined
       ? undefined

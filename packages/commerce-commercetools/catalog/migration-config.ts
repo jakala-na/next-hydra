@@ -17,6 +17,7 @@ import { DestinationError, MigrationDefinitionRegistry } from "migrate-sdk";
 import { defineMigrationCliConfig } from "migrate-sdk/cli";
 import { FileMigrationStore } from "migrate-sdk/stores/file";
 
+import { catalogKeys } from "../config/keys";
 import {
   CompanyCatalogBindings,
   // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- Provider-owned migration composition root.
@@ -104,7 +105,7 @@ export const defineCatalogMigrationConfig = (
   if (!options.environment && existsSync(environmentFile)) {
     loadEnvFile(fileURLToPath(environmentFile));
   }
-  const environment = options.environment ?? process.env;
+  const environment = options.environment ?? catalogKeys();
   const projectClient = makeProjectClient(environment);
   const catalogClient = Effect.gen(function* () {
     const client = yield* projectClient;

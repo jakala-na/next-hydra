@@ -219,6 +219,17 @@ export const applicationLintConfig = defineConfig({
       rules: nativePreferences,
     },
     {
+      // Environment definitions validate named inputs for Next.js cache tracking.
+      files: [
+        "**/keys.ts",
+        "**/env.ts",
+        "**/*-keys.ts",
+        "**/*-env.ts",
+        "**/environment.ts",
+      ],
+      rules: { "effecttsgo/process-env": "off" },
+    },
+    {
       files: ["oxlint.config.ts", "oxfmt.config.ts", "tools/oxlint/*.ts"],
       rules: {
         "sort-keys": "off",

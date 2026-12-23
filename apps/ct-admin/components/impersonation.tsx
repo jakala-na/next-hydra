@@ -7,6 +7,7 @@ import { makeImpersonationBrowserClient } from "@repo/auth-contract/impersonatio
 import { impersonationPermissionChecker } from "@repo/commerce-commercetools/merchant-center/impersonation-permissions";
 import { useMemo } from "react";
 
+import { publicKeys } from "../env";
 import { useApplicationContext } from "../lib/context";
 import { merchantCenterForwardFetch } from "../lib/forward-to";
 import { ImpersonationContent } from "./impersonation-content";
@@ -19,7 +20,7 @@ export function ImpersonationScreen() {
     environment.entryPointUriPath,
     project.allAppliedPermissions
   );
-  const endpoint = process.env.NEXT_PUBLIC_API_URL;
+  const endpoint = publicKeys().NEXT_PUBLIC_API_URL;
   const connection = useMemo(() => {
     if (!endpoint) {
       return {

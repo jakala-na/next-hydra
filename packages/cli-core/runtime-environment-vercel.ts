@@ -1,10 +1,13 @@
 import { createInterface } from "node:readline";
 
 import {
+  Config,
+  ConfigProvider,
   Console,
   Effect,
   FileSystem,
   Layer,
+  Option,
   Path,
   Ref,
   Schema,
@@ -99,12 +102,23 @@ const collectOutput = Effect.fn("VercelEnvironment.collectOutput")(function* (
 
 // Only the parent process can select a trusted publisher. Project .env files
 // loaded through the application ConfigProvider must never enable the bridge.
-const publisherSettings = () => ({
-  environment: process.env.WORKSPACE_VERCEL_ENVIRONMENT,
-  projects: process.env.WORKSPACE_VERCEL_PROJECTS?.split(","),
-  team: process.env.WORKSPACE_VERCEL_TEAM_ID,
-});
-const bridgeEnabled = () => process.env.WORKSPACE_VERCEL_BRIDGE === "stdio-v1";
+const publisherSettings = Effect.suspend(() =>
+  Config.all({
+    enabled: Config.String("WORKSPACE_VERCEL_BRIDGE").pipe(
+      Config.withDefault(""),
+      Config.map((value) => value === "stdio-v1")
+    ),
+    environment: Config.option(
+      Config.String("WORKSPACE_VERCEL_ENVIRONMENT")
+    ).pipe(Config.map(Option.getOrUndefined)),
+    projects: Config.option(Config.String("WORKSPACE_VERCEL_PROJECTS")).pipe(
+      Config.map((projects) => Option.getOrUndefined(projects)?.split(","))
+    ),
+    team: Config.option(Config.String("WORKSPACE_VERCEL_TEAM_ID")).pipe(
+      Config.map(Option.getOrUndefined)
+    ),
+  }).parse(ConfigProvider.fromEnv({ preserveEmptyStrings: true }))
+);
 const bridgePrefix = "workspace-vercel-v1 ";
 
 async function requestThroughBridge(endpoint: string, body?: string) {
@@ -146,24 +160,35 @@ const collectVercelApi = (
   { exitCode: number; stdout: string; stderr: string },
   PublisherReadError | PlatformError.PlatformError
 > =>
-  bridgeEnabled()
-    ? Effect.tryPromise({
+  Effect.gen(function* () {
+    const { enabled } = yield* publisherSettings.pipe(
+      Effect.mapError(
+        () =>
+          new PublisherReadError({
+            message: "Could not read publisher settings",
+          })
+      )
+    );
+    if (enabled) {
+      return yield* Effect.tryPromise({
         catch: () =>
           new PublisherReadError({
             message: "Could not read from the trusted Vercel publisher",
           }),
         try: async () => await requestThroughBridge(endpoint),
-      })
-    : Effect.scoped(
-        collectOutput(
-          spawner,
-          ChildProcess.make(
-            "vercel",
-            ["api", endpoint, "--raw", "--non-interactive"],
-            { cwd, stderr: "pipe", stdout: "pipe" }
-          )
+      });
+    }
+    return yield* Effect.scoped(
+      collectOutput(
+        spawner,
+        ChildProcess.make(
+          "vercel",
+          ["api", endpoint, "--raw", "--non-interactive"],
+          { cwd, stderr: "pipe", stdout: "pipe" }
         )
-      );
+      )
+    );
+  });
 
 const versionAtLeast = (
   actual: readonly number[],
@@ -646,7 +671,17 @@ const publishVercelProject = Effect.fn("VercelEnvironment.publishProject")(
         stdout: "pipe",
       }
     );
-    const result = yield* bridgeEnabled()
+    const bridge = yield* publisherSettings.pipe(
+      Effect.mapError(
+        (cause) =>
+          new RuntimeEnvironmentPublicationError({
+            cause,
+            destination: "vercel",
+            message: "Could not read publisher settings",
+          })
+      )
+    );
+    const result = yield* bridge.enabled
       ? Effect.tryPromise({
           catch: () =>
             new RuntimeEnvironmentPublicationOutcomeUnknown({
@@ -756,9 +791,18 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
     return VercelRuntimeEnvironmentStore.of({
       prepare: Effect.fn("VercelRuntimeEnvironmentStore.prepare")(
         function* (destination, manifest) {
-          const bridge = publisherSettings();
+          const bridge = yield* publisherSettings.pipe(
+            Effect.mapError((cause) =>
+              runtimeEnvironmentPreflightError(
+                "vercel",
+                "validation",
+                "Could not read publisher settings",
+                cause
+              )
+            )
+          );
           if (
-            bridgeEnabled() &&
+            bridge.enabled &&
             (destination.environments.length !== 1 ||
               destination.environments[0] !== bridge.environment)
           ) {
@@ -782,7 +826,7 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
               ? yield* discoverWorkspaceRoot(fileSystem, path)
               : path.resolve(destination.workspaceRoot);
 
-          if (!bridgeEnabled()) {
+          if (!bridge.enabled) {
             yield* requireVercelVersion(spawner);
           }
           const applications = [
@@ -792,8 +836,8 @@ export const vercelRuntimeEnvironmentStoreLayer = Layer.effect(
               ])
             ),
           ];
-          const bridgeTeam = bridgeEnabled() ? bridge.team : undefined;
-          const bridgeAssignments = bridgeEnabled()
+          const bridgeTeam = bridge.enabled ? bridge.team : undefined;
+          const bridgeAssignments = bridge.enabled
             ? bridge.projects
             : undefined;
           const teamId = bridgeTeam ?? destination.teamId;

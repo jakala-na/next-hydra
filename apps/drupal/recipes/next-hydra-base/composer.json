@@ -11,7 +11,7 @@
     "recipe"
   ],
   "require": {
-    "drupal/canvas": "^1.10",
+    "drupal/canvas": "^1.11",
     "drupal/canvas_translate": "^1.0@beta",
     "drupal/gin": "^5.0",
     "drupal/gin_toolbar": "^3.0",

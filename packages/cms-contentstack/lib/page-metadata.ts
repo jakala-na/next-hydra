@@ -5,13 +5,13 @@ import { draftRobots } from "@repo/seo/robots";
 import type { Metadata } from "next";
 
 import { getArticle } from "../components/pages/article";
-import { getLandingPage } from "../components/pages/landing-page";
+import { getLandingPage } from "./landing-page";
 import { getSitemapPages } from "./sitemap";
 import { transformLocale } from "./utils/transform-locale";
 
 /** The tags for the entry at a URL: what editors set for search engines, or the entry's own content. */
 async function getEntry(url: string, locale: Locale) {
-  const { entry: landingPage } = await getLandingPage(url, locale);
+  const { pageData: landingPage } = await getLandingPage(url, locale);
   if (landingPage) {
     return {
       metadata: {

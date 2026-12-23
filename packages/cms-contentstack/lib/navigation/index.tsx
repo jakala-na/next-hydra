@@ -3,13 +3,13 @@ import type {
   NavigationItemIcon,
 } from "@repo/design-system/components/layout/navigation";
 import type { Locale } from "@repo/i18n";
-import { cacheLife, cacheTag } from "next/cache";
-import { draftMode, headers } from "next/headers";
 
 import { graphqlClient } from "../../client";
 import getLinkProps from "../../components/link";
 import { TAGS } from "../../constants";
 import { graphql } from "../../graphql";
+import { cacheContent } from "../cache-tags";
+import { getLivePreviewHash } from "../live-preview";
 import { transformLocale } from "../utils/transform-locale";
 
 export const getMenuQuery = graphql(`
@@ -39,6 +39,11 @@ export const getMenuQuery = graphql(`
               edges {
                 node {
                   ... on LandingPage {
+                    system {
+                      uid
+                      content_type_uid
+                      locale
+                    }
                     url
                   }
                 }
@@ -53,6 +58,11 @@ export const getMenuQuery = graphql(`
                 edges {
                   node {
                     ... on LandingPage {
+                      system {
+                        uid
+                        content_type_uid
+                        locale
+                      }
                       url
                     }
                   }
@@ -83,6 +93,9 @@ async function loadNavigation(locale: Locale, livePreviewHash?: string) {
   }
 
   const navigation = res.data?.all_navigation?.items?.[0];
+  if (!livePreviewHash) {
+    cacheContent(TAGS.menu, navigation);
+  }
   const navigationItems: NavigationItem[] =
     navigation?.main_navigation?.items?.flatMap((item) => {
       const link = getLinkProps(item);
@@ -146,20 +159,12 @@ async function loadNavigation(locale: Locale, livePreviewHash?: string) {
 
 async function getCachedNavigation(locale: Locale) {
   "use cache";
-  cacheTag(TAGS.menu);
-  cacheLife("days");
-
   return await loadNavigation(locale);
 }
 
 export async function getNavigation(locale: Locale) {
-  const { isEnabled: preview } = await draftMode();
-
-  if (!preview) {
-    return await getCachedNavigation(locale);
-  }
-
-  const requestHeaders = await headers();
-  const livePreviewHash = requestHeaders.get("x-live-preview") ?? "";
-  return await loadNavigation(locale, livePreviewHash);
+  const hash = await getLivePreviewHash();
+  return hash
+    ? await loadNavigation(locale, hash)
+    : await getCachedNavigation(locale);
 }

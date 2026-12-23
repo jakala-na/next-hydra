@@ -1,15 +1,21 @@
 import withBundleAnalyzer from "@next/bundle-analyzer";
 import type { NextConfig } from "next";
 
+import { publishedCacheLife } from "./cache-life";
+import { buildKeys, cmsCacheKeys, developmentKeys } from "./keys";
+
 const otelRegex = /@opentelemetry\/instrumentation/u;
 
-/* oxlint-disable effecttsgo/process-env -- Next.js reads synchronous configuration before application services exist. */
+const build = buildKeys();
+const development = developmentKeys();
+const { CMS_CACHE_MODE: cmsCacheMode } = cmsCacheKeys();
 const developmentOrigins = () => [
   ...new Set(
     [
-      process.env.NEXT_PUBLIC_WEB_URL,
-      process.env.PORTLESS_URL,
-      process.env.PORTLESS_NGROK_URL,
+      development.NEXT_PUBLIC_WEB_URL,
+      development.PORTLESS_URL,
+      development.PORTLESS_NGROK_URL,
+      development.PORTLESS_TAILSCALE_URL,
     ].flatMap((origin) => {
       if (origin === undefined) {
         return [];
@@ -21,10 +27,12 @@ const developmentOrigins = () => [
     })
   ),
 ];
-/* oxlint-enable effecttsgo/process-env */
 
 export const baseConfig: NextConfig = {
   cacheComponents: true,
+  cacheLife: { cms: publishedCacheLife(cmsCacheMode) },
+  // Report the mode selected at build time even if runtime variables change.
+  env: { CMS_CACHE_MODE: cmsCacheMode },
   experimental: {
     useTypeScriptCli: true,
   },
@@ -87,6 +95,5 @@ export const config: NextConfig = {
 };
 
 export const withAnalyzer = withBundleAnalyzer({
-  // oxlint-disable-next-line effecttsgo/process-env -- Next.js reads synchronous configuration before application services exist.
-  enabled: process.env.ANALYZE === "true",
+  enabled: build.ANALYZE === "true",
 });

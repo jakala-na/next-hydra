@@ -13,6 +13,10 @@ export const HeroSectionBlock = graphql(`
           edges {
             node {
               ... on SysAsset {
+                __typename
+                system {
+                  uid
+                }
                 url
                 dimension {
                   width
@@ -29,6 +33,11 @@ export const HeroSectionBlock = graphql(`
             edges {
               node {
                 ... on LandingPage {
+                  system {
+                    uid
+                    content_type_uid
+                    locale
+                  }
                   url
                   title
                 }

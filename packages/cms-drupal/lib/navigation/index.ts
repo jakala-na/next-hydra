@@ -84,7 +84,7 @@ async function loadNavigation(locale: Locale, preview: boolean) {
 
 async function getCachedNavigation(locale: Locale) {
   "use cache";
-  cacheLife("days");
+  cacheLife("cms");
   cacheTag("menu");
 
   return await loadNavigation(locale, false);

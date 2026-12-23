@@ -63,8 +63,18 @@
           "type": "registry:file"
         },
         {
+          "path": "docroot/modules/custom/cms_pages/src/Plugin/ConfigAction/SetTranslations.php",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_pages/src/Plugin/ConfigAction/SetTranslations.php",
+          "type": "registry:file"
+        },
+        {
           "path": "docroot/modules/custom/cms_pages/src/Plugin/GraphQLCompose/EntityType/CanvasPage.php",
           "target": "~/apps/drupal/docroot/modules/custom/cms_pages/src/Plugin/GraphQLCompose/EntityType/CanvasPage.php",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_pages/src/Plugin/GraphQLCompose/FieldType/ComponentTree.php",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_pages/src/Plugin/GraphQLCompose/FieldType/ComponentTree.php",
           "type": "registry:file"
         },
         {
@@ -113,6 +123,26 @@
           "type": "registry:file"
         },
         {
+          "path": "patches/drupal-canvas-emptied-required-prop-form.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-emptied-required-prop-form.patch",
+          "type": "registry:file"
+        },
+        {
+          "path": "patches/drupal-canvas-empty-optional-number-prop.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-empty-optional-number-prop.patch",
+          "type": "registry:file"
+        },
+        {
+          "path": "patches/drupal-canvas-empty-slot-description-and-add.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-empty-slot-description-and-add.patch",
+          "type": "registry:file"
+        },
+        {
+          "path": "patches/drupal-canvas-headless-empty-exposed-slot-preview.patch",
+          "target": "~/apps/drupal/patches/drupal-canvas-headless-empty-exposed-slot-preview.patch",
+          "type": "registry:file"
+        },
+        {
           "path": "patches/drupal-canvas-headless-patterns-mr-2113.patch",
           "target": "~/apps/drupal/patches/drupal-canvas-headless-patterns-mr-2113.patch",
           "type": "registry:file"
@@ -135,6 +165,11 @@
         {
           "path": "patches/drupal-graphql-4.14-incomplete-schema-cache.patch",
           "target": "~/apps/drupal/patches/drupal-graphql-4.14-incomplete-schema-cache.patch",
+          "type": "registry:file"
+        },
+        {
+          "path": "patches/drupal-graphql-4.14-missing-translation.patch",
+          "target": "~/apps/drupal/patches/drupal-graphql-4.14-missing-translation.patch",
           "type": "registry:file"
         },
         {
@@ -188,6 +223,11 @@
           "type": "registry:file"
         },
         {
+          "path": "recipes/next-hydra-base/config/canvas.component.js.latest-articles.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/canvas.component.js.latest-articles.yml",
+          "type": "registry:file"
+        },
+        {
           "path": "recipes/next-hydra-base/config/canvas.component.js.rich-text.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/canvas.component.js.rich-text.yml",
           "type": "registry:file"
@@ -235,6 +275,11 @@
         {
           "path": "recipes/next-hydra-base/config/canvas.js_component.hero.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/canvas.js_component.hero.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipes/next-hydra-base/config/canvas.js_component.latest-articles.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/canvas.js_component.latest-articles.yml",
           "type": "registry:file"
         },
         {
@@ -695,6 +740,16 @@
         {
           "path": "scripts/build-canvas.sh",
           "target": "~/apps/drupal/scripts/build-canvas.sh",
+          "type": "registry:file"
+        },
+        {
+          "path": "scripts/cache-tags.php",
+          "target": "~/apps/drupal/scripts/cache-tags.php",
+          "type": "registry:file"
+        },
+        {
+          "path": "scripts/canvas-components.php",
+          "target": "~/apps/drupal/scripts/canvas-components.php",
           "type": "registry:file"
         },
         {

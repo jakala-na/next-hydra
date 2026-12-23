@@ -43,6 +43,7 @@ const forbiddenCoreDependencies = new Set([
   "@repo/commerce-commercetools",
   "@repo/commerce-shopify",
   "@repo/versioned-store",
+  "@t3-oss/env-core",
   "@t3-oss/env-nextjs",
   "@urql/core",
   "chalk",

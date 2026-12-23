@@ -1,0 +1,254 @@
+:root {
+  font:
+    14px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  color: #22243c;
+  background: #fff;
+  --accent: #5844c5;
+  --line: #dce0ea;
+  --muted: #60657d;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+fieldset,
+h1,
+p {
+  margin: 0;
+}
+main {
+  max-width: 1040px;
+  margin: auto;
+  padding: 22px;
+}
+h1 {
+  font-size: 21px;
+  letter-spacing: -0.45px;
+  font-weight: 650;
+}
+p,
+small {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+header,
+footer,
+.bar,
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+header p {
+  margin-top: 4px;
+}
+button,
+select,
+input {
+  font: inherit;
+  border: 1px solid #c7cbdc;
+  border-radius: 6px;
+  padding: 8px 11px;
+  background: #fff;
+  color: inherit;
+}
+button {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover:enabled {
+  background: #f4f3ff;
+  border-color: currentColor;
+}
+button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+button.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: white;
+}
+button.primary:hover:enabled {
+  background: #403298;
+}
+:focus-visible {
+  outline: 3px solid #aa9bed;
+  outline-offset: 2px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+section {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 14px;
+  padding: 16px 18px;
+}
+.empty {
+  padding: 36px 15px;
+  text-align: center;
+  background: #f8f9fc;
+  border-style: dashed;
+}
+.empty p {
+  margin-top: 5px;
+}
+strong,
+label {
+  font-weight: 600;
+}
+.bar small {
+  font-size: 12px;
+}
+.bar > span {
+  overflow-wrap: anywhere;
+}
+.badge {
+  font-size: 12px;
+  background: #f2eeff;
+  color: #5734ba;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 12px;
+}
+.bar button {
+  margin-left: auto;
+}
+button.remove {
+  color: #ac314a;
+  padding: 3px 5px;
+  border-color: transparent;
+}
+.fields {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr 1.25fr 1.8fr;
+  margin: 14px 0;
+}
+label {
+  font-size: 13px;
+  min-width: 0;
+}
+select,
+input[type="url"] {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 400;
+  height: 38px;
+}
+.switch {
+  gap: 7px;
+  cursor: pointer;
+}
+input[type="checkbox"] {
+  appearance: none;
+  cursor: pointer;
+  width: 32px;
+  height: 18px;
+  padding: 3px;
+  border: 0;
+  background: #787d91;
+  border-radius: 16px;
+  margin: 0;
+}
+input[type="checkbox"]:checked {
+  background: var(--accent);
+}
+input[type="checkbox"]::before {
+  content: "";
+  display: block;
+  background: white;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+input[type="checkbox"]:checked::before {
+  margin-left: 14px;
+}
+.bottom {
+  justify-content: space-between;
+}
+.bottom small {
+  font-family: ui-monospace, monospace;
+}
+footer {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  font-size: 13px;
+}
+footer div {
+  margin-right: auto;
+  flex: 1 1 190px;
+}
+[role="alert"] {
+  border-left: 3px solid #c24228;
+  background: #fff3ec;
+  color: #842609;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+@media (max-width: 720px) {
+  .fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fields label:last-child {
+    grid-column: 1/-1;
+  }
+  main {
+    padding: 12px;
+  }
+}
+@media (max-width: 460px) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+  .bar {
+    gap: 8px;
+  }
+  .bar small {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+nav button[aria-pressed="true"] {
+  background: #f2eeff;
+  border-color: var(--accent);
+}
+.cache-setup {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: #f6f5ff;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.cache-setup ol {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.cache-setup li + li {
+  margin-top: 6px;
+}

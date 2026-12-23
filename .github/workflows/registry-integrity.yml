@@ -69,6 +69,7 @@ jobs:
       - name: Prepare typed lint tooling
         run: |
           pnpm exec effect-tsgo patch --typescript --oxlint
+          pnpm --filter @repo/cms-drupal typegen
           pnpm --filter docs exec fumadocs-mdx
           pnpm --filter docs --filter web exec next typegen
 
