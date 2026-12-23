@@ -17,9 +17,13 @@ That distinction helps when something goes wrong. If the article opens at its UR
 
 ### Index Contentful articles and landing pages
 
-Follow **Search · Contentful** in your setup guide to deploy the signed receiver in the web app. Add `search-index` alongside `invalidate` in the gateway configuration and run `cms webhooks` to preview the changes. Apply the plan with `--apply`. Publishing an entry refreshes its published translations in Algolia. Unpublishing a translation removes its result.
+Choose Contentful with Algolia and follow **Search · Contentful** in your setup guide to deploy the signed webhook receiver in the web app. Add `search-index` to the `webhooks` list for each gateway that should index content. Preview the plan with `cms webhooks --config <path-to-gateways.json>`, then add `--apply` to provision the webhooks.
 
-For existing articles, run these commands from the project root with the Contentful and Algolia credentials described in `packages/cms-contentful/README.md`.
+Publishing an entry refreshes its published translations in Algolia. Unpublishing a translation removes its result.
+
+For an existing Contentful environment, review `cms migrate plan` and run `cms migrate` to validate paths and enforce uniqueness within each content type. The migration leaves published values unchanged. Before indexing, remove locale prefixes from [page paths](/docs/learn/content#pages-and-addresses). If an article and a landing page share a path in the same locale, give one of them a new path.
+
+To index existing articles without republishing them, run these commands from the project root with the Contentful and Algolia credentials described in `packages/cms-contentful/README.md`.
 
 ```sh
 pnpm --filter cli cli search reindex --type article --dry-run
