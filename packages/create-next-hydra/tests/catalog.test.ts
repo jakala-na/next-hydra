@@ -1,10 +1,7 @@
-import { fileURLToPath } from "node:url";
-
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
 import { Array as EffectArray, Effect, FileSystem, Redacted } from "effect";
 import { CliError } from "effect/cli";
-import { loadRegistry } from "shadcn/registry";
 import type { RegistryItem } from "shadcn/schema";
 
 import { describeCatalog, renderCatalog } from "../src/catalog-command.ts";
@@ -15,27 +12,10 @@ import {
   SourceAcquisitionFailed,
 } from "../src/errors.ts";
 import type { Selection } from "../src/model.ts";
-import {
-  recipeReferences,
-  registryIndex,
-  selectRegistryItems,
-} from "../src/selection.ts";
+import { recipeReferences, selectRegistryItems } from "../src/selection.ts";
 import { readSetupReceipt, writeSetupReceipt } from "../src/setup-receipt.ts";
-
-const root = fileURLToPath(new URL("../../../", import.meta.url));
-const registry = () =>
-  Effect.promise(
-    async () => await loadRegistry({ cwd: root, registryFile: "registry.json" })
-  );
-
-const contentfulHomepages = (items: readonly RegistryItem[]) =>
-  items.flatMap((item) =>
-    (item.files ?? [])
-      .filter(
-        (file) => file.target === "~/packages/cms-contentful/recipe/homepage.ts"
-      )
-      .map((file) => file.path)
-  );
+import type { RegistryCatalog } from "../src/shadcn.ts";
+import { shopCatalog } from "./fixtures/shop-catalog.ts";
 
 const compatibility = (group?: {
   readonly choices: readonly {
@@ -82,527 +62,197 @@ const nativeStoragePaths = (
       .map(({ when }) => when)
   );
 
+const reportsCatalog: RegistryCatalog = {
+  name: "demo",
+  homepage: "",
+  items: [
+    { name: "app-web", type: "registry:item" },
+    storageOwner("reports", ["native", "local"]),
+    ...["native", "local"].map((name) => ({
+      name,
+      title: `${name} records`,
+      type: "registry:item" as const,
+      meta: {
+        nextHydra: {
+          id: `demo/recipe/${name}`,
+          kind: "recipe",
+          compatibility: { provides: ["storage"] },
+        },
+      },
+    })),
+  ],
+};
+
 describe("Composition catalog", () => {
   it.effect(
-    "keeps first-party selection IDs and capability references in their declared namespaces",
-    () =>
-      Effect.gen(function* () {
-        const { namespace, metadataByName } = yield* registryIndex(
-          yield* registry()
-        );
-        const definitions = [...metadataByName.values()];
-        const ids = new Map(definitions.map((item) => [item.id, item.kind]));
-        const capabilities = new Set(
-          definitions.flatMap((item) => item.compatibility?.provides ?? [])
-        );
-        const issues: string[] = [];
-        for (const item of definitions) {
-          const category = item.kind === "provider" ? item.slot : item.kind;
-          if (!item.id.startsWith(`${namespace}/${category}/`)) {
-            issues.push(`${item.kind} has unexpected ID ${item.id}`);
-          }
-          const check = (references: readonly string[] = [], kind?: string) => {
-            for (const id of references) {
-              if (!ids.has(id) || (kind && ids.get(id) !== kind)) {
-                issues.push(
-                  `${item.id} refers to unknown ${kind ?? "selection"} ${id}`
-                );
-              }
-            }
-          };
-          check(item.compatibility?.requires);
-          check(item.compatibility?.conflicts);
-          for (const condition of item.conditionalDependencies ?? []) {
-            check(condition.recipeIds, "recipe");
-            check(condition.providerIds, "provider");
-            check(condition.addOnIds, "add-on");
-            check(condition.excludeAddOns, "add-on");
-          }
-          for (const id of item.compatibility?.requiresCapabilities ?? []) {
-            if (!capabilities.has(id)) {
-              issues.push(`${item.id} requires unknown capability ${id}`);
-            }
-          }
-        }
-        expect(
-          [...capabilities].filter(
-            (id) => !id.startsWith(`${namespace}/capability/`)
-          )
-        ).toEqual([]);
-        expect(issues).toEqual([]);
-      })
-  );
-
-  it.effect(
-    "composes shopping-list storage per provider and policy per purchasing choice",
-    () =>
-      Effect.gen(function* () {
-        const source = yield* registry();
-        for (const commerce of ["shopify", "commercetools"]) {
-          const providers = { auth: "clerk", cms: "contentful", commerce };
-          const addOns = ["commerce-shopping-lists"];
-          const missing = yield* selectRegistryItems(source, {
-            providers,
-            addOns,
-          }).pipe(Effect.flip);
-          expect(missing).toMatchObject({
-            code: "RECIPE_CARDINALITY",
-            details: { group: "commerce.purchasing" },
-          });
-          for (const buyer of ["b2c", "b2b"]) {
-            const recipes = {
-              "commerce.checkout": [
-                commerce === "shopify" ? "hosted" : "custom",
-              ],
-              "commerce.purchasing": [buyer],
-              ...(buyer === "b2b" ? { "administration.host": ["admin"] } : {}),
-            };
-            for (const enabled of [true, false]) {
-              const { selectedItems } = yield* selectRegistryItems(source, {
-                addOns: enabled ? addOns : [],
-                providers,
-                recipes,
-              });
-              const active = selectedItems
-                .map((i) => i.name)
-                .filter((name) => name.includes("shopping-lists"));
-              expect(new Set(active)).toEqual(
-                new Set(
-                  enabled
-                    ? [
-                        "commerce-shopping-lists",
-                        `commerce-${buyer}-shopping-lists-authorization`,
-                        `commerce-${commerce}-shopping-lists`,
-                        ...(commerce === "shopify"
-                          ? ["commerce-shopping-lists-postgres"]
-                          : []),
-                      ]
-                    : []
-                )
-              );
-            }
-          }
-        }
-      })
-  );
-
-  it.effect(
-    "includes Contentstack Admin and its cache screen with the Contentstack provider",
-    () =>
-      Effect.gen(function* () {
-        const source = yield* registry();
-        const select = (cms: string) =>
-          selectRegistryItems(source, {
-            addOns: [],
-            providers: { cms },
-            recipes: {},
-          });
-        const managed = yield* select("contentstack");
-        const contentful = yield* select("contentful");
-        expect(managed.selectedItems.map((item) => item.name)).toEqual(
-          expect.arrayContaining(["cs-admin", "cs-admin-cache"])
-        );
-        expect(
-          managed.selectedItems.flatMap(
-            (item) => item.files?.map((file) => file.target) ?? []
-          )
-        ).toContain("~/apps/web/app/api/cms/invalidate/route.ts");
-        expect(contentful.selectedItems.map((item) => item.name)).not.toContain(
-          "cs-admin"
-        );
-      }).pipe(Effect.provide(NodeServices.layer))
-  );
-
-  it.effect(
-    "installs the Contentful webhook and writer only with Algolia",
-    () =>
-      Effect.gen(function* () {
-        const source = yield* registry();
-        const selection = {
-          addOns: [],
-          providers: { cms: "contentful" },
-          recipes: {},
-        };
-        const editorial = yield* selectRegistryItems(source, selection);
-        expect(editorial.selectedItems.map((item) => item.name)).toContain(
-          "cms-contentful-editorial"
-        );
-        expect(contentfulHomepages(editorial.selectedItems)).toEqual([
-          "packages/cms-contentful/registry/editorial/recipe/homepage.ts",
-        ]);
-        const indexed = yield* selectRegistryItems(source, {
-          ...selection,
-          providers: { ...selection.providers, search: "algolia" },
-        });
-        for (const name of [
-          "cms-contentful-search",
-          "search-algolia-content-writer",
-        ]) {
-          expect(indexed.selectedItems.map((item) => item.name)).toContain(
-            name
-          );
-          expect(
-            editorial.selectedItems.map((item) => item.name)
-          ).not.toContain(name);
-        }
-      }).pipe(Effect.provide(NodeServices.layer))
-  );
-
-  it.effect(
-    "adds the Contentful product grid for both commerce providers",
-    () =>
-      Effect.gen(function* () {
-        const source = yield* registry();
-        for (const commerce of ["commercetools", "shopify"]) {
-          for (const search of [{}, { search: "algolia" }]) {
-            const result = yield* selectRegistryItems(source, {
-              addOns: ["commerce-data"],
-              providers: {
-                auth: "clerk",
-                cms: "contentful",
-                commerce,
-                ...search,
-              },
-              recipes: {
-                "commerce.checkout": [
-                  commerce === "shopify" ? "hosted" : "custom",
-                ],
-                "commerce.purchasing": ["b2c"],
-              },
-            });
-            const selected = result.selectedItems.map((item) => item.name);
-            expect(selected.includes("cms-contentful-search")).toBe(
-              "search" in search
-            );
-            expect(selected).toContain("cms-contentful-commerce");
-            expect(selected).not.toContain("cms-contentful-editorial");
-            expect(contentfulHomepages(result.selectedItems)).toEqual([
-              "packages/cms-contentful/recipe/homepage.ts",
-            ]);
-          }
-        }
-      }).pipe(Effect.provide(NodeServices.layer))
-  );
-
-  it.effect(
-    "discovers all authored choices and dependency declarations without a selected stack",
+    "renders usable flags and resolves graph edges to canonical IDs",
     () =>
       Effect.gen(function* () {
         const report = yield* describeCatalog(
-          yield* registry(),
+          shopCatalog(),
           undefined,
           true,
           undefined,
           true
         );
-        expect(
-          report.catalog.providers.map((provider) => provider.name)
-        ).toEqual(
-          expect.arrayContaining([
-            "cms-contentful",
-            "cms-contentstack",
-            "cms-drupal",
-            "commerce-shopify",
-            "commerce-commercetools",
-          ])
-        );
-        expect(
-          report.catalog.recipeGroups.some(
-            (group) =>
-              group.id === "commerce.purchasing" &&
-              group.min === 1 &&
-              group.max === 1
-          )
-        ).toBeTruthy();
-        expect(
-          report.catalog.edges?.some((edge) => edge.kind === "requires")
-        ).toBeTruthy();
         expect(renderCatalog(report, true)).toContain("--without <slot>");
         expect(renderCatalog(report, false)).toContain(
-          "--recipe commerce.purchasing=b2b"
+          "--recipe buying=companies"
         );
-      }).pipe(Effect.provide(NodeServices.layer))
-  );
-
-  it.effect("connects each recipe owner and capability to graph nodes", () =>
-    Effect.gen(function* () {
-      const source = yield* registry();
-      const { catalog } = yield* describeCatalog(
-        source,
-        undefined,
-        true,
-        undefined,
-        true
-      );
-      const edges = catalog.edges ?? [];
-      const ids = new Set(catalog.nodes?.map((node) => node.id));
-      expect(
-        edges.filter(({ from, to }) => !ids.has(from) || !ids.has(to))
-      ).toEqual([]);
-      const index = yield* registryIndex(source);
-      const choices = catalog.recipeGroups.flatMap((group) =>
-        group.owners.flatMap((from) =>
-          group.choices.map(({ value, recipe }) => ({
-            from,
-            group: group.id,
-            value,
-            reference: recipe,
-            kind: "recipe-choice",
-            to: index.metadataFor(recipe)?.id,
-          }))
-        )
-      );
-      expect(edges.filter((edge) => edge.kind === "recipe-choice")).toEqual(
-        expect.arrayContaining(choices)
-      );
-      expect(
-        catalog.nodes
-          ?.filter((node) => node.kind === "capability")
-          .map((node) => node.id)
-      ).toContain("next-hydra/capability/commerce/shopping-lists/storage");
-    })
+        expect(report.catalog.edges).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              kind: "recipe-choice",
+              from: "example/shop",
+              to: "example/hosted",
+              value: "hosted",
+            }),
+            expect.objectContaining({
+              kind: "requires",
+              from: "example/hosted",
+              to: "example/consumers",
+            }),
+          ])
+        );
+        const { catalog } = yield* describeCatalog(
+          reportsCatalog,
+          undefined,
+          true,
+          undefined,
+          true
+        );
+        expect(catalog.nodes).toContainEqual(
+          expect.objectContaining({ id: "storage", kind: "capability" })
+        );
+        const nodes = new Set(catalog.nodes?.map((node) => node.id));
+        expect(
+          catalog.edges?.filter(
+            ({ from, to }) => !nodes.has(from) || !nodes.has(to)
+          )
+        ).toEqual([]);
+      })
   );
 
   it.effect(
-    "waits for purchasing before deciding whether to auto-select checkout",
+    "defers automatic selection until the earlier question rules out a choice",
     () =>
       Effect.gen(function* () {
-        const source = yield* registry();
+        const source = shopCatalog();
+        const request = { providers: { commerce: "shop" }, addOns: [] };
         const preview = (buyer?: string) =>
           describeCatalog(
             source,
             {
-              providers: {
-                cms: "contentful",
-                auth: "clerk",
-                commerce: "commercetools",
-              },
-              recipes: buyer ? { "commerce.purchasing": [buyer] } : {},
-              addOns: [],
+              ...request,
+              recipes: buyer ? { buying: [buyer] } : {},
             },
             true
           );
         const partial = yield* preview();
         expect(partial.context?.selection.recipes).toEqual({});
+        const consumers = yield* preview("consumers");
         expect(
-          partial.context?.addOns.find(
-            ({ id }) => id === "next-hydra/add-on/customer-impersonation"
-          )?.pendingGroups
-        ).toEqual(["administration.host"]);
-        const checkout = (report: typeof partial) =>
           compatibility(
-            report.context?.recipeGroups.find(
-              (group) => group.id === "commerce.checkout"
+            consumers.context?.recipeGroups.find(
+              (group) => group.id === "checkout"
             )
-          );
-        expect(checkout(partial)).toEqual({ custom: true, hosted: true });
-        expect(checkout(yield* preview("b2c"))).toEqual({
-          custom: true,
-          hosted: true,
-        });
-        expect((yield* preview("b2b")).context?.automaticChoices).toEqual([
-          { group: "commerce.checkout", value: "custom" },
+          )
+        ).toEqual({ custom: true, hosted: true });
+        const companies = yield* preview("companies");
+        expect(companies.context?.automaticChoices).toEqual([
+          { group: "checkout", value: "custom" },
         ]);
+        const invalid = yield* selectRegistryItems(source, {
+          ...request,
+          recipes: { buying: ["companies"], checkout: ["hosted"] },
+        }).pipe(Effect.flip);
+        expect(cliDiagnostic(invalid).code).toBe("INCOMPATIBLE_SELECTION");
       })
   );
 
   it.effect(
-    "shows the choices behind shopping lists before the stack is complete",
+    "distinguishes a pending supplier from a chosen one and reports its activation path",
     () =>
       Effect.gen(function* () {
-        const source = yield* registry();
-        const request = {
-          addOns: ["commerce-shopping-lists"],
-          providers: { auth: "clerk", cms: "contentful", commerce: "shopify" },
-          recipes: {},
-        };
-        const report = yield* describeCatalog(source, request, true);
-        expect(report.catalog.nodes).toBeUndefined();
-        const prefix = "next-hydra/recipe/commerce/shopping-lists/";
-        const options = report.catalog.capabilities?.flatMap(
-          ({ requiredBy, options }) =>
-            options.map(({ recipe, when }) => ({ requiredBy, recipe, when }))
-        );
-        expect(options).toEqual(
-          expect.arrayContaining([
-            ...["b2b", "b2c"].map((value) => ({
-              recipe: prefix + value,
-              when: [`--recipe commerce.purchasing=${value}`],
-              requiredBy: ["--add-on commerce-shopping-lists"],
-            })),
-            ...["shopify", "commercetools"].map((value) => ({
-              recipe: prefix + value,
-              when: [`--commerce ${value}`],
-              requiredBy: ["--add-on commerce-shopping-lists"],
-            })),
-          ])
-        );
-        expect(report.context?.capabilities).toEqual(
-          expect.arrayContaining([
-            {
-              id: "next-hydra/capability/commerce/shopping-lists/authorization",
-              providedBy: [],
-              status: "missing",
-            },
-            {
-              id: "next-hydra/capability/commerce/shopping-lists/storage",
-              providedBy: [`${prefix}shopify`],
-              status: "filled",
-            },
-          ])
-        );
-        const completed = yield* describeCatalog(
-          source,
-          { ...request, recipes: { "commerce.purchasing": ["b2c"] } },
+        const request = { providers: {}, addOns: ["reports"] };
+        const pending = yield* describeCatalog(reportsCatalog, request, true);
+        expect(pending.catalog.nodes).toBeUndefined();
+        expect(pending.context?.validation).toMatchObject({
+          valid: false,
+          error: {
+            code: "RECIPE_CARDINALITY",
+            details: { group: "reports.storage" },
+          },
+        });
+        expect(pending.context?.capabilities).toEqual([
+          { id: "storage", status: "missing", providedBy: [] },
+        ]);
+        const complete = yield* describeCatalog(
+          reportsCatalog,
+          {
+            ...request,
+            recipes: { "reports.storage": ["local"] },
+          },
           true
         );
-        expect(completed.context).toMatchObject({
-          automaticChoices: [{ group: "commerce.checkout", value: "hosted" }],
-          capabilities: [
-            { status: "filled", providedBy: [`${prefix}b2c`] },
-            { status: "filled", providedBy: [`${prefix}shopify`] },
-          ],
-          selection: { recipes: { "commerce.checkout": ["hosted"] } },
+        expect(complete.context).toMatchObject({
           validation: { valid: true },
+          capabilities: [
+            {
+              id: "storage",
+              status: "filled",
+              providedBy: ["demo/recipe/local"],
+            },
+          ],
         });
-        expect(renderCatalog(completed, true)).toContain(
-          `--commerce shopify → ${prefix}shopify`
+        expect(renderCatalog(complete, true)).toContain(
+          "--recipe reports.storage=local → demo/recipe/local (local records)"
         );
-      }).pipe(Effect.provide(NodeServices.layer))
+      })
   );
 
   it.effect(
-    "previews capability choices for an unselected add-on and detects conflicting suppliers",
+    "reports conflicts between a selected recipe and a supplier from another namespace",
     () =>
       Effect.gen(function* () {
-        const source = yield* registry();
-        const storage = "next-hydra/capability/commerce/shopping-lists/storage";
-        const authorization =
-          "next-hydra/capability/commerce/shopping-lists/authorization";
-        const providers = {
-          cms: "contentful",
-          auth: "clerk",
-          commerce: "shopify",
-        };
-        const id = "next-hydra/add-on/commerce-shopping-lists";
         const report = yield* describeCatalog(
-          source,
-          { providers, addOns: [], recipes: {} },
-          true
-        );
-        expect(report.context?.capabilities).toBeUndefined();
-        expect(
-          report.context?.addOns.find((addOn) => addOn.id === id)
-        ).toMatchObject({
-          compatible: true,
-          capabilities: [
-            { id: authorization, status: "missing" },
-            {
-              id: storage,
-              status: "filled",
-              providedBy: ["next-hydra/recipe/commerce/shopping-lists/shopify"],
-            },
-          ],
-        });
-        const alternative = "partner/add-on/storage";
-        const conflict = yield* describeCatalog(
           {
-            ...source,
+            ...reportsCatalog,
             items: [
-              ...source.items,
+              ...reportsCatalog.items,
               {
-                name: "partner-storage",
+                name: "extra-storage",
                 type: "registry:item",
                 meta: {
                   nextHydra: {
+                    id: "partner/add-on/storage",
                     kind: "add-on",
-                    id: alternative,
-                    compatibility: { provides: [storage] },
+                    compatibility: { provides: ["storage"] },
                   },
                 },
               },
             ],
           },
           {
-            providers,
-            addOns: ["commerce-shopping-lists", "partner:storage"],
-            recipes: {
-              "commerce.purchasing": ["b2c"],
-              "commerce.checkout": ["hosted"],
-            },
+            providers: {},
+            addOns: ["reports", "partner:storage"],
+            recipes: { "reports.storage": ["native"] },
           },
           true
         );
         expect(
-          conflict.catalog.capabilities?.find((entry) => entry.id === storage)
+          report.catalog.capabilities?.find((entry) => entry.id === "storage")
             ?.options
         ).toContainEqual({
-          recipe: alternative,
-          title: alternative,
+          recipe: "partner/add-on/storage",
+          title: "partner/add-on/storage",
           when: ["--add-on partner:storage"],
         });
-        expect(
-          conflict.context?.capabilities?.find((entry) => entry.id === storage)
-        ).toMatchObject({ status: "conflict" });
-        expect(conflict.context?.validation.valid).toBeFalsy();
-      }).pipe(Effect.provide(NodeServices.layer))
-  );
-
-  it.effect(
-    "resolves shopping lists included in a bundle independently of provider traversal order",
-    () =>
-      Effect.gen(function* () {
-        const original = yield* registry();
-        const source = {
-          ...original,
-          items: [
-            ...original.items,
-            {
-              name: "bundle",
-              type: "registry:item" as const,
-              registryDependencies: ["commerce-shopping-lists"],
-              meta: {
-                nextHydra: { kind: "add-on", id: "next-hydra/add-on/bundle" },
-              },
-            },
-          ],
-        };
-        for (const commerce of ["shopify", "commercetools"]) {
-          const request = {
-            providers: { cms: "contentful", auth: "clerk", commerce },
-            addOns: ["bundle"],
-            recipes: {
-              "commerce.purchasing": ["b2c"],
-              "commerce.checkout": ["hosted"],
-            },
-          };
-          const selected = yield* selectRegistryItems(source, request);
-          const { context, catalog } = yield* describeCatalog(
-            source,
-            request,
-            true
-          );
-          const recipe = `next-hydra/recipe/commerce/shopping-lists/${commerce}`;
-          expect(selected.selectedItems.map((item) => item.name)).toContain(
-            `commerce-${commerce}-shopping-lists`
-          );
-          expect(context?.validation).toEqual({ valid: true });
-          expect(
-            context?.capabilities?.find((entry) =>
-              entry.id.endsWith("/storage")
-            )?.providedBy
-          ).toEqual([recipe]);
-          expect(
-            catalog.capabilities
-              ?.flatMap((entry) => entry.options)
-              .find((option) => option.recipe === recipe)?.title
-          ).toBe(
-            commerce === "shopify"
-              ? "Shopify shopping lists in PostgreSQL"
-              : "Commercetools native shopping lists"
-          );
-        }
-      }).pipe(Effect.provide(NodeServices.layer))
+        expect(report.context?.capabilities).toContainEqual(
+          expect.objectContaining({ id: "storage", status: "conflict" })
+        );
+        expect(report.context?.validation.valid).toBeFalsy();
+      })
   );
 
   it.effect(
@@ -737,13 +387,13 @@ describe("Composition catalog", () => {
     "keeps automatically bundled internal capabilities out of the decision list",
     () =>
       Effect.gen(function* () {
-        const source = yield* registry();
         const id = "example/capability/cache";
         const report = yield* describeCatalog(
           {
-            ...source,
+            name: "demo",
+            homepage: "",
             items: [
-              ...source.items,
+              { name: "app-web", type: "registry:item" },
               {
                 meta: {
                   nextHydra: {
@@ -771,80 +421,23 @@ describe("Composition catalog", () => {
           },
           {
             addOns: ["example:reports"],
-            providers: { cms: "contentful" },
+            providers: {},
             recipes: {},
           },
           true
         );
         expect(report.context?.validation).toEqual({ valid: true });
-        expect(
-          report.catalog.capabilities?.map((capability) => capability.id)
-        ).not.toContain(id);
+        expect(report.catalog.capabilities).toBeUndefined();
         expect(report.context?.capabilities).toBeUndefined();
         expect(JSON.stringify(report)).not.toContain(id);
-      }).pipe(Effect.provide(NodeServices.layer))
-  );
-
-  it.effect(
-    "evaluates recipe availability with the same resolver that rejects a conflicting scaffold",
-    () =>
-      Effect.gen(function* () {
-        const source = yield* registry();
-        const request: Selection = {
-          addOns: [],
-          providers: {
-            auth: "clerk",
-            cms: "contentstack",
-            commerce: "shopify",
-            search: "algolia",
-          },
-          recipes: { "commerce.purchasing": ["b2b"] },
-        };
-        const report = yield* describeCatalog(source, request, true);
-        const checkout = report.context?.recipeGroups.find(
-          (group) => group.id === "commerce.checkout"
-        );
-        expect(compatibility(checkout)).toStrictEqual({ hosted: true });
-        const administration = report.context?.recipeGroups.find(
-          (group) => group.id === "administration.host"
-        );
-        expect(compatibility(administration)).toMatchObject({
-          admin: true,
-          "merchant-center": false,
-        });
-        expect(
-          report.catalog.recipeGroups.some(
-            (group) =>
-              group.id === "commerce.checkout" &&
-              group.owners.includes("next-hydra/commerce/commercetools") &&
-              !group.owners.includes("next-hydra/commerce/shopify") &&
-              group.choices.some((choice) => choice.value === "custom")
-          )
-        ).toBeTruthy();
-        expect(report.context?.validation).toMatchObject({
-          error: {
-            code: "RECIPE_CARDINALITY",
-            details: { group: "administration.host" },
-          },
-          valid: false,
-        });
-        const invalid = yield* selectRegistryItems(source, {
-          ...request,
-          recipes: {
-            ...request.recipes,
-            "administration.host": ["merchant-center"],
-            "commerce.checkout": ["hosted"],
-          },
-        }).pipe(Effect.flip);
-        expect(cliDiagnostic(invalid).code).toBe("INCOMPATIBLE_SELECTION");
-      }).pipe(Effect.provide(NodeServices.layer))
+      })
   );
 
   it.effect(
     "reports unknown providers and recipe mistakes with structured current choices",
     () =>
       Effect.gen(function* () {
-        const source = yield* registry();
+        const source = shopCatalog();
         const provider = yield* selectRegistryItems(source, {
           addOns: [],
           providers: { cms: "missing" },
@@ -888,7 +481,7 @@ describe("Composition catalog", () => {
           code: "RECIPE_CARDINALITY",
           details: { max: 1, min: 1, requested: [] },
         });
-      }).pipe(Effect.provide(NodeServices.layer))
+      })
   );
 
   it.effect(

@@ -6,7 +6,9 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
+import { invalidateWebhook } from "../cli/invalidate-webhook";
 import { runWith } from "../cli/test-environment";
+import { searchIndexWebhook } from "./webhook";
 
 const secret = "s".repeat(64);
 const run = runWith({
@@ -14,7 +16,8 @@ const run = runWith({
   CONTENTFUL_SPACE_ID: "space",
   CONTENTFUL_WEBHOOK_SIGNING_SECRET: secret,
 });
-const both = ["invalidate", "search-index"];
+const both = [invalidateWebhook.id, searchIndexWebhook.id];
+const productionIndex = `cms.store.production.${searchIndexWebhook.id}`;
 const production = {
   environment: "master",
   id: "production",
@@ -108,23 +111,24 @@ describe("search webhook composition", () => {
       "/spaces/space/webhook_settings/signing_secret",
     ]);
     await run(...args, "--apply");
-    expect([...hooks.keys()]).toEqual([
-      "cms.store.production",
-      "cms.store.production.search-index",
-      "cms.store.staging",
-      "cms.store.staging.search-index",
-      "cms.store.portal",
-    ]);
+    expect(hooks.size).toBe(
+      production.webhooks.length + staging.webhooks.length + 1
+    );
+    for (const row of [production, staging, portal]) {
+      expect(hooks.get(`cms.store.${row.id}`)).toMatchObject({
+        url: `${row.origin}${invalidateWebhook.path}`,
+      });
+    }
     for (const row of [production, staging]) {
-      const name = `cms.store.${row.id}.search-index`;
+      const name = `cms.store.${row.id}.${searchIndexWebhook.id}`;
       expect(hooks.get(name)).toMatchObject({
         active: true,
         filters: [
           { equals: [{ doc: "sys.environment.sys.id" }, row.environment] },
         ],
         headers: [{ key: "x-cms-gateway", value: name }],
-        topics: ["Entry.publish", "Entry.unpublish"],
-        url: `${row.origin}/api/cms/search-index`,
+        topics: searchIndexWebhook.topics,
+        url: `${row.origin}${searchIndexWebhook.path}`,
       });
     }
   });
@@ -136,19 +140,18 @@ describe("search webhook composition", () => {
     onTestFinished(cleanup);
     configure(both);
     await run(...args, "--apply");
+    const retained = [...hooks.keys()].filter(
+      (name) => name !== productionIndex
+    );
+    writes.length = 0;
     await run(...args, "--apply");
-    configure(["invalidate"]);
+    configure([invalidateWebhook.id]);
     await run(...args, "--apply");
     await run(...args, "--prune");
-    expect(writes).toEqual(Array.from({ length: 5 }, () => "POST"));
+    expect(writes).toEqual([]);
     await run(...args, "--apply", "--prune");
-    expect(writes.slice(5)).toEqual(["DELETE"]);
-    expect([...hooks.keys()]).toEqual([
-      "cms.store.production",
-      "cms.store.staging",
-      "cms.store.staging.search-index",
-      "cms.store.portal",
-    ]);
+    expect(writes).toEqual(["DELETE"]);
+    expect([...hooks.keys()]).toEqual(retained);
   });
 
   it("supports indexing alone and disabled destinations", async ({
@@ -160,14 +163,14 @@ describe("search webhook composition", () => {
       file,
       JSON.stringify({
         gateways: [
-          { ...production, enabled: false, webhooks: ["search-index"] },
+          { ...production, enabled: false, webhooks: [searchIndexWebhook.id] },
         ],
         project: "store",
       })
     );
     await run(...args, "--apply");
-    expect([...hooks.keys()]).toEqual(["cms.store.production.search-index"]);
-    expect(hooks.get("cms.store.production.search-index")).toMatchObject({
+    expect([...hooks.keys()]).toEqual([productionIndex]);
+    expect(hooks.get(productionIndex)).toMatchObject({
       active: false,
     });
   });
