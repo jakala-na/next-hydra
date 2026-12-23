@@ -1,70 +1,71 @@
 ---
 title: Choosing providers
-description: Decide which services belong in your project before you create it.
+description: Which CMS, search, sign-in and commerce services you can use together.
 ---
 
-A **provider** is the code that connects your site to a service. You’ll make the first choice as soon as you run `create-next-hydra`. Where will your editors work?
+A provider is the code that connects your site to a service. Every project needs a CMS provider. You can also add search, visitor accounts or a store. Stores require a sign-in provider even if they allow guest checkout.
 
-## Start with the CMS
+## Content management
 
-If your team already uses **Contentstack** or **Drupal**, choose that CMS. Both give you pages, articles, navigation and previews. The biggest difference on day one is who runs the backend.
+All three CMS providers support landing pages, articles, navigation and previews.
 
-- **Drupal** comes with the project. You can run it locally with Docker and DDEV, try the sample content and build pages in Drupal Canvas. You’ll need a place to host Drupal when you go live.
-- **Contentstack** hosts the backend for you. Have an empty stack ready for the initial setup. Editors can work in Visual Builder while you develop the Next.js site.
+| CMS | Hosting and setup | Editing |
+| --- | --- | --- |
+| Contentful | Use an empty space on the US endpoints. The starter import and Live Preview use the default locale. | Live Preview |
+| Contentstack | Use an empty hosted stack. | Visual Builder |
+| Drupal | The project includes Drupal. Run it locally with Docker and DDEV and provide hosting for production. | Drupal Canvas and Paragraphs |
 
-If you’re exploring on your own, [try Drupal locally](/docs/getting-started). You can get from a fresh project to a published edit without opening a service account.
+[Getting started](/docs/getting-started) walks through the setup for each CMS, including how to publish your first change.
 
-## Decide how visitors will find things
+## Search
 
-For a handful of pages, a menu and links between articles might be enough. For a large archive, choose **Algolia**. You’ll get autocomplete in the header and a results page that searches your published content.
+Algolia adds autocomplete to the header and a results page at `/search`. On a store, it also powers product listings, category pages and filters. You can still link to individual products and feature them on CMS pages without search.
 
-For a store, this decision affects browsing too. All stores get product pages and product blocks for editors. Choosing search also gives shoppers category listings, a page of all products and filters. [See how search works](/docs/learn/search).
+All three CMS providers support Algolia.
 
-Algolia is the built-in search provider. Teams with a different search service can [create a provider](/docs/cookbook/create-provider).
+[Site search](/docs/learn/search) explains indexing. To integrate another service, [create a provider](/docs/cookbook/create-provider).
 
-## Decide who signs in
+## Sign-in
 
-A public site can run without visitor accounts. Editors still sign in to the CMS to manage content. If visitors need accounts, choose **Clerk** or **WorkOS**.
+Clerk and WorkOS handle sign-in and manage sessions. On a store, customers can sign in to save addresses and view past orders.
 
-A store requires one of these providers, even if you plan to offer guest checkout. Customers use their accounts for saved addresses and order history. If staff will use the standalone Admin app, plan for a separate sign-in application for them.
+Editors sign in to the CMS separately. The standalone Admin app uses a separate Clerk or WorkOS application for staff.
 
-## If you’re building a store
+## Commerce
 
-Both commerce providers support individual customers and company buyers. One useful way to narrow the choice is to ask who should own checkout.
+Both Shopify and commercetools support personal and company purchases. The choice determines where checkout runs and where staff can review company registrations.
 
-| Your requirement | Where to start |
-| --- | --- |
-| Use Shopify’s checkout and customer accounts | [Shopify Plus](/docs/cookbook/shopify-store) |
-| Design the checkout steps yourself | [commercetools with custom checkout](/docs/cookbook/b2c-store) |
-| Use commercetools hosted checkout | A B2C project with commercetools |
-| Review company registrations in Merchant Center | [A B2B project with commercetools](/docs/cookbook/b2b-store) |
+| Platform | Checkout | Company registration reviews |
+| --- | --- | --- |
+| [Shopify Plus](/docs/cookbook/shopify-store) | Shopify hosts checkout for both personal and company purchases. | Admin app |
+| [commercetools](/docs/cookbook/b2c-store) | Personal purchases support hosted or custom checkout. [Company purchases](/docs/cookbook/b2b-store) use custom checkout. | Admin app or Merchant Center |
 
-With Shopify, this integration uses Shopify Plus for customer sign-in. If you also choose Algolia, you’ll install its search app in your shop. Check these prerequisites before you settle on a stack.
+The Shopify integration requires Shopify Plus for customer sign-in. Product search with Shopify also requires the Algolia app in your shop.
 
-## Try a different stack
+## Preview your project
 
-The [stack explorer](/#compose) uses the same recipe selection code as the CLI. Expand `web`, `admin` or `api` in the repo preview to see which routes each app serves.
+Use the [stack explorer](/#compose) to see which applications your project will include. Expand `web`, `admin` or `api` to see its routes.
 
-Try setting **Search** to **None** in a [Shopify store](/?project=b2c&commerce=shopify#compose). The store still has a product page at `/products/[slug]`. Choose **Algolia** and you’ll also see `/products`, `/categories` and `/search`.
+Choose **Copy install command** to get the CLI command for that configuration. Replace `my-app` with your project name.
 
-The command creates a project called `my-app`. Replace that name with your directory name. **Dry run** shows the setup steps without writing any files.
+### Compare configurations [#try-a-different-stack]
 
-You can try the same choices directly in your terminal. Here’s a content site with Drupal alone.
+Every store includes `/products/[slug]` for individual products. Select Algolia to add `/products`, `/categories` and `/search`.
+
+Use `--dry-run` to try different combinations in the terminal. Select your services at the prompts to see the setup steps without creating files.
 
 ```bash
-pnpm create next-hydra@latest my-site \
-  --cms drupal --without commerce --without auth --without search \
-  --yes --dry-run
+pnpm create next-hydra@latest my-site --dry-run
 ```
 
-Replace `--without search` with `--search algolia` and run it again. Look for the new search setup steps. Both runs leave the directory untouched.
+Remove `--dry-run` when you’re ready to create the project.
 
-`--yes` skips the prompts, so you need to say which services to leave out. Remove just `--dry-run` to create the project with the choices you tested.
-
-<Callout title="Choose for the project you intend to ship">
-  The CLI creates a new repository. It can’t install another provider into an
-  existing project later. If you change your mind after creation, you can create
-  a second project and use its code as a guide.
+<Callout title="Changing providers">
+  Changing providers in an existing project means editing the integration
+  yourself. You can generate a second project with the new provider to see which
+  files and settings it uses.
 </Callout>
 
-[Recipes and choices](/docs/learn/recipes) explains why some answers lead to another question and others settle several decisions at once.
+## Next
+
+[Recipes and choices](/docs/learn/recipes) explains how the CLI selects compatible features.

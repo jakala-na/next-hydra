@@ -1,50 +1,59 @@
 ---
 title: Next Hydra
-description: Build a Next.js site around your CMS and the services your team uses.
+description: Next Hydra is a starter kit for building content sites and storefronts with Next.js.
 ---
 
-Next Hydra gives you a starting point for a Next.js project. Run `create-next-hydra`, choose the services you use, and you’ll get a repository with those integrations in place and a guide to setting them up.
+The `create-next-hydra` CLI generates a TypeScript monorepo with a Next.js app, a shared React design system and the integrations you choose.
 
-Take a field guide for hikers. Editors need to publish trail reports, preview photos and pick a story for the homepage. A CMS covers all three.
+Next Hydra does for a whole project what [shadcn/ui](https://ui.shadcn.com/docs) does for a component. The source code is yours. You can edit the routes, components and CMS queries directly in your repository.
 
-But how does a reader find a hike they remember from ten years ago, somewhere near Lake Louise? For a site with that much history, you might choose Algolia too. Readers can search the archive from any page, and your editors can keep publishing the way they always have.
+## Creating a project
 
-## What will you need?
+Run the CLI to select a content management system (CMS) and any additional services.
 
-| If you want to… | Choose |
-| --- | --- |
-| Build pages and publish articles | Drupal or Contentstack |
-| Search published content | Algolia |
-| Let visitors sign in | Clerk or WorkOS |
-| Sell products to individuals or companies | Shopify Plus or commercetools, with sign-in |
+```bash
+pnpm create next-hydra@latest
+```
 
-Every project needs a CMS. The rest is up to you. If you’re weighing a few options, [preview a project](/docs/learn/providers#preview-your-project) before you create it.
+| Integration        | Options                             |
+| ------------------ | ----------------------------------- |
+| Content management | Contentful, Contentstack or Drupal  |
+| Search             | Algolia with Contentstack or Drupal |
+| Visitor sign-in    | Clerk or WorkOS                     |
+| Commerce           | Shopify Plus or commercetools       |
 
-## Where to start
+Every project requires a CMS. Stores also require a sign-in provider. You can [preview the project structure](/docs/learn/providers#preview-your-project) before creating any files.
+
+## What the CLI generates
+
+- `apps/web` contains the Next.js routes, layouts and pages.
+- `packages` contains the design system, shared code and provider integrations.
+- `apps/cli` contains commands for configuring services and importing data.
+- `setup-steps.json` records the [setup instructions](/docs/operate/setup-guide) for your choices.
+
+The CLI includes additional applications when a feature requires them. For example, a B2B store includes `apps/api` to handle company registration and approval.
+
+## Documentation
 
 <Cards>
   <Card
-    title="Run a site locally"
+    title="Getting started"
     href="/docs/getting-started"
-    description="Publish your first edit with Drupal and see it in Next.js. No service accounts needed."
+    description="Connect your CMS and publish a change on your local site."
   />
   <Card
-    title="Choose your services"
-    href="/docs/learn/providers"
-    description="Compare integrations and see how each choice changes your project."
+    title="Learn"
+    href="/docs/learn"
+    description="Project structure, content, search and commerce."
   />
   <Card
-    title="Build a feature"
+    title="Cookbook"
     href="/docs/cookbook"
-    description="Customize a page block, make articles searchable or set up a store."
+    description="Step-by-step guides for common development tasks."
   />
   <Card
-    title="Set up an existing project"
+    title="Operate"
     href="/docs/operate"
-    description="Find the right commands and credentials for the code you already have."
+    description="Setup, configuration, CLI commands and deployment."
   />
 </Cards>
-
-## What you own
-
-Open the repository and you’ll find a Next.js app, the packages it uses and a CLI for your services. You can edit all of them. When a new version of Next Hydra ships, your files stay as you left them. [Your project](/docs/learn/project) shows you around.

@@ -7,11 +7,26 @@
 
 @custom-variant dark (&:is(.dark *));
 
-.twoslash-popup-container,
-.twoslash-completion-list {
-  --popup-width: min(20rem, 100vw - 6rem);
+/* Keep inferred types and completions in the page's scroll flow. */
+.twoslash > .fd-scroll-container {
+  max-height: none;
+}
+
+.twoslash-popup-container {
+  --popup-width: min(20rem, 100vw - 9rem);
   width: var(--popup-width);
   margin-right: calc(-1 * var(--popup-width));
+}
+
+.twoslash-completion-list {
+  width: max-content;
+  min-width: 9rem;
+}
+
+@media (width < 32rem) {
+  .twoslash-completion-list {
+    translate: -50% 0;
+  }
 }
 
 @theme inline {

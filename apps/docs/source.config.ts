@@ -19,7 +19,15 @@ export default defineConfig({
         ...(rehypeCodeDefaultOptions.transformers ?? []),
         transformerTwoslash({
           twoslashOptions: {
-            compilerOptions: { paths: { "@/*": ["./*"] } },
+            compilerOptions: {
+              paths: {
+                "@/*": ["./*"],
+                "@repo/*": ["../../packages/*"],
+                "@repo/design-system/components/cms/blocks/testimonial": [
+                  "./examples/testimonial/testimonial.tsx",
+                ],
+              },
+            },
           },
         }),
       ],

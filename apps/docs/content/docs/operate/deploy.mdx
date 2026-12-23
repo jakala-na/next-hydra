@@ -1,17 +1,17 @@
 ---
 title: Deploy
-description: Put the site, the API and the Admin app online.
+description: Deploy your Next.js applications to Vercel or your own infrastructure.
 ---
 
-Start by looking in `apps`. A content site may need just one Next.js deployment. A store with company registration may need three. This guide uses Vercel for the Next.js apps. You can also [host them yourself](#host-it-yourself).
+Deploy each application separately. On Vercel, create one project per application in the same Git repository. For [self-hosting](#host-it-yourself), use the same environment and webhook settings.
 
 ## 1. Push your project
 
-Creating a project also creates a Git repository in it. Commit your files and push them to GitHub, GitLab or Bitbucket.
+Commit the project files and push the repository to GitHub, GitLab or Bitbucket.
 
 ## 2. Create a Vercel project for each application
 
-Create one Vercel project for each application you have, from the same repository:
+Connect each Vercel project to your repository with the corresponding root directory.
 
 | Application | Root Directory |
 | ----------- | -------------- |
@@ -19,19 +19,19 @@ Create one Vercel project for each application you have, from the same repositor
 | API         | `apps/api`     |
 | Admin       | `apps/admin`   |
 
-Keep `apps/cli` as a local tool. Host Drupal separately. If you chose Merchant Center, follow `apps/ct-admin/README.md` to host and register the custom application with commercetools.
+Keep `apps/cli` local. If you use Merchant Center, follow `apps/ct-admin/README.md` to host the custom application and register it with commercetools.
 
-For B2B, deploy `apps/api` even if you skipped the API add-ons. The site starts the registration workflow there. Admin or Merchant Center sends the reviewer’s decision to the same deployment.
+Every B2B store needs `apps/api` for company registration. The storefront submits applications to this service, and Admin or Merchant Center sends it the reviewer’s decision.
 
-B2C stores also need `apps/api` if you selected the [Storefront API or Fulfillment API](/docs/learn/add-ons#when-do-you-need-an-api). Check the routes you installed at `/api/storefront/openapi.json` or `/api/admin/openapi.json` on the API host.
+B2C stores also need `apps/api` if they use the [Storefront API or Fulfillment API](/docs/learn/add-ons#when-do-you-need-an-api). After deployment, check `/api/storefront/openapi.json` or `/api/admin/openapi.json` on the API host for the routes you installed.
 
 ## 3. Add the environment variables
 
-Add the same variables as on your computer, with the values for production. Set `NEXT_PUBLIC_WEB_URL` to the public address of the site, and `NEXT_PUBLIC_API_URL` to the address of the API.
+Set [environment variables](/docs/operate/environment-variables) for each application using production values. Set `NEXT_PUBLIC_WEB_URL` to the public site URL and `NEXT_PUBLIC_API_URL` to the API URL when applicable.
 
 For the Shopify Storefront API, set the Storefront, Customer Account and Admin credentials in `apps/api`. Even a B2C store needs Admin access to read order history. Set `SHOPIFY_STOREFRONT_ORIGIN` to the website’s HTTPS origin, such as `https://shop.example.com`.
 
-For a new commercetools environment, the setup command can also publish the credentials it creates. This provisions the commerce project, so skip this step if you only need to transfer existing keys. Link each application to its Vercel project, and use `--store vercel` in place of `--output`:
+If you’re setting up a new commercetools environment, the CLI can save the credentials directly in Vercel. Link each application to its Vercel project and use `--store vercel` in place of `--output`. If you already have credentials, enter them in Vercel and skip this command.
 
 ```bash
 (cd apps/web && vercel link)
@@ -40,27 +40,35 @@ pnpm --filter cli cli commerce project provision \
   --store vercel --environment production
 ```
 
-Deploy again after you change a variable.
+Redeploy each affected application after changing its environment variables.
 
-## 4. Tell your services about the new address
+## 4. Update service URLs [#4-tell-your-services-about-the-new-address]
 
-| Service         | What to change                                         |
-| --------------- | ------------------------------------------------------ |
-| Clerk or WorkOS | Add the new address to the allowed addresses           |
-| Your CMS        | Set the address for previews and for published changes |
-| Webhooks        | Register them again with the public address of the API |
-| Shopify         | Add the address to the customer account settings       |
+| Service         | What to change                                          |
+| --------------- | ------------------------------------------------------- |
+| Clerk or WorkOS | Register production callback URLs.                      |
+| CMS             | Configure the preview URL and publishing webhook.       |
+| Webhooks        | Register the production URL of each receiving endpoint. |
+| Shopify         | Update customer account callback and logout URLs.       |
 
-## 5. Host Drupal
+## 5. Connect the production CMS [#production-cms]
 
-If you use Drupal, host it separately. `apps/drupal/README.md` has the steps for Acquia.
+| CMS | Production setup |
+| --- | --- |
+| Contentful | Use the delivery and preview tokens for the production space and environment. Run `cms preview` with the deployed site URL and configure Live Preview. |
+| Contentstack | Use tokens for the environment you publish to. Set its locale URLs with `cms preview` and enable Live Preview for that environment. |
+| Drupal | Deploy the CMS on its own host. See `apps/drupal/README.md` for Acquia deployment instructions. |
 
-## Before you go live
+## Launch checks [#before-you-go-live]
 
-On **every site**, replace the sample pages. Preview a draft, publish it and open the public page in another browser. If you chose search, find that page by its new title. Test sign-in and sign-out if visitors have accounts.
+- Replace the sample pages. Preview a draft, publish it and verify the public page in a separate browser session.
+- For sites with search, verify the published page appears under its new title.
+- Test sign-in and sign-out if visitor accounts are enabled.
+- For stores, replace sample products and customers. Verify shipping and taxes for each market, place a test order and confirm it in the commerce platform.
+- For B2B, accept an invitation and check that the API receives the event.
 
-For **stores**, replace the sample products and customers. Check shipping and taxes for each market, place a test order on the public address and verify it in your commerce platform. For B2B, accept an invitation and check that the API receives the event. Switch to live payment credentials only after those checks pass.
+Complete the store checks before enabling live payments.
 
 ## Host it yourself
 
-The site keeps product data in a shared cache. Vercel provides one. If you run several servers yourself, configure a [cache handler](https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheHandlers), so that all of them see a change at the same time.
+Vercel provides a shared cache for product data. For a self-hosted site with multiple servers, configure a shared [cache handler](https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheHandlers) so all instances use the same cached data.

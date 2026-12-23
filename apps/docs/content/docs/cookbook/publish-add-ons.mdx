@@ -1,37 +1,35 @@
 ---
 title: Publish your add-ons
-description: Share add-ons and providers from your own repository or web server.
+description: Let other projects install your add-ons from GitHub, a web server or a private registry.
 ---
 
-Your [add-on](/docs/cookbook/create-add-on) works locally. How will the next developer get the same version? If the code is public, a tagged GitHub release is enough. If your team keeps its components private, [use an authenticated registry](#from-a-private-registry). Either way, try the published reference in a fresh project before you share it.
+The `--add-on` flag accepts a GitHub reference, a URL or a [private registry](#from-a-private-registry) name. These examples use the [announcement bar](/docs/cookbook/create-add-on).
 
 ## From a public GitHub repository
 
-Put `registry.json` in the root of the repository, next to the files it names. People install an item with the owner, the repository and the name of the item:
+Place `registry.json` in the repository root alongside the files it references. Use `owner/repository/item` to identify the add-on.
 
 ```bash
 pnpm create next-hydra@latest my-site \
   --add-on acme/next-hydra-add-ons/announcement-bar#v1.0.0
 ```
 
-The part after `#` is a tag, a branch or a commit. Use a tag, so that the same command always installs the same version.
+The value after `#` selects a tag, branch or commit. Use a release tag or a commit to identify a specific version.
 
-You do not need to commit the `dist` folder. The command reads your files from the repository.
+The CLI reads the source files directly from the repository. You can omit `dist` from Git.
 
 ## From a web server
 
-Run `shadcn build` and upload the `dist` folder. People install the address of an item:
+Run `shadcn build` and upload `dist` to the server. Pass the URL of the item’s JSON file to `--add-on`.
 
 ```bash
 pnpm create next-hydra@latest my-site \
   --add-on https://example.com/r/announcement-bar.json
 ```
 
-Use this if your items do not live on GitHub.
-
 ## From a private registry
 
-To protect your items, name your registry in the `components.json` file of the folder where you run the command:
+Define the registry and its authentication settings in `components.json` in the directory where you run the CLI.
 
 ```json title="components.json"
 {
@@ -46,37 +44,37 @@ To protect your items, name your registry in the `components.json` file of the f
 }
 ```
 
-Then use the short name:
+Set `ACME_REGISTRY_TOKEN` in your shell, then use the registry name to install the item.
 
 ```bash
 pnpm create next-hydra@latest my-site --add-on @acme/announcement-bar
 ```
 
-The token stays in your environment. The command does not copy it, or the `components.json` file, to the new project.
+The CLI uses the token to fetch the item. The token and the registry’s `components.json` stay outside the generated project.
 
 ## Use items from other repositories
 
-An add-on can use a recipe from another repository. Write the full address in `registryDependencies`, with a version:
+An add-on can depend on a recipe from another repository. Include the full, versioned reference in `registryDependencies`.
 
 ```json
 "registryDependencies": ["acme/shared-recipes/analytics#v2.1.0"]
 ```
 
-## Share your usual choices
+## Share the install command [#share-your-usual-choices]
 
-Choose the built-in services in the [stack builder](/#compose). Copy the install command and add your registry item with `--add-on`. For example, a Drupal site with the announcement bar from this guide needs just one extra flag.
+To share a complete configuration, copy the install command from the [stack explorer](/#compose) and append `--add-on` with the published reference. To let each developer choose a CMS, use an interactive command.
 
 ```bash
-pnpm create next-hydra@latest my-site --yes \
-  --cms drupal --without auth --without commerce --without search \
+pnpm create next-hydra@latest my-site \
+  --without auth --without commerce --without search \
   --add-on acme/next-hydra-add-ons/announcement-bar#v1.0.0
 ```
 
-Save the full command in your team’s README. The builder’s **Copy link** shares the built-in choices only.
+Save the full command in your team’s README. The stack explorer’s **Copy link** shares only the built-in choices.
 
-## Limits
+## Before sharing the command [#limits]
 
-- Items from other repositories can contain only text files. Put images on a web server, or in your CMS.
-- People choose add-ons when they create a project. A new version of your add-on does not change projects that already exist.
+- External registry items support text files only. Host images in your CMS or on a web server.
+- The CLI installs add-ons during project creation. Publishing a new version leaves existing projects unchanged.
 
-Before you share an item, create a project with it and run `pnpm typecheck`. Test it with each provider it supports.
+Test the published reference in a new project with each supported provider and run `pnpm typecheck`.

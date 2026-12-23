@@ -1,13 +1,13 @@
 ---
 title: Environment variables
-description: Where the keys of your services go, and how the project checks them.
+description: Where to put application settings and service credentials.
 ---
 
-If you just cloned a project, start by looking at the example files in the apps you’ll run. A Drupal site and a Shopify store need different credentials. Your own project’s examples and setup guide tell you which of the rows below apply.
+Each application has its own `.env.example` file. The [setup guide](/docs/operate/setup-guide) explains how to get the values for your services.
 
-## Where they go
+## Local environment files [#where-they-go]
 
-Each application reads its own file. Start from the example next to it:
+Copy the template for each application you run. For the web app, run this command from the project root.
 
 ```bash
 cp -n apps/web/.env.example apps/web/.env.local
@@ -20,44 +20,45 @@ cp -n apps/web/.env.example apps/web/.env.local
 | `apps/admin/.env.local` | The Admin app                                |
 | `apps/cli/.env`         | The [project CLI](/docs/operate/project-cli) |
 
-Git ignores these files. When a setup command asks where to write new credentials, use a name such as `"$PWD/.env.commerce.local"` or a private path outside the repository. Check `git status` before committing your work.
+Git ignores these local environment files. Store generated credentials in a separate ignored file such as `"$PWD/.env.commerce.local"` or outside the repository. Check `git status` before committing.
 
-## Which application needs which values
+## Application settings [#which-application-needs-which-values]
 
-| Service                      | `web` | `api` | `admin` |
-| ---------------------------- | ----- | ----- | ------- |
-| CMS                          | Yes   |       |         |
-| Commerce platform            | Yes   | Yes   |         |
-| Sign-in for customers        | Yes   | Yes   |         |
-| Sign-in for staff            |       | Yes   | Yes     |
-| Stripe, with custom checkout | Yes   |       |         |
-| Resend                       | Yes   | Yes   |         |
-| Search                       | Yes   |       |         |
+| Service           | `web`           | `api`               | `admin` |
+| ----------------- | --------------- | ------------------- | ------- |
+| CMS               | Yes             |                     |         |
+| Commerce platform | Yes             | Yes                 |         |
+| Customer sign-in  | Yes             | Yes                 |         |
+| Staff sign-in     |                 | Yes                 | Yes     |
+| Stripe            | Custom checkout | Custom checkout API |         |
+| Resend            | Email workflows | Email workflows     |         |
+| Search            | Yes             |                     |         |
 
-The README of each package lists its variables and what they mean. The commerce and CMS packages also have an `.env.example`.
+Only configure the services your project uses. The package README for each integration describes the variables in its template.
 
 ## Values that must match
 
-| Variable              | Must be the same in                                |
-| --------------------- | -------------------------------------------------- |
-| `REVALIDATION_SECRET` | The site and your CMS. Use at least 32 characters. |
-| Webhook secrets       | The API and the service that sends the webhook     |
+| Variable | Must be the same in |
+| --- | --- |
+| `REVALIDATION_SECRET` | The site and Drupal. Use at least 32 characters. |
+| `CONTENTFUL_WEBHOOK_SIGNING_SECRET` | The private CLI file and each frontend that receives webhooks from the Contentful space. |
+| Webhook secrets | The sending service and the application receiving the webhook |
 
-Two values depend on the address of your site. Change them when you deploy:
+Set the public URLs for each deployment.
 
-- `NEXT_PUBLIC_WEB_URL`: the public address of the site
-- `NEXT_PUBLIC_API_URL`: the public address of the API, if you have one
+- `NEXT_PUBLIC_WEB_URL` contains the public site URL.
+- `NEXT_PUBLIC_API_URL` contains the public API URL when the project includes an API.
 
-## When a value is missing
+## Validation [#when-a-value-is-missing]
 
-The application checks its variables when it starts and when it builds. If one is missing or wrong, it stops and names the variable.
+Each application checks its settings at startup and during builds. If a value is missing or invalid, the process stops and names the variable.
 
-Type checks, tests and lint need no variables. A new team member can run them before they have any keys.
+Type checks, lint and unit tests run without service credentials.
 
 ## Public and private values
 
-Variables that start with `NEXT_PUBLIC_` are sent to the browser, where anyone can read them. All others stay on the server. Never add `NEXT_PUBLIC_` to a secret.
+Treat variables prefixed with `NEXT_PUBLIC_` as public. Next.js can include them in browser code. Keep secrets in server-side variables.
 
-## Setup keys and running keys
+## Provisioning and runtime credentials [#setup-keys-and-running-keys]
 
-Some commands need a powerful key to create things in a service. Keep it in a separate file, such as `.env.bootstrap.local`, and pass it to the command with `--env-file`. Do not add it to your applications. They get their own keys, with fewer rights.
+Creating a search index needs write access. Searching it only needs read access. Keep setup credentials in a separate file such as `.env.bootstrap.local` and pass it to the [project CLI](/docs/operate/project-cli#use-keys-from-a-file) with `--env-file`. Give each application only the credentials it needs to run.

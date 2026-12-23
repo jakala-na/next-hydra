@@ -1,13 +1,13 @@
 ---
 title: Add-ons
-description: Choose optional features for a new project and share the command with your team.
+description: Optional features for your site, your staff and your development team.
 ---
 
-If your designers want a place to review components, choose **Storybook**. It works with any project. Other **add-ons** depend on what you’re building. For example, you’ll only see **Demo catalog and data import** if you choose a commerce provider.
+An **add-on** is a feature you can include when you create a project. Storybook works with any project. Shopping lists require a store.
 
-## Choose add-ons at creation
+## Choosing add-ons
 
-The CLI offers add-ons that work with the choices you’ve made so far. Use Space to select the ones you want and Enter to continue. Some selections lead to a follow-up question. Customer impersonation, for example, needs a place for staff to start a session.
+The CLI shows the add-ons that work with your providers. Press **Space** to select each add-on, then **Enter** to continue.
 
 <Terminal>
 
@@ -24,53 +24,48 @@ The CLI offers add-ons that work with the choices you’ve made so far. Use Spac
 
 </Terminal>
 
-### For your customers
+### Storefront and staff features
 
 | Add-on | What it adds | Works with |
 | --- | --- | --- |
-| Shopping lists | Saved lists and a wish list, for customers and companies | Any store |
+| Shopping lists | Saved lists and a wish list for customers and companies | Any store |
+| Customer impersonation | Lets support staff use the site on a customer’s behalf | Any sign-in provider |
+| Admin app | A separate application for staff | Any sign-in provider |
+| [Fulfillment in Admin](/docs/learn/orders) | Delivery, parcel and tracking records | commercetools |
+| Order workflows | Automated steps and emails after checkout | Any store |
 
-### For your staff
-
-| Add-on | What it adds | Works with |
-| --- | --- | --- |
-| Customer impersonation | Staff sign in as a customer to help them | Any sign-in provider |
-| Admin app | The staff app without other features, as a base for your own screens | Any sign-in provider |
-| [Fulfillment in Admin](/docs/learn/orders) | Record deliveries, parcels and tracking numbers | commercetools |
-| Order workflows | Your own steps after an order is placed, with emails | Any store |
-
-### For developers
+### Development and integrations
 
 | Add-on | What it adds | Works with |
 | --- | --- | --- |
-| Demo catalog and data import | Sample products and customers, and the commands that import them | Any store |
-| Storefront API | Products, cart and orders for a mobile app or another site | Any store |
-| Fulfillment API | Packing and shipping for your own tools | commercetools |
-| Catalog cache updates | The site updates when a product changes | commercetools |
-| commercetools Connect event delivery | Sends commercetools events to your project | commercetools |
-| Storybook | A page for each component | Any project |
-| Email preview | A preview of the emails your project sends | Projects that send email |
+| Demo catalog and data import | Sample products, customers and import commands | Any store |
+| Storefront API | Catalog, cart and order endpoints for other clients | Any store |
+| Fulfillment API | Endpoints for packing and shipping orders | commercetools |
+| Catalog cache updates | Cache invalidation when products change | commercetools |
+| commercetools Connect event delivery | Forwards events from commercetools to your application | commercetools |
+| Storybook | Component previews in isolation | Any project |
+| Email preview | Previews of transactional emails | Projects that send email |
 
-Some add-ons include other parts of the project. The fulfillment screen brings the Admin app with it. Others need a choice you’ve already made. For example, **Email preview** needs a project that sends email. Adding `--add-on email-preview` to a CMS-only project won’t enable email delivery.
+**Fulfillment in Admin** installs the Admin app and the Fulfillment API for you. **Email preview** requires an existing email workflow.
 
-The creation command can’t install an add-on into an existing project. You can always write a feature directly in your app. If you want to reuse it across new projects, [package it as an add-on](/docs/cookbook/create-add-on).
+In an existing project, edit the application directly. If you want the same feature in future projects, [package it as an add-on](/docs/cookbook/create-add-on).
 
-## When do you need an API?
+## When do you need an API? [#when-do-you-need-an-api]
 
-Your Next.js site can handle shopping on its own. Add the Storefront API when another client needs a catalog, cart or order history. Add the Fulfillment API when staff need to manage shipments.
+The storefront uses server actions for shopping. Add the Storefront API for other clients, such as a mobile app. Add the Fulfillment API to record shipments.
 
 ### What B2B includes
 
-In the [B2B preview](/?project=b2b#compose), expand `api` to see `/api/storefront` and `/api/admin`. Company registration uses both, even if you skip the shopping and fulfillment add-ons.
+B2B projects already include `apps/api` so the storefront and the staff interface can share company registrations. You can use these endpoints without selecting either API add-on.
 
 1. A buyer submits the form at `/register`. The web app calls `POST /api/storefront/registrations` to start the approval workflow.
-2. A reviewer opens the request in Admin or Merchant Center. The app reads it from `/api/admin/registrations` and sends the decision there to resume the workflow.
+2. Admin or Merchant Center reads the request from `/api/admin/registrations` and sends the reviewer’s decision to the same API.
 
-Both steps run through `apps/api`. Open `/docs` on that server to see every operation your B2B project includes.
+Expand `api` in the [B2B preview](/?project=b2b#compose) to see the routes. In a running project, `/docs` on the API server lists the installed operations.
 
 ### Storefront API
 
-Suppose you’re building a mobile app alongside your website. The [Storefront API](/?project=b2c&commerce=shopify&add-on=commerce-storefront-api#compose) lets the app browse products, manage a cart and read the signed-in shopper’s orders. Checkout follows your commerce setup.
+The [Storefront API](/docs/operate/create-next-hydra#add-ons) lets other clients browse products, manage a cart and read orders. The checkout operations depend on how the store takes payments.
 
 | Checkout | What the client can do |
 | --- | --- |
@@ -78,28 +73,28 @@ Suppose you’re building a mobile app alongside your website. The [Storefront A
 | commercetools custom | Collect contact and delivery details, prepare payment and place an order under `/api/storefront/checkout`. |
 | commercetools hosted | Use the storefront’s browser SDK for checkout. The API still serves products, carts and customer accounts. |
 
-Open `/api/storefront/openapi.json` on your API host for the operations in your project. Shopify shopping requests require both a site token and a Shopify customer token. With commercetools, guests can browse and build a cart.
+The API server publishes the available operations at `/api/storefront/openapi.json`. Shopify shopping requests require both a site token and a Shopify customer token. With commercetools, guests can browse and build a cart.
 
 ### Admin API
 
-If warehouse staff need to find orders and record shipments, choose [Fulfillment in Admin](/docs/learn/orders). It includes the Admin app and the Fulfillment API. Choose **Fulfillment API** on its own if you already have a staff interface.
+The **Fulfillment API** exposes commercetools fulfillment operations under `/api/admin/fulfillment`. Choose [Fulfillment in Admin](/docs/learn/orders) for a staff interface or use the API directly from an existing application.
 
-The fulfillment routes live under `/api/admin/fulfillment`. They require a staff token from your Admin identity provider. Open `/api/admin/openapi.json` to see the available operations. The current fulfillment integration supports commercetools.
+Requests require a staff token from the Admin identity provider. The API server publishes the available operations at `/api/admin/openapi.json`.
 
 ## Share a stack
 
-**Copy link** saves your selection in the URL. Teammates can customize [this Drupal stack with Algolia and Storybook](/?project=site&cms=drupal&search=algolia&auth=none&commerce=none&add-on=storybook#compose) without changing the original link.
+Choose **Copy link** in the [stack explorer](/#compose) to share your selections. Anyone who opens the link can change the configuration.
 
-For a project README or a setup script, choose **Copy install command** instead. Replace `my-app` with your directory name.
+Choose **Copy install command** to save a complete command in your README. To let each developer choose their own CMS, leave out `--cms` and `--yes`. This command adds Storybook to a content site.
 
 ```bash
-pnpm create next-hydra@latest my-app --cms drupal --search algolia \
-  --without auth --without commerce --add-on storybook --yes
+pnpm create next-hydra@latest my-app --add-on storybook \
+  --without auth --without commerce --without search
 ```
 
-## See every choice
+## Available options
 
-This command lists all providers, recipes and add-ons:
+The `catalog` command lists providers, recipes and add-ons.
 
 ```bash
 pnpm dlx create-next-hydra@latest catalog --no-json
@@ -107,4 +102,4 @@ pnpm dlx create-next-hydra@latest catalog --no-json
 
 ## Next
 
-You now know how a project is put together. [Content](/docs/learn/content) explains how your pages work.
+[Content](/docs/learn/content) explains how the CMS organizes and publishes pages.

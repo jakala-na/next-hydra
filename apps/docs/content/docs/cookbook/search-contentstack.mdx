@@ -1,0 +1,63 @@
+---
+title: Index Contentstack pages
+description: Sync published landing pages to Algolia and find them in the site header.
+---
+
+The Contentstack Algolia app sends published entries to a search index. The site reads that index for autocomplete and search results. The starter maps the **Landing page** content type.
+
+## 1. Create a project with search
+
+Use an empty Contentstack stack and a separate Algolia test application. If your project already includes Contentstack and Algolia, skip to [step 2](#2-create-the-index-and-keys).
+
+```bash
+pnpm create next-hydra@latest guide --yes \
+  --cms contentstack --search algolia --without commerce --without auth
+cd guide
+```
+
+Follow [steps 2 and 3 of Getting started](/docs/getting-started#set-up-your-cms) for Contentstack, replacing `my-site` with `guide`. Use the `main` branch and publish the homepage to `development`.
+
+## 2. Create the index and keys
+
+Create `.env.search-bootstrap.local` at the project root. Use your Algolia application’s ingestion region (`us` or `eu`). The Contentstack environment must match `apps/web/.env.local`.
+
+```dotenv title=".env.search-bootstrap.local"
+ALGOLIA_APPLICATION_ID=
+ALGOLIA_ADMIN_API_KEY=
+ALGOLIA_REGION=
+CONTENTSTACK_ENVIRONMENT=development
+CONTENTSTACK_BRANCH=main
+```
+
+Preview the index settings.
+
+```bash
+pnpm --filter cli cli --env-file "$PWD/.env.search-bootstrap.local" \
+  search provision --index-prefix guide --locale en-US --dry-run
+```
+
+Check the application and prefix. Replace `--dry-run` with `--output "$PWD/.env.search.local"` to create the index and save the search and write keys. Use a new filename if the file exists.
+
+## 3. Connect the site and the Algolia app
+
+Copy the following values from `.env.search.local`. Keep the Admin key in the bootstrap file.
+
+| Destination | Values |
+| --- | --- |
+| `apps/web/.env.local` | `ALGOLIA_APPLICATION_ID`, `ALGOLIA_SEARCH_API_KEY`, `ALGOLIA_INDEX_PREFIX` |
+| Algolia app in Contentstack | `ALGOLIA_APPLICATION_ID`, `ALGOLIA_CONTENT_WRITE_API_KEY` and the content index name from the command output |
+
+Install the Algolia app in your stack and enter the app settings. For automatic installation, see `--install-content-search-app` in `packages/cms-contentstack/README.md`.
+
+## 4. Sync landing pages
+
+1. In the Algolia app, select the `main` branch, the `development` environment and **Landing page** (`landing_page`).
+2. Map `display_title` and `url` to searchable text under `landing_pages`. Check the locale path against **Searchable attributes** in the Algolia index.
+3. Give a landing page a distinct display title and publish it in English (United States). Start the initial content sync in the app.
+4. In Algolia, open the content index and find the page. Check `content.title`, `content.path`, `environment` and `publish_details.locale`.
+
+The app sends later publish and unpublish events to Algolia. To index another content type, add its mapping to `packages/cms-contentstack/search-content-types.ts` as described in `packages/cms-contentstack/recipe/search/README.md`.
+
+## 5. Find the page
+
+[Start the site](/docs/operate/local-development#start-the-project) and open `https://web.guide.localhost`. Search for part of the display title in the header and open the result. If the record exists in Algolia but the site returns no results, check the branch, environment, locale and index prefix.

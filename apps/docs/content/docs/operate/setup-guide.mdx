@@ -1,25 +1,25 @@
 ---
 title: Setup guide
-description: Your project prints the exact steps for the services you chose. Here is how to read them.
+description: Find the configuration steps for the services you selected.
 ---
 
-Your project is on disk, but where will the first page come from? If you chose Drupal, you’ll install a local site with sample articles. With Contentstack, you’ll connect an existing stack and import content. The setup guide picks up at exactly that point, with instructions for the services you chose.
+When you create a project, `create-next-hydra` prints the setup instructions for your combination of services. It also saves them in `setup-steps.json` at the project root.
 
 ## Open the guide
 
-The installer prints the guide and saves a copy in your project. If you used `--no-install`, run `pnpm install --frozen-lockfile` in the project directory before following the setup steps.
+If you created the project with `--no-install`, run `pnpm install --frozen-lockfile` in the project directory before following the steps.
 
-You can reopen the guide from the directory that contains `setup-steps.json`.
+To see the instructions again, run this command from the project root.
 
 ```bash
 pnpm dlx create-next-hydra@latest setup .
 ```
 
-The guide records the choices you made at creation. Reading it won’t run any setup commands. Add `--json` if a script or coding agent needs the original selection and instructions.
+This command only displays the guide. Add `--json` to read the original selection and instructions in a script.
 
-## Read a step
+## Setup steps [#read-a-step]
 
-The guide has one part for each service. This is the part for Stripe:
+Each service has a section with its prerequisites, commands and documentation. For example, stores with custom checkout include a section for Stripe.
 
 <Terminal>
 
@@ -39,27 +39,30 @@ The guide has one part for each service. This is the part for Stripe:
 
 </Terminal>
 
-- Check the prerequisites for each section before running its commands. For example, Shopify B2B needs its Postgres connection before you can install registration tables, and product search needs a catalog to index.
-- Replace everything in `<angle brackets>` with your own value.
-- Steps marked **Optional** can wait. The site runs without them.
-- The README in each step has the details, such as which rights an API key needs.
+- Check prerequisites before running a command. For example, Shopify B2B needs a PostgreSQL connection before you can create the registration tables.
+- Replace placeholders in `<angle brackets>` with your values.
+- Complete steps marked **Optional** only for features you use.
+- Check the linked README for details such as API key permissions.
 
-Run the commands from the root of the project.
+Run the commands from the project root.
 
-## Commands that change your services
+## Provisioning [#commands-that-change-your-services]
 
-Some steps run a command with the name `provision`. It connects to a service and creates what the project needs, such as content types. Use an empty or new project in that service, not one with live data.
+A `provision` command changes the service itself. It can create content types, issue credentials or configure search indexes. Use an empty environment for initial setup.
 
-Some can show what they would do first, with `--plan` or `--dry-run`. Add `--help` to see what a command offers.
+Check `--help` for `--plan` or `--dry-run` to preview changes when the command supports it.
 
-If a step stops halfway, read the message. It says what failed and how to continue.
+<Callout title="Reinstalling Drupal">
+  Running `cms provision` again reinstalls the DDEV site and replaces its
+  credentials.
+</Callout>
 
-## Where the keys go
+## Generated credentials [#where-the-keys-go]
 
-Many commands create keys and write them to a file that you name with `--output`. They never print keys on the screen. Copy the values into the settings of your applications, as [Environment variables](/docs/operate/environment-variables) describes.
+Commands that support `--output` write credentials to the specified file. Copy the required values into each [application’s environment](/docs/operate/environment-variables).
 
-Use the full path for the file, such as `"$PWD/.env.commerce.local"`. Otherwise it ends up in `apps/cli`, because the commands run there.
+Use an absolute path such as `"$PWD/.env.commerce.local"`. Relative paths resolve from `apps/cli`.
 
-## Let an agent do it
+## Setup with a coding agent [#let-an-agent-do-it]
 
-A coding agent can follow the guide for you. Ask it to read `setup-steps.json` and work through the required steps. You still need to create the accounts and API keys yourself.
+Point your coding agent at `setup-steps.json` for the commands and their order. Use the [project CLI’s credential files](/docs/operate/project-cli#use-keys-from-a-file) to supply the settings those commands need.

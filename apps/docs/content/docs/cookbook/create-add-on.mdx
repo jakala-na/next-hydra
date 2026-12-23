@@ -1,29 +1,25 @@
 ---
 title: Create an add-on
-description: Package a small feature, place it in the site and install it in a new project.
+description: Package an announcement bar so you can add it to new projects with one CLI flag.
 ---
 
-Your team puts an announcement above the header on every site it builds. The first time, you edit the layout. By the third project, you’re copying the same component and looking for the same line in the layout again.
-
-Let’s turn that change into an add-on. Someone creating the next project will be able to select it and get this banner above every page.
+For a single site, you can import an announcement bar in the layout. To reuse it across projects, package the component and its layout changes as an add-on.
 
 <div className="my-6 rounded-lg bg-fd-primary px-4 py-3 text-center text-sm font-medium text-fd-primary-foreground">
   Free shipping on orders over $50
 </div>
 
-If you only need the banner on one site, you can stop after writing the component and import it directly in your layout.
-
 ## How the registry works
 
-Next Hydra reads a **registry** to find the available add-ons, recipes and providers. Each item lists the files to copy and what else it needs.
+A **registry** lists the items the CLI can install. Each item describes which files to copy, where to put them and which dependencies to install.
 
-The format is the [shadcn registry](https://ui.shadcn.com/docs/registry), with extra settings under `meta.nextHydra`. The official items use the same format as yours.
+Next Hydra uses the [shadcn registry format](https://ui.shadcn.com/docs/registry). `meta.nextHydra` identifies the add-on. `meta.composition` tells the CLI how to connect it to the rest of the site.
 
-You can keep your items in any folder or repository. You can build the add-on without cloning Next Hydra.
+The registry and its source files can live in a separate repository.
 
 ## 1. Write the component
 
-Create a folder for your add-ons, and add a component:
+Create an `announcement-bar` folder and add the React component.
 
 ```tsx title="announcement-bar/announcement-bar.tsx"
 import type { ReactNode } from "react";
@@ -40,13 +36,11 @@ export function AnnouncementBar({ children }: { children: ReactNode }) {
 }
 ```
 
-This is an ordinary React component. It wraps the page and shows a line above it.
-
 ## 2. Describe the add-on
 
-There’s one wrinkle. Several features can change the layout, so copying your own version of the entire file could erase someone else’s work. Instead, you’ll use a **slot**, a named place in a shared template where an add-on can contribute code.
+A **slot** is a named place in a template where the CLI can insert code. Several add-ons can use the same slot.
 
-The `providers` slot in `document-shell.tsx` wraps the page in a component. Your banner accepts `children`, so it fits that slot. Look for the `slotBindings` entry near the bottom of the file below. It tells the CLI which component to import and where to use it.
+The `providers` slot in `document-shell.tsx` accepts components that wrap the page. Use `slotBindings` to tell the CLI to import `AnnouncementBar` and place it in that slot.
 
 Create `registry.json` alongside the `announcement-bar` folder.
 
@@ -91,59 +85,32 @@ Create `registry.json` alongside the `announcement-bar` folder.
 
 | Field | What it does |
 | --- | --- |
-| `files` | `path` is the file in your folder. `target` is where it goes in the project. `~` is the root of the project. |
-| `id` | A name that nobody else uses. Start it with your company name. |
-| `kind` | `add-on` makes it something people can choose. |
-| `slotBindings` | Places your component in a file that many features share. |
+| `files` | Maps each source `path` to a `target` in the generated project. `~` stands for the project root. |
+| `id` | Identifies the item. Use your organization’s namespace, such as `acme`. |
+| `kind` | Set this to `add-on` so the CLI can install the item with `--add-on`. |
+| `slotBindings` | Specifies which export to import and which template slot to use. |
 
-## 3. Choose a slot
+## 3. Build the registry [#4-build-it]
 
-If your feature only adds a new file, such as a route, you can skip the binding. If it needs to appear inside an existing file, choose a slot that accepts what you’re contributing. For example, a floating help button can go in `toolbar` because it doesn’t need to wrap the page.
-
-These are useful slots in `apps/web`:
-
-| File | Slot | Use it to |
-| --- | --- | --- |
-| `components/layout/document-shell.tsx` | `providers` | Wrap every page |
-| `components/layout/document-shell.tsx` | `toolbar` | Add something at the end of every page, such as a chat button |
-| `app/[locale]/sitemap.ts` | `pages` | Add pages to the sitemap |
-| `env.ts` | `environment` | Check the environment variables of your feature |
-| `proxy.ts` | `proxy` | Run code before each request |
-| `next.config.ts` | `configuration` | Change the Next.js settings |
-
-Other applications have slots too, such as `screens` in the Admin app and `commands` in the project's CLI. The `registry.json` files in the [next-hydra repository](https://github.com/jakala-na/next-hydra) list every slot.
-
-## 4. Build it
-
-Turn the registry into files that can be installed:
+Run the build from the directory containing `registry.json`.
 
 ```bash
 pnpm dlx shadcn@latest build registry.json --output dist
 ```
 
-This writes `dist/announcement-bar.json`, which contains your component and its settings.
+The build writes the component and its settings to `dist/announcement-bar.json`.
 
-## 5. Install it in a new project
+## 4. Install it in a new project [#5-install-it-in-a-new-project]
 
 ```bash
-pnpm create next-hydra@latest bar-site --yes \
-  --cms drupal --without commerce --without auth --without search \
+pnpm create next-hydra@latest bar-site \
+  --without commerce --without auth --without search \
   --add-on ./dist/announcement-bar.json
 ```
 
-The summary shows your add-on:
+Select your CMS at the prompt. Check that the summary lists **Announcement bar** under **Add-ons**.
 
-<Terminal>
-
-```text
-Application selection
-  CMS: Drupal
-  Add-ons: Announcement bar
-```
-
-</Terminal>
-
-Open `apps/web/components/layout/document-shell.tsx` in the new project. Your component is there as normal code, with its import:
+In the new project, check the generated import and wrapper in `apps/web/components/layout/document-shell.tsx`.
 
 ```tsx title="apps/web/components/layout/document-shell.tsx"
 <AnnouncementBar>
@@ -153,13 +120,30 @@ Open `apps/web/components/layout/document-shell.tsx` in the new project. Your co
 </AnnouncementBar>
 ```
 
-The CLI filled the template when it created the project. The team can now edit the banner like any other React component. To see it in the browser, follow [Getting started](/docs/getting-started#3-install-drupal) from step 3, using `bar-site` as your project name.
+Edit the message in `apps/web/components/announcement-bar.tsx`. To preview it, run `cd bar-site` and follow [Getting started](/docs/getting-started#set-up-your-cms) from step 2. Replace `my-site` with `bar-site`.
 
-## Add more to your add-on
+## Template slots [#3-choose-a-slot]
 
-### Ask for a package
+New files such as routes can go straight into the project. Use a slot when you need to change an existing template.
 
-If your component uses a package from npm, add it to the application that needs it:
+The following paths are relative to `apps/web`.
+
+| File | Slot | Use it to |
+| --- | --- | --- |
+| `components/layout/document-shell.tsx` | `providers` | Wrap every page |
+| `components/layout/document-shell.tsx` | `toolbar` | Render a component after the page content |
+| `app/[locale]/sitemap.ts` | `pages` | Add pages to the sitemap |
+| `env.ts` | `environment` | Validate the feature’s environment variables |
+| `proxy.ts` | `proxy` | Run code before each request |
+| `next.config.ts` | `configuration` | Change the Next.js settings |
+
+The Admin app also provides a `screens` slot, and the project CLI provides a `commands` slot. See the `registry.json` files in the [Next Hydra repository](https://github.com/jakala-na/next-hydra) for the full list.
+
+## Additional configuration [#add-more-to-your-add-on]
+
+### npm dependencies [#ask-for-a-package]
+
+Declare dependencies in the application that imports them. For the announcement bar, that’s `apps/web`.
 
 ```json
 "nextHydra": {
@@ -174,9 +158,9 @@ If your component uses a package from npm, add it to the application that needs 
 }
 ```
 
-### Say what it needs
+### Compatibility rules [#say-what-it-needs]
 
-If your add-on only works with one provider, say so. Then nobody can choose a combination that does not work:
+If an add-on depends on a provider, list its ID in `compatibility.requires`. This example limits the add-on to Shopify stores.
 
 ```json
 "nextHydra": {
@@ -186,11 +170,11 @@ If your add-on only works with one provider, say so. Then nobody can choose a co
 }
 ```
 
-Use `conflicts` for items it cannot work with. `create-next-hydra catalog` shows the ID of each item.
+Use `conflicts` to exclude incompatible items. Run `create-next-hydra catalog` to find item IDs.
 
 ### Add setup steps
 
-If people must do something before the feature works, add it to the [setup guide](/docs/operate/setup-guide):
+Include any required configuration steps in the generated [setup guide](/docs/operate/setup-guide).
 
 ```json
 "meta": {
@@ -210,13 +194,13 @@ If people must do something before the feature works, add it to the [setup guide
 }
 ```
 
-Keep each step short. Link to a README for details, and add it to `files`.
+For detailed instructions, include a README in `files` and link to it from the setup step.
 
-### Split it into recipes
+### Shared recipes [#split-it-into-recipes]
 
-A large add-on can use smaller items. Give them the kind `recipe`, so people do not see them in the list, and name them in `registryDependencies`.
+If several add-ons share code, put it in a recipe and list the recipe in `registryDependencies`. The CLI installs the recipe with the add-on and leaves it out of the add-on menu.
 
-With `conditionalDependencies`, an item is added only when it is needed. This one adds a Shopify part only to projects with Shopify:
+Use `conditionalDependencies` for items that depend on a provider selection. This example adds a recipe only to Shopify projects.
 
 ```json
 "nextHydra": {
@@ -232,5 +216,5 @@ With `conditionalDependencies`, an item is added only when it is needed. This on
 
 ## Next steps
 
-- [Publish your add-ons](/docs/cookbook/publish-add-ons), so that others can install them.
+- [Publish your add-ons](/docs/cookbook/publish-add-ons) for other projects.
 - [Create a provider](/docs/cookbook/create-provider) to connect another service.

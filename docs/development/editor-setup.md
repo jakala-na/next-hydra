@@ -21,8 +21,8 @@ The version should match the [workspace catalog](../../pnpm-workspace.yaml). Aft
 
 ## Check both kinds of completion
 
-- **TypeScript inference.** In [article.tsx](../../packages/cms-drupal/components/pages/article.tsx), hover over `article.title` inside `toArticleTeaser`. It should be a `string`. Completion after `article.` should include the fields selected by the teaser fragment.
-- **GraphQL editing.** In [article-page-fragment.ts](../../packages/cms-drupal/components/pages/article-page-fragment.ts), use Go to Definition on `...DrupalArticleTeaser`. It should open [article-teaser-fragment.ts](../../packages/cms-drupal/components/pages/article-teaser-fragment.ts). Hover over `title` in that document to see `NodeArticle.title: String!`.
+- **TypeScript inference.** In [hero-section.tsx](../../packages/cms-drupal/components/blocks/hero-section.tsx), hover over `data.heroHeading` inside `HeroSection`. It should be a `string`. Completions after `data.` come from the fragment at the top of the same file.
+- **GraphQL editing.** In [block-fragments.ts](../../packages/cms-contentful/components/block-fragments.ts), use Go to Definition on `...HeroBlock`. It should open the fragment in [hero.tsx](../../packages/cms-contentful/components/blocks/hero.tsx). Ask for completions inside the selection to see the fields available on `Hero`.
 
 If TypeScript inference works but GraphQL navigation does not, check that GraphQLSP is running and the file belongs to a project with a `gql.tada/ts-plugin` entry. GraphQLSP reads the schema paths from that entry. TypeScript 7 does not load the plugin itself. See the [Drupal configuration](../../packages/cms-drupal/tsconfig.json) for a local schema and the [Shopify configuration](../../packages/commerce-shopify/tsconfig.json) for Hydrogen's Storefront and Customer Account schemas.
 

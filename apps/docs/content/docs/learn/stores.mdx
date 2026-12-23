@@ -1,72 +1,67 @@
 ---
 title: Stores and languages
-description: Set the languages of your site, and where you sell and in which currency.
+description: How the site chooses the language, catalog and currency for a visitor.
 ---
 
-A Canadian shop can serve readers in English and French while charging both in Canadian dollars. An English site can also serve customers in the US and the UK with different prices and currencies. That’s why you choose the language and the selling region separately.
-
-Start in `packages/site-config/localization.ts`. For a content site, you only need the language settings.
+A **locale** sets the language and regional formatting. A **store** determines which products and prices are available. Sites without commerce only need locales.
 
 ## Languages
 
-`locales` lists the languages of your site. A **locale** is a language and a country, such as `fr-FR`. `defaultLocale` is the one visitors see first.
+In `packages/site-config/localization.ts`, `locales` lists the languages your site supports. A language tag can include a region, as in `fr-FR` for French in France. Set `defaultLocale` to the language visitors see by default.
+
+The default locale uses unprefixed URLs such as `/about-us`. Other locales include the language tag in the path, as in `/fr-FR/about-us`.
+
+Set your languages before importing content. Check the number of locales available in your CMS account, especially for a store. The [Contentstack Free plan](https://www.contentstack.com/pricing) includes two locales, and the default store configuration uses three. The Contentful integration supports one locale, which must match the default in your space.
+
+For a single US store, keep `en-US` as the default and only entry in `locales`. Keep just the `en-US` entry in `storefronts` as well.
+
+## Stores
+
+For a commerce project, add a `storefronts` entry for each combination of locale, store, country and currency in `packages/site-config/localization.ts`. This example uses separate stores for the United States and France.
 
 ```ts title="packages/site-config/localization.ts"
 export const localization = {
   defaultLocale: "en-US",
-  locales: ["en-US", "fr-FR", "de-DE"],
-  // …
-};
+  locales: ["en-US", "fr-FR"],
+  storefronts: [
+    {
+      locale: "en-US",
+      storeKey: "default-store",
+      country: "US",
+      currency: "USD",
+      displayName: "United States (English)",
+      displayCode: "US",
+      isDefault: true,
+    },
+    {
+      locale: "fr-FR",
+      storeKey: "europe",
+      country: "FR",
+      currency: "EUR",
+      displayName: "France (French)",
+      displayCode: "FR",
+      isDefault: true,
+    },
+  ],
+} as const;
 ```
 
-Pages in the default language have no prefix, such as `/about-us`. Other languages do, such as `/fr-FR/about-us`.
+| Setting     | Purpose                                     |
+| ----------- | ------------------------------------------- |
+| `locale`    | Language and regional formatting            |
+| `storeKey`  | Store used for the catalog, prices and cart |
+| `country`   | Country where the store sells               |
+| `currency`  | Currency for prices                         |
+| `isDefault` | Default store for this locale               |
 
-Change the languages before you import content, because the import creates them in the CMS.
+Choose one default store per locale. Two languages can share a store. For example, use the same `storeKey` and currency (`CAD`) for `en-CA` and `fr-CA`.
 
-## Stores
-
-A **store** is a place where you sell. It decides which products a visitor sees, and at what prices. With commercetools, use the same store key in Merchant Center. With Shopify, map each store and locale to a Market in `packages/commerce-shopify/store.ts`.
-
-The `storefronts` list connects each language to a store, a country and a currency:
-
-```ts title="packages/site-config/localization.ts"
-storefronts: [
-  {
-    locale: "en-US",
-    storeKey: "default-store",
-    country: "US",
-    currency: "USD",
-    displayName: "United States (English)",
-    displayCode: "US",
-    isDefault: true,
-  },
-  {
-    locale: "fr-FR",
-    storeKey: "europe",
-    country: "FR",
-    currency: "EUR",
-    displayName: "France (French)",
-    displayCode: "FR",
-    isDefault: true,
-  },
-];
-```
-
-| Setting     | What it decides                                          |
-| ----------- | -------------------------------------------------------- |
-| `locale`    | The language on the page                                 |
-| `storeKey`  | Which products, prices and cart the visitor gets         |
-| `currency`  | The currency of the prices                               |
-| `isDefault` | The store for this language, when there is more than one |
-
-The language does not decide the currency. You set both, so you can sell in euros to visitors who read English.
-
-For the Canadian example, give `en-CA` and `fr-CA` the same `storeKey`, set both countries to `CA` and both currencies to `CAD`.
+With commercetools, use the store key from Merchant Center. With Shopify, `packages/commerce-shopify/store.ts` maps each store and locale to a Shopify Market.
 
 ## The selector in the header
 
-Visitors choose a language in the header. With a store, the list also shows the country and the currency.
+Visitors can switch languages in the header. On a storefront, the selector also displays the country and currency.
 
 ## Next
 
-If your project has a store, continue with [Products and search](/docs/learn/catalog).
+[Products and search](/docs/learn/catalog) explains how the storefront displays products and prices.

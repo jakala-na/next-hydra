@@ -1,35 +1,27 @@
 ---
 title: Roles and permissions
-description: Decide what each person may do, for customers in a company and for your staff.
+description: How the storefront checks what company members and staff can do.
 ---
 
-Maya can see the orders her crew placed, but she can’t invite a new buyer. Where would you look first?
-
-Start with her role in the company she’s currently buying for. A **role** groups the actions a person can take. Each action, like inviting a colleague, has its own **permission**.
+A buyer can read company orders. A company admin can also invite colleagues. Each of these actions requires a **permission**, and a **role** groups the permissions a person has in a company.
 
 ## Roles in a company
 
-In a B2B store, each member of a company has one or more roles:
+A person can be an admin in one company and a buyer in another. The storefront checks the roles for the [business unit](/docs/learn/customers#company-accounts) selected in the header.
+
+The person who registers a company starts with the admin and buyer roles.
 
 | Action | Permission | Admin | Buyer | Approver |
 | --- | --- | --- | --- | --- |
-| See the company's orders | `company.orders.read` | Yes | Yes | Yes |
+| View company orders | `company.orders.read` | Yes | Yes | Yes |
 | Invite colleagues | `company.members.invite` | Yes | No | No |
 | Manage invitations | `company.invitations.manage` | Yes | No | No |
 | Remove colleagues | `company.members.remove` | Yes | No | No |
 | Change company details | `company.profile.update` | Yes | No | No |
 
-The person who registers the company starts as admin and buyer.
+## Role definitions
 
-## A role belongs to one company
-
-A person can be an admin in one company and a buyer in another. A role in one company gives them nothing in the other.
-
-The project calls the place where a role applies a **scope**. Here, the scope is the company the person is buying for.
-
-## Change what a role may do
-
-The roles are in your code:
+`packages/commerce-b2b/role-definitions.ts` maps each role to its permissions.
 
 ```ts title="packages/commerce-b2b/role-definitions.ts"
 export const companyRolePermissions = {
@@ -39,24 +31,22 @@ export const companyRolePermissions = {
 };
 ```
 
-Notice that buyers and approvers share the same list. If you want only buyers to gain `company.members.invite`, give the buyer role a separate list. Editing the shared list would grant it to approvers too.
+Buyers and approvers share `companyBuyerPermissions`. Changing that list affects both roles. To grant a permission to buyers alone, give the buyer role a separate list.
 
-## Check a permission in your own feature
+The sign-in session carries role assignments. Changes take effect when the session refreshes or the user signs in again.
 
-Suppose you’re adding a downloadable order report. Decide whether everyone who can read orders should also be able to export them. If the answer is yes, reuse `company.orders.read`. If the answer is no, define a separate permission and grant it to the appropriate roles.
+## Checking permissions
 
-Follow `hasCompanyPermission` in `packages/commerce-b2b/permissions.ts`. It gets the signed-in user and current company from the request and runs the permission check for that pair. The check returns an Effect. Run it with the request’s permissions before using the resulting boolean.
+`hasCompanyPermission` in `packages/commerce-b2b/permissions.ts` checks the signed-in user’s permission for the active business unit. It returns an Effect that resolves to a boolean.
 
-Enforce the decision in the server action that returns the report. Hiding the download button alone leaves the action callable. Test with a buyer who belongs to two companies but can export for only one.
+Check the permission in the server action before reading or changing any data. The UI can use the same check to decide which controls to display.
 
-## Your staff
+For example, check `company.members.invite` before sending an invitation. Test that an admin can invite colleagues in their own company and that switching to a company where they’re a buyer removes that permission.
 
-Staff have separate accounts. They sign in to the Admin app with a second application in Clerk or WorkOS, and their permissions come from there. A customer account never gives access to the Admin app.
+## Staff access
 
-## When a role changes
-
-The sign-in session carries the roles. After a change, a person gets the new roles when their session refreshes or when they sign in again.
+A company admin manages the company’s account in the storefront. Staff who review registrations sign in to the separate Admin app, which has its own Clerk or WorkOS application and staff permissions.
 
 ## Next
 
-[Cart and checkout](/docs/learn/checkout) follows a purchase to the end.
+[Cart and checkout](/docs/learn/checkout) explains cart ownership and checkout options.

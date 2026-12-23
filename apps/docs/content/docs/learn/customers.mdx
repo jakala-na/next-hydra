@@ -1,53 +1,41 @@
 ---
 title: Customers and companies
-description: The difference between B2C and B2B, and how a company starts to buy from you.
+description: Who owns the cart, sees past orders and qualifies for company prices.
 ---
 
-Maya orders a jacket for herself on Saturday. On Monday she orders 40 for her landscaping crew. She uses the same email address, but the second order belongs to her employer. Her colleagues may need to see it, and the company may have negotiated a different price.
-
-When you create a storefront, choose which of those purchases it serves.
+In a **B2C** store, customers buy for themselves. In a **B2B** store, buyers place orders for a company and share its addresses and order history with colleagues. You choose one of these models when you create the store.
 
 |  | B2C | B2B |
 | --- | --- | --- |
-| Who buys | A person, for themselves | A person, for their company |
-| Account | Anyone can create one, or buy as a guest | Your staff approve each company |
-| Prices | The same for everyone in a store | Can differ for each company |
-| Addresses and orders | Belong to the customer | Belong to the company |
-| Payment | Card | Card, or terms with eligible checkout |
+| Access | Guest or personal account | Membership in an approved company |
+| Pricing | Store prices | Store prices or company pricing |
+| Addresses and orders | Personal | Shared within the company |
+| Payment | Card | Card or payment terms where supported |
 
-## The sign-in and the customer are separate
+## Sign-in and customer records
 
-When someone signs in, your sign-in provider knows who they are. Your commerce platform keeps a **customer**, with a name, addresses and orders.
+Clerk or WorkOS verifies who signed in. The commerce platform stores the customer’s addresses and orders. Registration links the two accounts. A matching email address alone doesn’t give someone access to past orders.
 
-The project links the two when a person registers. An email address alone never links them, because anyone can type an email address.
+## Personal accounts
 
-## B2C
+B2C supports guest checkout. Customers can register at `/register/personal` to save addresses and view their order history.
 
-A visitor can buy as a guest. To save addresses and see past orders, they create an account at `/register/personal`.
+## Company accounts
 
-## B2B
+A **business unit** is a company or division that buys independently. Buyers who belong to several business units can switch between them in the header. The storefront then loads the selected company’s cart, prices and orders.
 
-In a B2B store, people buy for a **company**. In the code you’ll see **business unit**, because a large company can have several divisions that buy separately.
+### Company registration
 
-A person can belong to more than one company. They choose the company in the header. Each company has its own cart, prices and orders.
+1. A representative submits a company application at `/register`.
+2. Staff review the application in the Admin app or commercetools Merchant Center.
+3. If the applicant was signed in when they applied, approval creates the company immediately. Otherwise, the applicant receives an email invitation. Accepting it creates the company in the commerce platform.
 
-### How a company registers
-
-1. Someone fills in the form at `/register` for their company.
-2. Your staff review the request in the admin app and approve or reject it.
-3. After approval, that person gets an email invitation.
-4. When they accept it, the project creates the company in your commerce platform.
-
-If the person was signed in when they sent the form, they do not need the invitation. The project creates the company when your staff approve it.
-
-The first person becomes an admin of the company. They can invite colleagues and give each one a [role](/docs/learn/permissions).
+The applicant receives the admin and buyer roles and can invite colleagues.
 
 ### Company prices
 
-A **pricing group** is a set of companies that get the same prices, such as "Gold". When your staff approve a company, they can choose its pricing group.
-
-The prices belong to the company. An employee gets them only while they buy for that company.
+Staff can assign a company to a **pricing group** during approval. Companies in the same group pay the same prices. A buyer sees those prices when they select the company in the storefront.
 
 ## Next
 
-[Roles and permissions](/docs/learn/permissions) explains what each person in a company may do.
+[Roles and permissions](/docs/learn/permissions) explains which actions company members can take.

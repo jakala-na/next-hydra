@@ -1,25 +1,21 @@
 ---
-title: B2C store
-description: Create a store for consumers with Drupal, commercetools, Clerk and card payments, and fill it with sample products.
+title: commercetools B2C store
+description: Connect your CMS to a commercetools catalog and place a test order.
 ---
 
-Your first customer is going to buy a jacket. By the end of this guide you’ll have picked a size, paid with a test card and found the order in commercetools Merchant Center.
-
-We’ll use Drupal for the homepage and run checkout in Next.js with Stripe. We’ll skip Algolia so you can try the whole purchase from a product featured on the homepage. If you want Shopify to handle checkout, follow [the Shopify Plus guide](/docs/cookbook/shopify-store).
-
-This is a new project. You can keep the site from [Getting started](/docs/getting-started) alongside it.
+The CMS controls product placement on the homepage. commercetools supplies the products and takes orders. You can build checkout in Next.js with Stripe or embed [hosted checkout](#hosted-checkout).
 
 ## Before you begin
 
-Install [Node.js, pnpm, Docker and DDEV](/docs/getting-started#before-you-begin) first. Use test accounts for the following services.
+Follow the [prerequisites for your CMS](/docs/getting-started#before-you-begin). Use test accounts for the following services.
 
 | Service | Used for |
 | --- | --- |
 | [commercetools](https://commercetools.com/free-trial) | Products, carts and orders |
 | [Clerk](https://clerk.com) | Sign-in |
-| [Stripe](https://stripe.com) | Card payments |
+| [Stripe](https://stripe.com) | Card payments with custom checkout |
 
-Create a new, empty commercetools project. In Clerk, create an application.
+Start with an empty commercetools project and a new Clerk application.
 
 ## 1. Create the project
 
@@ -27,37 +23,23 @@ Create a new, empty commercetools project. In Clerk, create an application.
 pnpm create next-hydra@latest my-store
 ```
 
-Choose these answers:
+Select your CMS, then **commercetools**, **Clerk**, **None** for search and **B2C**. Choose **Custom checkout** to use Stripe or **Hosted checkout** for commercetools Checkout. Press **Space** to include **Demo catalog and data import**.
 
-<Terminal>
+## 2. Connect your CMS [#connect-your-cms]
 
-```text
-✔ Which CMS will you use? … Drupal
-✔ Which commerce platform will you use? … commercetools
-✔ How will people sign in? … Clerk
-✔ Which search service will you use? … None
-✔ Who will buy from this storefront? … B2C (consumers)
-✔ How should customers check out? … Custom checkout (in your storefront)
-✔ Which add-ons do you want? (optional) … Demo catalog and data import
-```
-
-</Terminal>
-
-Choose **Demo catalog and data import** with the space bar. It brings sample products and the command that imports them.
-
-## 2. Follow the Drupal steps
-
-Run the rest of the commands from your new project.
+Run the remaining commands from the new project root.
 
 ```bash
 cd my-store
 ```
 
-Complete steps 1 to 3 under **CMS · Drupal** in your setup guide. They are the same as in [Getting started](/docs/getting-started#3-install-drupal). Do not start the site yet.
+Follow [steps 2 and 3 of Getting started](/docs/getting-started#set-up-your-cms) with `my-store` as the project name. Keep the `default-store` entry for `en-US` in `packages/site-config/localization.ts` for the sample import.
 
 ## 3. Prepare commercetools
 
-In Merchant Center, go to **Settings → Developer settings** and create an API client with the **Admin client** scopes. Save its values in a file named `.env.bootstrap.local` in the root of your project:
+Use an Admin client for setup and a separate client with fewer permissions for the storefront.
+
+In Merchant Center, open **Settings → Developer settings**. Create an API client with **Admin client** scopes and save the credentials in `.env.bootstrap.local` at the project root.
 
 ```dotenv title=".env.bootstrap.local"
 CTP_PROJECT_KEY=
@@ -68,7 +50,7 @@ CTP_API_URL=
 CTP_SCOPES=
 ```
 
-Then let the project set up commercetools:
+Run `commerce project provision` to create the storefront client and configure languages, countries, currencies and product search.
 
 ```bash
 pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
@@ -76,22 +58,22 @@ pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
   --output "$PWD/.env.commerce.local"
 ```
 
-The command configures languages, countries, currencies and product search in commercetools. That last setting lets the site query the catalog for products to feature. The search box and filtered listings shoppers see are a separate [site search](/docs/learn/search) choice.
+The CMS product blocks use commercetools product search. Header search and filtered listings use a separate [site search](/docs/learn/search) provider.
 
-Check the **Credentials** line in the output. You should have a new file, `.env.commerce.local`, with a less privileged API client for your storefront. Keep the original client in `.env.bootstrap.local` for the import.
+Check the **Credentials** line for the storefront client’s settings file, `.env.commerce.local`. You’ll use it in step 5.
 
-`--keep-bootstrap-client` keeps your first client, because the import needs it. You can delete it in Merchant Center when you finish.
+`--keep-bootstrap-client` keeps the first client active for the import. You can delete it in Merchant Center once the import finishes.
 
-Next, create these in **Settings → Project settings**. The import fills them with products, but does not create them:
+In **Settings → Project settings**, create channels for prices and stock.
 
-1. Under **Channels**, a channel with the role **Product distribution** and another with the role **Inventory supply**.
-2. Under **Stores**, a store with the key `default-store`. Connect both channels to it.
+1. Under **Channels**, create one channel with the **Product distribution** role and another with the **Inventory supply** role.
+2. Under **Stores**, create a store with the key `default-store` and connect both channels.
 
 The key must match the `storeKey` in `packages/site-config/localization.ts`. [Stores and languages](/docs/learn/stores) explains that file.
 
 ## 4. Import the sample products
 
-Reuse the project key, client ID and secret from the first client under the names below. Set the region to match your project, then copy the two channel IDs from Merchant Center and the test keys from Clerk. Add these entries to `.env.bootstrap.local`.
+In `.env.bootstrap.local`, repeat the `CTP_` project key, client ID and secret under the `COMMERCETOOLS_` names the importer expects. Add your region, scope, channel IDs and Clerk test keys.
 
 ```dotenv title=".env.bootstrap.local"
 COMMERCETOOLS_PROJECT_KEY=
@@ -106,7 +88,7 @@ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_…
 CLERK_SECRET_KEY=sk_test_…
 ```
 
-Look at the plan first. It changes nothing:
+Preview the import without writing data.
 
 ```bash
 pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
@@ -117,21 +99,21 @@ pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
   --state-directory "$PWD/.migrate" --plan
 ```
 
-Run it again without `--plan` to import. It adds the products, a few sample customers and a tax rate for testing. If the import stops, correct the problem and run the same command. It continues where it stopped, because it keeps its progress in `.migrate`.
+Remove `--plan` to import products, sample customers and a test tax rate. If the import stops, resolve the error and repeat the command. The importer resumes from the state in `.migrate`.
 
-Before you move on, look for the imported products in Merchant Center. If the products are there but have no stock or prices, check the supply and distribution channels you assigned to the store.
+Verify the products in Merchant Center. For missing stock, check the inventory supply channel. For missing prices, check the product distribution channel.
 
-Finally, add a shipping method in Merchant Center, under **Settings → Project settings → Shipping methods**. Use the tax category `standard` and a zone with your country. Without one, customers cannot finish checkout.
+In **Settings → Project settings → Shipping methods**, add a shipping method with the `standard` tax category and a zone that covers the test delivery address.
 
 ## 5. Add your keys to the site
 
-Add the commercetools values to the settings of the site:
+Add the storefront’s commercetools credentials to the web app.
 
 ```bash
 cat .env.commerce.local >> apps/web/.env.local
 ```
 
-Then open `apps/web/.env.local` and add your Clerk and Stripe keys:
+Add the Clerk test keys to `apps/web/.env.local`. Include the two Stripe keys only for custom checkout.
 
 ```dotenv title="apps/web/.env.local"
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_…
@@ -140,29 +122,24 @@ STRIPE_PUBLISHABLE_KEY=pk_test_…
 STRIPE_SECRET_KEY=sk_test_…
 ```
 
-Use the test keys of both services.
+### Hosted checkout
+
+In commercetools, create a Checkout application and configure its payment connector for testing. Give the storefront client `manage_sessions:<project-key>` and `manage_orders:<project-key>` alongside its existing permissions. Update `COMMERCETOOLS_SCOPE` and set `COMMERCETOOLS_CHECKOUT_APPLICATION_KEY` in `apps/web/.env.local`. See `packages/commerce-commercetools/checkout/README.md` for return URLs and allowed origins.
 
 ## 6. Run the store
 
-Stop any other Drupal frontend on port 3001. You only need to trust the local certificate once per computer.
+[Start the web app for your CMS](/docs/operate/local-development#start-the-project) and open `https://web.my-store.localhost`. If the product block is empty, check that its store key and the imported channel IDs match Merchant Center.
 
-```bash
-pnpm exec portless trust
-pnpm --filter @repo/drupal dev:web
-```
+## 7. Place a test order [#7-buy-something]
 
-Open `https://web.my-store.localhost`. Look for the featured products on the homepage. There’s no search box in this project. If the page loads but the products are missing, compare the store key and channel IDs you used for the import with the ones in Merchant Center.
+1. Open a product from the homepage or go to `/products/<slug>` with an imported product’s slug. Choose a variant and add it to the cart.
+2. Enter a delivery address in your shipping zone. If no shipping options appear, verify the rate for that zone in Merchant Center.
+3. For custom checkout, use Stripe test mode with `4242 4242 4242 4242`, a future expiry date and a three-digit security code. For hosted checkout, use the test payment method configured for your connector.
 
-## 7. Buy something
-
-1. Open the Trail jacket from a product block on the homepage. If the block features a different selection, pick another item with sizes and colors. Choose a variant and add it to the cart.
-2. Go to checkout and enter a delivery address in your shipping zone. If no shipping options appear, check that the shipping method has a rate for your zone in Merchant Center.
-3. Pay with the test card `4242 4242 4242 4242`, any future date and any code.
-
-You see the confirmation page. The order is now in Merchant Center, under **Orders**.
+Verify the confirmation page and the order under **Orders** in Merchant Center.
 
 ## Next steps
 
-- [Your own catalog](/docs/cookbook/your-own-catalog) replaces the sample products.
-- [Stores and languages](/docs/learn/stores) adds countries and currencies.
-- [Deploy](/docs/operate/deploy) puts the store online.
+- [Import your own catalog](/docs/cookbook/your-own-catalog).
+- [Configure stores and languages](/docs/learn/stores).
+- [Deploy the store](/docs/operate/deploy).

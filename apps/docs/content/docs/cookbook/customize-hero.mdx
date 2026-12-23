@@ -1,56 +1,91 @@
 ---
 title: Customize the homepage hero
-description: Follow a heading from Drupal into React, then change how it looks without changing what editors see in the form.
+description: Change the heading size on desktop and mobile.
 ---
 
-The sample homepage has a large headline next to a photo. Try giving it a longer title. Does the last word end up on a line of its own? Does the heading crowd out the image?
+The design system controls the heading size on every page that uses the hero. Editors control the text in the CMS.
 
-In this guide you’ll use that headline to find your way through the project. By the end, you’ll know when to open Drupal, when to edit the CMS package and when to go straight to the design system.
+## Check the heading at different widths [#give-the-design-some-real-copy]
 
-## Give the design some real copy
+Use the site from [Getting started](/docs/getting-started). In your CMS, copy the existing heading so you can restore it later.
 
-Use the Drupal site from [Getting started](/docs/getting-started). Keep the homepage open in one tab. In a terminal at the project root, get a link to the editor.
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
 
-```bash
-(cd apps/drupal && ddev drush uli)
+Open the homepage and follow its **Hero** reference. Enter a longer **Title** and publish the hero entry.
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+Open the **Home** landing page. Change the **Title** in the hero section and publish the page to the environment the site reads.
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+From the project root, run `(cd apps/drupal && ddev drush uli)`. Open the sign-in link, go to **Content** and edit the homepage landing page. Enter a longer heading in the hero paragraph and publish the page.
+
+</Tab>
+</Tabs>
+
+Check how the heading wraps on desktop and mobile. If the old heading remains, check [how publishing works](/docs/learn/content#publishing).
+
+## Find the heading prop [#find-the-component-that-draws-the-headline]
+
+The CMS block passes the heading to `HeroSection` as `title`.
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+In `packages/cms-contentful/components/blocks/hero.tsx`, `HeroBlock` selects `title` from the linked entry. The view in `hero-view.tsx` passes it to the design system.
+
+```tsx
+title={data.title ?? ""}
 ```
 
-Open the link. Under **Content**, edit the landing page that serves as your homepage. Find the hero block, make a note of the current heading and replace it with a longer one.
+</Tab>
+<Tab value="Contentstack" forceMount>
 
-> A weekend on the quiet side of the Canadian Rockies
+In `packages/cms-contentstack/components/blocks/hero-section.tsx`, `HeroSectionBlock` selects `title` from the `hero_section` modular block.
 
-Save and publish the page, then reload the homepage. Try a narrow browser window too. If the new title hasn’t appeared, check [how publishing works](/docs/learn/content#publishing) before you start editing React.
+```tsx
+title={data.title ?? ""}
+```
 
-## Find the component that draws the headline
+</Tab>
+<Tab value="Drupal" forceMount>
 
-Open `packages/cms-drupal/components/blocks/hero-section-fragment.ts`. Look for the field that supplies the headline.
+The starter homepage uses Drupal Paragraphs. In `packages/cms-drupal/components/blocks/hero-section.tsx`, the fragment aliases `heading` as `heroHeading`.
 
 ```graphql
 heroHeading: heading
 ```
 
-The GraphQL fragment asks Drupal for `heading` and gives it the local name `heroHeading`. Open `hero-section.tsx` in the same folder to see the React component pass that value to the design system.
-
 ```tsx
 title={data.heroHeading}
 ```
 
-That’s the handoff. The CMS package knows Drupal’s field names. The shared component needs only a title. If you’re changing typography, you can leave the query alone.
+</Tab>
+</Tabs>
 
-## Try a smaller heading
+## Adjust the font size [#try-a-smaller-heading]
 
-Open `packages/design-system/components/cms/blocks/hero-section.tsx`. Find the `h1` and replace its `className` with this one. Leave the other props in place so live preview keeps working.
+In `packages/design-system/components/cms/blocks/hero-section.tsx`, change the heading size from `text-5xl` to `text-4xl` and from `lg:text-7xl` to `lg:text-6xl`. Keep the live preview props on the heading.
 
 ```tsx
-className = "text-balance font-bold text-4xl tracking-tight lg:text-6xl";
+<h1
+  className="text-balance font-bold text-4xl tracking-tight lg:text-6xl"
+  {...livePreviewProps?.title}
+>
+  {title}
+</h1>
 ```
 
-Save the file and compare the line breaks at both widths. Now restore the original headline in Drupal. The new sizes should still apply.
+Compare the line breaks at both widths. Restore the original heading in your CMS and check it again.
 
-This edit affects every page that uses the shared hero. If only one campaign needs a smaller heading, give editors a size choice on the block and pass it through the CMS package. [Content](/docs/learn/content#blocks) explains where new fields and components fit.
+To let editors choose the size for each hero, add a size field to the [CMS block](/docs/learn/content#blocks) and map it to a component prop.
 
 ## Check your work
 
-Run `pnpm typecheck` from the project root. A style change needs no new GraphQL types. If you decide to change the fields in Drupal, [regenerate the types](/docs/operate/local-development#after-you-change-content-types) before you use them in React.
+Run `pnpm typecheck` from the project root. If you also changed the content model, [regenerate the types](/docs/operate/local-development#after-you-change-content-types) first.
 
-Ready to put something new below the hero? [Add a testimonial block](/docs/cookbook/add-component) that editors can move anywhere on the page.
+See [Adding a component](/docs/learn/add-component) to create your own block.
