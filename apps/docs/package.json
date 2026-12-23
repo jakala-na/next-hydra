@@ -12,7 +12,7 @@
     "dev": "portless",
     "dev:app": "next dev",
     "start": "next start",
-    "test": "node scripts/stack-registry.mjs && node --test tests/*.test.mjs",
+    "test": "node --test tests/*.test.mjs",
     "typecheck": "fumadocs-mdx && next typegen && pnpm --workspace-root exec tsc --noEmit --project apps/docs/tsconfig.json",
     "postinstall": "fumadocs-mdx && node scripts/stack-registry.mjs"
   },

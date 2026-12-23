@@ -28,3 +28,7 @@ Supply `CTP_PROJECT_KEY`, `CTP_CLIENT_ID`, `CTP_CLIENT_SECRET`, `CTP_AUTH_URL`, 
 ## Contentstack app installation
 
 Add `--install-content-search-app` to configure the selected Contentstack Algolia app directly. See `packages/cms-contentstack/README.md` for installation credentials. Otherwise use the manual setup tasks in the command result. Drupal uses its backend environment and manual Search API backfill instructions.
+
+## Contentful indexing
+
+With Contentful, deploy web with the scoped Content writer, select `search-index` on the relevant gateways and apply the shared `cms webhooks --config` plan, then run `search reindex`. See [Contentful setup](../cms-contentful/README.md#algolia-search) for credentials, filtering by type or locale and single-entry repair.

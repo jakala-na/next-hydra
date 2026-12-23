@@ -1,21 +1,35 @@
 // @vitest-environment node
 
-import { Effect, Exit } from "effect";
-import { describe, expect, it } from "vitest";
+import { routing } from "@repo/i18n/routing";
+import { describe, expect, it, vi } from "vitest";
 
 import { searchCollections } from "./collections";
 import { createCombinedSearchStateMapping } from "./combined-search-routing";
 import { getCombinedSearchServerState } from "./combined-search-server";
-import type { SearchBatch, SearchProvider } from "./contract";
-import { validateSearchBatch } from "./validation";
-
-// Run in source and in composed workspaces, using their actual registry bindings.
-const hasProducts = searchCollections.some(
-  ({ indexName }) => indexName === "products"
-);
+import { contentCollection } from "./content-collection";
+import type { ContentSearchHit, SearchBatch, SearchProvider } from "./contract";
 
 describe("composed Search collections", () => {
-  it("prerenders All as previews with Commerce or a paged Content collection without it", async () => {
+  it.each(["/", "/guides/été"])(
+    "passes the decoded CMS path %s to the supplied link builder",
+    (path) => {
+      const hit = {
+        contentCard: { id: "page", path, summary: "", title: "Guide" },
+        objectID: "page",
+      };
+      const content = vi.fn<(value: ContentSearchHit) => "/destination">(
+        () => "/destination"
+      );
+      const result = contentCollection.autocomplete(hit, {
+        content,
+        product: vi.fn<() => string>(),
+      });
+      expect(content).toHaveBeenCalledExactlyOnceWith(hit);
+      expect(result.href).toBe("/destination");
+    }
+  );
+
+  it("sends the query to each installed collection and paginates a single collection", async () => {
     const received: SearchBatch[] = [];
     const provider: SearchProvider = {
       // oxlint-disable-next-line eslint/require-await -- This faithful provider records transport requests and returns a deterministic empty result page.
@@ -36,7 +50,7 @@ describe("composed Search collections", () => {
       },
     };
     await getCombinedSearchServerState({
-      audience: { locale: "en-US" },
+      audience: { locale: routing.defaultLocale },
       provider,
       routeState: { page: "2", q: "guide" },
       tab: "all",
@@ -49,33 +63,19 @@ describe("composed Search collections", () => {
         query: params.query,
       }))
     ).toEqual(
-      hasProducts
-        ? [
-            { indexName: "products", page: 0, query: "guide" },
-            { indexName: "content", page: 0, query: "guide" },
-          ]
-        : [{ indexName: "content", page: 1, query: "guide" }]
+      searchCollections.map(({ indexName }) => ({
+        indexName,
+        page: searchCollections.length === 1 ? 1 : 0,
+        query: "guide",
+      }))
     );
   });
 
   it("preserves the query and only paginates All for a single collection", () => {
     const mapping = createCombinedSearchStateMapping("all");
     const state = mapping.routeToState({ page: "3", q: "guide" });
-    expect(state).toEqual(
-      hasProducts
-        ? { products: { query: "guide" } }
-        : { content: { page: 3, query: "guide" } }
-    );
-    expect(mapping.stateToRoute(state)).toMatchObject(
-      hasProducts ? { q: "guide" } : { page: 3, q: "guide" }
-    );
-  });
-
-  it("only accepts Product queries when that collection is installed", () => {
-    const requests = [{ indexName: "products", params: { query: "drill" } }];
-    const result = Effect.runSyncExit(
-      Effect.try(() => validateSearchBatch({ requests }))
-    );
-    expect(Exit.isSuccess(result)).toBe(hasProducts);
+    const route = mapping.stateToRoute(state);
+    expect(route.q).toBe("guide");
+    expect(route.page).toBe(searchCollections.length === 1 ? 3 : undefined);
   });
 });

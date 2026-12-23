@@ -1,7 +1,11 @@
 import { cmsCacheKeys } from "@repo/next-config/keys";
+import type { RevalidationOperations } from "@repo/next-config/revalidation";
 
 import { referenceChangeTags } from "./cache-dependencies";
 import type { ContentKind } from "./cache-dependencies";
+import { isCmsPagePath } from "./routing";
+
+export type { RevalidationOperations } from "@repo/next-config/revalidation";
 
 export type VerifyEvent = (request: Request, body: Buffer) => boolean;
 
@@ -22,7 +26,10 @@ export async function readDeliveryPage<T>(
   return schema.parse(await response.json());
 }
 
-async function verifiedBody(request: Request, verifier: Target["verify"]) {
+export async function verifiedBody(
+  request: Request,
+  verifier: Target["verify"]
+) {
   const verify = verifier();
   if (!verify || !request.body) {
     return false;
@@ -50,17 +57,18 @@ export interface Publication {
   id: string;
   kind: ContentKind;
   selectors: string[];
+  paths?: readonly unknown[];
   parents: () => Promise<string[]>;
 }
 
 interface Target {
-  provider: string;
+  internalPaths: (path: string) => readonly string[];
+  operations: RevalidationOperations;
   verify: () => VerifyEvent | undefined;
   publication: (
     payload: unknown,
     headers: Headers
   ) => Publication | "ignored" | undefined;
-  expire: (tag: string) => void;
 }
 
 export async function readAll<T>(
@@ -81,10 +89,10 @@ export async function readAll<T>(
 }
 
 export function invalidationRoute({
-  provider,
+  internalPaths,
+  operations: { revalidatePath, revalidateTag },
   verify,
   publication,
-  expire,
 }: Target) {
   return async function POST(request: Request) {
     const body = await verifiedBody(request, verify).catch(() => undefined);
@@ -105,22 +113,29 @@ export function invalidationRoute({
     }
     try {
       const tags = new Set([
-        ...referenceChangeTags(provider, change.kind, change.id),
+        ...referenceChangeTags(change.kind, change.id),
         ...change.selectors,
       ]);
       for (const tag of tags) {
-        expire(tag);
+        revalidateTag(tag, { expire: 0 });
+      }
+      // A publish can replace a cached miss in any locale using a fallback.
+      const paths = new Set(
+        change.paths?.filter(isCmsPagePath).flatMap(internalPaths)
+      );
+      for (const path of paths) {
+        revalidatePath(path);
       }
       for (const id of await change.parents()) {
-        const tag = `${provider}:entry:${id}`;
+        const tag = `entry:${id}`;
         if (!tags.has(tag)) {
-          expire(tag);
+          revalidateTag(tag, { expire: 0 });
           tags.add(tag);
         }
       }
       return Response.json({
         cacheMode: cmsCacheKeys().CMS_CACHE_MODE,
-        invalidated: tags.size,
+        invalidated: tags.size + paths.size,
       });
     } catch {
       return new Response(null, { status: 503 });

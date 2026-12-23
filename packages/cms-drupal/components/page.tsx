@@ -79,16 +79,8 @@ const pagePreviewQuery = graphql(
   [articlePageFragment, landingPageFragment]
 );
 
-const LEADING_SLASHES = /^\/+/u;
 const MOVED_PERMANENTLY_STATUS = 301;
 const PERMANENT_REDIRECT_STATUS = 308;
-
-export function normalizeDrupalPath(path: string): string {
-  if (path === "/") {
-    return path;
-  }
-  return `/${path.replace(LEADING_SLASHES, "")}`;
-}
 
 async function getRouteEntity(
   path: string,
@@ -98,7 +90,7 @@ async function getRouteEntity(
 ) {
   const response = await graphqlClient(preview).query(routeQuery, {
     langcode: toDrupalLangcode(locale),
-    path: normalizeDrupalPath(path),
+    path,
     preview,
     revision,
   });
@@ -176,8 +168,7 @@ export async function Page(props: { url: string; locale: Locale }) {
 
   const { isEnabled: preview } = await draftMode();
   const previewContext = preview ? await getDrupalPreviewContext() : undefined;
-  const normalizedPath = normalizeDrupalPath(url);
-  const drupalPath = toDrupalPath(normalizedPath, locale);
+  const drupalPath = toDrupalPath(url, locale);
   if (preview && (await isDetachedPreview())) {
     return null;
   }
@@ -252,8 +243,8 @@ export async function Page(props: { url: string; locale: Locale }) {
   }
 
   const entity = preview
-    ? await getPageForContext(normalizedPath, previewContext, locale)
-    : await getCachedRouteEntity(normalizedPath, locale);
+    ? await getPageForContext(url, previewContext, locale)
+    : await getCachedRouteEntity(url, locale);
 
   if (!(entity && isPageKey(entity.__typename))) {
     notFound();

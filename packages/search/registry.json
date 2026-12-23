@@ -5,6 +5,7 @@
       "name": "search-contract",
       "type": "registry:item",
       "title": "Search contract",
+      "registryDependencies": ["cms-core"],
       "description": "Provider-neutral search transport, Content results, and composed search collections.",
       "files": [
         {

@@ -11,8 +11,7 @@ export type SitemapPage = PageLocation & {
 
 /** The sitemap of every page the installed packages list, with links between translations. */
 export function buildSitemap(
-  pages: readonly SitemapPage[],
-  homepagePath: string
+  pages: readonly SitemapPage[]
 ): MetadataRoute.Sitemap {
   const translations = new Map<string, SitemapPage[]>();
   for (const page of pages) {
@@ -20,10 +19,10 @@ export function buildSitemap(
   }
   const entries = pages.map((page) => ({
     alternates: {
-      languages: languageUrls(translations.get(page.id) ?? [], homepagePath),
+      languages: languageUrls(translations.get(page.id) ?? []),
     },
     lastModified: page.lastModified,
-    url: pageUrl(page, homepagePath),
+    url: pageUrl(page),
   }));
   // oxlint-disable-next-line unicorn/no-array-sort -- The array is new here, and packages target ES2022, which has no toSorted.
   return entries.sort((first, second) => first.url.localeCompare(second.url));

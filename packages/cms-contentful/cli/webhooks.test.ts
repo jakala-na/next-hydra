@@ -6,6 +6,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
+import { invalidateWebhook } from "./invalidate-webhook";
 import { runWith } from "./test-environment";
 import { contentfulHooks } from "./webhooks";
 
@@ -138,15 +139,8 @@ describe("Contentful webhook command", () => {
         {
           active: true,
           headers: [{ key: "x-cms-gateway", value: "cms.demo.web" }],
-          topics: [
-            "Entry.publish",
-            "Entry.unpublish",
-            "Entry.delete",
-            "Asset.publish",
-            "Asset.unpublish",
-            "Asset.delete",
-          ],
-          url: `${web.origin}/api/cms/invalidate`,
+          topics: invalidateWebhook.topics,
+          url: `${web.origin}${invalidateWebhook.path}`,
         },
         {
           filters: [{ equals: [{ doc: "sys.environment.sys.id" }, "stage"] }],

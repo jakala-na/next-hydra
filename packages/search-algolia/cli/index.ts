@@ -9,7 +9,10 @@ import {
   runtimeEnvironmentDestinationFlags,
   runtimeEnvironmentDestinationFromFlags,
 } from "@repo/cli-core/runtime-environment-cli";
-import type { ContentIndexingOperation } from "@repo/search/content-indexing";
+import type {
+  ContentIndexingOperation,
+  ContentReindexOptions,
+} from "@repo/search/content-indexing";
 import type { ContentSearchProjection } from "@repo/search/content-search-projection";
 import { localization } from "@repo/site-config";
 import type { ConfigProvider, Layer, Effect as EffectType } from "effect";
@@ -49,6 +52,10 @@ export interface SearchCliComposition<CommerceError, ContentError> {
     readonly generateTypes?: () => EffectType.Effect<void, CommerceError>;
   };
   readonly content: {
+    readonly reindex?: (
+      options: ContentReindexOptions,
+      provider: ConfigProvider.ConfigProvider
+    ) => EffectType.Effect<string, ContentError>;
     readonly indexingOperations: readonly ContentIndexingOperation[];
     readonly createIndexingHandoff: (
       indexName: string,
@@ -92,6 +99,9 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
     provider: EffectType.Effect<ConfigProvider.ConfigProvider>
   ) => SearchProvisioningLayer = createSearchProvisioningLayer
 ) => {
+  const appSetup = composition.content.reindex
+    ? "Built into web. Configure the CMS webhook and run search reindex."
+    : "Manual setup";
   const provision = Command.make(
     "provision",
     {
@@ -183,7 +193,7 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
                             label: "CMS app installation",
                             value: installContentSearchApp
                               ? "Requested for the selected CMS provider"
-                              : "Manual setup",
+                              : appSetup,
                           },
                         ],
                         title: "Publication",
@@ -269,6 +279,44 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
     )
   );
 
+  const { reindex } = composition.content;
+  const contentCommands = reindex
+    ? [
+        Command.make(
+          "reindex",
+          {
+            dryRun: Flag.Boolean("dry-run").pipe(Flag.withDefault(false)),
+            entry: Flag.String("entry").pipe(Flag.optional),
+            locales: Flag.String("locale").pipe(
+              Flag.withDescription(
+                "Limit to a workspace locale. Repeat to select several. Defaults to all workspace locales."
+              ),
+              Flag.atLeast(0)
+            ),
+            type: Flag.String("type").pipe(Flag.optional),
+          },
+          ({ type, entry, locales, dryRun }) =>
+            asUserError(
+              Effect.gen(function* () {
+                const report = yield* reindex(
+                  {
+                    dryRun,
+                    entry: Option.getOrUndefined(entry),
+                    locales,
+                    type: Option.getOrUndefined(type),
+                  },
+                  yield* configProvider
+                );
+                yield* Console.log(report);
+              })
+            )
+        ).pipe(
+          Command.withDescription(
+            "Index published content. Limit to --type or --entry. Use --dry-run to preview without writes."
+          )
+        ),
+      ]
+    : [];
   const generate = composition.products?.generateTypes;
   const additionalCommands =
     generate === undefined
@@ -294,6 +342,10 @@ export const createSearchCommand = <E, R, CommerceError, ContentError>(
 
   return Command.make("search", {}, () => Effect.void).pipe(
     Command.withDescription("Search provider administration commands"),
-    Command.withSubcommands([provision, ...additionalCommands])
+    Command.withSubcommands([
+      provision,
+      ...contentCommands,
+      ...additionalCommands,
+    ])
   );
 };

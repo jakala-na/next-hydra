@@ -5,14 +5,6 @@ import { z } from "zod";
 import { marker } from "./gateways";
 import type { Gateway, HookAdapter } from "./gateways";
 
-const topics = [
-  "Entry.publish",
-  "Entry.unpublish",
-  "Entry.delete",
-  "Asset.publish",
-  "Asset.unpublish",
-  "Asset.delete",
-];
 const filter = z.tuple([
   z.object({
     equals: z.tuple([
@@ -99,6 +91,23 @@ export function contentfulHooks(
     "Content-Type": "application/vnd.contentful.management.v1+json",
   });
   const path = "/webhook_definitions";
+  const checked = new Set<string>();
+  async function checkEnvironment(row: Gateway, name: string) {
+    if (!/^[-\w]{1,64}$/u.test(row.environment)) {
+      throw new Error(`Use a valid environment ID for ${name}.`);
+    }
+    const response = await api(
+      `/environments/${encodeURIComponent(row.environment)}`
+    );
+    const env = z
+      .object({ sys: z.object({ id: z.string() }) })
+      .parse(await response.json());
+    if (env.sys.id !== row.environment) {
+      throw new Error(
+        `Select the physical Contentful environment ID for ${name}.`
+      );
+    }
+  }
   async function checkKey(response: Response, secret: string) {
     const { sys, redactedValue } = signingMetadata.parse(await response.json());
     if (sys.space.sys.id !== space || !secret.endsWith(redactedValue)) {
@@ -139,20 +148,10 @@ export function contentfulHooks(
           total: page.total,
         };
       }),
-    async prepare(row, name, url) {
-      if (!/^[-\w]{1,64}$/u.test(row.environment)) {
-        throw new Error(`Use a valid environment ID for ${name}.`);
-      }
-      const response = await api(
-        `/environments/${encodeURIComponent(row.environment)}`
-      );
-      const env = z
-        .object({ sys: z.object({ id: z.string() }) })
-        .parse(await response.json());
-      if (env.sys.id !== row.environment) {
-        throw new Error(
-          `Select the physical Contentful environment ID for ${name}.`
-        );
+    async prepare(row, name, url, topics) {
+      if (!checked.has(row.environment)) {
+        await checkEnvironment(row, name);
+        checked.add(row.environment);
       }
       return {
         body: {

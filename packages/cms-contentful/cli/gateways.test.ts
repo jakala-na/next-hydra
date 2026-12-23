@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { parseGateways, planWebhooks } from "./gateways";
 import type { HookAdapter, RemoteHook } from "./gateways";
+import { invalidateWebhook } from "./invalidate-webhook";
 
 const row = {
   environment: "production",
@@ -18,7 +19,7 @@ const existing: RemoteHook = {
   scope: row.environment,
   topics: ["a", "b"],
   uid: "remote",
-  url: `${row.origin}/api/cms/invalidate`,
+  url: `${row.origin}${invalidateWebhook.path}`,
   valid: true,
 };
 const options = { apply: false, prune: false, refresh: false };
@@ -75,6 +76,20 @@ describe("webhook planning", () => {
       "ownership"
     );
     expect(cms.save).not.toHaveBeenCalled();
+  });
+
+  it("requires a nonempty set of installed webhook IDs when specified", () => {
+    for (const [webhooks, error] of [
+      [[], /JSON/u],
+      [["missing"], /Unknown webhook/u],
+      [[invalidateWebhook.id, invalidateWebhook.id], /Duplicate webhook/u],
+    ] as const) {
+      expect(() =>
+        parseGateways(
+          JSON.stringify({ ...config, gateways: [{ ...row, webhooks }] })
+        )
+      ).toThrow(error);
+    }
   });
 
   it("diffs by project and owner, defers writes, and limits pruning to owned IDs", async () => {

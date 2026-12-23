@@ -24,15 +24,15 @@ describe("Contentful published cache dependencies", () => {
       },
       references: [{ sys }, { sys: { id: "article" } }],
     };
-    expect(new Set(contentTags("contentful:pages", data))).toEqual(
+    expect(new Set(contentTags("pages", data))).toEqual(
       new Set([
-        "contentful",
-        "contentful:pages",
-        "contentful:entry:home",
-        "contentful:entry:promo",
-        "contentful:asset:cover",
-        "contentful:asset:file",
-        "contentful:entry:article",
+        "cms",
+        "pages",
+        "entry:home",
+        "entry:promo",
+        "asset:cover",
+        "asset:file",
+        "entry:article",
       ])
     );
   });
@@ -40,23 +40,23 @@ describe("Contentful published cache dependencies", () => {
   it("keeps independent scopes on navigation and announcements, even when empty", () => {
     expect(
       contentTags("menu", { navigationCollection: { items: [] } })
-    ).toEqual(["contentful", "menu"]);
+    ).toEqual(["cms", "menu"]);
     expect(
       contentTags("announcement", { announcementCollection: { items: [] } })
-    ).toEqual(["contentful", "announcement"]);
+    ).toEqual(["cms", "announcement"]);
   });
 
   it("never drops dependencies to fit the tag limit or caches missing pages", () => {
     const entries = Array.from({ length: 126 }, (_, i) => ({
       sys: { id: String(i) },
     }));
-    expect(contentTags("contentful:pages", entries)).toHaveLength(128);
+    expect(contentTags("pages", entries)).toHaveLength(128);
     for (const data of [
       undefined,
       [...entries, { sys: { id: "overflow" } }],
       { sys: { id: "bad,tag" } },
     ]) {
-      expect(contentTags("contentful:pages", data)).toBeUndefined();
+      expect(contentTags("pages", data)).toBeUndefined();
     }
   });
 });

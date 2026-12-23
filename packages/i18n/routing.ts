@@ -12,3 +12,10 @@ export const routing = defineRouting({
   // A list of all locales that are supported
   locales,
 });
+
+/** next-intl resolves domains and public prefixes to the full [locale] segment.
+ * Cache invalidation targets these internal destinations, even for the default locale. */
+export function internalPaths(path: string) {
+  const suffix = path === "/" ? "" : path;
+  return routing.locales.map((locale) => `/${locale}${suffix}`);
+}

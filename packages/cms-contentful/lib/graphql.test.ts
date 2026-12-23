@@ -64,6 +64,20 @@ describe("Contentful GraphQL transport", () => {
     ).toEqual(new Set(["Bearer published"]));
   });
 
+  it("uses locale publication status for delivery and keeps preview independent", async () => {
+    const calls = transport(
+      Response.json({ data: result }),
+      Response.json({ data: result })
+    );
+    await read();
+    await read(true);
+    expect(
+      calls.map(([, init]) =>
+        new Headers(init?.headers).get("X-Contentful-Locale-Based-Publishing")
+      )
+    ).toEqual(["true", null]);
+  });
+
   it("keeps preview data, variables and credentials out of URLs and persistent caches", async () => {
     const calls = transport(Response.json({ data: result }));
     await read(true, "/private");

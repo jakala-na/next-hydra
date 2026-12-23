@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { searchFacetLabels } from "./contract";
+import { decodeContentSearchHit, searchFacetLabels } from "./contract";
 
 describe(searchFacetLabels, () => {
   it("reads stable values and translated labels independently of hits", () => {
@@ -21,4 +21,18 @@ describe(searchFacetLabels, () => {
       searchFacetLabels([{ facetLabels: { category: { broken: 12 } } }])
     ).toEqual({});
   });
+});
+
+describe(decodeContentSearchHit, () => {
+  it.each(["/guide/", "/a/../b", "/a?preview=true", "/a#b", "/a%2Fb"])(
+    "rejects a search path that cannot be used for an exact CMS lookup (%s)",
+    (path) => {
+      expect(() =>
+        decodeContentSearchHit({
+          contentCard: { id: "page", path, summary: "", title: "Guide" },
+          objectID: "guide",
+        })
+      ).toThrow("Invalid page path");
+    }
+  );
 });

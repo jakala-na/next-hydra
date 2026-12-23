@@ -10,11 +10,9 @@ import { fromDrupalLangcode, toDrupalPath } from "./locale";
 
 /** The page's tags from Drupal, with links between the translations on this site. */
 export async function getPageMetadata({
-  homepagePath,
   locale,
   url,
 }: {
-  homepagePath: string;
   locale: Locale;
   url: string;
 }): Promise<Metadata> {
@@ -38,7 +36,6 @@ export async function getPageMetadata({
     ...metadata,
     alternates: pageAlternates({
       contentLocale: fromDrupalLangcode(page.route.entity.langcode),
-      homepagePath,
       requested: { locale, path: url },
       translations,
     }),

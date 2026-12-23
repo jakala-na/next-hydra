@@ -58,12 +58,6 @@ const maintainerLintConfig = defineConfig({
         "typescript/strict-boolean-expressions": "off",
       },
     },
-    {
-      files: ["oxlint.boundaries.config.ts"],
-      rules: {
-        "sort-keys": "off",
-      },
-    },
   ],
 });
 

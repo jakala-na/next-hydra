@@ -21,7 +21,6 @@ export const env = createEnv({
     rateLimit(),
   ],
   runtimeEnv: {
-    CMS_HOMEPAGE_SLUG: process.env.CMS_HOMEPAGE_SLUG,
     NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL,
     REVALIDATION_SECRET: process.env.REVALIDATION_SECRET,
   },

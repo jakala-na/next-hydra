@@ -1,26 +1,10 @@
 // @vitest-environment node
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { webServerEnvSchema } from "./env-schema";
 
 describe("Web environment schema", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("reads the configured homepage slug", () => {
-    expect(
-      webServerEnvSchema.parse({
-        CMS_HOMEPAGE_SLUG: "homepage",
-      }).CMS_HOMEPAGE_SLUG
-    ).toBe("homepage");
-  });
-
-  it("preserves root CMS lookup by default", () => {
-    expect(webServerEnvSchema.parse({}).CMS_HOMEPAGE_SLUG).toBe("/");
-  });
-
   it("reads a shared revalidation secret", () => {
     expect(
       webServerEnvSchema.parse({

@@ -7,8 +7,6 @@ import { cacheContent } from "./cache-tags";
 import { getLivePreviewHash } from "./live-preview";
 import { transformLocale } from "./utils/transform-locale";
 
-const leadingSlashes = /^\/+/u;
-
 async function readPage(url: string, locale: Locale, livePreviewHash?: string) {
   const response = await graphqlClient(livePreviewHash).query(
     landingPageQuery,
@@ -30,15 +28,13 @@ async function readPage(url: string, locale: Locale, livePreviewHash?: string) {
 async function publishedPage(url: string, locale: Locale) {
   "use cache";
   const pageData = await readPage(url, locale);
-  const tags = cacheContent("landing_page", pageData, url);
+  const tags = cacheContent("landing_page", pageData);
   return { pageData, tags };
 }
 
 // Share one read between metadata and rendering within this request. Only
 // published entries can cross requests, even if an editor reuses their token.
-export const getLandingPage = cache(async (path: string, locale: Locale) => {
-  // Catch-all params omit the leading slash used by Contentstack's URL field.
-  const url = `/${path.replace(leadingSlashes, "")}`;
+export const getLandingPage = cache(async (url: string, locale: Locale) => {
   const livePreviewHash = await getLivePreviewHash();
   if (livePreviewHash) {
     return {

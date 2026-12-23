@@ -4,8 +4,6 @@ import type { SitemapPage } from "@repo/seo/sitemap";
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 
-import { env } from "@/env";
-import { resolveCmsPagePath } from "@/lib/cms-routing";
 /*{% echo imports %}*/
 
 const pageLists: readonly (() => Promise<SitemapPage[]>)[] = [
@@ -18,8 +16,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = await Promise.all(
     pageLists.map(async (listPages) => await listPages())
   );
-  return buildSitemap(
-    pages.flat(),
-    resolveCmsPagePath(undefined, env.CMS_HOMEPAGE_SLUG)
-  );
+  return buildSitemap(pages.flat());
 }

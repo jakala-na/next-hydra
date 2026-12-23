@@ -4,6 +4,7 @@ import {
 } from "./tools/oxlint/application.ts";
 /*{% echo imports %}*/
 
-export default composeLintConfig(applicationLintConfig, [
-  /*{% echo slots.extensions %}*/
-]);
+export default composeLintConfig(
+  { ...applicationLintConfig, options: { maxWarnings: 0 } },
+  [/*{% echo slots.extensions %}*/]
+);

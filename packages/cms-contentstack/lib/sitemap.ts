@@ -91,7 +91,7 @@ async function localePages(locale: Locale): Promise<SitemapPage[]> {
 export async function getSitemapPages(): Promise<SitemapPage[]> {
   "use cache";
   cacheLife("cms");
-  cacheTag("contentstack", "contentstack:sitemap", "landing_page", "article");
+  cacheTag("cms", "sitemap", "landing_page", "article");
   const pages = await Promise.all(routing.locales.map(localePages));
   return pages.flat();
 }

@@ -169,6 +169,11 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/cms-routing.test.ts",
+          "target": "~/apps/web/lib/cms-routing.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "postcss.config.mjs",
           "target": "~/apps/web/postcss.config.mjs",
           "type": "registry:file"
