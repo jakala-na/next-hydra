@@ -53,6 +53,12 @@ overrides:
   "@drupal-canvas/headless-react": 0.7.1
   react: 19.2.8
   react-dom: 19.2.8
+packageExtensions:
+  # Canvas loads typescript-eslint on startup. Keep its TS 6 peer local to
+  # Canvas until typescript-eslint supports TS 7 (typescript-eslint/typescript-eslint#10940).
+  "@drupal-canvas/eslint-config@0.10.x":
+    dependencies:
+      typescript: 6.0.3
 patchedDependencies:
   "@contentstack/cli-cm-import@2.0.0": patches/@contentstack__cli-cm-import@2.0.0.patch
   "@contentstack/cli-migration@2.0.0": patches/@contentstack__cli-migration@2.0.0.patch
