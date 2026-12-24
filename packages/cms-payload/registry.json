@@ -365,11 +365,6 @@
           "type": "registry:file"
         },
         {
-          "path": "lib/schema.test.ts",
-          "target": "~/packages/cms-payload/lib/schema.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "lib/scope.test.ts",
           "target": "~/packages/cms-payload/lib/scope.test.ts",
           "type": "registry:file"

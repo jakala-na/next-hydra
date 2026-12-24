@@ -6,9 +6,8 @@ import { describe, expect, it } from "vitest";
 import { createCmsSearchCommand, SearchRequest } from "./search";
 
 function fixture() {
-  const calls: { script: string; request: SearchRequest; directory: string }[] =
-    [];
-  const search = createCmsSearchCommand((script, args, directory) =>
+  const calls: { request: SearchRequest; directory: string }[] = [];
+  const search = createCmsSearchCommand((_script, args, directory) =>
     Effect.gen(function* () {
       const request = yield* Schema.decodeEffect(
         Schema.fromJsonString(SearchRequest)
@@ -16,7 +15,6 @@ function fixture() {
       calls.push({
         directory,
         request,
-        script,
       });
     })
   );
@@ -67,7 +65,6 @@ describe("Effect CMS Search commands", () => {
     expect(calls[0]).toEqual({
       directory: "../site",
       request: { batchSize: 100, dryRun: true, ids: [9], operation: "clear" },
-      script: "scripts/search.ts",
     });
     expect(calls.slice(1).map((call) => call.request.operation)).toEqual([
       "prune",

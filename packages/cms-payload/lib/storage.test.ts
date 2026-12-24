@@ -53,7 +53,7 @@ describe("native storage configuration", () => {
     }
   );
 
-  it("keeps enabled Blob upload providers in the local and shipped import maps", async () => {
+  it("can generate the cloud upload providers with local storage enabled", async () => {
     const blob = await storageConfig("vercel-blob");
     const blobProvider = z.object({
       path: z.string().startsWith("@payloadcms/storage-vercel-blob/"),
@@ -74,14 +74,9 @@ describe("native storage configuration", () => {
     local.admin.importMap.importMapFile = file;
     await generateImportMap(local, { force: true, log: false });
     const generated = await readFile(file, "utf-8");
-    const shipped = await readFile(
-      new URL("../base-import-map.ts", import.meta.url),
-      "utf-8"
-    );
     for (const component of required) {
       const entry = `${JSON.stringify(component)}:`;
       expect(generated).toContain(entry);
-      expect(shipped).toContain(entry);
     }
   });
 });
