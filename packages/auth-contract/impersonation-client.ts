@@ -1,9 +1,3 @@
-import {
-  ImpersonationFailure,
-  ImpersonationHistory,
-  ImpersonationLaunch,
-} from "@repo/auth-contract/impersonation";
-import { AuthUser } from "@repo/auth-contract/session";
 import { Config, Effect, Schema } from "effect";
 import {
   HttpClient,
@@ -11,6 +5,13 @@ import {
   HttpClientRequest,
   HttpClientResponse,
 } from "effect/http";
+
+import {
+  ImpersonationFailure,
+  ImpersonationHistory,
+  ImpersonationLaunch,
+} from "./impersonation";
+import { AuthUser } from "./session";
 
 export const impersonationAdminClient = (
   accessToken?: string,
