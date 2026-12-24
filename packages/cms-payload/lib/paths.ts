@@ -36,5 +36,5 @@ export function contentPath(slug: string, locale: string): string {
   return localizeLink(pagePath(slug), locale);
 }
 
-// The transaction outbox expires the recovery tag, including shared SEO reads.
+// Shared with CMS Core so operators can explicitly expire all published reads.
 export const contentTag = "cms";
