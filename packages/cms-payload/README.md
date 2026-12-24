@@ -72,6 +72,8 @@ SDK writes outside Next.js (seeds, imports and maintenance scripts) leave commit
 
 Payload's Search projection uses one record per page and regional locale, the shared `contentCard` contract, and locale facet filtering. It indexes only published landing pages and articles. Locale fallback matches public delivery, but a locale must itself be published. Queue events contain document identities, never draft bodies, and join the originating PostgreSQL transaction. A worker re-reads published state, waits for Algolia tasks, then acknowledges the batch. Unpublishing a locale removes its record while preserving other published locales; deleting a document removes all its regional records. PostgreSQL advisory locking serializes workers; failures leave pending events. Media changes queue card reconciliation too.
 
+The provider converts published Lexical article bodies and authored landing blocks to plain text. It indexes this in `searchText` without returning the body to the Search UI. The default serialized record limit is 10,000 bytes. Set `ALGOLIA_MAX_RECORD_BYTES` consistently in Web and CLI. Required card fields take priority, followed by summary, alt text and body. Oversized required fields fail the batch for retry. Reapply Search settings and run `cms search reindex` when enabling body search on an existing index.
+
 Provision Search through the existing CLI with an isolated index namespace and the deployment locales, using the same destination flags as Drupal. Supply the required Algolia bootstrap and Commerce connector credentials. The CMS handoff instructs you to install the generated Content write key and index name in Web. Bootstrap/admin keys stay out of Web runtime credentials.
 
 ```sh

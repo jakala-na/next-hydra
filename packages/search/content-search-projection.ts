@@ -50,7 +50,8 @@ export const defineContentSearchProjection = <
 ): Projection => projection;
 
 export const createCanonicalContentSearchProjection = (
-  indexName: string
+  indexName: string,
+  options?: { searchText: boolean }
 ): ContentSearchProjection =>
   defineContentSearchProjection({
     attributesToRetrieve: CONTENT_HIT_ATTRIBUTES,
@@ -62,6 +63,9 @@ export const createCanonicalContentSearchProjection = (
     searchableAttributes: () => [
       { attribute: "contentCard.title", ordered: true },
       { attribute: "contentCard.summary", ordered: false },
+      ...(options?.searchText
+        ? [{ attribute: "searchText", ordered: false }]
+        : []),
     ],
     toContentSearchHit: (record) => decodeContentSearchHit(record),
   });

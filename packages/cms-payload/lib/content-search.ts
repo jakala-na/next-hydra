@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 
+import { convertLexicalToPlaintext } from "@payloadcms/richtext-lexical/plaintext";
 import type { Locale } from "@repo/i18n";
 import { defaultLocale, locales } from "@repo/i18n/config";
 import { createContentIndexer } from "@repo/search-algolia/content-indexer";
@@ -10,6 +11,7 @@ import type {
   ContentSearchCard,
   ContentSearchDocument,
 } from "@repo/search/contract";
+import { z } from "zod";
 
 import type { getCms } from "../client";
 import type { Page } from "../payload-types";
@@ -28,33 +30,94 @@ export function contentSearchBatchSize(value = 100) {
   }
   return value;
 }
+function bodyText(page: Page) {
+  if (page.kind === "article") {
+    return page.body ? convertLexicalToPlaintext({ data: page.body }) : "";
+  }
+  return (page.blocks ?? [])
+    .flatMap((block) => {
+      if (block.blockType === "richText") {
+        return [convertLexicalToPlaintext({ data: block.content })];
+      }
+      const text = [block.title, block.description];
+      if (block.blockType === "hero") {
+        text.push(
+          block.tagline,
+          ...(block.links ?? []).map((link) => link.label)
+        );
+      }
+      return text;
+    })
+    .join(" ");
+}
+
+// Count escaped JSON bytes and preserve complete Unicode code points.
+function fitText(text: string, budget: number) {
+  let end = 0;
+  let available = budget;
+  for (const character of text) {
+    available -= Buffer.byteLength(JSON.stringify(character)) - 2;
+    if (available < 0) {
+      break;
+    }
+    end += character.length;
+  }
+  return text.slice(0, end);
+}
+const recordBudget = z.coerce
+  .number()
+  .int()
+  .min(1)
+  .max(100_000)
+  .default(10_000);
 export function toContentSearchDocument(
   page: Page,
   locale: Locale
-): ContentSearchDocument {
+): ContentSearchDocument & { searchText: string } {
   if (page._status !== "published") {
     throw new Error("Only published content may be indexed");
   }
+  const bytes = recordBudget.parse(
+    process.env.ALGOLIA_MAX_RECORD_BYTES || undefined
+  );
   const image = imageProps(page.image);
   const contentCard: MutableContentSearchCard = {
     contentType: page.kind,
     id: String(page.id),
-    // Search UI applies the audience locale exactly once.
     path: pagePath(page.slug),
-    summary: page.summary ?? "",
+    summary: "",
     title: page.title,
   };
   if (page.publishedAt) {
     contentCard.publishedAt = page.publishedAt;
   }
   if (image) {
-    contentCard.image = image;
+    contentCard.image = { ...image, altText: "" };
   }
-  return {
+  const document = {
     contentCard,
     locales: [locale],
     objectID: contentObjectID(page.id, locale),
+    searchText: "",
   };
+  const remaining = () => bytes - Buffer.byteLength(JSON.stringify(document));
+  if (remaining() < 0) {
+    throw new Error(
+      `Payload page ${page.id} exceeds the ${bytes}-byte search record budget.`
+    );
+  }
+  contentCard.summary = fitText(page.summary ?? "", remaining());
+  if (image) {
+    contentCard.image = {
+      ...image,
+      altText: fitText(image.altText, remaining()),
+    };
+  }
+  document.searchText = fitText(
+    bodyText(page).replaceAll(/\s+/gu, " ").trim(),
+    remaining()
+  );
+  return document;
 }
 
 /** Re-reading published state makes autosave, rename and retry events idempotent. */

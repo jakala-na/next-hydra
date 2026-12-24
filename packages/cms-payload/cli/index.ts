@@ -209,6 +209,7 @@ export const createCmsCommand = <E, R>(
     // precedence over the local application's environment.
     for (const key of [
       "ALGOLIA_APPLICATION_ID",
+      "ALGOLIA_MAX_RECORD_BYTES",
       "ALGOLIA_CONTENT_WRITE_API_KEY",
       "ALGOLIA_CONTENT_INDEX_NAME",
       "ALGOLIA_INDEX_PREFIX",

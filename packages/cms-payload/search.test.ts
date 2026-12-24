@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { contentIndexingOperations } from "./search";
 import { createContentSearchProjection } from "./search/runtime";
 
 describe("Payload Search projection", () => {
@@ -23,7 +22,10 @@ describe("Payload Search projection", () => {
     expect(
       projection.toContentSearchHit(record, { locale: "fr-FR" })
     ).toMatchObject({ contentCard: { path: "/articles/maintenance" } });
-    expect(contentIndexingOperations).toEqual(["upsert", "delete", "browse"]);
+    expect(projection.searchableAttributes(["fr-FR"])).toContainEqual(
+      expect.objectContaining({ attribute: "searchText" })
+    );
+    expect(projection.attributesToRetrieve).not.toContain("searchText");
   });
 
   it("rejects unsafe Resource destinations", () => {

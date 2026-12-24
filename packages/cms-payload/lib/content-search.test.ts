@@ -1,7 +1,8 @@
 import { defaultLocale, locales } from "@repo/i18n/config";
 import type { ContentIndexer } from "@repo/search/content-indexer";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { lexical } from "../cli/profile";
 import type { Page } from "../payload-types";
 import {
   contentObjectID,
@@ -30,6 +31,60 @@ const publishedReader = (pages: readonly Page[]) =>
 
 describe("Published content reconciliation", () => {
   beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("indexes visible copy from the current content kind only", () => {
+    const body = lexical([
+      {
+        type: "paragraph",
+        children: [{ text: "Hydraulic " }, { text: "pump", marks: ["bold"] }],
+      },
+    ]);
+    const article = toContentSearchDocument({ ...page, body }, defaultLocale);
+    expect(article.searchText).toBe("Hydraulic pump");
+    const landing = toContentSearchDocument(
+      {
+        ...page,
+        kind: "landing",
+        body,
+        blocks: [
+          {
+            blockType: "hero",
+            title: "Rental",
+            links: [{ label: "Browse", url: "/unrelated" }],
+          },
+          {
+            blockType: "richText",
+            content: lexical([
+              { type: "paragraph", children: [{ text: "Bulldozers" }] },
+            ]),
+          },
+        ],
+      },
+      defaultLocale
+    );
+    expect(landing.searchText).toBe("Rental Browse Bulldozers");
+  });
+  it("keeps the card and fits escaped Unicode text within the serialized record budget", () => {
+    const base = Buffer.byteLength(
+      JSON.stringify(toContentSearchDocument(page, defaultLocale))
+    );
+    const budget = base + 7;
+    vi.stubEnv("ALGOLIA_MAX_RECORD_BYTES", String(budget));
+    const body = lexical([
+      { type: "paragraph", children: [{ text: '"🚜🚜' }] },
+    ]);
+    const record = toContentSearchDocument({ ...page, body }, defaultLocale);
+    expect(record.searchText).toBe('"🚜');
+    expect(record.contentCard.summary).toBe(page.summary);
+    expect(Buffer.byteLength(JSON.stringify(record))).toBeLessThanOrEqual(
+      budget
+    );
+    vi.stubEnv("ALGOLIA_MAX_RECORD_BYTES", "1");
+    expect(() => toContentSearchDocument(page, defaultLocale)).toThrow(
+      /budget/u
+    );
+  });
 
   it("projects one record per regional locale with a path localized by the Search UI", async () => {
     await reconcileContentSearch([9], publishedReader([page]), writer);
