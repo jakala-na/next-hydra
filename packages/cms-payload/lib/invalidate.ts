@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { getCms } from "../client";
 import { contentDeliveries } from "../extensions";
+import { changeTags } from "./cache-tags";
 import { runContentDeliveries } from "./content-delivery";
 
 export async function drainInvalidations() {
@@ -18,17 +19,17 @@ export async function drainInvalidations() {
     overrideAccess: true,
     sort: "createdAt",
   });
-  const tags = new Set(events.docs.map((event) => event.tag));
-  for (const tag of tags) {
+  const changes = events.docs.map((event) => {
+    const paths = z.array(z.string()).safeParse(event.paths);
+    return paths.success
+      ? { tag: event.tag, paths: paths.data.filter(isCmsPagePath) }
+      : { tag: "cms", paths: [] };
+  });
+  for (const tag of new Set(changes.flatMap(changeTags))) {
     revalidateTag(tag, { expire: 0 });
   }
   const paths = new Set(
-    events.docs.flatMap((event) => {
-      const parsed = z.array(z.string()).safeParse(event.paths);
-      return parsed.success
-        ? parsed.data.filter(isCmsPagePath).flatMap(internalPaths)
-        : [];
-    })
+    changes.flatMap((change) => change.paths.flatMap(internalPaths))
   );
   for (const path of paths) {
     revalidatePath(path);

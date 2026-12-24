@@ -5,7 +5,7 @@ import { draftMode, headers } from "next/headers";
 import { cache } from "react";
 
 import { getCms } from "../client";
-import { contentTag } from "./paths";
+import { contentTags, routeTag, settingsTag, latestTag } from "./cache-tags";
 import { getContentScope } from "./scope";
 import type { ContentScope } from "./scope";
 
@@ -41,11 +41,26 @@ async function readPage(
   return result.docs[0] ?? null;
 }
 
+function cachePublished(
+  scope: string,
+  data: unknown,
+  selected?: readonly number[]
+) {
+  const tags = contentTags(scope, data, selected);
+  if (!tags) {
+    // Never retain a projection with incomplete reference coverage.
+    cacheLife({ expire: 0, revalidate: 0, stale: 0 });
+    return;
+  }
+  cacheLife("cms");
+  cacheTag(...tags);
+}
+
 async function cachedPage(slug: string, locale: Locale, scope: ContentScope) {
   "use cache";
-  cacheLife("cms");
-  cacheTag(contentTag);
-  return await readPage(slug, locale, scope);
+  const page = await readPage(slug, locale, scope);
+  cachePublished(routeTag(slug === "home" ? "/" : `/${slug}`), page);
+  return page;
 }
 
 export const getPage = cache(async (slug: string, locale: Locale) => {
@@ -78,9 +93,9 @@ async function readSettings(
 
 async function cachedSettings(locale: Locale, scope: ContentScope) {
   "use cache";
-  cacheLife("cms");
-  cacheTag(contentTag);
-  return await readSettings(locale, scope);
+  const settings = await readSettings(locale, scope);
+  cachePublished(settingsTag, settings);
+  return settings;
 }
 
 export const getSettings = cache(async (locale: Locale) => {
@@ -136,9 +151,13 @@ async function cachedArticles(
   scope: ContentScope
 ) {
   "use cache";
-  cacheLife("cms");
-  cacheTag(contentTag);
-  return await readArticles(locale, query, scope);
+  const articles = await readArticles(locale, query, scope);
+  cachePublished(
+    query.ids ? "payload:selected" : latestTag,
+    articles,
+    query.ids
+  );
+  return articles;
 }
 export async function getArticles(locale: Locale, query: ArticleQuery) {
   const scope = await getContentScope();

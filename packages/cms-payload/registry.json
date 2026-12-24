@@ -335,6 +335,16 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/cache-tags.test.ts",
+          "target": "~/packages/cms-payload/lib/cache-tags.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cache-tags.ts",
+          "target": "~/packages/cms-payload/lib/cache-tags.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/content-delivery.test.ts",
           "target": "~/packages/cms-payload/lib/content-delivery.test.ts",
           "type": "registry:file"
