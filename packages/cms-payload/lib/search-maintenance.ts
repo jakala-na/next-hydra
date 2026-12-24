@@ -5,14 +5,15 @@ import { createContentIndexer } from "@repo/search-algolia/content-indexer";
 import type { ContentIndexMaintenance } from "@repo/search/content-indexer";
 
 import type { Page } from "../payload-types";
+import { destination, entries, selection } from "../search/collection";
+import { pageIndexing } from "../search/options";
+import { indexTracked, markBackfill } from "../search/tracker";
 import {
   contentObjectID,
   contentSearchBatchSize,
   contentSearchIndexName,
-  processContentSearch,
-  queueContentBackfill,
+  isSearchable,
   readPublishedPages,
-  withContentSearchLock,
 } from "./content-search";
 import type { SearchSelection } from "./content-search";
 
@@ -21,7 +22,7 @@ export interface SearchCleanupOptions extends SearchSelection {
 }
 
 const ownedIdentity = (objectID: string) => {
-  const match = /^payload:pages:(?<documentId>[1-9]\d*):.+$/u.exec(objectID);
+  const match = /^pages:(?<documentId>[1-9]\d*):[^:]+$/u.exec(objectID);
   if (!match) {
     return undefined;
   }
@@ -58,7 +59,7 @@ export async function removeIndexedContent(
       for (const locale of locales) {
         const pages = await readPublished(pageIds, locale);
         for (const page of pages) {
-          if (page._status === "published") {
+          if (isSearchable(page)) {
             retained.add(contentObjectID(page.id, locale));
           }
         }
@@ -87,22 +88,53 @@ export async function cleanupContentSearch(
 ) {
   const { getCms } = await import("../client");
   const cms = await getCms();
+  if (mode === "prune" && !pageIndexing(cms).enabled) {
+    return {
+      paused: true,
+      deleted: 0,
+      matched: 0,
+      scanned: 0,
+      dryRun: options.dryRun ?? false,
+    };
+  }
   const writer =
     injectedWriter ?? createContentIndexer(contentSearchIndexName());
-  const result = await withContentSearchLock(
-    cms,
-    async () =>
-      await removeIndexedContent(
-        mode,
-        writer,
-        async (ids, locale) => await readPublishedPages(cms, ids, locale),
-        options
-      )
+  // Preserve changes made during the inventory scan and active deliveries.
+  const inactive = {
+    changedAt: { less_than: new Date().toISOString() },
+    claim: { exists: false },
+  };
+  const result = await removeIndexedContent(
+    mode,
+    {
+      ...writer,
+      delete: async (ids) => {
+        await writer.delete(ids);
+        if (mode === "prune") {
+          await cms.db.deleteMany({
+            collection: entries.collection,
+            where: {
+              ...inactive,
+              id: { in: ids.map((id) => `${destination()}:${id}`) },
+            },
+          });
+        }
+      },
+    },
+    async (ids, locale) => await readPublishedPages(cms, ids, locale),
+    options
   );
-  if (!result) {
-    throw new Error(
-      "Another Search worker is busy. Retry this maintenance command."
-    );
+  if (!options.dryRun) {
+    const where = selection(options.ids);
+    if (mode === "clear") {
+      delete where.locale;
+    } else {
+      where.locale = { not_in: [...locales] };
+    }
+    await cms.db.deleteMany({
+      collection: entries.collection,
+      where: { ...where, ...inactive },
+    });
   }
   return result;
 }
@@ -111,14 +143,17 @@ export async function reindexContentSearch(
   options: SearchSelection = {},
   injectedWriter?: ContentIndexMaintenance
 ) {
+  const { getCms } = await import("../client");
+  const cms = await getCms();
+  if (!pageIndexing(cms).enabled) {
+    return { paused: true, drained: 0, queued: 0, pruned: 0, remaining: false };
+  }
   const writer =
     injectedWriter ?? createContentIndexer(contentSearchIndexName());
-  const queued = await queueContentBackfill(options);
-  const processed = await processContentSearch(writer, options.batchSize);
+  const queued = await markBackfill(cms, options.ids);
+  const processed = await indexTracked(cms, options, writer);
   const cleanup = await cleanupContentSearch("prune", options, writer);
-  // Publishing/deleting can continue during maintenance. Finish events queued
-  // while cleanup held the delivery lock before reporting completion.
-  const final = await processContentSearch(writer, options.batchSize);
+  const final = await indexTracked(cms, options, writer);
   return {
     drained: processed.drained + final.drained,
     pruned: cleanup.deleted,

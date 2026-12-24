@@ -11,7 +11,7 @@ export const SearchRequest = Schema.Struct({
   batchSize: batchSizeSchema,
   dryRun: Schema.Boolean,
   ids: Schema.Array(positiveId),
-  operation: Schema.Literals(["reindex", "process", "prune", "clear"]),
+  operation: Schema.Literals(["reindex", "index", "status", "prune", "clear"]),
 });
 export type SearchRequest = typeof SearchRequest.Type;
 
@@ -55,17 +55,25 @@ export const createCmsSearchCommand: CmsSearchCommandFactory = <E, R>(
           )
       ).pipe(
         Command.withDescription(
-          "Enqueue and process content, then remove orphan records"
+          "Rebuild published content and remove orphan records"
         )
       ),
-      Command.make("process", common, ({ appDirectory, batchSize }) =>
+      Command.make("status", common, ({ appDirectory, batchSize }) =>
         execute(
-          { batchSize, dryRun: false, ids: [], operation: "process" },
+          { batchSize, dryRun: false, ids: [], operation: "status" },
           appDirectory
         )
       ).pipe(
-        Command.withDescription("Finish all pending events, including retries")
+        Command.withDescription(
+          "Show localized indexing counts and recent failures"
+        )
       ),
+      Command.make("index", common, ({ appDirectory, batchSize }) =>
+        execute(
+          { batchSize, dryRun: false, ids: [], operation: "index" },
+          appDirectory
+        )
+      ).pipe(Command.withDescription("Index pending and failed records")),
       Command.make(
         "prune",
         { ...common, dryRun: dryRunFlag, ids: idsFlag },

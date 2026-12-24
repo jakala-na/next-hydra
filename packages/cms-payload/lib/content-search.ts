@@ -1,11 +1,8 @@
-/* oxlint-disable no-await-in-loop -- Published reads and queue reconciliation run in bounded, ordered batches. */
-import { createHash } from "node:crypto";
-import { setTimeout as wait } from "node:timers/promises";
+/* oxlint-disable no-await-in-loop -- Published reads and index reconciliation run in bounded, ordered batches. */
 
 import { convertLexicalToPlaintext } from "@payloadcms/richtext-lexical/plaintext";
 import type { Locale } from "@repo/i18n";
 import { defaultLocale, locales } from "@repo/i18n/config";
-import { createContentIndexer } from "@repo/search-algolia/content-indexer";
 import type { ContentIndexer } from "@repo/search/content-indexer";
 import type {
   ContentSearchCard,
@@ -15,6 +12,7 @@ import { z } from "zod";
 
 import type { getCms } from "../client";
 import type { Page } from "../payload-types";
+import { pageIndexing } from "../search/options";
 import { imageProps } from "./media";
 import { pagePath } from "./paths";
 
@@ -23,7 +21,7 @@ type MutableContentSearchCard = {
 };
 
 export const contentObjectID = (id: number, locale: string) =>
-  `payload:pages:${id}:${locale}`;
+  `pages:${id}:${locale}`;
 export function contentSearchBatchSize(value = 100) {
   if (!Number.isInteger(value) || value < 1 || value > 1000) {
     throw new Error("Search batch size must be an integer between 1 and 1000");
@@ -70,12 +68,27 @@ const recordBudget = z.coerce
   .min(1)
   .max(100_000)
   .default(10_000);
+
+// Older versions and imported pages can omit the field. Only an explicit
+// opt-out withdraws an otherwise published translation.
+export function isSearchable(
+  page: Pick<Page, "_status" | "includeInInternalSearch">
+) {
+  return page._status === "published" && page.includeInInternalSearch !== false;
+}
+
+export class SearchRecordTooLargeError extends Error {
+  override name = "SearchRecordTooLargeError";
+}
+
 export function toContentSearchDocument(
   page: Page,
   locale: Locale
 ): ContentSearchDocument & { searchText: string } {
-  if (page._status !== "published") {
-    throw new Error("Only published content may be indexed");
+  if (!isSearchable(page)) {
+    throw new Error(
+      "Only published content included in internal search may be indexed"
+    );
   }
   const bytes = recordBudget.parse(
     process.env.ALGOLIA_MAX_RECORD_BYTES || undefined
@@ -102,7 +115,7 @@ export function toContentSearchDocument(
   };
   const remaining = () => bytes - Buffer.byteLength(JSON.stringify(document));
   if (remaining() < 0) {
-    throw new Error(
+    throw new SearchRecordTooLargeError(
       `Payload page ${page.id} exceeds the ${bytes}-byte search record budget.`
     );
   }
@@ -127,21 +140,34 @@ export async function reconcileContentSearch(
     ids: readonly number[],
     locale: Locale
   ) => Promise<readonly Page[]>,
-  writer: ContentIndexer
+  writer: ContentIndexer,
+  targets?: ReadonlySet<string>
 ) {
   const documents: ContentSearchDocument[] = [];
   const deleted: string[] = [];
+  const oversized = new Set<string>();
   for (const locale of locales) {
-    const pages = await readPublished(ids, locale);
+    const selected = targets
+      ? ids.filter((id) => targets.has(contentObjectID(id, locale)))
+      : ids;
+    if (!selected.length) {
+      continue;
+    }
+    const pages = await readPublished(selected, locale);
     const published = new Map(
-      pages
-        .filter((page) => page._status === "published")
-        .map((page) => [page.id, page])
+      pages.filter(isSearchable).map((page) => [page.id, page])
     );
-    for (const id of ids) {
+    for (const id of selected) {
       const page = published.get(id);
       if (page) {
-        documents.push(toContentSearchDocument(page, locale));
+        try {
+          documents.push(toContentSearchDocument(page, locale));
+        } catch (error) {
+          if (!(error instanceof SearchRecordTooLargeError)) {
+            throw error;
+          }
+          oversized.add(contentObjectID(id, locale));
+        }
       } else {
         deleted.push(contentObjectID(id, locale));
       }
@@ -149,50 +175,22 @@ export async function reconcileContentSearch(
   }
   await writer.upsert(documents);
   await writer.delete(deleted);
+  return oversized;
 }
 
 export const contentSearchIndexName = () =>
   process.env.ALGOLIA_CONTENT_INDEX_NAME ??
   `${process.env.ALGOLIA_INDEX_PREFIX ? `${process.env.ALGOLIA_INDEX_PREFIX}--` : ""}content`;
 
-export async function withContentSearchLock<A>(
-  cms: Awaited<ReturnType<typeof getCms>>,
-  operation: () => Promise<A>
-) {
-  // One PostgreSQL transaction holds a global delivery lock. It prevents two
-  // serverless workers from applying old/new reads to Algolia out of order.
-  // Content writes use separate connections and can still enqueue new events.
-  const connection = await cms.db.pool.connect();
-  try {
-    await connection.query("BEGIN");
-    const lock = createHash("sha256")
-      .update(contentSearchIndexName())
-      .digest()
-      .readInt32BE();
-    const result = await connection.query<{ locked: boolean }>(
-      "SELECT pg_try_advisory_xact_lock($1, $2) AS locked",
-      [18_740_291, lock]
-    );
-    if (!result.rows[0]?.locked) {
-      return undefined;
-    }
-    return await operation();
-  } finally {
-    // This transaction only owns the advisory lock. Confirm external writes
-    // before acknowledging events; a failure leaves its batch available.
-    try {
-      await connection.query("ROLLBACK");
-    } finally {
-      connection.release();
-    }
-  }
-}
-
 export async function readPublishedPages(
   cms: Awaited<ReturnType<typeof getCms>>,
   documentIds: readonly number[],
   locale: Locale
 ) {
+  const { enabled, where } = pageIndexing(cms);
+  if (!enabled || !documentIds.length) {
+    return [];
+  }
   const pages = await cms.find({
     collection: "pages",
     depth: 1,
@@ -202,128 +200,15 @@ export async function readPublishedPages(
     locale,
     overrideAccess: false,
     user: null,
-    where: { id: { in: [...documentIds] } },
+    where: {
+      id: { in: [...documentIds] },
+      ...where,
+    },
   });
   return pages.docs;
-}
-
-export async function drainContentSearch(
-  injectedWriter?: ContentIndexer,
-  batchSize = 100
-) {
-  const size = contentSearchBatchSize(batchSize);
-  const { getCms } = await import("../client");
-  const cms = await getCms();
-  const events = await cms.count({
-    collection: "search-events",
-    overrideAccess: true,
-  });
-  if (!events.totalDocs) {
-    return { drained: 0, remaining: false };
-  }
-  const writer =
-    injectedWriter ?? createContentIndexer(contentSearchIndexName());
-  const result = await withContentSearchLock(cms, async () => {
-    // Read the batch after acquiring the lock: a previous worker may already
-    // have acknowledged the initially observed events.
-    const batch = await cms.find({
-      collection: "search-events",
-      limit: size,
-      overrideAccess: true,
-      sort: "id",
-    });
-    const ids = [...new Set(batch.docs.map((event) => event.documentId))];
-    if (ids.length) {
-      await reconcileContentSearch(
-        ids,
-        async (documentIds, locale) =>
-          await readPublishedPages(cms, documentIds, locale),
-        writer
-      );
-      await cms.delete({
-        collection: "search-events",
-        overrideAccess: true,
-        where: { id: { in: batch.docs.map((event) => event.id) } },
-      });
-    }
-    const pending = await cms.count({
-      collection: "search-events",
-      overrideAccess: true,
-    });
-    return { drained: batch.docs.length, remaining: pending.totalDocs > 0 };
-  });
-  return result ?? { drained: 0, remaining: true };
-}
-
-export async function processContentSearch(
-  injectedWriter?: ContentIndexer,
-  batchSize = 100
-) {
-  let drained = 0;
-  let blockedSince = Date.now();
-  while (true) {
-    const result = await drainContentSearch(injectedWriter, batchSize);
-    drained += result.drained;
-    if (!result.remaining) {
-      return { drained, remaining: false };
-    }
-    if (result.drained) {
-      blockedSince = Date.now();
-    } else {
-      if (Date.now() - blockedSince >= 30_000) {
-        throw new Error(
-          "Another Search worker is busy. Pending events remain; retry cms search process."
-        );
-      }
-      await wait(100);
-    }
-  }
 }
 
 export interface SearchSelection {
   readonly ids?: readonly number[];
   readonly batchSize?: number;
-}
-
-export async function queueContentBackfill({
-  ids = [],
-  batchSize = 100,
-}: SearchSelection = {}) {
-  const size = contentSearchBatchSize(batchSize);
-  const { getCms } = await import("../client");
-  const cms = await getCms();
-  let lastId = 0;
-  let more = true;
-  let queued = 0;
-  const enqueue = async (id: number) => {
-    await cms.create({
-      collection: "search-events",
-      data: { documentId: id },
-      overrideAccess: true,
-    });
-    queued += 1;
-  };
-  if (ids.length) {
-    // Missing selected IDs still need an event to reconcile failed deletions.
-    for (const id of new Set(ids)) {
-      await enqueue(id);
-    }
-    return queued;
-  }
-  while (more) {
-    const result = await cms.find({
-      collection: "pages",
-      depth: 0,
-      limit: size,
-      overrideAccess: true,
-      sort: "id",
-      where: { id: { greater_than: lastId } },
-    });
-    for (const entry of result.docs) {
-      await enqueue(entry.id);
-      lastId = entry.id;
-    }
-    more = result.hasNextPage;
-  }
-  return queued;
 }

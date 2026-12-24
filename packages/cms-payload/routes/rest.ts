@@ -8,18 +8,13 @@ import {
 } from "@payloadcms/next/routes";
 
 import config from "../config";
-import { deliverInvalidations } from "../lib/invalidate";
+import { withContentDelivery } from "../lib/invalidate";
 
 type Handler = ReturnType<typeof REST_POST>;
 const withInvalidation =
   (handler: Handler): Handler =>
-  async (request, context) => {
-    const response = await handler(request, context);
-    if (response.ok) {
-      await deliverInvalidations();
-    }
-    return response;
-  };
+  async (request, context) =>
+    await withContentDelivery(async () => await handler(request, context));
 
 export const GET = REST_GET(config);
 export const OPTIONS = REST_OPTIONS(config);

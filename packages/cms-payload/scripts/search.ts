@@ -3,11 +3,11 @@ import { Console, Effect, Schema } from "effect";
 
 import { SearchRequest } from "../cli/search";
 import { getCms } from "../client";
-import { processContentSearch } from "../lib/content-search";
 import {
   cleanupContentSearch,
   reindexContentSearch,
 } from "../lib/search-maintenance";
+import { indexTracked, searchStatus } from "../search/tracker";
 
 class ContentSearchError extends Schema.TaggedError<ContentSearchError>()(
   "ContentSearchError",
@@ -19,7 +19,7 @@ const program = Effect.scoped(
     const request = yield* Schema.decodeEffect(
       Schema.fromJsonString(SearchRequest)
     )(process.argv[2] ?? "");
-    yield* Effect.acquireRelease(
+    const cms = yield* Effect.acquireRelease(
       Effect.tryPromise({
         catch: () =>
           new ContentSearchError({
@@ -28,22 +28,22 @@ const program = Effect.scoped(
           }),
         try: getCms,
       }),
-      (cms) =>
+      (client) =>
         Effect.promise(async () => {
-          await cms.destroy();
+          await client.destroy();
         })
     );
     const operations = {
       clear: async () => await cleanupContentSearch("clear", request),
-      process: async () =>
-        await processContentSearch(undefined, request.batchSize),
+      status: async () => await searchStatus(cms),
+      index: async () => await indexTracked(cms, request),
       prune: async () => await cleanupContentSearch("prune", request),
       reindex: async () => await reindexContentSearch(request),
     };
     const result = yield* Effect.tryPromise({
       catch: () =>
         new ContentSearchError({
-          message: `CMS Search ${request.operation} failed. Pending events remain available; check scoped Content key permissions (browse, addObject, deleteObject), connectivity and worker locks, then retry.`,
+          message: `CMS Search ${request.operation} failed. Check tracker status, connectivity and scoped Content key permissions, then retry.`,
         }),
       try: async () => await operations[request.operation](),
     });

@@ -25,7 +25,7 @@ export const createContentIndexingHandoff = (indexName: string) =>
         id: "cms.payload.backfill",
         title: "Index published content and reconcile orphan records",
         detail:
-          "Reindex enqueues and processes all entries without saving them or changing their versions. prune and clear also support --dry-run and repeatable --id selection.",
+          "Reindex rebuilds all entries without saving them or changing their versions. prune and clear also support --dry-run and repeatable --id selection.",
         commands: [
           "pnpm --filter cli cli cms search reindex",
           "pnpm --filter cli cli cms search prune --dry-run",
@@ -34,10 +34,10 @@ export const createContentIndexingHandoff = (indexName: string) =>
       },
       {
         id: "cms.payload.retry",
-        title: "Schedule committed-event retries",
+        title: "Check indexing status",
         detail:
-          "Native editorial, REST and GraphQL writes deliver committed events. Schedule authenticated GET requests to /api/cms/revalidate for SDK imports, failed deliveries and remaining batches. cms search process finishes all pending events.",
-        commands: ["pnpm --filter cli cli cms search process"],
+          "The dashboard shows pending and failed records. Schedule authenticated GET requests to /api/cms/revalidate to deliver pending changes from external Local API writes. Use Retry failed in Search indexing or cms search index for failed records.",
+        commands: ["pnpm --filter cli cli cms search status"],
         where: "Scheduler and workspace root",
       },
     ],

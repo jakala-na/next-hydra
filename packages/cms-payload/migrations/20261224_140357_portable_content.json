@@ -4955,91 +4955,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.search_events": {
-      "name": "search_events",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "document_id": {
-          "name": "document_id",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "search_events_document_id_idx": {
-          "name": "search_events_document_id_idx",
-          "columns": [
-            {
-              "expression": "document_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "search_events_updated_at_idx": {
-          "name": "search_events_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "search_events_created_at_idx": {
-          "name": "search_events_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.cache_events": {
       "name": "cache_events",
       "schema": "",
@@ -5300,12 +5215,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "search_events_id": {
-          "name": "search_events_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "cache_events_id": {
           "name": "cache_events_id",
           "type": "integer",
@@ -5419,21 +5328,6 @@
           "method": "btree",
           "with": {}
         },
-        "payload_locked_documents_rels_search_events_id_idx": {
-          "name": "payload_locked_documents_rels_search_events_id_idx",
-          "columns": [
-            {
-              "expression": "search_events_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "payload_locked_documents_rels_cache_events_id_idx": {
           "name": "payload_locked_documents_rels_cache_events_id_idx",
           "columns": [
@@ -5492,15 +5386,6 @@
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "site_settings",
           "columnsFrom": ["site_settings_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_search_events_fk": {
-          "name": "payload_locked_documents_rels_search_events_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "search_events",
-          "columnsFrom": ["search_events_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"

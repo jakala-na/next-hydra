@@ -27,6 +27,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import {
   contentScopes,
+  contentDeliveries,
   cmsOperationScripts,
   cmsSearchCommands,
 } from "../extensions";
@@ -392,6 +393,21 @@ export const createCmsCommand = <E, R>(
               }),
             configProvider
           );
+          if (!options.plan) {
+            for (const deliver of contentDeliveries) {
+              yield* Effect.tryPromise({
+                try: async () => {
+                  await deliver(undefined, true);
+                },
+                catch: () =>
+                  new CliError.UserError({
+                    cause: undefined,
+                    userMessage:
+                      "Content imported. Check cms search status and retry with cms search index.",
+                  }),
+              });
+            }
+          }
         })
       )
   ).pipe(

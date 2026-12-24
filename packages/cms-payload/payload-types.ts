@@ -153,8 +153,8 @@ export type LexicalNodes_A61051A9 =
       | "users"
       | "pages"
       | "site-settings"
-      | "search-events"
       | "cache-events"
+      | "search-entries"
       | "payload-kv"
       | "payload-locked-documents"
       | "payload-upload-sessions"
@@ -189,8 +189,8 @@ export interface Config {
     media: Media;
     pages: Page;
     "site-settings": SiteSetting;
-    "search-events": SearchEvent;
     "cache-events": CacheEvent;
+    "search-entries": SearchEntry;
     "payload-kv": PayloadKv;
     "payload-locked-documents": PayloadLockedDocument;
     "payload-upload-sessions": PayloadUploadSession;
@@ -204,8 +204,8 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     "site-settings": SiteSettingsSelect<false> | SiteSettingsSelect<true>;
-    "search-events": SearchEventsSelect<false> | SearchEventsSelect<true>;
     "cache-events": CacheEventsSelect<false> | CacheEventsSelect<true>;
+    "search-entries": SearchEntriesSelect<false> | SearchEntriesSelect<true>;
     "payload-kv": PayloadKvSelect<false> | PayloadKvSelect<true>;
     "payload-locked-documents":
       | PayloadLockedDocumentsSelect<false>
@@ -234,6 +234,7 @@ export interface Config {
   globalsSelect: {};
   locale: import("@repo/i18n").Locale;
   widgets: {
+    "search-index": SearchIndexWidget;
     welcome: WelcomeWidget;
     collections: CollectionsWidget;
     "collection-query": CollectionQueryWidget;
@@ -375,6 +376,10 @@ export interface Page {
         | ProductCollection
       )[]
     | null;
+  /**
+   * Uncheck and publish to hide this translation from site search. The page stays public.
+   */
+  includeInInternalSearch?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ("draft" | "published") | null;
@@ -499,16 +504,6 @@ export interface SiteSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "search-events".
- */
-export interface SearchEvent {
-  id: number;
-  documentId: number;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cache-events".
  */
 export interface CacheEvent {
@@ -525,6 +520,24 @@ export interface CacheEvent {
     | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "search-entries".
+ */
+export interface SearchEntry {
+  id: string;
+  destination: string;
+  documentId: number;
+  locale: string;
+  revision: string;
+  status: "pending" | "indexed" | "failed";
+  changedAt: string;
+  indexedAt?: string | null;
+  fingerprint?: string | null;
+  lastError?: string | null;
+  claim?: string | null;
+  expiresAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -565,10 +578,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: "site-settings";
         value: number | SiteSetting;
-      } | null)
-    | ({
-        relationTo: "search-events";
-        value: number | SearchEvent;
       } | null)
     | ({
         relationTo: "cache-events";
@@ -869,6 +878,7 @@ export interface PagesSelect<T extends boolean = true> {
               blockName?: T;
             };
       };
+  includeInInternalSearch?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -924,15 +934,6 @@ export interface SiteSettingsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "search-events_select".
- */
-export interface SearchEventsSelect<T extends boolean = true> {
-  documentId?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cache-events_select".
  */
 export interface CacheEventsSelect<T extends boolean = true> {
@@ -940,6 +941,24 @@ export interface CacheEventsSelect<T extends boolean = true> {
   paths?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "search-entries_select".
+ */
+export interface SearchEntriesSelect<T extends boolean = true> {
+  id?: T;
+  destination?: T;
+  documentId?: T;
+  locale?: T;
+  revision?: T;
+  status?: T;
+  changedAt?: T;
+  indexedAt?: T;
+  fingerprint?: T;
+  lastError?: T;
+  claim?: T;
+  expiresAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1029,6 +1048,16 @@ export interface PayloadLlmInstructionsSelect<T extends boolean = true> {
   updatedBy?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "search-index_widget".
+ */
+export interface SearchIndexWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: "medium" | "large" | "x-large" | "full";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -117,6 +117,11 @@
         "composition": {
           "templates": [
             {
+              "source": "packages/cms-payload/registry/templates/migrations.template.ts",
+              "target": "packages/cms-payload/migrations/index.ts",
+              "slots": { "search": "members" }
+            },
+            {
               "source": "packages/cms-payload/registry/templates/blocks.template.ts",
               "target": "packages/cms-payload/blocks.ts",
               "slots": { "blocks": "members" }
@@ -130,8 +135,6 @@
               "source": "packages/cms-payload/registry/templates/extensions.template.ts",
               "target": "packages/cms-payload/extensions.ts",
               "slots": {
-                "hooks": "members",
-                "collections": "members",
                 "deliveries": "members",
                 "scripts": "members",
                 "plugins": "members",
@@ -355,6 +358,11 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/delivery-context.ts",
+          "target": "~/packages/cms-payload/lib/delivery-context.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/invalidate.ts",
           "target": "~/packages/cms-payload/lib/invalidate.ts",
           "type": "registry:file"
@@ -427,11 +435,6 @@
         {
           "path": "migrations/20261224_140357_portable_content.ts",
           "target": "~/packages/cms-payload/migrations/20261224_140357_portable_content.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "migrations/index.ts",
-          "target": "~/packages/cms-payload/migrations/index.ts",
           "type": "registry:file"
         },
         {
@@ -651,21 +654,33 @@
         "composition": {
           "slotBindings": [
             {
-              "target": "packages/cms-payload/extensions.ts",
-              "slot": "hooks",
-              "module": "./lib/search-outbox",
-              "export": "enqueueContentSearch"
+              "target": "packages/cms-payload/migrations/index.ts",
+              "slot": "search",
+              "module": "./20261224_181532_search_entries",
+              "export": "up"
+            },
+            {
+              "target": "packages/cms-payload/migrations/index.ts",
+              "slot": "search",
+              "module": "./20261224_181532_search_entries",
+              "export": "down"
             },
             {
               "target": "packages/cms-payload/extensions.ts",
-              "slot": "collections",
-              "module": "./lib/search-outbox",
-              "export": "searchEvents"
+              "slot": "plugins",
+              "module": "./search/plugin",
+              "export": "searchPlugin"
+            },
+            {
+              "target": "packages/cms-payload/import-map.ts",
+              "slot": "maps",
+              "module": "./search/admin-map",
+              "export": "searchAdminMap"
             },
             {
               "target": "packages/cms-payload/extensions.ts",
               "slot": "deliveries",
-              "module": "./lib/content-search",
+              "module": "./search/tracker",
               "export": "drainContentSearch"
             },
             {
@@ -699,11 +714,6 @@
           "type": "registry:file"
         },
         {
-          "path": "lib/search-outbox.ts",
-          "target": "~/packages/cms-payload/lib/search-outbox.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "cli/search.ts",
           "target": "~/packages/cms-payload/cli/search.ts",
           "type": "registry:file"
@@ -731,6 +741,86 @@
         {
           "path": "search/runtime.ts",
           "target": "~/packages/cms-payload/search/runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/options.ts",
+          "target": "~/packages/cms-payload/search/options.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/plugin.ts",
+          "target": "~/packages/cms-payload/search/plugin.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/tracker.ts",
+          "target": "~/packages/cms-payload/search/tracker.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/cms/search-card/page.tsx",
+          "target": "~/apps/web/app/api/cms/search-card/page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/cms/search-card/layout.tsx",
+          "target": "~/apps/web/app/api/cms/search-card/layout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/view.tsx",
+          "target": "~/packages/cms-payload/search/view.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/admin-map.ts",
+          "target": "~/packages/cms-payload/search/admin-map.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/admin.css",
+          "target": "~/packages/cms-payload/search/admin.css",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/admin.tsx",
+          "target": "~/packages/cms-payload/search/admin.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/tracker.test.ts",
+          "target": "~/packages/cms-payload/search/tracker.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/collection.ts",
+          "target": "~/packages/cms-payload/search/collection.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/status.ts",
+          "target": "~/packages/cms-payload/search/status.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_190222_search_visibility.ts",
+          "target": "~/packages/cms-payload/migrations/20261224_190222_search_visibility.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_190222_search_visibility.json",
+          "target": "~/packages/cms-payload/migrations/20261224_190222_search_visibility.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_181532_search_entries.ts",
+          "target": "~/packages/cms-payload/migrations/20261224_181532_search_entries.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_181532_search_entries.json",
+          "target": "~/packages/cms-payload/migrations/20261224_181532_search_entries.json",
           "type": "registry:file"
         }
       ],

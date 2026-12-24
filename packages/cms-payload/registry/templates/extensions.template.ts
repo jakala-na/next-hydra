@@ -1,20 +1,13 @@
-import type {
-  CollectionConfig,
-  CollectionAfterChangeHook,
-  CollectionAfterDeleteHook,
-  Plugin,
-} from "payload";
+import type { Plugin } from "payload";
 import type { NextRequest, NextResponse } from "next/server";
 import type { ContentScope } from "./lib/scope";
 import type { CmsSearchCommandFactory } from "./cli/operations";
 /*{% echo imports %}*/
 
-export const extensionHooks: (CollectionAfterChangeHook &
-  CollectionAfterDeleteHook)[] = [/*{% echo slots.hooks %}*/];
-export const extensionCollections: CollectionConfig[] = [
-  /*{% echo slots.collections %}*/
-];
-export const contentDeliveries: (() => Promise<{
+export const contentDeliveries: ((
+  ids?: readonly number[],
+  all?: boolean
+) => Promise<{
   drained: number;
   remaining: boolean;
 }>)[] = [/*{% echo slots.deliveries %}*/];

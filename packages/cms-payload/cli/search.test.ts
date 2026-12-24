@@ -61,14 +61,16 @@ describe("Effect CMS Search commands", () => {
       "../site",
     ]);
     await run(["search", "prune", "--dry-run"]);
-    await run(["search", "process"]);
+    await run(["search", "status"]);
+    await run(["search", "index"]);
     expect(calls[0]).toEqual({
       directory: "../site",
       request: { batchSize: 100, dryRun: true, ids: [9], operation: "clear" },
     });
     expect(calls.slice(1).map((call) => call.request.operation)).toEqual([
       "prune",
-      "process",
+      "status",
+      "index",
     ]);
   });
 

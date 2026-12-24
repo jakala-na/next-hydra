@@ -1,21 +1,16 @@
 import type { NextRequest, NextResponse } from "next/server";
-import type {
-  CollectionConfig,
-  CollectionAfterChangeHook,
-  CollectionAfterDeleteHook,
-  Plugin,
-} from "payload";
+import type { Plugin } from "payload";
 
 import type { CmsSearchCommandFactory } from "./cli/operations";
 import { createCmsSearchCommand } from "./cli/search";
-import { drainContentSearch } from "./lib/content-search";
 import type { ContentScope } from "./lib/scope";
-import { enqueueContentSearch, searchEvents } from "./lib/search-outbox";
+import { searchPlugin } from "./search/plugin";
+import { drainContentSearch } from "./search/tracker";
 
-export const extensionHooks: (CollectionAfterChangeHook &
-  CollectionAfterDeleteHook)[] = [enqueueContentSearch];
-export const extensionCollections: CollectionConfig[] = [searchEvents];
-export const contentDeliveries: (() => Promise<{
+export const contentDeliveries: ((
+  ids?: readonly number[],
+  all?: boolean
+) => Promise<{
   drained: number;
   remaining: boolean;
 }>)[] = [drainContentSearch];
@@ -23,7 +18,7 @@ export const cmsOperationScripts: Readonly<Record<string, string>> = {};
 export const cmsSearchCommands: CmsSearchCommandFactory[] = [
   createCmsSearchCommand,
 ];
-export const configPlugins: Plugin[] = [];
+export const configPlugins: Plugin[] = [searchPlugin];
 export const contentScopes: (() => Promise<ContentScope>)[] = [];
 export const requestProxies: ((
   request: NextRequest

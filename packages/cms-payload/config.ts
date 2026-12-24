@@ -13,11 +13,7 @@ import sharp from "sharp";
 import { z } from "zod";
 
 import { pageBlocks } from "./blocks";
-import {
-  extensionHooks,
-  extensionCollections,
-  configPlugins,
-} from "./extensions";
+import { configPlugins } from "./extensions";
 import { keys } from "./keys";
 import { enqueueInvalidation } from "./lib/outbox";
 import { pagePath } from "./lib/paths";
@@ -34,8 +30,8 @@ const administrator: Access = ({ req }) => req.user?.role === "admin";
 const published: Access = ({ req }) =>
   req.user ? true : { _status: { equals: "published" } };
 const hooks = {
-  afterChange: [enqueueInvalidation, ...extensionHooks],
-  afterDelete: [enqueueInvalidation, ...extensionHooks],
+  afterChange: [enqueueInvalidation],
+  afterDelete: [enqueueInvalidation],
 };
 
 const previewDocument = z.object({
@@ -327,7 +323,6 @@ export default buildConfig({
     },
     Pages,
     SiteSettings,
-    ...extensionCollections,
     {
       access: {
         create: () => false,
@@ -362,7 +357,9 @@ export default buildConfig({
     fallback: true,
     locales: [...locales],
   },
-  plugins: configPlugins,
+  // Optional recipes supply their own admin maps. The native CLI generates
+  // the shared base map, while types and migrations use the full configuration.
+  plugins: process.argv.includes("generate:importmap") ? [] : configPlugins,
   storage,
   routes: { admin: "/cms", api: "/api/cms" },
   secret: env.PAYLOAD_SECRET,

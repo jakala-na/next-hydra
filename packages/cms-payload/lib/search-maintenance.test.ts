@@ -17,12 +17,12 @@ const page: Page = {
 };
 const inventory = [
   ...locales.slice(0, 2).map((locale) => contentObjectID(9, locale)),
-  "payload:pages:9:obsolete",
+  "pages:9:obsolete",
   contentObjectID(10, defaultLocale),
   contentObjectID(11, defaultLocale),
-  "drupal:pages:9:en-US",
+  "authors:9:en-US",
   "product:9",
-  "payload:pages:invalid:en-US",
+  "pages:invalid:en-US",
 ];
 const fixture = () => ({
   delete: vi
@@ -71,9 +71,22 @@ describe("CMS Search maintenance", () => {
       expect.arrayContaining([
         contentObjectID(10, defaultLocale),
         contentObjectID(11, defaultLocale),
-        "payload:pages:9:obsolete",
+        "pages:9:obsolete",
       ])
     );
+  });
+
+  it("prunes opted-out translations even while the page is published", async () => {
+    const writer = fixture();
+    const id = contentObjectID(page.id, defaultLocale);
+    writer.listObjectIDs.mockResolvedValue([id]);
+    await removeIndexedContent(
+      "prune",
+      writer,
+      async () =>
+        await Promise.resolve([{ ...page, includeInInternalSearch: false }])
+    );
+    expect(writer.delete).toHaveBeenCalledWith([id]);
   });
 
   it("reports selected clear records without deleting or reading CMS content in dry run", async () => {

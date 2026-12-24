@@ -86,6 +86,34 @@ describe("Published content reconciliation", () => {
     );
   });
 
+  it("isolates oversized translations while delivering valid changes and withdrawals", async () => {
+    vi.stubEnv("ALGOLIA_MAX_RECORD_BYTES", "500");
+    const oversized = await reconcileContentSearch(
+      [page.id, 10, 11],
+      async (_ids, locale) =>
+        await Promise.resolve([
+          page,
+          {
+            ...page,
+            id: 10,
+            title: locale === defaultLocale ? "x".repeat(501) : "Guide",
+          },
+        ]),
+      writer
+    );
+    expect([...oversized]).toEqual([contentObjectID(10, defaultLocale)]);
+    expect(writer.upsert.mock.calls[0]?.[0].map((doc) => doc.objectID)).toEqual(
+      locales.flatMap((locale) =>
+        (locale === defaultLocale ? [page.id] : [page.id, 10]).map((id) =>
+          contentObjectID(id, locale)
+        )
+      )
+    );
+    expect(writer.delete).toHaveBeenCalledWith(
+      locales.map((locale) => contentObjectID(11, locale))
+    );
+  });
+
   it("projects one record per regional locale with a path localized by the Search UI", async () => {
     await reconcileContentSearch([9], publishedReader([page]), writer);
     const document = writer.upsert.mock.calls[0]?.[0].find(
@@ -112,7 +140,37 @@ describe("Published content reconciliation", () => {
     );
     expect(() =>
       toContentSearchDocument({ ...page, _status: "draft" }, defaultLocale)
-    ).toThrow("Only published content may be indexed");
+    ).toThrow(/Only published/u);
+  });
+
+  it("withdraws only the opted-out translation and restores it when re-enabled", async () => {
+    const excluded = { ...page, includeInInternalSearch: false };
+    await reconcileContentSearch(
+      [page.id],
+      async (_ids, locale) =>
+        await Promise.resolve([locale === defaultLocale ? excluded : page]),
+      writer
+    );
+    const id = contentObjectID(page.id, defaultLocale);
+    expect(writer.delete).toHaveBeenCalledWith([id]);
+    expect(
+      writer.upsert.mock.calls[0]?.[0].map((record) => record.objectID)
+    ).toEqual(
+      locales
+        .filter((locale) => locale !== defaultLocale)
+        .map((locale) => contentObjectID(page.id, locale))
+    );
+    expect(() => toContentSearchDocument(excluded, defaultLocale)).toThrow(
+      /internal search/u
+    );
+    await reconcileContentSearch(
+      [page.id],
+      publishedReader([{ ...page, includeInInternalSearch: true }]),
+      writer
+    );
+    expect(writer.upsert).toHaveBeenLastCalledWith(
+      expect.arrayContaining([expect.objectContaining({ objectID: id })])
+    );
   });
 
   it("replaces the existing record identity when a path changes", async () => {
@@ -127,7 +185,7 @@ describe("Published content reconciliation", () => {
     expect(document?.contentCard.path).toBe("/articles/renamed");
   });
 
-  it("propagates delivery failure so the caller cannot acknowledge its queue batch", async () => {
+  it("propagates delivery failure so the caller cannot acknowledge an unsuccessful delivery", async () => {
     writer.upsert.mockRejectedValueOnce(new Error("unavailable"));
     await expect(
       reconcileContentSearch([9], publishedReader([page]), writer)

@@ -2,12 +2,14 @@
 import { isCmsPagePath } from "@repo/cms-core/routing";
 import { internalPaths } from "@repo/i18n/routing";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 
 import { getCms } from "../client";
 import { contentDeliveries } from "../extensions";
 import { changeTags } from "./cache-tags";
 import { runContentDeliveries } from "./content-delivery";
+import { deliveryCandidates } from "./delivery-context";
 
 export async function drainInvalidations() {
   const cms = await getCms();
@@ -52,20 +54,41 @@ export async function drainContentEvents() {
       const cms = await getCms();
       cms.logger.error({
         err: failure.cause,
-        msg: "CMS search delivery failed; pending events will be retried",
+        msg: "CMS search delivery failed. Check Search indexing in Payload.",
       });
     },
   });
 }
 
-export async function deliverInvalidations() {
+export async function withContentDelivery<T>(run: () => Promise<T>) {
+  const ids = new Set<number>();
   try {
-    await drainContentEvents();
-  } catch (error) {
-    const cms = await getCms();
-    cms.logger.error({
-      err: error,
-      msg: "CMS content delivery failed; committed events will be retried",
-    });
+    return await deliveryCandidates.run(ids, run);
+  } finally {
+    // Bulk operations may partially succeed. Use committed rows even when a
+    // request fails, and keep Next cache expiration in the request itself.
+    if (ids.size) {
+      after(async () => {
+        for (const deliver of contentDeliveries) {
+          try {
+            await deliver([...ids]);
+          } catch {
+            const cms = await getCms();
+            cms.logger.error(
+              "Search indexing failed. See Search indexing in Payload."
+            );
+          }
+        }
+      });
+    }
+    try {
+      await drainInvalidations();
+    } catch (error) {
+      const cms = await getCms();
+      cms.logger.error({
+        err: error,
+        msg: "CMS cache expiration failed. Committed changes will be retried.",
+      });
+    }
   }
 }

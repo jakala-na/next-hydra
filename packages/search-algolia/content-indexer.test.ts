@@ -60,9 +60,9 @@ describe("Content index writer", () => {
       .fn<Algoliasearch["browse"]>()
       .mockResolvedValueOnce({
         cursor: "next",
-        hits: [{ objectID: "payload:pages:1:en-US" }],
+        hits: [{ objectID: "pages:1:en-US" }],
       })
-      .mockResolvedValueOnce({ hits: [{ objectID: "payload:pages:2:en-US" }] });
+      .mockResolvedValueOnce({ hits: [{ objectID: "pages:2:en-US" }] });
     const writer = createContentIndexer("test--content", {
       browse,
       deleteObjects: vi.fn<Algoliasearch["deleteObjects"]>(),
@@ -70,8 +70,8 @@ describe("Content index writer", () => {
       waitForTask: vi.fn<Algoliasearch["waitForTask"]>(),
     });
     await expect(writer.listObjectIDs()).resolves.toEqual([
-      "payload:pages:1:en-US",
-      "payload:pages:2:en-US",
+      "pages:1:en-US",
+      "pages:2:en-US",
     ]);
     expect(browse.mock.calls).toEqual([
       [
