@@ -51,6 +51,8 @@ export type ContentTask = AssetTask | LocalizedTask;
 export interface ContentDestination<R = never> {
   /** Providers that own publication within the item process can also run in draft mode. */
   readonly inlinePublication?: "publish" | "draft";
+  /** URL-backed links can resolve forward references directly from the profile. */
+  readonly linksByPath?: boolean;
   readonly pageStub?: (
     key: string,
     profile: ContentProfile,
@@ -138,6 +140,9 @@ export const makeContentRegistry = (
     const revision = destination.inlinePublication
       ? `cms-inline-v2:${destination.inlinePublication}:${hash(profile.model)}`
       : `cms-content-v4:${hash(profile)}`;
+    const linkRevision = destination.linksByPath
+      ? `${revision}:${hash(profile.entries.map(({ key, locale, path }) => [key, locale, path]))}`
+      : revision;
     const prefix = `${profile.model.key}-cms-${hash(destination.target).slice(0, 10)}-`;
     const projectStore = commerce?.store ?? store;
     /** Translations need the identity of the default-locale record. */
@@ -308,7 +313,7 @@ export const makeContentRegistry = (
     ) =>
       Effect.gen(function* () {
         const ids: Record<string, string> = {};
-        if (!destination.inlinePublication) {
+        if (!destination.inlinePublication || destination.linksByPath) {
           return ids;
         }
         const targets = new Set(
@@ -422,7 +427,7 @@ export const makeContentRegistry = (
           key: localizedKey,
           schema: ContentPage,
         },
-        revision,
+        revision: linkRevision,
         store: projectStore,
       }
     );
@@ -496,7 +501,7 @@ export const makeContentRegistry = (
         key: localizedKey,
         schema: ContentAnnouncement,
       },
-      revision: `${revision}:${destination.publicationTarget ?? ""}`,
+      revision: `${linkRevision}:${destination.publicationTarget ?? ""}`,
       store: projectStore,
     });
     return MigrationDefinitionRegistry.make({

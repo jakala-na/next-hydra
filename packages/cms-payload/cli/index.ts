@@ -6,6 +6,12 @@ import {
   privateDotEnvFileLayer,
 } from "@repo/cli-core/private-dotenv";
 import {
+  contentAuthoringCommands,
+  contentSetupFlags,
+  setupContent,
+} from "@repo/cms-core/cli";
+import { loadContentProfile } from "@repo/cms-core/profile";
+import {
   Config,
   ConfigProvider,
   Console,
@@ -19,7 +25,16 @@ import {
 import { CliError, Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { cmsOperationScripts, cmsSearchCommands } from "../extensions";
+import {
+  contentScopes,
+  cmsOperationScripts,
+  cmsSearchCommands,
+} from "../extensions";
+import {
+  payloadModel,
+  starterContent,
+  validatePayloadProfile,
+} from "./profile";
 
 class PayloadProvisioningError extends Schema.TaggedError<PayloadProvisioningError>()(
   "PayloadProvisioningError",
@@ -188,6 +203,190 @@ export const createCmsCommand = <E, R>(
     )
   );
 
+  const readEnvironment = Effect.gen(function* () {
+    const environment: Record<string, string> = {};
+    // Read the shared CLI provider so explicit --env-file values take
+    // precedence over the local application's environment.
+    for (const key of [
+      "ALGOLIA_APPLICATION_ID",
+      "ALGOLIA_CONTENT_WRITE_API_KEY",
+      "ALGOLIA_CONTENT_INDEX_NAME",
+      "ALGOLIA_INDEX_PREFIX",
+      "DATABASE_URI",
+      "PAYLOAD_SECRET",
+      "PAYLOAD_PUBLIC_URL",
+      "PAYLOAD_STORAGE",
+      "BLOB_READ_WRITE_TOKEN",
+      "S3_BUCKET",
+      "S3_REGION",
+      "S3_ENDPOINT",
+      "S3_ACCESS_KEY_ID",
+      "S3_SECRET_ACCESS_KEY",
+      "PAYLOAD_ADMIN_EMAIL",
+      "PAYLOAD_ADMIN_PASSWORD",
+      "CMS_REVALIDATION_SECRET",
+    ]) {
+      const value = yield* Config.option(Config.Redacted(key));
+      if (Option.isSome(value)) {
+        environment[key] = Redacted.value(value.value);
+      }
+    }
+
+    return environment;
+  });
+  const claimDestination = Effect.fn("Payload.claimDestination")(function* (
+    cms: import("payload").Payload,
+    stateDirectory: string,
+    target: string,
+    modelKey: string
+  ) {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const marker = path.resolve(stateDirectory, `${target}.json`);
+    if (yield* fs.exists(marker)) {
+      if ((yield* fs.readFileString(marker)) !== JSON.stringify(modelKey)) {
+        return yield* new CliError.UserError({
+          cause: undefined,
+          userMessage: "This Payload destination belongs to another profile.",
+        });
+      }
+    } else {
+      for (const collection of ["pages", "media", "site-settings"] as const) {
+        const { totalDocs } = yield* Effect.tryPromise({
+          try: async () =>
+            await cms.count({ collection, overrideAccess: true }),
+          catch: (cause) => new CliError.UserError({ cause }),
+        });
+        if (totalDocs > 0) {
+          return yield* new CliError.UserError({
+            cause: undefined,
+            userMessage:
+              "The first Payload import requires empty pages, media and site settings. Use a fresh database without cms seed, or restore the original migration state.",
+          });
+        }
+      }
+      yield* fs.makeDirectory(stateDirectory, {
+        recursive: true,
+      });
+      yield* fs.writeFileString(marker, JSON.stringify(modelKey), {
+        flag: "wx",
+      });
+    }
+  });
+  const setup = Command.make(
+    "setup",
+    {
+      ...contentSetupFlags,
+      appDirectory,
+    },
+    (options) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const model = payloadModel();
+          const profile = yield* Effect.try({
+            try: () => {
+              const input = loadContentProfile(options.directory, model);
+              validatePayloadProfile(input);
+              return input;
+            },
+            catch: (cause) => new CliError.UserError({ cause }),
+          });
+          yield* setupContent(
+            { ...options, profile, inlinePublication: "publish" },
+            model,
+            (directory) =>
+              Effect.gen(function* () {
+                const path = yield* Path.Path;
+                const fs = yield* FileSystem.FileSystem;
+                const file = path.resolve(
+                  process.cwd(),
+                  options.appDirectory,
+                  ".env"
+                );
+                const explicit = yield* configProvider;
+                const provider = (yield* fs.exists(file))
+                  ? ConfigProvider.orElse(
+                      explicit,
+                      yield* ConfigProvider.fromDotEnv({ path: file })
+                    )
+                  : explicit;
+                const env = yield* readEnvironment.pipe(
+                  Effect.provide(ConfigProvider.layer(provider))
+                );
+                // Import the SDK config only inside this CLI operation. Restore the environment on exit.
+                yield* Effect.acquireRelease(
+                  Effect.sync(() => {
+                    const previous = new Map(
+                      Object.keys(env).map((key) => [key, process.env[key]])
+                    );
+                    Object.assign(process.env, env);
+                    return previous;
+                  }),
+                  (previous) =>
+                    Effect.sync(() => {
+                      for (const [key, value] of previous) {
+                        if (value === undefined) {
+                          Reflect.deleteProperty(process.env, key);
+                        } else {
+                          process.env[key] = value;
+                        }
+                      }
+                    })
+                );
+                const cms = yield* Effect.acquireRelease(
+                  Effect.tryPromise({
+                    try: async () => {
+                      const { getCms } = await import("../client");
+                      return await getCms();
+                    },
+                    catch: () =>
+                      new CliError.UserError({
+                        cause: undefined,
+                        userMessage:
+                          "Could not initialize Payload. Check the Web environment and database.",
+                      }),
+                  }),
+                  (client) =>
+                    Effect.promise(async () => {
+                      await client.destroy();
+                    })
+                );
+                const { payloadDestination } = yield* Effect.promise(
+                  async () => await import("./destination")
+                );
+                const { keys } = yield* Effect.promise(
+                  async () => await import("../keys")
+                );
+                const destination = payloadDestination(
+                  cms,
+                  directory,
+                  keys().DATABASE_URI
+                );
+                yield* claimDestination(
+                  cms,
+                  options.stateDirectory,
+                  destination.target,
+                  model.key
+                );
+                return destination;
+              }),
+            configProvider
+          );
+        })
+      )
+  ).pipe(
+    Command.withDescription("Import a validated content profile into Payload")
+  );
+  const dataCommand = Command.make("data").pipe(
+    Command.withSubcommands([
+      ...contentAuthoringCommands(
+        payloadModel,
+        starterContent,
+        validatePayloadProfile
+      ),
+      setup,
+    ])
+  );
   const scripts = new Map(Object.entries(cmsOperationScripts));
   const executeOperation = (
     name: string,
@@ -201,33 +400,7 @@ export const createCmsCommand = <E, R>(
       const fs = yield* FileSystem.FileSystem;
       const envFile = path.resolve(process.cwd(), appDirectory, ".env");
       const credentials = path.resolve(provider, ".cache/editorial.env");
-      const environment: Record<string, string> = {};
-      // Read the shared CLI provider so explicit --env-file values take
-      // precedence over the local application's environment.
-      for (const key of [
-        "ALGOLIA_APPLICATION_ID",
-        "ALGOLIA_CONTENT_WRITE_API_KEY",
-        "ALGOLIA_CONTENT_INDEX_NAME",
-        "ALGOLIA_INDEX_PREFIX",
-        "DATABASE_URI",
-        "PAYLOAD_SECRET",
-        "PAYLOAD_PUBLIC_URL",
-        "PAYLOAD_STORAGE",
-        "BLOB_READ_WRITE_TOKEN",
-        "S3_BUCKET",
-        "S3_REGION",
-        "S3_ENDPOINT",
-        "S3_ACCESS_KEY_ID",
-        "S3_SECRET_ACCESS_KEY",
-        "PAYLOAD_ADMIN_EMAIL",
-        "PAYLOAD_ADMIN_PASSWORD",
-        "CMS_REVALIDATION_SECRET",
-      ]) {
-        const value = yield* Config.option(Config.Redacted(key));
-        if (Option.isSome(value)) {
-          environment[key] = Redacted.value(value.value);
-        }
-      }
+      const environment = yield* readEnvironment;
       const envArgs: string[] = [];
       if (yield* fs.exists(envFile)) {
         envArgs.push("--env-file", envFile);
@@ -278,6 +451,7 @@ export const createCmsCommand = <E, R>(
     Command.withDescription("Payload editorial administration"),
     Command.withSubcommands([
       provisionCommand,
+      ...(contentScopes.length ? [] : [dataCommand]),
       operation("migrate"),
       operation("seed"),
       ...cmsSearchCommands.map((create) =>

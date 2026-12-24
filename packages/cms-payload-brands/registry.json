@@ -107,6 +107,16 @@
           "type": "registry:file"
         },
         {
+          "path": "migrations/20261224_140429_portable_content.json",
+          "target": "~/packages/cms-payload-brands/migrations/20261224_140429_portable_content.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_140429_portable_content.ts",
+          "target": "~/packages/cms-payload-brands/migrations/20261224_140429_portable_content.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "migrations/index.ts",
           "target": "~/packages/cms-payload-brands/migrations/index.ts",
           "type": "registry:file"

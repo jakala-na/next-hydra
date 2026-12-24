@@ -34,6 +34,24 @@ pnpm cli --env-file /absolute/path/to/private-bootstrap.env cms seed
 
 Migration and seed commands also load `--app-directory`'s `.env` when present. Seed loads the local private editorial file when present; explicitly supplied credentials override it. Bootstrap passwords are not application runtime variables. Native migration creation remains available from the provider package; use a direct database connection where your PostgreSQL pooler requires it.
 
+## Portable content
+
+For an authored profile, point the Web environment at a fresh, empty database and storage location. Run these commands from `apps/cli`. Skip `cms provision` and `cms seed` since both populate the destination. Create the first administrator through Payload's initial setup on a protected instance.
+
+```sh
+pnpm cli cms data model
+pnpm cli cms data schema
+pnpm cli cms data init --directory ./content
+pnpm cli cms data validate --directory ./content
+pnpm cli cms data setup --directory ./content --plan
+pnpm cli cms migrate
+pnpm cli cms data setup --directory ./content --state-directory .migrate
+```
+
+The model reflects the installed blocks. Validation and planning run offline. For category-backed product collections, supply the Commerce source via `--commerce-directory` and the same migration state used for Commerce. Use trusted profiles and asset sources only. Local API writes bypass access checks and trigger the normal invalidation and optional indexing hooks.
+
+On first import, pages, media and site settings must all be empty. Preserve the private state directory between runs, including the destination marker and migration journal. Use a new state directory for a recreated database. Reruns update changed records by stable source key. Removing an item from the profile does not delete it. Page translations share a slug, publication state and article image. Use `/` for the home page. Use the native seed for the separate Brands composition.
+
 ## Delivery and editorial behavior
 
 The storefront uses the Local API, with explicit `overrideAccess: false`. Anonymous reads use `user: null` and published-only access rules. Pages and site settings support drafts and versions; media is public website imagery. One Pages collection owns unique lowercase paths across landing pages and articles. Paths are shared across locales; titles, content, navigation and SEO are localized with the installed default-locale fallback. `/cms` and `/api` are reserved. Seed content includes an illustrated homepage, resource center, three complete articles, brand name, navigation, footer and announcement. Commerce compositions also receive an Equipment page with a product collection. The native Pages editor exposes article body fields when `kind` is `article`, and landing-page blocks otherwise. Article pages and cards format publication dates for the reader's locale using UTC calendar days. Featured Articles preserves editorial selection order; Latest Articles sorts by publication date and creation time. Public article collections enforce published-only access, while authenticated previews can include drafts.
@@ -120,7 +138,7 @@ Regenerate native types/import map after configuration changes and reconcile out
 
 This integration pins matching `4.0.0-beta.15` packages, Next.js16.5.3, Node24.22.3+ on the24.x line and React19.3.1. Payload4 remains a prerelease as of December23,2026. The workspace uses main's native TypeScript7.1.2 and Effect4.2.1 toolchain. No Payload-specific JavaScript compiler fallback is installed. See the [versioned upgrade guide](https://github.com/payloadcms/payload/blob/v4.0.0-beta.15/docs/migration-guide/v4.mdx).
 
-The fresh schemas include native array/block physical IDs and public row UUIDs, expanded auth-session metadata, file transform/stored metadata and cloud upload sessions. They were generated with cloud client uploads enabled and the union of the shipped editorial and Commerce locale profiles (including Canadian English/French); local configurations use a subset of that baseline. Native generated SDK locale types reference the installed i18n Locale, rather than freezing the maintainer profile into every customer. PostgreSQL migrations also encode installed locales. After customizing localization, generate/review the corresponding native migration before provisioning or serving that profile. This provider has native code-first schema/provision/seed commands; the portable `cms data` importer offered by Contentful/Contentstack is not implemented here.
+The fresh schemas include native array/block physical IDs and public row UUIDs, expanded auth-session metadata, file transform/stored metadata and cloud upload sessions. They were generated with cloud client uploads enabled and the union of the shipped editorial and Commerce locale profiles (including Canadian English/French); local configurations use a subset of that baseline. Native generated SDK locale types reference the installed i18n Locale, rather than freezing the maintainer profile into every customer. PostgreSQL migrations also encode installed locales. After customizing localization, generate/review the corresponding native migration before provisioning or serving that profile.
 
 The v4 schema history is a fresh initial baseline, not an upgrade path for the previous WIP databases. Recreate the local editorial database/volume, then run `cms provision` to migrate and seed from scratch. Do not apply this initial migration over a database initialized by the earlier v3 implementation. This reset is intentional for the zero-user prototype. CMS commands remain in the existing Effect CLI.
 

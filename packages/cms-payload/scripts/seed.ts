@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { defaultLocale, locales, messageLocale } from "@repo/i18n/config";
 
+import { lexical } from "../cli/profile";
 import { getCms } from "../client";
 import type { Page } from "../payload-types";
 import articles from "../seed/articles.json";
@@ -16,48 +17,12 @@ type SeedPage = Pick<Page, "kind" | "slug" | "title"> &
 function lexicalBody(
   nodes: readonly { type: string; text: string }[]
 ): NonNullable<Page["body"]> {
-  return {
-    root: {
-      children: nodes.map(
-        (node): NonNullable<Page["body"]>["root"]["children"][number] => {
-          const block: Extract<
-            NonNullable<Page["body"]>["root"]["children"][number],
-            { type: "paragraph" }
-          > = {
-            children: [
-              {
-                detail: 0,
-                format: 0,
-                mode: "normal",
-                style: "",
-                text: node.text,
-                type: "text",
-                // oxlint-disable-next-line typescript/no-deprecated -- Generated Lexical types still require version even though v4 ignores it.
-                version: 1,
-              },
-            ],
-            direction: "ltr",
-            format: "",
-            indent: 0,
-            textFormat: 0,
-            textStyle: "",
-            type: "paragraph",
-            // oxlint-disable-next-line typescript/no-deprecated -- Generated Lexical types still require version even though v4 ignores it.
-            version: 1,
-          };
-          return node.type === "heading"
-            ? { ...block, type: "heading", tag: "h2" }
-            : block;
-        }
-      ),
-      direction: "ltr",
-      format: "",
-      indent: 0,
-      type: "root",
-      // oxlint-disable-next-line typescript/no-deprecated -- Generated Lexical types still require version even though v4 ignores it.
-      version: 1,
-    },
-  };
+  return lexical(
+    nodes.map(({ type, text }) => ({
+      type: type === "heading" ? "heading" : "paragraph",
+      children: [{ text }],
+    }))
+  );
 }
 async function media(filename: string, alt: string) {
   const image = await cms.create({

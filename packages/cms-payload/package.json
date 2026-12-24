@@ -50,6 +50,7 @@
     "@t3-oss/env-nextjs": "catalog:",
     "effect": "catalog:",
     "graphql": "^16.11.0",
+    "migrate-sdk": "0.17.1",
     "next": "catalog:",
     "payload": "4.0.0-beta.15",
     "react": "catalog:",

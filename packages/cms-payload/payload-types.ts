@@ -304,6 +304,7 @@ export interface User {
  */
 export interface Media {
   id: number;
+  sourceKey?: string | null;
   alt: string;
   prefix?: string | null;
   _objectKey?: string | null;
@@ -353,6 +354,7 @@ export interface Media {
  */
 export interface Page {
   id: number;
+  sourceKey?: string | null;
   title: string;
   slug: string;
   kind: "landing" | "article";
@@ -437,6 +439,7 @@ export interface LatestArticles {
  */
 export interface ProductCollection {
   title: string;
+  limit?: number | null;
   description?: string | null;
   /**
    * Commerce category ID. Leave empty to show the full catalog.
@@ -459,6 +462,13 @@ export interface SiteSetting {
     | {
         title: string;
         href: string;
+        children?:
+          | {
+              title: string;
+              href: string;
+              id?: string | null;
+            }[]
+          | null;
         id?: string | null;
       }[]
     | null;
@@ -736,6 +746,7 @@ export interface UsersSelect<T extends boolean = true> {
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  sourceKey?: T;
   alt?: T;
   prefix?: T;
   _objectKey?: T;
@@ -788,6 +799,7 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "pages_select".
  */
 export interface PagesSelect<T extends boolean = true> {
+  sourceKey?: T;
   title?: T;
   slug?: T;
   kind?: T;
@@ -850,6 +862,7 @@ export interface PagesSelect<T extends boolean = true> {
           | T
           | {
               title?: T;
+              limit?: T;
               description?: T;
               categoryId?: T;
               id?: T;
@@ -873,6 +886,13 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         title?: T;
         href?: T;
+        children?:
+          | T
+          | {
+              title?: T;
+              href?: T;
+              id?: T;
+            };
         id?: T;
       };
   navigation?:

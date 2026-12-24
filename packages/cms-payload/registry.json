@@ -255,6 +255,11 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/destination.ts",
+          "target": "~/packages/cms-payload/cli/destination.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli/index.ts",
           "target": "~/packages/cms-payload/cli/index.ts",
           "type": "registry:file"
@@ -262,6 +267,16 @@
         {
           "path": "cli/operations.ts",
           "target": "~/packages/cms-payload/cli/operations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/profile.test.ts",
+          "target": "~/packages/cms-payload/cli/profile.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/profile.ts",
+          "target": "~/packages/cms-payload/cli/profile.ts",
           "type": "registry:file"
         },
         {
@@ -392,6 +407,16 @@
         {
           "path": "migrations/20261224_014241_v4_initial.ts",
           "target": "~/packages/cms-payload/migrations/20261224_014241_v4_initial.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_140357_portable_content.json",
+          "target": "~/packages/cms-payload/migrations/20261224_140357_portable_content.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_140357_portable_content.ts",
+          "target": "~/packages/cms-payload/migrations/20261224_140357_portable_content.ts",
           "type": "registry:file"
         },
         {

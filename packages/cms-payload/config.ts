@@ -53,6 +53,14 @@ function previewURL(doc: Parameters<GeneratePreviewURL>[0], locale: string) {
   return url.toString();
 }
 
+const sourceKey = {
+  name: "sourceKey",
+  type: "text",
+  unique: true,
+  admin: { hidden: true },
+  access: { create: () => false, update: () => false, read: () => false },
+} as const;
+
 const Pages: CollectionConfig = {
   access: {
     create: editor,
@@ -70,6 +78,7 @@ const Pages: CollectionConfig = {
     useAsTitle: "title",
   },
   fields: [
+    sourceKey,
     { localized: true, name: "title", required: true, type: "text" },
     {
       index: true,
@@ -157,6 +166,14 @@ const SiteSettings: CollectionConfig = {
       fields: [
         { name: "title", required: true, type: "text" },
         { name: "href", required: true, type: "text" },
+        {
+          name: "children",
+          type: "array",
+          fields: [
+            { name: "title", required: true, type: "text" },
+            { name: "href", required: true, type: "text" },
+          ],
+        },
       ],
     },
     {
@@ -179,10 +196,15 @@ const SiteSettings: CollectionConfig = {
     },
     {
       fields: [
-        { defaultValue: false, name: "enabled", type: "checkbox" },
+        {
+          localized: true,
+          defaultValue: false,
+          name: "enabled",
+          type: "checkbox",
+        },
         { localized: true, name: "message", type: "text" },
         { localized: true, name: "linkLabel", type: "text" },
-        { name: "linkUrl", type: "text" },
+        { localized: true, name: "linkUrl", type: "text" },
       ],
       name: "announcement",
       type: "group",
@@ -281,7 +303,10 @@ export default buildConfig({
         read: () => true,
         update: editor,
       },
-      fields: [{ name: "alt", type: "text", required: true, localized: true }],
+      fields: [
+        sourceKey,
+        { name: "alt", type: "text", required: true, localized: true },
+      ],
       hooks,
       slug: "media",
       versions: false,

@@ -60,7 +60,8 @@ const print = (value: unknown, output: Option.Option<string>) =>
   });
 export function contentAuthoringCommands(
   installed: () => Model,
-  starter: (model: Model) => ContentProfile = defaultContent
+  starter: (model: Model) => ContentProfile = defaultContent,
+  validate?: (profile: ContentProfile) => void
 ) {
   return [
     Command.make("model", { output: outputFlag }, ({ output }) =>
@@ -136,7 +137,11 @@ export function contentAuthoringCommands(
       )
     ),
     Command.make("validate", { directory: directoryFlag }, ({ directory }) =>
-      attempt(() => loadContentProfile(directory, installed())).pipe(
+      attempt(() => {
+        const profile = loadContentProfile(directory, installed());
+        validate?.(profile);
+        return profile;
+      }).pipe(
         Effect.flatMap((profile) =>
           Console.log(
             `Valid CMS profile: ${profile.entries.length} entries, ${

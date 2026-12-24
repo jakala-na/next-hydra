@@ -26,7 +26,11 @@ export function productCollection({ block, locale }: BlockProps) {
       description={block.description}
     >
       <Suspense fallback={<ProductCatalogSkeleton />}>
-        <ProductCollectionGrid categoryId={category.value} locale={locale} />
+        <ProductCollectionGrid
+          categoryId={category.value}
+          limit={block.limit ?? undefined}
+          locale={locale}
+        />
       </Suspense>
     </ProductCollectionLayout>
   );

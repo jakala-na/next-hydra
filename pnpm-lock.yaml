@@ -1838,6 +1838,9 @@ importers:
       graphql:
         specifier: ^16.11.0
         version: 16.12.0
+      migrate-sdk:
+        specifier: 0.17.1
+        version: 0.17.1(patch_hash=ae427ded81e81252672c2240fc4636a55c2da8fabfb240692211c3337093c4ff)(@effect/platform-node@4.2.1)(effect@4.2.1)
       next:
         specifier: 'catalog:'
         version: 16.5.3(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.13.3)(babel-plugin-macros@3.1.0)(react-dom@19.3.1)(react@19.3.1)(sass@1.77.4)

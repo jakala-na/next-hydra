@@ -15,6 +15,12 @@ export async function getNavigation(locale: Locale) {
     brandName: settings?.brandName ?? "",
     footerDescription: settings?.footerDescription ?? "",
     footerItems: (settings?.footerItems ?? []).map((item) => ({
+      children:
+        item.children?.map((child) => ({
+          title: child.title,
+          href: scopedLink(child.href, scope),
+          description: "",
+        })) ?? [],
       href: scopedLink(item.href, scope),
       title: item.title,
     })),
