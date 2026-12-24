@@ -30,6 +30,7 @@ import {
   cmsOperationScripts,
   cmsSearchCommands,
 } from "../extensions";
+import { databaseConnection } from "../keys";
 import {
   payloadModel,
   starterContent,
@@ -214,6 +215,9 @@ export const createCmsCommand = <E, R>(
       "ALGOLIA_CONTENT_INDEX_NAME",
       "ALGOLIA_INDEX_PREFIX",
       "DATABASE_URI",
+      "DATABASE_URI_UNPOOLED",
+      "DATABASE_URL",
+      "DATABASE_URL_UNPOOLED",
       "PAYLOAD_SECRET",
       "PAYLOAD_PUBLIC_URL",
       "PAYLOAD_STORAGE",
@@ -221,6 +225,7 @@ export const createCmsCommand = <E, R>(
       "S3_BUCKET",
       "S3_REGION",
       "S3_ENDPOINT",
+      "S3_FORCE_PATH_STYLE",
       "S3_ACCESS_KEY_ID",
       "S3_SECRET_ACCESS_KEY",
       "PAYLOAD_ADMIN_EMAIL",
@@ -235,6 +240,32 @@ export const createCmsCommand = <E, R>(
 
     return environment;
   });
+  const applicationEnvironment = Effect.fn("Payload.applicationEnvironment")(
+    function* (file: string, migrate: boolean) {
+      const fs = yield* FileSystem.FileSystem;
+      const provider = yield* configProvider;
+      const explicit = yield* readEnvironment.pipe(
+        Effect.provide(ConfigProvider.layer(provider))
+      );
+      const local = (yield* fs.exists(file))
+        ? yield* readEnvironment.pipe(
+            Effect.provide(
+              ConfigProvider.layer(
+                yield* ConfigProvider.fromDotEnv({ path: file })
+              )
+            )
+          )
+        : {};
+      const connection =
+        databaseConnection(explicit, migrate) ||
+        databaseConnection(local, migrate);
+      return {
+        ...local,
+        ...explicit,
+        ...(connection ? { DATABASE_URI: connection } : {}),
+      };
+    }
+  );
   const claimDestination = Effect.fn("Payload.claimDestination")(function* (
     cms: import("payload").Payload,
     stateDirectory: string,
@@ -298,21 +329,9 @@ export const createCmsCommand = <E, R>(
             (directory) =>
               Effect.gen(function* () {
                 const path = yield* Path.Path;
-                const fs = yield* FileSystem.FileSystem;
-                const file = path.resolve(
-                  process.cwd(),
-                  options.appDirectory,
-                  ".env"
-                );
-                const explicit = yield* configProvider;
-                const provider = (yield* fs.exists(file))
-                  ? ConfigProvider.orElse(
-                      explicit,
-                      yield* ConfigProvider.fromDotEnv({ path: file })
-                    )
-                  : explicit;
-                const env = yield* readEnvironment.pipe(
-                  Effect.provide(ConfigProvider.layer(provider))
+                const env = yield* applicationEnvironment(
+                  path.resolve(process.cwd(), options.appDirectory, ".env"),
+                  false
                 );
                 // Import the SDK config only inside this CLI operation. Restore the environment on exit.
                 yield* Effect.acquireRelease(
@@ -401,7 +420,10 @@ export const createCmsCommand = <E, R>(
       const fs = yield* FileSystem.FileSystem;
       const envFile = path.resolve(process.cwd(), appDirectory, ".env");
       const credentials = path.resolve(provider, ".cache/editorial.env");
-      const environment = yield* readEnvironment;
+      const environment = yield* applicationEnvironment(
+        envFile,
+        name === "migrate"
+      );
       const envArgs: string[] = [];
       if (yield* fs.exists(envFile)) {
         envArgs.push("--env-file", envFile);
@@ -420,10 +442,7 @@ export const createCmsCommand = <E, R>(
         provider,
         environment
       );
-    }).pipe(
-      Effect.provide(ConfigProvider.layer(configProvider)),
-      Effect.mapError((cause) => new CliError.UserError({ cause }))
-    );
+    }).pipe(Effect.mapError((cause) => new CliError.UserError({ cause })));
   };
   const operation = (name: string) => {
     type OperationFlags = {

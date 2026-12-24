@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { drainContentEvents } from "../lib/invalidate";
 
 export async function GET(request: Request) {
-  const secret = process.env.CMS_REVALIDATION_SECRET;
+  const secret = process.env.CMS_REVALIDATION_SECRET || process.env.CRON_SECRET;
   const received = request.headers.get("authorization") ?? "";
   const expected = `Bearer ${secret}`;
   const supplied = Buffer.from(received);

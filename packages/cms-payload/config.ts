@@ -238,6 +238,7 @@ const storage = [
             }
           : undefined,
       endpoint: env.S3_ENDPOINT,
+      forcePathStyle: env.S3_FORCE_PATH_STYLE === "true",
       region: env.S3_REGION,
     },
     enabled: env.PAYLOAD_STORAGE === "s3",
@@ -248,6 +249,14 @@ if (env.PAYLOAD_STORAGE === "vercel-blob" && !env.BLOB_READ_WRITE_TOKEN) {
 }
 if (env.PAYLOAD_STORAGE === "s3" && (!env.S3_BUCKET || !env.S3_REGION)) {
   throw new Error("S3 storage requires S3_BUCKET and S3_REGION");
+}
+if (
+  env.PAYLOAD_STORAGE === "s3" &&
+  Boolean(env.S3_ACCESS_KEY_ID) !== Boolean(env.S3_SECRET_ACCESS_KEY)
+) {
+  throw new Error(
+    "Provide both S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY or use the runtime credential chain."
+  );
 }
 if (process.env.VERCEL && env.PAYLOAD_STORAGE === "local") {
   throw new Error("Vercel deployments require Vercel Blob or S3 storage");

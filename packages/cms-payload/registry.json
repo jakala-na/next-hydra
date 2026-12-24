@@ -6,7 +6,7 @@
       "type": "registry:item",
       "title": "Payload CMS provider",
       "description": "Embedded Payload CMS with PostgreSQL, editorial previews and Local API reads.",
-      "docs": "Run pnpm --filter cli cli cms provision for a local Docker database and seed. Configure PostgreSQL, Payload secrets and Vercel Blob or S3 before deploying. See packages/cms-payload/README.md.",
+      "docs": "Run pnpm --filter cli cli cms provision for a local Docker database and seed. For the Vercel demo, connect Neon via Marketplace and configure Payload secrets and S3-compatible storage. See packages/cms-payload/README.md.",
       "meta": {
         "nextHydra": {
           "id": "next-hydra/cms/payload",
@@ -229,7 +229,7 @@
               "id": "cms.payload.deploy",
               "title": "Configure hosted PostgreSQL and media storage",
               "order": 20,
-              "detail": "For Vercel, configure DATABASE_URI, PAYLOAD_SECRET, PAYLOAD_PUBLIC_URL, CMS_REVALIDATION_SECRET and either Vercel Blob or S3. Set bootstrap credentials privately, then migrate and seed the fresh database before exposing the editor. A pooled runtime URL may require a separate direct migration URL.",
+              "detail": "For Vercel, connect Neon via Marketplace (DATABASE_URL and DATABASE_URL_UNPOOLED), configure PAYLOAD_SECRET, PAYLOAD_PUBLIC_URL, CMS_REVALIDATION_SECRET and S3-compatible storage. Apply cms migrate and bootstrap the protected deployment before exposing the editor.",
               "commands": [
                 "pnpm --filter cli cli cms migrate",
                 "pnpm --filter cli cli cms seed"

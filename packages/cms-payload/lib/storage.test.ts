@@ -6,6 +6,8 @@ import { generateImportMap } from "payload";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
+import { databaseConnection } from "../keys";
+
 async function storageConfig(storage: "local" | "s3" | "vercel-blob") {
   vi.resetModules();
   vi.stubEnv("PAYLOAD_STORAGE", storage);
@@ -41,6 +43,22 @@ describe("native storage configuration", () => {
       await rm(temporaryDirectory, { recursive: true });
       temporaryDirectory = undefined;
     }
+  });
+
+  it("resolves the Neon pair without mixing in another database for explicit connections", () => {
+    const neon = {
+      DATABASE_URL: "postgresql://pool/site",
+      DATABASE_URL_UNPOOLED: "postgresql://direct/site",
+    };
+    expect(databaseConnection(neon)).toBe(neon.DATABASE_URL);
+    expect(databaseConnection(neon, true)).toBe(neon.DATABASE_URL_UNPOOLED);
+    const local = { ...neon, DATABASE_URI: "postgresql://localhost/test" };
+    expect(databaseConnection(local, true)).toBe(local.DATABASE_URI);
+  });
+  it("rejects incomplete credentials before attempting a cloud upload", async () => {
+    vi.stubEnv("S3_ACCESS_KEY_ID", "example");
+    vi.stubEnv("S3_SECRET_ACCESS_KEY", undefined);
+    await expect(storageConfig("s3")).rejects.toThrow(/both S3/u);
   });
 
   it.each(["local", "s3", "vercel-blob"] as const)(
