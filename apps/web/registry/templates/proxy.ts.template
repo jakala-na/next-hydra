@@ -1,14 +1,15 @@
 import { cmsFrameAncestors } from "@repo/cms/security";
 import { noseconeOptions, noseconeProxy, resolveFrameAncestors } from "@repo/security/proxy";
 import type { NoseconeOptions } from "@repo/security/proxy";
-import { cmsProxy } from "@repo/cms/proxy";
+import { cmsProxy, isCmsRoute } from "@repo/cms/proxy";
 import { i18nProxy } from "@repo/i18n/proxy";
 import { createNEMO } from "@zanreal/nemo";
 import type { GlobalMiddlewareConfig, MiddlewareConfig } from "@zanreal/nemo";
+import type { NextFetchEvent, NextRequest } from "next/server";
 import { env } from "./env";
 {{imports}}
 
-export const config = { matcher: ["/((?!api|_next/|_static|_vercel|ingest|monitoring).*)"{{#proxy}}, "/api/auth/:path*", "/api/search/:path*"{{/proxy}}] };
+export const config = { matcher: ["/((?!api|_next/|_static|_vercel|ingest|monitoring).*)"{{#proxy}}, "/api/auth/:path*", "/api/search/:path*"{{/proxy}}, "/api/cms/:path*", "/api/draft", "/api/disable-draft"] };
 const securityOptions = {
   ...noseconeOptions,
   contentSecurityPolicy: {
@@ -28,8 +29,13 @@ const securityProxy = noseconeProxy(securityOptions as NoseconeOptions);
 
 const globalMiddlewares: GlobalMiddlewareConfig = {
   before: [securityProxy, cmsProxy, (request) => {
-    if (!request.nextUrl.pathname.startsWith("/api")) { return i18nProxy(request); }
+    if (!request.nextUrl.pathname.startsWith("/api") && !isCmsRoute(request.nextUrl.pathname)) { return i18nProxy(request); }
   }],
 };
 const middlewares: MiddlewareConfig = { "/": () => undefined };
-export default {{proxy.open}}createNEMO(middlewares, globalMiddlewares){{proxy.close}};
+const cmsAwareProxy = createNEMO(middlewares, globalMiddlewares);
+const applicationProxy = {{proxy.open}}cmsAwareProxy{{proxy.close}};
+export default (request: NextRequest, event: NextFetchEvent) =>
+  isCmsRoute(request.nextUrl.pathname)
+    ? cmsAwareProxy(request, event)
+    : applicationProxy(request, event);

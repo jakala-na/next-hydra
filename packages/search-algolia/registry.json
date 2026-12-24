@@ -172,6 +172,16 @@
           "type": "registry:file"
         },
         {
+          "path": "content-indexer.test.ts",
+          "target": "~/packages/search-algolia/content-indexer.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "content-indexer.ts",
+          "target": "~/packages/search-algolia/content-indexer.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "content-mapping.ts",
           "target": "~/packages/search-algolia/content-mapping.ts",
           "type": "registry:file"

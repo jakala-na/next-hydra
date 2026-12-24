@@ -29,6 +29,7 @@ export type AccountProps = {
 };
 
 export type SiteHeaderProps = {
+  homeHref?: string;
   MainNavigation: React.ReactNode;
   RegionSelectorSlot: React.ReactNode;
   Search?: React.ReactNode;
@@ -39,6 +40,7 @@ export type SiteHeaderProps = {
 };
 
 export function SiteHeader({
+  homeHref = "/",
   RegionSelectorSlot,
   Search,
   BusinessUnitSwitcher,
@@ -65,7 +67,7 @@ export function SiteHeader({
       <div className="container flex h-16 items-center justify-between gap-4 py-2">
         <div className="flex h-full items-center gap-6">
           <Link
-            href={{ pathname: "/" }}
+            href={{ pathname: homeHref }}
             className="flex items-center space-x-2"
           >
             <Bolt className="h-8 w-8" />

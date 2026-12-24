@@ -85,6 +85,10 @@ type RegistryIndex = Effect.Success<ReturnType<typeof registryIndex>>;
 // keep a composition receipt. Custom providers are described by the acquired graph.
 const knownProviders = new Map([
   [
+    "next-hydra/cms/payload",
+    { alias: "@repo/cms", package: "@repo/cms-payload" },
+  ],
+  [
     "next-hydra/search/algolia",
     { alias: "@repo/search-provider", package: "@repo/search-algolia" },
   ],

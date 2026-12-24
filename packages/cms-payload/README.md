@@ -1,0 +1,134 @@
+# Payload CMS
+
+An embedded Payload 4.0.0-beta.6 provider for Next.js 16.4.3. Supports CMS-only sites and mixed Commerce/Search storefronts. The native editor lives at `/cms`; REST lives at `/api/cms`, GraphQL at `/api/cms/graphql`, and public pages use the existing localized catch-all. Commerce and Search install conditional recipes; omitted capabilities do not add their editor blocks, dependencies or CLI commands.
+
+## Local development
+
+From the repository root, with Node 24.22.1 or newer on the 24.x line, pnpm and Docker running:
+
+```sh
+pnpm --filter create-next-hydra compose cms-payload
+pnpm --filter create-next-hydra compose cms-payload --check
+cd workspaces/cms-payload/apps/cli
+pnpm cli cms provision --app-directory ../web --port 5448 --url http://localhost:3018
+cd ../web
+pnpm dev --port 3018
+```
+
+Provisioning creates PostgreSQL 17 in an isolated Docker Compose project and named volume, bound to `127.0.0.1:5448`. It generates private application secrets in `apps/web/.env` and bootstrap credentials in `packages/cms-payload/.cache/editorial.env`, both mode 0600. Open `/cms` and use the credentials from that private file. The initial user is an administrator, despite its product-neutral `editor@example.test` address.
+
+Seeding assumes a fresh database and empty media storage. It creates the administrator, uploads, pages, translations and site settings directly; it does not reconcile or preserve existing content. Before reprovisioning, stop the application and recreate its database/volume and `packages/cms-payload/.cache/media` directory, then rerun `cms provision`. Keep the private connection/bootstrap environment files when reusing the same local resource settings. Provisioning does not adopt an existing external application environment as a new Docker installation.
+
+For the maintainer demonstration, use `cms provision --demo`, or `cms seed --demo` after migrating a fresh database with empty media storage. The flag chooses demonstration copy and the template announcement; both modes create starter content from scratch. Ordinary seeding uses product-neutral branding. The starter article fixture mirrors the three Drupal base-recipe articles, including their original local images and the excavator guide's French translation; the body is stored as editable native Lexical content. Seed publication dates are fixed for repeatable demonstrations.
+
+For an external PostgreSQL database, configure the web environment yourself, then use the CLI's shared environment input:
+
+```sh
+# Run inside apps/cli. Explicit --env-file values take precedence.
+pnpm cli --env-file ../web/.env cms migrate
+# Set PAYLOAD_ADMIN_EMAIL and PAYLOAD_ADMIN_PASSWORD for first bootstrap.
+pnpm cli --env-file /absolute/path/to/private-bootstrap.env cms seed
+```
+
+Migration and seed commands also load `--app-directory`'s `.env` when present. Seed loads the local private editorial file when present; explicitly supplied credentials override it. Bootstrap passwords are not application runtime variables. Native migration creation remains available from the provider package; use a direct database connection where your PostgreSQL pooler requires it.
+
+## Delivery and editorial behavior
+
+The storefront uses the Local API, with explicit `overrideAccess: false`. Anonymous reads use `user: null` and published-only access rules. Pages and site settings support drafts and versions; media is public website imagery. One Pages collection owns unique lowercase paths across landing pages and articles. Paths are shared across locales; titles, content, navigation and SEO are localized with `en-US` fallback. `/cms` and `/api` are reserved. Seed content includes an illustrated homepage, resource center, three complete articles, navigation and announcement. Commerce compositions also receive an Equipment page with a product collection. The native Pages editor exposes article body fields when `kind` is `article`, and landing-page blocks otherwise. Article pages and cards format publication dates for the reader's locale using UTC calendar days. Featured Articles preserves editorial selection order; Latest Articles sorts by publication date and creation time. Public article collections enforce published-only access, while authenticated previews can include drafts.
+
+Public reads run inside `"use cache"`, use `cacheLife("hours")`, and share the `payload:content` tag. Cache Components stays enabled. Request headers and Draft Mode are inspected outside the cached functions. Preview requires both a Draft Mode cookie and a currently valid Payload editorial session. Preview reads drafts without entering the shared cache. `/api/draft` derives its destination from the stored document and sets the requested locale cookie; `/api/disable-draft` exits preview. Native live preview saves drafts and refreshes the authenticated iframe after autosave.
+
+The Payload Next config disables `experimental.varyParams` on Next 16.3. Browser verification found sibling article content being reused during client navigation when Draft Mode bypassed PPR; published navigation was correct. Concrete URL parameters remain in client cache keys while prefetching, provider data caching and Cache Components remain enabled. This avoids a preview bypass variant of the [reported sibling prefetch cache problem](https://github.com/vercel/next.js/issues/98037); remove the workaround only after verifying preview navigation on an upgraded Next release.
+
+REST and GraphQL remain available for integrations and a later transport change. They enforce the same native collection access rules. GraphQL production introspection/playground are disabled and query complexity is bounded. Storefront rendering currently uses the Local API; it has not been rewritten around generated GraphQL operations.
+
+Changes to pages, media and site settings enqueue a cache event in the same PostgreSQL transaction. REST, GraphQL and native admin server functions drain committed events after their top-level operation. Search compositions also drain their separate indexing queue. A rollback removes its cache event with the document changes. Expiration happens before event deletion; failed deliveries remain available for retry. The initial broad tag intentionally invalidates related pages, navigation and media together.
+
+SDK writes outside Next.js (seeds, imports and maintenance scripts) leave committed events for a protected runner. Call `GET /api/cms/revalidate` with `Authorization: Bearer <CMS_REVALIDATION_SECRET>` after such writes, and periodically retry failures. Each call drains at most 100 events per queue; repeat while `remaining` is true. A concurrent Search worker also reports remaining work. No scheduler is installed automatically. A Vercel Cron caller would need its authorization secret wired deliberately; this route does not implicitly use `CRON_SECRET`.
+
+## Optional Commerce and Search
+
+`cms-payload-commerce` adds the Product Collection editor block and renderer, using the selected Commerce core to resolve category IDs and stream products. An empty category selects the full catalog. `cms-payload-search` adds the shared Resource projection, PostgreSQL indexing queue, Algolia Content writer and `cms search` commands commands. The complete named workspace is `storefront-payload` (Web 3038, API 3039, admin 3040, PostgreSQL 5458); `cms-payload` remains CMS-only.
+
+Payload's Search projection uses one record per page and regional locale, the shared `contentCard` contract, and locale facet filtering. It indexes only published landing pages and articles. Locale fallback matches public delivery, but a locale must itself be published. Queue events contain document identities, never draft bodies, and join the originating PostgreSQL transaction. A worker re-reads published state, waits for Algolia tasks, then acknowledges the batch. Unpublishing a locale removes its record while preserving other published locales; deleting a document removes all its regional records. PostgreSQL advisory locking serializes workers; failures leave pending events. Media changes queue card reconciliation too.
+
+Provision Search through the existing CLI with an isolated index namespace and the deployment locales, using the same destination flags as Drupal. Supply the required Algolia bootstrap and Commerce connector credentials. The CMS handoff instructs you to install the generated Content write key and index name in Web. Bootstrap/admin keys stay out of Web runtime credentials.
+
+```sh
+# Inside the composed apps/cli. The shared Search command provisions Product,
+# Content and Query Suggestions infrastructure; use your own isolated namespace.
+pnpm cli --env-file /absolute/path/to/private-bootstrap.env search provision \
+  --locale en-US --locale fr-FR --index-prefix editorial-demo \
+  --store local --output /absolute/path/to/private-search-runtime.env
+# Merge the generated runtime settings into Web's private environment, then:
+pnpm cli --env-file ../web/.env cms search reindex
+# Finish retries/imports without enqueuing a new backfill:
+pnpm cli --env-file ../web/.env cms search process
+# Preview orphan cleanup or removal of all Payload-owned Search records:
+pnpm cli --env-file ../web/.env cms search prune --dry-run
+pnpm cli --env-file ../web/.env cms search clear --dry-run
+```
+
+Web needs `ALGOLIA_APPLICATION_ID`, `ALGOLIA_SEARCH_API_KEY`, `ALGOLIA_CONTENT_WRITE_API_KEY` and the matching `ALGOLIA_INDEX_PREFIX` / `ALGOLIA_CONTENT_INDEX_NAME`. The Content key grants browse/upsert/delete only on the selected Content index; public Search keys remain search-only. Existing Payload keys must be reconciled by rerunning `search provision` to add browse access before using reindex/prune/clear. The shared Search provisioner owns settings and ACLs. `cms search reindex` queues all current page identities, processes every pending batch, prunes orphaned/unpublished/obsolete-locale records from the actual index inventory, and processes events committed during cleanup. It never resaves entries, changes publication dates or creates editorial versions. All commands use Effect CLI; the environment-isolated job uses an Effect scoped program that releases Payload on success or failure. `cms search process` finishes all pending batches without a new backfill. `cms search prune` repairs missed deletions without requiring their original events; `cms search clear` removes all Payload-owned records while preserving other providers and index settings. Clear does not disable hooks or discard pending events, which may repopulate records on the next process run.
+
+Reindex, prune and clear accept repeatable `--id <page-id>` to limit the requested reconciliation; selected missing IDs also remove their stale records. Processing still completes existing pending events. Prune and clear support `--dry-run`, reporting matching/deleted/scanned counts. Every command accepts `--batch-size` (1–1000, default 100) and the standard application/environment options. The delivery lock coordinates maintenance with automatic workers; long contention or failed delivery returns a nonzero exit and retains retry work. Inventory scans retain only object IDs before deletion, so CLI memory grows with the index identity count. This is in-place reconciliation, not an atomic index swap; CMS mutations may continue and eventual queue delivery reconciles them. Keep the protected runner scheduled for imports, transient outages and batches remaining after a write. No scheduler is created automatically.
+
+The runner returns a structured HTTP 503 response when Search delivery fails, keeping pending Search events for retry while allowing Next to finish cache-tag expiration. Search availability does not block fresh published content. Resource seeding uses one curated collection on `/resources`; `/articles` separately demonstrates the automatic Latest Articles collection.
+
+Native types and migration snapshots are generated from canonical source with all integrations selected. Checked-in SQL migrations include the optional tables to keep one stable migration history across selections. CMS-only compositions omit the corresponding native fields, collections and integration code. Do not create a new native migration from a reduced composition: it could propose dropping optional tables. Generate schema migrations from the canonical full configuration, review them, then apply them explicitly to each database before releasing compatible code.
+
+## PostgreSQL, storage and Vercel
+
+Schema push, automatic database creation and automatic type/import-map regeneration are disabled. The initial migration and native generated types/import map are checked in. Apply migrations explicitly before a compatible application release; ordinary composition and startup do not migrate or seed. The runtime pool is bounded to five connections per process. Use a pooled managed PostgreSQL URL with verified TLS for serverless runtime, and a separate direct connection for migration tooling when required. Preview deployments need their own database or intentional isolated database branch and storage store/bucket. Keep database and function regions close.
+
+Set `PAYLOAD_PUBLIC_URL` and `NEXT_PUBLIC_WEB_URL` to the same stable HTTPS origin. Provide `DATABASE_URI`, a random `PAYLOAD_SECRET` of at least 32 characters, and `CMS_REVALIDATION_SECRET`. On Vercel, choose cloud storage explicitly; configuration rejects `PAYLOAD_STORAGE=local`.
+
+| Storage | Configuration | Notes |
+| --- | --- | --- |
+| Local | `PAYLOAD_STORAGE=local` | Docker development only; files live in the provider's ignored `.cache/media` directory. |
+| Vercel Blob | `PAYLOAD_STORAGE=vercel-blob`, `BLOB_READ_WRITE_TOKEN` | Native adapter with direct client uploads and Payload-managed unique object paths. Public website assets; document drafts do not make asset URLs private. |
+| S3 | `PAYLOAD_STORAGE=s3`, `S3_BUCKET`, `S3_REGION`, optional `S3_ENDPOINT`, AWS credentials or runtime credential chain | Native adapter with direct client uploads. Configure bucket CORS for the editor origin and signed upload methods. Media access is currently public through Payload. |
+
+Storage adapters are registered through the top-level `storage` configuration. Blob random suffixes are disabled as required by v4. Its client upload handler is declared in `admin.dependencies`, keeping native import-map generation complete even when cloud storage is disabled locally. The Sharp transformer generates the 800px `card` variant; Payload v4 also tracks original-file metadata. Versions and authorship remain explicitly disabled on service, user, media and brand-routing collections, while Pages and Site Settings retain drafts and authenticated-only version history. Images are limited to image MIME types, include localized alt text and an 800px card variant, and render through Next image optimization. Cloud direct-upload processing, files over Vercel's request limit, replacement/deletion and bucket CORS still require verification against the real cloud store. Private assets, orphan cleanup and a production email/password-recovery adapter are later operations work.
+
+For the named Vercel demo, use Root Directory `workspaces/cms-payload/apps/web` and enable outside-root source access. Its app-local `vercel.json` composes/installs the workspace and builds Web through Turbo. Set environment values on that Web project. Bootstrap the first administrator and apply migrations before exposing a fresh deployment. Local Docker provisioning does not create managed PostgreSQL, Blob or S3 resources or publish Vercel environment variables.
+
+The initial provider was verified locally with Docker PostgreSQL and a production Cache Components build. Cloud deployment, direct cloud uploads and email recovery still require acceptance testing. See the named storefront README for the latest mixed-workspace verification status.
+
+## Verification and source ownership
+
+After changing canonical source, refresh and check composition before application verification. Do not edit the copied application/provider to implement a change.
+
+```sh
+# Repository root: provider unit checks and source typecheck
+pnpm --filter @repo/cms-payload test
+pnpm --filter @repo/cms-payload typecheck
+pnpm registry:check
+pnpm test:environment
+pnpm --filter create-next-hydra compose cms-payload
+pnpm --filter create-next-hydra compose cms-payload --check
+
+# Web production build/start, in a separate terminal
+cd workspaces/cms-payload/apps/web
+pnpm build
+pnpm start --port 3018
+
+# After the server is ready, from the composed provider in another terminal
+cd workspaces/cms-payload/packages/cms-payload
+node --env-file ../../apps/web/.env --import tsx scripts/verify-transactions.ts
+node --env-file ../../apps/web/.env --env-file .cache/editorial.env --import tsx scripts/verify.ts
+```
+
+The PostgreSQL check proves rollback and committed SDK cache-event delivery against the running server. The HTTP check exercises uploads, image optimization, anonymous REST/GraphQL draft isolation, saved preview authorization, locale negotiation, SEO, cached missing routes, publication, rename, unpublish, deletion and the protected retry runner. Manually verify native rich-text editing, upload drawers and autosave/live preview in the checked workspace too.
+
+In a full workspace whose Search credentials are intentionally absent, run `scripts/verify-transactions.ts --search-unavailable` to assert structured retry failures while proving that committed cache expiration still reaches public pages.
+
+Regenerate native types/import map after changing configuration, then reconcile those outputs into canonical source. `scripts/normalize-import-map.ts` supplies the portable `ImportMap` annotation missing from the native generator. Keep the provider and Web on the same TypeScript peer version: differing peer contexts can install duplicate Payload UI instances and break editor contexts even when compilation succeeds.
+
+## Payload v4 beta baseline
+
+This WIP integration targets exact matching `4.0.0-beta.6` releases, Next.js 16.4.3 and Node 24.22.1+. Application typechecks use native TypeScript 7.0.2, satisfying Payload's minimum supported TypeScript version of 6.0.3. The source checkout patches its native compiler with `@effect/tsgo`; JavaScript TypeScript 6.0.3 remains available to tools that import the compiler API, including composition transforms and Algolia generation. The official v3→v4 codemods were applied to both provider packages; native types and import maps are regenerated from the selected configuration. See [Payload's migration guide](https://payloadcms.com/docs/beta/migration-guide/v4) for upstream changes.
+
+The v4 schema history is a fresh initial baseline, not an upgrade path for the previous WIP databases. Recreate the local editorial database/volume, then run `cms provision` to migrate and seed from scratch. Do not apply this initial migration over a database initialized by the earlier v3 implementation. This reset is intentional for the zero-user prototype. CMS commands remain in the existing Effect CLI.
+
+Public Local API reads continue to pass `overrideAccess: false`; trusted provisioning and queue work explicitly bypass access. Historical page/settings versions require a current editorial session. The v4 editor defaults publication to the active locale; use its Publish all locales action when appropriate. Publication status is locale-specific, so field fallback alone does not publish another locale. Starter pages explicitly populate and publish each supported locale, using curated translations when available and English starter content otherwise. Public caching still uses Cache Components with request/preview context outside cached functions. Next's `partialPrefetching: false` preserves the existing link behavior during this upgrade.

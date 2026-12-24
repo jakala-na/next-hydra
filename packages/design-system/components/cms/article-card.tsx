@@ -14,6 +14,7 @@ export type ArticleImage = {
   height?: number;
   url: string;
   width?: number;
+  unoptimized?: boolean;
 };
 
 export type ArticleTeaser = {
@@ -69,6 +70,7 @@ export function ArticleCard({
                   : "(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
               }
               src={article.image.url}
+              unoptimized={article.image.unoptimized}
             />
           </div>
         ) : null}

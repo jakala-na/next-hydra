@@ -42,6 +42,7 @@ export function ArticlePage({
               preload
               sizes="(min-width: 1280px) 1152px, 100vw"
               src={image.url}
+              unoptimized={image.unoptimized}
             />
           </div>
         </div>

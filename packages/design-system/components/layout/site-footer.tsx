@@ -1,8 +1,9 @@
 import { Facebook, Linkedin, Twitter, Youtube } from "lucide-react";
-import type { Route } from "next";
 import Link from "next/link";
 
-export function SiteFooter() {
+export type SiteFooterProps = { linkPrefix?: string };
+
+export function SiteFooter({ linkPrefix = "" }: SiteFooterProps = {}) {
   return (
     <footer className="border-t bg-muted/30">
       <div className="container px-4 py-16 md:px-6 lg:px-8">
@@ -203,13 +204,13 @@ export function SiteFooter() {
           </p>
           <div className="flex gap-6 text-sm">
             <Link
-              href={"/privacy" as Route}
+              href={{ pathname: `${linkPrefix}/privacy` }}
               className="text-muted-foreground transition-colors hover:text-primary"
             >
               Privacy Policy
             </Link>
             <Link
-              href={"/terms" as Route}
+              href={{ pathname: `${linkPrefix}/terms` }}
               className="text-muted-foreground transition-colors hover:text-primary"
             >
               Terms of Service

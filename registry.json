@@ -113,6 +113,7 @@
     "packages/auth-workos/registry.json",
     "packages/cms-contentstack/registry.json",
     "packages/cms-drupal/registry.json",
+    "packages/cms-payload/registry.json",
     "packages/commerce-commercetools/registry.json",
     "packages/search/registry.json",
     "packages/search-algolia/registry.json",
@@ -120,6 +121,7 @@
     "packages/commerce/registry.json",
     "apps/admin/registry.json",
     "apps/cli/registry.json",
-    "tests/e2e/registry.json"
+    "tests/e2e/registry.json",
+    "packages/cms-payload-brands/registry.json"
   ]
 }

@@ -1,0 +1,8 @@
+{
+  "providers": {
+    "cms": "payload"
+  },
+  "development": {
+    "port": 3018
+  }
+}

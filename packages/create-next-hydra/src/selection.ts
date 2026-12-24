@@ -37,6 +37,7 @@ const officialReferences = {
   commercetools: "next-hydra/commerce/commercetools",
   contentstack: "next-hydra/cms/contentstack",
   drupal: "next-hydra/cms/drupal",
+  payload: "next-hydra/cms/payload",
   standard: "next-hydra/preset/standard",
   workos: "next-hydra/auth/workos",
 } as const;

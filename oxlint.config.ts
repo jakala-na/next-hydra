@@ -41,6 +41,11 @@ const vitest = {
 const generatedPatterns = [
   "packages/cms-contentstack/gql/*",
   "packages/cms-drupal/gql/*",
+  "packages/cms-payload/payload-types.ts",
+  "packages/cms-payload/import-map.ts",
+  "packages/cms-payload/migrations/**",
+  "packages/cms-payload-brands/migrations/**",
+  "packages/cms-payload/registry/**",
   "packages/commerce/gql/*",
   "packages/commerce-commercetools/gql/*",
   "apps/email/.react-email/",

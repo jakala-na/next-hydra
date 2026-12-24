@@ -1,0 +1,293 @@
+/* oxlint-disable unicorn/throw-new-error -- Schema.TaggedError is the Effect error-class factory. */
+import { createHash, randomBytes } from "node:crypto";
+
+import {
+  PrivateDotEnvFile,
+  privateDotEnvFileLayer,
+} from "@repo/cli-core/private-dotenv";
+import {
+  Config,
+  ConfigProvider,
+  Console,
+  Effect,
+  FileSystem,
+  Option,
+  Path,
+  Redacted,
+  Schema,
+} from "effect";
+import { CliError, Command, Flag } from "effect/unstable/cli";
+import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+
+import { cmsOperationScripts, cmsSearchCommands } from "../extensions";
+
+class PayloadProvisioningError extends Schema.TaggedError<PayloadProvisioningError>()(
+  "PayloadProvisioningError",
+  {
+    message: Schema.String,
+  }
+) {}
+
+const run = Effect.fn("PayloadProvisioning.run")(function* (
+  command: string,
+  args: string[],
+  cwd: string,
+  env: Record<string, string> = {}
+) {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const code = yield* spawner.exitCode(
+    ChildProcess.make(command, args, {
+      cwd,
+      env,
+      extendEnv: true,
+      stderr: "inherit",
+      stdin: "inherit",
+      stdout: "inherit",
+    })
+  );
+  if (code !== 0) {
+    return yield* new PayloadProvisioningError({
+      message: `${command} failed with exit code ${code}`,
+    });
+  }
+});
+
+const provision = Effect.fn("PayloadProvisioning.provision")(function* (
+  appDirectory: string,
+  port: number,
+  url: string,
+  demo: boolean
+) {
+  if (port < 1024 || port > 65_535 || !/^https?:\/\//u.test(url)) {
+    return yield* new PayloadProvisioningError({
+      message:
+        "Use an HTTP(S) application URL and database port between 1024 and 65535",
+    });
+  }
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const files = yield* PrivateDotEnvFile;
+  const directory = path.resolve(process.cwd(), appDirectory);
+  const provider = path.resolve(import.meta.dirname, "..");
+  const cache = path.join(provider, ".cache");
+  const dockerEnv = path.join(cache, "docker.env");
+  const credentials = path.join(cache, "editorial.env");
+  const applicationEnv = path.join(directory, ".env");
+  yield* fs.makeDirectory(cache, { recursive: true });
+  // Keep connection settings when the local database and media are recreated.
+  if (!(yield* fs.exists(dockerEnv))) {
+    if (yield* fs.exists(applicationEnv)) {
+      return yield* new PayloadProvisioningError({
+        message:
+          "An application environment already exists. Use cms migrate and cms seed for an externally configured database, or choose a fresh workspace.",
+      });
+    }
+    const password = randomBytes(24).toString("hex");
+    yield* files.publish(
+      {
+        PAYLOAD_POSTGRES_PASSWORD: password,
+        PAYLOAD_POSTGRES_PORT: String(port),
+      },
+      dockerEnv
+    );
+    yield* files.publish(
+      {
+        CMS_HOMEPAGE_SLUG: "home",
+        CMS_REVALIDATION_SECRET: randomBytes(32).toString("hex"),
+        DATABASE_URI: `postgresql://editor:${password}@127.0.0.1:${port}/editorial`,
+        NEXT_PUBLIC_POSTHOG_HOST: "https://us.i.posthog.com",
+        NEXT_PUBLIC_POSTHOG_KEY: "phc_local_development",
+        NEXT_PUBLIC_WEB_URL: url,
+        PAYLOAD_PUBLIC_URL: url,
+        PAYLOAD_SECRET: randomBytes(32).toString("hex"),
+        PAYLOAD_STORAGE: "local",
+      },
+      applicationEnv
+    );
+    yield* files.publish(
+      {
+        PAYLOAD_ADMIN_EMAIL: "editor@example.test",
+        PAYLOAD_ADMIN_PASSWORD: randomBytes(24).toString("hex"),
+      },
+      credentials
+    );
+  }
+  const project = `editorial-${createHash("sha256").update(provider).digest("hex").slice(0, 10)}`;
+  yield* run(
+    "docker",
+    [
+      "compose",
+      "--project-name",
+      project,
+      "--env-file",
+      dockerEnv,
+      "--file",
+      path.join(provider, "docker-compose.yml"),
+      "up",
+      "--detach",
+      "--wait",
+    ],
+    provider
+  );
+  yield* run(
+    process.execPath,
+    [
+      "--env-file",
+      applicationEnv,
+      path.join(provider, "node_modules/payload/bin.js"),
+      "migrate",
+    ],
+    provider
+  );
+  yield* run(
+    process.execPath,
+    [
+      "--env-file",
+      applicationEnv,
+      "--env-file",
+      credentials,
+      "--import",
+      "tsx",
+      cmsOperationScripts.seed ?? "scripts/seed.ts",
+      ...(demo ? ["--demo"] : []),
+    ],
+    provider
+  );
+  yield* Console.log(
+    `Payload is provisioned. Editorial sign-in: ${url}/cms. Credentials are in ${credentials} (mode 0600).`
+  );
+});
+
+export const createCmsCommand = <E, R>(
+  configProvider: Effect.Effect<ConfigProvider.ConfigProvider, E, R>
+) => {
+  const appDirectory = Flag.String("app-directory").pipe(
+    Flag.withDefault("../web")
+  );
+  const provisionCommand = Command.make(
+    "provision",
+    {
+      appDirectory,
+      demo: Flag.Boolean("demo").pipe(
+        Flag.withDefault(false),
+        Flag.withDescription(
+          "Include demonstration content and the template announcement"
+        )
+      ),
+      port: Flag.Int("port").pipe(Flag.withDefault(5448)),
+      url: Flag.String("url").pipe(Flag.withDefault("http://localhost:3018")),
+    },
+    ({ appDirectory, demo, port, url }) =>
+      provision(appDirectory, port, url, demo).pipe(
+        Effect.provide(privateDotEnvFileLayer),
+        Effect.mapError((cause) => new CliError.UserError({ cause }))
+      )
+  ).pipe(
+    Command.withDescription(
+      "Provision Docker PostgreSQL, migrate, and seed a fresh editorial database"
+    )
+  );
+
+  const scripts = new Map(Object.entries(cmsOperationScripts));
+  const executeOperation = (
+    name: string,
+    appDirectory: string,
+    script: string,
+    args: readonly string[] = []
+  ) => {
+    const provider = `${import.meta.dirname}/..`;
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const fs = yield* FileSystem.FileSystem;
+      const envFile = path.resolve(process.cwd(), appDirectory, ".env");
+      const credentials = path.resolve(provider, ".cache/editorial.env");
+      const environment: Record<string, string> = {};
+      // Read the shared CLI provider so explicit --env-file values take
+      // precedence over the local application's environment.
+      for (const key of [
+        "ALGOLIA_APPLICATION_ID",
+        "ALGOLIA_CONTENT_WRITE_API_KEY",
+        "ALGOLIA_CONTENT_INDEX_NAME",
+        "ALGOLIA_INDEX_PREFIX",
+        "DATABASE_URI",
+        "PAYLOAD_SECRET",
+        "PAYLOAD_PUBLIC_URL",
+        "PAYLOAD_STORAGE",
+        "BLOB_READ_WRITE_TOKEN",
+        "S3_BUCKET",
+        "S3_REGION",
+        "S3_ENDPOINT",
+        "S3_ACCESS_KEY_ID",
+        "S3_SECRET_ACCESS_KEY",
+        "PAYLOAD_ADMIN_EMAIL",
+        "PAYLOAD_ADMIN_PASSWORD",
+        "CMS_REVALIDATION_SECRET",
+      ]) {
+        const value = yield* Config.option(Config.Redacted(key));
+        if (Option.isSome(value)) {
+          environment[key] = Redacted.value(value.value);
+        }
+      }
+      const envArgs: string[] = [];
+      if (yield* fs.exists(envFile)) {
+        envArgs.push("--env-file", envFile);
+      }
+      if (name === "seed" && (yield* fs.exists(credentials))) {
+        envArgs.push("--env-file", credentials);
+      }
+      yield* run(
+        process.execPath,
+        [
+          ...envArgs,
+          ...(name === "migrate"
+            ? [path.resolve(provider, "node_modules/payload/bin.js"), "migrate"]
+            : ["--import", "tsx", script, ...args]),
+        ],
+        provider,
+        environment
+      );
+    }).pipe(
+      Effect.provide(ConfigProvider.layer(configProvider)),
+      Effect.mapError((cause) => new CliError.UserError({ cause }))
+    );
+  };
+  const operation = (name: string) => {
+    type OperationFlags = {
+      appDirectory: typeof appDirectory;
+      demo?: ReturnType<typeof Flag.Boolean>;
+    };
+    const flags: OperationFlags = { appDirectory };
+    if (name === "seed") {
+      flags.demo = Flag.Boolean("demo").pipe(
+        Flag.withDefault(false),
+        Flag.withDescription(
+          "Include demonstration content and the template announcement"
+        )
+      );
+    }
+    return Command.make(name, flags, ({ appDirectory, demo }) =>
+      executeOperation(
+        name,
+        appDirectory,
+        scripts.get(name) ?? "scripts/seed.ts",
+        demo ? ["--demo"] : []
+      )
+    );
+  };
+  return Command.make("cms", {}, () => Effect.void).pipe(
+    Command.withDescription("Payload editorial administration"),
+    Command.withSubcommands([
+      provisionCommand,
+      operation("migrate"),
+      operation("seed"),
+      ...cmsSearchCommands.map((create) =>
+        create((script, args, directory) =>
+          executeOperation("search", directory, script, args)
+        )
+      ),
+      ...Object.keys(cmsOperationScripts)
+        .filter((name) => name !== "seed" && name !== "migrate")
+        .map(operation),
+    ])
+  );
+};

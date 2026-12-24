@@ -1,0 +1,5 @@
+import type { ComponentType } from "react";
+import type { BlockProps } from "./blocks/editorial";
+{{imports}}
+
+export const blockRenderers = { {{blocks}} } satisfies Readonly<Record<string, ComponentType<BlockProps>>>;

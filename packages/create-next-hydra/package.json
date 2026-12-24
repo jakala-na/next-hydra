@@ -42,7 +42,7 @@
   ],
   "scripts": {
     "prebuild": "node scripts/clean-dist.js",
-    "build": "tsc6 -p tsconfig.json",
+    "build": "tsc -p tsconfig.json",
     "compose": "pnpm --workspace-root exec turbo run build --filter=create-next-hydra && node dist/cli.js compose",
     "pack": "pnpm pack",
     "prepublishOnly": "pnpm run build",
@@ -51,7 +51,7 @@
     "test": "NODE_ENV=test vitest run --exclude 'tests/e2e/**'",
     "pretest:e2e": "pnpm run build",
     "test:e2e": "NODE_ENV=test vitest run tests/e2e",
-    "typecheck": "tsc6 --noEmit -p tsconfig.json && tsc6 -p tsconfig.tests.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p tsconfig.tests.json",
     "workspace:test": "node dist/test-reference-workspace.js",
     "workspace:lint": "node dist/lint-workspaces.js",
     "lint:staged": "pnpm run build && node dist/lint-workspaces.js --staged"
@@ -73,7 +73,7 @@
     "vitest": "catalog:"
   },
   "engines": {
-    "node": "24.x"
+    "node": ">=24.22.1 <25"
   },
   "publishConfig": {
     "access": "public"

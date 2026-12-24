@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17-bookworm
+    ports:
+      - "127.0.0.1:${PAYLOAD_POSTGRES_PORT:-5448}:5432"
+    environment:
+      POSTGRES_DB: editorial
+      POSTGRES_USER: editor
+      POSTGRES_PASSWORD: ${PAYLOAD_POSTGRES_PASSWORD:?Provision a database password first}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U editor -d editorial"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+volumes:
+  postgres-data:

@@ -1,0 +1,156 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "name": "cms-payload-brands",
+      "type": "registry:item",
+      "title": "Payload Brands",
+      "description": "Opt-in brand isolation and domain or directory routing for Payload.",
+      "docs": "Use a new database for this POC. Brand content and preview are scoped; Search and Commerce need dedicated integration recipes. See packages/cms-payload-brands/README.md.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/cms/payload-brands",
+          "kind": "add-on",
+          "compatibility": {
+            "requires": ["next-hydra/cms/payload"],
+            "conflicts": [
+              "next-hydra/search/algolia",
+              "next-hydra/commerce/commercetools"
+            ]
+          },
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "name": "@payloadcms/plugin-multi-tenant",
+              "specifier": "4.0.0-beta.6"
+            },
+            {
+              "cwd": "packages/cms-payload",
+              "section": "dependencies",
+              "name": "@payloadcms/plugin-multi-tenant",
+              "specifier": "4.0.0-beta.6"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/cms-payload/extensions.ts",
+              "slot": "plugins",
+              "module": "../cms-payload-brands/plugin",
+              "export": "brandsPlugin"
+            },
+            {
+              "target": "packages/cms-payload/extensions.ts",
+              "slot": "scopes",
+              "module": "../cms-payload-brands/runtime",
+              "export": "brandScope"
+            },
+            {
+              "target": "packages/cms-payload/extensions.ts",
+              "slot": "proxies",
+              "module": "../cms-payload-brands/runtime",
+              "export": "brandProxy"
+            },
+            {
+              "target": "packages/cms-payload/extensions.ts",
+              "slot": "previewPaths",
+              "module": "../cms-payload-brands/runtime",
+              "export": "brandPreviewPath"
+            },
+            {
+              "target": "packages/cms-payload/extensions.ts",
+              "slot": "scripts",
+              "module": "../cms-payload-brands/runtime",
+              "export": "brandScripts"
+            },
+            {
+              "target": "packages/cms-payload/import-map.ts",
+              "slot": "maps",
+              "module": "../cms-payload-brands/import-map",
+              "export": "brandImportMap"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "access.ts",
+          "target": "~/packages/cms-payload-brands/access.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "import-map.ts",
+          "target": "~/packages/cms-payload-brands/import-map.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261029_224817_v4_brands_initial.json",
+          "target": "~/packages/cms-payload-brands/migrations/20261029_224817_v4_brands_initial.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261029_224817_v4_brands_initial.ts",
+          "target": "~/packages/cms-payload-brands/migrations/20261029_224817_v4_brands_initial.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/index.ts",
+          "target": "~/packages/cms-payload-brands/migrations/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/packages/cms-payload-brands/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "plugin.ts",
+          "target": "~/packages/cms-payload-brands/plugin.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/cms-payload-brands/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "routing.test.ts",
+          "target": "~/packages/cms-payload-brands/routing.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routing.ts",
+          "target": "~/packages/cms-payload-brands/routing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "runtime.ts",
+          "target": "~/packages/cms-payload-brands/runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "scripts/seed.ts",
+          "target": "~/packages/cms-payload-brands/scripts/seed.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "scripts/verify.ts",
+          "target": "~/packages/cms-payload-brands/scripts/verify.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "store.ts",
+          "target": "~/packages/cms-payload-brands/store.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/packages/cms-payload-brands/tsconfig.json",
+          "type": "registry:file"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "providers": { "cms": "payload" },
+  "addOns": ["next-hydra/cms/payload-brands"],
+  "development": { "port": 3058 }
+}

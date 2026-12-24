@@ -11,6 +11,11 @@ const checkOnly = process.argv.includes("--check");
 const managedSourceDirectory = "registry";
 const manifests = [
   {
+    item: "cms-payload-brands",
+    manifest: "packages/cms-payload-brands/registry.json",
+    sourceRoot: "packages/cms-payload-brands",
+  },
+  {
     item: "workspace-e2e",
     manifest: "tests/e2e/registry.json",
     sourceRoot: "tests/e2e",
@@ -54,6 +59,11 @@ const manifests = [
     item: "cms-contentstack",
     manifest: "packages/cms-contentstack/registry.json",
     sourceRoot: "packages/cms-contentstack",
+  },
+  {
+    item: "cms-payload",
+    manifest: "packages/cms-payload/registry.json",
+    sourceRoot: "packages/cms-payload",
   },
   {
     item: "cms-drupal",

@@ -14,6 +14,7 @@ type HeroSectionProps = {
     altText: string;
     width?: number;
     height?: number;
+    unoptimized?: boolean;
   };
   ctaLinks: {
     label: string;
@@ -125,6 +126,7 @@ export function HeroSection({
             >
               <Image
                 src={image.url}
+                unoptimized={image.unoptimized}
                 alt={image.altText}
                 fill
                 preload

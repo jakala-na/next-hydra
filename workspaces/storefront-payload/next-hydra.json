@@ -1,0 +1,11 @@
+{
+  "providers": {
+    "cms": "payload",
+    "auth": "workos",
+    "commerce": "commercetools",
+    "search": "algolia"
+  },
+  "development": {
+    "port": 3038
+  }
+}

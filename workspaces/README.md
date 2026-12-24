@@ -2,7 +2,7 @@
 
 The architecture and its ownership boundaries are recorded in [ADR-0010: Compose Named Workspaces for Development and Deployment](../docs/adr/0010-compose-named-workspaces-for-development-and-deployment.md).
 
-These named definitions, their `.gitignore` files, optional READMEs and app-local Vercel settings are source-controlled. Their materialized apps, packages, dependencies, local state and credentials are not. The same folders serve development and deployment. For local development after cloning, install the composition tooling, then initialize one workspace or all four:
+These named definitions, their `.gitignore` files, optional READMEs and app-local Vercel settings are source-controlled. Their materialized apps, packages, dependencies, local state and credentials are not. The same folders serve development and deployment. For local development after cloning, install the composition tooling, then initialize one workspace or all named definitions:
 
 ```sh
 pnpm --filter 'next-hydra...' --filter 'create-next-hydra...' install --frozen-lockfile
@@ -17,10 +17,13 @@ The same command updates an existing workspace. All application files are physic
 | --- | --- | --- |
 | cms-contentstack | Contentstack, navigation search | web.cms-contentstack.localhost |
 | cms-drupal | Drupal | web.cms-drupal.localhost |
+| cms-payload | Payload, embedded editor, Docker PostgreSQL | web.cms-payload.localhost |
+| cms-payload-brands | Payload with opt-in brand routing and isolation, separate PostgreSQL | web.cms-payload-brands.localhost |
 | storefront-contentstack | Contentstack, WorkOS, commercetools, Algolia search | web.storefront-contentstack.localhost |
 | storefront-drupal | Drupal, WorkOS, commercetools, Algolia search | web.storefront-drupal.localhost |
+| storefront-payload | Payload, WorkOS, commercetools, Algolia search, Docker PostgreSQL | web.storefront-payload.localhost |
 
-These four demonstrations explicitly set `"demo": { "architecture": true }` in their definitions to retain architecture overlays, including in production builds. Omit that setting (or set it to `false`) for clean named output. Customer creation always produces clean source: composition removes the demo JSX, imports, toolbar, stylesheet and package dependency. No runtime environment switch or customer-side preprocessing is required. See the [annotation contract](../packages/demo-architecture/README.md) when editing demo boundaries.
+The original four demonstrations explicitly set `"demo": { "architecture": true }` in their definitions to retain architecture overlays, including in production builds. Omit that setting (or set it to `false`) for clean named output. Customer creation always produces clean source: composition removes the demo JSX, imports, toolbar, stylesheet and package dependency. No runtime environment switch or customer-side preprocessing is required. See the [annotation contract](../packages/demo-architecture/README.md) when editing demo boundaries.
 
 The folder name determines the stable Portless name for each installed Next app: `<app>.<workspace>.localhost`. API/admin use `api.<workspace>.localhost` and `admin.<workspace>.localhost`; a CMS-only selection does not install these apps. Portless adds the Git worktree's branch prefix when applicable, so separate checkouts do not fight over the same host. Check the actual URL without starting a server with `pnpm --dir workspaces/cms-contentstack exec portless get web.cms-contentstack`.
 

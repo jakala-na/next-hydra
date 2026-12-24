@@ -5,6 +5,8 @@ const otelRegex = /@opentelemetry\/instrumentation/u;
 
 export const baseConfig: NextConfig = {
   cacheComponents: true,
+  // Preserve existing prefetch behavior while upgrading the framework.
+  partialPrefetching: false,
   experimental: {
     useTypeScriptCli: true,
   },

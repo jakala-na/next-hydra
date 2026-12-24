@@ -1,0 +1,53 @@
+# Payload brand composition
+
+An opt-in proof of composition using Payload's official multi-tenant plugin, PostgreSQL and the embedded editor. Ordinary Payload installations keep their original schema, routes and dependencies. Brand is an editorial content boundary, independent of any commerce organization.
+
+Choose the Payload provider and opt into brand isolation during workspace composition. The recipe supplies a configuration plugin, request scope, routing proxy, preview path, editor import map and seed operation through the base provider's extension slots. It is not a separate CMS provider or a runtime environment toggle.
+
+From the composed application root:
+
+```sh
+pnpm --dir apps/cli cli cms provision --port 5468 --url http://localhost:3058
+pnpm --dir apps/web build
+pnpm --dir apps/web start --port 3058
+```
+
+Provisioning creates a separate Docker PostgreSQL database and private environment files, runs the selected schema migration, and seeds Atlas and Boreal. Credentials remain in the base provider's private `.cache/editorial.env` file. The seed assumes a fresh database and empty media storage, and creates all starter records directly. Recreate both before provisioning again.
+
+## Routing and content
+
+Administrators create Brands and Brand Routes. Each route assigns one exact lowercase hostname and an optional path prefix to a brand. The longest matching prefix wins on a path-segment boundary. Seeded examples are `localhost/atlas`, `localhost/boreal`, `atlas.localhost/` and `boreal.example.test/`. Local aliases demonstrate subdomain and domain resolution; DNS, certificates and hosting-domain registration remain deployment configuration.
+
+The proxy strips client-provided brand headers and derives scope from the Host header and route table. It does not trust `x-forwarded-host`. Unknown public routes fail closed. Native editorial APIs remain available on the central editor origin to authenticated editors; anonymous requests need a resolved brand. All public Local API content reads use `overrideAccess: false`, an explicit tenant constraint, and the trusted request context. Route-table reads are the sole public-routing access bypass.
+
+Pages, articles, media and site settings receive a tenant relationship. Page slugs and settings names are unique within a brand. Relationships to images and featured articles, including rich-text document references, must stay within the same brand. Navigation, announcements, article links and local media URLs receive the current route prefix. Author internal links as brand-relative paths such as `/resources`; external absolute URLs remain absolute.
+
+Request headers are resolved outside Cache Components. The serializable scope, including brand ID and path prefix, is an argument to cached reads. Draft reads authenticate the editor and bypass the published cache. Content changes currently invalidate the shared content tag, safely refreshing every brand; narrower invalidation is a future optimization.
+
+Local brand media renders directly from its scoped URL. Next's internal image optimizer drops request headers, which would remove the routing host and editorial cookie. Public cloud assets can still use optimization. Rich-text links and uploads follow the same scope as page images and article links.
+
+## Editorial access and preview
+
+Administrators manage brands, route records and user memberships. Assigned editors can work only on content belonging to their brands. Payload's native tenant selector limits editorial lists and relationship pickers. Server checks also protect writes, drafts, autosave and versions; UI filters alone are insufficient.
+
+The editor stays at the configured `PAYLOAD_PUBLIC_URL/cms`. Preview uses authenticated `/_brand-preview/<brand-id>/…` routes on that same origin. This keeps editor authentication and Draft Mode cookies on one origin for directory, subdomain and custom-domain brands. Preview authenticates again and checks membership before selecting the brand. The base provider's saved live-preview refresh remains in use.
+
+## POC boundaries
+
+This composition installs a fresh brand-aware schema. Its migration refuses an existing flat content database. Enabling it for an existing customer requires an explicit content-to-brand assignment migration, backup and rollout procedure; the POC does not guess ownership.
+
+The recipe rejects Algolia Search and commercetools combinations. Their indexes, caches and commerce identity still need explicit brand contracts before they can be offered with this add-on. The ordinary full Payload commerce workspace continues to use its existing composition.
+
+Use S3 or Vercel Blob with hosted PostgreSQL for Vercel, as with the base provider. The local POC proves the application composition and isolation; it does not provision cloud databases, buckets, domains or a Vercel deployment. Public asset URLs are not private tenant storage. Brand deletion is disabled to prevent accidental tenant cleanup. Adding a route intentionally makes that brand's published content public at the registered address.
+
+## Repeatable verification
+
+Confirm composed file freshness with the composition tooling, then start the production application. From its materialized `packages/cms-payload-brands` directory:
+
+```sh
+node --env-file=../../apps/web/.env --env-file=../cms-payload/.cache/editorial.env --import tsx scripts/verify.ts
+```
+
+The verifier accepts only the seeded localhost demonstration. It creates temporary editor and page fixtures, exercises warm caches, three routing forms, locale paths, forged headers, native API permissions, cross-brand relationships, draft preview and cache invalidation, then removes its fixtures. Credentials and tokens are never printed. Source routing tests run with `pnpm --filter @repo/cms-payload-brands test`.
+
+The packaging seam is proven by composing the ordinary CMS and full commerce definitions without the add-on, and confirming that their plugin dependency, brand package and scope bindings are absent. Incompatible provider, Search and Commerce selections fail before materialization. For a customer rollout, retain this single opt-in recipe, add an explicit migration for existing content, then introduce separate scoped Search and Commerce integration recipes as those contracts are designed.

@@ -10,6 +10,7 @@ import { routing } from "@repo/i18n/routing";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { ReactNode } from "react";
+import { z } from "zod";
 import { DocumentShell } from "@/components/layout/document-shell";
 {{imports}}
 
@@ -20,10 +21,12 @@ async function PageShell({ children }: { children: ReactNode }) {
   const locale = await getLocale();
   if (!hasLocale(routing.locales, locale)) { notFound(); }
   const navigation = await getNavigation(locale);
+  const links = z.object({ homeHref: z.string().optional(), linkPrefix: z.string().optional() }).parse(navigation);
   {{#search}}const headerSearch = <Suspense fallback={null}>{{search}}</Suspense>;{{/search}}
   return (
-    <CmsPageLayout locale={locale} footer={<SiteFooter />} header={
+    <CmsPageLayout locale={locale} footer={<SiteFooter linkPrefix={links.linkPrefix} />} header={
       <SiteHeader
+          homeHref={links.homeHref}
           MainNavigation={<Navigation navigationItems={navigation.navigationItems} />}
           RegionSelectorSlot={<Suspense fallback={<div className="h-8 w-16 animate-pulse rounded bg-accent-foreground/15" />}><RegionSelector /></Suspense>}
           MobileMenuSlot={<MobileMenu navigationItems={navigation.navigationItems} {{#mobileSearch}}Search={<Suspense fallback={null}>{{mobileSearch}}</Suspense>}{{/mobileSearch}} />}
